@@ -10,7 +10,7 @@ import { loginSchema, setPasswordSchema, changePasswordSchema, updateMyProfileSc
 import { sendPasswordResetEmail } from '../../shared/services/brevo.service.js';
 import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
-import { pluginMoodleActivo, linksPagoActivos, seguimientoLinksActivo } from '../../shared/config/soloEnPruebas.js';
+import { pluginMoodleActivo, linksPagoActivos, seguimientoLinksActivo, suspensionesMoodleActivas } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
 // /api/auth/me devuelve el mapa de `permissions` calculado (rol, rol a medida
@@ -241,6 +241,9 @@ export async function me(req, res, next) {
             // enseña «Actividad» y la pantalla y la tarjeta no piden /monitask/estado
             // (contestaría 404 y llenaba el registro de «Peticion rechazada»).
             monitask: monitaskActivo(),
+            // Las suspensiones de Moodle en la ficha (gemela de CRM#531), con
+            // SUSPENSIONES_MOODLE_EN_PRODUCCION.
+            suspensiones_moodle: suspensionesMoodleActivas(),
           },
         },
         permissions,
