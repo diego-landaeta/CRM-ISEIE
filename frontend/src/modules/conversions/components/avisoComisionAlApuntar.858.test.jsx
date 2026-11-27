@@ -25,6 +25,7 @@ const toastMock = vi.fn();
 vi.mock('@/shared/hooks/useToast', () => ({ toast: (...a) => toastMock(...a) }));
 // El paso de después (emitir la factura del cobro) no es de esta prueba.
 vi.mock('@/modules/invoices/components/EmitirFacturaCobro', () => ({ default: () => null, QueEsCadaUna: () => null }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 import PaymentDialog from '@/modules/conversions/components/PaymentDialog';
 import CobrarProformaDialog from '@/modules/invoices/components/CobrarProformaDialog';
