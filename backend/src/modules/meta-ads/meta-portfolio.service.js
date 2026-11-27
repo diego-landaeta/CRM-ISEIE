@@ -74,8 +74,8 @@ export async function syncPortfolio(portfolioId) {
 
   await query(`UPDATE meta_business_portfolios SET last_sync_status = 'in_progress', updated_at = NOW() WHERE id = $1`, [portfolioId]);
 
-  const accessToken = unpackToken(portfolio.access_token_enc);
   try {
+    const accessToken = unpackToken(portfolio.access_token_enc);
     const cuentas = await metaClient.listOwnedAdAccounts({ businessId: portfolio.business_id, accessToken });
 
     let nuevas = 0;
