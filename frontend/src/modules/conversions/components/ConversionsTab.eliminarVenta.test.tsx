@@ -38,6 +38,7 @@ vi.mock('./PaymentDialog', () => ({ default: () => null }));
 vi.mock('./RefundDialog', () => ({ default: () => null }));
 vi.mock('./EditConversionDialog', () => ({ default: () => null }));
 vi.mock('./InstallmentsDialog', () => ({ default: () => null }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 const { default: ConversionsTab } = await import('./ConversionsTab');
 

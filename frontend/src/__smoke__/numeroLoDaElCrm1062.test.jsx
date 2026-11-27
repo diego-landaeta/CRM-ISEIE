@@ -41,6 +41,7 @@ const createMock = vi.fn();
 vi.mock('@/modules/conversions/api/conversions.api', () => ({
   conversionsApi: { create: (...a) => createMock(...a) },
 }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 const { default: EmitirFacturaCobro } = await import('@/modules/invoices/components/EmitirFacturaCobro');
 const { NUMERO_LO_DA_EL_CRM } = await import('@/modules/invoices/lib/numeroLoDaElCrm');

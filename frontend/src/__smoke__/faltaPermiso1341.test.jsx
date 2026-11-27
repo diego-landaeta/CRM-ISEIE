@@ -34,6 +34,7 @@ const permisos = vi.hoisted(() => ({ mapa: {} }));
 vi.mock('@/shared/hooks/usePermission', () => ({
   default: () => ({ can: (k) => permisos.mapa[k] === true, veGestoras: false, role: 'gestor', roles: ['gestor'], tieneRol: () => false, isAdmin: false, llevaEquipo: false }),
 }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 const CATALOGO = { secciones: [{ recursos: [
   { acciones: [{ clave: 'leads.delete', nombre: 'Borrar prospectos' }, { clave: 'leads.edit', nombre: 'Editar prospectos' }] },
