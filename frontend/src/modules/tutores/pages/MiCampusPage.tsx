@@ -23,12 +23,12 @@ import { consultasApi, type ConsultaFila } from '@/modules/consultas/api/consult
 import Progreso from '@/modules/moodle/components/ProgresoCurso';
 // El recorrido guiado de la pantalla (#611): solo con el botón (#681).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-// «Mi campus» de administración (Diego, 25/11, gemela de CRM): todo el campus, con su permiso.
-import usePermission from '@/shared/hooks/usePermission';
-import CampusAdministracion from '../components/CampusAdministracion';
 // La redactora ve lo suyo (CRM#1026): su cuenta y su rol en los cursos que redacta. En pruebas.
 import RedaccionEnMoodle from '../components/RedaccionEnMoodle';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
+// «Mi campus» de administración (Diego, 25/11, gemela de CRM): todo el campus, con su permiso.
+import usePermission from '@/shared/hooks/usePermission';
+import CampusAdministracion from '../components/CampusAdministracion';
 // Supervisión de tutores (la dirección, 26/11/2026): con `tutores.supervisar`, lo de los demás tutores, solo lectura.
 import SupervisionTutores from '../components/SupervisionTutores';
 

@@ -67,11 +67,19 @@ export { esAlumno };
 const VEN_TODOS_LOS_GRUPOS = new Set(['editingteacher', 'manager']);
 
 /**
+ * ¿Ese rol ve todos los grupos? Los de serie, salvo que el campus lo haya puesto en
+ * `MOODLE_ROLES_TUTORA` (ISEIE: `manager`): ese rol cuenta como tutora, no como quien ve
+ * a todos; si está en algún grupo, se recorta como a una profesora sin edición (nunca
+ * enseñar de más; al poner la nota, el plugin mira los permisos exactos).
+ */
+export const veTodosLosGrupos = (rol) => VEN_TODOS_LOS_GRUPOS.has(rol) && !esRolExtraDeTutora(rol);
+
+/**
  * ¿Le pueden recortar los grupos? Solo a una profesora SIN permiso de edición (de serie no
  * tiene «ver todos los grupos») que está en algún grupo. Sin grupo, Moodle le deja el grupo
  * activo en 0 y le enseña a todos.
  */
-export const recortadaPorGrupos = (yo) => !yo.roles.some((r) => VEN_TODOS_LOS_GRUPOS.has(r)) && (yo.grupos || []).length > 0;
+export const recortadaPorGrupos = (yo) => !yo.roles.some(veTodosLosGrupos) && (yo.grupos || []).length > 0;
 
 /**
  * Los alumnos que le tocan a la profesora `yo`, como se los enseña Moodle (CRM#1062): quien
@@ -112,6 +120,7 @@ export async function vistaDeLaProfesora(conexion, cursoId, gente, yo, opciones)
     },
   };
 }
+
 /** La copia de dos minutos, por tutora y campus: `${tutorId}:${projectId}` → { at, datos }. */
 const cache = new Map();
 

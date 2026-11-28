@@ -644,6 +644,16 @@ export function progresoDeMoodle(c) {
  */
 export function esRolDeTutora(rol, env = process.env) {
   if (rol === 'editingteacher' || rol === 'teacher') return true;
+  return esRolExtraDeTutora(rol, env);
+}
+
+/**
+ * ¿Es uno de los roles que AÑADE `MOODLE_ROLES_TUTORA` (no «Profesor» ni «Profesor sin
+ * edición»)? Uno de estos nunca cuenta como alumno (`esAlumno`) ni como rol que ve todos
+ * los grupos en «Mi campus»: el CRM no sabe qué capacidades le dio ese campus.
+ */
+export function esRolExtraDeTutora(rol, env = process.env) {
+  if (rol === 'editingteacher' || rol === 'teacher') return false;
   const extra = String(env.MOODLE_ROLES_TUTORA || '').split(',').map((x) => x.trim()).filter(Boolean);
   return extra.includes(rol);
 }
@@ -661,8 +671,10 @@ export const ROLES_DE_EQUIPO = new Set(['editingteacher', 'teacher', 'manager', 
  * `mod/assign:submit` (CRM#1062): la API de matriculados da los roles, no las capacidades,
  * y de serie esa capacidad la tienen los roles de alumno y ninguno del equipo. Los permisos
  * se suman: quien es alumno y además profesora de otro grupo puede entregar, y cuenta.
+ * Un rol de `MOODLE_ROLES_TUTORA` es del equipo aunque no esté en `ROLES_DE_EQUIPO`.
+ * (Un solo argumento: se usa en `.filter(esAlumno)`.)
  */
-export const esAlumno = (g) => (g.roles || []).some((r) => !ROLES_DE_EQUIPO.has(r));
+export const esAlumno = (g) => (g.roles || []).some((r) => !ROLES_DE_EQUIPO.has(r) && !esRolDeTutora(r));
 
 /** Modos de grupo de Moodle (NOGROUPS, SEPARATEGROUPS, VISIBLEGROUPS). */
 export const SIN_GRUPOS = 0;
@@ -850,7 +862,7 @@ async function notasDeTareas(conexion, tareaIds, opciones) {
   return porTarea;
 }
 
-/** Las notas puestas en una tarea: { alumnoId: { nota, at } }. */
+/** Las notas de una tarea: { alumnoId: { nota, bruta, at } } (`nota` null = sin nota puesta). */
 export async function notasDeTarea(conexion, tareaId, opciones) {
   return (await notasDeTareas(conexion, [tareaId], opciones)).get(Number(tareaId)) || new Map();
 }
