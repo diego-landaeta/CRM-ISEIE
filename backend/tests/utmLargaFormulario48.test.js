@@ -20,21 +20,21 @@ const EMBED = `utm48_${Date.now()}`;
 let formId;
 let proyecto;
 let clave;
-let clavePuesta = false;
 
 beforeAll(async () => {
-  // El campus de las semillas (CI); en una base local sin semillas, el primero que haya.
-  const { rows: [p] } = await pool.query(
-    `SELECT id, slug, webhook_api_key FROM projects WHERE active = true ORDER BY (slug = 'psiko-aprende') DESC, id LIMIT 1`);
-  proyecto = p;
-  // La clave del webhook de Make que ya tenga (otras pruebas la usan en paralelo:
-  // no se toca). Solo en una base local sin ella se pone una y se quita al final.
-  clave = p.webhook_api_key;
-  if (!clave) {
-    clave = 'wk_utm48_prueba';
-    clavePuesta = true;
-    await pool.query('UPDATE projects SET webhook_api_key = $2 WHERE id = $1', [p.id, clave]);
+  // La base de ISEIE (y la de la CI) no trae datos de ejemplo: si no hay ningún
+  // campus, se crea uno y NO se borra al acabar. Otras pruebas toman «el primer
+  // campus» en paralelo, y borrárselo les rompe el alta (FK de project_id).
+  let { rows: [p] } = await pool.query(
+    'SELECT id, slug, webhook_api_key FROM projects WHERE active = true AND webhook_api_key IS NOT NULL ORDER BY id LIMIT 1');
+  if (!p) {
+    const slug = `utm48-${Date.now().toString(36)}`;
+    ({ rows: [p] } = await pool.query(
+      'INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $1, $2) RETURNING id, slug, webhook_api_key',
+      [slug, `${slug}-key`]));
   }
+  proyecto = p;
+  clave = p.webhook_api_key;
   const { rows: [f] } = await pool.query(
     `INSERT INTO form_templates (project_id, embed_id, nombre) VALUES ($1, $2, 'PRUEBA #48 UTM larga') RETURNING id`,
     [p.id, EMBED]
@@ -49,7 +49,6 @@ afterAll(async () => {
   }
   await pool.query(`DELETE FROM leads WHERE email LIKE '%@${DOMINIO}'`).catch(() => {});
   await pool.query('DELETE FROM form_templates WHERE id = $1', [formId]);
-  if (clavePuesta) await pool.query('UPDATE projects SET webhook_api_key = NULL WHERE id = $1', [proyecto.id]);
   await pool.end();
 });
 

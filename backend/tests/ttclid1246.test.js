@@ -7,7 +7,7 @@ import { CANAL_DE_ORIGEN } from '../src/modules/reports/report.model.js';
 
 /**
  * #1246, contra la base: el `ttclid` de TikTok se GUARDA en `lead_utms`, como
- * el `gclid` (338), venga pegado a la dirección o como campo suelto, en las
+ * el `gclid` (349), venga pegado a la dirección o como campo suelto, en las
  * tres altas (formulario incrustado, webhook de formularios y webhook de Make)
  * y desde la página del botón de WhatsApp. Y un prospecto con solo `ttclid` no
  * sale «Sin origen» en el informe.
@@ -23,20 +23,23 @@ const EMBED_WEBHOOK = `ttclidwh_${SUFIJO}`;
 const formIds = [];
 let proyecto;
 let clave;
-let clavePuesta = false;
 let n = 0;
 const email = () => `tt${(n += 1)}-${SUFIJO}@${DOMINIO}`;
 
 beforeAll(async () => {
-  const { rows: [p] } = await pool.query(
-    `SELECT id, slug, webhook_api_key FROM projects WHERE active = true ORDER BY (slug = 'psiko-aprende') DESC, id LIMIT 1`);
+  // La base de ISEIE (y la de la CI) no trae datos de ejemplo: si no hay ningún
+  // campus, se crea uno y NO se borra al acabar. Otras pruebas toman «el primer
+  // campus» en paralelo, y borrárselo les rompe el alta (FK de project_id).
+  let { rows: [p] } = await pool.query(
+    'SELECT id, slug, webhook_api_key FROM projects WHERE active = true AND webhook_api_key IS NOT NULL ORDER BY id LIMIT 1');
+  if (!p) {
+    const slug = `ttclid-${Date.now().toString(36)}`;
+    ({ rows: [p] } = await pool.query(
+      'INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $1, $2) RETURNING id, slug, webhook_api_key',
+      [slug, `${slug}-key`]));
+  }
   proyecto = p;
   clave = p.webhook_api_key;
-  if (!clave) {
-    clave = 'wk_ttclid1246_prueba';
-    clavePuesta = true;
-    await pool.query('UPDATE projects SET webhook_api_key = $2 WHERE id = $1', [p.id, clave]);
-  }
   const { rows: [f1] } = await pool.query(
     `INSERT INTO form_templates (project_id, embed_id, nombre) VALUES ($1, $2, 'PRUEBA #1246 ttclid') RETURNING id`,
     [p.id, EMBED]);
@@ -54,7 +57,6 @@ afterAll(async () => {
   await pool.query(`DELETE FROM leads WHERE email LIKE '%@${DOMINIO}'`).catch(() => {});
   await pool.query('DELETE FROM form_events WHERE form_template_id = ANY($1)', [formIds]).catch(() => {});
   await pool.query('DELETE FROM form_templates WHERE id = ANY($1)', [formIds]);
-  if (clavePuesta) await pool.query('UPDATE projects SET webhook_api_key = NULL WHERE id = $1', [proyecto.id]);
   await pool.end();
 });
 

@@ -1,11 +1,14 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+// @vitest-environment jsdom
+import { describe, it, expect, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
 import LeadUtmsCard from './LeadUtmsCard';
 
 // #48: la ficha dice de dónde vino el prospecto, no solo el canal. Quien llega
 // de Perplexity sin UTM salía como «ChatGPT IA» con todas las UTM en blanco.
 
 describe('Origen y UTMs en la ficha', () => {
+  afterEach(cleanup);
+
   it('enseña el referrer, el gclid y el clic de Meta cuando los hay', () => {
     render(<LeadUtmsCard utms={{
       canal_detectado: 'chatgpt_ia', referrer: 'https://www.perplexity.ai/',

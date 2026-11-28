@@ -1,10 +1,11 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { codigoIframe } from './codigoIframe';
 
 // #48, revisión de Diego en la #1181: el formulario incrustado como iframe se
 // pedía dos veces (el iframe ya cargaba su `src` y el script se lo cambiaba).
 
-const SRC = 'https://360crm.tech/crm/embed/form/abc123';
+const SRC = 'https://crm.test/crm/embed/form/abc123';
 
 /** Pega el código como lo pegaría una web y ejecuta su script; devuelve cada `src` que se puso. */
 function pegar(referrer: string) {
