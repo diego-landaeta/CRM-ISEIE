@@ -49,6 +49,11 @@ export default function ConversionsTab({ lead, projectId, canManage }: Conversio
   const [refundsByConv, setRefundsByConv] = useState<Record<number, Refund[]>>({});
   const [sendInvoiceDialog, setSendInvoiceDialog] = useState<Invoice | null>(null);
   const [installmentsReload, setInstallmentsReload] = useState(0);
+  // Sube con cada `load()`: el historial de pagos y las cuotas de cada venta
+  // se cargan aparte y tienen que volver a pedirse cuando la pestaña recarga
+  // (tras borrar un pago, o tras un 409, CRM-ISEIE#858). Sin esto el historial seguía
+  // enseñando el cobro borrado y la cuota seguía «Pagada».
+  const [recarga, setRecarga] = useState(0);
 
   // Tras registrar un pago: si la conversion tiene factura emitida y aún no
   // enviada, ofrecer enviarla por email (con confirmación, no automático).
@@ -82,6 +87,7 @@ export default function ConversionsTab({ lead, projectId, canManage }: Conversio
     } finally {
       setLoading(false);
       setCargadasDe(deQuien);
+      setRecarga((k) => k + 1);
     }
   }
 
@@ -112,7 +118,7 @@ export default function ConversionsTab({ lead, projectId, canManage }: Conversio
       const res = await conversionsApi.removePayment(pendingPayment);
       toast({ title: 'Pago eliminado' });
       // La comisión de la gestora ya pagada no se rebaja: se avisa (CRM-ISEIE#858).
-      if (res?.data?.aviso) toast({ title: 'Comisión ya pagada', description: res.data.aviso });
+      if (res?.data?.aviso) toast({ title: 'Comisión ya pagada', description: res.data.aviso, variant: 'warning', duration: 10000 });
       await load();
     } catch (err: any) {
       if (COBRO_NO_SE_BORRA.includes(err?.data?.code)) {
@@ -369,7 +375,7 @@ export default function ConversionsTab({ lead, projectId, canManage }: Conversio
                   <CuotasInline
                     conversionId={c.id}
                     canManage={canManage}
-                    refreshKey={installmentsReload}
+                    refreshKey={installmentsReload + recarga}
                     onManage={() => setInstallmentsDialogConv(c)}
                   />
                 )}
@@ -383,6 +389,7 @@ export default function ConversionsTab({ lead, projectId, canManage }: Conversio
                       onDelete={handleDeletePayment}
                       canManage={canManage}
                       markInitial={c.metodo_pago === 'fraccionado'}
+                      refreshKey={recarga}
                     />
                   </details>
                 )}
@@ -531,9 +538,11 @@ interface PaymentsListProps {
   onDelete: (id: number) => void;
   canManage?: boolean;
   markInitial?: boolean;
+  /** Cambia cuando la pestaña recarga: el historial se vuelve a pedir. */
+  refreshKey?: number;
 }
 
-function PaymentsList({ conversionId, onDelete, canManage, markInitial }: PaymentsListProps) {
+function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshKey = 0 }: PaymentsListProps) {
   const [payments, setPayments] = useState<Payment[] | null>(null);
   // Un doble clic en la papelera no apila el mismo aviso.
   const avisosVistos = useRef(new Map<string, number>());
@@ -543,7 +552,7 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial }: Paymen
       if (res.success && res.data) setPayments(res.data.payments || []);
     });
   };
-  useEffect(reload, [conversionId]);
+  useEffect(reload, [conversionId, refreshKey]);
 
   if (!payments) return <div className="mt-2 text-muted-foreground">Cargando…</div>;
 
@@ -603,6 +612,8 @@ interface FacturaSrc {
   factura_codigo?: string | null;
   factura_estado?: string | null;
   factura_tipo?: string | null;
+  /** Anulada (CRM#793): se dice, como en el plan de cuotas. */
+  factura_anulada?: boolean;
   cliente_nif?: string | null;
   cliente_direccion?: string | null;
   cliente_ciudad?: string | null;
@@ -649,7 +660,7 @@ function PaymentInvoiceCell({ src, onChanged }: { src: FacturaSrc; onChanged: ()
                : 'border-border bg-card hover:bg-muted'}`}
       >
         {warn ? <Warning size={11} weight="bold" /> : <Receipt size={11} weight="bold" />}
-        {isDraft ? 'BORRADOR' : `Nº ${src.factura_codigo || ''}`}{incompleta ? ' · faltan datos' : ''}
+        {isDraft ? 'BORRADOR' : `Nº ${src.factura_codigo || ''}`}{src.factura_anulada ? ' · anulada' : ''}{incompleta ? ' · faltan datos' : ''}
       </button>
       {emitOpen && inv && (
         <EmitirBorradorDialog
