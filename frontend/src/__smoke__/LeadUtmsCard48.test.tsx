@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
-import LeadUtmsCard from './LeadUtmsCard';
+import LeadUtmsCard from '@/modules/leads/components/lead-detail/LeadUtmsCard';
 
 // #48: la ficha dice de dónde vino el prospecto, no solo el canal. Quien llega
 // de Perplexity sin UTM salía como «ChatGPT IA» con todas las UTM en blanco.

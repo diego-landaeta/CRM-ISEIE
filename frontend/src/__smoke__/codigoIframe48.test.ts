@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { codigoIframe } from './codigoIframe';
+import { codigoIframe } from '@/modules/forms/lib/codigoIframe';
 
 // #48, revisión de Diego en la #1181: el formulario incrustado como iframe se
 // pedía dos veces (el iframe ya cargaba su `src` y el script se lo cambiaba).
