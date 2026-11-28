@@ -80,6 +80,29 @@ const LISTA = [
             "titulo": "El avance del alumno en su ficha",
             "texto": "En la pestaña «Campus» de la ficha del cliente: último acceso, % hecho, notas y estado de cada curso. Su recorrido, con «Ver recorrido» dentro de la pestaña.",
             "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Suspensiones de Moodle en la ficha (preparado)",
+            "texto": "Cuando a un alumno se le suspende o se le reactiva en Moodle la cuenta o la matrícula de un curso, su ficha lo enseña con el historial y el motivo más probable (un cobro fallido o una cuota vencida), Clientes tiene el filtro «Con suspensión en Moodle» y a quien lo lleva le llega un aviso. Se enciende campus a campus, con el plugin nuevo.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/clients",
+            "boton": "Ir a Clientes"
+          },
+          {
+            "titulo": "El diploma, al terminar el curso (preparado)",
+            "texto": "Cuando el alumno termina el curso en Moodle con todo corregido, el CRM lo pasa solo a pendientes de diploma y le pide los datos, como el botón «Pasar a pendientes». Se enciende campus a campus.",
+            "roles": [
+              "admin",
+              "superadmin",
+              "soporte"
+            ],
+            "ruta": "/matriculas/diplomas",
+            "boton": "Ir a Diplomas"
           }
         ]
       },
@@ -113,6 +136,17 @@ const LISTA = [
             "roles": ["admin", "superadmin"],
             "ruta": "/products/formaciones",
             "boton": "Ir a Formaciones"
+          },
+          {
+            "titulo": "Cada módulo se abre a los días que toque (preparado)",
+            "texto": "En la ficha de la formación, cada módulo tiene «Se desbloquea a los … días del inicio del curso». Al crear o actualizar el curso en Moodle, su sección se abre ese día, y la vista previa avisa si en Moodle alguien puso otros días a mano. Va con «Crear en Moodle», que se enciende cuando el plugin nuevo llegue a los campus.",
+            "roles": [
+              "admin",
+              "superadmin",
+              "soporte"
+            ],
+            "ruta": "/products/formaciones",
+            "boton": "Ir a Formaciones"
           }
         ]
       },
@@ -143,6 +177,79 @@ const LISTA = [
             "titulo": "Lo completado, en «Qué ha pasado hoy»",
             "texto": "Los recordatorios que se completan salen en la actividad del día.",
             "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Supervisión de tutores",
+            "texto": "Quien tenga el permiso «Supervisar tutores» ve, sin poder cambiar nada, lo que hacen los tutores de sus campus: su «Mi campus» (consultas, entregas por corregir y carga) y sus tareas. De serie no lo trae ningún rol: se da a la persona en su ficha.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/mis-cursos/campus",
+            "boton": "Ir a Mi campus"
+          },
+          {
+            "titulo": "«Avisar al tutor» desde Comisiones",
+            "texto": "En Comisiones, un botón manda al tutor el correo de facturación con lo que se le debe del mes y lo que tiene que facturar. Queda quién y cuándo lo mandó, y avisa si ya se le mandó ese mes. Mientras sigan parados los correos a tutores, se ve la vista previa pero no se envía.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/tutores/comisiones",
+            "boton": "Ir a Comisiones"
+          },
+          {
+            "titulo": "Los permisos de una persona, más claros",
+            "texto": "En la ficha de una persona, el panel de permisos no deja dar lo que tú no tienes y dice por qué; el registro de cambios sale con el nombre de cada permiso y «no → sí», y Roles tiene una pestaña «Cambios».",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/roles",
+            "boton": "Ir a Roles"
+          },
+          {
+            "titulo": "Cambiar tu propio correo, con un código",
+            "texto": "En tu perfil escribes el correo nuevo y tu contraseña, y te llega un código de 6 cifras a la dirección nueva. Al escribirlo, el correo cambia, se cierran tus sesiones y se avisa a la dirección de antes. Así nadie se queda con un correo que no existe.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin",
+              "soporte",
+              "project_manager"
+            ],
+            "ruta": "/perfil",
+            "boton": "Ir a mi perfil"
+          }
+        ]
+      },
+      {
+        "titulo": "Ventas",
+        "items": [
+          {
+            "titulo": "Filtrar las ventas compartidas",
+            "texto": "En Ventas, Finanzas › Ingresos y Análisis de ventas, el filtro «Reparto: Todas · Solo compartidas · Solo enteras», que se suma a los demás filtros y a las cifras de arriba. Una venta compartida cuenta a cada gestora su parte.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas"
+          },
+          {
+            "titulo": "Los filtros se quedan al volver",
+            "texto": "En Ventas, Ingresos y Análisis de ventas los filtros van en la dirección de la página: al recargar o al volver desde una venta siguen puestos, y el enlace se puede pasar a otra persona con los mismos filtros.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/ventas",
+            "boton": "Ir a Ventas"
           }
         ]
       },
@@ -203,6 +310,23 @@ const LISTA = [
         ]
       },
       {
+        "titulo": "Correos",
+        "items": [
+          {
+            "titulo": "Bandeja de correos con varios buzones",
+            "texto": "En Configuración › Correos, lo que llega a los buzones del campus (facturación, admisiones…), con el buzón de cada correo y «Traer del buzón». Los buzones de Hostinger se conectan desde Correos › Buzones, sin tocar el servidor, y la contraseña se guarda cifrada. Solo lee: los correos se siguen mandando como hasta ahora.",
+            "roles": [
+              "admin",
+              "superadmin",
+              "soporte",
+              "project_manager"
+            ],
+            "ruta": "/correos",
+            "boton": "Ir a Correos"
+          }
+        ]
+      },
+      {
         "titulo": "Links de pago",
         "items": [
           {
@@ -254,6 +378,19 @@ const LISTA = [
             "ruta": "/tareas",
             "boton": "Ir a Tareas",
             "recorrido": "tablero"
+          },
+          {
+            "titulo": "Conectar tu WhatsApp",
+            "texto": "Recorrido nuevo en WhatsApp › Conexión: cómo está tu número, qué leer antes de enlazarlo y cómo se enlaza.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/whatsapp/conexion",
+            "boton": "Ir a Conexión",
+            "recorrido": "whatsapp-conexion"
           }
         ]
       }
@@ -266,7 +403,13 @@ const LISTA = [
       "En el móvil, el botón del rayo ya no tapa lo último de la ficha del cliente.",
       "En Diplomas, «Aprobar y emitir», «Rechazar» y «Editar» se ven siempre, aunque la tabla no quepa.",
       "La tabla de Actividad (Monitask) cabe en el móvil.",
-      "El CRM ya no satura los campus: las consultas a Moodle salen poco a poco, para que el campus no se caiga con «Database connection failed»."
+      "El CRM ya no satura los campus: las consultas a Moodle salen poco a poco, para que el campus no se caiga con «Database connection failed».",
+      "Los avisos de la campana se retiran solos cuando ya no hacen falta: la entrega de más de 48 h al corregirla, «Actualiza tu carga» al actualizarla, «Un alumno espera respuesta» y «Consulta fuera de plazo» al responder o cerrar la consulta, y la «actualización pendiente» cuando el Moodle del campus vuelve a estar al día.",
+      "Mi campus cuenta las entregas por corregir y los alumnos de cada tutora igual que Moodle, también con grupos separados.",
+      "La líder de equipo ya puede eliminar los prospectos de las gestoras de su equipo.",
+      "En Reportes, «Campus y país de entrada» cuenta a cada gestora su parte de una venta compartida, no la venta entera.",
+      "En la ficha de la formación, el orden de los módulos se guarda 1, 2, 3… y ya no cambia al guardar.",
+      "Los prospectos que llegan por el formulario o el widget guardan los datos de Meta del anuncio del que vienen."
     ]
   },
   {
