@@ -1062,19 +1062,31 @@ export async function deletePayment(paymentId, { userId = null, ip = null } = {}
 }
 
 export async function deleteConversion(id) {
-  // Matrícula en Moodle (#767): la que aún no está hecha se cancela; la fila se
-  // queda (sin venta) para saber qué pasó. Apagado el interruptor, nada.
-  if (matriculaMoodleActiva()) {
-    const { alBorrarLaVenta } = await import('../matricula-moodle/matricula-moodle.service.js');
-    await alBorrarLaVenta(id);
-  }
   // Los cobros se van por cascada y las facturas se quedarían sin cobro ni
   // venta (SET NULL): la regla va aquí, con la venta y sus cobros bloqueados
   // para que no entre a la vez una factura o un cobro (CRM-ISEIE#862).
+  //
+  // Moodle y Stripe, DESPUÉS de esa comprobación (revisión de Diego, 28/11):
+  // antes iban delante, y si entre la comprobación previa y esta entraba una
+  // factura, el 409 llegaba con la matrícula y las cuotas ya canceladas y la
+  // venta viva.
   const client = await getClient();
   try {
     await client.query('BEGIN');
     await negarSiLaVentaNoSeBorra(client, id, { bloquear: true });
+    // Matrícula en Moodle (#767): la que aún no está hecha se cancela; la fila
+    // se queda (sin venta) para saber qué pasó. En esta transacción: si algo
+    // falla después, vuelve a estar como estaba. Apagado el interruptor, nada.
+    if (matriculaMoodleActiva()) {
+      const { alBorrarLaVenta } = await import('../matricula-moodle/matricula-moodle.service.js');
+      await alBorrarLaVenta(id, client);
+    }
+    // Cobro automático (309): si Stripe tenía cuotas programadas, se cancelan:
+    // borrada la venta, el CRM ya no sabría de ellas y Stripe las seguiría
+    // cobrando. Es lo último antes del DELETE, porque no tiene vuelta atrás;
+    // si Stripe no deja, 409 y no se borra nada.
+    const { antesDeBorrarLaVenta } = await import('../links-pago/links-pago.cobro-auto.js');
+    await antesDeBorrarLaVenta(id);
     await client.query(`DELETE FROM conversions WHERE id = $1`, [id]);
     await client.query('COMMIT');
   } catch (err) {

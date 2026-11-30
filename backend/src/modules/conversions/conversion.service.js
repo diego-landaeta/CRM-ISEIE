@@ -474,11 +474,14 @@ export async function remove(id, { reason, motivo, userId } = {}) {
   if (!existing) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
 
   // Con facturas sin anular o comisiones ya pagadas no se borra (CRM-ISEIE#862): se
-  // mira antes de apuntar la nota, cancelar en Stripe o tocar Moodle. El
-  // modelo lo vuelve a mirar con la venta bloqueada, dentro del borrado.
+  // mira antes, para contestar pronto. Lo que manda es la comprobación del
+  // modelo, con la venta bloqueada; Moodle y Stripe van después de ella, dentro
+  // del borrado (revisión de Diego, 28/11).
   await negarSiLaVentaNoSeBorra({ query }, id);
+  await conversionModel.deleteConversion(id);
 
-  // Antes de borrar, dejamos rastro en lead_interactions para auditoría.
+  // Rastro en lead_interactions para auditoría, cuando ya se ha borrado: un 409
+  // (o Stripe que no deja cancelar) no deja una nota de algo que no pasó.
   if (existing.lead_id && reason) {
     try {
       const { query } = await import('../../shared/config/db.js');
@@ -499,11 +502,6 @@ export async function remove(id, { reason, motivo, userId } = {}) {
     }
   }
 
-  // Cobro automático (309): si Stripe tenía cuotas programadas, se cancelan antes:
-  // borrada la venta, el CRM ya no sabría de ellas y Stripe las seguiría cobrando.
-  const { antesDeBorrarLaVenta } = await import('../links-pago/links-pago.cobro-auto.js');
-  await antesDeBorrarLaVenta(id);
-  await conversionModel.deleteConversion(id);
   await devolverEstadoSiNoQuedanVentas(existing.lead_id, userId);
   return { message: 'Conversion eliminada', reason, motivo };
 }

@@ -13,7 +13,7 @@ import * as cobroFacturado from '../src/modules/conversions/cobro-facturado.js';
  * cobros y dejaba la factura emitida sin cobro y sin venta, sin pasar por la
  * regla de los cobros (`negarSiTieneFactura`, CRM-ISEIE#858).
  *
- * Con facturas vigentes (no proformas, no canceladas, no anuladas a cero por
+ * Con facturas vigentes (no proformas sin número, no canceladas, no anuladas a cero por
  * sus abonos) → 409 que dice qué facturas hay que anular antes. Tampoco con
  * comisiones ya pagadas: la del tutor (ON DELETE CASCADE desde el cobro) y la
  * de la gestora (ON DELETE CASCADE desde la venta) desaparecerían con ella.
@@ -49,7 +49,8 @@ const cobro = async (v, importe, fecha = '2026-11-03') => {
   return r.payment;
 };
 // Una factura emitida de la venta: de un cobro (`pago`) o por el total (sin cobro).
-async function factura(v, pago, importe, { tipo = 'normal', estado = 'pagada' } = {}) {
+// Sin número (`conNumero: false`) solo puede ir en borrador (invoices_numeracion_emitida_check).
+async function factura(v, pago, importe, { tipo = 'normal', estado = 'pagada', conNumero = true } = {}) {
   numero += 1;
   const serie = tipo === 'proforma' ? `P${SERIE.slice(1)}` : SERIE;
   return one(
@@ -58,8 +59,8 @@ async function factura(v, pago, importe, { tipo = 'normal', estado = 'pagada' } 
                            items, base_imponible, iva_pct, iva_importe, total)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CURRENT_DATE, $11, 'X1234567L',
              'Calle 1', 'Madrid', '28001', 'España', $12::jsonb, $13, 0, 0, $13) RETURNING id, codigo`,
-    [P, v.id, lead.id, pago?.id ?? null, ANO, serie, numero, `${serie}-${ANO}/${String(numero).padStart(4, '0')}`,
-     tipo, estado, `${MARCA} Cliente`, JSON.stringify([{ descripcion: 'Curso', cantidad: 1, precio_unitario: importe }]), importe]);
+    [P, v.id, lead.id, pago?.id ?? null, ANO, serie, conNumero ? numero : null,
+     conNumero ? `${serie}-${ANO}/${String(numero).padStart(4, '0')}` : null, tipo, conNumero ? estado : 'borrador', `${MARCA} Cliente`, JSON.stringify([{ descripcion: 'Curso', cantidad: 1, precio_unitario: importe }]), importe]);
 }
 const anular = (id) => invoicesModel.anularEmitida(id, { motivo: 'Venta duplicada', userId: GESTORA.id });
 const borrar = (v) => conversionService.remove(v.id, { reason: 'duplicada', userId: GESTORA.id });
@@ -207,7 +208,7 @@ describe('#862 · borrar una venta con facturas', () => {
     await q(`UPDATE invoices SET anulada_at = NOW(), motivo_anulacion = 'a mano' WHERE id = $1`, [f.id]);
     const err = await fallo(borrar(v));
     expect(err).toMatchObject({ statusCode: 409, code: 'SALE_HAS_INVOICE' });
-    expect(err.message).toContain(`emitir el abono que falta de ${f.codigo} (quedan 90.00 €)`);
+    expect(err.message).toContain(`emitir el abono que falta de ${f.codigo} (quedan 90,00 €)`);
     expect(await existeVenta(v.id)).toBe(true);
   });
 
@@ -223,14 +224,38 @@ describe('#862 · borrar una venta con facturas', () => {
     expect(await one('SELECT id FROM invoices WHERE id = $1', [abono.id])).toBeTruthy();
   });
 
-  it('con solo proforma o factura cancelada: se borra como hoy', async () => {
+  it('con solo una proforma sin número (borrador) o una factura cancelada: se borra como hoy', async () => {
     const v = await venta(300);
     const p = await cobro(v, 60);
-    await factura(v, p, 60, { tipo: 'proforma', estado: 'emitida' });
+    await factura(v, p, 60, { tipo: 'proforma', conNumero: false });
     await factura(v, null, 300, { estado: 'cancelada' });
     await borrar(v);
     expect(await existeVenta(v.id)).toBe(false);
     expect(await cobrosDe(v.id)).toBe(0);
+  });
+
+  // Revisión de Diego (28/11): una proforma CON número es una factura de la
+  // serie fiscal; si no se cobra, se anula con su abono. No puede quedarse sin venta.
+  it('proforma con número y sin cobrar: 409 «anular la proforma X», y la proforma sigue con su venta', async () => {
+    const v = await venta(300);
+    const pf = await factura(v, null, 300, { tipo: 'proforma', estado: 'emitida' });
+    const err = await fallo(borrar(v));
+    expect(err).toMatchObject({ statusCode: 409, code: 'SALE_HAS_INVOICE' });
+    expect(err.message).toBe(`Esta venta tiene una factura sin anular. Antes de borrarla hay que anular con su abono la proforma ${pf.codigo}.`);
+    expect(await existeVenta(v.id)).toBe(true);
+    expect((await enlaceDe(pf.id)).conversion_id).toBe(v.id);
+  });
+
+  it('proforma con número y su abono: con abono parcial, 409 con lo que queda; a cero, se borra', async () => {
+    const v = await venta(300);
+    const pf = await factura(v, null, 300, { tipo: 'proforma', estado: 'emitida' });
+    await invoicesModel.createRectificativa(pf.id, { motivo: 'No pagó', userId: GESTORA.id, parcial: 100 });
+    const err = await fallo(borrar(v));
+    expect(err).toMatchObject({ statusCode: 409, code: 'SALE_HAS_INVOICE' });
+    expect(err.message).toContain(`emitir el abono que falta de ${pf.codigo} (quedan 200,00 €)`);
+    await invoicesModel.createRectificativa(pf.id, { motivo: 'No pagó', userId: GESTORA.id, parcial: 200 });
+    await borrar(v);
+    expect(await existeVenta(v.id)).toBe(false);
   });
 
   it('sin facturas: se borra como hoy, con sus cobros y la nota en el historial', async () => {
@@ -261,6 +286,7 @@ describe('#862 · borrar una venta con comisiones ya pagadas', () => {
     const err = await fallo(borrar(v));
     expect(err).toMatchObject({ statusCode: 409, code: 'SALE_HAS_PAID_COMMISSION' });
     expect(err.message).toMatch(/tutor/);
+    expect(err.message).toContain('(10,00 €)');
     expect(await existeVenta(v.id)).toBe(true);
     expect(await one('SELECT estado FROM tutor_commissions WHERE id = $1', [tc.id])).toEqual({ estado: 'pagada' });
   });
@@ -279,7 +305,8 @@ describe('#862 · borrar una venta con comisiones ya pagadas', () => {
     const err = await fallo(borrar(v));
     expect(err).toMatchObject({ statusCode: 409, code: 'SALE_HAS_PAID_COMMISSION' });
     expect(err.message).toMatch(/gestora/);
-    expect(err.message).toMatch(/10\.00/);
+    // En español (revisión de Diego): «10,00 €» y «20/11/2026», no «10.00» ni «2026-11-20».
+    expect(err.message).toContain('ya está pagada (10,00 €, el 20/11/2026)');
     expect(await existeVenta(v.id)).toBe(true);
     expect(await one('SELECT estado FROM commissions WHERE id = $1', [c.id])).toEqual({ estado: 'pagado' });
   });
