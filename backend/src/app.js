@@ -20,6 +20,9 @@ import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
 import notificationsModule from './modules/notifications/index.js';
 import metaAdsModule from './modules/meta-ads/index.js';
+// Google Analytics 4 y Search Console por campus (CRM-ISEIE#899, gemela de CRM#55 y CRM#36).
+import googleAnalyticsModule from './modules/google-analytics/index.js';
+import searchConsoleModule from './modules/search-console/index.js';
 import commissionsModule from './modules/commissions/index.js';
 import accountingModule from './modules/accounting/index.js';
 import integrationsModule from './modules/integrations/index.js';
@@ -118,6 +121,8 @@ import { startEmailSequenceScheduler } from './jobs/emailSequenceScheduler.js';
 import { startDocumentOrphanScheduler } from './jobs/documentOrphanScheduler.js';
 import { startGoogleAdsTokenScheduler } from './jobs/googleAdsTokenScheduler.js';
 import { startMetaAdsSyncScheduler } from './jobs/metaAdsSyncScheduler.js';
+import { startGoogleAnalyticsSyncScheduler } from './jobs/googleAnalyticsSyncScheduler.js';
+import { startSearchConsoleSyncScheduler } from './jobs/searchConsoleSyncScheduler.js';
 import { startMetaTokensScheduler } from './jobs/metaTokensScheduler.js';
 import { startReminderScheduler } from './jobs/reminderScheduler.js';
 import { startWooCommerceSyncScheduler } from './jobs/wooCommerceSyncScheduler.js';
@@ -357,6 +362,8 @@ const MODULES = [
   salesModule,
   notificationsModule,
   metaAdsModule,
+  googleAnalyticsModule,
+  searchConsoleModule,
   commissionsModule,
   accountingModule,
   integrationsModule,
@@ -565,6 +572,18 @@ if (process.env.NODE_ENV !== 'test') {
       } catch (err) {
         logger.error({ err }, 'Meta Ads sync scheduler fallo al arrancar');
       }
+    }
+    // Sincronización de Google Analytics 4 y de Search Console (CRM-ISEIE#899). Apagadas
+    // sin GA4_SYNC_ACTIVO=1 / GSC_SYNC_ACTIVO=1: el propio arranque lo mira.
+    try {
+      startGoogleAnalyticsSyncScheduler();
+    } catch (err) {
+      logger.error({ err }, 'Sincronización de Google Analytics fallo al arrancar');
+    }
+    try {
+      startSearchConsoleSyncScheduler();
+    } catch (err) {
+      logger.error({ err }, 'Sincronización de Search Console fallo al arrancar');
     }
     // Renovación diaria de tokens de Meta e Instagram (#471). Apagada sin META_TOKENS_RENOVACION_ACTIVA=1.
     try {

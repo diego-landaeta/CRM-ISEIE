@@ -6,6 +6,8 @@ import { decrypt } from '../../shared/utils/crypto.js';
 import { refreshGoogleAdsAccessToken } from '../../shared/services/googleAds.service.js';
 import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 import { claveDeIA, ORIGENES, DONDE_SE_CONFIGURA, probarClaveDeIA } from './clave-ia.js';
+import { probarCredencial as probarCredencialGA4 } from '../google-analytics/google-analytics.client.js';
+import { probarCredencial as probarCredencialGSC } from '../search-console/search-console.client.js';
 
 /**
  * Lo que ve de las claves quien no ve todo el CRM (CRM#632 / ISEIE#359).
@@ -83,7 +85,9 @@ export async function test(req, res, next) {
     // Carga la fila completa para conocer el `service`. Necesario para decidir
     // si hacemos validacion real (google_ads) o stub.
     const { rows } = await query(
-      `SELECT service, encrypted_value, iv, auth_tag FROM api_credentials WHERE id = $1`,
+      `SELECT ac.service, ac.encrypted_value, ac.iv, ac.auth_tag, p.gsc_property
+         FROM api_credentials ac LEFT JOIN projects p ON p.id = ac.project_id
+        WHERE ac.id = $1`,
       [id]
     );
     const row = rows[0];
@@ -123,6 +127,23 @@ export async function test(req, res, next) {
         return res.json({ success: true, data: { result: 'failed', message: `Decrypt fallo: ${err.message}` } });
       }
       const r = await probarClaveDeIA(clave);
+      await model.recordTestResult(id, r.result);
+      return res.json({ success: true, data: r });
+    }
+
+    if (row.service === 'google_analytics' || row.service === 'gsc') {
+      // CRM-ISEIE#899 (gemela de CRM#55 y CRM#36): la cuenta de servicio contra la propiedad
+      // de GA4 (un informe de ayer) o la de Search Console (los clics de una semana).
+      let valor;
+      try {
+        valor = decrypt(row.encrypted_value, row.iv, row.auth_tag);
+      } catch (err) {
+        await model.recordTestResult(id, 'failed');
+        return res.json({ success: true, data: { result: 'failed', message: `Decrypt fallo: ${err.message}` } });
+      }
+      const r = row.service === 'gsc'
+        ? await probarCredencialGSC(valor, row.gsc_property)
+        : await probarCredencialGA4(valor);
       await model.recordTestResult(id, r.result);
       return res.json({ success: true, data: r });
     }

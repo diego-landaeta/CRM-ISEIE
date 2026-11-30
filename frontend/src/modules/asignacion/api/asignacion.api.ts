@@ -13,6 +13,12 @@ export type TipoDestino = 'mailhook' | 'webhook';
 export type AmbitoAsignacion = 'todas' | 'empresa' | 'campus';
 export type EstadoEnvio = 'pendiente' | 'enviando' | 'enviado' | 'fallido';
 
+/** Un destino propio por país de entrada (migración 357): solo su cola. */
+export interface DestinoPais { pais: string; tipo: TipoDestino; cola: string | null }
+
+/** Una sede del formulario y su país (migración 358). */
+export interface SedePais { sede: string; pais: string }
+
 export interface ConfigAsignacion {
   id: number;
   nombre: string;
@@ -25,6 +31,12 @@ export interface ConfigAsignacion {
   ventana_min: number;
   escenario1: { tipo: TipoDestino; cola: string | null };
   escenario2: { tipo: TipoDestino; cola: string | null };
+  /** Destinos por país (357): los prospectos de ese país van ahí en vez de al 1 o al 2. */
+  paises?: DestinoPais[];
+  /** Los países que salen de los subdominios del campus (#221): `ie` → `IE`. */
+  paises_campus?: Array<{ prefijo: string; pais: string }>;
+  /** Sede del correo («Enviado desde ISEIE Irlanda») → país, del campus (358). Solo en la de un campus. */
+  sedes?: SedePais[];
   clave_cola: string | null;
   created_at: string;
   updated_at: string;
@@ -49,6 +61,8 @@ export interface DecisionAsignacion {
   cliente_email: string | null;
   estado: EstadoEnvio;
   destino_tipo: TipoDestino | null;
+  /** Si fue al destino de un país, su código (IE, FR…). */
+  pais_destino?: string | null;
   intentos: number;
   http_status: number | null;
   error: string | null;
@@ -79,6 +93,11 @@ export const asignacionApi = {
   borrar: (id: number) => client.delete(`/asignacion/${id}`),
   nuevaClave: (id: number) => client.post(`/asignacion/${id}/clave`, {}),
   probar: (id: number, escenario: 1 | 2) => client.post(`/asignacion/${id}/prueba`, { escenario }),
+  probarPais: (id: number, pais: string) => client.post(`/asignacion/${id}/prueba`, { pais }),
+  ponerPais: (id: number, pais: string, d: Destino) => client.put(`/asignacion/${id}/paises/${encodeURIComponent(pais)}`, d),
+  quitarPais: (id: number, pais: string) => client.delete(`/asignacion/${id}/paises/${encodeURIComponent(pais)}`),
+  /** La tabla sede → país entera: se manda completa (añadir y quitar es mandar la lista nueva). */
+  ponerSedes: (id: number, sedes: SedePais[]) => client.put(`/asignacion/${id}/sedes`, { sedes }),
   decisiones: (f: { destinoId?: number | null; projectId?: number | null; issuerId?: number | null; escenario?: 1 | 2 | null; estado?: EstadoEnvio | '' } = {}) => {
     const q = new URLSearchParams();
     if (f.destinoId) q.set('destino_id', String(f.destinoId));
@@ -92,6 +111,9 @@ export const asignacionApi = {
   },
   reenviar: (id: number) => client.post(`/asignacion/decisiones/${id}/reenviar`, {}),
 };
+
+/** Un código de país válido: dos letras. */
+export const esCodigoPais = (v: string) => /^[A-Za-z]{2}$/.test(v.trim());
 
 /** Un destino: correo de Make (mailhook) o URL https (webhook). Lo mismo que comprueba el servidor. */
 export function errorDeDestino(tipo: TipoDestino, valor: string): string | undefined {
