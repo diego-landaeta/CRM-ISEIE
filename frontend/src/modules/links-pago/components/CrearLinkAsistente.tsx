@@ -152,7 +152,16 @@ function diaSiguiente(f: string) {
 export function ajustarFechas(antes: string[], n: number, hoy: string) {
   if (antes.length >= n) return antes.slice(0, n);
   const base = antes.length ? antes[antes.length - 1] : hoy;
-  return [...antes, ...fechasMensuales(base, n - antes.length + 1).slice(1)];
+  // El día de referencia es el de la primera cuota (o el de hoy), no el de la última: si la
+  // última cayó en un mes corto (el 28 de febrero), las siguientes vuelven al 29, 30 o 31
+  // en vez de quedarse en el 28 para siempre (#1282).
+  const dia = Number((antes[0] || hoy).slice(8, 10));
+  const [a, m] = base.split('-').map(Number);
+  const nuevas = Array.from({ length: n - antes.length }, (_, j) => {
+    const ultimo = new Date(Date.UTC(a, m + j + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(a, m + j, Math.min(dia, ultimo))).toISOString().slice(0, 10);
+  });
+  return [...antes, ...nuevas];
 }
 
 /**
