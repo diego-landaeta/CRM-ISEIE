@@ -13,6 +13,8 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { nombreDelPais } from '@/shared/lib/paises';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 export interface WebCatalogo {
   id: number;
@@ -35,7 +37,6 @@ export interface WebCatalogo {
 interface Respuesta { success?: boolean; data?: { web_principal: string | null; webs: WebCatalogo[] } }
 
 const CODIGO = /^[A-Z]{2}$/;
-const inputClass = 'h-9 px-3 rounded-lg border border-border bg-muted/30 text-sm';
 
 function fecha(iso: string | null) {
   if (!iso) return '';
@@ -233,7 +234,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                       value={paisEditado ?? w.pais ?? ''}
                       onChange={(e) => setPaises((prev) => ({ ...prev, [w.id]: e.target.value.toUpperCase().slice(0, 2) }))}
                       placeholder="—"
-                      className={`${inputClass} w-16 uppercase`}
+                      className={cn(inputClass, 'w-16 uppercase')}
                     />
                     {paisEditado !== undefined && paisEditado !== (w.pais ?? '') && (
                       <button type="button" onClick={() => guardarPais(w)} className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border text-xs font-semibold">
@@ -257,21 +258,21 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
               value={nueva.store_url}
               onChange={(e) => setNueva({ ...nueva, store_url: e.target.value })}
               placeholder="https://ie.iseie.com"
-              className={`${inputClass} flex-1 min-w-[220px]`}
+              className={cn(inputClass, 'w-auto flex-1 min-w-[220px]')}
             />
             <input
               aria-label="País (dos letras)"
               value={nueva.pais}
               onChange={(e) => setNueva({ ...nueva, pais: e.target.value.toUpperCase().slice(0, 2) })}
               placeholder="IE"
-              className={`${inputClass} w-20 uppercase ${paisValido ? '' : 'border-red-400'}`}
+              className={cn(inputClass, 'w-20 uppercase', !paisValido && 'border-red-400')}
             />
             <input
               aria-label="Nombre (opcional)"
               value={nueva.nombre}
               onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })}
               placeholder="ISEIE Irlanda (opcional)"
-              className={`${inputClass} w-56`}
+              className={cn(inputClass, 'w-56')}
             />
             <button
               type="button"
