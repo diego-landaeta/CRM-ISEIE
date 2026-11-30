@@ -32,6 +32,9 @@ router.get('/comisiones', puede('tutores.mis_cursos', 'tutores.gestionar'), ctrl
 router.post('/comisiones/liquidar', puede('tutores.liquidar'), ctrl.liquidar);
 router.patch('/comisiones/:id/estado', puede('tutores.gestionar'), ctrl.cambiarEstadoComision);
 router.post('/comisiones/:id/revertir', puede('tutores.liquidar'), ctrl.revertirComision);
+// «Avisar al tutor» (CRM-ISEIE#188, gemela de CRM#165): la vista previa y el envío.
+router.get('/comisiones/aviso', puede('tutores.avisar'), ctrl.previoDelAviso);
+router.post('/comisiones/avisar', puede('tutores.avisar'), ctrl.avisarTutor);
 router.get('/formaciones-sin-tutor', puede('tutores.gestionar'), ctrl.formacionesSinTutor);
 router.get('/pagos-sin-formacion', puede('tutores.gestionar'), ctrl.pagosSinFormacion);
 router.put('/formaciones/:productId/busqueda', puede('tutores.gestionar'), ctrl.marcarBusqueda);
@@ -67,6 +70,17 @@ if (pluginMoodleActivo()) {
   router.post('/mi-campus/tareas/:projectId/:cursoId/:tareaId/calificar', puede(...MIS_CURSOS), ctrl.calificar);
 }
 router.get('/curso/:productId/brochure', puede('tutores.mis_cursos', 'tutores.gestionar'), ctrl.brochureDelCurso);
+
+// Supervisión de tutores (la dirección, 26/11/2026): los tutores de sus campus, su «Mi campus», lo
+// que redactan en Moodle y sus tareas. SOLO LEE: aquí no hay ninguna ruta que escriba. Antes
+// que `/:id`, o «supervision» se leería como un id.
+router.get('/supervision', puede('tutores.supervisar'), ctrl.supervisionLista);
+router.get('/supervision/:id/mi-campus', puede('tutores.supervisar'), ctrl.supervisionMiCampus);
+router.get('/supervision/:id/tareas', puede('tutores.supervisar'), ctrl.supervisionTareas);
+// Lo que redacta en Moodle (CRM#1026): con la misma condición que la ficha, aún sin aprobar.
+if (redactorasMoodleActivo()) {
+  router.get('/supervision/:id/redaccion-moodle', puede('tutores.supervisar'), ctrl.supervisionRedaccion);
+}
 
 // El buscador (Ctrl K, #591). Antes que `/:id`, o «buscar» se leería como un id.
 router.get('/buscar', puede('tutores.gestionar'), ctrl.buscar);

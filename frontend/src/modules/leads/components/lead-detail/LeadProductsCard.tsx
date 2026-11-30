@@ -4,11 +4,14 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { useEsCampusMio } from '@/shared/hooks/useCampusMio';
+import { nombreConCatalogo } from '@/shared/lib/catalogoPorPais';
 
 interface ProductItem {
   id: number | null; // null = principal (no es row de lead_products)
   product_id: number;
   product_nombre: string;
+  // País de la web del catálogo de la que viene (ie. → IE, fr. → FR; migración 355).
+  product_pais?: string | null;
   responsable_id: number | null;
   responsable_nombre: string | null;
   status: string;
@@ -20,7 +23,7 @@ interface ProductItem {
 }
 
 interface User { id: number; nombre: string; role?: string }
-interface Product { id: number; nombre: string }
+interface Product { id: number; nombre: string; pais_catalogo?: string | null }
 
 interface Props {
   leadId: number;
@@ -141,7 +144,7 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold flex items-center gap-1.5">
                       {it.is_principal && <Star size={12} weight="fill" className="text-amber-500" />}
-                      <span className="truncate" title={it.product_nombre}>{it.product_nombre}</span>
+                      <span className="truncate" title={it.product_nombre}>{nombreConCatalogo(it.product_nombre, it.product_pais)}</span>
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
                       Gestor: {it.responsable_nombre || 'sin asignar'}
@@ -210,7 +213,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
         <select value={productId} onChange={(e) => setProductId(e.target.value ? Number(e.target.value) : '')}
           className="w-full h-8 px-2 rounded border border-border bg-card text-xs">
           <option value="">— Selecciona —</option>
-          {filtered.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+          {filtered.map((p) => <option key={p.id} value={p.id}>{nombreConCatalogo(p.nombre, p.pais_catalogo)}</option>)}
         </select>
       </div>
       <div>
@@ -257,7 +260,7 @@ function EditForm({ item, gestores, leadId, onCancel, onSaved }: { item: Product
 
   return (
     <div className="space-y-2">
-      <p className="text-sm font-semibold truncate">{item.product_nombre}</p>
+      <p className="text-sm font-semibold truncate">{nombreConCatalogo(item.product_nombre, item.product_pais)}</p>
       <select value={responsableId} onChange={(e) => setResponsableId(e.target.value ? Number(e.target.value) : '')}
         className="w-full h-8 px-2 rounded border border-border bg-card text-xs">
         <option value="">— Sin asignar —</option>

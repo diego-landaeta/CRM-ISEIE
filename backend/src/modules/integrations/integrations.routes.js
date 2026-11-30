@@ -6,6 +6,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import * as ctrl from './integrations.controller.js';
 import * as salud from './salud.controller.js';
 import * as categoriasMoodle from './moodle-categorias.controller.js';
+import * as google from './google.controller.js';
 
 const router = Router();
 
@@ -38,6 +39,15 @@ router.post('/salud/comprobar', puede('integrations.salud'), salud.comprobar);
 // Leer lee el Moodle del campus; guardar solo escribe en `config_public`. Antes de `/:provider`.
 router.get('/moodle/categorias', puede('integrations.view'), projectAccess, categoriasMoodle.ver);
 router.put('/moodle/categorias', puede('integrations.edit'), projectAccess, categoriasMoodle.guardar);
+// Google Analytics 4 y Search Console del campus (CRM-ISEIE#899, gemela de CRM#1099): la
+// cuenta de servicio y la propiedad, guardadas en `api_credentials` como las lee el módulo
+// de cada uno. Ver, quien ve Integraciones; guardar, probar y quitar, solo admin y
+// superadmin (`integrations.google`). `:servicio` es `ga4` o `gsc`.
+router.post('/google/gsc/sitios',      puede('integrations.google'), projectAccess, google.sitios);
+router.get('/google/:servicio',        puede('integrations.view'), projectAccess, google.ver);
+router.put('/google/:servicio',        puede('integrations.google'), projectAccess, google.guardar);
+router.post('/google/:servicio/probar', puede('integrations.google'), projectAccess, google.probar);
+router.delete('/google/:servicio',     puede('integrations.google'), projectAccess, google.quitar);
 router.get('/:provider',       puede('integrations.view'), projectAccess, ctrl.getOne);
 router.put('/',                puede('integrations.edit'), projectAccess, ctrl.upsert);
 router.post('/:provider/test', puede('integrations.edit'), projectAccess, ctrl.test);
