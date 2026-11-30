@@ -2,6 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { yCompartidas } from '../conversions/compartidas.js';
 // El país de entrada de un prospecto (#221).
 import { sqlPaisDelLead, sqlPaisDeLaVenta } from '../leads/pais.js';
+import { categoriaEnSql, CATEGORIAS, SIN_ORIGEN } from '../leads/canal.js';
 // Lo cobrado de una venta es la suma de sus pagos (#692), no `importe_pagado`.
 import { COBRADO_DE } from '../conversions/cobrado.js';
 
@@ -1639,7 +1640,8 @@ export async function paisesMasVendidos({ projectId, projectIds, from, to, aseso
   return rows;
 }
 
-// De dónde vienen los prospectos y las ventas (#48).
+// De dónde vienen los prospectos y las ventas (#48), en las categorías fijas
+// (`CATEGORIA_DE_ORIGEN`, abajo).
 //
 // El canal sale de `lead_utms.canal_detectado`, que lo rellena el alta con la
 // regla de leads/canal.js (o el script que la aplica hacia atrás). Un prospecto
@@ -1649,7 +1651,7 @@ export async function paisesMasVendidos({ projectId, projectIds, from, to, aseso
 // «sin teléfono» de países.
 //
 // «Sin origen»: no hay fila de origen, o la fila no trae ninguna pista (ni UTM,
-// ni referrer, ni dirección) y su canal es «directo» o nulo. Un «directo» con
+// ni referrer, ni dirección, ni gclid/ttclid) y su canal es «directo» o nulo. Un «directo» con
 // la dirección guardada y sin referrer SÍ es un directo de verdad.
 //
 // Dos fechas distintas, como en países: los prospectos por su fecha de entrada
@@ -1660,9 +1662,16 @@ export const CANAL_DE_ORIGEN = `CASE
     WHEN (lu.canal_detectado IS NULL OR lu.canal_detectado = 'directo')
          AND COALESCE(lu.utm_source, '') = '' AND COALESCE(lu.utm_medium, '') = ''
          AND COALESCE(lu.utm_campaign, '') = '' AND COALESCE(lu.landing_url, '') = ''
-         AND COALESCE(lu.referrer, '') = '' THEN 'sin_origen'
+         AND COALESCE(lu.referrer, '') = '' AND COALESCE(lu.gclid, '') = ''
+         AND COALESCE(lu.ttclid, '') = '' THEN 'sin_origen'
     ELSE COALESCE(lu.canal_detectado::text, 'directo')
   END`;
+
+// Las categorías fijas del informe (Diego, 25/11/2026, #48): Pago Google, Pago
+// Meta, Orgánico, IA, Directo, Referido y Otros, y «sin origen» aparte. Salen
+// de `CATEGORIAS` (leads/canal.js), la misma tabla que usa el código.
+export const CATEGORIA_DE_ORIGEN = categoriaEnSql(CANAL_DE_ORIGEN);
+const TEXTO_DE_CATEGORIA = Object.fromEntries([...CATEGORIAS.map((c) => [c.clave, c.texto]), [SIN_ORIGEN, 'Sin origen']]);
 
 export async function origenDeLosProspectos({ projectId, projectIds, from, to, asesoraId, paisEntrada }) {
   const fv = buildFilter({ projectId, projectIds, from, to, asesoraId, paisEntrada }, 'c.fecha_conversion', 'c.project_id');
@@ -1672,7 +1681,7 @@ export async function origenDeLosProspectos({ projectId, projectIds, from, to, a
 
   const { rows } = await query(
     `WITH ventas AS (
-       SELECT ${CANAL_DE_ORIGEN} AS canal,
+       SELECT ${CATEGORIA_DE_ORIGEN} AS canal,
               COUNT(*)::int AS ventas,
               COUNT(DISTINCT c.lead_id)::int AS clientes,
               ROUND(COALESCE(SUM(c.importe_total), 0), 2) AS vendido,
@@ -1687,7 +1696,7 @@ export async function origenDeLosProspectos({ projectId, projectIds, from, to, a
         GROUP BY 1
      ),
      lds AS (
-       SELECT ${CANAL_DE_ORIGEN} AS canal,
+       SELECT ${CATEGORIA_DE_ORIGEN} AS canal,
               COUNT(*)::int AS leads,
               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM conversions cvx
                                               WHERE cvx.lead_id = l.id
@@ -1715,10 +1724,12 @@ export async function origenDeLosProspectos({ projectId, projectIds, from, to, a
   const totalLeads = rows.reduce((s, r) => s + Number(r.leads || 0), 0);
   return rows.map((r) => ({
     ...r,
+    // `canal` es la clave de la categoría fija; `nombre`, cómo se llama en pantalla.
+    nombre: TEXTO_DE_CATEGORIA[r.canal] || r.canal,
     tasa_conversion: Number(r.tasa_conversion),
     vendido: Number(r.vendido),
     cobrado: Number(r.cobrado),
-    // Qué parte de los prospectos del rango es de este canal. En `sin_origen`
+    // Qué parte de los prospectos del rango es de esta categoría. En `sin_origen`
     // es EL porcentaje que dice si la tubería funciona.
     pct_prospectos: totalLeads > 0 ? Number(((Number(r.leads || 0) * 100) / totalLeads).toFixed(1)) : 0,
   }));
