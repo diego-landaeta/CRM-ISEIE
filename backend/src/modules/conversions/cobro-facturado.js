@@ -122,6 +122,11 @@ export function conBloqueoDelCobro(row) {
  * que comprobar su clave ajena contra esa fila, así que o espera a que se borre
  * (y falla) o ya está y se ve aquí. Devuelve las facturas (anuladas a cero)
  * que se quedan sin cobro, para el rastro.
+ *
+ * También bloquea sus comisiones de tutor ANTES de mirar si hay una pagada
+ * (QA de la PR, 30/11): sin eso, una liquidación a medias en otra conexión aún
+ * no se veía, el borrado seguía y la cascada se llevaba la comisión recién
+ * pagada. Con la fila bloqueada, la liquidación termina antes y se ve: 409.
  */
 export async function negarSiTieneFactura(client, paymentId) {
   if (!paymentId) return [];
@@ -325,14 +330,33 @@ export function motivoComisionesDeLaVenta({ tutor = null, gestora = null } = {})
  * vez tienen que comprobar su clave ajena contra esas filas y esperan.
  * Sin `bloquear` sirve de comprobación previa, para contestar pronto; la que
  * manda es la bloqueada, y Stripe y Moodle van después de ella.
+ *
+ * Con `bloquear` también se bloquean TODAS las facturas de la venta y sus
+ * comisiones (la de la gestora y las de tutor de sus cobros) antes de mirarlas
+ * (QA de la PR, 30/11). Un recuento no se bloquea (FOR UPDATE no va con COUNT
+ * ni SUM): primero las filas y después las cuentas. Sin eso, una comisión que
+ * se pagaba a la vez (`payCommission`, `liquidar`) aún no se veía pagada, el
+ * borrado seguía y la cascada se la llevaba. Ahora el pago termina antes y lo
+ * que se mira después (otra instantánea, READ COMMITTED) ya lo ve: 409. Las
+ * facturas, todas y no solo las que cuentan: una que a la vez deja de estar
+ * cancelada o recibe su número también tiene que esperar.
  */
 export async function negarSiLaVentaNoSeBorra(client, conversionId, { bloquear = false } = {}) {
   if (bloquear) {
     await client.query('SELECT 1 FROM conversions WHERE id = $1 FOR UPDATE', [conversionId]);
     await client.query('SELECT 1 FROM conversion_payments WHERE conversion_id = $1 ORDER BY id FOR UPDATE', [conversionId]);
+    await client.query(
+      `SELECT 1 FROM invoices
+        WHERE conversion_id = $1
+           OR payment_id IN (SELECT cp.id FROM conversion_payments cp WHERE cp.conversion_id = $1)
+        ORDER BY id FOR UPDATE`, [conversionId]);
+    await client.query('SELECT 1 FROM commissions WHERE conversion_id = $1 ORDER BY id FOR UPDATE', [conversionId]);
+    await client.query(
+      `SELECT 1 FROM tutor_commissions
+        WHERE payment_id IN (SELECT cp.id FROM conversion_payments cp WHERE cp.conversion_id = $1)
+        ORDER BY id FOR UPDATE`, [conversionId]);
   }
-  const { rows: facturas } = await client.query(
-    `${FACTURAS_DE_LA_VENTA('$1')} ORDER BY i.id${bloquear ? ' FOR UPDATE OF i' : ''}`, [conversionId]);
+  const { rows: facturas } = await client.query(`${FACTURAS_DE_LA_VENTA('$1')} ORDER BY i.id`, [conversionId]);
   const motivo = motivoParaNoBorrarLaVenta(facturas);
   if (motivo) throw new AppError(motivo, 409, 'SALE_HAS_INVOICE');
 
