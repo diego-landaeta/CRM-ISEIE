@@ -12,6 +12,13 @@ const COLUMNAS = `
   d.destino1_tipo, d.destino1_cola, d.destino2_tipo, d.destino2_cola, d.clave_cola,
   d.creado_por, d.actualizado_por, d.created_at, d.updated_at,
   p.nombre AS proyecto, s.razon_social AS empresa,
+  -- Los países del campus (#221), para proponerlos al añadir un destino por país.
+  to_jsonb(p) -> 'paises_por_subdominio' AS paises_por_subdominio,
+  -- Y la tabla sede → país del campus (358), que se edita desde esta pantalla.
+  to_jsonb(p) -> 'paises_por_sede' AS paises_por_sede,
+  -- Los destinos por país (357): solo país, tipo y cola; el destino cifrado no sale de aquí.
+  COALESCE((SELECT json_agg(json_build_object('pais', dp.pais, 'tipo', dp.tipo, 'cola', dp.cola) ORDER BY dp.pais)
+              FROM asignacion_destinos_pais dp WHERE dp.config_id = d.id), '[]'::json) AS paises,
   (SELECT MAX(x.created_at) FROM asignacion_decisiones x WHERE x.destino_id = d.id AND NOT x.prueba) AS ultima_decision_at,
   (SELECT COUNT(*)::int FROM asignacion_decisiones x
     WHERE x.destino_id = d.id AND NOT x.prueba AND x.estado = 'fallido'
@@ -98,6 +105,49 @@ export async function borrar(id) {
   return rowCount > 0;
 }
 
+/* ─── Destinos por país (357) ─── */
+
+/** El destino de un país en una configuración, con lo cifrado (solo para el envío). */
+export async function destinoPais(configId, pais) {
+  const { rows } = await query('SELECT * FROM asignacion_destinos_pais WHERE config_id = $1 AND pais = $2', [configId, pais]);
+  return rows[0] || null;
+}
+
+/** Pone (o cambia) el destino de un país. `d`: { tipo, cifrado, iv, tag, cola }. */
+export async function ponerDestinoPais(configId, pais, d, userId) {
+  await query(
+    `INSERT INTO asignacion_destinos_pais (config_id, pais, tipo, cifrado, iv, tag, cola, creado_por, actualizado_por)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
+     ON CONFLICT (config_id, pais) DO UPDATE
+        SET tipo = EXCLUDED.tipo, cifrado = EXCLUDED.cifrado, iv = EXCLUDED.iv, tag = EXCLUDED.tag,
+            cola = EXCLUDED.cola, actualizado_por = EXCLUDED.actualizado_por, updated_at = NOW()`,
+    [configId, pais, d.tipo, d.cifrado, d.iv, d.tag, d.cola, userId]
+  );
+}
+
+/**
+ * La tabla sede → país de un campus (358). Con `to_jsonb` a propósito: sin la
+ * migración en una base, da null y la entrada sigue como siempre.
+ */
+export async function paisesPorSede(projectId) {
+  const { rows } = await query(`SELECT to_jsonb(p) -> 'paises_por_sede' AS mapa FROM projects p WHERE p.id = $1`, [projectId]);
+  return rows[0]?.mapa || {};
+}
+
+export async function ponerPaisesPorSede(projectId, mapa) {
+  await query('UPDATE projects SET paises_por_sede = $2::jsonb WHERE id = $1', [projectId, JSON.stringify(mapa)]);
+}
+
+/** El país de entrada del prospecto (#221) cuando sale de la sede: solo si no tenía. */
+export async function ponerPaisDelLead(leadId, pais) {
+  await query('UPDATE leads SET pais_origen = $2 WHERE id = $1 AND pais_origen IS NULL', [leadId, pais]);
+}
+
+export async function quitarDestinoPais(configId, pais) {
+  const { rowCount } = await query('DELETE FROM asignacion_destinos_pais WHERE config_id = $1 AND pais = $2', [configId, pais]);
+  return rowCount > 0;
+}
+
 export async function campusDeLaEmpresa(issuerId) {
   const { rows } = await query('SELECT id FROM projects WHERE sociedad_emisora_id = $1 AND active ORDER BY id', [issuerId]);
   return rows.map((r) => Number(r.id));
@@ -136,16 +186,16 @@ export async function decisionPorUid(projectId, uid) {
  * `sinEnvio`: por qué no va a ningún escenario de Make (un formulario que entró directo al CRM); nace ya
  * cerrada, para que el reenviador no la mande.
  */
-export async function crearDecision({ destinoId, projectId, uid, prueba = false, escenario, responsableId = null, leadId = null, motivo, datos, destinoTipo, sinEnvio = null }) {
+export async function crearDecision({ destinoId, projectId, uid, prueba = false, escenario, responsableId = null, leadId = null, motivo, datos, destinoTipo, sinEnvio = null, paisDestino = null }) {
   const { rows } = await query(
     `INSERT INTO asignacion_decisiones
-       (destino_id, project_id, uid, prueba, escenario, responsable_id, lead_id, motivo, datos, destino_tipo, estado, proximo_intento_at, respuesta, enviado_at)
+       (destino_id, project_id, uid, prueba, escenario, responsable_id, lead_id, motivo, datos, destino_tipo, estado, proximo_intento_at, respuesta, enviado_at, pais_destino)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
              CASE WHEN $11::text IS NULL THEN 'pendiente' ELSE 'enviado' END,
-             CASE WHEN $11::text IS NULL THEN NOW() END, $11::text, CASE WHEN $11::text IS NOT NULL THEN NOW() END)
+             CASE WHEN $11::text IS NULL THEN NOW() END, $11::text, CASE WHEN $11::text IS NOT NULL THEN NOW() END, $12)
      ON CONFLICT (project_id, uid) DO NOTHING
      RETURNING *`,
-    [destinoId, projectId, uid, prueba, escenario, responsableId, leadId, JSON.stringify(motivo || {}), JSON.stringify(datos || {}), destinoTipo, sinEnvio]
+    [destinoId, projectId, uid, prueba, escenario, responsableId, leadId, JSON.stringify(motivo || {}), JSON.stringify(datos || {}), destinoTipo, sinEnvio, paisDestino]
   );
   return rows[0] || null;
 }
@@ -243,7 +293,7 @@ export async function listarDecisiones({ misCampus = null, destinoId = null, pro
     `SELECT x.id, x.destino_id, x.project_id, p.nombre AS proyecto, x.uid, x.prueba, x.escenario,
             x.responsable_id, u.nombre AS responsable, x.lead_id, x.motivo,
             x.datos->>'nombre' AS cliente, x.datos->>'email' AS cliente_email,
-            x.estado, x.destino_tipo, x.intentos, x.http_status, x.error, x.enviado_at, x.created_at
+            x.estado, x.destino_tipo, x.pais_destino, x.intentos, x.http_status, x.error, x.enviado_at, x.created_at
        FROM asignacion_decisiones x
        LEFT JOIN projects p ON p.id = x.project_id
        LEFT JOIN users u ON u.id = x.responsable_id

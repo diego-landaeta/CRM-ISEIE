@@ -58,9 +58,47 @@ export const cambiarConfigSchema = z.object({
   escenario2: destino.optional(),
 }).refine((d) => Object.keys(d).length > 0, { message: 'No hay nada que cambiar' });
 
-export const pruebaSchema = z.object({
-  escenario: z.coerce.number().int().refine((n) => n === 1 || n === 2, 'El escenario es 1 o 2'),
+/** Un país: el código ISO de dos letras que pone `projects.paises_por_subdominio` (#221). */
+export const codigoPais = z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, 'El país es su código de dos letras (IE, FR…)');
+
+/*
+  DESTINOS POR PAÍS (357; Diego, 30/11/2026). Las webs de ISEIE en otros idiomas
+  (ie.iseie.com, fr.iseie.com) siguen en el mismo campus y con las mismas
+  gestoras, pero cada país tiene su escenario de Make para contestar en su
+  idioma. Un prospecto que entra con un país que tiene destino propio va a ESE
+  destino (formulario + gestora elegida, como el escenario 2) en vez de al 1 o al 2.
+*/
+export const destinoPaisSchema = destino;
+
+/*
+  SEDE → PAÍS (358). La entrada de Make no trae la dirección de la web, pero el
+  correo del formulario acaba con «Enviado desde <sede>» («ISEIE Irlanda»). La
+  tabla de cada campus dice qué país es cada sede; la que no está, sin país.
+*/
+export const sedesSchema = z.object({
+  sedes: z.array(z.object({
+    sede: z.string().trim().min(2, 'Pon la sede tal como sale en «Enviado desde …»').max(120),
+    pais: codigoPais,
+  })).max(100, 'Como mucho 100 sedes'),
+}).superRefine((d, ctx) => {
+  const vistas = new Set();
+  for (const [i, f] of d.sedes.entries()) {
+    const k = claveDeSede(f.sede);
+    if (vistas.has(k)) ctx.addIssue({ code: 'custom', message: `La sede «${f.sede}» está repetida`, path: ['sedes', i, 'sede'] });
+    vistas.add(k);
+  }
 });
+
+/** Para comparar sedes: sin tildes, sin mayúsculas y con los espacios juntos. */
+export function claveDeSede(sede) {
+  return String(sede || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+/** «Probar»: un escenario (1 o 2) o el destino de un país. */
+export const pruebaSchema = z.object({
+  escenario: z.coerce.number().int().refine((n) => n === 1 || n === 2, 'El escenario es 1 o 2').optional(),
+  pais: codigoPais.optional(),
+}).refine((d) => d.escenario || d.pais, { message: 'Di qué probar: el escenario 1, el 2 o un país' });
 
 export const listarDecisionesSchema = z.object({
   destino_id: id.optional(),

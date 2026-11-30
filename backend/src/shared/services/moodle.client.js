@@ -17,6 +17,7 @@
   entienda, no a «error».
 */
 import { pluginMoodleActivo } from '../config/soloEnPruebas.js';
+import { conTurno, ErrorDeTurno } from './moodle.limitador.js';
 
 const TIEMPO_MAXIMO_MS = parseInt(process.env.MOODLE_TIMEOUT_MS || '10000', 10);
 
@@ -55,29 +56,81 @@ export async function llamar(conexion, funcion, parametros = {}, opciones = {}) 
     try {
       return await llamarUnaVez(conexion, funcion, parametros, opciones);
     } catch (err) {
-      // «Database connection failed»: el Moodle no ha llegado ni a abrir su base, así que no
-      // ha hecho nada y repetir es seguro, también en lo que escribe. Pasa cuando el servidor
-      // de los campus tiene sus conexiones a la base llenas (Psiko e ISAEG, 24/11: con 4
-      // llamadas a la vez fallaban 14-40 de 96 cursos; de una en una, ninguno).
-      if (!(err instanceof MoodleError) || err.codigo !== 'BD_CAMPUS' || intento >= veces) throw err;
-      await (opciones.esperarImpl || esperar)(pausaBD() * (intento + 1) + Math.floor(Math.random() * pausaBD()));
+      if (!seRepite(err, funcion) || intento >= veces) throw err;
+      await (opciones.esperarImpl || esperar)(pausaDeReintento(intento));
     }
   }
 }
 
-/** Cuántas veces se repite una llamada que el campus rechaza por su base llena. */
+/**
+ * ¿Se puede repetir esta llamada sin riesgo?
+ *
+ * · «Database connection failed»: el Moodle no ha llegado ni a abrir su base, así que no ha
+ *   hecho nada y repetir es seguro, también en lo que escribe. Pasa cuando el hosting de los
+ *   campus rechaza conexiones: admite 20 nuevas por segundo para toda la cuenta (Psiko e
+ *   ISAEG, 24/11: con 4 llamadas a la vez fallaban 14-40 de 96 cursos; de una en una, ninguno).
+ * · Un 5xx o la red caída: solo en las funciones que leen (FUNCIONES_QUE_LEEN). En las que
+ *   escriben, un 500 puede llegar después de haber escrito, y repetir una matrícula o un
+ *   mensaje no es inocente.
+ * · «No ha contestado a tiempo» no se repite: el campus va lento, y repetir es cargarlo más.
+ */
+function seRepite(err, funcion) {
+  if (!(err instanceof MoodleError)) return false;
+  if (err.codigo === 'BD_CAMPUS') return true;
+  if (!FUNCIONES_QUE_LEEN.has(String(funcion))) return false;
+  return (err.codigo === 'SIN_RED' && err.redPasajera) || (err.codigo === 'HTTP' && err.estadoHttp >= 500);
+}
+
+/**
+ * Las funciones de Moodle que el CRM llama y que solo leen. Una lista y no un patrón
+ * («_get_»): las del plugin del CRM no siguen la convención (`local_crm_cuenta` lee,
+ * `local_crm_disponibilidad` escribe). Una que no esté aquí no se repite tras un 5xx.
+ */
+export const FUNCIONES_QUE_LEEN = new Set([
+  'core_webservice_get_site_info',
+  'core_user_get_users_by_field',
+  'core_enrol_get_users_courses',
+  'core_enrol_get_enrolled_users',
+  'core_course_get_courses_by_field',
+  'core_course_get_categories',
+  'core_course_get_contents',
+  'core_completion_get_course_completion_status',
+  'core_message_get_conversations',
+  'core_message_get_conversation_messages',
+  'gradereport_user_get_grade_items',
+  'mod_assign_get_assignments',
+  'mod_assign_get_submissions',
+  'mod_assign_get_grades',
+  'mod_url_get_urls_by_courses',
+  'local_crm_cuenta',
+  'local_crm_mensajes_desde',
+]);
+
+/** Los fallos de red que son del momento (el hosting cortó o rechazó la conexión). */
+const RED_PASAJERA = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT']);
+
+/** Cuántas veces se repite una llamada que el campus rechaza (base llena, 5xx, red). */
 const reintentosBD = () => {
   const n = parseInt(process.env.MOODLE_REINTENTOS_BD ?? '3', 10);
   return Number.isInteger(n) && n >= 0 ? Math.min(n, 5) : 3;
 };
-/** La pausa (ms) antes de cada repetición; crece con cada intento. */
+/** La pausa base (ms) antes de cada repetición: 1,5 s. */
 const pausaBD = () => {
-  const n = parseInt(process.env.MOODLE_REINTENTO_MS ?? '700', 10);
-  return Number.isInteger(n) && n >= 0 ? n : 700;
+  const n = parseInt(process.env.MOODLE_REINTENTO_MS ?? '1500', 10);
+  return Number.isInteger(n) && n >= 0 ? n : 1500;
 };
+/**
+ * Lo que se espera antes de la repetición nº `intento + 1`: la base por el número de
+ * intento, y hasta un tercio más al azar (1,5-2 s; 3-4 s; 4,5-6 s). Con 700 ms se repetía
+ * casi en el mismo segundo en que el hosting estaba rechazando conexiones, y las
+ * repeticiones de siete campus caían juntas; el azar las separa.
+ */
+export function pausaDeReintento(intento, azar = Math.random) {
+  return Math.round(pausaBD() * (intento + 1) * (1 + azar() / 3));
+}
 const esperar = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-async function llamarUnaVez({ url, token }, funcion, parametros = {}, { fetchImpl = fetch } = {}) {
+async function llamarUnaVez({ url, token }, funcion, parametros = {}, { fetchImpl = fetch, signal } = {}) {
   const base = urlDelCampus(url);
   if (!base) throw new MoodleError('Falta la dirección del campus.', 'SIN_URL');
   if (!token) throw new MoodleError('Falta el token del campus.', 'SIN_TOKEN');
@@ -85,33 +138,52 @@ async function llamarUnaVez({ url, token }, funcion, parametros = {}, { fetchImp
   const cuerpo = new URLSearchParams({ wstoken: token, wsfunction: funcion, moodlewsrestformat: 'json' });
   for (const [k, v] of Object.entries(parametros)) cuerpo.append(k, String(v));
 
-  const control = new AbortController();
-  const reloj = setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS);
-  let r;
-  try {
-    r = await fetchImpl(`${base}/webservice/rest/server.php`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
-      body: cuerpo.toString(),
-      signal: control.signal,
-      // Un Moodle no redirige su API. Seguir una redirección permitiría que una dirección
-      // pública llevara al CRM a la red interna (la comprobación de la dirección es previa).
-      redirect: 'error',
-    });
-  } catch (err) {
-    const tarde = err?.name === 'AbortError';
-    throw new MoodleError(
-      tarde ? `El campus no ha contestado en ${Math.round(TIEMPO_MAXIMO_MS / 1000)} s.` : `No se ha podido llegar al campus (${base}).`,
-      tarde ? 'TIEMPO' : 'SIN_RED');
-  } finally {
-    clearTimeout(reloj);
-  }
+  // La petición y la lectura de la respuesta, con turno en el freno común a todas las
+  // tareas y campus (moodle.limitador.js): el hosting de los campus no admite ráfagas.
+  // El reloj cubre las dos cosas: un campus que manda las cabeceras y deja el cuerpo a
+  // medias no puede quedarse con un hueco del freno más de MOODLE_TIMEOUT_MS.
+  const datos = await conTurno(async () => {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), TIEMPO_MAXIMO_MS);
+    const tarde = () => new MoodleError(`El campus no ha contestado en ${Math.round(TIEMPO_MAXIMO_MS / 1000)} s.`, 'TIEMPO');
+    try {
+      let r;
+      try {
+        r = await fetchImpl(`${base}/webservice/rest/server.php`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+          body: cuerpo.toString(),
+          signal: control.signal,
+          // Un Moodle no redirige su API. Seguir una redirección permitiría que una dirección
+          // pública llevara al CRM a la red interna (la comprobación de la dirección es previa).
+          redirect: 'error',
+        });
+      } catch (err) {
+        if (control.signal.aborted || err?.name === 'AbortError') throw tarde();
+        const e = new MoodleError(`No se ha podido llegar al campus (${base}).`, 'SIN_RED');
+        // Una conexión cortada o rechazada se puede repetir; una dirección que no existe o
+        // una redirección, no: darían lo mismo tres veces más.
+        e.redPasajera = RED_PASAJERA.has(err?.cause?.code || err?.code);
+        throw e;
+      }
 
-  if (!r.ok) throw new MoodleError(`El campus ha contestado con un error HTTP ${r.status}.`, 'HTTP');
-  let datos;
-  try { datos = await r.json(); } catch {
-    throw new MoodleError('El campus no ha contestado como un Moodle: revisa la dirección.', 'NO_ES_MOODLE');
-  }
+      if (!r.ok) {
+        const e = new MoodleError(`El campus ha contestado con un error HTTP ${r.status}.`, 'HTTP');
+        e.estadoHttp = r.status; // para saber si se puede repetir (un 5xx)
+        throw e;
+      }
+      try { return await r.json(); } catch {
+        if (control.signal.aborted) throw tarde();
+        throw new MoodleError('El campus no ha contestado como un Moodle: revisa la dirección.', 'NO_ES_MOODLE');
+      }
+    } finally {
+      clearTimeout(reloj);
+    }
+  }, { signal }).catch((err) => {
+    // El turno no llegó: demasiada cola (OCUPADO) o la persona cerró la página (CANCELADA).
+    if (err instanceof ErrorDeTurno) throw new MoodleError(err.message, err.codigo);
+    throw err;
+  });
   if (datos && typeof datos === 'object' && !Array.isArray(datos) && datos.exception) {
     throw traducir(datos, funcion);
   }
@@ -873,6 +945,10 @@ export async function guardarCursoEnMoodle(conexion, {
   secciones.forEach((s, i) => {
     params[`secciones[${i}][nombre]`] = s.nombre;
     params[`secciones[${i}][resumen]`] = s.resumen || '';
+    // «Se desbloquea a los … días» (CRM#1124, plugin 1.12.0): solo con valor, para que un
+    // campus sin él no reciba una clave que no conoce. -1 = quitar la restricción
+    // (molinangel/Campus-Moodle#25).
+    if (Number.isInteger(s.dias) && (s.dias > 0 || s.dias === -1)) params[`secciones[${i}][dias]`] = s.dias;
   });
   const r = await llamar(conexion, 'local_crm_curso_guardar', params, opciones);
   if (!r?.cursoid) throw new MoodleError('El campus no ha devuelto el curso.', 'SIN_CURSO');
@@ -884,6 +960,41 @@ export async function guardarCursoEnMoodle(conexion, {
     visible: Boolean(r.visible),
     secciones: (r.secciones || []).map((x) => ({ numero: Number(x.numero), id: Number(x.id) })),
     sobran: Number(r.sobran) || 0,
+    // Lo que no se ha podido hacer, sin fallar (p. ej. «sin_relativedate», CRM#1124).
+    avisos: Array.isArray(r.avisos) ? r.avisos.map(String) : [],
+  };
+}
+
+/**
+ * Los días de «se desbloquea» que tiene AHORA cada sección de un curso del CRM, por si alguien
+ * los cambió a mano en Moodle (CRM-ISEIE#832, gemela de CRM#1198; plugin local_crm 1.16.0:
+ * `local_crm_curso_desbloqueo`). SOLO LEE.
+ *
+ * Devuelve { delcrm, relativedate, secciones: Map(número de sección → { dias, desde }), avisos },
+ * con `dias` = 0 si la sección no tiene la «Fecha relativa» del CRM. Con un plugin anterior
+ * (no tiene la función) devuelve null y quien llama sigue sin saberlo. Cualquier otro fallo
+ * sube como siempre.
+ */
+export async function desbloqueoDelCurso(conexion, cursoId, opciones) {
+  let r;
+  try {
+    r = await llamar(conexion, 'local_crm_curso_desbloqueo', { cursoid: cursoId }, opciones);
+  } catch (err) {
+    if (err instanceof MoodleError && (err.codigo === 'SIN_FUNCION' || err.codigo === 'PERMISO')) return null;
+    throw err;
+  }
+  const secciones = new Map();
+  for (const s of Array.isArray(r?.secciones) ? r.secciones : []) {
+    const numero = Number(s?.numero);
+    if (!(numero > 0)) continue;
+    const dias = Number(s.dias);
+    secciones.set(numero, { dias: Number.isInteger(dias) && dias > 0 ? dias : 0, desde: Number(s.desde) || 0 });
+  }
+  return {
+    delcrm: Boolean(r?.delcrm),
+    relativedate: Boolean(r?.relativedate),
+    secciones,
+    avisos: Array.isArray(r?.avisos) ? r.avisos.map(String) : [],
   };
 }
 
