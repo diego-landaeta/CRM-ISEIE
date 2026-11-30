@@ -8,9 +8,10 @@ import { gestoresDelReparto } from '../leads/reparto.js';
 import { createFromExternalWebhook } from '../leads/lead.service.js';
 import { webhookLeadSchema } from '../leads/lead.validation.js';
 import { comprobarDestino } from '../webhooks-salientes/webhooks-salientes.red.js';
+import { paisDeEntrada } from '../leads/pais.js';
 import * as model from './asignacion.model.js';
 import { activasEntre, cuentasDe, elegir, porQue } from './asignacion.actividad.js';
-import { CAMPOS_QUE_PONE_EL_CRM, motivoDelFallo } from './asignacion.validation.js';
+import { CAMPOS_QUE_PONE_EL_CRM, motivoDelFallo, claveDeSede } from './asignacion.validation.js';
 
 /*
   ASIGNACIÓN DE LEADS POR ACTIVIDAD (CRM#513; Carlos y Diego, 27/10/2026).
@@ -19,6 +20,17 @@ import { CAMPOS_QUE_PONE_EL_CRM, motivoDelFallo } from './asignacion.validation.
      ├─ alguna gestora activa ─► el CRM CREA el lead con ella ─► ESCENARIO 2 (datos + gestora)
      └─ ninguna (o apagada)  ─► el CRM NO lo crea ─────────────► ESCENARIO 1 (el de siempre)
   Si el CRM no contesta, la entrada de Make lo manda al escenario 1 por su cuenta.
+
+  DESTINOS POR PAÍS (migración 357; Diego, 30/11/2026). Si el prospecto entra con
+  un país (#221: el subdominio de su `landing_url` y `projects.paises_por_subdominio`
+  del campus) que tiene destino propio en la configuración, va a ESE destino en
+  vez de al 1 o al 2, con el mismo cuerpo que el escenario 2 (formulario +
+  gestora) y `pais_destino`. Así ie.iseie.com y fr.iseie.com siguen en el mismo
+  campus y con las mismas gestoras, y cada país contesta en su idioma:
+     ├─ alguna gestora activa ─► el CRM crea el lead con ella ──────────► DESTINO DEL PAÍS
+     └─ ninguna (o apagada)  ─► el CRM lo crea con el turno de siempre ─► DESTINO DEL PAÍS
+  El escenario del país nunca tiene que repartir: siempre le llega la gestora.
+  Sin país, o con un país sin destino, todo igual que antes.
 
   · La respuesta sale enseguida (< 2 s); el envío al escenario va por detrás,
     con reintentos a 1, 5 y 15 minutos y la cola en la base.
@@ -59,6 +71,59 @@ function destinoDe(config, n) {
     tipo: config[`destino${n}_tipo`],
     valor: decrypt(config[`destino${n}_cifrado`], config[`destino${n}_iv`], config[`destino${n}_tag`]),
   };
+}
+
+/** El destino de un país listo para guardar: cifrado, con su tipo y la cola para enseñar. */
+export function cifrarDestinoPais({ tipo, valor }) {
+  const v = String(valor).trim();
+  const c = encrypt(v);
+  return { tipo, cifrado: c.encrypted, iv: c.iv, tag: c.authTag, cola: cola(v) };
+}
+
+const sinEtiquetas = (html) => String(html || '').replace(/<br\s*\/?>|<\/(p|div|tr|li)>/gi, '\n').replace(/<[^>]*>/g, ' ')
+  .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&');
+
+/**
+ * La sede del correo original del formulario: lo que sigue a la ÚLTIMA línea
+ * «Enviado desde …» («ISEIE Irlanda»). Del texto y, si no, del html. null si no está.
+ */
+export function sedeDelCorreo(original) {
+  for (const cuerpo of [original?.texto, sinEtiquetas(original?.html)]) {
+    const lineas = [...String(cuerpo || '').matchAll(/enviado desde[ \t:]+([^\r\n]+)/gi)];
+    const sede = lineas.at(-1)?.[1]?.replace(/[\s.·|]+$/, '').trim();
+    if (sede) return sede;
+  }
+  return null;
+}
+
+/** El país de una sede según la tabla del campus (358); null si no está o no es válido. */
+export function paisDeSede(sede, mapa) {
+  if (!sede || !mapa || typeof mapa !== 'object') return null;
+  const buscada = claveDeSede(sede);
+  for (const [k, v] of Object.entries(mapa)) {
+    const codigo = String(v || '').trim().toUpperCase();
+    if (claveDeSede(k) === buscada && /^[A-Z]{2}$/.test(codigo)) return codigo;
+  }
+  return null;
+}
+
+/**
+ * El país de entrada del formulario, o null. Primero la dirección de la web
+ * (#221, el subdominio); si no da país, la sede del correo (358). Nunca falla:
+ * sin país, todo como siempre. Devuelve { pais, fuente: 'web' | 'sede', sede? }.
+ */
+export async function paisDelFormulario(projectId, datos) {
+  try {
+    const url = datos?.landing_url || datos?.page_url;
+    const deLaWeb = url ? await paisDeEntrada({ query }, projectId, String(url)) : null;
+    if (deLaWeb) return { pais: deLaWeb, fuente: 'web' };
+    const sede = sedeDelCorreo(datos?.original);
+    const deLaSede = sede ? paisDeSede(sede, await model.paisesPorSede(projectId)) : null;
+    return deLaSede ? { pais: deLaSede, fuente: 'sede', sede } : null;
+  } catch (err) {
+    logger.warn({ err: err.message, projectId }, 'asignación: no se pudo leer el país del formulario; va como siempre');
+    return null;
+  }
 }
 
 /* ─── Un campus a la vez ─── */
@@ -109,6 +174,11 @@ export async function decidir(config, datos, opciones = {}) {
     const ya = await model.decisionPorUid(campus.id, datos.uid);
     if (ya) return respuestaDe(ya, await model.personas([ya.responsable_id]));
 
+    // El país de entrada y, si tiene destino propio en esta configuración, ese destino (357).
+    const entrada = await paisDelFormulario(campus.id, datos);
+    const pais = entrada?.pais || null;
+    const delPais = pais ? await model.destinoPais(config.id, pais) : null;
+
     const candidatas = config.activo ? await gestoresDelReparto((sql, p) => query(sql, p), campus.id) : [];
     // Con una sola persona en el reparto no hay a quién elegir: va al escenario 1, el de siempre,
     // hasta que sean dos (Diego, 28/10: «para las empresas de 1 gestora eso no funciona hasta que sean dos»).
@@ -127,8 +197,13 @@ export async function decidir(config, datos, opciones = {}) {
           : !elegida ? `Ninguna gestora activa en los últimos ${config.ventana_min} min`
             : porQue(elegida, activas.get(elegida.id)),
     };
+    if (entrada) motivo.pais_entrada = { pais, fuente: entrada.fuente, ...(entrada.sede ? { sede: entrada.sede } : {}) };
+    if (delPais) {
+      motivo.pais = pais;
+      motivo.texto += elegida ? ` · Va al destino de ${pais}` : ` · Va al destino de ${pais} con la gestora del turno de siempre`;
+    }
 
-    if (!elegida) {
+    if (!elegida && !delPais) {
       const dec = await model.crearDecision({
         destinoId: config.id, projectId: campus.id, uid: datos.uid, prueba, escenario: 1, motivo, datos, destinoTipo: config.destino1_tipo,
       });
@@ -138,36 +213,48 @@ export async function decidir(config, datos, opciones = {}) {
     }
 
     // Con alguien activo, el CRM crea el lead con ella (el escenario 2 ya no lo crea).
+    // Con destino del país y nadie activa, lo crea con el turno de siempre del campus:
+    // el escenario del país no reparte, solo contesta en su idioma.
     const dec = await model.crearDecision({
       destinoId: config.id, projectId: campus.id, uid: datos.uid, prueba, escenario: 2,
-      responsableId: elegida.id, motivo, datos, destinoTipo: config.destino2_tipo,
+      responsableId: elegida?.id ?? null, motivo, datos,
+      destinoTipo: delPais ? delPais.tipo : config.destino2_tipo, paisDestino: delPais ? pais : null,
     });
-    if (!dec) return respuestaDe(await model.decisionPorUid(campus.id, datos.uid), await model.personas([elegida.id]));
+    if (!dec) {
+      const ya2 = await model.decisionPorUid(campus.id, datos.uid);
+      return respuestaDe(ya2, await model.personas([ya2?.responsable_id]));
+    }
 
     if (!prueba) {
       try {
         const r = await createFromExternalWebhook(campus.id, {
-          ...valido.data, responsable_id: elegida.id, idempotency_key: `asignacion-${datos.uid}`,
+          ...valido.data, ...(elegida ? { responsable_id: elegida.id } : {}), idempotency_key: `asignacion-${datos.uid}`,
         });
         if (r?.lead_id) { await model.ponerLead(dec.id, r.lead_id); dec.lead_id = r.lead_id; }
+        // El país que salió de la sede queda como país de entrada del prospecto
+        // (#221: ficha, filtro e informes). El de la web ya lo pone el alta.
+        if (r?.lead_id && entrada?.fuente === 'sede') await model.ponerPaisDelLead(r.lead_id, pais);
         // El mismo formulario ya había entrado por otro camino (ISECD: el formulario de la
         // web llega directo al CRM y además por Make) y el CRM lo ha juntado con el lead que
         // ya existía. Ese lead es de quien ya lo tiene: el escenario tiene que avisar a ELLA,
         // no a la que se eligió aquí. Si no, a una le llega por el bot y a otra en el CRM
         // (lead 4450, 04/11: Make avisó a Ana y el CRM se lo dio a Dayana).
+        // Sin elegida (destino del país), la gestora es la que ha puesto el turno.
         const deVerdad = r?.responsable_id ? Number(r.responsable_id) : null;
-        if (deVerdad && deVerdad !== Number(elegida.id)) {
+        if (deVerdad && deVerdad !== Number(elegida?.id)) {
           await model.ponerResponsable(dec.id, deVerdad);
           dec.responsable_id = deVerdad;
-          logger.info({ decision: dec.id, lead: r.lead_id, elegida: elegida.id, responsable: deVerdad },
-            'asignación: el lead ya existía; el escenario avisa a quien lo tiene');
+          if (elegida) {
+            logger.info({ decision: dec.id, lead: r.lead_id, elegida: elegida.id, responsable: deVerdad },
+              'asignación: el lead ya existía; el escenario avisa a quien lo tiene');
+          }
         }
       } catch (err) {
         logger.warn({ err: err.message, decision: dec.id }, 'asignación: no se pudo crear el lead; se queda la decisión y el envío');
       }
     }
     setImmediate(() => { procesarEnvio(dec.id).catch(() => {}); });
-    return respuestaDe(dec, await model.personas([dec.responsable_id ?? elegida.id]));
+    return respuestaDe(dec, await model.personas([dec.responsable_id ?? elegida?.id]));
   });
 }
 
@@ -176,6 +263,7 @@ function respuestaDe(dec, personas) {
   return {
     decision_id: dec?.id ?? null,
     escenario: dec?.escenario ?? 1,
+    pais_destino: dec?.pais_destino || null,
     gestora: g ? { id: Number(g.id), nombre: g.nombre, email: g.email, whatsapp: g.whatsapp || null } : null,
     lead_id: dec?.lead_id ?? null,
     motivo: dec?.motivo?.texto || null,
@@ -248,6 +336,9 @@ export function construirPayload(dec, campus, gestora) {
   return {
     evento: 'lead.asignacion',
     escenario: dec.escenario,
+    // Solo si va al destino de un país (357): su código ISO. Con otro nombre que
+    // `pais` para no pisar el campo «país» que traen muchos formularios.
+    ...(dec.pais_destino ? { pais_destino: dec.pais_destino } : {}),
     uid: dec.uid,
     prueba: Boolean(dec.prueba),
     campus: campus ? { id: Number(campus.id), nombre: campus.nombre, slug: campus.slug } : null,
@@ -303,7 +394,16 @@ export async function procesarEnvio(decisionId) {
   try {
     const config = dec.destino_id ? await model.conDestinos(dec.destino_id) : null;
     if (!config) return fallo({ error: 'La configuración de la asignación ya no existe', permanente: true });
-    const destino = destinoDe(config, dec.escenario);
+    let destino;
+    if (dec.pais_destino) {
+      // El del país se lee en cada intento: si lo cambian, el reintento ya va al nuevo.
+      const dp = await model.destinoPais(config.id, dec.pais_destino);
+      if (!dp) return fallo({ error: `Ya no hay destino para ${dec.pais_destino} en esta configuración: vuelve a ponerlo y pulsa «Reenviar»`, permanente: true });
+      destino = { tipo: dp.tipo, valor: decrypt(dp.cifrado, dp.iv, dp.tag) };
+    } else {
+      destino = destinoDe(config, dec.escenario);
+    }
+    const etiqueta = dec.pais_destino ? `pais-${dec.pais_destino}` : `escenario-${dec.escenario}`;
     const campus = await model.campus(dec.project_id);
     // «Probar escenario 2» lleva una gestora de ejemplo: sin ella, quien monta el
     // escenario en Make no tiene `gestora` ni `responsable_*` para enlazarlos
@@ -316,7 +416,7 @@ export async function procesarEnvio(decisionId) {
       const correo = construirCorreo(payload);
       const r = await sendEmail({
         to: [{ email: destino.valor }], ...correo, cuenta: 'crm',
-        tags: ['asignacion-leads', `escenario-${dec.escenario}`],
+        tags: ['asignacion-leads', etiqueta],
         clave: `asignacion-${dec.id}-${dec.intentos}`,
       });
       if (r?.sent || r?.reason === 'YA_ENVIADO') return model.marcarEnviado(dec.id, { respuesta: String(r.messageId || 'ya enviado').slice(0, RESPUESTA_MAX) });
@@ -333,6 +433,7 @@ export async function procesarEnvio(decisionId) {
         'User-Agent': 'CRM-Asignacion-Leads/1.0',
         'X-CRM-Evento': 'lead.asignacion',
         'X-CRM-Escenario': String(dec.escenario),
+        ...(dec.pais_destino ? { 'X-CRM-Pais': dec.pais_destino } : {}),
         'X-CRM-Decision': String(dec.id),
       },
       body: cuerpo,
@@ -349,8 +450,15 @@ export async function procesarEnvio(decisionId) {
   }
 }
 
-/** «Enviar prueba» a un escenario: datos de ejemplo, sin crear lead y sin reintentos. */
-export async function enviarPrueba(config, escenario) {
+/**
+ * «Enviar prueba» a un escenario o al destino de un país: datos de ejemplo, sin
+ * crear lead y sin reintentos. La del país va como la del escenario 2, con la
+ * gestora de ejemplo.
+ */
+export async function enviarPrueba(config, escenario, pais = null) {
+  const delPais = pais ? await model.destinoPais(config.id, pais) : null;
+  if (pais && !delPais) throw new AppError(`Esta configuración no tiene destino para ${pais}`, 404, 'NOT_FOUND');
+  const n = pais ? 2 : escenario;
   const campusId = config.project_id || (config.issuer_id ? (await model.campusDeLaEmpresa(config.issuer_id))[0] : null)
     || (await query('SELECT id FROM projects WHERE active ORDER BY id LIMIT 1')).rows[0]?.id;
   if (!campusId) throw new AppError('No hay ningún campus con el que probar', 400, 'VALIDATION_ERROR');
@@ -358,10 +466,12 @@ export async function enviarPrueba(config, escenario) {
   const datos = {
     uid, nombre: '[PRUEBA] Formulario de prueba', email: 'prueba@ejemplo.com', telefono: '+34600000000',
     producto_interes: 'Curso de prueba', notas: 'Envío de prueba de la asignación de leads (no es un lead real)',
+    ...(pais ? { landing_url: `https://${pais.toLowerCase()}.ejemplo.com/curso-de-prueba` } : {}),
   };
   const dec = await model.crearDecision({
-    destinoId: config.id, projectId: campusId, uid, prueba: true, escenario,
-    responsableId: null, motivo: { texto: `Prueba del escenario ${escenario}` }, datos, destinoTipo: config[`destino${escenario}_tipo`],
+    destinoId: config.id, projectId: campusId, uid, prueba: true, escenario: n,
+    responsableId: null, motivo: { texto: pais ? `Prueba del destino de ${pais}` : `Prueba del escenario ${n}`, ...(pais ? { pais } : {}) },
+    datos, destinoTipo: delPais ? delPais.tipo : config[`destino${n}_tipo`], paisDestino: pais || null,
   });
   const r = await procesarEnvio(dec.id);
   return r || (await model.decisionPorId(dec.id));
