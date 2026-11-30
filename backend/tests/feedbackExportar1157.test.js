@@ -139,7 +139,7 @@ describe('exportar las respuestas de Feedback a CSV (#1157)', () => {
     expect(r.headers['content-type']).toMatch(/text\/csv/);
     expect(r.headers['content-disposition']).toMatch(/attachment; filename="feedback-respuestas-desde-siempre\.csv"/);
     const lineas = filas(r.body);
-    expect(lineas[0]).toBe(CABECERA_CSV.map((c) => `"${c}"`).join(','));
+    expect(lineas[0]).toBe(CABECERA_CSV.map((c) => `"${c}"`).join(';'));
     expect(lineas).toHaveLength(1 + 4);
     sinDatosDeContacto(r.body);
   });
