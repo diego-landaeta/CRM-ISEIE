@@ -5768,6 +5768,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/factura-automatica/venta/:conversionId/quitar-pausa",
+  "tipo": "ruta",
+  "modulo": "factura-automatica",
+  "metodo": "POST",
+  "ruta": "/api/factura-automatica/venta/:conversionId/quitar-pausa",
+  "relativa": "POST /venta/:conversionId/quitar-pausa",
+  "controlador": "quitarPausa",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.devolver_a_cola"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/factura-automatica/venta/:conversionId/envio",
   "tipo": "ruta",
   "modulo": "factura-automatica",
@@ -9085,6 +9107,28 @@
     "tipo": "puede",
     "claves": [
      "facturas.eliminar_por_error"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/invoices/:id/devolver-a-cola",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/:id/devolver-a-cola",
+  "relativa": "POST /:id/devolver-a-cola",
+  "controlador": "devolverACola",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.devolver_a_cola"
     ]
    }
   ],

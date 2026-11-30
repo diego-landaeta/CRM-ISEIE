@@ -93,6 +93,10 @@ router.delete('/:id',                 puede('facturas.gestionar'), facturaDeSuCa
 // Eliminar una EMITIDA por error (CRM#1034): con su motivo, sin enviar, sin
 // cobro y la última de su serie. Queda en el Registro.
 router.post('/:id/eliminar-por-error', puede('facturas.eliminar_por_error'), facturaDeSuCampus, ctrl.eliminarPorError);
+// «Devolver a la cola de facturación» (CRM#1301): una mal emitida y SIN ENVIAR,
+// la última de su serie, se borra con su motivo y su cobro vuelve a la cola. La
+// gestora, solo las de sus ventas (lo mira el controlador).
+router.post('/:id/devolver-a-cola',   puede('facturas.devolver_a_cola'), facturaDeSuCampus, ctrl.devolverACola);
 // Emitir factura de abono (rectificativa): admin/superadmin o gestora factura_manager
 // (el controller valida que la base sea suya).
 router.post('/:id/rectificar',        puede('facturas.gestionar'), facturaDeSuCampus, ctrl.rectificar);

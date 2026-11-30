@@ -192,6 +192,14 @@ const LISTA = [
             "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
             "ruta": "/accounting/facturas",
             "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "«Devolver a la cola de facturación»",
+            "texto": "Si emitiste mal una factura de tus ventas (datos del cliente vacíos, a quien no era) y todavía no se ha enviado, «Devolver a la cola» la borra con su motivo, que queda en el Registro. Su cobro vuelve a «Pendientes de facturar» y la factura automática de esa venta queda en pausa («En pausa: corrige los datos y emítela»): al corregir los datos fiscales en la venta, la buena sale sola con el mismo número. Solo si es la última de su serie; si no, pide a administración que la anule.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas",
+            "recorrido": "devolver-factura-a-cola"
           }
         ]
       },

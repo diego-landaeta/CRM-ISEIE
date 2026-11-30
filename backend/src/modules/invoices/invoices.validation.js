@@ -16,6 +16,14 @@ export const eliminarPorErrorSchema = z.object({
     .max(500, 'El motivo no puede pasar de 500 caracteres'),
 });
 
+// Devolver a la cola de facturación (CRM#1301): con su motivo, que queda en el Registro.
+export const devolverAColaSchema = z.object({
+  motivo: z.string({ required_error: 'Indica qué estaba mal en la factura', invalid_type_error: 'Indica qué estaba mal en la factura' })
+    .trim()
+    .min(3, 'Indica qué estaba mal en la factura')
+    .max(500, 'El motivo no puede pasar de 500 caracteres'),
+});
+
 const itemSchema = z.object({
   descripcion: z.string().min(1),
   cantidad: z.number().positive().default(1),
