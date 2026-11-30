@@ -263,8 +263,12 @@ describe('el país por la sede del correo (358: la entrada de Make no trae la we
   it('la web manda sobre la sede: con ie. en la dirección y una sede de otro país, IE', async () => {
     await sinActividad();
     await llamada('ana');
+    sendEmail.mockClear();
     const r = await entrar('web-manda', 'https://ie.iseie.com/courses/a', { original: correoDe('ISEIE Francia') });
     expect(r.body.data.pais_destino).toBe('IE');
+    // Que su envío salga aquí y no se cuele en la prueba siguiente (CI de la #908).
+    await esperar();
+    expect(correosA(MAIL_IE)).toHaveLength(1);
   });
 
   it('una sede sin país (ISEIE México): como hoy, y el prospecto sin país', async () => {
