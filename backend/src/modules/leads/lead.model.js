@@ -336,7 +336,10 @@ export async function restoreLead(leadId) {
 
 export async function findProductByName(name, projectId) {
   const { rows } = await query(
-    `SELECT id FROM products WHERE nombre ILIKE $1 AND project_id = $2 AND active = true LIMIT 1`,
+    // Primero los del catálogo general (sin país): un producto de otra web de
+    // catálogo (ie./fr., migración 355) con el mismo nombre no le gana.
+    `SELECT id FROM products WHERE nombre ILIKE $1 AND project_id = $2 AND active = true
+      ORDER BY (pais_catalogo IS NULL) DESC, id LIMIT 1`,
     [name, projectId]
   );
   return rows[0] || null;
@@ -349,6 +352,7 @@ export async function findProductBySku(sku, projectId) {
   const { rows } = await query(
     `SELECT id FROM products
      WHERE LOWER(TRIM(sku)) = LOWER(TRIM($1)) AND project_id = $2 AND active = true
+     ORDER BY (pais_catalogo IS NULL) DESC, id
      LIMIT 1`,
     [sku, projectId]
   );
@@ -394,6 +398,7 @@ export async function findProductByLandingSlug(landingUrl, projectId) {
          url_info ILIKE '%/' || $2 OR
          url_info = $2
        )
+     ORDER BY (pais_catalogo IS NULL) DESC, id
      LIMIT 1`,
     [projectId, slug]
   );
@@ -553,15 +558,15 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     if (
       utms && (
         utms.utm_source || utms.utm_medium || utms.utm_campaign ||
-        utms.canal_detectado || utms.landing_url || utms.referrer ||
+        utms.canal_detectado || utms.landing_url || utms.referrer || utms.gclid || utms.ttclid ||
         utms.fbc || utms.fbp || utms.client_ip || utms.user_agent
       )
     ) {
       await client.query(
-        `INSERT INTO lead_utms (lead_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, canal_detectado, referrer, fbc, fbp, client_ip, user_agent)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        `INSERT INTO lead_utms (lead_id, utm_source, utm_medium, utm_campaign, utm_content, utm_term, landing_url, canal_detectado, referrer, fbc, fbp, client_ip, user_agent, gclid, ttclid)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
         [lead.id, utms.utm_source, utms.utm_medium, utms.utm_campaign, utms.utm_content, utms.utm_term, utms.landing_url, utms.canal_detectado, utms.referrer || null,
-         utms.fbc || null, utms.fbp || null, utms.client_ip || null, utms.user_agent || null]
+         utms.fbc || null, utms.fbp || null, utms.client_ip || null, utms.user_agent || null, utms.gclid || null, utms.ttclid || null]
       );
     }
 
