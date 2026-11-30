@@ -4,7 +4,7 @@ import { activa as facturaAutomaticaActiva } from '../factura-automatica/factura
 import * as conversionModel from './conversion.model.js';
 import * as commissionModel from '../commissions/commission.model.js';
 import * as installmentsModel from './installments.model.js';
-import { avisoComisionPagada } from './cobro-facturado.js';
+import { avisoComisionPagada, avisoComisionPagadaAlApuntar } from './cobro-facturado.js';
 import * as seqModel from '../email-sequences/sequence.model.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
@@ -414,10 +414,16 @@ export async function addPayment(conversionId, data, { userId = null } = {}) {
   }
   // Recalcular comision en cada pago (importe_base = importe_pagado actualizado).
   // La de la gestora ya PAGADA no se reescribe (CRM-ISEIE#858): lo pagado es lo que
-  // salió; lo de este cobro se regulariza a mano, igual que al borrar.
-  commissionModel.recalculateCommission(conversionId, { conservarPagada: true }).catch(err =>
-    logger.warn({ err: err.message, conversionId }, 'recalculateCommission failed (non-blocking)')
-  );
+  // salió; lo de este cobro se regulariza a mano, igual que al borrar. Y no en
+  // silencio (revisión de Diego, 28/11): se espera al recálculo para devolver el
+  // aviso, que sale en pantalla. Si falla, el cobro ya está apuntado: no frena.
+  let aviso = null;
+  try {
+    aviso = avisoComisionPagadaAlApuntar(
+      await commissionModel.recalculateCommission(conversionId, { conservarPagada: true }));
+  } catch (err) {
+    logger.warn({ err: err.message, conversionId }, 'recalculateCommission failed (non-blocking)');
+  }
   // Auto-factura al registrar el abono: una factura por ESTE pago (su monto).
   if (result.payment?.id) {
     autoInvoice(conversionId, null, { paymentId: result.payment.id, importe: Number(result.payment.importe) });
@@ -425,7 +431,7 @@ export async function addPayment(conversionId, data, { userId = null } = {}) {
     // proforma «Cobrada».
     cobroApuntado(result.payment.id, { userId, metodo: result.payment.metodo });
   }
-  return result;
+  return { ...result, aviso };
 }
 
 export async function removePayment(paymentId, { userId = null, ip = null } = {}) {

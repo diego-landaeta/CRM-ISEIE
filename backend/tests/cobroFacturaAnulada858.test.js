@@ -263,15 +263,15 @@ describe('#858 · el cobro de una factura anulada', () => {
     expect(c).toEqual({ payment_id: null, fecha_cobro: null, importe_cobrado: null });
   });
 
-  it('con solo una proforma: se borra como hoy', async () => {
+  it('con solo una proforma sin número (borrador): se borra como hoy', async () => {
     const v = await venta(300);
     const p = await cobro(v, 60, '2026-11-09');
     await q(`INSERT INTO invoices (project_id, conversion_id, payment_id, ano, serie, numero, codigo, tipo, estado, fecha_emision,
                                    cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais,
                                    items, base_imponible, iva_pct, iva_importe, total)
-             VALUES ($1, $2, $3, $4, $5, 1, $6, 'proforma', 'emitida', CURRENT_DATE, 'x', 'X1234567L',
+             VALUES ($1, $2, $3, $4, $5, NULL, NULL, 'proforma', 'borrador', CURRENT_DATE, 'x', 'X1234567L',
                      'Calle 1', 'Madrid', '28001', 'España', '[]'::jsonb, 60, 0, 0, 60)`,
-      [P, v.id, p.id, ANO, `P${SERIE.slice(1)}`, `PRO-${SERIE}-1`]);
+      [P, v.id, p.id, ANO, `P${SERIE.slice(1)}`]);
     await conversionModel.deletePayment(p.id);
     expect(await cobrado(v.id)).toBe(0);
   });

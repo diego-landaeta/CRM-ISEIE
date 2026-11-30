@@ -210,14 +210,26 @@ export async function createCommissionForConversion(conversionId, { conservarPag
        RETURNING *`,
       [conversionId, rule.id, cv.responsable_id, cv.producto_contratado_id || null, base, rule.pct, importe, rule.base_calc]
     );
+    // Se la ha saltado por estar pagada: se devuelve tal cual está, con lo que
+    // saldría ahora, para que quien apunta el cobro reciba el aviso.
+    if (!rows[0] && conservarPagada) {
+      const { rows: [pagada] } = await c.query(
+        `SELECT id, conversion_id, user_id, estado, importe_comision::float8 AS importe_comision,
+                fecha_pago::text AS fecha_pago
+           FROM commissions WHERE conversion_id = $1 AND estado = 'pagado'`,
+        [conversionId]);
+      await c.query('COMMIT');
+      return pagada ? { ...pagada, conservada: true, importe_recalculado: importe } : null;
+    }
     await c.query('COMMIT');
     return rows[0];
   } catch (err) { await c.query('ROLLBACK'); throw err; }
   finally { c.release(); }
 }
 
-// `conservarPagada`: al BORRAR un cobro (CRM#1230) la comision ya pagada no se
-// rebaja; se deja como esta y quien borra recibe el aviso.
+// `conservarPagada`: al apuntar o borrar un cobro (CRM#1230) la comision ya
+// pagada no se toca; se deja como esta (devuelve `conservada: true` e
+// `importe_recalculado`) y quien apunta o borra recibe el aviso.
 export async function recalculateCommission(conversionId, { conservarPagada = false } = {}) {
   // Misma logica: actualiza importe_base/importe_comision basado en lo cobrado
   return createCommissionForConversion(conversionId, { conservarPagada });

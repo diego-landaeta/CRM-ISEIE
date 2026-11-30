@@ -3,6 +3,7 @@ import * as conversionModel from '../src/modules/conversions/conversion.model.js
 import * as conversionService from '../src/modules/conversions/conversion.service.js';
 import * as installmentsModel from '../src/modules/conversions/installments.model.js';
 import * as invoicesModel from '../src/modules/invoices/invoices.model.js';
+import * as cobroFacturado from '../src/modules/conversions/cobro-facturado.js';
 import { negarSiTieneFactura, motivoParaNoBorrar, MOTIVO_COMISION_TUTOR } from '../src/modules/conversions/cobro-facturado.js';
 
 /**
@@ -295,17 +296,99 @@ describe('una sola regla para borrar un cobro', () => {
     await cobro(v, 100);
     await recalcular(v);
     await q(`UPDATE commissions SET estado = 'pagado', fecha_pago = '2026-11-20' WHERE conversion_id = $1`, [v.id]);
-    await conversionService.addPayment(v.id, { importe: 100, fecha: '2026-11-05', metodo: 'transferencia', permitir_duplicado: true }, { userId: GESTORA.id });
-    // El recálculo va sin esperar (no frena el alta del cobro): se le da tiempo.
-    await new Promise((r) => setTimeout(r, 1500));
+    const r = await conversionService.addPayment(v.id, { importe: 100, fecha: '2026-11-05', metodo: 'transferencia', permitir_duplicado: true }, { userId: GESTORA.id });
+    expect(r.payment?.id).toBeTruthy();
     expect(await comision(v.id)).toEqual({ importe: 10, estado: 'pagado' });
+    // Revisión de Diego: no en silencio. Sale el aviso, con lo que le tocaría.
+    expect(r.aviso).toBe('La comisión de la gestora de esta venta ya está pagada (10,00 €, el 20/11/2026): '
+      + 'con este cobro le corresponderían 20,00 €, y no se ha subido. Regularízala a mano si hace falta.');
 
-    // Sin pagar, sí sube (lo de siempre).
+    // Sin pagar, sí sube (lo de siempre) y no hay aviso.
     const w = await venta();
     await cobro(w, 100);
     await recalcular(w);
-    await conversionService.addPayment(w.id, { importe: 100, fecha: '2026-11-05', metodo: 'transferencia', permitir_duplicado: true }, { userId: GESTORA.id });
-    await new Promise((r) => setTimeout(r, 1500));
+    const r2 = await conversionService.addPayment(w.id, { importe: 100, fecha: '2026-11-05', metodo: 'transferencia', permitir_duplicado: true }, { userId: GESTORA.id });
     expect(await comision(w.id)).toEqual({ importe: 20, estado: 'pendiente' });
+    expect(r2.aviso).toBeNull();
+  });
+
+  it('comisión pagada que este cobro no cambia (la regla va por lo vendido): sin aviso', () => {
+    expect(cobroFacturado.avisoComisionPagadaAlApuntar(null)).toBeNull();
+    expect(cobroFacturado.avisoComisionPagadaAlApuntar({ conservada: true, importe_comision: '30.00', importe_recalculado: 30, fecha_pago: '2026-11-20' }))
+      .toBeNull();
+    expect(cobroFacturado.avisoComisionPagadaAlApuntar({ conservada: false, importe_comision: 30, importe_recalculado: 45 })).toBeNull();
+  });
+});
+
+/*
+ * Revisión de Diego (28/11) · una proforma CON número es una factura de la
+ * serie fiscal: cuenta como las demás, vigente hasta que se anule con su abono.
+ * La proforma SIN número es un borrador y se deja aparte.
+ */
+async function proformaDe(v, paymentId, importe, { conNumero = true } = {}) {
+  numero += 1;
+  return one(
+    `INSERT INTO invoices (project_id, conversion_id, lead_id, payment_id, ano, serie, numero, codigo, tipo, estado,
+                           fecha_emision, cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais,
+                           items, base_imponible, iva_pct, iva_importe, total)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'proforma', $9, CURRENT_DATE, $10, 'X1234567L',
+             'Calle 1', 'Madrid', '28001', 'España', $11::jsonb, $12, 0, 0, $12) RETURNING id, codigo`,
+    [P, v.id, lead.id, paymentId, ANO, SERIE, conNumero ? numero : null,
+     conNumero ? `${SERIE}-${ANO}/${String(numero).padStart(4, '0')}` : null, conNumero ? 'emitida' : 'borrador',
+     `${MARCA} Cliente`, JSON.stringify([{ descripcion: 'Curso', cantidad: 1, precio_unitario: importe }]), importe]);
+}
+const abonar = (id, parcial = null) => invoicesModel.createRectificativa(id, { motivo: 'Sin cobrar', userId: GESTORA.id, parcial });
+
+describe('proformas: con número cuentan como factura; sin número, no', () => {
+  it('proforma con número: 409 en «Eliminar pago» y en «Deshacer el pago», y la pantalla lo dice igual', async () => {
+    const v = await venta();
+    const p = await cobro(v, 100);
+    const pf = await proformaDe(v, p.id, 100);
+    const texto = `Ese cobro tiene la proforma ${pf.codigo}. Anúlala con su abono antes de borrar el cobro.`;
+    await expect(conversionService.removePayment(p.id, { userId: GESTORA.id })).rejects.toMatchObject({
+      statusCode: 409, code: 'PAYMENT_HAS_INVOICE', message: texto,
+    });
+    expect(await existe(p.id)).toBe(true);
+    const pago = (await conversionModel.findById(v.id)).payments.find((x) => x.id === p.id);
+    expect(pago.cobro_bloqueo).toBe(texto);
+
+    const w = await venta();
+    const c = await cuotaCobrada(w);
+    await proformaDe(w, c.paymentId, 100);
+    await expect(conversionService.unpayInstallment(c.cuotaId, { userId: GESTORA.id })).rejects.toMatchObject({
+      statusCode: 409, code: 'PAYMENT_HAS_INVOICE',
+    });
+    expect(await existe(c.paymentId)).toBe(true);
+    const cuota = (await installmentsModel.listByConversion(w.id)).find((r) => r.id === c.cuotaId);
+    expect(cuota.cobro_bloqueo).toMatch(/tiene la proforma .*Anúlala con su abono/);
+  });
+
+  it('proforma sin número (borrador): el cobro se borra como siempre', async () => {
+    const v = await venta();
+    const p = await cobro(v, 100);
+    await proformaDe(v, p.id, 100, { conNumero: false });
+    const pago = (await conversionModel.findById(v.id)).payments.find((x) => x.id === p.id);
+    expect(pago.cobro_bloqueo).toBeNull();
+    await conversionService.removePayment(p.id, { userId: GESTORA.id });
+    expect(await existe(p.id)).toBe(false);
+  });
+
+  it('proforma con número y abono parcial: 409 con lo que falta; con el abono que la deja a cero, se borra', async () => {
+    const v = await venta();
+    const p = await cobro(v, 100);
+    const pf = await proformaDe(v, p.id, 100);
+    await abonar(pf.id, 40);
+    await expect(conversionService.removePayment(p.id, { userId: GESTORA.id })).rejects.toMatchObject({
+      statusCode: 409, code: 'PAYMENT_HAS_INVOICE',
+      message: expect.stringMatching(/quedan 60,00 €/),
+    });
+    await abonar(pf.id, 60);
+    const pago = (await conversionModel.findById(v.id)).payments.find((x) => x.id === p.id);
+    expect(pago.factura_anulada_a_cero).toBe(true);
+    expect(pago.cobro_bloqueo).toBeNull();
+    await conversionService.removePayment(p.id, { userId: GESTORA.id });
+    expect(await existe(p.id)).toBe(false);
+    // La proforma y sus abonos no se tocan: solo se suelta su enlace.
+    expect(await one('SELECT payment_id, estado FROM invoices WHERE id = $1', [pf.id])).toEqual({ payment_id: null, estado: 'emitida' });
   });
 });

@@ -13,7 +13,12 @@ import { conMoneda } from '../facturas-colaborador/moneda.js';
  * SET NULL: al borrar el cobro la factura se quedaba huérfana, y el CRM la
  * volvía a enganchar sola al cobro del mismo importe más cercano. Por eso:
  *
- *   · Sin factura, con proforma o con la factura cancelada → se puede.
+ *   · Sin factura, con la factura cancelada o con una proforma SIN número (es
+ *     un borrador) → se puede.
+ *   · Una proforma CON número es una factura de la serie fiscal (revisión de
+ *     Diego, 28/11): cuenta como las demás, vigente hasta que se anule con su
+ *     abono. A una proforma «Anular» no le pone `anulada_at` (no la acepta), así
+ *     que la deja anulada el abono vivo que tenga.
  *   · Con la factura ANULADA y sus abonos vivos dejándola a cero → se puede.
  *     «Anular» (CRM#793) no la pasa a cancelada: le pone `anulada_at` y emite un
  *     abono por lo que quede. Ese cobro ya no tiene factura que lo respalde. La
@@ -29,12 +34,16 @@ import { conMoneda } from '../facturas-colaborador/moneda.js';
 /** SQL de las facturas del cobro que cuentan, con lo que les queda tras sus abonos. */
 export const FACTURAS_DEL_COBRO = (pago) => `
   SELECT i.id, i.codigo, i.tipo, i.estado, i.numero,
-         i.anulada_at IS NOT NULL AS anulada,
+         (i.anulada_at IS NOT NULL
+          OR (i.tipo = 'proforma' AND EXISTS (SELECT 1 FROM invoices r
+                                               WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa'
+                                                 AND r.estado <> 'cancelada'))) AS anulada,
          ROUND(i.total + COALESCE((SELECT SUM(r.total) FROM invoices r
                                     WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa'
                                       AND r.estado <> 'cancelada'), 0), 2)::float8 AS saldo
     FROM invoices i
-   WHERE i.payment_id = ${pago} AND i.tipo <> 'proforma' AND i.estado <> 'cancelada'`;
+   WHERE i.payment_id = ${pago} AND i.estado <> 'cancelada'
+     AND (i.tipo <> 'proforma' OR i.numero IS NOT NULL)`;
 
 /** ¿Tiene el cobro una comisión de tutor ya liquidada? */
 export const COMISION_TUTOR_PAGADA = (pago) =>
@@ -70,8 +79,11 @@ export function motivoParaNoBorrar(facturas, { comisionTutorPagada = false } = {
       return `Ese cobro está enlazado al abono ${f.codigo || ''}, y un abono no se anula: no se puede borrar el cobro.`;
     }
     if (f.anulada) {
-      return `La factura ${f.codigo || ''} de ese cobro está anulada, pero sus abonos no la dejan a cero `
+      return `${f.tipo === 'proforma' ? 'La proforma' : 'La factura'} ${f.codigo || ''} de ese cobro está anulada, pero sus abonos no la dejan a cero `
         + `(quedan ${conMoneda(f.saldo)}). Emite el abono que falta antes de borrar el cobro.`;
+    }
+    if (f.tipo === 'proforma') {
+      return `Ese cobro tiene la proforma ${f.codigo || ''}. Anúlala con su abono antes de borrar el cobro.`;
     }
     return `Ese cobro tiene la factura ${f.codigo || ''}. Anúlala antes de borrar el cobro.`;
   }
@@ -131,6 +143,23 @@ export function avisoComisionPagada(c) {
   if (!c) return null;
   return `La comisión de la gestora de esta venta ya está pagada (${conMoneda(c.importe)}`
     + `${c.fecha_pago ? `, el ${fechaEs(c.fecha_pago)}` : ''}): no se ha rebajado. Regularízala a mano si hace falta.`;
+}
+
+/**
+ * Lo mismo al APUNTAR un cobro (revisión de Diego, 28/11): la comisión ya
+ * pagada tampoco se sube, pero no en silencio. `c` es lo que devuelve
+ * `recalculateCommission(..., { conservarPagada: true })` cuando se la salta
+ * (`conservada`, con lo que saldría ahora en `importe_recalculado`). Si con este
+ * cobro no cambiaría (una regla sobre lo vendido), no hay nada que avisar.
+ */
+export function avisoComisionPagadaAlApuntar(c) {
+  if (!c?.conservada) return null;
+  const pagada = Number(c.importe_comision) || 0;
+  const nueva = Number(c.importe_recalculado) || 0;
+  if (Math.abs(nueva - pagada) < 0.005) return null;
+  return `La comisión de la gestora de esta venta ya está pagada (${conMoneda(pagada)}`
+    + `${c.fecha_pago ? `, el ${fechaEs(c.fecha_pago)}` : ''}): con este cobro le corresponderían ${conMoneda(nueva)}, `
+    + 'y no se ha subido. Regularízala a mano si hace falta.';
 }
 
 /**

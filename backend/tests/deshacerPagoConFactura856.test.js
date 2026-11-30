@@ -12,7 +12,7 @@ import { unpayInstallment } from '../src/modules/conversions/conversion.controll
  * la factura se quedaba huérfana y el CRM la volvía a enganchar sola al cobro
  * del mismo importe más cercano. Ahora dice que no, con el mismo criterio y
  * mensaje que «Eliminar pago»; sin factura (o con una cancelada, o una
- * proforma) sigue como siempre.
+ * proforma sin número) sigue como siempre.
  *
  *   DATABASE_URL=... node scripts/db-preparar.mjs
  *   npx vitest run tests/deshacerPagoConFactura856.test.js
@@ -123,9 +123,11 @@ describe('#856 · «Deshacer el pago» no deja huérfana una factura', () => {
     expect(await cuota(c.cuotaId)).toMatchObject({ fecha_cobro: null, payment_id: null });
   });
 
-  it('una proforma no es una factura: se deshace como siempre', async () => {
+  it('una proforma sin número es un borrador: se deshace como siempre', async () => {
     const c = await cuotaCobrada();
-    await factura(c, { tipo: 'proforma' });
+    const f = await factura(c, { tipo: 'proforma' });
+    // Sin número (espera aprobación). Con número cuenta como factura (revisión de Diego).
+    await q("UPDATE invoices SET numero = NULL, codigo = NULL, estado = 'borrador' WHERE id = $1", [f.id]);
     await installmentsModel.unpay(c.cuotaId);
     expect(await cobros(c.venta.id)).toHaveLength(0);
   });
