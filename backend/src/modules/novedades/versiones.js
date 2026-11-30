@@ -103,6 +103,16 @@ const LISTA = [
             ],
             "ruta": "/matriculas/diplomas",
             "boton": "Ir a Diplomas"
+          },
+          {
+            "titulo": "Enviar varios diplomas a la vez",
+            "texto": "En Diplomas › Emitidos se marcan varios y «Enviar al alumno» los manda de una vez. Los que ya se enviaron, los revertidos y los que no tienen correo se quedan fuera, y se dice por qué.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/matriculas/diplomas",
+            "boton": "Ir a Diplomas"
           }
         ]
       },
@@ -306,6 +316,134 @@ const LISTA = [
             "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
             "ruta": "/accounting/facturas",
             "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "Eliminar una factura emitida por error",
+            "texto": "Si una factura se emitió por error, no se ha enviado, no tiene cobro y es la última de su serie, administración la puede eliminar con su motivo, y queda en el Registro. Si no cumple todo eso, se anula con su abono, como siempre.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          }
+        ]
+      },
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "De dónde viene cada prospecto",
+            "texto": "Al entrar por un formulario, por el botón de WhatsApp o por Make, el prospecto guarda de dónde viene (las UTM, la página de la que llega y el clic de Google, Meta o TikTok) y sale ya con su canal. Perplexity, Gemini, Copilot y las demás IA cuentan como «ChatGPT / IA». En Reportes, la pestaña «Canales» tiene siempre las mismas filas (Pago Google, Pago Meta, Orgánico, IA, Directo, Referido, Otros y Sin origen), y en la ficha, la tarjeta de UTM enseña también el clic de TikTok.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/informes",
+            "boton": "Ir a Reportes"
+          },
+          {
+            "titulo": "Prospectos de ISEIE Irlanda y Francia",
+            "texto": "Los formularios de las webs de Irlanda (ie.iseie.com) y de Francia (fr.iseie.com) siguen entrando en el campus ISEIE, con las mismas gestoras. El CRM reconoce de qué país vienen, por la web o por la línea «Enviado desde ISEIE Irlanda» del formulario. En Conexión › Asignación de leads, cada país puede tener su propio escenario de Make, para contestar al alumno en su idioma: «Destinos por país» (añadir, probar y quitar) y «Sedes del formulario → país». El escenario del país no reparte: la gestora es la de siempre. En el Registro de decisiones se ve «Destino IE» o «Destino FR».",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/conexion/asignacion-leads",
+            "boton": "Ir a Asignación de leads"
+          },
+          {
+            "titulo": "El catálogo de las webs de Irlanda y Francia",
+            "texto": "En Catálogo › WooCommerce, «Otras webs del catálogo (por país)»: se añade la web con su país y «Importar ahora» trae sus programas; volver a importar no duplica nada. Así, cuando un formulario de Irlanda o de Francia llega con el programa en inglés o en francés, el prospecto queda con su programa. En Productos, los de esas webs llevan la etiqueta «IE» o «FR» y se pueden filtrar.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/woocommerce",
+            "boton": "Ir a WooCommerce"
+          }
+        ]
+      },
+      {
+        "titulo": "La web y Google",
+        "items": [
+          {
+            "titulo": "Google Analytics: lo que pasa antes del prospecto",
+            "texto": "Una pantalla nueva en Publicidad › Google Analytics: las visitas de la web de cada campus por día, por canal y por página de entrada, junto a los prospectos y las ventas que salen de ellas. Así se ve si un curso no vende porque no lo visita nadie o porque entran y no piden información.",
+            "roles": ["admin", "superadmin"],
+            "ruta": "/google-analytics",
+            "boton": "Ir a Google Analytics"
+          },
+          {
+            "titulo": "Tráfico orgánico con Search Console",
+            "texto": "En Publicidad › Tráfico orgánico, lo que Google enseña de cada web: clics, impresiones y posición, por página y por búsqueda, y si las páginas de las formaciones están indexadas. Las búsquedas y las páginas se bajan en CSV.",
+            "roles": ["admin", "superadmin"],
+            "ruta": "/trafico-organico",
+            "boton": "Ir a Tráfico orgánico"
+          },
+          {
+            "titulo": "Conectar Google desde Integraciones",
+            "texto": "En Integraciones, cada campus tiene su tarjeta de Google Analytics y de Search Console, con su paso a paso: se sube la cuenta de Google del campus, se elige la propiedad y se prueba. La clave nunca se vuelve a enseñar. Los datos se traen con «Sincronizar» en cada pantalla.",
+            "roles": ["admin", "superadmin"],
+            "ruta": "/accounting/integrations",
+            "boton": "Ir a Integraciones"
+          }
+        ]
+      },
+      {
+        "titulo": "Marketing y Claude",
+        "items": [
+          {
+            "titulo": "Meta Ads dice qué pasa",
+            "texto": "Si los datos no se pueden cargar, lo dice y ofrece «Reintentar», en vez de enseñar «Sin campañas». Y se distingue «no hay cuenta conectada» de «todavía no hay datos».",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/meta-ads",
+            "boton": "Ir a Meta Ads"
+          },
+          {
+            "titulo": "El aviso de Meta, a quien puede arreglarlo",
+            "texto": "El aviso de que la conexión con Meta falla o está a punto de caducar ya solo llega a quien puede volver a conectar la cuenta de ese campus.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ]
+          },
+          {
+            "titulo": "Aviso los lunes si una web cae en Google (preparado)",
+            "texto": "Cada lunes, si los clics o las impresiones de Google de una web caen mucho contra la semana anterior, llega un aviso a la campana. En Tráfico orgánico se ve arriba la semana contra la anterior. Va con la sincronización automática de Search Console, que se enciende aparte.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/trafico-organico",
+            "boton": "Ir a Tráfico orgánico"
+          },
+          {
+            "titulo": "Feedback, en CSV",
+            "texto": "En el panel de Feedback, las respuestas filtradas por campus y periodo se bajan en CSV: fecha, campus, gestora, motivo, puntuación y comentario, sin datos de contacto.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/informes/feedback",
+            "boton": "Ir a Feedback"
+          },
+          {
+            "titulo": "Claude lee Search Console y Google Analytics",
+            "texto": "Desde el conector del CRM, Claude consulta lo que guarda Search Console (lo más buscado, la evolución por semanas y la comparación con el periodo anterior) y Google Analytics 4 de cada campus.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/conexion/mcp",
+            "boton": "Ir a Conexión → MCP"
           }
         ]
       },
@@ -409,7 +547,9 @@ const LISTA = [
       "La líder de equipo ya puede eliminar los prospectos de las gestoras de su equipo.",
       "En Reportes, «Campus y país de entrada» cuenta a cada gestora su parte de una venta compartida, no la venta entera.",
       "En la ficha de la formación, el orden de los módulos se guarda 1, 2, 3… y ya no cambia al guardar.",
-      "Los prospectos que llegan por el formulario o el widget guardan los datos de Meta del anuncio del que vienen."
+      "Los prospectos que llegan por el formulario o el widget guardan los datos de Meta del anuncio del que vienen.",
+      "Un prospecto de Meta con una UTM muy larga ya no se pierde al entrar.",
+      "En un link de pago, al añadir cuotas, las que van después de febrero vuelven a su día (el 30, por ejemplo) en vez de quedarse en el 28."
     ]
   },
   {
