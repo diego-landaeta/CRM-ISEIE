@@ -1307,6 +1307,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/certifex/diplomas/avisos/lote",
+  "tipo": "ruta",
+  "modulo": "certifex",
+  "metodo": "POST",
+  "ruta": "/api/certifex/diplomas/avisos/lote",
+  "relativa": "POST /diplomas/avisos/lote",
+  "controlador": "avisosLote",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "diplomas.emit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/certifex/diplomas/nuevo",
   "tipo": "ruta",
   "modulo": "certifex",
@@ -6617,6 +6639,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/feedback/exportar",
+  "tipo": "ruta",
+  "modulo": "feedback",
+  "metodo": "GET",
+  "ruta": "/api/feedback/exportar",
+  "relativa": "GET /exportar",
+  "controlador": "exportar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "feedback.exportar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/feedback/lead/:leadId",
   "tipo": "ruta",
   "modulo": "feedback",
@@ -8957,6 +9001,28 @@
   "puertas": [
    "invoices.gestionar"
   ]
+ },
+ {
+  "id": "POST /api/invoices/:id/eliminar-por-error",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/:id/eliminar-por-error",
+  "relativa": "POST /:id/eliminar-por-error",
+  "controlador": "eliminarPorError",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.eliminar_por_error"
+    ]
+   }
+  ],
+  "puertas": []
  },
  {
   "id": "POST /api/invoices/:id/rectificar",
