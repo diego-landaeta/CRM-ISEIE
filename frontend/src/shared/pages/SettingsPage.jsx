@@ -60,7 +60,6 @@ const INTEGRATIONS = [
   { id: 'brevo',      name: 'Brevo',          desc: 'Email transaccional (welcome, set-password, recordatorios)', label: 'API Key' },
   { id: 'meta',       name: 'Meta Ads',       desc: 'Audiencias custom y tracking Facebook / Instagram',           label: 'Access Token' },
   { id: 'google_ads', name: 'Google Ads',     desc: 'Campañas Google. Token OAuth refresh',                       label: 'Refresh Token' },
-  { id: 'gsc',        name: 'Search Console', desc: 'Tráfico orgánico y posiciones',                              label: 'Refresh Token' },
   { id: 'stripe',     name: 'Stripe',         desc: 'Pagos online, MRR y churn',                                  label: 'Secret Key (sk_live_…)' },
   { id: 'claude',     name: 'Anthropic Claude', desc: 'Reportes generados con IA',                                label: 'API Key (sk-ant-…)' },
 ];
@@ -1123,7 +1122,7 @@ export function IntegrationsSection({ isAdmin }) {
     <section className="space-y-4">
       <SectionHeader
         title="APIs globales"
-        subtitle="Credenciales cifradas con AES-256-GCM en la base de datos."
+        subtitle="Credenciales cifradas con AES-256-GCM en la base de datos. Google Analytics 4 y Search Console van por campus, en Configuración › Integraciones."
       />
 
       {loading ? (

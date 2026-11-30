@@ -110,6 +110,9 @@ const SalesPage = lazy(() => import('./modules/sales/pages/SalesPage'));
 // Comercial › Links de pago (#680; Diego, 19/11).
 const LinksDePagoPage = lazy(() => import('./modules/links-pago/pages/LinksDePagoPage'));
 const MetaAdsPage = lazy(() => import('./modules/meta-ads/pages/MetaAdsPage'));
+// Google Analytics 4 y Search Console por campus (CRM-ISEIE#899, gemela de CRM#55 y CRM#36).
+const GoogleAnalyticsPage = lazy(() => import('./modules/google-analytics/pages/GoogleAnalyticsPage'));
+const SeoPage = lazy(() => import('./modules/seo/pages/SeoPage'));
 const ChangeRequestsPage = lazy(() => import('./modules/change-requests/pages/ChangeRequestsPage'));
 const ChangeRequestDetailPage = lazy(() => import('./modules/change-requests/pages/ChangeRequestDetailPage'));
 const DupReviewQueuePage = lazy(() => import('./modules/leads/pages/DupReviewQueuePage'));
@@ -186,7 +189,6 @@ const ConvocatoriasPage = lazy(() => import('./modules/convocatorias/pages/Convo
 const TasksPage = lazy(() => import('./modules/tasks/pages/TasksPage'));
 const TaskBoardConfigPage = lazy(() => import('./modules/tasks/pages/TaskBoardConfigPage'));
 const TasksHistoryPage = lazy(() => import('./modules/tasks/pages/TasksHistoryPage'));
-const AunNoConectadoPage = lazy(() => import('./shared/pages/AunNoConectadoPage'));
 
 const ROUTE_TITLES = {
   '/dashboard':                       'Dashboard',
@@ -203,6 +205,8 @@ const ROUTE_TITLES = {
   '/expenses':                        'Egresos',
   '/accounting/payable':              'Cuentas por pagar',
   '/accounting/integrations':         'Integraciones',
+  '/google-analytics':                'Google Analytics',
+  '/trafico-organico':                'Tráfico orgánico',
   '/accounting/pendiente-facturar':   'Pendientes de facturar',
   '/accounting/pagos-stripe':         'Pagos Stripe',
   '/accounting/disputas':             'Disputas de Stripe',
@@ -351,6 +355,9 @@ function App() {
           <Route path="/ventas/:id" element={<SaleDetailPage />} />
           <Route path="/ventas" element={<SalesPage />} />
           <Route path="/meta-ads" element={<MetaAdsPage />} />
+          <Route path="/google-analytics" element={<GoogleAnalyticsPage />} />
+          {/* CRM-ISEIE#899 (gemela de CRM#36): Search Console de cada campus. */}
+          <Route path="/trafico-organico" element={<SeoPage />} />
           <Route path="/leads/revision-duplicados" element={<DupReviewQueuePage />} />
           <Route path="/leads/duplicados" element={<DuplicatesPage />} />
           <Route path="/commissions" element={<CommissionsPage />} />
@@ -393,8 +400,8 @@ function App() {
           <Route path="/external-panels/:id" element={<ExternalPanelPage />} />
           <Route path="/manual" element={<ManualPage />} />
           <Route path="/preferencias" element={<PreferencesPage />} />
-          {/* #216: enseñaba datos de ejemplo de Search Console. Hasta que esté conectado (#17). */}
-          <Route path="/seo" element={<AunNoConectadoPage titulo="Tráfico orgánico" />} />
+          {/* La dirección de antes (#216 decía «Aún no conectado»): ahora es Tráfico orgánico (CRM-ISEIE#899). */}
+          <Route path="/seo" element={<Navigate to="/trafico-organico" replace />} />
           <Route path="/soporte" element={<SoportePage />} />
           {/* Incidencias (gemela de CRM#612), al lado de Soporte. */}
           <Route path="/incidencias" element={<IncidenciasPage />} />
