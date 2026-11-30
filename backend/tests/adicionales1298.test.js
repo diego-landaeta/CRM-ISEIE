@@ -147,7 +147,7 @@ describe('vendida con la venta', () => {
     ] });
     const l1 = await adicionales.lineasDeLaFactura({ conversionId: W, monto: 1300, conceptoFormacion: CONCEPTO });
     const f = await factura(W, l1, 1300, 9003);
-    await q('UPDATE invoices SET anulada_at = NOW() WHERE id = $1', [f]);
+    await q(`UPDATE invoices SET anulada_at = NOW(), motivo_anulacion = 'Prueba: anulada con su abono' WHERE id = $1`, [f]);
     const l2 = await adicionales.lineasDeLaFactura({ conversionId: W, monto: 1300, conceptoFormacion: CONCEPTO });
     expect(l2).toHaveLength(2);
   });

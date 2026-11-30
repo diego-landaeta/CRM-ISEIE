@@ -49,14 +49,15 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
   const cargar = useCallback(() => {
     let vivo = true;
     adicionalesApi.leer(conversionId)
-      .then((r) => { if (vivo && r?.success && r.data) setDatos(r.data); })
+      .then((r) => { if (vivo && r?.success && Array.isArray(r.data?.adicionales)) setDatos(r.data); })
       .catch(() => { /* sin la migración o sin permiso: no se pinta */ });
     return () => { vivo = false; };
   }, [conversionId]);
   useEffect(() => cargar(), [cargar]);
 
   if (!datos) return null;
-  const { adicionales, disponibles } = datos;
+  const adicionales = datos.adicionales || [];
+  const disponibles = datos.disponibles || [];
   const apostilla = disponibles.find((d) => d.servicio === 'apostilla');
   const yaTiene = adicionales.some((a) => a.servicio === 'apostilla');
   if (!adicionales.length && !apostilla) return null;
