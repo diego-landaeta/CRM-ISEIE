@@ -688,6 +688,72 @@
   "puertas": []
  },
  {
+  "id": "PUT /api/asignacion/:id/paises/:pais",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "PUT",
+  "ruta": "/api/asignacion/:id/paises/:pais",
+  "relativa": "PUT /:id/paises/:pais",
+  "controlador": "ponerPais",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/asignacion/:id/paises/:pais",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "DELETE",
+  "ruta": "/api/asignacion/:id/paises/:pais",
+  "relativa": "DELETE /:id/paises/:pais",
+  "controlador": "quitarPais",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/asignacion/:id/sedes",
+  "tipo": "ruta",
+  "modulo": "asignacion",
+  "metodo": "PUT",
+  "ruta": "/api/asignacion/:id/sedes",
+  "relativa": "PUT /:id/sedes",
+  "controlador": "ponerSedes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "webhooks_salientes.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "DELETE /api/asignacion/:id",
   "tipo": "ruta",
   "modulo": "asignacion",
