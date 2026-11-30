@@ -21483,6 +21483,136 @@
   "puertas": []
  },
  {
+  "id": "GET /api/woocommerce/webs-catalogo",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "GET",
+  "ruta": "/api/woocommerce/webs-catalogo",
+  "relativa": "GET /webs-catalogo",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/woocommerce/webs-catalogo",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/webs-catalogo",
+  "relativa": "POST /webs-catalogo",
+  "controlador": "crear",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/woocommerce/webs-catalogo/:id",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "PATCH",
+  "ruta": "/api/woocommerce/webs-catalogo/:id",
+  "relativa": "PATCH /webs-catalogo/:id",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/woocommerce/webs-catalogo/:id",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "DELETE",
+  "ruta": "/api/woocommerce/webs-catalogo/:id",
+  "relativa": "DELETE /webs-catalogo/:id",
+  "controlador": "borrar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/woocommerce/webs-catalogo/:id/importar",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/webs-catalogo/:id/importar",
+  "relativa": "POST /webs-catalogo/:id/importar",
+  "controlador": "importar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.sync"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/woocommerce/orders",
   "tipo": "ruta",
   "modulo": "woocommerce",

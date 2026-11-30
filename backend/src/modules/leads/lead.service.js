@@ -7,6 +7,7 @@ import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
 import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion } from './canal.js';
+import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
 import { resolverOrigenMeta, formacionDeLaPublicidad, guardarOrigenMeta } from './origen-meta.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
@@ -123,19 +124,10 @@ async function _createLeadCore(project, leadData) {
   // El SKU es clave en multi-sitio (mismo catálogo, nombres distintos por idioma).
   // landing_url (slug) cubre el caso de subdominios espejo donde el form NO
   // manda SKU explícito pero la URL termina en el slug del producto.
-  let productoInteresId = leadData.producto_interes_id || null;
-  if (!productoInteresId && leadData.producto_interes_sku) {
-    const product = await leadModel.findProductBySku(leadData.producto_interes_sku, project.id);
-    if (product) productoInteresId = product.id;
-  }
-  if (!productoInteresId && leadData.producto_interes) {
-    const product = await leadModel.findProductByName(leadData.producto_interes, project.id);
-    if (product) productoInteresId = product.id;
-  }
-  if (!productoInteresId && leadData.landing_url) {
-    const product = await leadModel.findProductByLandingSlug(leadData.landing_url, project.id);
-    if (product) productoInteresId = product.id;
-  }
+  // Si entra por una web de catálogo con su país (ie.iseie.com, fr.iseie.com;
+  // migración 355), primero se busca en SU catálogo: `programa.js`.
+  const programa = await resolverPrograma(project.id, leadData);
+  let productoInteresId = programa?.id || null;
   // Y si no vino ninguna, la de su publicidad de Meta: la única del conjunto o de
   // la campaña (puerta 8). Un formulario instantáneo no trae página de la que
   // sacarla, pero su conjunto sí suele tener su formación.

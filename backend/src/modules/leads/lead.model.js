@@ -336,7 +336,10 @@ export async function restoreLead(leadId) {
 
 export async function findProductByName(name, projectId) {
   const { rows } = await query(
-    `SELECT id FROM products WHERE nombre ILIKE $1 AND project_id = $2 AND active = true LIMIT 1`,
+    // Primero los del catálogo general (sin país): un producto de otra web de
+    // catálogo (ie./fr., migración 355) con el mismo nombre no le gana.
+    `SELECT id FROM products WHERE nombre ILIKE $1 AND project_id = $2 AND active = true
+      ORDER BY (pais_catalogo IS NULL) DESC, id LIMIT 1`,
     [name, projectId]
   );
   return rows[0] || null;
@@ -349,6 +352,7 @@ export async function findProductBySku(sku, projectId) {
   const { rows } = await query(
     `SELECT id FROM products
      WHERE LOWER(TRIM(sku)) = LOWER(TRIM($1)) AND project_id = $2 AND active = true
+     ORDER BY (pais_catalogo IS NULL) DESC, id
      LIMIT 1`,
     [sku, projectId]
   );
@@ -394,6 +398,7 @@ export async function findProductByLandingSlug(landingUrl, projectId) {
          url_info ILIKE '%/' || $2 OR
          url_info = $2
        )
+     ORDER BY (pais_catalogo IS NULL) DESC, id
      LIMIT 1`,
     [projectId, slug]
   );
