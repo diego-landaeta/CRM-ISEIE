@@ -257,7 +257,8 @@ describe('el protocolo, con la base de verdad', () => {
     // 26 desde #325 (parte 2): «clientes». El resto de lo nuevo también entra como tipos de «informe».
     // 27 desde #325 (meta_ads): la publicidad de Meta por campaña, producto, ROI y día.
     // 29 desde #362: «meta_conjuntos» y «meta_anuncios». 30 desde la gemela de CRM#806 (#487): «listar_pagos_stripe».
-    expect(list.body.result.tools.length).toBe(30);
+    // 32 con «informe_seo» e «informe_ga4» (Search Console y GA4, CRM-ISEIE#899).
+    expect(list.body.result.tools.length).toBe(32);
     expect(list.body.result.tools.map((t) => t.name)).toEqual(expect.arrayContaining(['equipo', 'clientes']));
     expect(list.body.result.tools.map((t) => t.name)).toEqual(expect.arrayContaining(['listar_formaciones', 'resumen_catalogo', 'ver_formacion']));
   });

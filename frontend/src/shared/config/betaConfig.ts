@@ -26,6 +26,8 @@ export const BETA_ROUTES: readonly string[] = [
   '/commissions',                   // Comisiones
   '/payroll',                       // Nóminas
   '/meta-ads',                      // Integracion Meta Ads (metricas campanas)
+  '/google-analytics',              // Google Analytics 4: visitas → prospectos → ventas (CRM-ISEIE#899)
+  '/trafico-organico',              // Search Console: búsquedas, páginas e indexación (CRM-ISEIE#899)
   '/informes',                       // Analisis › Reportes (overview + descargables prospectos/ventas)
   '/products',                      // Productos (incluye /products/tree)
   '/woocommerce',                   // Importacion WordPress/WC
