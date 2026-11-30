@@ -6,7 +6,8 @@ import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
-import { deducirCanal } from './canal.js';
+import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion } from './canal.js';
+import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
 import { resolverOrigenMeta, formacionDeLaPublicidad, guardarOrigenMeta } from './origen-meta.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
@@ -42,27 +43,12 @@ async function triggerSequences(_triggerEvent, _leadId, _projectId) {
  *
  * Lo que venga suelto en el cuerpo MANDA sobre lo que diga la direccion: si
  * alguien se molesto en mapearlo a mano, sabra por que.
+ *
+ * Recortadas a su columna de `lead_utms` (canal.js): la validación del webhook
+ * solo mira los campos sueltos, no lo que viene dentro de la dirección, y un
+ * `utm_content` de más de 255 tumbaba el alta entera (#48, revisión de Diego).
  */
-function utmsDeLaUrl(url) {
-  if (!url || typeof url !== 'string') return {};
-  let params;
-  try {
-    params = new URL(url).searchParams;
-  } catch {
-    return {};   // no es una direccion valida: no se inventa nada
-  }
-  const sacar = (clave) => {
-    const v = params.get(clave);
-    return v && v.trim() ? v.trim() : undefined;
-  };
-  return {
-    utm_source: sacar('utm_source'),
-    utm_medium: sacar('utm_medium'),
-    utm_campaign: sacar('utm_campaign'),
-    utm_content: sacar('utm_content'),
-    utm_term: sacar('utm_term'),
-  };
-}
+const utmsDeLaUrl = (url) => utmsDeLaDireccion(url);
 
 // ============================================================
 // WEBHOOK (publico, autenticado por API key)
@@ -138,19 +124,10 @@ async function _createLeadCore(project, leadData) {
   // El SKU es clave en multi-sitio (mismo catálogo, nombres distintos por idioma).
   // landing_url (slug) cubre el caso de subdominios espejo donde el form NO
   // manda SKU explícito pero la URL termina en el slug del producto.
-  let productoInteresId = leadData.producto_interes_id || null;
-  if (!productoInteresId && leadData.producto_interes_sku) {
-    const product = await leadModel.findProductBySku(leadData.producto_interes_sku, project.id);
-    if (product) productoInteresId = product.id;
-  }
-  if (!productoInteresId && leadData.producto_interes) {
-    const product = await leadModel.findProductByName(leadData.producto_interes, project.id);
-    if (product) productoInteresId = product.id;
-  }
-  if (!productoInteresId && leadData.landing_url) {
-    const product = await leadModel.findProductByLandingSlug(leadData.landing_url, project.id);
-    if (product) productoInteresId = product.id;
-  }
+  // Si entra por una web de catálogo con su país (ie.iseie.com, fr.iseie.com;
+  // migración 355), primero se busca en SU catálogo: `programa.js`.
+  const programa = await resolverPrograma(project.id, leadData);
+  let productoInteresId = programa?.id || null;
   // Y si no vino ninguna, la de su publicidad de Meta: la única del conjunto o de
   // la campaña (puerta 8). Un formulario instantáneo no trae página de la que
   // sacarla, pero su conjunto sí suele tener su formación.
@@ -207,6 +184,9 @@ async function _createLeadCore(project, leadData) {
     utm_medium: leadData.utm_medium,
     referrer: leadData.referrer,
     landing_url: leadData.landing_url,
+    gclid: leadData.gclid,
+    fbclid: leadData.fbclid,
+    ttclid: leadData.ttclid,
   });
   // Con un anuncio, un conjunto o una campaña de Meta reconocidos, no es «directo»
   // (un formulario instantáneo de Meta llega por Make sin UTM ni dirección).
@@ -282,6 +262,7 @@ async function _createLeadCore(project, leadData) {
       utm_term: leadData.utm_term || null,
       landing_url: leadData.landing_url || null,
       referrer: leadData.referrer || null,
+      ...clicsDelOrigen(leadData),
       canal_detectado: canalDetectado,
     },
   });

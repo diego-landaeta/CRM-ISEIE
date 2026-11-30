@@ -460,6 +460,37 @@ export async function reenviar(conversionId) {
   return { enviado: !!r?.sent, caduca_at: fila.caduca_at };
 }
 
+/**
+ * «Quitar la pausa» (CRM#1301). Una factura devuelta a la cola deja la
+ * automática de su venta en «revisión»: no la vuelve a emitir con los datos que
+ * estaban mal. Corregir los datos en la venta (`datosDeLaGestora`) ya la saca
+ * sola; esto es para cuando ya están bien (se corrigieron en la ficha, o el
+ * error era otro): con los datos de la ficha, si valen, la venta vuelve a
+ * «ficha» y sale su factura. Si no valen, 409 diciendo qué falta.
+ */
+export async function quitarPausa(conversionId) {
+  const f = await model.deLaVenta(conversionId);
+  if (!f || f.estado !== 'revision') {
+    throw new AppError('La factura automática de esta venta no está en pausa.', 409, 'NO_EN_PAUSA');
+  }
+  const campus = await model.campusDeLaVenta(conversionId);
+  if (!campus || !cfg.activaEn(campus)) {
+    throw new AppError('La factura automática no está encendida en este campus: emítela desde la cola.', 409, 'APAGADA');
+  }
+  const v = await model.venta(conversionId);
+  const d = deLaFicha(v || {});
+  const fuera = problemas(d);
+  if (fuera.length) {
+    throw new AppError(`Antes de quitar la pausa, corrige los datos fiscales en la venta: ${fuera.join(', ')}.`, 409, 'FALTAN_DATOS');
+  }
+  const lista = await model.guardarDatos(f.id, d, { origen: 'ficha', estado: 'ficha', desde: ['revision'] });
+  if (!lista) throw new AppError('La pausa ya se había quitado.', 409, 'NO_EN_PAUSA');
+  await model.anotarError(lista.id, null);
+  const r = await emitirPendientes(lista.id);
+  await nota(v?.lead_id, '🧾 Quitada la pausa de la factura automática: sale con los datos fiscales de la ficha.');
+  return { emitidas: (r.emitidas || []).map((i) => ({ id: i.id, codigo: i.codigo })), error: r.error || null };
+}
+
 /*
   LA ETIQUETA DE LA COLA (CRM#764, 18/11).
 
@@ -478,6 +509,8 @@ export const MOTIVOS_CORTOS = {
   TOTAL_CORTO: 'lo facturado no cuadra con lo cobrado',
   TIENE_PROFORMA: 'la venta tiene una proforma',
   FACTURA_ANULADA: 'la factura que cubría el cobro está anulada',
+  // CRM#1301: devuelta a la cola por mal emitida; la automática no la saca hasta que se corrija.
+  DEVUELTA_A_COLA: 'En pausa: corrige los datos y emítela',
 };
 
 /**
@@ -514,6 +547,10 @@ export function comoVaEnLaCola(d, { posibleDuplicada = false, pausada = false } 
   const base = { estado: d.estado, caduca_at: d.caduca_at, motivo_codigo: null, motivo: null, detalle: null };
   if (d.estado === 'pendiente') return { ...base, sale_sola: true };
   if (d.estado === 'revision') {
+    // Devuelta a la cola por mal emitida (CRM#1301): en pausa, no «faltan datos».
+    if (motivoDelError(d.ultimo_error).codigo === 'DEVUELTA_A_COLA') {
+      return { ...base, sale_sola: false, motivo_codigo: 'DEVUELTA_A_COLA', motivo: MOTIVOS_CORTOS.DEVUELTA_A_COLA, detalle: d.motivo_revision || null };
+    }
     return { ...base, sale_sola: false, motivo_codigo: 'REVISION', motivo: 'faltan datos válidos', detalle: d.motivo_revision || null };
   }
   const { codigo, texto } = motivoDelError(d.ultimo_error);

@@ -20,6 +20,11 @@ router.post('/', puede('webhooks_salientes.create'), ctrl.crear);
 router.patch('/:id', puede('webhooks_salientes.edit'), ctrl.cambiar);
 router.post('/:id/clave', puede('webhooks_salientes.edit'), ctrl.nuevaClave);
 router.post('/:id/prueba', puede('webhooks_salientes.edit'), ctrl.prueba);
+// Destinos por país (357): ie.iseie.com, fr.iseie.com… a su escenario de Make, en su idioma.
+router.put('/:id/paises/:pais', puede('webhooks_salientes.edit'), ctrl.ponerPais);
+router.delete('/:id/paises/:pais', puede('webhooks_salientes.edit'), ctrl.quitarPais);
+// Y de qué país es cada sede («Enviado desde ISEIE Irlanda»), cuando la entrada no trae la web (358).
+router.put('/:id/sedes', puede('webhooks_salientes.edit'), ctrl.ponerSedes);
 router.delete('/:id', puede('webhooks_salientes.delete'), ctrl.borrar);
 
 export default router;
