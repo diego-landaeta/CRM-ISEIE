@@ -1,4 +1,5 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { lineasDeLaFactura, lineasDeLaVentaEntera } from '../conversions/adicionales.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { issuerFiscalStatus } from '../../shared/utils/spanishTaxId.js';
 import { resolveRegimenClave } from './fiscal-engine.js';
@@ -1373,7 +1374,8 @@ async function _convertirProformaEnFactura(prof, conv, paymentId, fechaPago, df 
   // El ítem lleva el precio BRUTO (con IVA incluido); el PDF ya lo pasa a neto para
   // que la línea cuadre con la base imponible (antes se guardaba el neto y el PDF lo
   // volvía a dividir → subtotal ≠ base imponible).
-  const items = JSON.stringify([{ descripcion: concepto, cantidad: 1, precio_unitario: total }]);
+  // Con adicionales (la apostilla, CRM#1298), cada uno en su línea.
+  const items = JSON.stringify(await lineasDeLaVentaEntera({ conversionId: conv.id, total, conceptoFormacion: concepto }));
   const { rows } = await query(
     `UPDATE invoices SET
        tipo = 'normal', estado = $2::text,
@@ -1650,7 +1652,9 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     leadId: conv.lead_id,
     ...clienteDeLaFactura(conv, datosCliente),
     clienteTelefono: telefonoClienteFactura(conv),
-    items: [{ descripcion: concepto, cantidad: 1, precio_unitario: base }],
+    // Con adicionales (la apostilla, CRM#1298) el cobro sale desglosado en sus
+    // líneas; el IVA, uno solo para toda la factura, como siempre.
+    items: await lineasDeLaFactura({ conversionId, monto: base, conceptoFormacion: concepto, paymentId }),
     baseImponible: base,
     ivaPct,
     ivaImporte,
