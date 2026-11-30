@@ -671,10 +671,11 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
   // «Devolver a la cola de facturación» (CRM#1301): la gestora, solo sobre las
   // facturas de SUS ventas (alcance comercial), aunque vea todas las del campus.
   // `miAlcance` es ese alcance (null = sin recorte); va aparte de `params`
-  // porque el recuento de abajo no lo usa.
+  // porque el recuento de abajo no lo usa. Con COALESCE: sin `created_by`, la
+  // condición da NULL en vez de false, y la pantalla ofrecía el botón.
   const paramsLista = [...params];
   let enMiAlcance = 'TRUE';
-  if (Array.isArray(miAlcance)) { paramsLista.push([].concat(miAlcance).map(Number)); enMiAlcance = FACTURA_DE(`$${paramsLista.length}`); }
+  if (Array.isArray(miAlcance)) { paramsLista.push([].concat(miAlcance).map(Number)); enMiAlcance = `COALESCE(${FACTURA_DE(`$${paramsLista.length}`)}, false)`; }
   const { rows } = await query(
     `SELECT i.id, i.codigo, i.ano, i.numero, i.fecha_emision, i.fecha_pago,
             i.cliente_nombre, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad, i.cliente_cp, i.cliente_pais,
