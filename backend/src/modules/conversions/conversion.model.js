@@ -1,4 +1,5 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { AppError } from '../../shared/utils/AppError.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
 import { saldarCuotas, cargosStripeSueltos } from './saldar-cuotas.js';
 import { activa as matriculaMoodleActiva } from '../matricula-moodle/matricula-moodle.config.js';
@@ -1049,13 +1050,19 @@ export async function deleteConversion(id) {
     // Cobro automático (309): si Stripe tenía cuotas programadas, se cancelan:
     // borrada la venta, el CRM ya no sabría de ellas y Stripe las seguiría
     // cobrando. Es lo último antes del DELETE, porque no tiene vuelta atrás;
-    // si Stripe no deja, 409 y no se borra nada.
+    // si Stripe no deja o no contesta a tiempo, 409 y no se borra nada.
     const { antesDeBorrarLaVenta } = await import('../links-pago/links-pago.cobro-auto.js');
     await antesDeBorrarLaVenta(id);
     await client.query(`DELETE FROM conversions WHERE id = $1`, [id]);
     await client.query('COMMIT');
   } catch (err) {
     await client.query('ROLLBACK');
+    // Interbloqueo con otro cambio a la vez (QA de la PR, 30/11): PostgreSQL
+    // aborta una de las dos. No se ha borrado nada; un 409 claro, no un 500.
+    if (err?.code === '40P01') {
+      throw new AppError('Esta venta se estaba cambiando a la vez desde otro sitio y no se ha borrado. Inténtalo de nuevo.',
+        409, 'VENTA_OCUPADA');
+    }
     throw err;
   } finally {
     client.release();

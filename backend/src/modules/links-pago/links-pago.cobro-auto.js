@@ -654,6 +654,10 @@ export function alCambiarElCampus(projectId) {
 /**
  * Antes de borrar una venta: si tiene calendario en Stripe, se cancela. Si Stripe
  * no deja, NO se borra (lanza): borrada, nadie sabría que Stripe sigue cobrando.
+ *
+ * Si Stripe no contesta a tiempo (QA de CRM-ISEIE#862, 30/11), 409 «Stripe no
+ * responde» y no se borra nada. Si se cortó al cancelar, quizá Stripe sí lo
+ * canceló: el reintento lo mira antes y, ya cancelado, no lo repite y borra.
  */
 export async function antesDeBorrarLaVenta(conversionId) {
   const ca = await model.deLaVenta(conversionId);
@@ -665,6 +669,9 @@ export async function antesDeBorrarLaVenta(conversionId) {
     if (['not_started', 'active'].includes(s.status)) await stripe.cancelarCalendario(clave, ca.stripe_schedule_id);
   } catch (err) {
     if (err instanceof stripe.ErrorDeStripe && err.status === 404) return;
+    if (stripe.esTiempoAgotado(err)) {
+      throw new AppError('Stripe no responde, inténtalo de nuevo en un momento. La venta no se ha borrado.', 409, 'STRIPE_NO_RESPONDE');
+    }
     throw new AppError(`Esta venta tiene cuotas programadas en Stripe y no se han podido cancelar (${err.message}). `
       + 'Desactiva antes su cobro automático o cancélalo en Stripe.', 409, 'COBRO_AUTO_SIN_CANCELAR');
   }
