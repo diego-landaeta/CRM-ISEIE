@@ -240,7 +240,9 @@ export async function antesDeBorrarCobro(client, { paymentId, conversionId, acci
   y sin venta. Misma regla que para un cobro, pero con todas las facturas de la
   venta (las suyas por `conversion_id` y las de cualquiera de sus cobros):
 
-    · Proformas, canceladas y anuladas a cero no cuentan: se borra como hoy.
+    · Proformas SIN número, canceladas y anuladas a cero no cuentan: se borra
+      como hoy. Una proforma CON número cuenta como factura (revisión de
+      Diego, 28/11): hay que anularla con su abono antes.
     · Una vigente, un borrador o una anulada sin llegar a cero → 409 que dice
       cuáles y qué hacer con cada una.
     · Los abonos (rectificativas) emitidos no deciden: deciden sus facturas.
@@ -256,7 +258,7 @@ export async function antesDeBorrarCobro(client, { paymentId, conversionId, acci
 export const FACTURAS_DE_LA_VENTA = (venta) => `${FACTURA_CON_SALDO}
    WHERE (i.conversion_id = ${venta}
           OR i.payment_id IN (SELECT cp.id FROM conversion_payments cp WHERE cp.conversion_id = ${venta}))
-     AND i.tipo <> 'proforma' AND i.estado <> 'cancelada'`;
+     AND ${CUENTA_COMO_FACTURA}`;
 
 const enBorrador = (f) => f.estado === 'borrador' || f.numero == null;
 const nombreDe = (f) => f.codigo || `en borrador n.º ${f.id}`;
@@ -277,10 +279,15 @@ export function motivoParaNoBorrarLaVenta(facturas) {
   const borradores = pegas.filter(enBorrador);
   const sinCero = pegas.filter((f) => !enBorrador(f) && f.anulada);
   const vigentes = pegas.filter((f) => !enBorrador(f) && !f.anulada);
+  const normales = vigentes.filter((f) => f.tipo !== 'proforma');
+  const proformas = vigentes.filter((f) => f.tipo === 'proforma');
   const pasos = [];
-  if (vigentes.length) pasos.push(`anular ${vigentes.length === 1 ? 'la factura' : 'las facturas'} ${yLista(vigentes.map(nombreDe))}`);
+  if (normales.length) pasos.push(`anular ${normales.length === 1 ? 'la factura' : 'las facturas'} ${yLista(normales.map(nombreDe))}`);
+  if (proformas.length) {
+    pasos.push(`anular con su abono ${proformas.length === 1 ? 'la proforma' : 'las proformas'} ${yLista(proformas.map(nombreDe))}`);
+  }
   if (sinCero.length) {
-    pasos.push(`emitir el abono que falta de ${yLista(sinCero.map((f) => `${nombreDe(f)} (quedan ${Number(f.saldo).toFixed(2)} €)`))}`);
+    pasos.push(`emitir el abono que falta de ${yLista(sinCero.map((f) => `${nombreDe(f)} (quedan ${conMoneda(f.saldo)})`))}`);
   }
   if (borradores.length) {
     pasos.push(`cancelar o emitir ${borradores.length === 1 ? 'el borrador' : 'los borradores'} ${yLista(borradores.map(nombreDe))}`);
@@ -296,11 +303,11 @@ export function motivoComisionesDeLaVenta({ tutor = null, gestora = null } = {})
   if (tutor && tutor.n > 0) {
     const una = tutor.n === 1;
     frases.push(`Esta venta tiene ${una ? 'una comisión de tutor ya pagada' : `${tutor.n} comisiones de tutor ya pagadas`} `
-      + `(${Number(tutor.importe).toFixed(2)} €). ${una ? 'Reviértela' : 'Reviértelas'} en Tutores antes de borrar la venta.`);
+      + `(${conMoneda(tutor.importe)}). ${una ? 'Reviértela' : 'Reviértelas'} en Tutores antes de borrar la venta.`);
   }
   if (gestora) {
-    frases.push(`La comisión de la gestora de esta venta ya está pagada (${Number(gestora.importe).toFixed(2)} €`
-      + `${gestora.fecha_pago ? `, el ${gestora.fecha_pago}` : ''}) y se borraría con ella: `
+    frases.push(`La comisión de la gestora de esta venta ya está pagada (${conMoneda(gestora.importe)}`
+      + `${gestora.fecha_pago ? `, el ${fechaEs(gestora.fecha_pago)}` : ''}) y se borraría con ella: `
       + 'no se puede borrar una venta con la comisión ya pagada.');
   }
   return frases.length ? frases.join(' ') : null;
@@ -310,8 +317,8 @@ export function motivoComisionesDeLaVenta({ tutor = null, gestora = null } = {})
  * La regla de la venta. Con `bloquear` (dentro de la transacción del borrado)
  * bloquea antes la venta y sus cobros: una factura o un cobro que se crean a la
  * vez tienen que comprobar su clave ajena contra esas filas y esperan.
- * Sin `bloquear` sirve de comprobación previa, antes de cancelar nada en
- * Stripe o en Moodle y de apuntar la nota en el historial.
+ * Sin `bloquear` sirve de comprobación previa, para contestar pronto; la que
+ * manda es la bloqueada, y Stripe y Moodle van después de ella.
  */
 export async function negarSiLaVentaNoSeBorra(client, conversionId, { bloquear = false } = {}) {
   if (bloquear) {
