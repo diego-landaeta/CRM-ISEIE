@@ -12,7 +12,7 @@ import { logger } from '../../shared/utils/logger.js';
 export async function listForLead(leadId) {
   // Producto principal (de leads.producto_interes_id)
   const { rows: principalRows } = await query(
-    `SELECT l.producto_interes_id AS product_id, p.nombre AS product_nombre,
+    `SELECT l.producto_interes_id AS product_id, p.nombre AS product_nombre, p.pais_catalogo AS product_pais,
             l.responsable_id, u.nombre AS responsable_nombre,
             l.status, NULL::text AS notas, l.created_at AS added_at,
             'principal' AS added_via, TRUE AS is_principal,
@@ -25,7 +25,7 @@ export async function listForLead(leadId) {
   );
   // Secundarios
   const { rows: secondaryRows } = await query(
-    `SELECT lp.id, lp.product_id, p.nombre AS product_nombre,
+    `SELECT lp.id, lp.product_id, p.nombre AS product_nombre, p.pais_catalogo AS product_pais,
             lp.responsable_id, u.nombre AS responsable_nombre,
             lp.status, lp.notas, lp.added_at, lp.added_via,
             FALSE AS is_principal,

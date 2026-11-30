@@ -42,6 +42,9 @@ const LIST_COLS = [
   'p.duracion', 'p.horas', 'p.modalidad', 'p.fecha_inicio_texto', 'p.num_modulos',
   'p.image_url', 'p.url_info', 'p.stripe_link', 'p.brochure_url',
   'p.source_type', 'p.wc_product_id',
+  // La web de catálogo y el país de los importados de ie./fr. (migración 355):
+  // la pantalla les pone su etiqueta «IE»/«FR».
+  'p.catalogo_web_id', 'p.pais_catalogo',
   'p.categoria_id', 'p.subcategoria_id', 'p.regimen_fiscal_id',
   'p.plazas_totales', 'p.plazas_ocupadas_previas', 'p.fecha_cierre_convocatoria',
   'p.sin_desarrollar', 'p.responsable_desarrollo_id', 'p.plazo_desarrollo_dias',

@@ -169,6 +169,16 @@ export const CAMBIOS = [
     sentido: 'gana',
     aprobadoPor: 'Diego, 19/11',
   },
+  {
+    // #197, gemela de CRM#211: decisión de Diego del 06/11 (en CRM#688), todos los roles.
+    id: 'correo-propio-con-codigo',
+    que: 'Cambiar su propio correo desde «Mi cuenta», con un código a la dirección nueva y su contraseña actual: todos los roles (admin, gestora, líder de equipo, soporte, project manager, colaborador y tutor redactor). Hasta ahora solo el tutor, y sin código. Al tutor y al tutor redactor no les sale el código mientras siga el freno de correos a tutores.',
+    motivo: '#197 (CRM#211): el correo es la credencial y se cambiaba sin comprobar nada (así quedaron 39 de 45 tutores de ISEIE sin poder entrar). Con el código, nadie se queda con una dirección que no existe.',
+    filas: ['PATCH /api/auth/me/email', 'POST /api/auth/me/email/codigo'],
+    roles: ['admin', 'gestor', 'lider_equipo', 'soporte', 'project_manager', 'colaborador', 'tutor_redactor'],
+    sentido: 'gana',
+    aprobadoPor: 'Diego, 06/11',
+  },
 ];
 
 /** ¿Está aprobado (o pendiente de aprobar en esta lista) que esta fila cambie para este rol? */
@@ -598,6 +608,24 @@ export const CAMBIOS_DE_MENU = [
       .map((perfil) => [perfil, ['+ Moodle › Conexión del campus']])),
     rutas: { 'Moodle › Conexión del campus': 'GET /api/integrations/' },
     aprobadoPor: 'Diego, 25/11',
+  },
+  {
+    id: 'menu-google-analytics-899',
+    que: '«Captación y publicidad › Google Analytics»: visitas de la web por día, por canal y por página de entrada, cruzadas con prospectos y ventas (CRM-ISEIE#899, gemela de CRM#55). La ve quien tiene `google_analytics.view`, clave nueva: admin, soporte y project manager de serie, cada uno en sus campus. Sincronizar a mano, `google_analytics.edit` (admin y soporte).',
+    motivo: 'CRM-ISEIE#899 (gemela de CRM#55, CRM#1092): el embudo empezaba cuando alguien deja su teléfono; con GA4 se ve lo de antes, y si un curso no vende porque no lo ven o porque no convence. Paridad con el 360, donde está en producción desde el 25/11.',
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'project_manager', 'gestora+admin']
+      .map((perfil) => [perfil, ['+ Captación y publicidad › Google Analytics']])),
+    rutas: { 'Captación y publicidad › Google Analytics': 'GET /api/google-analytics/estado' },
+    aprobadoPor: 'Pendiente de Diego (CRM-ISEIE#899)',
+  },
+  {
+    id: 'menu-trafico-organico-899',
+    que: '«Captación y publicidad › Tráfico orgánico»: clics, impresiones, CTR y posición de Google comparados con el periodo anterior, las búsquedas, las páginas con muchas impresiones y CTR bajo y las páginas de formación sin indexar (CRM-ISEIE#899, gemela de CRM#36). La ve quien tiene `search_console.view`, clave nueva: admin, soporte y project manager de serie, cada uno en sus campus. Sincronizar a mano, `search_console.edit` (admin y soporte).',
+    motivo: 'CRM-ISEIE#899 (gemela de CRM#36, CRM#1149): hacer el análisis SEO desde el CRM sin entrar en Search Console. Sustituye a «Captación › Tráfico orgánico», que decía «Aún no conectado» y había salido del menú (`menu-sin-proximamente-534`).',
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'project_manager', 'gestora+admin']
+      .map((perfil) => [perfil, ['+ Captación y publicidad › Tráfico orgánico']])),
+    rutas: { 'Captación y publicidad › Tráfico orgánico': 'GET /api/search-console/estado' },
+    aprobadoPor: 'Pendiente de Diego (CRM-ISEIE#899)',
   },
 ];
 

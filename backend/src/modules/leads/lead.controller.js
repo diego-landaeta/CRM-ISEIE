@@ -13,6 +13,7 @@ import { soloLoSuyo, alcanceComercial, alcanceDeLider, personasDentro, dentroDel
 import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import { avanceDelAlumno } from './avance-moodle.js';
 import { deLaFicha as diplomaDeLaFicha } from '../diploma-confirmacion/diploma-confirmacion.model.js';
+import { marcarPuedeEliminar } from './puede-eliminar.js';
 import { suspensionesDelAlumno, suspensionesListas } from './suspensiones-moodle.js';
 
 // ============================================================
@@ -110,6 +111,8 @@ export async function list(req, res, next) {
       filters.reincidente = false;
     }
     const result = await leadService.list(filters);
+    // Si le sale «Eliminar» en cada fila, con la regla del borrado (CRM#1220).
+    await marcarPuedeEliminar(req, result.leads);
     res.json({
       success: true,
       data: result.leads,
