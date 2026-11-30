@@ -160,10 +160,9 @@ export const SECCIONES_DE_ANTES = [
       // Make y Webhooks estaban aquí: desde la gemela de CRM#755, en Conexión ›
       // Webhooks. Lo que Webhooks pedía además (`forms.view`) va con su parte y su pestaña.
       { to: '/captacion/whatsapp', label: 'Widget web', seguirPorRol: true, icon: WhatsappLogo, roles: ['admin', 'superadmin', 'soporte'], permiso: 'widget.view' },
-      // Campañas («Próximamente», #226) y Tráfico orgánico (que llevaba a «Aún no
-      // conectado», #216) salen del menú hasta que tengan pantalla de verdad
-      // (gemela de CRM#900; `menu-sin-proximamente-534`). La dirección /seo sigue
-      // existiendo: solo se quita la entrada.
+      // Campañas («Próximamente», #226) sale del menú hasta que tenga pantalla de verdad
+      // (gemela de CRM#900; `menu-sin-proximamente-534`). Tráfico orgánico vuelve, ya
+      // conectado a Search Console, en Publicidad (CRM-ISEIE#899); /seo lleva allí.
     ],
   },
   {
@@ -172,6 +171,10 @@ export const SECCIONES_DE_ANTES = [
       // Meta Ads: administración por su rol; y en solo lectura a quien se le da
       // `meta_ads.view` (26/10/2026: Jonathan, Gustavo, Ruth, Julián, Jesús), también si es solo colaborador.
       { to: '/meta-ads',   label: 'Meta Ads',   icon: ChartLineUp, roles: ['admin', 'superadmin'], permiso: 'meta_ads.view', oPermiso: 'meta_ads.view', colaboradorConPermiso: 'meta_ads.view' },
+      // Google Analytics (CRM-ISEIE#899, gemela de CRM#55): visitas → prospectos → ventas, por canal y por página.
+      { to: '/google-analytics', label: 'Google Analytics', icon: ChartLineUp, roles: ['admin', 'superadmin'], permiso: 'google_analytics.view', oPermiso: 'google_analytics.view' },
+      // Tráfico orgánico (CRM-ISEIE#899, gemela de CRM#36): Search Console, búsquedas, páginas e indexación.
+      { to: '/trafico-organico', label: 'Tráfico orgánico', icon: MagnifyingGlass, roles: ['admin', 'superadmin'], permiso: 'search_console.view', oPermiso: 'search_console.view' },
       // Google Ads («Próximamente», #226) sale del menú hasta que tenga pantalla
       // (gemela de CRM#900; `menu-sin-proximamente-534`).
     ],
