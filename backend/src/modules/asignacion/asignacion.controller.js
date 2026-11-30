@@ -2,7 +2,9 @@ import * as model from './asignacion.model.js';
 import * as service from './asignacion.service.js';
 import {
   crearConfigSchema, cambiarConfigSchema, pruebaSchema, listarDecisionesSchema, entradaSchema, motivoDelFallo, prepararEntrada,
+  destinoPaisSchema, codigoPais, sedesSchema,
 } from './asignacion.validation.js';
+import { normalizarMapa } from '../leads/pais.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { tieneRol, alcanceDeLider, dentroDelAlcance } from '../../shared/utils/roles.js';
 import { campusDeLaPersona } from '../../shared/utils/ambito.js';
@@ -59,6 +61,14 @@ function publico(c) {
     ventana_min: c.ventana_min,
     escenario1: { tipo: c.destino1_tipo, cola: c.destino1_cola },
     escenario2: { tipo: c.destino2_tipo, cola: c.destino2_cola },
+    // Destinos por país (357): solo país, tipo y cola.
+    paises: Array.isArray(c.paises) ? c.paises : [],
+    // Los países que salen de los subdominios del campus (#221), para proponerlos.
+    paises_campus: Object.entries(normalizarMapa(c.paises_por_subdominio)).map(([prefijo, pais]) => ({ prefijo, pais })),
+    // La tabla sede → país del campus (358): «Enviado desde ISEIE Irlanda» → IE.
+    sedes: Object.entries(c.paises_por_sede && typeof c.paises_por_sede === 'object' ? c.paises_por_sede : {})
+      .map(([sede, pais]) => ({ sede, pais: String(pais).toUpperCase() }))
+      .sort((a, b) => a.sede.localeCompare(b.sede, 'es')),
     clave_cola: c.clave_cola,
     created_at: c.created_at, updated_at: c.updated_at,
     ultima_decision_at: c.ultima_decision_at || null,
@@ -139,14 +149,53 @@ export async function borrar(req, res, next) {
   } catch (err) { next(err); }
 }
 
-/** POST /api/asignacion/:id/prueba { escenario } */
+/** PUT /api/asignacion/:id/paises/:pais { tipo, valor }: pone (o cambia) el destino de un país. */
+export async function ponerPais(req, res, next) {
+  try {
+    const id = idDe(req.params.id);
+    await laConfig(req, id);
+    const pais = validar(codigoPais, req.params.pais);
+    const d = validar(destinoPaisSchema, req.body);
+    await model.ponerDestinoPais(id, pais, service.cifrarDestinoPais(d), req.user.userId);
+    res.json({ success: true, data: publico(await model.porId(id)) });
+  } catch (err) { next(err); }
+}
+
+/** DELETE /api/asignacion/:id/paises/:pais: ese país vuelve al escenario 1 o 2. */
+export async function quitarPais(req, res, next) {
+  try {
+    const id = idDe(req.params.id);
+    await laConfig(req, id);
+    const pais = validar(codigoPais, req.params.pais);
+    if (!(await model.quitarDestinoPais(id, pais))) throw new AppError(`Esta configuración no tenía destino para ${pais}`, 404, 'NOT_FOUND');
+    res.json({ success: true, data: publico(await model.porId(id)) });
+  } catch (err) { next(err); }
+}
+
+/**
+ * PUT /api/asignacion/:id/sedes { sedes: [{ sede, pais }] }: la tabla sede → país
+ * del campus de esta configuración, entera (358). Solo en la de un campus: la
+ * tabla es de cada campus.
+ */
+export async function ponerSedes(req, res, next) {
+  try {
+    const id = idDe(req.params.id);
+    const c = await laConfig(req, id);
+    if (c.ambito !== 'campus') throw new AppError('Las sedes van por campus: ponlas en la configuración de un campus', 400, 'VALIDATION_ERROR');
+    const { sedes } = validar(sedesSchema, req.body);
+    await model.ponerPaisesPorSede(c.project_id, Object.fromEntries(sedes.map((f) => [f.sede, f.pais])));
+    res.json({ success: true, data: publico(await model.porId(id)) });
+  } catch (err) { next(err); }
+}
+
+/** POST /api/asignacion/:id/prueba { escenario } o { pais } */
 export async function prueba(req, res, next) {
   try {
     const id = idDe(req.params.id);
     await laConfig(req, id);
-    const { escenario } = validar(pruebaSchema, req.body);
+    const { escenario, pais } = validar(pruebaSchema, req.body);
     const config = await model.conDestinos(id);
-    const r = await service.enviarPrueba(config, escenario);
+    const r = await service.enviarPrueba(config, escenario, pais || null);
     res.json({ success: true, data: { estado: r?.estado, error: r?.error || null, http_status: r?.http_status || null, respuesta: r?.respuesta || null } });
   } catch (err) { next(err); }
 }

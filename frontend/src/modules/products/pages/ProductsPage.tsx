@@ -12,6 +12,8 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import usePermission from '@/shared/hooks/usePermission';
 import { rutaPermitida } from '@/shared/components/layout/Sidebar';
 import { RUTA_FORMACIONES } from '../lib/rutasFormacion';
+import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
+import { nombreDelPais } from '@/shared/lib/paises';
 
 const ProductFormDialog = lazy(() => import('../components/ProductFormDialog'));
 
@@ -23,6 +25,20 @@ function formatMoney(n: any, currency = 'EUR') {
   } catch { return `${value.toFixed(2)} ${currency}`; }
 }
 
+/** «IE», «FR»: el producto viene de otra web del catálogo, con ese país. */
+function EtiquetaPais({ pais }: { pais?: string | null }) {
+  const e = etiquetaCatalogo(pais);
+  if (!e) return null;
+  return (
+    <span
+      title={`De la web de ${nombreDelPais(e)}`}
+      className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded"
+    >
+      {e}
+    </span>
+  );
+}
+
 export default function ProductsPage() {
   const { activeProject } = useAuth();
   const { can } = usePermission();
@@ -30,6 +46,8 @@ export default function ProductsPage() {
 
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
+  // Filtro por web de catálogo (migración 355): '' todas, 'general' sin país, 'IE'…
+  const [webFiltro, setWebFiltro] = useState('');
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -60,14 +78,21 @@ export default function ProductsPage() {
     }
   }
 
+  // Los países de las otras webs del catálogo (ie./fr.) que tiene este campus.
+  const paisesCatalogo = useMemo(
+    () => Array.from(new Set(products.map((p) => etiquetaCatalogo(p.pais_catalogo)).filter(Boolean))).sort(),
+    [products],
+  );
+
   const filtered = useMemo(() => {
-    if (!search.trim()) return products;
+    const porWeb = products.filter((p) => pasaFiltroCatalogo(p.pais_catalogo, webFiltro));
+    if (!search.trim()) return porWeb;
     const q = search.trim().toLowerCase();
-    return products.filter((p) =>
+    return porWeb.filter((p) =>
       (p.nombre || '').toLowerCase().includes(q) ||
       (p.sku || '').toLowerCase().includes(q)
     );
-  }, [products, search]);
+  }, [products, search, webFiltro]);
 
   return (
     /* El margen de scroll de lo que señala el recorrido (#619, tanda I): que la
@@ -116,6 +141,18 @@ export default function ProductsPage() {
             className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-sm placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
           />
         </div>
+        {paisesCatalogo.length > 0 && (
+          <select
+            aria-label="Web del catálogo"
+            value={webFiltro}
+            onChange={(e) => setWebFiltro(e.target.value)}
+            className="h-10 px-3 rounded-lg border border-border bg-card text-sm self-start"
+          >
+            <option value="">Todas las webs</option>
+            <option value={CATALOGO_GENERAL}>Web principal (sin país)</option>
+            {paisesCatalogo.map((c) => <option key={c} value={c}>{c} · {nombreDelPais(c)}</option>)}
+          </select>
+        )}
         <div data-recorrido="productos-vista" className="flex items-center gap-1 p-0.5 rounded-md border border-border bg-card self-start">
           <button
             onClick={() => setView('grid')}
@@ -177,6 +214,7 @@ export default function ProductsPage() {
               </div>
               <div className="flex items-start justify-between gap-2 mt-1">
                 <div className="font-semibold text-sm leading-tight truncate flex-1">{p.nombre}</div>
+                <EtiquetaPais pais={p.pais_catalogo} />
                 {p.active === false && (
                   <span className="text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">inactivo</span>
                 )}
@@ -213,7 +251,10 @@ export default function ProductsPage() {
                   : <Package size={18} weight="duotone" className="text-muted-foreground/60" />}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="font-medium text-sm truncate">{p.nombre}</div>
+                <div className="font-medium text-sm truncate flex items-center gap-1.5">
+                  <span className="truncate">{p.nombre}</span>
+                  <EtiquetaPais pais={p.pais_catalogo} />
+                </div>
                 <div className="text-[11px] text-muted-foreground truncate">
                   {p.sku ? `${p.sku} · ` : ''}{p.modalidad || 'sin modalidad'}
                 </div>
