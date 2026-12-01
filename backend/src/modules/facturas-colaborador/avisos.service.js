@@ -7,7 +7,7 @@ import * as model from './avisos.model.js';
 import * as facturas from './facturas.model.js';
 import { anotar } from './facturas-colaborador.model.js';
 import { leer as leerArchivo } from './almacen.js';
-import { enviarLlegadas, enviarPorPagar, enviarNoRecibido, destinatariosDe } from './avisos.emails.js';
+import { enviarLlegadas, enviarPorPagar, enviarNoRecibido, enviarRecibidas, destinatariosDe } from './avisos.emails.js';
 
 /*
   Facturas de colaboradores (#202) · los avisos de Diego del 04/11.
@@ -141,6 +141,41 @@ export async function resumenPorPagar({ ahora = new Date() } = {}) {
       if (r?.sent) enviados++;
     } catch (err) {
       logger.error({ err: err.message, issuerId }, 'Resumen «Faltan facturas por pagar»: falló');
+    }
+  }
+  return { empresas: porEmpresa.size, enviados };
+}
+
+/* ─────────────────── 2 bis. «Has recibido N facturas», a las 8:00 ─────────────────── */
+
+/**
+ * Diego, 01/12: cada mañana a las 8:00 de Madrid, al correo de facturación de
+ * cada empresa, «Has recibido N facturas» con las de las 24 horas anteriores.
+ * Además del aviso de cada llegada, que sigue igual. Sin ninguna, no sale nada.
+ * La clave del correo (empresa y día) impide que salgan dos el mismo día aunque
+ * el trabajo pase varias veces o el proceso se reinicie.
+ */
+export async function resumenRecibidas({ ahora = new Date() } = {}) {
+  const dia = diaEnMadrid(ahora);
+  const porEmpresa = new Map();
+  for (const f of await model.recibidasHastaLas8(dia)) {
+    if (!porEmpresa.has(f.issuer_id)) porEmpresa.set(f.issuer_id, []);
+    porEmpresa.get(f.issuer_id).push(f);
+  }
+  let enviados = 0;
+  for (const [issuerId, lista] of porEmpresa) {
+    try {
+      const empresa = await model.empresa(issuerId);
+      const para = destinatariosDe(empresa?.email);
+      if (!para.length) {
+        logger.warn({ issuerId, facturas: lista.length }, 'Resumen «Has recibido N facturas»: la empresa no tiene correo de facturación');
+        continue;
+      }
+      const marca = await facturas.marcaDeLaEmpresa(issuerId);
+      const r = await enviarRecibidas({ empresa, facturas: lista, marca, para, dia });
+      if (r?.sent) enviados++;
+    } catch (err) {
+      logger.error({ err: err.message, issuerId }, 'Resumen «Has recibido N facturas»: falló');
     }
   }
   return { empresas: porEmpresa.size, enviados };

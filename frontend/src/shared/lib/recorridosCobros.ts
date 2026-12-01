@@ -15,6 +15,7 @@ import { RECORRIDOS_GESTORA_B, type IdRecorridoGestoraB } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_C, type IdRecorridoGestoraC } from '@/shared/lib/recorridosGestoraC';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
+import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -74,7 +75,8 @@ export type IdRecorridoCobros =
   | IdRecorridoGestora
   | IdRecorridoGestoraB
   | IdRecorridoGestoraC
-  | IdRecorridoLinks;
+  | IdRecorridoLinks
+  | IdRecorridoApostillas;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -250,6 +252,12 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
         donde: anclaje('factura-eliminar'),
         titulo: 'Borrar, solo si se emitió por error',
         texto: 'La papelera borra una factura emitida por error (duplicada, a quien no era), con su motivo, que queda en el Registro. Solo si no se ha enviado, no tiene cobro y es la última de su serie, y con el permiso «Eliminar una emitida por error». Si no, o si la factura era buena, anúlala: así queda su abono.',
+      },
+      {
+        donde: anclaje('factura-devolver-cola'),
+        permiso: 'facturas.devolver_a_cola',
+        titulo: 'Mal emitida y sin enviar',
+        texto: '«Devolver a la cola» borra tu factura mal emitida que aún no se ha enviado y es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número.',
       },
       {
         donde: anclaje('factura-anular'),
@@ -509,5 +517,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,
+  // ─── Apostillas de La Haya (CRM#1298 / ISEIE#913): `recorridosApostillas.ts` ───
+  ...RECORRIDOS_APOSTILLAS,
 };
 
