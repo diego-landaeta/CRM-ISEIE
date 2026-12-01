@@ -197,8 +197,10 @@ describe('(d) overview con gestora: lo suyo, no lo del equipo (el bug de «Tu se
       expect(params).toEqual([[1], '2026-10-12', '2026-10-18', [7]]);
     }
     const ventas = consultas.find((c) => /as ventas_brutas/.test(c.sql));
-    expect(ventas.sql).toMatch(/EXISTS \(SELECT 1 FROM conversion_reparto r WHERE r\.conversion_id = conversions\.id AND r\.vendedora_id = ANY\(\$4::int\[\]\)\)/);
-    expect(ventas.sql).toMatch(/SUM\(\(SELECT SUM\(r\.peso\) FROM conversion_reparto r/);
+    // El SQL lo escribe conversions/parteDeGestora.js (#875): se compara sin saltos.
+    const sqlVentas = ventas.sql.replace(/\s+/g, ' ');
+    expect(sqlVentas).toMatch(/EXISTS \(SELECT 1 FROM conversion_reparto r WHERE r\.conversion_id = conversions\.id AND r\.vendedora_id = ANY\(\$4::int\[\]\)\)/);
+    expect(sqlVentas).toMatch(/SUM\(importe_total \* COALESCE\(\(SELECT SUM\(r\.peso\) FROM conversion_reparto r/);
     // La evolución mensual de cobros. Se busca por su «as ingresos»: desde
     // #692 el resumen de ventas también lee `conversion_payments` (lo cobrado
     // de cada venta es la suma de sus pagos).
@@ -241,7 +243,7 @@ describe('el detalle de cada caja (lo que se abre al pulsar)', () => {
     const { sql, params } = consultas[0];
     expect(params).toEqual([[1], '2026-10-12', '2026-10-18', [7]]);
     expect(sql).toMatch(/END\) = 'anteriores'/);
-    expect(sql).toMatch(/ROUND\(cp\.importe \* r\.peso, 2\) AS importe/);
+    expect(sql.replace(/\s+/g, ' ')).toMatch(/ROUND\(cp\.importe \* COALESCE\(\(SELECT SUM\(r\.peso\) FROM conversion_reparto r WHERE r\.conversion_id = c\.id AND r\.vendedora_id = ANY\(\$4::int\[\]\)\), 1\), 2\) AS importe/);
   });
 
   it('el mes entero cuando el rango lo cubre, y «sin» es lo que no tiene gestora', async () => {
