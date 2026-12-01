@@ -5,7 +5,7 @@ import * as model from './factura-automatica.model.js';
 import * as cfg from './factura-automatica.config.js';
 import { problemas, normalizar, deLaFicha } from './datos-fiscales.js';
 import { armarPeticion, armarFactura } from './factura-automatica.emails.js';
-import { correoDeEnvio, enviaElCrm, NOTA_LA_ENVIA_LA_GESTORA, NOTA_POR_ENVIAR, anotarEnLaFactura } from './factura-automatica.envio.js';
+import { correoDeEnvio, enviaElCrm, NOTA_POR_ENVIAR, anotarEnLaFactura } from './factura-automatica.envio.js';
 
 /*
   FACTURA AUTOMÁTICA CON FORMULARIO DE DATOS FISCALES (#452, gemela de CRM#764).
@@ -131,7 +131,9 @@ export async function pedirDatos(conversionId, paymentId) {
   // escribe. Con la ficha completa (la cargó la gestora o vino de la admisión),
   // la factura sale ya y queda para administración; si no, a revisión y aviso a
   // la gestora para que complete los datos en la venta.
-  if (cfg.revisionAdmin()) return conLosDatosDeLaFicha(fila, v);
+  // Desde el 01/12 lo decide la venta, no un ajuste general (Diego): con «No» no se le
+  // escribe al alumno y la factura sale con la ficha.
+  if (!enviaElCrm(v)) return conLosDatosDeLaFicha(fila, v);
   await mandarPeticion(fila, v, token);
   return fila;
 }
@@ -375,7 +377,7 @@ async function emitirDeLaFila(filaId) {
   await model.anotarError(f.id, error, codigo);
   if (emitidas.length) {
     await nota(f.lead_id, `🧾 Factura${emitidas.length > 1 ? 's' : ''} emitida${emitidas.length > 1 ? 's' : ''} sola${emitidas.length > 1 ? 's' : ''}: ${emitidas.map((i) => i.codigo).join(', ')}.`
-      + (enviaElCrm(v) ? '' : ` ${NOTA_LA_ENVIA_LA_GESTORA}.`));
+      + (enviaElCrm(v) ? '' : ` ${NOTA_POR_ENVIAR}.`));
   }
   return { emitidas, error };
 }
@@ -386,16 +388,11 @@ async function emitirDeLaFila(filaId) {
  * automáticamente: No» no sale: la factura lleva la coletilla y la manda ella.
  */
 async function mandarFactura(inv, v, f) {
-  // «Por enviar» (ISEIE, 25/11): no sale al alumno; la verifica y la manda administración.
-  if (cfg.revisionAdmin()) {
+  // Lo decide la venta (Diego, 01/12/2026), no el ajuste general FACTURA_ENVIO_REVISION_ADMIN:
+  // con «No» no sale al alumno y queda «Por enviar», con su botón «Enviar factura».
+  if (!enviaElCrm(v)) {
     try { await anotarEnLaFactura(inv.id, NOTA_POR_ENVIAR); } catch (err) {
       logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo dejar «Por enviar»');
-    }
-    return;
-  }
-  if (!enviaElCrm(v)) {
-    try { await anotarEnLaFactura(inv.id, NOTA_LA_ENVIA_LA_GESTORA); } catch (err) {
-      logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo anotar que la envía la gestora');
     }
     return;
   }

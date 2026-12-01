@@ -1103,7 +1103,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | descargarAdjunto | `GET /api/soporte/adjuntos/:adjuntoId` | (no existía) | (ruta nueva) | lo de cada uno |
 | porId | `GET /api/soporte/:id` | (no existía) | (ruta nueva) | lo de cada uno |
 | responder | `POST /api/soporte/:id/mensajes` | (no existía) | (ruta nueva) | lo de cada uno |
-| cambiarEstado | `PATCH /api/soporte/:id/estado` | (no existía) | (ruta nueva) | lo de cada uno |
+| cambiarEstado | `PATCH /api/soporte/:id/estado` | (no existía) | (ruta nueva) | `soporte.gestionar` |
 | subirAdjunto | `POST /api/soporte/:id/adjuntos` | (no existía) | (ruta nueva) | lo de cada uno |
 | borrar | `DELETE /api/soporte/:id` | (no existía) | (ruta nueva) | lo de cada uno |
 
@@ -1898,6 +1898,12 @@ lo que pide para tener sentido (editar pide ver).
 | Pedir acceso o permiso | `accesos.pedir` | Pedir un alta, un permiso, un campus o Claude: queda como ticket de Soporte para que lo prepare soporte. | Admin, Gestora, Soporte, Project manager, Tutor, Colaborador, Tutor redactor, Líder de equipo |  |
 | Ver las peticiones de acceso | `accesos.view` | Las peticiones de acceso del equipo (un admin, las de sus campus). | Admin, Soporte |  |
 | Gestionar las peticiones de acceso | `accesos.gestionar` | Marcarlas en preparación, hechas o rechazadas y contestar a quien las pidió. | Admin, Soporte | `accesos.view` |
+
+### Soporte
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Atender tickets de Soporte | `soporte.gestionar` | Responder los tickets, escribir notas internas y cambiarles el estado (en curso, resuelto, cerrado). | Admin, Soporte |  |
 
 ### Solicitudes de cambio
 

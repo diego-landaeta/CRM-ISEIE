@@ -4,8 +4,9 @@ import crypto from 'node:crypto';
 /**
  * 25/11 · «Por enviar» y envío solo para administración (Diego, máxima prioridad):
  *   · sin cobro (venta o link solo para el enlace de Stripe) no sale nada;
- *   · FACTURA_ENVIO_REVISION_ADMIN=1: ni formulario ni PDF al alumno; la factura
- *     sale con la ficha y queda «Por enviar»; sin ficha completa, a revisión;
+ *   · venta en «No» (de serie desde el 01/12; antes, FACTURA_ENVIO_REVISION_ADMIN=1):
+ *     ni formulario ni PDF al alumno; la factura sale con la ficha y queda «Por
+ *     enviar»; sin ficha completa, a revisión;
  *   · la gestora carga los datos en la venta y la factura sale «Por enviar»;
  *   · «Enviar factura automáticamente» solo con `facturas.envio_auto` (admin).
  *
@@ -149,8 +150,7 @@ describe('25/11 · sin cobro no hay factura', () => {
   });
 });
 
-describe('25/11 · «Por enviar» (FACTURA_ENVIO_REVISION_ADMIN)', () => {
-  beforeEach(() => { process.env.FACTURA_ENVIO_REVISION_ADMIN = '1'; });
+describe('«Por enviar»: venta en «No», que desde el 01/12 es lo de serie', () => {
 
   it('con la ficha completa: factura con su número, sin formulario ni PDF al alumno, «Por enviar»', async () => {
     const v = await venta('ficha.ok.pe25@example.com', 400);
@@ -204,9 +204,9 @@ describe('25/11 · «Por enviar» (FACTURA_ENVIO_REVISION_ADMIN)', () => {
     expect(await invModel.markSentWhatsapp(inv.id, 'Otra')).toBeNull();
   });
 
-  it('apagado: como hasta hoy, se le pide el formulario al alumno', async () => {
-    delete process.env.FACTURA_ENVIO_REVISION_ADMIN;
+  it('con «Sí» en la venta se le pide el formulario al alumno', async () => {
     const v = await venta('apagado.pe25@example.com', 200);
+    await envio.guardarEnLaVenta(v.id, { auto: true, email: null }, null);
     await fa.alCobrar({ conversionId: v.id, paymentId: await pagar(v, 200) });
     expect(peticiones()).toHaveLength(1);
   });

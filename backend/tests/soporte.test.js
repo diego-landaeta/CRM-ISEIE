@@ -61,7 +61,7 @@ vi.mock('../src/shared/services/localStorage.service.js', () => ({
 // (`accesos.view`). Aquí, los valores de serie: admin, soporte y superadmin.
 vi.mock('../src/shared/middleware/permissions.js', () => ({
   tienePermiso: async (req, ...claves) => ['admin', 'soporte', 'superadmin'].includes(req.user?.role)
-    && claves.some((c) => c.startsWith('accesos.')),
+    && claves.some((c) => c.startsWith('accesos.') || c === 'soporte.gestionar'),
 }));
 vi.mock('../src/modules/permissions/permissions.service.js', () => ({
   explicarPermisos: async () => ({ mapa: { 'accesos.view': true } }),
