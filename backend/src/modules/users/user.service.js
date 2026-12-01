@@ -76,6 +76,21 @@ export async function cambiarCorreo(id, email, { reenviarEnlace = false, porUser
     );
   }
 
+  // LA FICHA DE COLABORADOR SIGUE AL CORREO DE ACCESO (30/11). Ángel José (ISEIE)
+  // y Paola (360) cambiaron el correo con el que entran y su ficha de
+  // colaborador se quedó con el viejo: el enlace mensual «Tu factura de
+  // noviembre» se fue a un buzón que ya no miran. Solo se cambia si la ficha
+  // tenía el MISMO correo que el acceso viejo: si alguien puso a propósito otro
+  // para facturar, se respeta.
+  try {
+    await query(
+      `UPDATE colaboradores SET email = $1, updated_at = NOW()
+        WHERE user_id = $2 AND LOWER(COALESCE(email, '')) = LOWER($3)`,
+      [nuevo, id, user.email]);
+  } catch (err) {
+    logger.error({ err: err.message, userId: id }, 'No se pudo poner el correo nuevo en la ficha de colaborador');
+  }
+
   // Un código pendiente para otra dirección ya no vale (#197, revisión de Diego
   // en CRM#688): si no, al meterlo después desharía este cambio (el superadmin le
   // pone Y y luego su código de X le devuelve a X). Si el cambio viene de un

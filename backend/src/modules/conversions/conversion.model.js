@@ -64,10 +64,15 @@ export async function create(data) {
       ? items.reduce((s, it) => s + Number(it.cantidad || 1) * Number(it.precio_unitario || 0), 0)
       : Number(subtotal_bruto ?? importe_total ?? 0);
 
-    // 2) Descuento
+    // 2) Descuento. Solo sobre la formación: los adicionales (la apostilla,
+    // CRM#1298) van sin descuento (Diego, 25/11: «sin descuento»).
+    const sinDescuento = hasItems
+      ? items.filter((it) => it?.adicional).reduce((s, it) => s + Number(it.cantidad || 1) * Number(it.precio_unitario || 0), 0)
+      : 0;
+    const conDescuento = Math.max(0, subtotalBruto - sinDescuento);
     let descImporte = 0;
-    if (descTipo === 'pct') descImporte = subtotalBruto * descVal / 100;
-    else if (descTipo === 'monto') descImporte = Math.min(descVal, subtotalBruto);
+    if (descTipo === 'pct') descImporte = conDescuento * descVal / 100;
+    else if (descTipo === 'monto') descImporte = Math.min(descVal, conDescuento);
     descImporte = Number(descImporte.toFixed(2));
 
     // 3) Neto tras descuento
@@ -112,7 +117,7 @@ export async function create(data) {
     let cursoId = producto_contratado_id || null;
     if (!cursoId && Array.isArray(items) && items.length) {
       const deLasLineas = [...new Set(
-        items.map((it) => it?.product_id).filter((x) => x != null).map(Number)
+        items.filter((it) => !it?.adicional).map((it) => it?.product_id).filter((x) => x != null).map(Number)
       )];
       if (deLasLineas.length === 1) cursoId = deLasLineas[0];
     }
@@ -864,7 +869,9 @@ export async function addPayment(conversionId, { importe, fecha, notas, metodo, 
       const { rows: auto } = await client.query(
         `SELECT id, importe, fecha, notas, metodo, origen FROM conversion_payments
           WHERE conversion_id = $1
-            AND origen IS NOT NULL
+            -- Los cobros de un adicional (CRM#1298) también los apunta una
+            -- persona: no son «un cobro que entró solo».
+            AND origen IS NOT NULL AND origen <> 'adicional'
             AND ABS(importe - $2::numeric) < 0.01
             AND ABS(fecha - COALESCE($3::date, CURRENT_DATE)) <= 3
           ORDER BY id LIMIT 1`,
