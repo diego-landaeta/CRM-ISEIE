@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import { query } from '../src/shared/config/db.js';
 import { errorHandler } from '../src/shared/middleware/errorHandler.js';
 import feedbackModule from '../src/modules/feedback/index.js';
-import { respuestasEnCsv, CABECERA_CSV } from '../src/modules/feedback/feedback.service.js';
+import { respuestasEnCsv, CABECERA_CSV, SEPARADOR_CSV } from '../src/modules/feedback/feedback.service.js';
 import { POR_CLAVE } from '../src/modules/permissions/catalogo.js';
 
 /**
@@ -21,6 +21,9 @@ import { POR_CLAVE } from '../src/modules/permissions/catalogo.js';
  *   · solo lleva las RESPONDIDAS, con fecha, campus, gestora, motivo,
  *     puntuación y comentario.
  */
+
+// Una fila del CSV tal como sale: cada celda entre comillas, unidas por el separador.
+const fila = (...celdas) => celdas.map((c) => `"${c}"`).join(SEPARADOR_CSV);
 
 const marca = `x1157${Date.now()}`;
 const ids = { users: [], projects: [], leads: [], envios: [] };
@@ -139,7 +142,7 @@ describe('exportar las respuestas de Feedback a CSV (#1157)', () => {
     expect(r.headers['content-type']).toMatch(/text\/csv/);
     expect(r.headers['content-disposition']).toMatch(/attachment; filename="feedback-respuestas-desde-siempre\.csv"/);
     const lineas = filas(r.body);
-    expect(lineas[0]).toBe(CABECERA_CSV.map((c) => `"${c}"`).join(';'));
+    expect(lineas[0]).toBe(fila(...CABECERA_CSV));
     expect(lineas).toHaveLength(1 + 4);
     sinDatosDeContacto(r.body);
   });
@@ -178,8 +181,8 @@ describe('exportar las respuestas de Feedback a CSV (#1157)', () => {
     if (!hayBase) return;
     const r = await como('super')(`/api/feedback/exportar?projectId=${P.Cedia}`);
     const [, masNueva, masVieja] = filas(r.body);
-    expect(masNueva).toBe(`"2026-11-05","Cedia ${marca}","otraGestora ${marca}","Otro motivo: «Me mudo»","5",""`);
-    expect(masVieja).toBe(`"2026-10-10","Cedia ${marca}","gestora ${marca}","El precio","2","Sobre la atención: Tardó una semana · =HYPERLINK(""http://x"")"`);
+    expect(masNueva).toBe(fila('2026-11-05', `Cedia ${marca}`, `otraGestora ${marca}`, 'Otro motivo: «Me mudo»', '5', ''));
+    expect(masVieja).toBe(fila('2026-10-10', `Cedia ${marca}`, `gestora ${marca}`, 'El precio', '2', 'Sobre la atención: Tardó una semana · =HYPERLINK(""http://x"")'));
   });
 
   it('sin feedback.exportar no se baja (un tutor)', async () => {
@@ -195,11 +198,11 @@ describe('exportar las respuestas de Feedback a CSV (#1157)', () => {
 describe('respuestasEnCsv (#1157)', () => {
   it('la encuesta de antes: el comentario era el «Otro motivo»', () => {
     const csv = respuestasEnCsv([{ fecha: '2026-01-02', campus: 'A', gestora: null, motivo: 'otro', comentario: 'Me caso', respuestas: null }]);
-    expect(filas(csv)[1]).toBe('"2026-01-02","A","Sin gestora","Otro motivo: «Me caso»","",""');
+    expect(filas(csv)[1]).toBe(fila('2026-01-02', 'A', 'Sin gestora', 'Otro motivo: «Me caso»', '', ''));
   });
 
   it('un comentario que empieza como fórmula sale con apóstrofo', () => {
     const csv = respuestasEnCsv([{ fecha: '2026-01-02', campus: 'A', gestora: 'G', respuestas: { comentarios: '=HYPERLINK("http://x")' } }]);
-    expect(filas(csv)[1]).toBe('"2026-01-02","A","G","","","\'=HYPERLINK(""http://x"")"');
+    expect(filas(csv)[1]).toBe(fila('2026-01-02', 'A', 'G', '', '', '\'=HYPERLINK(""http://x"")'));
   });
 });
