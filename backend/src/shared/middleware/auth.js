@@ -30,11 +30,14 @@ const ABIERTAS_CON_PERMISO = [
   { ruta: /^\/api\/soporte(?:\/|$)/, clave: 'soporte.gestionar' },
 ];
 
-/** ¿Abre esta ruta, cerrada por su rol, un permiso que la persona sí tiene? */
-export async function abiertaConPermiso(req) {
-  const limpia = String(req.originalUrl || '').split('?')[0];
-  const regla = ABIERTAS_CON_PERMISO.find((r) => r.ruta.test(limpia));
-  if (!regla) return false;
+/** La regla que podría abrir esta ruta, o null (se mira sin esperar a nada). */
+export function reglaQueLaAbre(ruta) {
+  const limpia = String(ruta || '').split('?')[0];
+  return ABIERTAS_CON_PERMISO.find((r) => r.ruta.test(limpia)) || null;
+}
+
+/** ¿Tiene la persona el permiso que abre esta regla? */
+async function tieneElPermiso(req, regla) {
   // Import diferido: permissions.js importa `conRegla` de este fichero.
   const { tienePermiso } = await import('./permissions.js');
   return tienePermiso(req, regla.clave);
@@ -71,8 +74,11 @@ export async function verifyToken(req, _res, next) {
   // —/api/leads entre ellas— y un roleGuard olvidado les abriria prospectos,
   // ventas o finanzas. Quien ademas tiene otro rol (gestora, admin…) no se toca.
   if (rutaDeRolCerrado(req.user, req.originalUrl) === false) {
+    // Lo que ningún permiso abre se corta en el acto, como siempre.
+    const regla = reglaQueLaAbre(req.originalUrl);
+    if (!regla) return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
     try {
-      if (!(await abiertaConPermiso(req))) {
+      if (!(await tieneElPermiso(req, regla))) {
         return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
       }
     } catch (err) {
