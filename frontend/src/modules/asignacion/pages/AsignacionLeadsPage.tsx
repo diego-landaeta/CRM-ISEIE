@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, ListBullets,
+  Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, ListBullets, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -14,13 +14,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 import { copyToClipboard } from '@/shared/lib/clipboard';
+import { nombreDelPais } from '@/shared/lib/paises';
 import usePermission from '@/shared/hooks/usePermission';
 import {
   opcionesDeAmbito, ambitoDesdeOpcion, opcionDesdeWebhook, type CampusConEmpresa,
 } from '@/modules/webhooks-salientes/api/webhooksSalientes.api';
 import {
-  asignacionApi, errorDeDestino, URL_ENTRADA,
-  type ConfigAsignacion, type DecisionAsignacion, type TipoDestino, type EstadoEnvio,
+  asignacionApi, errorDeDestino, esCodigoPais, URL_ENTRADA,
+  type ConfigAsignacion, type DecisionAsignacion, type TipoDestino, type EstadoEnvio, type SedePais,
 } from '../api/asignacion.api';
 
 /**
@@ -135,6 +136,218 @@ function CampoDestino({ n, tipo, valor, onTipo, onValor, esAlta, cola }: {
           placeholder={tipo === 'mailhook' ? 'xxxxx@hook.eu2.make.com' : 'https://hook.eu2.make.com/…'} className={cn(inputClass, 'font-mono')} />
       </Field>
     </fieldset>
+  );
+}
+
+/*
+  DESTINOS POR PAÍS (migración 357; Diego, 30/11/2026). Las webs de un campus en
+  otros idiomas (ie.iseie.com, fr.iseie.com) siguen con las mismas gestoras, pero
+  cada país contesta desde su propio escenario de Make. El país sale de la web por
+  la que entró (Configuración › Países por subdominio).
+*/
+function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
+  c: ConfigAsignacion; puedeEditar: boolean; onCambiado: () => void; onProbado: () => void;
+}) {
+  const paises = c.paises || [];
+  const delCampus = c.paises_campus || [];
+  // Los países que pueden entrar en este campus: por su web (subdominio) o por la sede del correo.
+  const posibles = [...new Set([...delCampus.map((p) => p.pais), ...(c.sedes || []).map((s) => s.pais)])];
+  const libres = posibles.filter((p) => !paises.some((d) => d.pais === p)).map((p) => ({ pais: p }));
+  const [abierto, setAbierto] = useState(false);
+  const [pais, setPais] = useState('');
+  const [tipo, setTipo] = useState<TipoDestino>('webhook');
+  const [valor, setValor] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  const [probando, setProbando] = useState<string | null>(null);
+
+  const codigo = pais.trim().toUpperCase();
+  const errorPais = pais.trim() && !esCodigoPais(pais) ? 'El código de dos letras: IE, FR…' : undefined;
+  const errorValor = errorDeDestino(tipo, valor);
+  // Con una de campus, avisa si ninguna web del campus da ese país: no entraría nadie.
+  const sinWeb = c.ambito === 'campus' && esCodigoPais(pais) && !posibles.includes(codigo);
+  const falta = !esCodigoPais(pais) || !valor.trim() || !!errorValor;
+
+  function abrir() {
+    setPais(libres[0]?.pais || ''); setTipo('webhook'); setValor(''); setAbierto(true);
+  }
+
+  async function guardar() {
+    if (falta) return;
+    setGuardando(true);
+    try {
+      await asignacionApi.ponerPais(c.id, codigo, { tipo, valor: valor.trim() });
+      toast({ title: `Destino de ${nombreDelPais(codigo)} guardado` });
+      setAbierto(false);
+      onCambiado();
+    } catch (e: any) {
+      toast({ title: 'No se pudo guardar', description: e?.data?.error || e?.message, variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  async function quitar(p: string) {
+    if (!window.confirm(`¿Quitar el destino de ${nombreDelPais(p)}? Sus prospectos volverán a ir al escenario 1 o 2 (en español).`)) return;
+    try { await asignacionApi.quitarPais(c.id, p); toast({ title: 'Destino quitado' }); onCambiado(); } catch (e: any) {
+      toast({ title: 'No se pudo quitar', description: e?.data?.error || e?.message, variant: 'destructive' });
+    }
+  }
+
+  async function probar(p: string) {
+    setProbando(p);
+    try {
+      const r = await asignacionApi.probarPais(c.id, p);
+      const ok = r.data?.estado === 'enviado';
+      toast({ title: ok ? `Prueba enviada al destino de ${nombreDelPais(p)}` : `La prueba al destino de ${nombreDelPais(p)} no llegó`, description: ok ? undefined : r.data?.error || undefined, variant: ok ? undefined : 'destructive' });
+    } catch (e: any) {
+      toast({ title: 'No se pudo probar', description: e?.data?.error || e?.message, variant: 'destructive' });
+    } finally { setProbando(null); onProbado(); }
+  }
+
+  return (
+    <section aria-label={`Destinos por país de ${c.nombre}`} className="space-y-1.5 rounded-md border border-border p-2.5">
+      <div className="flex items-center gap-2">
+        <h4 className="mr-auto flex items-center gap-1.5 text-xs font-semibold"><GlobeHemisphereWest size={13} /> Destinos por país</h4>
+        {puedeEditar && !abierto && (
+          <button type="button" onClick={abrir} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted"><Plus size={12} /> Añadir país</button>
+        )}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Quien entra por la web de un país con destino aquí (p. ej. ie.… → Irlanda) va a ese escenario de Make, con la gestora ya elegida, para contestarle en su idioma; sin destino, al 1 o al 2 como siempre.
+      </p>
+      {paises.length > 0 && (
+        <ul className="space-y-1">
+          {paises.map((d) => (
+            <li key={d.pais} className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold">{d.pais}</span>
+              <span className="mr-auto">{nombreDelPais(d.pais)} · {d.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{d.cola}</span>
+              {puedeEditar && (
+                <>
+                  <button type="button" onClick={() => probar(d.pais)} disabled={probando === d.pais} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
+                    <PaperPlaneTilt size={12} /> {probando === d.pais ? 'Probando…' : 'Probar'}
+                  </button>
+                  <button type="button" onClick={() => quitar(d.pais)} aria-label={`Quitar el destino de ${nombreDelPais(d.pais)}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10">
+                    <Trash size={12} /> Quitar
+                  </button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!paises.length && !abierto && <p className="text-[11px] italic text-muted-foreground">Ninguno: todos van al escenario 1 o 2.</p>}
+      {abierto && (
+        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+          <Field label="País (código de dos letras)" required htmlFor={`asig-pais-${c.id}`} error={errorPais}
+            hint={sinWeb ? `Ni las webs ni las sedes de este campus dan ${codigo}: ponlo antes en Configuración › Países por subdominio o en «Sedes del formulario → país», o no entrará nadie con ese país.`
+              : delCampus.length ? `Las webs de este campus: ${delCampus.map((p) => `${p.prefijo}. → ${p.pais}`).join(', ')}.` : undefined}>
+            <input id={`asig-pais-${c.id}`} value={pais} onChange={(e) => setPais(e.target.value)} maxLength={2} list={`asig-paises-${c.id}`}
+              placeholder="IE" autoComplete="off" className={cn(inputClass, 'w-24 font-mono uppercase')} />
+          </Field>
+          <datalist id={`asig-paises-${c.id}`}>
+            {libres.map((p) => <option key={p.pais} value={p.pais}>{nombreDelPais(p.pais)}</option>)}
+          </datalist>
+          <Select value={tipo} onChange={setTipo} options={TIPOS} ariaLabel="Tipo del destino del país" />
+          <Field label={tipo === 'mailhook' ? 'Dirección del mailhook' : 'URL del webhook'} htmlFor={`asig-pais-valor-${c.id}`} error={errorValor}
+            hint={paises.some((d) => d.pais === codigo) ? 'Ese país ya tiene destino: se cambia por este.' : undefined}>
+            <input id={`asig-pais-valor-${c.id}`} value={valor} onChange={(e) => setValor(e.target.value)} autoComplete="off"
+              placeholder={tipo === 'mailhook' ? 'xxxxx@hook.eu2.make.com' : 'https://hook.eu2.make.com/…'} className={cn(inputClass, 'font-mono')} />
+          </Field>
+          <div className="flex justify-end gap-1.5">
+            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={guardar} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              {guardando ? 'Guardando…' : 'Guardar destino'}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/*
+  SEDE → PAÍS (migración 358). La entrada de Make no trae la dirección de la web,
+  así que el subdominio no da el país; pero el correo del formulario acaba con
+  «Enviado desde <sede>». Esta tabla dice qué país es cada sede (es del campus).
+*/
+function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; puedeEditar: boolean; onCambiado: () => void }) {
+  const sedes = c.sedes || [];
+  const [abierto, setAbierto] = useState(false);
+  const [sede, setSede] = useState('');
+  const [pais, setPais] = useState('');
+  const [guardando, setGuardando] = useState(false);
+
+  const codigo = pais.trim().toUpperCase();
+  const repetida = sedes.some((s) => s.sede.trim().toLowerCase() === sede.trim().toLowerCase());
+  const errorPais = pais.trim() && !esCodigoPais(pais) ? 'El código de dos letras: IE, FR…' : undefined;
+  const falta = sede.trim().length < 2 || !esCodigoPais(pais);
+
+  async function guardarLista(lista: SedePais[], aviso: string) {
+    setGuardando(true);
+    try {
+      await asignacionApi.ponerSedes(c.id, lista);
+      toast({ title: aviso });
+      setAbierto(false);
+      onCambiado();
+    } catch (e: any) {
+      toast({ title: 'No se pudo guardar', description: e?.data?.error || e?.message, variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  function anadir() {
+    if (falta) return;
+    // La misma sede otra vez: se cambia su país.
+    const lista = [...sedes.filter((s) => s.sede.trim().toLowerCase() !== sede.trim().toLowerCase()), { sede: sede.trim(), pais: codigo }];
+    guardarLista(lista, `«${sede.trim()}» → ${nombreDelPais(codigo)}`);
+  }
+
+  function quitar(s: SedePais) {
+    if (!window.confirm(`¿Quitar «${s.sede}»? Sus formularios entrarán sin país, como antes.`)) return;
+    guardarLista(sedes.filter((x) => x.sede !== s.sede), 'Sede quitada');
+  }
+
+  return (
+    <section aria-label={`Sedes y país de ${c.nombre}`} className="space-y-1.5 rounded-md border border-border p-2.5">
+      <div className="flex items-center gap-2">
+        <h4 className="mr-auto text-xs font-semibold">Sedes del formulario → país</h4>
+        {puedeEditar && !abierto && (
+          <button type="button" onClick={() => { setSede(''); setPais(''); setAbierto(true); }} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted"><Plus size={12} /> Añadir sede</button>
+        )}
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Si la entrada no trae la web, el país sale de la última línea del correo, «Enviado desde &lt;sede&gt;»: cada sede de aquí con su país (decide el destino por país y queda como país del prospecto); las que no estén, sin país, como hoy.
+      </p>
+      {sedes.length > 0 ? (
+        <ul className="space-y-1">
+          {sedes.map((s) => (
+            <li key={s.sede} className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="mr-auto">«{s.sede}» → <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold">{s.pais}</span> {nombreDelPais(s.pais)}</span>
+              {puedeEditar && (
+                <button type="button" onClick={() => quitar(s)} disabled={guardando} aria-label={`Quitar la sede ${s.sede}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50">
+                  <Trash size={12} /> Quitar
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : !abierto && <p className="text-[11px] italic text-muted-foreground">Ninguna: el país solo sale de la web.</p>}
+      {abierto && (
+        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+          <Field label="Sede (tal como sale tras «Enviado desde»)" required htmlFor={`asig-sede-${c.id}`}
+            hint={repetida ? 'Esa sede ya está: se cambia su país.' : undefined}>
+            <input id={`asig-sede-${c.id}`} value={sede} onChange={(e) => setSede(e.target.value)} maxLength={120} placeholder="ISEIE Irlanda" autoComplete="off" className={inputClass} />
+          </Field>
+          <Field label="País (código de dos letras)" required htmlFor={`asig-sede-pais-${c.id}`} error={errorPais}
+            hint={esCodigoPais(pais) ? nombreDelPais(codigo) : undefined}>
+            <input id={`asig-sede-pais-${c.id}`} value={pais} onChange={(e) => setPais(e.target.value)} maxLength={2} placeholder="IE" autoComplete="off" className={cn(inputClass, 'w-24 font-mono uppercase')} />
+          </Field>
+          <div className="flex justify-end gap-1.5">
+            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={anadir} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              {guardando ? 'Guardando…' : 'Guardar sede'}
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -288,7 +501,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
               <tr key={d.id} className="border-t border-border align-top">
                 <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded bg-muted px-1 text-[10px]">prueba</span>}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.proyecto}</div><div className="text-xs text-muted-foreground">{d.cliente || '—'}{d.cliente_email ? ` · ${d.cliente_email}` : ''}</div></td>
-                <td className="whitespace-nowrap px-3 py-2">{d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
+                <td className="whitespace-nowrap px-3 py-2">{d.pais_destino ? <span title={`Destino de ${nombreDelPais(d.pais_destino)}`}>Destino {d.pais_destino}</span> : d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.responsable || '—'}{d.lead_id ? <span className="ml-1 text-xs text-muted-foreground">· lead #{d.lead_id}</span> : null}</div><div className="text-xs text-muted-foreground">{d.motivo?.texto || ''}</div></td>
                 <td className="px-3 py-2">
                   <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', ESTADOS[d.estado])}>{d.estado}</span>
@@ -370,7 +583,7 @@ export default function AsignacionLeadsPage() {
         ) : undefined} />
 
       <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-sm">
-        <p><b>Cómo funciona.</b> La entrada de Make recibe el formulario y lo pasa al CRM. Si alguna gestora que recibe leads en ese campus ha trabajado en el CRM en los últimos minutos, el CRM crea el lead con ella (la que menos lleva hoy en ese campus; si empatan, la que menos en total allí) y lo manda al <b>escenario 2</b>. Si no hay ninguna, lo manda al <b>escenario 1</b>, que lo crea como siempre. Si el CRM no contesta, la entrada de Make lo manda al escenario 1 por su cuenta.</p>
+        <p><b>Cómo funciona.</b> La entrada de Make recibe el formulario y lo pasa al CRM. Si alguna gestora que recibe leads en ese campus ha trabajado en el CRM en los últimos minutos, el CRM crea el lead con ella (la que menos lleva hoy en ese campus; si empatan, la que menos en total allí) y lo manda al <b>escenario 2</b>. Si no hay ninguna, lo manda al <b>escenario 1</b>, que lo crea como siempre. Si el CRM no contesta, la entrada de Make lo manda al escenario 1 por su cuenta. Si entra por la web de un país con <b>destino propio</b> (más abajo, en cada configuración), va a ese destino en vez de al 1 o al 2, siempre con la gestora ya elegida (la activa o, si no hay ninguna, la del turno).</p>
         <p className="text-xs text-muted-foreground">Dirección de la entrada (POST con <code>Authorization: Bearer &lt;clave&gt;</code>): <code className="break-all">{URL_ENTRADA}</code></p>
         <details className="text-xs">
           <summary className="cursor-pointer font-semibold text-foreground">Qué cuenta como «activa»</summary>
@@ -390,6 +603,7 @@ export default function AsignacionLeadsPage() {
             <li>En Make, el <b>escenario 2</b> es una copia del de siempre <b>sin</b> la rotación por HTTP y <b>sin</b> crear el lead (el CRM ya lo ha creado con la gestora). Recibe lo mismo que el formulario y además <code>gestora</code>, <code>responsable_id</code>, <code>responsable_email</code>, <code>responsable_nombre</code>, <code>responsable_whatsapp</code> y <code>lead_id</code>.</li>
             <li>La <b>entrada</b> (mailhook o webhook del formulario) hace un POST a la dirección de arriba con la clave. Vale el mismo JSON que hoy saca OpenAI en Make (<code>full_name</code>, <code>email</code>, <code>phone_complete</code>, <code>course</code>…), tal cual y sin <code>uid</code>: el CRM lo entiende y no duplica si Make lo reenvía. O, si lo prefieres, estos campos: <code>uid</code> (único por formulario: si Make lo reenvía, no se duplica), <code>nombre</code>, <code>email</code> o <code>telefono</code>, y los demás del formulario tal cual. Si es un correo, mándalo en <code>original</code> (<code>asunto</code>, <code>html</code>, <code>texto</code>) y saldrá igual hacia el escenario.</li>
             <li>En ese módulo HTTP de Make pon un tiempo máximo de 5 segundos y una ruta de error: si el CRM no contesta o contesta con error, la entrada manda el formulario al <b>escenario 1</b>. Si contesta bien, no hace nada más: el CRM ya lo ha mandado al escenario que toca.</li>
+            <li><b>Otros idiomas (opcional).</b> Si el campus tiene webs por país (Configuración › Países por subdominio, p. ej. <code>ie</code> → IE), en Make duplica el escenario 2, tradúcelo (correo y plantillas de WhatsApp) y, en la tarjeta de la configuración, <b>Destinos por país › Añadir país</b>: el código (IE), el tipo y el mailhook o la URL. Recibe lo mismo que el escenario 2 más <code>pais_destino</code>. Pruébalo con su <b>Probar</b>. Si la entrada de Make no manda la web (<code>landing_url</code>), apunta en <b>Sedes del formulario → país</b> cada sede que sale al final del correo («Enviado desde ISEIE Irlanda» → IE).</li>
             <li>Prueba con <b>Probar escenario 1</b> y <b>Probar escenario 2</b> (la del 2 lleva una «Gestora de prueba» inventada, para que en Make puedas enlazar sus campos), y mira abajo el <b>Registro de decisiones</b>: a quién fue cada formulario, por qué y si llegó.</li>
           </ol>
         </details>
@@ -417,6 +631,8 @@ export default function AsignacionLeadsPage() {
                 <dt className="text-muted-foreground">Clave</dt><dd>…{c.clave_cola}</dd>
                 <dt className="text-muted-foreground">Último formulario</dt><dd>{hace(c.ultima_decision_at)}{c.fallidos_30_dias ? <span className="ml-2 text-destructive">{c.fallidos_30_dias} envíos fallidos en 30 días</span> : null}</dd>
               </dl>
+              <DestinosPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} onProbado={() => setVersionRegistro((v) => v + 1)} />
+              {c.ambito === 'campus' && <SedesPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} />}
               {puedeEditar && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <button type="button" onClick={() => setDialogo(c)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted"><PencilSimple size={13} /> Editar</button>

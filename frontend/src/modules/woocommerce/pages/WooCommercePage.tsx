@@ -6,6 +6,7 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import WebsDelCatalogo from '../components/WebsDelCatalogo';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt' | 'wp_pages';
 type ScrapeStrategy = 'plain_text' | 'preserve_html';
@@ -561,6 +562,9 @@ export default function WooCommercePage() {
           <button onClick={saveCreds} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold"><FloppyDisk size={14} weight="bold" /> Guardar</button>
         </div>
       </div>
+
+      {/* Otras webs del catálogo, cada una con su país (ie.iseie.com → IE, fr.iseie.com → FR). */}
+      {activeProject?.id && <WebsDelCatalogo key={activeProject.id} projectId={activeProject.id} />}
 
       {creds && (
         <div className="bg-card border border-border rounded-2xl p-5 space-y-3">

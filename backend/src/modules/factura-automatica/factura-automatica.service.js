@@ -5,7 +5,7 @@ import * as model from './factura-automatica.model.js';
 import * as cfg from './factura-automatica.config.js';
 import { problemas, normalizar, deLaFicha } from './datos-fiscales.js';
 import { armarPeticion, armarFactura } from './factura-automatica.emails.js';
-import { correoDeEnvio, enviaElCrm, NOTA_LA_ENVIA_LA_GESTORA, NOTA_POR_ENVIAR, anotarEnLaFactura } from './factura-automatica.envio.js';
+import { correoDeEnvio, enviaElCrm, NOTA_POR_ENVIAR, anotarEnLaFactura } from './factura-automatica.envio.js';
 
 /*
   FACTURA AUTOMÁTICA CON FORMULARIO DE DATOS FISCALES (#452, gemela de CRM#764).
@@ -131,7 +131,9 @@ export async function pedirDatos(conversionId, paymentId) {
   // escribe. Con la ficha completa (la cargó la gestora o vino de la admisión),
   // la factura sale ya y queda para administración; si no, a revisión y aviso a
   // la gestora para que complete los datos en la venta.
-  if (cfg.revisionAdmin()) return conLosDatosDeLaFicha(fila, v);
+  // Desde el 01/12 lo decide la venta, no un ajuste general (Diego): con «No» no se le
+  // escribe al alumno y la factura sale con la ficha.
+  if (!enviaElCrm(v)) return conLosDatosDeLaFicha(fila, v);
   await mandarPeticion(fila, v, token);
   return fila;
 }
@@ -375,7 +377,7 @@ async function emitirDeLaFila(filaId) {
   await model.anotarError(f.id, error, codigo);
   if (emitidas.length) {
     await nota(f.lead_id, `🧾 Factura${emitidas.length > 1 ? 's' : ''} emitida${emitidas.length > 1 ? 's' : ''} sola${emitidas.length > 1 ? 's' : ''}: ${emitidas.map((i) => i.codigo).join(', ')}.`
-      + (enviaElCrm(v) ? '' : ` ${NOTA_LA_ENVIA_LA_GESTORA}.`));
+      + (enviaElCrm(v) ? '' : ` ${NOTA_POR_ENVIAR}.`));
   }
   return { emitidas, error };
 }
@@ -386,16 +388,11 @@ async function emitirDeLaFila(filaId) {
  * automáticamente: No» no sale: la factura lleva la coletilla y la manda ella.
  */
 async function mandarFactura(inv, v, f) {
-  // «Por enviar» (ISEIE, 25/11): no sale al alumno; la verifica y la manda administración.
-  if (cfg.revisionAdmin()) {
+  // Lo decide la venta (Diego, 01/12/2026), no el ajuste general FACTURA_ENVIO_REVISION_ADMIN:
+  // con «No» no sale al alumno y queda «Por enviar», con su botón «Enviar factura».
+  if (!enviaElCrm(v)) {
     try { await anotarEnLaFactura(inv.id, NOTA_POR_ENVIAR); } catch (err) {
       logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo dejar «Por enviar»');
-    }
-    return;
-  }
-  if (!enviaElCrm(v)) {
-    try { await anotarEnLaFactura(inv.id, NOTA_LA_ENVIA_LA_GESTORA); } catch (err) {
-      logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo anotar que la envía la gestora');
     }
     return;
   }
@@ -453,6 +450,37 @@ export async function reenviar(conversionId) {
   return { enviado: !!r?.sent, caduca_at: fila.caduca_at };
 }
 
+/**
+ * «Quitar la pausa» (CRM#1301). Una factura devuelta a la cola deja la
+ * automática de su venta en «revisión»: no la vuelve a emitir con los datos que
+ * estaban mal. Corregir los datos en la venta (`datosDeLaGestora`) ya la saca
+ * sola; esto es para cuando ya están bien (se corrigieron en la ficha, o el
+ * error era otro): con los datos de la ficha, si valen, la venta vuelve a
+ * «ficha» y sale su factura. Si no valen, 409 diciendo qué falta.
+ */
+export async function quitarPausa(conversionId) {
+  const f = await model.deLaVenta(conversionId);
+  if (!f || f.estado !== 'revision') {
+    throw new AppError('La factura automática de esta venta no está en pausa.', 409, 'NO_EN_PAUSA');
+  }
+  const campus = await model.campusDeLaVenta(conversionId);
+  if (!campus || !cfg.activaEn(campus)) {
+    throw new AppError('La factura automática no está encendida en este campus: emítela desde la cola.', 409, 'APAGADA');
+  }
+  const v = await model.venta(conversionId);
+  const d = deLaFicha(v || {});
+  const fuera = problemas(d);
+  if (fuera.length) {
+    throw new AppError(`Antes de quitar la pausa, corrige los datos fiscales en la venta: ${fuera.join(', ')}.`, 409, 'FALTAN_DATOS');
+  }
+  const lista = await model.guardarDatos(f.id, d, { origen: 'ficha', estado: 'ficha', desde: ['revision'] });
+  if (!lista) throw new AppError('La pausa ya se había quitado.', 409, 'NO_EN_PAUSA');
+  await model.anotarError(lista.id, null);
+  const r = await emitirPendientes(lista.id);
+  await nota(v?.lead_id, '🧾 Quitada la pausa de la factura automática: sale con los datos fiscales de la ficha.');
+  return { emitidas: (r.emitidas || []).map((i) => ({ id: i.id, codigo: i.codigo })), error: r.error || null };
+}
+
 /*
   LA ETIQUETA DE LA COLA (CRM#764, 18/11).
 
@@ -470,6 +498,8 @@ export const MOTIVOS_CORTOS = {
   ANTES_DEL_ARRANQUE: 'el cobro es anterior a la primera factura de la sociedad',
   TOTAL_CORTO: 'lo facturado no cuadra con lo cobrado',
   TIENE_PROFORMA: 'la venta tiene una proforma',
+  // CRM#1301: devuelta a la cola por mal emitida; la automática no la saca hasta que se corrija.
+  DEVUELTA_A_COLA: 'En pausa: corrige los datos y emítela',
 };
 
 /**
@@ -506,6 +536,10 @@ export function comoVaEnLaCola(d, { posibleDuplicada = false, pausada = false } 
   const base = { estado: d.estado, caduca_at: d.caduca_at, motivo_codigo: null, motivo: null, detalle: null };
   if (d.estado === 'pendiente') return { ...base, sale_sola: true };
   if (d.estado === 'revision') {
+    // Devuelta a la cola por mal emitida (CRM#1301): en pausa, no «faltan datos».
+    if (motivoDelError(d.ultimo_error).codigo === 'DEVUELTA_A_COLA') {
+      return { ...base, sale_sola: false, motivo_codigo: 'DEVUELTA_A_COLA', motivo: MOTIVOS_CORTOS.DEVUELTA_A_COLA, detalle: d.motivo_revision || null };
+    }
     return { ...base, sale_sola: false, motivo_codigo: 'REVISION', motivo: 'faltan datos válidos', detalle: d.motivo_revision || null };
   }
   const { codigo, texto } = motivoDelError(d.ultimo_error);

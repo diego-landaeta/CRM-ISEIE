@@ -88,6 +88,8 @@ export interface Invoice {
   numero: number | null;
   fecha_emision: string;
   fecha_pago: string | null;
+  /** Entre qué fechas puede ir la de emisión (la serie va en orden). Solo en GET /invoices/:id. */
+  margen_fecha?: import('../components/AvisoFechaEnOrden').MargenFecha;
   cliente_nombre: string;
   /** 'empresa' o 'particular'. Decide el rótulo del cliente en el PDF. */
   cliente_tipo?: string | null;
@@ -145,6 +147,12 @@ export interface Invoice {
   motivo_anulacion?: string | null;
   anulada_por_nombre?: string | null;
   anulada_abono_codigo?: string | null;
+  /** CRM#1301: es la última de su serie (solo esa vuelve a la cola sin dejar hueco). */
+  es_ultima_de_serie?: boolean;
+  /** CRM#1301: tiene una rectificativa que la abona. */
+  tiene_abono?: boolean;
+  /** CRM#1301: es de una venta de quien mira (la gestora, las suyas; la líder, las de su equipo). */
+  en_mi_alcance?: boolean;
 }
 
 /**
@@ -335,8 +343,17 @@ export const invoicesApi = {
   // Anular una factura EMITIDA (CRM#793): con su motivo; sale su abono.
   anular: (id: number, motivo: string) =>
     client.post<{ factura: Invoice; abono: Invoice | null }>(`/invoices/${id}/anular`, { motivo }),
-  // Eliminar factura + liberar su número (errores de carga) — admin/superadmin.
+  // Eliminar un borrador o una proforma. Una emitida da 409: se anula.
   remove: (id: number) => client.delete<{ id: number; codigo: string | null }>(`/invoices/${id}`),
+  // Eliminar una EMITIDA por error (CRM#1034): con su motivo; sin enviar, sin
+  // cobro y la última de su serie. Si no, 409 NO_SE_PUEDE_ELIMINAR.
+  eliminarPorError: (id: number, motivo: string) =>
+    client.post<{ id: number; codigo: string | null }>(`/invoices/${id}/eliminar-por-error`, { motivo }),
+  // «Devolver a la cola de facturación» (CRM#1301): una mal emitida y sin enviar,
+  // la última de su serie; su cobro vuelve a la cola. Si no, 409 NO_SE_PUEDE_DEVOLVER.
+  devolverACola: (id: number, motivo: string) =>
+    client.post<{ id: number; codigo: string | null; numero: number | null; payment_id: number | null; conversion_id: number | null; factura_automatica_en_pausa: boolean }>(
+      `/invoices/${id}/devolver-a-cola`, { motivo }),
   rectificar: (id: number, body: { motivo: string; parcial?: number | null; issuerId?: number }) => client.post<Invoice>(`/invoices/${id}/rectificar`, body),
   // Corregir una factura ya emitida/pagada (IVA, datos, concepto) — admin only.
   corregir: (id: number, body: {

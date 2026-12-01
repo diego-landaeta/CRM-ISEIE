@@ -82,7 +82,7 @@ const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
  *              tenga la suya. Sin nada: la de la marca si la tiene
  *              (`cuentaDeLaMarca`), la del CRM si no.
  */
-async function sendEmail({ to, subject, htmlContent, textContent, tags = [], projectId = null, fromEmail, fromName, attachment, clave = null, cuenta = null }) {
+async function sendEmail({ to, subject, htmlContent, textContent, tags = [], projectId = null, fromEmail, fromName, replyTo, attachment, clave = null, cuenta = null }) {
   // `to` llega de cuatro formas: cadena, objeto, lista de objetos, y una cadena
   // con varios correos separados por comas (los avisos a administradores).
   const destinatarios = Array.isArray(to)
@@ -147,6 +147,10 @@ async function sendEmail({ to, subject, htmlContent, textContent, tags = [], pro
   if (Array.isArray(attachment) && attachment.length > 0) {
     payload.attachment = attachment;
   }
+  // A quién contesta quien lo recibe, si no es el remitente (como en MultiCRM).
+  // Lo usa «Avisar al tutor» (#188): el tutor contesta con su factura al buzón
+  // de facturación, no al «no responder» de la marca.
+  if (replyTo) payload.replyTo = typeof replyTo === 'string' ? { email: replyTo } : replyTo;
 
   let ultimoFallo = { reason: 'DESCONOCIDO', details: null };
   // Los intentos que se hicieron DE VERDAD, no el tope. Un 4xx corta a la
@@ -198,7 +202,7 @@ async function sendEmail({ to, subject, htmlContent, textContent, tags = [], pro
     logger.warn({ remitente, to: destinatarios, subject, fallo: ultimoFallo.reason },
       'Brevo: no salio con el remitente de la marca; se intenta por la cuenta del CRM');
     const otra = await sendEmail({ to, subject, htmlContent, textContent, tags, projectId,
-      fromEmail: undefined, fromName, attachment, clave, cuenta: 'crm' });
+      fromEmail: undefined, fromName, replyTo, attachment, clave, cuenta: 'crm' });
     return { ...otra, primerFallo: ultimoFallo.reason };
   }
   return { sent: false, ...ultimoFallo, intentos: hechos };
@@ -304,6 +308,30 @@ export async function sendCorreoCambiadoEmail({ nombre, de, a }) {
     ],
   });
   return await sendEmail({ to: [{ email: de, name: nombre }], subject, htmlContent, textContent, tags: ['correo-cambiado', 'crm'] });
+}
+
+/**
+ * El código para cambiar el propio correo (#197, gemela de CRM#211), a la
+ * dirección NUEVA: llegar y meterlo es lo que demuestra que existe y es de esa
+ * persona. Caduca a los `minutos` minutos. No mira el freno de tutores: eso lo
+ * decide quien llama (`pedirCodigo`).
+ */
+export async function sendCodigoCambioCorreoEmail({ nombre, a, codigo, minutos = 15 }) {
+  const P = plantilla;
+  const subject = `${codigo} es tu código para cambiar el correo del CRM`;
+  const { htmlContent, textContent } = P.correo({
+    proyecto: MARCA_CORREOS,
+    titulo: 'Confirma tu nuevo correo',
+    saludo: nombre,
+    resumen: `Tu código: ${codigo}`,
+    bloques: [
+      P.parrafo('Has pedido entrar al CRM con esta dirección. Para confirmarlo, escribe este código en el CRM:'),
+      P.nota(`<strong style="font-size:24px;letter-spacing:4px">${P.esc(codigo)}</strong>`),
+      P.parrafo(`Caduca en ${minutos} minutos. Hasta que lo metas, sigues entrando con tu correo de siempre.`),
+      letraPequena('Si no lo has pedido tú, no hagas nada: sin el código no cambia nada.'),
+    ],
+  });
+  return await sendEmail({ to: [{ email: a, name: nombre }], subject, htmlContent, textContent, tags: ['codigo-cambio-correo', 'crm'] });
 }
 
 /**
