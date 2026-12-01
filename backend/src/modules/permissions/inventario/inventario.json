@@ -3865,6 +3865,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/conversions/:id/adicionales",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/:id/adicionales",
+  "relativa": "GET /:id/adicionales",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/conversions/:id/adicionales",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "POST",
+  "ruta": "/api/conversions/:id/adicionales",
+  "relativa": "POST /:id/adicionales",
+  "controlador": "anadir",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/conversions/:id/adicionales/:itemId",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "DELETE",
+  "ruta": "/api/conversions/:id/adicionales/:itemId",
+  "relativa": "DELETE /:id/adicionales/:itemId",
+  "controlador": "quitar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/conversions/:id/adicionales/:itemId/cobro",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "POST",
+  "ruta": "/api/conversions/:id/adicionales/:itemId/cobro",
+  "relativa": "POST /:id/adicionales/:itemId/cobro",
+  "controlador": "cobrar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.cobros"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/conversions/:id/baja",
   "tipo": "ruta",
   "modulo": "conversions",
@@ -16355,6 +16443,12 @@
   "guardias": [
    {
     "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "soporte.gestionar"
+    ]
    }
   ],
   "puertas": []

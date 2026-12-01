@@ -9,7 +9,8 @@ import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 import { cn } from '@/shared/lib/utils';
 import { inputClass } from '@/shared/lib/ui';
 import { apostillasApi, type Apostilla, type AjusteApostillas } from '../api/apostillas.api';
-import { ESTADOS, textoDelEstado, estaAtascada, diasTexto, eur, type EstadoApostilla } from '../lib/apostillas';
+import { ESTADOS, PASOS, textoDelEstado, queToca, estaAtascada, diasTexto, eur, type EstadoApostilla } from '../lib/apostillas';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import BarraDePasos from '../components/BarraDePasos';
 import ApostillaDialog from '../components/ApostillaDialog';
 import CifrasApostillas from '../components/CifrasApostillas';
@@ -131,14 +132,15 @@ export default function ApostillasPage() {
         subtitle="Cada apostilla vendida, en qué paso va y quién la lleva. Al alumno no se le escribe nada: los avisos son para el equipo."
         actions={(
           <div className="flex flex-wrap gap-2">
+            <VerRecorrido id="apostillas" listo={!cargando} />
             {puedeConfigurar && (
-              <button type="button" onClick={verAjustes}
+              <button type="button" onClick={verAjustes} data-recorrido="apostillas-aviso"
                 className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-border text-[12px] font-semibold hover:bg-muted">
                 <GearSix size={14} /> Aviso de atascadas
               </button>
             )}
             {puedeAsociar && (
-              <button type="button" onClick={() => setNueva(nueva ? null : { projectId: '', leadId: '', formacion: '' })}
+              <button type="button" data-recorrido="apostillas-nueva" onClick={() => setNueva(nueva ? null : { projectId: '', leadId: '', formacion: '' })}
                 className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold">
                 <Plus size={14} weight="bold" /> Nueva apostilla
               </button>
@@ -171,7 +173,7 @@ export default function ApostillasPage() {
       {nueva && (
         <section className="rounded-md border border-border bg-card p-3 space-y-2 text-sm" aria-label="Nueva apostilla">
           <p className="text-[12px] text-muted-foreground">
-            Para una apostilla cuyo cobro no está en el CRM. Las que se venden con el producto «Apostilla de La Haya» se crean solas.
+            Para una apostilla cuyo cobro no está en el CRM. Las que se venden en la venta («Adicionales») se crean solas.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <label className="text-[12px]"><span className="text-muted-foreground">Campus</span>
@@ -191,9 +193,31 @@ export default function ApostillasPage() {
         </section>
       )}
 
-      <CifrasApostillas ambito={ambito} recarga={recarga} />
+      {/* CÓMO FUNCIONA (CRM#1298): de dónde sale cada apostilla y qué toca en cada paso. */}
+      <details className="rounded-md border border-border bg-card p-3 text-sm" data-recorrido="apostillas-como" open={total === 0 && !cargando}>
+        <summary className="cursor-pointer font-semibold">Cómo funciona</summary>
+        <div className="mt-2 space-y-2 text-[12px]">
+          <p className="text-muted-foreground">
+            La apostilla se vende en la venta: en «Adicionales» se marca «Apostilla de La Haya» con su precio, o se añade luego
+            desde la ficha de la venta. Cuenta en la venta (total, cobrado y comisión) y sale como línea aparte en la factura.
+            Al guardar, aparece aquí sola. Después se avanza paso a paso desde su ficha:
+          </p>
+          <ol className="space-y-1">
+            {PASOS.map((p, i) => (
+              <li key={p.clave} className="flex gap-2">
+                <span className="tabular-nums font-semibold w-4 shrink-0">{i + 1}.</span>
+                <span><span className="font-semibold">{p.texto}.</span> <span className="text-muted-foreground">{p.toca}</span></span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </details>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-recorrido="apostillas-cifras">
+        <CifrasApostillas ambito={ambito} recarga={recarga} />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2" data-recorrido="apostillas-filtros">
         <div role="tablist" aria-label="Qué apostillas" className="inline-flex rounded-md border border-border p-0.5">
           {([['todas', 'Todas'], ['sin_asociar', 'Sin asociar']] as const).map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
@@ -222,13 +246,13 @@ export default function ApostillasPage() {
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="overflow-x-auto rounded-md border border-border bg-card">
+      <div className="overflow-x-auto rounded-md border border-border bg-card" data-recorrido="apostillas-lista">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-[12px] text-muted-foreground border-b border-border">
               <th className="py-2 px-3 font-medium">Cliente</th>
               <th className="py-2 px-3 font-medium">Campus</th>
-              <th className="py-2 px-3 font-medium">Paso</th>
+              <th className="py-2 px-3 font-medium">Paso y qué toca ahora</th>
               <th className="py-2 px-3 font-medium">En el paso</th>
               <th className="py-2 px-3 font-medium text-right">Importe</th>
               <th className="py-2 px-3 font-medium">Pagada</th>
@@ -255,6 +279,7 @@ export default function ApostillasPage() {
                   <td className="py-2 px-3">
                     <span className="block text-[12px] mb-1">{textoDelEstado(a.estado)}</span>
                     <BarraDePasos estado={a.estado} diasEnEstado={a.dias_en_estado} atascada={atascada} compacta />
+                    <span className="block text-[11px] text-muted-foreground mt-1 max-w-[18rem]">{queToca(a.estado)}</span>
                   </td>
                   <td className={cn('py-2 px-3 text-[12px] whitespace-nowrap', atascada && 'text-warning-soft-foreground font-semibold')}>
                     {atascada && <WarningCircle size={12} weight="bold" className="inline mr-1 text-warning" />}

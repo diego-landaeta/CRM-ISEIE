@@ -5,6 +5,7 @@ import * as ctrl from './conversion.controller.js';
 import * as refundsCtrl from './refunds.controller.js';
 import * as repartoCtrl from './reparto.controller.js';
 import * as bajaCtrl from './baja-alumno.controller.js';
+import * as adicionalesCtrl from './adicionales.controller.js';
 import { ventaPorId, cuotaPorId, pagoPorId, devolucionPorId, prospectoPorId, puedeCrearEn } from './conversion.acceso.js';
 
 const router = Router();
@@ -76,6 +77,12 @@ router.delete('/refunds/:refundId', puede('conversions.devoluciones'), refundsCt
 // puede deshacer y queda en su historial. No anula facturas ni toca cobros,
 // cuotas ni Moodle. Verla, quien ve la venta; darla o deshacerla, con su
 // permiso (la gestora, solo en las suyas: `ventaPorId`).
+// Adicionales de la venta: la Apostilla de La Haya (CRM#1298).
+router.get('/:id/adicionales', puede('conversions.view'), adicionalesCtrl.listar);
+router.post('/:id/adicionales', puede('conversions.edit'), adicionalesCtrl.anadir);
+router.delete('/:id/adicionales/:itemId', puede('conversions.edit'), adicionalesCtrl.quitar);
+router.post('/:id/adicionales/:itemId/cobro', puede('conversions.cobros'), adicionalesCtrl.cobrar);
+
 router.get('/:id/baja', puede('conversions.view'), bajaCtrl.get);
 router.put('/:id/baja', puede('conversions.baja_alumno'), bajaCtrl.set);
 router.delete('/:id/baja', puede('conversions.baja_alumno'), bajaCtrl.remove);

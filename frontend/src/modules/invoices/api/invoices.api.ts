@@ -88,6 +88,8 @@ export interface Invoice {
   numero: number | null;
   fecha_emision: string;
   fecha_pago: string | null;
+  /** Entre qué fechas puede ir la de emisión (la serie va en orden). Solo en GET /invoices/:id. */
+  margen_fecha?: import('../components/AvisoFechaEnOrden').MargenFecha;
   cliente_nombre: string;
   /** 'empresa' o 'particular'. Decide el rótulo del cliente en el PDF. */
   cliente_tipo?: string | null;

@@ -11,16 +11,21 @@ export type EstadoApostilla =
   | 'pendiente_inicio' | 'pendiente_documentacion' | 'en_tramite'
   | 'apostillada' | 'enviada' | 'entregada' | 'cancelada';
 
-export const PASOS: ReadonlyArray<{ clave: EstadoApostilla; texto: string; corto: string }> = [
-  { clave: 'pendiente_inicio', texto: 'Pendiente de iniciar', corto: 'Por iniciar' },
-  { clave: 'pendiente_documentacion', texto: 'Pendiente de documentación', corto: 'Documentación' },
-  { clave: 'en_tramite', texto: 'En trámite', corto: 'En trámite' },
-  { clave: 'apostillada', texto: 'Apostillada', corto: 'Apostillada' },
-  { clave: 'enviada', texto: 'Enviada al estudiante', corto: 'Enviada' },
-  { clave: 'entregada', texto: 'Entregada', corto: 'Entregada' },
+// `toca`: lo que hay que hacer en ese paso para pasar al siguiente (CRM#1298:
+// «no se entiende»). Sale en «Cómo funciona» y en la lista, en «Qué toca ahora».
+export const PASOS: ReadonlyArray<{ clave: EstadoApostilla; texto: string; corto: string; toca: string }> = [
+  { clave: 'pendiente_inicio', texto: 'Pendiente de iniciar', corto: 'Por iniciar', toca: 'Comprobar el pago y pedir al alumno su título y su documento de identidad.' },
+  { clave: 'pendiente_documentacion', texto: 'Pendiente de documentación', corto: 'Documentación', toca: 'Esperar los documentos del alumno y subirlos a la ficha.' },
+  { clave: 'en_tramite', texto: 'En trámite', corto: 'En trámite', toca: 'Presentar el título para apostillar y esperar la resolución.' },
+  { clave: 'apostillada', texto: 'Apostillada', corto: 'Apostillada', toca: 'Subir la apostilla escaneada y enviarla al alumno.' },
+  { clave: 'enviada', texto: 'Enviada al estudiante', corto: 'Enviada', toca: 'Apuntar el envío (empresa y seguimiento) y confirmar que le llega.' },
+  { clave: 'entregada', texto: 'Entregada', corto: 'Entregada', toca: 'Nada: está terminada.' },
 ];
 
-export const CANCELADA = { clave: 'cancelada' as const, texto: 'Cancelada o reembolsada', corto: 'Cancelada' };
+export const CANCELADA = { clave: 'cancelada' as const, texto: 'Cancelada o reembolsada', corto: 'Cancelada', toca: 'Nada: no sigue.' };
+
+/** Lo que toca hacer ahora con una apostilla en ese paso. */
+export const queToca = (e: string | null | undefined) => ESTADOS.find((x) => x.clave === e)?.toca || '';
 
 export const ESTADOS = [...PASOS, CANCELADA];
 
