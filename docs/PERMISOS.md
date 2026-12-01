@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-998 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
+1002 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -282,6 +282,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | list | `GET /api/conversions/:id/refunds` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.view` |
 | create | `POST /api/conversions/:id/refunds` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `conversions.devoluciones` |
 | remove | `DELETE /api/conversions/refunds/:refundId` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `conversions.devoluciones` |
+| listar | `GET /api/conversions/:id/adicionales` | (no existía) | (ruta nueva) | `conversions.view` |
+| anadir | `POST /api/conversions/:id/adicionales` | (no existía) | (ruta nueva) | `conversions.edit` |
+| quitar | `DELETE /api/conversions/:id/adicionales/:itemId` | (no existía) | (ruta nueva) | `conversions.edit` |
+| cobrar | `POST /api/conversions/:id/adicionales/:itemId/cobro` | (no existía) | (ruta nueva) | `conversions.cobros` |
 | get | `GET /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.view` |
 | set | `PUT /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.baja_alumno` |
 | remove | `DELETE /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.baja_alumno` |
