@@ -1,6 +1,9 @@
 import { AppError } from '../../shared/utils/AppError.js';
 import * as service from './factura-automatica.service.js';
-import { activa, diasDePlazo, enviarPdf, revisionAdmin } from './factura-automatica.config.js';
+import {
+  activa, activaEn,
+  activaEnConDb, diasDePlazoConDb, enviarPdfConDb, revisionAdminConDb,
+} from './factura-automatica.config.js';
 import { datosFiscalesSchema, envioFacturaSchema, panelSchema } from './factura-automatica.validation.js';
 import * as envio from './factura-automatica.envio.js';
 import * as model from './factura-automatica.model.js';
@@ -38,8 +41,11 @@ const idDeVenta = (req) => {
 // GET /api/factura-automatica/interruptor — ¿está encendida en este servidor?
 // Lo pregunta el recorrido guiado (#856): apagada, dice que la enciende Diego.
 // Solo el sí o el no y el plazo; la lista de campus se queda en el .env.
-export function interruptor(req, res) {
-  res.json({ success: true, data: { activa: activa(), dias: diasDePlazo(), revision: revisionAdmin() } });
+// El plazo y la revisión, con lo guardado desde la pantalla si lo hay (#1202).
+export async function interruptor(req, res, next) {
+  try {
+    res.json({ success: true, data: { activa: activa(), dias: await diasDePlazoConDb(), revision: await revisionAdminConDb() } });
+  } catch (e) { next(e); }
 }
 
 // GET /api/factura-automatica/venta/:conversionId
@@ -125,6 +131,18 @@ export async function panel(req, res, next) {
     const projectIds = await listaDelAmbito(req);
     const personas = await alcanceComercial(req.user);
     const data = await panelDe({ projectIds, personas, limite: q.limite || 200 });
-    res.json({ success: true, data: { ...data, activa: activa(), dias: diasDePlazo(), enviar_pdf: enviarPdf(), revision: revisionAdmin() } });
+    const activaAqui = projectIds?.length === 1
+      ? await activaEnConDb({ id: projectIds[0] })
+      : activaEn();
+    res.json({
+      success: true,
+      data: {
+        ...data,
+        activa: activaAqui,
+        dias: await diasDePlazoConDb(),
+        enviar_pdf: await enviarPdfConDb(),
+        revision: await revisionAdminConDb(),
+      },
+    });
   } catch (err) { next(err); }
 }

@@ -83,6 +83,7 @@ import procesoModule from './modules/proceso/index.js';
 import feedbackModule from './modules/feedback/index.js';
 // Factura automática con formulario de datos fiscales (#452, gemela de CRM#764): apagada de serie.
 import facturaAutomaticaModule from './modules/factura-automatica/index.js';
+import facturacionAjustesModule from './modules/facturacion-ajustes/index.js';
 import novedadesModule from './modules/novedades/index.js';
 import certifexModule from './modules/certifex/index.js';
 // El alumno confirma los datos de su diploma antes de emitirlo (gemela de CRM#847). Apagado de serie.
@@ -414,6 +415,7 @@ const MODULES = [
   procesoModule,
   feedbackModule,
   facturaAutomaticaModule,
+  facturacionAjustesModule,
   novedadesModule,
   convocatoriasModule,
   // Certifex: el CRM aprueba y Certifex emite (Matrículas → Certificaciones).
