@@ -24,7 +24,7 @@ import { logger } from '../../shared/utils/logger.js';
 
 export const NOTA_LA_ENVIA_LA_GESTORA = 'No se envía automáticamente: la envía la gestora';
 
-/** La factura salió sola pero espera a administración (FACTURA_ENVIO_REVISION_ADMIN). */
+/** La factura salió sola pero espera a que alguien la envíe (antes, FACTURA_ENVIO_REVISION_ADMIN). */
 export const NOTA_POR_ENVIAR = 'Por enviar: la verifica y la envía administración';
 
 /**
@@ -48,8 +48,14 @@ export function correoDeEnvio(v) {
   return limpio(v?.factura_envio_email) || limpio(v?.email);
 }
 
-/** ¿Manda el CRM el PDF de esta venta? Sí salvo que la gestora dijera que no. */
-export const enviaElCrm = (v) => v?.factura_envio_auto !== false;
+/**
+ * ¿Le escribe el CRM al alumno en esta venta (formulario de datos y PDF)? SOLO si en
+ * la venta se marcó «Sí» (Diego, 01/12/2026: «la facturación automática es únicamente
+ * si le ponen sí a ese lead, no es general: que se envíe del CRM o que no se envíe»).
+ * Con «No» —y desde el 01/12 es lo de serie— la factura sale igual con los datos de la
+ * ficha y la manda una persona con «Enviar factura».
+ */
+export const enviaElCrm = (v) => v?.factura_envio_auto === true;
 
 /** Lo que enseña la pantalla de la venta. */
 export async function envioDeLaVenta(conversionId) {
@@ -64,14 +70,14 @@ export async function envioDeLaVenta(conversionId) {
   const r = rows[0];
   if (!r) return null;
   return {
-    auto: r.factura_envio_auto !== false,
+    auto: r.factura_envio_auto === true,
     email: limpio(r.factura_envio_email),
     email_ficha: limpio(r.email_ficha),
     email_efectivo: limpio(r.factura_envio_email) || limpio(r.email_ficha),
     confirmado: !!r.factura_envio_at,
     confirmado_at: r.factura_envio_at,
     confirmado_por: r.factura_envio_por_nombre || null,
-    nota: r.factura_envio_auto === false ? NOTA_LA_ENVIA_LA_GESTORA : null,
+    nota: r.factura_envio_auto === true ? null : NOTA_POR_ENVIAR,
   };
 }
 
@@ -80,21 +86,21 @@ export async function envioDeLaVenta(conversionId) {
  * que enseña la pantalla. Lo llaman el alta de la venta, la ficha de la venta,
  * la cola y el link de pago.
  */
-export async function guardarEnLaVenta(conversionId, { auto = true, email = null } = {}, userId = null) {
+export async function guardarEnLaVenta(conversionId, { auto = false, email = null } = {}, userId = null) {
   await query(
     `UPDATE conversions
         SET factura_envio_auto = $2, factura_envio_email = $3,
             factura_envio_por = $4, factura_envio_at = NOW(), updated_at = NOW()
       WHERE id = $1`,
-    [conversionId, auto !== false, limpio(email), userId || null]);
+    [conversionId, auto === true, limpio(email), userId || null]);
   return envioDeLaVenta(conversionId);
 }
 
 /** Lo elegido al crear un link que aún no tiene venta. */
-export async function guardarEnElLink(linkId, { auto = true, email = null } = {}) {
+export async function guardarEnElLink(linkId, { auto = false, email = null } = {}) {
   await query(
     'UPDATE payment_links SET factura_envio_auto = $2, factura_envio_email = $3 WHERE id = $1',
-    [linkId, auto !== false, limpio(email)]);
+    [linkId, auto === true, limpio(email)]);
 }
 
 /**
@@ -126,7 +132,7 @@ export async function envioDeVentas(conversionIds = []) {
       WHERE c.id = ANY($1::int[])`,
     [conversionIds]);
   return new Map(rows.map((r) => [Number(r.id), {
-    auto: r.factura_envio_auto !== false,
+    auto: r.factura_envio_auto === true,
     email: limpio(r.factura_envio_email) || limpio(r.email_ficha),
     confirmado: !!r.factura_envio_at,
   }]));
