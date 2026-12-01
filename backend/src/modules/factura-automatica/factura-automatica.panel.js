@@ -1,6 +1,6 @@
 import { query } from '../../shared/config/db.js';
 import { motivoDelError, MOTIVOS_CORTOS } from './factura-automatica.service.js';
-import { NOTA_LA_ENVIA_LA_GESTORA, NOTA_POR_ENVIAR } from './factura-automatica.envio.js';
+import { NOTA_POR_ENVIAR } from './factura-automatica.envio.js';
 
 /*
   LA PANTALLA DE LA FACTURACIÓN AUTOMÁTICA (#764, 24/11).
@@ -103,7 +103,7 @@ export async function panel({ projectIds = null, personas = null, limite = 200, 
   const formularios = peticiones.map((f) => ({
     ...f,
     situacion: situacion(f, ahora),
-    envio_nota: f.factura_envio_auto === false ? NOTA_LA_ENVIA_LA_GESTORA : null,
+    envio_nota: f.factura_envio_auto === true ? null : NOTA_POR_ENVIAR,
   }));
   const atencion = formularios
     .map((f) => ({ f, a: necesitaAtencion(f) }))
