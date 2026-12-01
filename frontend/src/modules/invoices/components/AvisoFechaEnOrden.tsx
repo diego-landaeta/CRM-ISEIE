@@ -55,7 +55,7 @@ export default function AvisoFechaEnOrden({ margen, fecha, original }: { margen:
   const motivo = fecha !== original ? motivoFueraDeOrden(margen, fecha) : null;
   if (motivo) {
     return (
-      <div role="alert" className="flex gap-2 rounded-md border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-900 p-2 text-xs text-red-700 dark:text-red-300">
+      <div role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
         <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
         <div>
           <p className="font-semibold">Esta fecha no se puede guardar</p>
