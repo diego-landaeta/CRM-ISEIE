@@ -72,6 +72,8 @@ async function venta(ficha, total = 400) {
     lead_id: lead.id, project_id: proyecto.id, producto_contratado: `${MARCA} curso`,
     importe_total: total, importe_pagado: 0, metodo_pago: 'tarjeta', fecha_conversion: HOY,
   });
+  // Diego, 01/12/2026: al alumno solo se le escribe con «Sí» en la venta (de serie, No).
+  await q('UPDATE conversions SET factura_envio_auto = true WHERE id = $1', [v.id]);
   return { ...v, lead_id: lead.id };
 }
 

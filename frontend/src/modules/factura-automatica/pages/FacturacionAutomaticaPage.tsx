@@ -218,8 +218,8 @@ export default function FacturacionAutomaticaPage() {
                     </td>
                     <td className="px-3 py-2 text-[12px]">
                       {f.facturas ? `${f.facturas} emitida${f.facturas > 1 ? 's' : ''}` : '—'}
-                      <span className={`block text-[11px] ${f.factura_envio_auto === false ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`}>
-                        {f.factura_envio_auto === false ? f.envio_nota : `PDF a ${f.envio_email || '—'}`}
+                      <span className={`block text-[11px] ${f.factura_envio_auto !== true ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`}>
+                        {f.factura_envio_auto !== true ? f.envio_nota : `PDF a ${f.envio_email || '—'}`}
                       </span>
                     </td>
                   </tr>

@@ -61,7 +61,7 @@ router.get('/adjuntos/:adjuntoId', ctrl.descargarAdjunto);
 
 router.get('/:id', ctrl.porId);
 router.post('/:id/mensajes', ctrl.responder);
-router.patch('/:id/estado', ctrl.cambiarEstado);
+router.patch('/:id/estado', puede('soporte.gestionar'), ctrl.cambiarEstado);
 router.post('/:id/adjuntos', uploadDoc, ctrl.subirAdjunto);
 router.delete('/:id', ctrl.borrar);
 
