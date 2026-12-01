@@ -117,6 +117,12 @@ export async function negarSiTieneFactura(client, paymentId) {
   if (!paymentId) return [];
   await client.query('SELECT 1 FROM conversion_payments WHERE id = $1 FOR UPDATE', [paymentId]);
   const { rows } = await client.query(`${FACTURAS_DEL_COBRO('$1')} ORDER BY i.id FOR UPDATE OF i`, [paymentId]);
+  // Las comisiones de tutor del cobro, bloqueadas ANTES de mirar si hay una pagada
+  // (revisión de Diego, 01/12): sin esto, una liquidación a medias en otra conexión
+  // aún no se veía, el borrado seguía y el ON DELETE CASCADE (migración 124) se
+  // llevaba la comisión recién pagada. Con la fila bloqueada, la liquidación
+  // termina antes y se ve: 409.
+  await client.query('SELECT 1 FROM tutor_commissions WHERE payment_id = $1 ORDER BY id FOR UPDATE', [paymentId]);
   const { rows: [t] } = await client.query(`SELECT ${COMISION_TUTOR_PAGADA('$1')} AS pagada`, [paymentId]);
   const motivo = motivoParaNoBorrar(rows, { comisionTutorPagada: !!t?.pagada });
   if (motivo) {

@@ -259,6 +259,37 @@ describe('una sola regla para borrar un cobro', () => {
     expect(await existe(c.paymentId)).toBe(true);
   });
 
+  it('la comisión de tutor se bloquea antes de mirarla: una liquidación a medias se espera y da 409', async () => {
+    const v = await venta();
+    const p = await cobro(v, 100);
+    const tc = await comisionTutor(p.id, 'pendiente');
+    const liquida = await getClient();
+    const borra = await getClient();
+    try {
+      // La liquidación del tutor, a medias: la comisión ya está pagada pero sin confirmar.
+      await liquida.query('BEGIN');
+      await liquida.query(
+        `UPDATE tutor_commissions SET estado = 'pagada', fecha_liquidacion = CURRENT_DATE, updated_at = NOW() WHERE id = $1`, [tc.id]);
+      await borra.query('BEGIN');
+      let resuelta = false;
+      const espera = negarSiTieneFactura(borra, p.id).then(
+        () => { resuelta = true; return null; }, (e) => { resuelta = true; return e; });
+      await new Promise((r) => setTimeout(r, 500));
+      // Sin el bloqueo, el borrado no esperaba, no veía la comisión pagada y la cascada se la llevaba.
+      expect(resuelta).toBe(false);
+      await liquida.query('COMMIT');
+      const err = await espera;
+      expect(err).toMatchObject({ statusCode: 409, code: 'PAYMENT_HAS_PAID_COMMISSION' });
+    } finally {
+      await borra.query('ROLLBACK').catch(() => {});
+      await liquida.query('ROLLBACK').catch(() => {});
+      borra.release();
+      liquida.release();
+    }
+    expect(await existe(p.id)).toBe(true);
+    expect(await one('SELECT estado FROM tutor_commissions WHERE id = $1', [tc.id])).toEqual({ estado: 'pagada' });
+  });
+
   it('comisión de tutor sin pagar: el cobro se borra como siempre', async () => {
     const v = await venta();
     const p = await cobro(v, 100);
