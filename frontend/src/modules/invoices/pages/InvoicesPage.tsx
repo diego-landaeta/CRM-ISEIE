@@ -764,7 +764,7 @@ export default function InvoicesPage() {
                       </button>
                     )}
                     {/* La factura salió sola sin mandarse (#764, 24/11). */}
-                    {inv.envio_nota && (
+                    {inv.envio_nota && !inv.sent_at && (
                       <span className="mt-0.5 block text-[10px] text-warning-soft-foreground max-w-[14rem] whitespace-normal">{inv.envio_nota}</span>
                     )}
                   </td>
@@ -838,11 +838,14 @@ export default function InvoicesPage() {
                           <CheckCircle size={11} weight="bold" /> Completar datos
                         </button>
                       )}
-                      {inv.estado !== 'borrador' && inv.estado !== 'pagada' && inv.estado !== 'cancelada' && inv.cliente_email && invoiceFaltantes(inv).length === 0 && (
+                      {/* «Enviar factura» también en las pagadas (01/12, Diego: «que salga un botón de
+                          enviar factura desde el CRM»): las automáticas nacen pagadas y, con la
+                          revisión por administración, se quedaban «Por enviar» sin forma de mandarlas. */}
+                      {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.cliente_email && invoiceFaltantes(inv).length === 0 && (
                         <button onClick={() => send(inv)} disabled={sending === inv.id}
-                          title="Enviar por email"
+                          title={inv.sent_at ? `Volver a mandarla a ${inv.cliente_email}` : `Mandar la factura a ${inv.cliente_email}`}
                           className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1 disabled:opacity-50">
-                          <PaperPlaneTilt size={11} /> {sending === inv.id ? '…' : 'Email'}
+                          <PaperPlaneTilt size={11} /> {sending === inv.id ? '…' : (inv.sent_at ? 'Reenviar' : 'Enviar factura')}
                         </button>
                       )}
                       {inv.estado !== 'borrador' && inv.estado !== 'pagada' && inv.estado !== 'cancelada' && inv.tipo !== 'rectificativa' && inv.tipo !== 'proforma' && (
