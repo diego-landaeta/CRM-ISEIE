@@ -145,6 +145,12 @@ export interface Invoice {
   motivo_anulacion?: string | null;
   anulada_por_nombre?: string | null;
   anulada_abono_codigo?: string | null;
+  /** CRM#1301: es la última de su serie (solo esa vuelve a la cola sin dejar hueco). */
+  es_ultima_de_serie?: boolean;
+  /** CRM#1301: tiene una rectificativa que la abona. */
+  tiene_abono?: boolean;
+  /** CRM#1301: es de una venta de quien mira (la gestora, las suyas; la líder, las de su equipo). */
+  en_mi_alcance?: boolean;
 }
 
 /**
@@ -341,6 +347,11 @@ export const invoicesApi = {
   // cobro y la última de su serie. Si no, 409 NO_SE_PUEDE_ELIMINAR.
   eliminarPorError: (id: number, motivo: string) =>
     client.post<{ id: number; codigo: string | null }>(`/invoices/${id}/eliminar-por-error`, { motivo }),
+  // «Devolver a la cola de facturación» (CRM#1301): una mal emitida y sin enviar,
+  // la última de su serie; su cobro vuelve a la cola. Si no, 409 NO_SE_PUEDE_DEVOLVER.
+  devolverACola: (id: number, motivo: string) =>
+    client.post<{ id: number; codigo: string | null; numero: number | null; payment_id: number | null; conversion_id: number | null; factura_automatica_en_pausa: boolean }>(
+      `/invoices/${id}/devolver-a-cola`, { motivo }),
   rectificar: (id: number, body: { motivo: string; parcial?: number | null; issuerId?: number }) => client.post<Invoice>(`/invoices/${id}/rectificar`, body),
   // Corregir una factura ya emitida/pagada (IVA, datos, concepto) — admin only.
   corregir: (id: number, body: {

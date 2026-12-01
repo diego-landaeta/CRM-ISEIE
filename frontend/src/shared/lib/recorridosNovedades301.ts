@@ -12,12 +12,13 @@ import { FINAL_RECORRIDO as FINAL } from '@/shared/lib/recorridosComun';
  *     Un solo «Ver recorrido» por pantalla.
  *  2. Conciliación › Facturas y cobros (2.9.8, CRM#905).
  *  3. El avance del alumno en la pestaña «Campus» de su ficha (3.0.0, #532).
+ *  4. «Devolver a la cola de facturación» en Facturas (3.0.0, CRM#1301).
  *
  * Como los demás, se suman a `RECORRIDOS_COBROS`: el botón «Recorrido» de la
  * cabecera, «Ver recorrido» de cada pantalla y de Novedades, y las pruebas de
  * siempre los ven. Solo importa TIPOS de `recorridosCobros` (sin ciclo).
  */
-export type IdRecorridoNovedades301 = 'consultas-chat' | 'conciliacion-facturas' | 'avance-alumno' | 'consulta-responder' | 'facturacion-automatica';
+export type IdRecorridoNovedades301 = 'consultas-chat' | 'conciliacion-facturas' | 'avance-alumno' | 'consulta-responder' | 'facturacion-automatica' | 'devolver-factura-a-cola';
 
 type RecorridoNovedades301 = Omit<RecorridoCobros, 'id'> & { id: IdRecorridoNovedades301 };
 
@@ -248,6 +249,35 @@ export const RECORRIDOS_NOVEDADES_301: Record<IdRecorridoNovedades301, Recorrido
       {
         titulo: 'Sí o No, y el correo',
         texto: 'Al registrar la venta, en la ficha de la venta o en la cola: «Enviar factura automáticamente: Sí / No» y «Enviar a este correo», con «Confirmar» o «Editar». El formulario y el PDF van a ese correo.',
+      },
+      { titulo: 'Y listo', texto: FINAL },
+    ],
+  },
+  // ─── Finanzas › Facturas › «Devolver a la cola de facturación» (3.0.0, CRM#1301) ───
+  'devolver-factura-a-cola': {
+    id: 'devolver-factura-a-cola',
+    rutas: ['/accounting/facturas'],
+    titulo: 'Devolver una factura a la cola',
+    permiso: 'facturas.devolver_a_cola',
+    pantalla: ['modules/invoices/pages/InvoicesPage.tsx'],
+    pasos: [
+      {
+        titulo: 'Una factura mal emitida',
+        texto: 'Si emitiste una factura mal (datos del cliente vacíos, a quien no era) y todavía no se ha enviado, puedes devolverla a la cola de facturación y emitir la buena con el mismo número. Son {pasos} pasos.',
+      },
+      {
+        donde: anclaje('factura-devolver-cola'),
+        titulo: 'Devolver a la cola',
+        texto: 'Sale en tus facturas sin enviar que son la última de su serie. Pide el motivo, que queda en el Registro. La factura se borra y su número queda libre.',
+      },
+      {
+        titulo: 'El cobro vuelve a la cola',
+        texto: 'La venta y el cobro no se tocan: el cobro vuelve a «Pendientes de facturar». La factura automática de esa venta queda en pausa: corrige los datos fiscales en la venta y la buena sale sola con el mismo número (o «Quitar la pausa» si ya están bien).',
+      },
+      {
+        donde: anclaje('factura-devolver-no-ultima'),
+        titulo: 'Si no es la última',
+        texto: 'Si después salió otra factura de la serie, no se puede: quedaría un hueco en la numeración. Lo dice esta frase: pide a administración que la anule (sale su abono).',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],
