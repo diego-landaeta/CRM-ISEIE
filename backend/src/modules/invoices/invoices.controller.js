@@ -1,15 +1,17 @@
 import fs from 'fs/promises';
 import crypto from 'crypto';
 import * as model from './invoices.model.js';
+import { margenDeFecha } from './fecha-en-orden.js';
+import { query as consultar } from '../../shared/config/db.js';
 import { alcanceDeFacturas } from './invoices.alcance.js';
 import * as service from './invoices.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
-import { createInvoiceSchema, setSequenceSchema, updateConfigSchema, issuerSchema, cobrarProformaSchema, anularSchema } from './invoices.validation.js';
+import { createInvoiceSchema, setSequenceSchema, updateConfigSchema, issuerSchema, cobrarProformaSchema, anularSchema, eliminarPorErrorSchema, devolverAColaSchema } from './invoices.validation.js';
 import { proyectosDelAmbito, veTodoElCrm, campusDeLaPersona, campusDeTodos } from '../../shared/utils/ambito.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
-import { alcanceDeLider } from '../../shared/utils/roles.js';
+import { alcanceDeLider, alcanceComercial } from '../../shared/utils/roles.js';
 
 function logoExt(mime) {
   if (mime === 'image/png') return 'png';
@@ -70,6 +72,8 @@ export async function list(req, res, next) {
     const responsableId = await alcanceDeFacturas(req.user);
     const data = await model.list({ projectId: pid, projectIds, issuerId: issuerId && isAdmin ? issuerId : null,
       estado, search, from, to, tipo, responsableId,
+      // CRM#1301: para «Devolver a la cola», qué facturas son de SUS ventas.
+      miAlcance: await alcanceComercial(req.user),
       page: Number(page) || 1, limit: Math.min(Number(limit) || 50, 200) });
     res.json({ success: true, data: data.rows, pagination: { total: data.total, page: Number(page) || 1, limit: Number(limit) || 50 } });
   } catch (e) { next(e); }
@@ -105,7 +109,11 @@ export async function getOne(req, res, next) {
     if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
     // Borrador: informar qué falta para poder emitir ("Falta: ...").
     const faltantes = inv.estado === 'borrador' ? model.invoiceFaltantes(inv) : [];
-    res.json({ success: true, data: { ...inv, faltantes } });
+    // Entre qué fechas puede ir (la serie va en orden): el frontal lo avisa antes de guardar.
+    const margen_fecha = inv.numero != null
+      ? await margenDeFecha({ query: consultar }, { ano: inv.ano, serie: inv.serie, numero: inv.numero, excluirId: inv.id })
+      : null;
+    res.json({ success: true, data: { ...inv, faltantes, margen_fecha } });
   } catch (e) { next(e); }
 }
 
@@ -526,14 +534,74 @@ export async function destroy(req, res, next) {
     if (!(await model.esFacturaQueGestiona(req.user.userId, req.user.role, id))) {
       throw new AppError('Solo puedes eliminar tus propias facturas.', 403, 'FORBIDDEN');
     }
-    // La ruta pide «Anular y abonar» (facturas.gestionar): con él se borra también
-    // una emitida por error (Diego, 19/11/2026). Queda en el registro quién y cuál.
-    const inv = await model.deleteInvoice(id, { permitirEmitida: true });
+    // Borradores y proformas. Una emitida da 409 FACTURA_EMITIDA: se anula, o,
+    // si se emitió por error, POST /:id/eliminar-por-error (CRM#1034).
+    const inv = await model.deleteInvoice(id);
     if (inv) logger.warn({ userId: req.user.userId, invoiceId: inv.id, codigo: inv.codigo, estado: inv.estado, tipo: inv.tipo }, 'factura eliminada');
     if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
     res.json({ success: true, data: { id: inv.id, codigo: inv.codigo } });
   } catch (e) {
     logger.error({ e: e.message }, 'delete invoice failed');
+    next(e);
+  }
+}
+
+// POST /:id/eliminar-por-error — CRM#1034. Una EMITIDA por error, con su motivo:
+// solo si no se ha enviado, no tiene cobro y es la última de su serie (si no,
+// 409 NO_SE_PUEDE_ELIMINAR con lo que hay que hacer: anularla). Queda el apunte
+// en el Registro. La ruta pide `facturas.eliminar_por_error`.
+export async function eliminarPorError(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const parsed = eliminarPorErrorSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    if (!(await model.esFacturaQueGestiona(req.user.userId, req.user.role, id))) {
+      throw new AppError('Solo puedes eliminar tus propias facturas.', 403, 'FORBIDDEN');
+    }
+    const inv = await model.eliminarEmitidaPorError(id, {
+      motivo: parsed.data.motivo, userId: req.user.userId, ip: req.ip || null,
+    });
+    if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
+    logger.warn({ userId: req.user.userId, invoiceId: inv.id, codigo: inv.codigo }, 'factura emitida eliminada por error');
+    res.json({ success: true, data: { id: inv.id, codigo: inv.codigo } });
+  } catch (e) {
+    logger.error({ e: e.message }, 'eliminar por error failed');
+    next(e);
+  }
+}
+
+// POST /:id/devolver-a-cola — CRM#1301. «Devolver a la cola de facturación»:
+// una factura mal emitida y SIN ENVIAR, de tipo normal, sin abono y la última de
+// su serie, se borra con su motivo y su cobro vuelve a «Pendientes de facturar»;
+// el número queda libre para la buena. Es `eliminarEmitidaPorError` en su modo
+// `devolverACola` (409 NO_SE_PUEDE_DEVOLVER si no cumple). La ruta pide
+// `facturas.devolver_a_cola`.
+//
+// Alcance: la gestora, solo sobre las facturas de SUS ventas; la líder, las de
+// su equipo (el alcance comercial de siempre). No basta con `facturaDeSuCampus`:
+// con «Anular y abonar» una gestora ve y corrige cualquiera de su campus.
+export async function devolverACola(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const parsed = devolverAColaSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    const alcance = await alcanceComercial(req.user);
+    if (alcance && !(await model.esProformaDe(alcance, id))) {
+      throw new AppError('Solo puedes devolver a la cola las facturas de tus ventas.', 403, 'FORBIDDEN');
+    }
+    const inv = await model.eliminarEmitidaPorError(id, {
+      motivo: parsed.data.motivo, userId: req.user.userId, ip: req.ip || null, devolverACola: true,
+    });
+    if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
+    logger.warn({ userId: req.user.userId, invoiceId: inv.id, codigo: inv.codigo, paymentId: inv.payment_id }, 'factura devuelta a la cola de facturación');
+    res.json({ success: true, data: {
+      id: inv.id, codigo: inv.codigo, numero: inv.numero, serie: inv.serie,
+      payment_id: inv.payment_id ?? null, conversion_id: inv.conversion_id ?? null,
+      // La factura automática de esa venta, en pausa hasta que se corrijan los datos.
+      factura_automatica_en_pausa: !!inv.factura_automatica_en_pausa,
+    } });
+  } catch (e) {
+    logger.error({ e: e.message }, 'devolver a la cola failed');
     next(e);
   }
 }

@@ -56,6 +56,17 @@ export async function reenviar(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// POST /api/factura-automatica/venta/:conversionId/quitar-pausa — CRM#1301:
+// la venta de una factura devuelta a la cola vuelve a facturarse sola.
+export async function quitarPausa(req, res, next) {
+  try {
+    const id = idDeVenta(req);
+    const r = await service.quitarPausa(id);
+    logger.info({ userId: req.user?.userId, conversionId: id, emitidas: r.emitidas.length }, 'factura automática: pausa quitada');
+    res.json({ success: true, data: r });
+  } catch (err) { next(err); }
+}
+
 // ── «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (24/11) ──
 
 // GET /api/factura-automatica/venta/:conversionId/envio

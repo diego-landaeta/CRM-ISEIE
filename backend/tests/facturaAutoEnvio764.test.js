@@ -50,7 +50,7 @@ const formulario = (nif, email, nombre) => ({
   codigo_postal: '28005', ciudad: 'Madrid', pais: 'España', email,
 });
 
-async function venta(email, total) {
+async function venta(email, total, { serie = false } = {}) {
   const [lead] = await q(
     'INSERT INTO leads (nombre, email, project_id, pais_fiscal) VALUES ($1, $2, $3, \'España\') RETURNING id',
     [nombreDe(email), email, proyecto.id]);
@@ -58,6 +58,8 @@ async function venta(email, total) {
     lead_id: lead.id, project_id: proyecto.id, producto_contratado: `${MARCA} curso`,
     importe_total: total, importe_pagado: 0, metodo_pago: 'transferencia', fecha_conversion: hoy, iva_incluido: true,
   });
+  // Diego, 01/12/2026: al alumno solo se le escribe con «Sí» en la venta (de serie, No).
+  if (!serie) await q('UPDATE conversions SET factura_envio_auto = true WHERE id = $1', [v.id]);
   return { ...v, lead_id: lead.id };
 }
 async function pagar(v, importe) {
@@ -113,11 +115,11 @@ afterAll(async () => {
 });
 
 describe('#764 · «Enviar factura automáticamente» y «Enviar a este correo»', () => {
-  it('de serie: Sí, al correo de la ficha, sin confirmar', async () => {
-    const v = await venta('ficha.serie.764@example.com', 301);
+  it('de serie (01/12): No, al correo de la ficha, sin confirmar; queda «Por enviar»', async () => {
+    const v = await venta('ficha.serie.764@example.com', 301, { serie: true });
     expect(await envio.envioDeLaVenta(v.id)).toMatchObject({
-      auto: true, email: null, email_ficha: 'ficha.serie.764@example.com',
-      email_efectivo: 'ficha.serie.764@example.com', confirmado: false, nota: null,
+      auto: false, email: null, email_ficha: 'ficha.serie.764@example.com',
+      email_efectivo: 'ficha.serie.764@example.com', confirmado: false, nota: envio.NOTA_POR_ENVIAR,
     });
   });
 
@@ -139,27 +141,28 @@ describe('#764 · «Enviar factura automáticamente» y «Enviar a este correo»
     expect(conPdf()[0].to[0].email).toBe('confirmado.si.764@example.com');
   });
 
-  it('No: la factura sale igual, sin PDF, con la coletilla; la cola lo dice', async () => {
+  it('No (01/12): al alumno no se le escribe; la factura sale con la ficha, sin PDF y «Por enviar»', async () => {
     const v = await venta('ficha.no.764@example.com', 303);
     await envio.guardarEnLaVenta(v.id, { auto: false, email: null }, null);
-    const pago = await pagar(v, 103);
-    await fa.alCobrar({ conversionId: v.id, paymentId: pago });
-    // El formulario sí sale: sin él la factura saldría con la ficha.
-    expect(peticiones()).toHaveLength(1);
-    expect(peticiones()[0].to[0].email).toBe('ficha.no.764@example.com');
-
-    const cola = await invService.getFacturacionAlDia(proyecto.id);
-    const fila = cola.cola.find((c) => Number(c.payment_id) === Number(pago));
-    expect(fila.envio_factura).toMatchObject({ auto: false, email: 'ficha.no.764@example.com' });
-
-    const r = await fa.responder(enlaceDe(peticiones()[0]), formulario('00000004G', 'no.764@example.com', 'Alumna No Martín Soler'));
-    expect(r.facturas).toBe(1);
+    await q(`UPDATE leads SET identificacion_fiscal = '00000004G', direccion_fiscal = 'Calle del Olmo 3',
+              codigo_postal_fiscal = '28005', ciudad_fiscal = 'Madrid', pais_fiscal = 'España' WHERE id = $1`, [v.lead_id]);
+    await fa.alCobrar({ conversionId: v.id, paymentId: await pagar(v, 103) });
+    expect(peticiones()).toHaveLength(0);
     const [inv] = await facturasDe(v);
     expect(inv.numero).toBeTruthy();
-    expect(inv.envio_nota).toBe(envio.NOTA_LA_ENVIA_LA_GESTORA);
+    expect(inv.envio_nota).toBe(envio.NOTA_POR_ENVIAR);
     expect(inv.sent_at).toBeNull();
     expect(conPdf()).toHaveLength(0);
-    expect((await envio.envioDeLaVenta(v.id)).nota).toBe('No se envía automáticamente: la envía la gestora');
+    expect((await envio.envioDeLaVenta(v.id)).nota).toBe(envio.NOTA_POR_ENVIAR);
+  });
+
+  it('Sí aunque el .env tenga FACTURA_ENVIO_REVISION_ADMIN=1: manda la venta, no el ajuste general', async () => {
+    process.env.FACTURA_ENVIO_REVISION_ADMIN = '1';
+    try {
+      const v = await venta('ficha.si.env.764@example.com', 308);
+      await fa.alCobrar({ conversionId: v.id, paymentId: await pagar(v, 108) });
+      expect(peticiones()).toHaveLength(1);
+    } finally { delete process.env.FACTURA_ENVIO_REVISION_ADMIN; }
   });
 
   it('cambiar el correo con el formulario esperando lo manda de nuevo al correo bueno', async () => {
@@ -208,8 +211,9 @@ describe('#764 · la pantalla de la facturación automática', () => {
 
     const p = await panelMod.panel({ projectIds: [proyecto.id] });
     expect(p.resumen.formularios).toBeGreaterThanOrEqual(4);
-    expect(p.resumen.contestados).toBeGreaterThanOrEqual(2);
-    expect(p.resumen.las_envia_la_gestora).toBeGreaterThanOrEqual(1);
+    // Desde el 01/12 la venta en «No» no recibe formulario: solo contesta la de «Sí».
+    expect(p.resumen.contestados).toBeGreaterThanOrEqual(1);
+    expect(p.resumen.por_enviar).toBeGreaterThanOrEqual(1);
     expect(p.facturas.some((i) => i.envio_nota && !i.sent_at)).toBe(true);
     expect(p.facturas.some((i) => i.sent_to_email === 'confirmado.si.764@example.com')).toBe(true);
     const enRevision = p.atencion.find((a) => Number(a.conversion_id) === Number(v.id));
