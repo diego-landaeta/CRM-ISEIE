@@ -48,9 +48,9 @@ vi.mock('../src/shared/utils/ambito.js', () => ({
 
 // El catálogo, fingido por persona: lo que tiene cada una.
 const DE_SERIE = {
-  superadmin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar'],
-  soporte: ['accesos.pedir', 'accesos.view', 'accesos.gestionar'],
-  admin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar'],
+  superadmin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar', 'soporte.gestionar'],
+  soporte: ['accesos.pedir', 'accesos.view', 'accesos.gestionar', 'soporte.gestionar'],
+  admin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar', 'soporte.gestionar'],
   gestor: ['accesos.pedir'],
 };
 const quitados = new Set(); // userIds a los que se les ha quitado `accesos.view` y `gestionar`
