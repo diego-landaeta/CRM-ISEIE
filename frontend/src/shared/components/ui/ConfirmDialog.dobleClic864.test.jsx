@@ -7,6 +7,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 /**
  * ConfirmDialog y el doble clic (#864, gemela MultiCRM #1238).
  *   · doble clic en el botón que lo abre: el segundo clic cae en el fondo y no debe cerrarlo;
+ *     si cae en un botón del diálogo (la X, Cancelar o Confirmar), tampoco lo pulsa;
  *   · un clic que empieza dentro del diálogo y acaba en el fondo no lo cierra;
  *   · doble clic en Confirmar: onConfirm una vez y el segundo clic no llega a la página de detrás;
  *   · Escape y Enter (clic de teclado, `detail` 0) siguen funcionando y no bloquean nada.
@@ -73,6 +74,35 @@ describe('ConfirmDialog · doble clic (#864)', () => {
     fireEvent.click(fondo(), { detail: 2 });
     expect(dialogo()).not.toBeNull();
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  // Visto en el navegador (Configuración › Campos, a 390 px): el diálogo ocupa el ancho y el
+  // segundo toque del doble toque en la papelera cae en su X, no en el fondo, y lo cerraba.
+  it('doble clic en el botón que lo abre con el segundo clic sobre la X o Cancelar: sigue abierto', () => {
+    const { onCancel, onFila } = montar();
+    abrir();
+    pasan(200);
+    fireEvent.click(screen.getByLabelText('Cerrar'), { detail: 2 });
+    fireEvent.click(screen.getByText('Cancelar'), { detail: 2 });
+    expect(dialogo()).not.toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    // No arma el bloqueo: la página no se queda sorda.
+    pasan(10);
+    fireEvent.click(screen.getByText('Fila de detrás'), { detail: 1 });
+    expect(onFila).toHaveBeenCalledTimes(1);
+  });
+
+  it('doble clic en el botón que lo abre con el segundo clic sobre Confirmar: no confirma sin verlo', () => {
+    const { onConfirm } = montar();
+    abrir();
+    pasan(200);
+    fireEvent.click(screen.getByText('Sí, borrar'), { detail: 2 });
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(dialogo()).not.toBeNull();
+    // Un clic normal, después, sí confirma.
+    pasan(600);
+    fireEvent.click(screen.getByText('Sí, borrar'), { detail: 1 });
+    expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('un clic que empieza dentro del diálogo y acaba en el fondo no lo cierra', () => {

@@ -60,7 +60,8 @@ function tragarClicsSiguientes(e) {
  * y Escape cancela (salvo con `loading`). Ver `useModalAccesible`.
  *
  * Doble clic: el fondo solo cierra si el clic empieza y acaba en él y no en los
- * primeros 300 ms; tras pulsar un botón, el segundo clic no atraviesa a la página.
+ * primeros 300 ms; el segundo clic de un doble clic no pulsa los botones del diálogo;
+ * tras pulsar un botón, el segundo clic no atraviesa a la página.
  */
 export default function ConfirmDialog({
   open, title, message,
@@ -77,8 +78,13 @@ export default function ConfirmDialog({
   const style = TONE_STYLES[tone] || TONE_STYLES.default;
   const Icon = style.icon;
   // Se pasa el evento como antes (onClick={onCancel} / onClick={onConfirm}).
-  const cancelar = (e) => { tragarClicsSiguientes(e); onCancel?.(e); };
-  const confirmar = (e) => { tragarClicsSiguientes(e); onConfirm?.(e); };
+  // El segundo clic de un doble clic (`detail` 2 o más) no pulsa ningún botón del
+  // diálogo: si el diálogo se abrió con el primero, el segundo cae donde estaba el
+  // puntero, y en el móvil el diálogo ocupa el ancho y ahí puede estar la X, Cancelar
+  // o Confirmar (en Configuración › Campos, la papelera cae bajo la X). Si el primero
+  // fue un botón del diálogo, al segundo ya se lo traga `tragarClicsSiguientes`.
+  const cancelar = (e) => { if (e?.detail >= 2) return; tragarClicsSiguientes(e); onCancel?.(e); };
+  const confirmar = (e) => { if (e?.detail >= 2) return; tragarClicsSiguientes(e); onConfirm?.(e); };
   const clicEnFondo = (e) => {
     const vale = pulsadoEnFondo.current && e.target === e.currentTarget
       && Date.now() - abiertoEn.current >= FONDO_INACTIVO_MS;
