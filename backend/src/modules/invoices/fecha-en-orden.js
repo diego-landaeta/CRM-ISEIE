@@ -24,6 +24,30 @@ import { AppError } from '../../shared/utils/AppError.js';
 
 export const CODIGO = 'FECHA_FUERA_DE_ORDEN';
 
+/**
+ * Entre qué fechas puede ir la factura `numero` de su serie: la misma regla que
+ * `exigirFechaEnOrden`, contada al revés (Diego, 01/12/2026: «debe tener un
+ * disclaimer para que sepa que no deja editarla»). `desde` es la fecha más
+ * tardía de las anteriores y `hasta` la más temprana de las siguientes; null
+ * donde no hay vecina. Lo enseña el frontal antes de guardar.
+ */
+export async function margenDeFecha(exec, { ano, serie, numero, excluirId = null }) {
+  if (numero == null || !serie || !ano) return null;
+  const { rows: [r] } = await exec.query(
+    `SELECT (SELECT json_build_object('codigo', i.codigo, 'fecha', i.fecha_emision::date::text)
+               FROM invoices i
+              WHERE i.ano = $1 AND i.serie = $2 AND i.numero IS NOT NULL AND i.numero < $3
+                AND i.id <> COALESCE($4::int, 0)
+              ORDER BY i.fecha_emision DESC, i.numero DESC LIMIT 1) AS desde,
+            (SELECT json_build_object('codigo', i.codigo, 'fecha', i.fecha_emision::date::text)
+               FROM invoices i
+              WHERE i.ano = $1 AND i.serie = $2 AND i.numero IS NOT NULL AND i.numero > $3
+                AND i.id <> COALESCE($4::int, 0)
+              ORDER BY i.fecha_emision ASC, i.numero ASC LIMIT 1) AS hasta`,
+    [ano, serie, numero, excluirId || null]);
+  return r ? { desde: r.desde || null, hasta: r.hasta || null } : null;
+}
+
 const ddmmaaaa = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');

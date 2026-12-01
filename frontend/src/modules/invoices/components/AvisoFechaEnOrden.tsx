@@ -1,0 +1,74 @@
+import { Info, WarningCircle } from '@phosphor-icons/react';
+
+/*
+  El aviso de la fecha de emisión (Diego, 01/12/2026: «debe tener un disclaimer para
+  que sepa que no deja editarla»). Bárbara intentó dos veces cambiar la fecha de una
+  factura y el CRM se lo negó sin decir por qué: en una serie fiscal la fecha va en el
+  orden del número (CRM#764), y la siguiente ya tenía una fecha anterior.
+
+  Ahora se dice ANTES de guardar: entre qué fechas puede ir esa factura (la de la
+  anterior y la de la siguiente de su serie, que manda el servidor en `margen_fecha`)
+  y, si la elegida no cabe, por qué y qué hacer.
+*/
+
+export type VecinaFecha = { codigo: string; fecha: string } | null;
+export type MargenFecha = { desde: VecinaFecha; hasta: VecinaFecha } | null | undefined;
+
+const ddmmaaaa = (iso?: string | null) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+
+/** Por qué no se puede guardar `fecha` (AAAA-MM-DD), o null si cabe. */
+export function motivoFueraDeOrden(margen: MargenFecha, fecha: string): string | null {
+  if (!margen || !fecha) return null;
+  if (margen.desde && fecha < margen.desde.fecha) {
+    return `No puede llevar el ${ddmmaaaa(fecha)}: la ${margen.desde.codigo}, anterior en la serie, es del ${ddmmaaaa(margen.desde.fecha)}.`;
+  }
+  if (margen.hasta && fecha > margen.hasta.fecha) {
+    return `No puede llevar el ${ddmmaaaa(fecha)}: la ${margen.hasta.codigo}, posterior en la serie, es del ${ddmmaaaa(margen.hasta.fecha)}.`;
+  }
+  return null;
+}
+
+/** El texto del margen: «entre el … y el …», «solo el …», «desde el …» o «hasta el …». */
+export function textoDelMargen(margen: MargenFecha): string | null {
+  if (!margen || (!margen.desde && !margen.hasta)) return null;
+  const { desde, hasta } = margen;
+  if (desde && hasta && desde.fecha === hasta.fecha) {
+    return `Solo puede llevar el ${ddmmaaaa(desde.fecha)}: la ${desde.codigo} y la ${hasta.codigo}, la anterior y la siguiente de la serie, son de ese día.`;
+  }
+  if (desde && hasta) {
+    return `Tiene que ir entre el ${ddmmaaaa(desde.fecha)} (la ${desde.codigo}, la anterior) y el ${ddmmaaaa(hasta.fecha)} (la ${hasta.codigo}, la siguiente).`;
+  }
+  if (desde) return `No puede ir antes del ${ddmmaaaa(desde.fecha)} (la ${desde.codigo}, la anterior de la serie).`;
+  return `No puede ir después del ${ddmmaaaa(hasta!.fecha)} (la ${hasta!.codigo}, la siguiente de la serie).`;
+}
+
+/**
+ * Debajo de la fecha de emisión. `original`: la fecha que ya tiene; si no se ha tocado,
+ * no se avisa en rojo (la que ya lleva no se discute aquí).
+ */
+export default function AvisoFechaEnOrden({ margen, fecha, original }: { margen: MargenFecha; fecha: string; original: string }) {
+  const texto = textoDelMargen(margen);
+  if (!texto) return null;
+  const motivo = fecha !== original ? motivoFueraDeOrden(margen, fecha) : null;
+  if (motivo) {
+    return (
+      <div role="alert" className="flex gap-2 rounded-md border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-900 p-2 text-xs text-red-700 dark:text-red-300">
+        <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
+        <div>
+          <p className="font-semibold">Esta fecha no se puede guardar</p>
+          <p>{motivo} En una serie fiscal el número y la fecha van en orden.</p>
+          <p className="mt-1">{texto} Si la fecha real es otra, hay que anular la factura (sale su abono) y emitir una nueva.</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex gap-2 rounded-md border border-border bg-muted/40 p-2 text-xs text-muted-foreground">
+      <Info size={16} className="shrink-0 mt-0.5" />
+      <p><span className="font-medium text-foreground">Fecha de emisión:</span> {texto} En una serie fiscal el número y la fecha van en orden.</p>
+    </div>
+  );
+}
