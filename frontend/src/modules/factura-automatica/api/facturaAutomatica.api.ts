@@ -74,5 +74,8 @@ export const facturaAutomaticaApi = {
   guardarEnvio: (conversionId: number, cuerpo: EnvioFactura) =>
     client.put<EnvioDeLaVenta>(`/factura-automatica/venta/${conversionId}/envio`, cuerpo),
   reenviar: (conversionId: number) => client.post<{ enviado: boolean }>(`/factura-automatica/venta/${conversionId}/reenviar`, {}),
+  /** CRM#1301: la venta de una factura devuelta a la cola vuelve a facturarse sola (con los datos de la ficha). */
+  quitarPausa: (conversionId: number) =>
+    client.post<{ emitidas: { id: number; codigo: string }[]; error: string | null }>(`/factura-automatica/venta/${conversionId}/quitar-pausa`, {}),
   panel: (ambito: string) => client.get<Panel>(`/factura-automatica/panel${ambito}`),
 };
