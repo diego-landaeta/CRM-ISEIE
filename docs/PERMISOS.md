@@ -1899,6 +1899,12 @@ lo que pide para tener sentido (editar pide ver).
 | Ver las peticiones de acceso | `accesos.view` | Las peticiones de acceso del equipo (un admin, las de sus campus). | Admin, Soporte |  |
 | Gestionar las peticiones de acceso | `accesos.gestionar` | Marcarlas en preparación, hechas o rechazadas y contestar a quien las pidió. | Admin, Soporte | `accesos.view` |
 
+### Soporte
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Atender tickets de Soporte | `soporte.gestionar` | Responder los tickets, escribir notas internas y cambiarles el estado (en curso, resuelto, cerrado). | Admin, Soporte |  |
+
 ### Solicitudes de cambio
 
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
