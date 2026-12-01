@@ -101,6 +101,10 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
   const { can } = usePermission();
   const puedeFacturar = can('facturas.cola');
   const puedeCambiarEnvio = can('facturas.envio_auto');
+  // CRM#1301: la factura devuelta a la cola deja la automática de su venta en
+  // pausa; «Quitar la pausa» la saca con los datos de la ficha (si ya valen).
+  const puedeQuitarPausa = can('facturas.devolver_a_cola');
+  const [quitandoPausa, setQuitandoPausa] = useState<number | null>(null);
   const [envioDe, setEnvioDe] = useState<ColaItem | null>(null);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [generando, setGenerando] = useState<number | null>(null);
@@ -117,6 +121,22 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
   }, [projectId]);
 
   useEffect(() => { cargar(); }, [cargar]);
+
+  async function quitarPausa(c: ColaItem) {
+    setQuitandoPausa(c.payment_id);
+    try {
+      const r = await client.post<{ emitidas: { id: number; codigo: string }[]; error: string | null }>(
+        `/factura-automatica/venta/${c.conversion_id}/quitar-pausa`, {});
+      const emitidas = r.data?.emitidas || [];
+      toast(emitidas.length
+        ? { title: 'Pausa quitada', description: `Emitida: ${emitidas.map((i) => i.codigo).join(', ')}` }
+        : { title: 'Pausa quitada', description: r.data?.error || 'La factura saldrá sola cuando le toque.' });
+      await cargar();
+    } catch (e: unknown) {
+      const err = e as { data?: { error?: string }; message?: string };
+      toast({ title: 'No se pudo quitar la pausa', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally { setQuitandoPausa(null); }
+  }
 
   // ¿Es esta la cola del cobro buscado, y está en ella?
   const meToca = !!resaltar && (!resaltar.projectId || !projectId || Number(resaltar.projectId) === Number(projectId));
@@ -312,6 +332,16 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                         </span>
                       )}
                       <EstadoDatosFiscales d={c.datos_fiscales} />
+                      {/* Devuelta a la cola por mal emitida (CRM#1301): en pausa hasta
+                          corregir los datos en la venta, o «Quitar la pausa». */}
+                      {c.datos_fiscales?.motivo_codigo === 'DEVUELTA_A_COLA' && puedeQuitarPausa && (
+                        <button type="button" onClick={() => quitarPausa(c)} disabled={quitandoPausa === c.payment_id}
+                          data-recorrido="cola-quitar-pausa"
+                          title="Con los datos fiscales ya corregidos, la factura sale sola con los de la ficha del alumno. Si aún faltan, te dice cuáles."
+                          className="mt-0.5 text-[10px] font-semibold text-primary hover:underline disabled:opacity-50">
+                          {quitandoPausa === c.payment_id ? 'Quitando la pausa…' : 'Quitar la pausa'}
+                        </button>
+                      )}
                       <EnvioEnLaCola c={c} puedeCambiar={puedeCambiarEnvio} onCambiar={() => setEnvioDe(c)} />
                     </td>
                     <td className="px-2 py-1.5 truncate max-w-[130px] text-muted-foreground">{c.gestora || '—'}</td>
