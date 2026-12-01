@@ -331,7 +331,7 @@ export default function SupervisionTutores() {
 
   return (
     <div className="space-y-4">
-      <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-secundario text-muted-foreground">
+      <p data-recorrido="supervision-solo-lectura" className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-secundario text-muted-foreground">
         <Eye size={16} className="mt-0.5 shrink-0" aria-hidden />
         <span>
           <strong className="font-semibold text-foreground">Solo lectura.</strong> Lo que hacen los tutores de tus campus: su carga,
@@ -356,7 +356,7 @@ export default function SupervisionTutores() {
 
       {tutores && tutores.length > 0 && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
-          <section aria-label="Tutores de tus campus" className={cn('space-y-2', elegido && 'max-lg:hidden')}>
+          <section aria-label="Tutores de tus campus" data-recorrido="supervision-lista" className={cn('space-y-2', elegido && 'max-lg:hidden')}>
             {tutores.length > 6 && (
               <label className="relative block">
                 <span className="sr-only">Buscar tutor</span>
@@ -377,7 +377,7 @@ export default function SupervisionTutores() {
             )}
           </section>
 
-          <section aria-label={elegido ? `Lo que hace ${elegido.nombre}` : 'Tutor elegido'} className={cn('min-w-0', !elegido && 'max-lg:hidden')}>
+          <section aria-label={elegido ? `Lo que hace ${elegido.nombre}` : 'Tutor elegido'} data-recorrido="supervision-elegido" className={cn('min-w-0', !elegido && 'max-lg:hidden')}>
             {!elegido ? (
               <div className="grid h-full min-h-40 place-items-center rounded-lg border border-dashed border-border px-4 text-center text-secundario text-muted-foreground">
                 Elige un tutor para ver su campus y sus tareas.
@@ -420,7 +420,7 @@ export default function SupervisionTutores() {
                   {!elegido.disponible && <span>· No disponible{elegido.motivo_no_disponible ? `: ${elegido.motivo_no_disponible}` : ''}</span>}
                 </div>
 
-                <div role="tablist" aria-label={`Lo que hace ${elegido.nombre}`} className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5">
+                <div role="tablist" aria-label={`Lo que hace ${elegido.nombre}`} data-recorrido="supervision-secciones" className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5">
                   {secciones.map((s) => (
                     <button key={s.id} type="button" role="tab" aria-selected={seccion === s.id} onClick={() => setSeccion(s.id)}
                       className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 rounded px-3 text-secundario font-medium transition-colors',

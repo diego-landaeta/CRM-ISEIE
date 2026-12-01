@@ -20,6 +20,7 @@ import {
 import { RUTA_FORMACIONES, rutaDeFormacion } from '../lib/rutasFormacion';
 import LlevarAMoodle from '../components/LlevarAMoodle';
 import AlumnosDeFormacion from '../components/AlumnosDeFormacion';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /**
  * La ficha de una formación (CRM-ISEIE#767, gemela de CRM#1113): sus datos, sus módulos y sus tutoras,
@@ -120,7 +121,8 @@ export default function FormacionEditorPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 p-4 pb-10 sm:p-6">
+    // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
+    <div className="mx-auto max-w-4xl space-y-4 p-4 pb-10 sm:p-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <div className="flex items-center gap-2">
         <Link to={RUTA_FORMACIONES} aria-label="Volver a Formaciones" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card hover:bg-muted">
           <ArrowLeft size={15} aria-hidden="true" />
@@ -129,16 +131,20 @@ export default function FormacionEditorPage() {
           <BookOpen size={20} weight="duotone" aria-hidden="true" className="shrink-0 text-primary" />
           <span className="truncate">{esNueva ? 'Nueva formación' : (formacion?.nombre || 'Formación')}</span>
         </h1>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+        {/* El recorrido de la ficha (UX 28/11, CRM-ISEIE#885, gemela de CRM#1266): solo con el botón. */}
+        <VerRecorrido id="ficha-formacion" compacto />
         {puedeEditar && (
           <button
             type="button" onClick={guardar} disabled={guardando || Boolean(problema) || (!esNueva && !cambiado)}
             title={problema || undefined}
-            className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
           >
             <FloppyDisk size={14} weight="bold" aria-hidden="true" />
             {guardando ? 'Guardando…' : (esNueva ? 'Crear formación' : 'Guardar')}
           </button>
         )}
+        </div>
       </div>
 
       {cargando && <p className="text-sm text-muted-foreground">Cargando…</p>}
@@ -157,7 +163,7 @@ export default function FormacionEditorPage() {
           )}
           {problema && cambiado && <p className="text-sm text-destructive" role="alert">{problema}</p>}
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+          <section data-recorrido="formacion-datos" className="space-y-3 rounded-lg border border-border bg-card p-4">
             <h2 className="text-sm font-semibold text-foreground">Datos</h2>
             <Field label="Nombre" required htmlFor="formacion-nombre">
               <input id="formacion-nombre" value={form.nombre} disabled={!puedeEditar} onChange={(e) => cambiar({ nombre: e.target.value })}
@@ -207,7 +213,7 @@ export default function FormacionEditorPage() {
             </div>
           </section>
 
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+          <section data-recorrido="formacion-modulos" className="space-y-3 rounded-lg border border-border bg-card p-4">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-semibold text-foreground">Módulos</h2>
               <span className="text-xs text-muted-foreground tabular-nums">{form.modulos.length}{suma > 0 ? ` · ${suma} h` : ''}</span>
@@ -254,7 +260,7 @@ export default function FormacionEditorPage() {
                     placeholder="Temario o descripción del módulo" aria-label={`Temario del módulo ${i + 1}`} rows={3}
                     className={`${inputClass} !h-auto py-2`} />
                   {conDesbloqueo && (
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <div data-recorrido={i === 0 ? 'formacion-desbloqueo' : undefined} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       <label htmlFor={`modulo-dias-${m.clave}`}>Se desbloquea a los</label>
                       <input id={`modulo-dias-${m.clave}`} type="number" min={1} max={MAX_DIAS_DESBLOQUEO} step={1} inputMode="numeric"
                         value={m.dias} disabled={!puedeEditar} onChange={(e) => cambiarModulo(i, { dias: e.target.value })}
@@ -278,7 +284,7 @@ export default function FormacionEditorPage() {
           {formacion && campusId && <AlumnosDeFormacion productId={formacion.id} campusId={campusId} />}
 
           {formacion && (
-            <section className="space-y-2 rounded-lg border border-border bg-card p-4">
+            <section data-recorrido="formacion-moodle" className="space-y-2 rounded-lg border border-border bg-card p-4">
               <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 <GraduationCap size={16} aria-hidden="true" /> Curso de Moodle
               </h2>
@@ -363,7 +369,7 @@ function Tutoras({ formacion, campusId, alCambiar }: { formacion: Formacion; cam
   }
 
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-card p-4">
+    <section data-recorrido="formacion-tutoras" className="space-y-3 rounded-lg border border-border bg-card p-4">
       <h2 className="text-sm font-semibold text-foreground">Tutoras</h2>
       {formacion.tutoras.length === 0 && <p className="text-sm text-muted-foreground">Sin tutora.</p>}
       {formacion.tutoras.length > 0 && (
