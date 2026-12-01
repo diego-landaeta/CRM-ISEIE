@@ -51,6 +51,11 @@ export default function FormacionEditorPage() {
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [cambiado, setCambiado] = useState(false);
+  const [nuevosSinTocar, setNuevosSinTocar] = useState<ReadonlySet<string>>(new Set());
+  const tocado = (clave: string) => setNuevosSinTocar((s) => {
+    if (!s.has(clave)) return s;
+    const otro = new Set(s); otro.delete(clave); return otro;
+  });
 
   const puedeEditar = esNueva ? can('products.create') : can('products.edit');
   // «Se desbloquea a los … días» (CRM#1124) va con la fase 2 de Moodle: solo se ve (y se
@@ -83,6 +88,11 @@ export default function FormacionEditorPage() {
   };
 
   const problema = problemaDelForm(form);
+  // El módulo recién añadido no es un error hasta que alguien lo toca (CRM#1269):
+  // hasta entonces, solo se dice qué falta, sin rojo.
+  const problemaVisible = problemaDelForm(form, { sinTocar: nuevosSinTocar });
+  const nuevoSinTitulo = !problemaVisible && problema
+    ? form.modulos.findIndex((m) => !m.titulo.trim()) : -1;
   const suma = useMemo(() => sumaDeHoras(form.modulos), [form.modulos]);
   const horasDeLaRegla = form.tipo ? HORAS_POR_TIPO[form.tipo] : null;
   const horasEscritas = Number(form.horas) || null;
@@ -155,7 +165,10 @@ export default function FormacionEditorPage() {
               </span>
             </p>
           )}
-          {problema && cambiado && <p className="text-sm text-destructive" role="alert">{problema}</p>}
+          {problemaVisible && cambiado && <p className="text-sm text-destructive" role="alert">{problemaVisible}</p>}
+          {nuevoSinTitulo >= 0 && cambiado && (
+            <p className="text-sm text-muted-foreground" role="status">Escribe el título del módulo {nuevoSinTitulo + 1} para poder guardar.</p>
+          )}
 
           <section className="space-y-3 rounded-lg border border-border bg-card p-4">
             <h2 className="text-sm font-semibold text-foreground">Datos</h2>
@@ -212,7 +225,11 @@ export default function FormacionEditorPage() {
               <h2 className="text-sm font-semibold text-foreground">Módulos</h2>
               <span className="text-xs text-muted-foreground tabular-nums">{form.modulos.length}{suma > 0 ? ` · ${suma} h` : ''}</span>
               {puedeEditar && (
-                <button type="button" onClick={() => cambiar({ modulos: [...form.modulos, moduloVacio()] })}
+                <button type="button" onClick={() => {
+                  const nuevo = moduloVacio();
+                  setNuevosSinTocar((s) => new Set(s).add(nuevo.clave));
+                  cambiar({ modulos: [...form.modulos, nuevo] });
+                }}
                   className="ml-auto inline-flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-semibold hover:bg-muted">
                   <Plus size={13} weight="bold" aria-hidden="true" /> Añadir módulo
                 </button>
@@ -228,7 +245,8 @@ export default function FormacionEditorPage() {
                 <li key={m.clave} className="space-y-2 rounded-md border border-border p-3">
                   <div className="flex items-center gap-2">
                     <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
-                    <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => cambiarModulo(i, { titulo: e.target.value })}
+                    <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => { tocado(m.clave); cambiarModulo(i, { titulo: e.target.value }); }}
+                      onBlur={() => tocado(m.clave)}
                       placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={inputClass} autoComplete="off" />
                     <input type="number" min={0} max={2000} inputMode="numeric" value={m.horas} disabled={!puedeEditar}
                       onChange={(e) => cambiarModulo(i, { horas: e.target.value })} placeholder="Horas" aria-label={`Horas del módulo ${i + 1}`}
