@@ -192,6 +192,22 @@ const LISTA = [
             "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
             "ruta": "/accounting/facturas",
             "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "«Devolver a la cola de facturación»",
+            "texto": "Si emitiste mal una factura de tus ventas (datos del cliente vacíos, a quien no era) y todavía no se ha enviado, «Devolver a la cola» la borra con su motivo, que queda en el Registro. Su cobro vuelve a «Pendientes de facturar» y la factura automática de esa venta queda en pausa («En pausa: corrige los datos y emítela»): al corregir los datos fiscales en la venta, la buena sale sola con el mismo número. Solo si es la última de su serie; si no, pide a administración que la anule.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas",
+            "recorrido": "devolver-factura-a-cola"
+          },
+          {
+            "titulo": "La apostilla, en la venta y en la factura",
+            "texto": "Al crear la venta, en «Adicionales», marca «Apostilla de La Haya» y su precio (lo puedes cambiar). Suma al total de la venta, sin descuento, cuenta en lo cobrado y en tu comisión, y sale en la factura como una línea aparte de la formación, con el mismo IVA. Se puede añadir luego desde la ficha de la venta; si la venta ya tenía facturas, se cobra aparte («Registrar su cobro») y lleva su propia factura. Su ficha en «Apostillas» se abre sola, y esa pantalla ya explica cada paso y qué toca hacer.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
+            "ruta": "/clients/apostillas",
+            "boton": "Ir a Apostillas",
+            "recorrido": "apostillas"
           }
         ]
       },
