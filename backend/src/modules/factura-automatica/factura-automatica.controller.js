@@ -1,7 +1,7 @@
 import { AppError } from '../../shared/utils/AppError.js';
 import * as service from './factura-automatica.service.js';
 import {
-  activa, activaEn, diasDePlazo, revisionAdmin,
+  activa, activaEn,
   activaEnConDb, diasDePlazoConDb, enviarPdfConDb, revisionAdminConDb,
 } from './factura-automatica.config.js';
 import { datosFiscalesSchema, envioFacturaSchema, panelSchema } from './factura-automatica.validation.js';
@@ -41,8 +41,11 @@ const idDeVenta = (req) => {
 // GET /api/factura-automatica/interruptor — ¿está encendida en este servidor?
 // Lo pregunta el recorrido guiado (#856): apagada, dice que la enciende Diego.
 // Solo el sí o el no y el plazo; la lista de campus se queda en el .env.
-export function interruptor(req, res) {
-  res.json({ success: true, data: { activa: activa(), dias: diasDePlazo(), revision: revisionAdmin() } });
+// El plazo y la revisión, con lo guardado desde la pantalla si lo hay (#1202).
+export async function interruptor(req, res, next) {
+  try {
+    res.json({ success: true, data: { activa: activa(), dias: await diasDePlazoConDb(), revision: await revisionAdminConDb() } });
+  } catch (e) { next(e); }
 }
 
 // GET /api/factura-automatica/venta/:conversionId

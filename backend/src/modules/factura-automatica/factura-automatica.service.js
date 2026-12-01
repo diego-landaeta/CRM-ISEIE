@@ -466,7 +466,7 @@ export async function quitarPausa(conversionId) {
     throw new AppError('La factura automática de esta venta no está en pausa.', 409, 'NO_EN_PAUSA');
   }
   const campus = await model.campusDeLaVenta(conversionId);
-  if (!campus || !cfg.activaEn(campus)) {
+  if (!campus || !(await cfg.activaEnConDb(campus))) {
     throw new AppError('La factura automática no está encendida en este campus: emítela desde la cola.', 409, 'APAGADA');
   }
   const v = await model.venta(conversionId);

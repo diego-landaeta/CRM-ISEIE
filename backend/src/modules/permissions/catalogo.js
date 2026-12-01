@@ -630,6 +630,14 @@ export const SECCIONES = [
         ],
       },
       {
+        // Diego, 01/12/2026: «que Ángel CEDIA pueda marcar los soportes como hechos (no es un ticket,
+        // es un permiso)». Antes iba por rol fijo (admin, superadmin, soporte). Un admin, en sus
+        // campus; quien lo tenga sin ser admin, todos los tickets, como soporte.
+        clave: 'soporte', nombre: 'Soporte', acciones: [
+          a('gestionar', 'Atender tickets de Soporte', 'Responder los tickets, escribir notas internas y cambiarles el estado (en curso, resuelto, cerrado).', ADMIN_SOPORTE, { independiente: true }),
+        ],
+      },
+      {
         clave: 'change_requests', nombre: 'Solicitudes de cambio', acciones: [
           a('view', 'Ver solicitudes', 'Las solicitudes de cambio y sus adjuntos.', TODOS),
           a('create', 'Pedir un cambio', 'Abrir una solicitud.', TODOS),
