@@ -48,13 +48,13 @@ vi.mock('../src/shared/utils/ambito.js', () => ({
 
 // El catálogo, fingido por persona: lo que tiene cada una.
 const DE_SERIE = {
-  superadmin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar'],
-  soporte: ['accesos.pedir', 'accesos.view', 'accesos.gestionar'],
-  admin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar'],
+  superadmin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar', 'soporte.gestionar'],
+  soporte: ['accesos.pedir', 'accesos.view', 'accesos.gestionar', 'soporte.gestionar'],
+  admin: ['accesos.pedir', 'accesos.view', 'accesos.gestionar', 'soporte.gestionar'],
   gestor: ['accesos.pedir'],
 };
 const quitados = new Set(); // userIds a los que se les ha quitado `accesos.view` y `gestionar`
-const tiene = (u, c) => !quitados.has(u?.userId) && (DE_SERIE[u?.role] || []).includes(c);
+const tiene = (u, c) => !(quitados.has(u?.userId) && c.startsWith('accesos.')) && (DE_SERIE[u?.role] || []).includes(c);
 vi.mock('../src/shared/middleware/permissions.js', async (original) => ({
   ...(await original()),
   tienePermiso: async (req, ...claves) => claves.some((c) => tiene(req.user, c)),

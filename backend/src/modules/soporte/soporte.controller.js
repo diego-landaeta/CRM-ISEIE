@@ -12,9 +12,13 @@ import { sendTicketNuevoEmail } from '../../shared/services/brevo.service.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
 import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 
-/** Quien administra puede responder, cambiar el estado y ver las notas internas. */
-function administra(req) {
-  return req.user?.role === 'admin' || req.user?.role === 'superadmin' || req.user?.role === 'soporte';
+/**
+ * Quien atiende Soporte puede responder, cambiar el estado y ver las notas internas.
+ * Es el permiso `soporte.gestionar` (catálogo, Diego 01/12: «que Ángel CEDIA pueda marcar los
+ * soportes como hechos; no es un ticket, es un permiso»): admin, soporte y quien lo tenga suelto.
+ */
+async function administra(req) {
+  return tienePermiso(req, 'soporte.gestionar');
 }
 
 /**
@@ -30,8 +34,10 @@ function administra(req) {
  * admin de CEDIA veia a un profesor de ICTESS con su IBAN.
  */
 async function alcanceDe(req) {
-  if (!administra(req)) return { tipo: 'propios', projectIds: [] };
-  if (veTodoElCrm(req.user)) return { tipo: 'todo', projectIds: [] };
+  if (!(await administra(req))) return { tipo: 'propios', projectIds: [] };
+  // El rol solo decide el alcance (#423): un admin, sus campus; quien atiende Soporte sin ser
+  // admin (rol soporte, o el permiso dado a una persona), todos, como soporte.
+  if (veTodoElCrm(req.user) || req.user?.role !== 'admin') return { tipo: 'todo', projectIds: [] };
   return { tipo: 'campus', projectIds: await campusDeLaPersona(req.user.userId) };
 }
 
@@ -111,7 +117,7 @@ export async function listar(req, res, next) {
         : { userId: req.user.userId, projectIds: alcance.projectIds },
       // Las peticiones de acceso de otros, solo con su permiso (CRM#820). Quien
       // no administra ya ve solo los suyos: no hace falta preguntar.
-      sinAccesosDe: administra(req) && (await tienePermiso(req, 'accesos.view')) ? null : req.user.userId,
+      sinAccesosDe: (await administra(req)) && (await tienePermiso(req, 'accesos.view')) ? null : req.user.userId,
     });
     res.json({
       success: true,
@@ -127,7 +133,7 @@ export async function porId(req, res, next) {
     const t = await exigirAcceso(req, id);
     // Las notas internas no las ve quien abrio el ticket. Es lo que permite
     // discutir una averia sin que el comentario salga hacia fuera.
-    t.comments = await model.mensajesDe(id, { incluirInternas: administra(req) });
+    t.comments = await model.mensajesDe(id, { incluirInternas: await administra(req) });
     t.attachments = await model.adjuntosDe(id);
     res.json({ success: true, data: t });
   } catch (err) { next(err); }
@@ -215,10 +221,10 @@ export async function responder(req, res, next) {
     const { body, interna } = parsear(responderSchema, req.body);
     // Solo quien administra puede dejar notas internas: si quien abrio el
     // ticket pudiera marcarlas, escribiria algo que el equipo no lee.
-    const esInterna = interna && administra(req);
+    const esInterna = interna && (await administra(req));
     await model.responder(id, req.user.userId, body, esInterna);
     const t = await model.porId(id);
-    t.comments = await model.mensajesDe(id, { incluirInternas: administra(req) });
+    t.comments = await model.mensajesDe(id, { incluirInternas: await administra(req) });
     res.status(201).json({ success: true, data: t });
   } catch (err) { next(err); }
 }
@@ -228,7 +234,7 @@ export async function cambiarEstado(req, res, next) {
     // Solo quien administra: `exigirAcceso` deja pasar a quien abrio el ticket,
     // y un usuario raso no tiene por que poder cerrar su propio ticket (la
     // issue #38 no lo pide) y dejarlo fuera de lo que el equipo mira.
-    if (!administra(req)) throw new AppError('No autorizado', 403, 'FORBIDDEN');
+    if (!(await administra(req))) throw new AppError('No autorizado', 403, 'FORBIDDEN');
     const id = idDe(req.params.id);
     await exigirGestionSiEsAcceso(req, await exigirAcceso(req, id));
     const { status } = parsear(cambiarEstadoSchema, req.body);
@@ -291,7 +297,7 @@ export async function descargarAdjunto(req, res, next) {
  */
 export async function borrar(req, res, next) {
   try {
-    if (!administra(req)) throw new AppError('No autorizado', 403, 'FORBIDDEN');
+    if (!(await administra(req))) throw new AppError('No autorizado', 403, 'FORBIDDEN');
     const id = idDe(req.params.id);
     await exigirGestionSiEsAcceso(req, await exigirAcceso(req, id));
     const claves = await model.clavesDeAdjuntos(id);
@@ -311,7 +317,7 @@ export async function borrar(req, res, next) {
 /** Cuanto se tarda en responder y en cerrar. Solo para quien administra. */
 export async function tiempos(req, res, next) {
   try {
-    if (!administra(req)) throw new AppError('No autorizado', 403, 'FORBIDDEN');
+    if (!(await administra(req))) throw new AppError('No autorizado', 403, 'FORBIDDEN');
     const projectId = req.query.projectId ? Number(req.query.projectId) : null;
     const alcance = await alcanceDe(req);
     // Un admin mide SUS campus; pedir uno ajeno es un 403, no unos numeros.
