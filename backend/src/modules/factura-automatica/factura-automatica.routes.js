@@ -14,6 +14,9 @@ router.use(verifyToken);
 router.get('/interruptor', puede('facturas.view'), ctrl.interruptor);
 router.get('/venta/:conversionId', puede('facturas.view'), ventaDelParametro, ctrl.estado);
 router.post('/venta/:conversionId/reenviar', puede('facturas.cola'), ventaDelParametro, ctrl.reenviar);
+// «Quitar la pausa» de una factura devuelta a la cola (CRM#1301): quien puede
+// devolverla, en sus ventas (ventaDelParametro). Sale con los datos de la ficha.
+router.post('/venta/:conversionId/quitar-pausa', puede('facturas.devolver_a_cola'), ventaDelParametro, ctrl.quitarPausa);
 // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (24/11):
 // verlo, quien ve la venta; cambiarlo, quien la edita (una gestora, las suyas).
 router.get('/venta/:conversionId/envio', puede('facturas.view'), ventaDelParametro, ctrl.verEnvio);

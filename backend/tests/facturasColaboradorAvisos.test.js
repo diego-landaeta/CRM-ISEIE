@@ -26,8 +26,8 @@ import { huella, enlaceDeLaSemilla } from '../src/modules/facturas-colaborador/f
 import {
   avisarLlegadas, resumenPorPagar, tokenDeConfirmacion, diaEnMadrid,
 } from '../src/modules/facturas-colaborador/avisos.service.js';
-import { armarLlegadas, armarPorPagar, destinatariosDe } from '../src/modules/facturas-colaborador/avisos.emails.js';
-import { runPorPagar, startFacturasColaboradorAvisosScheduler } from '../src/jobs/facturasColaboradorAvisosJob.js';
+import { armarLlegadas, armarPorPagar, armarRecibidas, destinatariosDe } from '../src/modules/facturas-colaborador/avisos.emails.js';
+import { runPorPagar, runRecibidas, startFacturasColaboradorAvisosScheduler } from '../src/jobs/facturasColaboradorAvisosJob.js';
 import * as facturas from '../src/modules/facturas-colaborador/facturas.model.js';
 import { armarAvisoDePago } from '../src/modules/facturas-colaborador/facturas.emails.js';
 import { base } from '../src/shared/services/email-plantilla.service.js';
@@ -351,15 +351,43 @@ describe('resumen diario «Faltan facturas por pagar» (Diego 04/11)', () => {
     vigilar.mockClear();
     process.env.FACTURAS_COLABORADOR_LLEGADAS_DISABLED = '1';
     process.env.FACTURAS_COLABORADOR_POR_PAGAR_DISABLED = '1';
+    process.env.FACTURAS_COLABORADOR_RECIBIDAS_DISABLED = '1';
     startFacturasColaboradorAvisosScheduler();
     expect(vigilar).not.toHaveBeenCalled();
     delete process.env.FACTURAS_COLABORADOR_POR_PAGAR_DISABLED;
     startFacturasColaboradorAvisosScheduler();
     expect(vigilar.mock.calls.map((c) => c[0])).toEqual(['facturas_colaborador_por_pagar']);
+    delete process.env.FACTURAS_COLABORADOR_RECIBIDAS_DISABLED;
     delete process.env.FACTURAS_COLABORADOR_LLEGADAS_DISABLED;
     vigilar.mockClear();
     startFacturasColaboradorAvisosScheduler();
-    expect(vigilar.mock.calls.map((c) => c[0])).toEqual(['facturas_colaborador_llegadas', 'facturas_colaborador_por_pagar']);
+    expect(vigilar.mock.calls.map((c) => c[0])).toEqual(['facturas_colaborador_llegadas', 'facturas_colaborador_por_pagar', 'facturas_colaborador_recibidas']);
+  });
+
+  // Diego, 01/12: «a las 8am hora España debe llegar a los correos de facturación "has recibido X facturas"».
+  it('«Has recibido N facturas»: asunto, cuántas, el total y desde cuándo', () => {
+    const { asunto, htmlContent } = armarRecibidas({
+      empresa: { id: 1, razon_social: 'CEDIA Formación, S.L.' },
+      dia: '2026-12-01',
+      facturas: [
+        { id: 1, periodo: MARZO, importe: 600, moneda: 'EUR', colaborador_nombre: 'Laura', numero_recepcion: 'REC-1', subida_at: '2026-11-30T20:17:00Z' },
+        { id: 2, periodo: MARZO, importe: 193.14, moneda: 'USD', colaborador_nombre: 'Diego', numero_recepcion: 'REC-2', subida_at: '2026-11-30T22:32:00Z' },
+      ],
+    });
+    expect(asunto).toBe('Has recibido 2 facturas de colaboradores · CEDIA');
+    expect(htmlContent).toContain('desde las 8:00 del 30/11 hasta las 8:00 del 01/12');
+    expect(htmlContent).toContain('Laura');
+    expect(htmlContent).toContain('REC-2');
+    const una = armarRecibidas({
+      empresa: { id: 1, razon_social: 'CEDIA Formación, S.L.' }, dia: '2026-12-01',
+      facturas: [{ id: 1, periodo: MARZO, importe: 600, moneda: 'EUR', colaborador_nombre: 'Laura' }],
+    });
+    expect(una.asunto).toBe('Has recibido 1 factura de colaborador · CEDIA');
+  });
+
+  it('«Has recibido N facturas» no sale antes de las 8:00 de Madrid', async () => {
+    // 06:59 UTC del 1 de diciembre = 07:59 en Madrid.
+    expect(await runRecibidas({ ahora: new Date('2026-12-01T06:59:00Z') })).toEqual({ omitido: 'fuera de hora' });
   });
 });
 

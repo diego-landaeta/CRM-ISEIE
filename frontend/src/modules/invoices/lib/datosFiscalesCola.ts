@@ -27,6 +27,8 @@ export function textoDatosFiscales(d: DatosFiscalesEnCola): string | null {
       // La venta ya se facturaba a mano (o tenía proforma): nadie la va a sacar sola.
       return 'A mano: no sale sola, emítela desde aquí';
     case 'revision':
+      // Devuelta a la cola por mal emitida (CRM#1301): la automática, en pausa.
+      if (d.motivo_codigo === 'DEVUELTA_A_COLA') return 'En pausa: corrige los datos y emítela';
       return 'Revisar datos: no sale sola';
     case 'respondido':
     case 'ficha':
