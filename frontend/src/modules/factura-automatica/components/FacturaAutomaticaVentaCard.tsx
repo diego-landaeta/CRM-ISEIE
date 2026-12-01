@@ -27,11 +27,15 @@ const ESTADO: Record<string, string> = {
   revision: 'En revisión: faltan datos válidos',
 };
 
+/** Devuelta a la cola por mal emitida (CRM#1301): la automática, en pausa. */
+const esDevuelta = (motivo: string | null | undefined) => /^Devuelta a la cola de facturación/.test(String(motivo || ''));
+
 export default function FacturaAutomaticaVentaCard({ conversionId }: { conversionId: number }) {
   const { can } = usePermission();
   // Cambiar el envío: solo administración (25/11).
   const puedeEditar = can('facturas.envio_auto');
   const puedeReenviar = can('facturas.cola');
+  const puedeQuitarPausa = can('facturas.devolver_a_cola');
   const [datos, setDatos] = useState<EnvioDeLaVenta | null>(null);
   const [envio, setEnvio] = useState<EnvioEnEdicion | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -91,17 +95,38 @@ export default function FacturaAutomaticaVentaCard({ conversionId }: { conversio
     }
   }
 
+  async function quitarPausa() {
+    try {
+      const r = await facturaAutomaticaApi.quitarPausa(conversionId);
+      const emitidas = r?.data?.emitidas || [];
+      toast({ title: 'Pausa quitada', description: emitidas.length ? `Emitida: ${emitidas.map((i) => i.codigo).join(', ')}` : (r?.data?.error || 'Saldrá sola cuando le toque.') });
+      const d = await facturaAutomaticaApi.envio(conversionId);
+      if (d?.data) aplicar(d.data);
+    } catch (err) {
+      const e = err as { data?: { error?: string }; message?: string };
+      toast({ title: 'No se pudo quitar la pausa', description: e?.data?.error || e?.message, variant: 'destructive' });
+    }
+  }
+
   const p = datos.peticion;
+  const devuelta = p?.estado === 'revision' && esDevuelta(p.motivo_revision);
   return (
     <div className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" data-recorrido="venta-factura-automatica">
       <h3 className="font-semibold flex items-center gap-1.5"><Receipt size={15} weight="bold" /> Factura automática</h3>
       {p ? (
         <div className="text-[12px] space-y-0.5">
-          <p className="font-medium">{ESTADO[p.estado] || p.estado}</p>
+          <p className="font-medium">{devuelta ? 'En pausa: corrige los datos y emítela' : (ESTADO[p.estado] || p.estado)}</p>
           {p.enviado_a && <p className="text-muted-foreground">Formulario enviado a {p.enviado_a} · {fecha(p.enviado_at)}</p>}
           {p.estado === 'pendiente' && <p className="text-muted-foreground">Plazo hasta el {fecha(p.caduca_at)}</p>}
           {p.envio_error && <p className="text-destructive">El correo no salió: {p.envio_error}</p>}
           {p.motivo_revision && <p className="text-warning-soft-foreground">{p.motivo_revision}</p>}
+          {devuelta && puedeQuitarPausa && (
+            <button type="button" onClick={quitarPausa} data-recorrido="venta-quitar-pausa"
+              title="Con los datos fiscales ya corregidos, la factura sale sola con los de la ficha. Si aún faltan, te dice cuáles."
+              className="mt-1 mr-3 text-[12px] font-semibold text-primary hover:underline">
+              Quitar la pausa
+            </button>
+          )}
           {puedeReenviar && ['pendiente', 'revision'].includes(p.estado) && (
             <button type="button" onClick={reenviar} className="mt-1 text-[12px] font-semibold text-primary hover:underline">
               Reenviar el formulario

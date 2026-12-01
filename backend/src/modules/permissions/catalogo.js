@@ -355,6 +355,11 @@ export const SECCIONES = [
           // CRM#1034: borrar una EMITIDA ya no va con «Anular y abonar». Norma de Diego (19/11):
           // anular es su abono; borrar, solo si se emitió por error.
           a('eliminar_por_error', 'Eliminar una emitida por error', 'Borrar, con su motivo, una factura emitida por error: solo si no se ha enviado, no tiene cobro y es la última de su serie. Si no, se anula con su abono. Queda en el Registro.', ADMIN),
+          // CRM#1301 (Diego, 30/11/2026: «que las gestoras puedan eliminarla y que la devuelvan
+          // a cola de facturación»). Como borrar por error, pero con cobro: el cobro vuelve a la
+          // cola y el número se reutiliza. Cada una, solo en las facturas de sus ventas (alcance
+          // comercial, en el controlador); la líder de equipo la trae por ser de gestora.
+          a('devolver_a_cola', 'Devolver a la cola de facturación', 'Borrar, con su motivo, una factura mal emitida y sin enviar que es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número. Una gestora, en sus ventas. Queda en el Registro.', [...ADMIN, 'gestor']),
           a('cola', 'Emitir desde la cola', 'Emitir los cobros de la cola, cobrar proformas y mover la fecha «al día».', NADIE),
           a('auditoria', 'Auditoría de facturación', 'Ver el aviso de facturación pausada, auditar y reanudarla con «Marcar como solucionado».', ADMIN),
           // Diego, 25/11: «Enviar factura automáticamente: Sí / No» y «Enviar a este

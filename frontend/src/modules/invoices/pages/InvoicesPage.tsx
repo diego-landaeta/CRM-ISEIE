@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple } from '@phosphor-icons/react';
+import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info } from '@phosphor-icons/react';
 import { Link, useLocation } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,6 +19,7 @@ import AsociarVentaDialog from '../components/AsociarVentaDialog';
 import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
+import DevolverAColaDialog, { devolverAColaEstado, AYUDA_DEVOLVER_A_COLA, NO_ES_LA_ULTIMA } from '../components/DevolverAColaDialog';
 import TutorialButton from '../components/TutorialButton';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
@@ -86,6 +87,9 @@ export default function InvoicesPage() {
   const gestionaFacturas = canManage && (!llevaEquipo || accesoFacturacion);
   // CRM#1034: borrar una EMITIDA por error es un permiso aparte.
   const puedeEliminarPorError = can('facturas.eliminar_por_error');
+  // CRM#1301: devolver a la cola una mal emitida y sin enviar (gestora, líder y
+  // admin). Que sea de SUS ventas lo dice la lista (`en_mi_alcance`).
+  const puedeDevolverACola = can('facturas.devolver_a_cola');
   const puedeFacturar = can('facturas.cola');
   const pid = activeProject?.id;
   // «Todos los proyectos» (#218): sin campus, las de todos los suyos. El servidor
@@ -170,6 +174,7 @@ export default function InvoicesPage() {
   const [anularInv, setAnularInv] = useState<Invoice | null>(null);
   // Eliminar una emitida por error, con su motivo (CRM#1034).
   const [eliminarErrorInv, setEliminarErrorInv] = useState<Invoice | null>(null);
+  const [devolverInv, setDevolverInv] = useState<Invoice | null>(null);
   // Cobro por Stripe: al descargar se elige entre la factura del alumno (bruto)
   // y la copia de gestión (neto liquidado).
   const [descargarInv, setDescargarInv] = useState<Invoice | null>(null);
@@ -759,7 +764,7 @@ export default function InvoicesPage() {
                       </button>
                     )}
                     {/* La factura salió sola sin mandarse (#764, 24/11). */}
-                    {inv.envio_nota && (
+                    {inv.envio_nota && !inv.sent_at && (
                       <span className="mt-0.5 block text-[10px] text-warning-soft-foreground max-w-[14rem] whitespace-normal">{inv.envio_nota}</span>
                     )}
                   </td>
@@ -833,11 +838,14 @@ export default function InvoicesPage() {
                           <CheckCircle size={11} weight="bold" /> Completar datos
                         </button>
                       )}
-                      {inv.estado !== 'borrador' && inv.estado !== 'pagada' && inv.estado !== 'cancelada' && inv.cliente_email && invoiceFaltantes(inv).length === 0 && (
+                      {/* «Enviar factura» también en las pagadas (01/12, Diego: «que salga un botón de
+                          enviar factura desde el CRM»): las automáticas nacen pagadas y, con la
+                          revisión por administración, se quedaban «Por enviar» sin forma de mandarlas. */}
+                      {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.cliente_email && invoiceFaltantes(inv).length === 0 && (
                         <button onClick={() => send(inv)} disabled={sending === inv.id}
-                          title="Enviar por email"
+                          title={inv.sent_at ? `Volver a mandarla a ${inv.cliente_email}` : `Mandar la factura a ${inv.cliente_email}`}
                           className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1 disabled:opacity-50">
-                          <PaperPlaneTilt size={11} /> {sending === inv.id ? '…' : 'Email'}
+                          <PaperPlaneTilt size={11} /> {sending === inv.id ? '…' : (inv.sent_at ? 'Reenviar' : 'Enviar factura')}
                         </button>
                       )}
                       {inv.estado !== 'borrador' && inv.estado !== 'pagada' && inv.estado !== 'cancelada' && inv.tipo !== 'rectificativa' && inv.tipo !== 'proforma' && (
@@ -881,6 +889,23 @@ export default function InvoicesPage() {
                           className="h-7 px-2 rounded border border-destructive/40 text-[11px] text-destructive hover:bg-destructive-soft inline-flex items-center gap-1">
                           <X size={11} weight="bold" /> Anular
                         </button>
+                      )}
+                      {/* «Devolver a la cola de facturación» (CRM#1301): la mal emitida y SIN
+                          ENVIAR, la última de su serie. Su cobro vuelve a «Pendientes de
+                          facturar» y la buena sale con el mismo número. Si no es la última,
+                          no sale el botón: una frase dice que la anule administración. */}
+                      {puedeDevolverACola && devolverAColaEstado(inv) === 'si' && (
+                        <button onClick={() => setDevolverInv(inv)} data-recorrido="factura-devolver-cola"
+                          title={AYUDA_DEVOLVER_A_COLA} aria-label={`Devolver a la cola de facturación la ${inv.codigo || 'factura'}`}
+                          className="h-7 px-2 rounded border border-warning/40 text-[11px] font-semibold text-warning-soft-foreground hover:bg-warning-soft inline-flex items-center gap-1">
+                          <ArrowUUpLeft size={11} weight="bold" /> Devolver a la cola
+                        </button>
+                      )}
+                      {puedeDevolverACola && devolverAColaEstado(inv) === 'no_es_la_ultima' && (
+                        <span data-recorrido="factura-devolver-no-ultima" title={NO_ES_LA_ULTIMA}
+                          className="text-[11px] text-muted-foreground inline-flex items-center gap-1 max-w-[16rem]">
+                          <Info size={11} className="shrink-0" /> No es la última de su serie: pide a administración que la anule.
+                        </span>
                       )}
                       {/* Eliminar: borradores y proformas con «Anular y abonar»; una emitida, solo
                           POR ERROR y con su permiso (CRM#1034): sin enviar, sin cobro y la última de
@@ -987,6 +1012,10 @@ export default function InvoicesPage() {
       {anularInv && (
         <AnularFacturaDialog invoice={anularInv} onClose={() => setAnularInv(null)}
           onAnulada={() => { setAnularInv(null); load(); }} />
+      )}
+      {devolverInv && (
+        <DevolverAColaDialog invoice={devolverInv} onClose={() => setDevolverInv(null)}
+          onDevuelta={() => { setDevolverInv(null); load(); }} />
       )}
       {eliminarErrorInv && (
         <EliminarPorErrorDialog invoice={eliminarErrorInv} onClose={() => setEliminarErrorInv(null)}
