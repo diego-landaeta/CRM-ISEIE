@@ -54,7 +54,7 @@ const DE_SERIE = {
   gestor: ['accesos.pedir'],
 };
 const quitados = new Set(); // userIds a los que se les ha quitado `accesos.view` y `gestionar`
-const tiene = (u, c) => !quitados.has(u?.userId) && (DE_SERIE[u?.role] || []).includes(c);
+const tiene = (u, c) => !(quitados.has(u?.userId) && c.startsWith('accesos.')) && (DE_SERIE[u?.role] || []).includes(c);
 vi.mock('../src/shared/middleware/permissions.js', async (original) => ({
   ...(await original()),
   tienePermiso: async (req, ...claves) => claves.some((c) => tiene(req.user, c)),
