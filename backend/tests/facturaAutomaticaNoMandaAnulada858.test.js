@@ -107,6 +107,8 @@ describe('#858 · la factura automática no manda una anulada', () => {
       lead_id: lead.id, project_id: proyecto.id, producto_contratado: `${MARCA} curso`,
       importe_total: 250, importe_pagado: 0, metodo_pago: 'transferencia', fecha_conversion: hoy, iva_incluido: true,
     });
+    // Desde el 01/12 (#936) al alumno solo se le escribe con «Sí» en la venta (de serie, No).
+    await q('UPDATE conversions SET factura_envio_auto = true WHERE id = $1', [v.id]);
 
     // M: el cobro apuntado a mano, con su factura automática F.
     const m = (await conversionModel.addPayment(v.id, { importe: 250, fecha: hoy, metodo: 'transferencia' }, { allowDuplicate: true })).payment;
