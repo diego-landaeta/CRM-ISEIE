@@ -19,6 +19,27 @@ export function conRegla(fn, regla) {
   return fn;
 }
 
+/*
+  Rutas de un rol cerrado (colaborador, tutor, tutor redactor) que abre un permiso
+  del catálogo dado a esa persona. Diego, 01/12/2026: Ángel (CEDIA) es colaborador
+  en ISEIE y tiene «Atender tickets de Soporte»; el corte del colaborador le cerraba
+  /api/soporte y el permiso no le servía de nada. Sin el permiso, el corte sigue
+  igual: de Soporte, solo pedir acceso (CRM#820).
+*/
+const ABIERTAS_CON_PERMISO = [
+  { ruta: /^\/api\/soporte(?:\/|$)/, clave: 'soporte.gestionar' },
+];
+
+/** ¿Abre esta ruta, cerrada por su rol, un permiso que la persona sí tiene? */
+export async function abiertaConPermiso(req) {
+  const limpia = String(req.originalUrl || '').split('?')[0];
+  const regla = ABIERTAS_CON_PERMISO.find((r) => r.ruta.test(limpia));
+  if (!regla) return false;
+  // Import diferido: permissions.js importa `conRegla` de este fichero.
+  const { tienePermiso } = await import('./permissions.js');
+  return tienePermiso(req, regla.clave);
+}
+
 export async function verifyToken(req, _res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
@@ -50,7 +71,13 @@ export async function verifyToken(req, _res, next) {
   // —/api/leads entre ellas— y un roleGuard olvidado les abriria prospectos,
   // ventas o finanzas. Quien ademas tiene otro rol (gestora, admin…) no se toca.
   if (rutaDeRolCerrado(req.user, req.originalUrl) === false) {
-    return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+    try {
+      if (!(await abiertaConPermiso(req))) {
+        return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+      }
+    } catch (err) {
+      return next(err);
+    }
   }
   next();
 }
