@@ -200,6 +200,14 @@ const LISTA = [
             "ruta": "/accounting/facturas",
             "boton": "Ir a Facturas",
             "recorrido": "devolver-factura-a-cola"
+          },
+          {
+            "titulo": "La apostilla, en la venta y en la factura",
+            "texto": "Al crear la venta, en «Adicionales», marca «Apostilla de La Haya» y su precio (lo puedes cambiar). Suma al total de la venta, sin descuento, cuenta en lo cobrado y en tu comisión, y sale en la factura como una línea aparte de la formación, con el mismo IVA. Se puede añadir luego desde la ficha de la venta; si la venta ya tenía facturas, se cobra aparte («Registrar su cobro») y lleva su propia factura. Su ficha en «Apostillas» se abre sola, y esa pantalla ya explica cada paso y qué toca hacer.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"],
+            "ruta": "/clients/apostillas",
+            "boton": "Ir a Apostillas",
+            "recorrido": "apostillas"
           }
         ]
       },

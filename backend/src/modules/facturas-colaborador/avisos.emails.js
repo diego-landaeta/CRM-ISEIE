@@ -221,3 +221,58 @@ export async function enviarNoRecibido({ empresa, f, comentario = null, marca = 
     clave: `facturas-colaborador-no-recibido-${f.id}-${vez}`,
   });
 }
+
+/**
+ * «Has recibido 3 facturas de colaboradores» (Diego, 01/12): cada día a las
+ * 08:00 de Madrid, al correo de facturación de la empresa, las que llegaron en
+ * las 24 horas anteriores. Va además del aviso de cada llegada, que sigue.
+ */
+export function armarRecibidas({ empresa, facturas, marca = null, dia }) {
+  const n = facturas.length;
+  const corta = empresaCorta(empresa.razon_social);
+  const total = totalDe(facturas);
+  const [a, m, d] = String(dia).split('-');
+  const ayer = new Date(Date.UTC(Number(a), Number(m) - 1, Number(d) - 1));
+  const desde = `${String(ayer.getUTCDate()).padStart(2, '0')}/${String(ayer.getUTCMonth() + 1).padStart(2, '0')}`;
+  const hasta = `${d}/${m}`;
+  const asunto = n === 1
+    ? `Has recibido 1 factura de colaborador · ${corta}`
+    : `Has recibido ${n} facturas de colaboradores · ${corta}`;
+
+  const { htmlContent, textContent } = correo({
+    proyecto: marca || {},
+    titulo: n === 1 ? 'Has recibido 1 factura' : `Has recibido ${n} facturas`,
+    resumen: `${n} ${plural(n, 'factura', 'facturas')} de colaboradores para ${corta} desde ayer · ${total}`,
+    bloques: [
+      parrafo(`Las facturas de colaboradores que han llegado para <strong>${esc(empresa.razon_social)}</strong> desde las 8:00 del ${esc(desde)} hasta las 8:00 del ${esc(hasta)}.`),
+      tarjetas([
+        { etiqueta: 'Recibidas', valor: String(n) },
+        { etiqueta: 'Total', valor: total },
+      ]),
+      tabla(
+        [['Colaborador'], ['Mes'], ['Importe', 'right'], ['Recibida']],
+        facturas.map((f) => [
+          [`<strong>${esc(f.colaborador_nombre)}</strong>${f.numero_factura ? pequeno(`Factura ${esc(f.numero_factura)}`) : ''}`],
+          [esc(mesDe(f.periodo))],
+          [`<span style="white-space:nowrap">${esc(importeDe(f))}</span>`, 'right'],
+          [`${esc(f.numero_recepcion || '')}${f.subida_at ? pequeno(esc(diaYHora(f.subida_at))) : ''}`],
+        ]),
+      ),
+      boton({ texto: 'Ver las facturas en el CRM', url: urlDeLaLista('enviadas') }),
+      parrafo(`<span class="tenue" style="color:${T.tenue};font-size:12px">Este resumen sale cada mañana a las 8:00 si ha llegado alguna factura.</span>`),
+    ],
+  });
+  return { asunto, htmlContent, textContent, fromName: `${corta} · Facturación` };
+}
+
+/** Manda el resumen de las 8:00. La clave lleva el día: uno por empresa y día. */
+export async function enviarRecibidas({ empresa, facturas, marca = null, para, dia }) {
+  const c = armarRecibidas({ empresa, facturas, marca, dia });
+  return despachar({
+    projectId: marca?.id ?? null,
+    to: para, subject: c.asunto, htmlContent: c.htmlContent, textContent: c.textContent,
+    fromName: c.fromName,
+    tags: ['facturas-colaborador', 'recibidas'],
+    clave: `facturas-colaborador-recibidas-${empresa.id}-${dia}`,
+  });
+}

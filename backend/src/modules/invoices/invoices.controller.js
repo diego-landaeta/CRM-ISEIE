@@ -1,6 +1,8 @@
 import fs from 'fs/promises';
 import crypto from 'crypto';
 import * as model from './invoices.model.js';
+import { margenDeFecha } from './fecha-en-orden.js';
+import { query as consultar } from '../../shared/config/db.js';
 import { alcanceDeFacturas } from './invoices.alcance.js';
 import * as service from './invoices.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -107,7 +109,11 @@ export async function getOne(req, res, next) {
     if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
     // Borrador: informar qué falta para poder emitir ("Falta: ...").
     const faltantes = inv.estado === 'borrador' ? model.invoiceFaltantes(inv) : [];
-    res.json({ success: true, data: { ...inv, faltantes } });
+    // Entre qué fechas puede ir (la serie va en orden): el frontal lo avisa antes de guardar.
+    const margen_fecha = inv.numero != null
+      ? await margenDeFecha({ query: consultar }, { ano: inv.ano, serie: inv.serie, numero: inv.numero, excluirId: inv.id })
+      : null;
+    res.json({ success: true, data: { ...inv, faltantes, margen_fecha } });
   } catch (e) { next(e); }
 }
 

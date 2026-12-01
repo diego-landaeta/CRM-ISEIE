@@ -63,6 +63,8 @@ async function venta(ficha = FICHA_BUENA, total = 300) {
     importe_total: total, importe_pagado: 0, metodo_pago: 'transferencia', fecha_conversion: hoy,
     iva_incluido: true,
   });
+  // Diego, 01/12/2026: al alumno solo se le escribe con «Sí» en la venta (de serie, No).
+  await q('UPDATE conversions SET factura_envio_auto = true WHERE id = $1', [v.id]);
   return { ...v, lead_id: lead.id };
 }
 

@@ -1,4 +1,5 @@
 import { AppError } from '../../shared/utils/AppError.js';
+import { marcarAdicionales } from './adicionales.js';
 import { programarAlta } from '../apostillas/apostillas.alta.js';
 import { activa as facturaAutomaticaActiva } from '../factura-automatica/factura-automatica.config.js';
 import * as conversionModel from './conversion.model.js';
@@ -109,6 +110,11 @@ export async function create(data, userId, opciones = {}) {
   // fecha anterior a la entrada y las tasas de conversion salian sin sentido:
   // 220 fichas acabaron asi, con entrada de julio y venta de junio.
   await validarFechaNoAnteriorAlLead(data.lead_id, data.fecha_conversion);
+
+  // Los adicionales (la apostilla, CRM#1298 / ISEIE#913) son líneas de la venta
+  // pero no su curso: se marcan aquí y el modelo no los usa para el curso ni
+  // les aplica el descuento.
+  if (Array.isArray(data.items) && data.items.length) data.items = await marcarAdicionales(data.items);
 
   // Auto-lookup de producto_contratado_id si llega el texto pero no el id.
   // Evita el bug histórico de tener `producto_contratado` (varchar) sin FK al
