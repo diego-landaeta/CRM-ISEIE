@@ -6,10 +6,11 @@ import type { EnvioFactura } from '../api/facturaAutomatica.api';
 /*
   «ENVIAR FACTURA AUTOMÁTICAMENTE: SÍ / NO» Y «ENVIAR A ESTE CORREO» (#764, 24/11).
 
-  Diego, al encender la facturación automática en producción:
-    · Sí de serie: la factura sale sola y el CRM le manda el PDF al alumno.
-    · No: la factura la envía la gestora. Se emite igual, sin mandar el PDF, y
-      lleva «No se envía automáticamente: la envía la gestora».
+  Diego, 01/12/2026: «la facturación automática es únicamente si le ponen sí a ese
+  lead, no es general». Lo decide cada venta, y de serie es NO:
+    · Sí: el CRM le escribe al alumno (formulario de datos fiscales) y le manda el PDF.
+    · No: al alumno no se le escribe. La factura sale igual con los datos de su ficha
+      y queda «Por enviar» en Facturación automática, con su botón «Enviar factura».
     · El correo del alumno ya relleno, con «Confirmar» o «Editar». El
       formulario de datos fiscales y el PDF van a ese correo.
 
@@ -32,7 +33,7 @@ export const correoValido = (e: string | null | undefined) => CORREO.test(String
 
 export function envioInicial(emailFicha: string | null | undefined, previo?: Partial<EnvioEnEdicion> | null): EnvioEnEdicion {
   const hay = correoValido(emailFicha) || correoValido(previo?.email);
-  return { auto: true, email: null, confirmado: false, editando: !hay, ...(previo || {}) };
+  return { auto: false, email: null, confirmado: false, editando: !hay, ...(previo || {}) };
 }
 
 /** El correo que se enseña: el escrito o el de la ficha. */
@@ -108,7 +109,7 @@ export default function EnvioFacturaCampos({
       <p className="text-[12px] text-muted-foreground">
         {value.auto
           ? 'La factura sale sola cuando el alumno da sus datos fiscales (o a los 7 días con su ficha) y le llega en PDF a este correo.'
-          : <><strong className="text-warning-soft-foreground">{NOTA_LA_ENVIA_LA_GESTORA}.</strong> La factura se emite igual, con su número, pero el PDF no sale: se lo mandas tú.</>}
+          : <><strong className="text-warning-soft-foreground">No se le escribe al alumno.</strong> La factura sale igual con los datos de su ficha y queda «Por enviar»: se manda con el botón «Enviar factura».</>}
       </p>
 
       <div className="space-y-1">

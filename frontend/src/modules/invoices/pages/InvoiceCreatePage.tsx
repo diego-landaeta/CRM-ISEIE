@@ -6,6 +6,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import client from '@/shared/api/client';
 import { CURRENCIES } from '../currencies';
 import { invoicesApi, NO_SE_CAMBIA_EMITIDA } from '../api/invoices.api';
+import AvisoFechaEnOrden, { motivoFueraDeOrden, type MargenFecha } from '../components/AvisoFechaEnOrden';
 import type { Issuer, InvoiceItem } from '../api/invoices.api';
 import { emitirPreguntandoSiPasa } from '../lib/masQueLoCobrado';
 import { conversionsApi, type Conversion } from '@/modules/conversions/api/conversions.api';
@@ -91,6 +92,7 @@ export default function InvoiceCreatePage() {
   const [fechaEmision, setFechaEmision] = useState('');
   const [fechaPago, setFechaPago] = useState('');
   const [fechasIniciales, setFechasIniciales] = useState({ emision: '', pago: '' });
+  const [margenFecha, setMargenFecha] = useState<MargenFecha>(null);
 
   const [tipo, setTipo] = useState<Tipo>('persona');
   const [leadId, setLeadId] = useState<number | null>(null);
@@ -287,6 +289,13 @@ export default function InvoiceCreatePage() {
       return;
     }
     if (!pid) return;
+    // La fecha de emisión que no cabe en la serie: se dice aquí, antes de guardar nada.
+    const fueraDeOrden = editId && puedeFechas && fechaEmision !== fechasIniciales.emision
+      ? motivoFueraDeOrden(margenFecha, fechaEmision) : null;
+    if (fueraDeOrden) {
+      toast({ title: 'Esa fecha de emisión no se puede poner', description: `${fueraDeOrden} Lo tienes explicado debajo de la fecha.`, variant: 'destructive' });
+      return;
+    }
     if (missing.length) {
       toast({ title: 'Faltan datos', description: [...missing, ...(faltaEur ? ['Total en euros'] : [])].join(' · '), variant: 'destructive' });
       return;
@@ -339,7 +348,7 @@ export default function InvoiceCreatePage() {
             ...(fechaEmision && fechaEmision !== fechasIniciales.emision ? { fechaEmision } : {}),
             ...(fechaPago && fechaPago !== fechasIniciales.pago ? { fechaPago } : {}),
           });
-        } catch { toast({ title: 'La factura se guardó, pero no se pudieron cambiar las fechas', variant: 'destructive' }); }
+        } catch (e) { toast({ title: 'La factura se guardó, pero no se pudieron cambiar las fechas', description: detalleDelError(e), variant: 'destructive' }); }
       }
       if (res.success && res.data) {
         toast({ title: esCorreccion ? '✓ Factura corregida' : editId ? '✓ Borrador guardado' : (esProforma ? '✓ Presupuesto generado' : '✓ Factura emitida'), description: res.data.codigo || '' });
@@ -388,6 +397,7 @@ export default function InvoiceCreatePage() {
         setFechaEmision(d10(f.fecha_emision));
         setFechaPago(d10(f.fecha_pago));
         setFechasIniciales({ emision: d10(f.fecha_emision), pago: d10(f.fecha_pago) });
+        setMargenFecha(f.margen_fecha ?? null);
       setDocTipo(f.tipo === 'proforma' ? 'proforma' : 'factura');
       const noVal = (v?: string | null) => !v || v === '—';
       setTipo(f.cliente_tipo === 'empresa' ? 'empresa' : 'persona');
@@ -851,6 +861,9 @@ export default function InvoiceCreatePage() {
                 <input id="factura-fecha-pago" type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)} className={inputClass} />
               </Field>
             </FilaCampos>
+          )}
+          {editId && puedeFechas && (
+            <AvisoFechaEnOrden margen={margenFecha} fecha={fechaEmision} original={fechasIniciales.emision} />
           )}
           <Field label="Pie de pago" htmlFor="factura-pie">
             <textarea autoComplete="off" id="factura-pie" value={piePago} onChange={(e) => setPiePago(e.target.value)} rows={2} placeholder="IBAN, vencimiento…" className={`${inputClass} h-auto py-2 resize-none`} />

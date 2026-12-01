@@ -1,6 +1,5 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { toast } from '@/shared/hooks/useToast';
-import { useAuth } from '@/contexts/AuthContext';
 import Portal from '@/shared/components/ui/portal';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
@@ -184,11 +183,10 @@ function TicketCard({ ticket }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   // Cambiar el estado y borrar un ticket es cosa de quien administra (el servidor lo exige igual:
   // a un usuario raso le devolvería 403 y, como estas llamadas no muestran el error, fallaría callado).
-  const { user } = useAuth() as { user: { role?: string } | null };
   // Una petición de acceso (CRM#820) la mueve quien tiene «Gestionar las peticiones de acceso».
   const { can } = usePermission();
   const esAcceso = ticket.kind === 'access';
-  const administra = esAcceso ? can('accesos.gestionar') : ['admin', 'superadmin', 'soporte'].includes(user?.role ?? '');
+  const administra = esAcceso ? can('accesos.gestionar') : can('soporte.gestionar');
   const queSePide = esAcceso ? resumenDeAcceso(ticket.acceso) : [];
 
   function cycleStatus() {
