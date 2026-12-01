@@ -18,6 +18,7 @@ import CampusPorEmpresa, { marcarVarios } from '@/shared/components/CampusPorEmp
 import PermisosDePersona from '@/modules/permissions/components/PermisosDePersona';
 import PermisosDelAlta from '@/modules/permissions/components/PermisosDelAlta';
 import EquipoComercial from '@/modules/equipo-comercial/components/EquipoComercial';
+import CuentaMoodlePorCampus from '@/modules/moodle/components/CuentaMoodlePorCampus';
 import { avisoCambioCorreo, confirmacionCambioCorreo, problemaDeContrasena } from '@/shared/lib/credenciales';
 // «Usuario» como los demás formularios (#106, como en MultiCRM): todo lo que
 // falta en un solo aviso, Escape cierra y sin autocompletado del navegador.
@@ -414,6 +415,7 @@ function UsersSection({ isAdmin }) {
 
 export function EditUserModal({ user, projects, onClose, onSaved, empresas, faltaMigracionEmpresas = false, bloqueoBrevo = null, onDesbloquearBrevo }) {
   const { user: me } = useAuth();
+  const { can } = usePermission();
   const isSuperadmin = me?.role === 'superadmin';
   const [nombre, setNombre] = useState(user.nombre || '');
   // El correo de otro, solo el super admin (#248).
@@ -647,6 +649,8 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
           <PermisosDePersona userId={user.id} enLinea />
         </div>
         <EquipoComercial userId={user.id} />
+        {/* Quien usa «Mi campus» y su cuenta de Moodle no lleva su correo del CRM (CRM-ISEIE#882, gemela de CRM#1263). */}
+        {can('users.edit') && <CuentaMoodlePorCampus userId={user.id} nombre={user.nombre} />}
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted">Cancelar</button>
