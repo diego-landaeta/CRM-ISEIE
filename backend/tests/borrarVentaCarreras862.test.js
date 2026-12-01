@@ -28,11 +28,13 @@ vi.mock('../src/modules/links-pago/links-pago.service.js', async (importOriginal
 
 // Stripe de mentira. 'cuelga' = no contesta nunca (solo se va si se corta la llamada).
 const llamadas = [];
+const conSenal = []; // por cada llamada: ¿lleva tiempo límite?
 const fetchOriginal = globalThis.fetch;
 globalThis.fetch = vi.fn((url, opciones = {}) => {
   const metodo = (opciones.method || 'GET').toUpperCase();
   const ruta = new URL(String(url)).pathname;
   llamadas.push(`${metodo} ${ruta}`);
+  conSenal.push(!!opciones.signal);
   const r = h.stripe(metodo, ruta);
   if (r === 'cuelga') {
     return new Promise((_, rechazar) => {
@@ -45,6 +47,8 @@ globalThis.fetch = vi.fn((url, opciones = {}) => {
 const { default: pool } = await import('../src/shared/config/db.js');
 const conversionModel = await import('../src/modules/conversions/conversion.model.js');
 const conversionService = await import('../src/modules/conversions/conversion.service.js');
+const installmentsModel = await import('../src/modules/conversions/installments.model.js');
+const stripeApi = await import('../src/modules/links-pago/links-pago.stripe.js');
 
 const MARCA = `C862${Date.now().toString(36)}`;
 const q = (sql, p) => pool.query(sql, p).then((r) => r.rows);
@@ -240,4 +244,101 @@ describe('#862 · Stripe que no contesta, dentro del borrado', () => {
     expect(cancelaciones()).toEqual([]);
     expect(await existeVenta(v.id)).toBe(false);
   }, 5000);
+});
+
+describe('#862 · el tiempo límite es solo de las llamadas del borrado (revisión de Diego, 01/12)', () => {
+  beforeEach(() => { llamadas.length = 0; conSenal.length = 0; h.stripe = () => ({ status: 200, body: { id: 'x', status: 'canceled' } }); });
+
+  it('crear precios y demás llamadas a Stripe NO llevan límite (no tienen clave de idempotencia, un reintento duplicaría)', async () => {
+    await stripeApi.crearPrecio('k', { importe: 10, moneda: 'EUR', nombre: 'x', metadata: {}, idempotencia: null });
+    await stripeApi.verCalendario('k', 'sched_1');
+    await stripeApi.cancelarCalendario('k', 'sched_1');
+    expect(conSenal).toEqual([false, false, false]);
+  });
+
+  it('verCalendario y cancelarCalendario llevan límite solo si se les pide', async () => {
+    await stripeApi.verCalendario('k', 'sched_1', { limiteMs: 5000 });
+    await stripeApi.cancelarCalendario('k', 'sched_1', { limiteMs: 5000 });
+    expect(conSenal).toEqual([true, true]);
+  });
+
+  it('al borrar la venta, las dos llamadas a Stripe llevan límite', async () => {
+    const v = await venta();
+    await cobro(v);
+    await q(`INSERT INTO conversion_cobro_auto (conversion_id, project_id, activo, activado_el, stripe_schedule_id)
+             VALUES ($1, $2, true, NOW(), $3)`, [v.id, P, `sub_sched_${MARCA}_${v.id}`]);
+    h.stripe = (metodo) => ({ status: 200, body: { id: 'sched', status: metodo === 'GET' ? 'active' : 'canceled' } });
+    await borrar(v);
+    expect(llamadas).toHaveLength(2);
+    expect(conSenal).toEqual([true, true]);
+    expect(await existeVenta(v.id)).toBe(false);
+  });
+});
+
+// Un fallo del DELETE con el código del interbloqueo (40P01), a voluntad.
+async function fallaAlBorrar(tabla, id, fn) {
+  const nombre = `t862_${tabla}_${id}`;
+  await q(`CREATE OR REPLACE FUNCTION ${nombre}() RETURNS trigger LANGUAGE plpgsql AS $$
+           BEGIN IF OLD.id = ${Number(id)} THEN RAISE EXCEPTION 'deadlock de mentira' USING ERRCODE = '40P01'; END IF; RETURN OLD; END $$`);
+  await q(`CREATE TRIGGER ${nombre} BEFORE DELETE ON ${tabla} FOR EACH ROW EXECUTE FUNCTION ${nombre}()`);
+  try { return await fn(); } finally {
+    await q(`DROP TRIGGER IF EXISTS ${nombre} ON ${tabla}`);
+    await q(`DROP FUNCTION IF EXISTS ${nombre}()`);
+  }
+}
+
+describe('#862 · el DELETE falla después de cancelar en Stripe (revisión de Diego, 01/12)', () => {
+  beforeEach(() => { llamadas.length = 0; conSenal.length = 0; });
+
+  it('el 409 dice que las cuotas de Stripe ya están canceladas; al reintentar, se borra sin repetir la cancelación', async () => {
+    const v = await venta();
+    await cobro(v);
+    await q(`INSERT INTO conversion_cobro_auto (conversion_id, project_id, activo, activado_el, stripe_schedule_id)
+             VALUES ($1, $2, true, NOW(), $3)`, [v.id, P, `sub_sched_${MARCA}_${v.id}`]);
+    h.stripe = (metodo) => ({ status: 200, body: { id: 'sched', status: metodo === 'GET' ? 'active' : 'canceled' } });
+    const err = await fallaAlBorrar('conversions', v.id, () => fallo(borrar(v)));
+    expect(err).toMatchObject({ statusCode: 409, code: 'VENTA_OCUPADA' });
+    expect(err.message).toMatch(/no se ha borrado/i);
+    expect(err.message).toMatch(/Stripe/);
+    expect(err.message).toMatch(/ya (est[aá]n|se han) cancelad/i);
+    expect(llamadas.filter((l) => l.endsWith('/cancel'))).toHaveLength(1);
+    expect(await existeVenta(v.id)).toBe(true);
+    // Reintento: Stripe ya la tiene cancelada, no se repite y la venta se borra.
+    llamadas.length = 0;
+    h.stripe = () => ({ status: 200, body: { id: 'sched', status: 'canceled' } });
+    await borrar(v);
+    expect(llamadas.filter((l) => l.endsWith('/cancel'))).toEqual([]);
+    expect(await existeVenta(v.id)).toBe(false);
+  });
+
+  it('sin cobro automático en Stripe, el 409 del interbloqueo no habla de Stripe', async () => {
+    const v = await venta();
+    await cobro(v);
+    const err = await fallaAlBorrar('conversions', v.id, () => fallo(borrar(v)));
+    expect(err).toMatchObject({ statusCode: 409, code: 'VENTA_OCUPADA' });
+    expect(err.message).not.toMatch(/Stripe/);
+  });
+});
+
+describe('#862 · «Eliminar pago» y «Deshacer el pago» con un interbloqueo (revisión de Diego, 01/12)', () => {
+  it('«Eliminar pago»: 409 claro (no un 500) y el cobro sigue', async () => {
+    const v = await venta();
+    const p = await cobro(v);
+    const err = await fallaAlBorrar('conversion_payments', p.id, () => fallo(conversionService.removePayment(p.id, { userId: GESTORA.id })));
+    expect(err).toMatchObject({ statusCode: 409, code: 'COBRO_OCUPADO' });
+    expect(err.message).toMatch(/inténtalo de nuevo/i);
+    expect(await existeCobro(p.id)).toBe(true);
+  });
+
+  it('«Deshacer el pago» de una cuota: 409 claro (no un 500) y el cobro y la cuota siguen', async () => {
+    const v = await venta();
+    const [c] = await q(`INSERT INTO conversion_installments (conversion_id, numero, importe_previsto, fecha_vencimiento)
+                         VALUES ($1, 1, 100, '2026-11-03') RETURNING id`, [v.id]);
+    await installmentsModel.markPaid(c.id, { fecha_cobro: '2026-11-03', importe_cobrado: 100, metodo: 'transferencia' });
+    const { payment_id: pagoId } = await one('SELECT payment_id FROM conversion_installments WHERE id = $1', [c.id]);
+    const err = await fallaAlBorrar('conversion_payments', pagoId, () => fallo(conversionService.unpayInstallment(c.id, { userId: GESTORA.id })));
+    expect(err).toMatchObject({ statusCode: 409, code: 'COBRO_OCUPADO' });
+    expect(await existeCobro(pagoId)).toBe(true);
+    expect((await one('SELECT payment_id FROM conversion_installments WHERE id = $1', [c.id])).payment_id).toBe(pagoId);
+  });
 });

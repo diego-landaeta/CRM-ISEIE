@@ -72,6 +72,18 @@ export function anuladaACero(f) {
   return !!f && !!f.anulada && f.tipo !== 'rectificativa' && Math.abs(Number(f.saldo) || 0) < 0.005;
 }
 
+/**
+ * Un interbloqueo (40P01) al borrar un cobro: «Eliminar pago» y «Eliminar venta»
+ * a la vez bloquean venta y cobro en orden contrario y PostgreSQL aborta una de
+ * las dos (revisión de Diego, 01/12). No se ha borrado nada: 409 claro, no un 500.
+ * Devuelve el error a lanzar, o null si no es un interbloqueo.
+ */
+export function cobroOcupado(err) {
+  if (err?.code !== '40P01') return null;
+  return new AppError('Ese cobro se estaba cambiando a la vez desde otro sitio (por ejemplo, borrando su venta) y no se ha borrado. Inténtalo de nuevo.',
+    409, 'COBRO_OCUPADO');
+}
+
 export const MOTIVO_COMISION_TUTOR =
   'Ese cobro tiene una comisión de tutor ya pagada. Revierte la comisión antes de borrar el cobro.';
 
