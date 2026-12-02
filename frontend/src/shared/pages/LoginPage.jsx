@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { volverDelLogin } from '@/shared/lib/volverA';
 import { Eye, EyeSlash } from '@phosphor-icons/react';
 import OlvideLaClave from '@/shared/components/OlvideLaClave';
 import { MARCA } from '@/shared/config/marca';
@@ -28,7 +29,7 @@ export default function LoginPage() {
   }
 
   if (isAuthenticated) {
-    const from = location.state?.from?.pathname || '/dashboard';
+    const from = volverDelLogin(location.state, location.search, '/dashboard');
     return <Navigate to={from} replace />;
   }
 
@@ -44,7 +45,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      const from = location.state?.from?.pathname || '/dashboard';
+      const from = volverDelLogin(location.state, location.search, '/dashboard');
       navigate(from, { replace: true });
     } catch (err) {
       setError(err.message || 'Credenciales incorrectas');
