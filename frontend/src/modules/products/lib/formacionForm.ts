@@ -95,10 +95,15 @@ export function datosDeForm(form: FormacionForm, { conDesbloqueo = false }: { co
 export const sumaDeHoras = (modulos: ModuloForm[]) =>
   modulos.reduce((s, m) => s + (Number(m.horas.replace(',', '.')) || 0), 0);
 
-/** Lo que impide guardar, dicho para quien lo escribe; null si se puede. */
-export function problemaDelForm(form: FormacionForm): string | null {
+/**
+ * Lo que impide guardar, dicho para quien lo escribe; null si se puede.
+ * `sinTocar`: módulos recién añadidos que aún nadie ha tocado. Su título vacío no se da
+ * por error (CRM#1269: «El módulo N no tiene título» salía en rojo antes de escribir nada);
+ * para saber si se puede guardar, se llama sin esta opción.
+ */
+export function problemaDelForm(form: FormacionForm, { sinTocar }: { sinTocar?: ReadonlySet<string> } = {}): string | null {
   if (!form.nombre.trim()) return 'Falta el nombre de la formación.';
-  const sinTitulo = form.modulos.findIndex((m) => !m.titulo.trim());
+  const sinTitulo = form.modulos.findIndex((m) => !m.titulo.trim() && !sinTocar?.has(m.clave));
   if (sinTitulo >= 0) return `El módulo ${sinTitulo + 1} no tiene título.`;
   if (form.fecha_inicio && form.fecha_fin && form.fecha_fin < form.fecha_inicio) {
     return 'La fecha de fin es anterior a la de inicio.';

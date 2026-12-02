@@ -130,7 +130,9 @@ export default function FeedbackEnReportes({ from, to, issuerId, project, onDato
       const conOtro = preguntas.filter((q) => filas.some((f) => f.respuestas?.[`${q.clave}_otro`]));
       const cab = ['Contestó', 'Prospecto', 'Correo', 'Campus', 'Gestora', 'Cuándo se envió',
         ...preguntas.map((q) => q.texto), ...conOtro.map((q) => `${q.texto} · lo que escribió`)];
-      const lineas = [cab.map(celda).join(',')];
+      // Punto y coma, como el Registro (#886): con coma, un Excel en español
+      // abierto con doble clic lo metía todo en una columna.
+      const lineas = [cab.map(celda).join(';')];
       for (const f of filas) {
         const r = f.respuestas || {};
         lineas.push([
@@ -138,7 +140,7 @@ export default function FeedbackEnReportes({ from, to, issuerId, project, onDato
           datos!.disparadores[f.disparador] || f.disparador,
           ...preguntas.map((q) => respuestaEnTexto(datos!, q.clave, r[q.clave] ?? (q.clave === 'motivo' ? f.motivo : undefined))),
           ...conOtro.map((q) => r[`${q.clave}_otro`] ?? ''),
-        ].map(celda).join(','));
+        ].map(celda).join(';'));
       }
       const blob = new Blob([`﻿${lineas.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
