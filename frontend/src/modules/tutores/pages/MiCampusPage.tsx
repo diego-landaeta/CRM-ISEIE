@@ -150,7 +150,7 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-normal font-semibold text-foreground">{curso.nombre || `Curso ${curso.id}`}</span>
-            <span className="text-secundario text-muted-foreground">Ábrelo para ver sus temas, alumnos, tareas y entregas</span>
+            <span className="text-secundario text-muted-foreground">Ábrelo para ver sus temas y todas sus actividades</span>
           </span>
           <CaretRight size={14} weight="bold" aria-hidden className="shrink-0 text-muted-foreground" />
         </Link>
@@ -720,7 +720,7 @@ export default function MiCampusPage() {
                     <div className="m-4 space-y-2">
                       <p role="status" data-testid={`cursos-sin-detalle-${c.projectId}`} className="flex items-start gap-2 rounded-md bg-info-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-info/35 px-3 py-2 text-secundario text-info-soft-foreground">
                         <Info size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
-                        <span>Tienes {c.cursosSinDetalle} cursos en este campus. Para que la página cargue al momento, aquí sale la lista: abre un curso para ver sus alumnos, tareas y entregas. Tus dudas abiertas salen abajo.</span>
+                        <span>Tienes {c.cursosSinDetalle} cursos en este campus. Para que la página cargue al momento, aquí sale la lista con un buscador: abre un curso para ver sus temas y todas sus actividades. Tus dudas abiertas salen abajo.</span>
                       </p>
                       <input type="search" value={buscaCurso} onChange={(e) => setBuscaCurso(e.target.value)} placeholder="Buscar un curso por su nombre"
                         aria-label="Buscar un curso por su nombre"
