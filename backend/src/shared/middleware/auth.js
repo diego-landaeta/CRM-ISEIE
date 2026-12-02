@@ -19,6 +19,30 @@ export function conRegla(fn, regla) {
   return fn;
 }
 
+/*
+  Rutas de un rol cerrado (colaborador, tutor, tutor redactor) que abre un permiso
+  del catálogo dado a esa persona. Diego, 01/12/2026: Ángel (CEDIA) es colaborador
+  en ISEIE y tiene «Atender tickets de Soporte»; el corte del colaborador le cerraba
+  /api/soporte y el permiso no le servía de nada. Sin el permiso, el corte sigue
+  igual: de Soporte, solo pedir acceso (CRM#820).
+*/
+const ABIERTAS_CON_PERMISO = [
+  { ruta: /^\/api\/soporte(?:\/|$)/, clave: 'soporte.gestionar' },
+];
+
+/** La regla que podría abrir esta ruta, o null (se mira sin esperar a nada). */
+export function reglaQueLaAbre(ruta) {
+  const limpia = String(ruta || '').split('?')[0];
+  return ABIERTAS_CON_PERMISO.find((r) => r.ruta.test(limpia)) || null;
+}
+
+/** ¿Tiene la persona el permiso que abre esta regla? */
+async function tieneElPermiso(req, regla) {
+  // Import diferido: permissions.js importa `conRegla` de este fichero.
+  const { tienePermiso } = await import('./permissions.js');
+  return tienePermiso(req, regla.clave);
+}
+
 export async function verifyToken(req, _res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader?.startsWith('Bearer ')) {
@@ -50,7 +74,16 @@ export async function verifyToken(req, _res, next) {
   // —/api/leads entre ellas— y un roleGuard olvidado les abriria prospectos,
   // ventas o finanzas. Quien ademas tiene otro rol (gestora, admin…) no se toca.
   if (rutaDeRolCerrado(req.user, req.originalUrl) === false) {
-    return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+    // Lo que ningún permiso abre se corta en el acto, como siempre.
+    const regla = reglaQueLaAbre(req.originalUrl);
+    if (!regla) return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+    try {
+      if (!(await tieneElPermiso(req, regla))) {
+        return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+      }
+    } catch (err) {
+      return next(err);
+    }
   }
   next();
 }
