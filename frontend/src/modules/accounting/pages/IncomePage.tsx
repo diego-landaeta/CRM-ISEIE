@@ -353,17 +353,22 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               </select>
             </>
           )}
-          <label className="text-xs font-semibold text-muted-foreground" htmlFor="filtro-compartidas">Reparto:</label>
-          <select
-            id="filtro-compartidas"
-            value={filterCompartidas}
-            onChange={(e) => setFiltros({ reparto: e.target.value })}
-            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
-          >
-            <option value="todas">Todas</option>
-            <option value="solo">Solo compartidas</option>
-            <option value="enteras">Solo enteras</option>
-          </select>
+          {/* Etiqueta y desplegable juntos (UX 28/11, #886): sueltos, al
+              partirse la fila «Reparto:» se quedaba al final de una y el
+              desplegable saltaba a la siguiente. */}
+          <span className="inline-flex items-center gap-2">
+            <label className="text-xs font-semibold text-muted-foreground" htmlFor="filtro-compartidas">Reparto:</label>
+            <select
+              id="filtro-compartidas"
+              value={filterCompartidas}
+              onChange={(e) => setFiltros({ reparto: e.target.value })}
+              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
+            >
+              <option value="todas">Todas</option>
+              <option value="solo">Solo compartidas</option>
+              <option value="enteras">Solo de una gestora</option>
+            </select>
+          </span>
           <label className="text-xs font-semibold text-muted-foreground">Desde:</label>
           <input type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />

@@ -211,7 +211,7 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium mb-1.5">Email</label>
+                <label className="block text-[13px] font-medium mb-1.5">Correo</label>
                 <div className="relative">
                   <EnvelopeSimple size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input
