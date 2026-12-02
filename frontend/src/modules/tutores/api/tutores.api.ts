@@ -273,6 +273,8 @@ export interface MiCampusTarea {
 }
 export interface MiCampusCurso {
   id: number; nombre: string | null; url: string; error: string | null;
+  /** Con muchos cursos en el campus, llega sin leer: solo nombre y enlace; se abre en su ficha. */
+  sinDetalle?: boolean;
   /** ¿Tiene activado el seguimiento de finalización en Moodle? Sin él, el % de todos es «—». */
   seguimiento?: boolean;
   /** Por qué no se ha leído el % de sus alumnos (demasiados, o Moodle no contesta). */
@@ -284,6 +286,8 @@ export interface MiCampusCurso {
 export interface MiCampusCampus {
   projectId: number; campus: string; url: string | null; error: string | null;
   cursos: MiCampusCurso[]; dudasSinCurso: MiCampusDuda[];
+  /** Cuántos cursos llegan sin leer (más de 40 en el campus): la lista, y cada uno en su ficha. */
+  cursosSinDetalle?: number;
   /** Lo que dijo la última comprobación de su cuenta (p. ej. que el correo apunta a otra). */
   aviso?: string | null;
   /** Mensajes sin responder de alguien que no está en sus cursos. */
