@@ -78,6 +78,9 @@ export default function ComisionesTutoresPage() {
 
   const [periodo, setPeriodo] = useState(mesActual());
   const [resumen, setResumen] = useState<ResumenComision[]>([]);
+  // Con el mes vacío, el último que sí tiene comisiones (CRM#1269: el mes actual suele
+  // salir vacío y no se sabía adónde ir). null: no hay ninguno o el mes no está vacío.
+  const [ultimoConComisiones, setUltimoConComisiones] = useState<string | null>(null);
   const [lineas, setLineas] = useState<ComisionReal[]>([]);
   const [sinFormacion, setSinFormacion] = useState<PagoSinFormacion[]>([]);
   const [ajustes, setAjustes] = useState<AjustesTutores | null>(null);
@@ -101,6 +104,14 @@ export default function ComisionesTutoresPage() {
         tutoresApi.pagosSinFormacion(`${periodo}-01`, finDeMes, projectId, issuerId),
       ]);
       setResumen(r.success ? (r.data || []) : []);
+      setUltimoConComisiones(null);
+      if (r.success && !(r.data || []).length) {
+        // Sin mes, el resumen trae todos los meses del mismo ámbito: el mayor es el último.
+        const todos = await tutoresApi.resumenComisiones({ projectId, issuerId }).catch(() => null);
+        const meses: string[] = ((todos?.data || []) as ResumenComision[]).map((x) => x.periodo);
+        const ultimo = meses.length ? meses.reduce((m, p) => (p > m ? p : m)) : null;
+        setUltimoConComisiones(ultimo && ultimo !== periodo ? ultimo : null);
+      }
       setLineas(l.success ? (l.data || []) : []);
       setAjustes(a.success ? a.data : null);
       setSinFormacion(sf.success ? (sf.data || []) : []);
@@ -283,8 +294,13 @@ export default function ComisionesTutoresPage() {
         </div>
 
         {!cargando && resumen.length === 0 ? (
-          <EmptyState icon={Coins} title="Ninguna comisión este mes"
-            description="Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo." />
+          <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
+            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo.`}
+            action={ultimoConComisiones ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => setPeriodo(ultimoConComisiones)}>
+                Ver {mesLegible(ultimoConComisiones)}
+              </Button>
+            ) : null} />
         ) : (
           <div className="divide-y divide-border">
             {resumen.map((r, i) => {
