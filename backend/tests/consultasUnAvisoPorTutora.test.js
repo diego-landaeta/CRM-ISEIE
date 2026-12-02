@@ -308,7 +308,9 @@ describe('#1254 · administración: un aviso por campus', () => {
     ahora = await avisosDe('consulta_fuera_de_plazo', p);
     expect(ahora).toHaveLength(1);
     expect(ahora[0].retirado).toBe(true);
-    expect((await unreadCount(a, 'admin'))).toBe(0);
+    // Solo los avisos de ESTE campus: contar todos los de administracion de la base
+    // depende de lo que dejen otras pruebas (en la CI daba 14).
+    expect(await abiertos('consulta_fuera_de_plazo', p)).toHaveLength(0);
   });
 
   it('el correo a administración va agrupado: uno por persona con todas las pendientes', async () => {
