@@ -592,7 +592,8 @@ export const FUNCIONES_ALUMNOS = ['core_enrol_get_users_courses', 'core_enrol_ge
 export async function cursosDe(conexion, moodleUserId, opciones) {
   const r = await llamar(conexion, 'core_enrol_get_users_courses', { userid: moodleUserId }, opciones);
   return (Array.isArray(r) ? r : []).map((c) => ({
-    id: Number(c.id), nombre: c.fullname || c.shortname || null,
+    // El nombre viene en HTML («Imagen &amp; Color») y a veces con un espacio delante (02/12).
+    id: Number(c.id), nombre: textoDeMoodle(c.fullname || c.shortname) || null,
     // La última vez que ESE usuario entró al curso (0 = nunca).
     ultimoAcceso: Number(c.lastaccess) > 0 ? new Date(Number(c.lastaccess) * 1000) : null,
     seguimiento: c.enablecompletion === true || Number(c.enablecompletion) === 1,

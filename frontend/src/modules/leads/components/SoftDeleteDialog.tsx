@@ -54,7 +54,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
     try {
       const res = await client.delete(`/leads/${lead.id}`, { data: { reason, motivo: motivo || null } } as any);
       if (res.success) {
-        toast({ title: 'Lead eliminado', description: `${lead.nombre} (${REASONS.find((r) => r.value === reason)?.label})` });
+        toast({ title: 'Prospecto eliminado', description: `${lead.nombre} (${REASONS.find((r) => r.value === reason)?.label})` });
         onDeleted?.();
       }
     } catch (err: any) {
@@ -75,7 +75,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
             <Trash size={18} weight="regular" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-base">Eliminar lead</h3>
+            <h3 className="font-semibold text-base">Eliminar prospecto</h3>
             <p className="text-xs text-muted-foreground truncate">{lead.nombre} {lead.email ? `· ${lead.email}` : ''}</p>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
           <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
             <Warning size={16} className="text-amber-600 flex-shrink-0 mt-0.5" weight="duotone" />
             <p className="text-[11px] text-amber-800 dark:text-amber-300">
-              Soft delete: el lead se oculta de las listas y stats pero queda en la base de datos para auditoría. Se puede restaurar.
+              El prospecto deja de salir en las listas y en las cifras, pero se guarda y se puede recuperar.
             </p>
           </div>
         </div>
