@@ -74,7 +74,7 @@ export default function LeadDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const {
-    lead, timeline, interacciones, reminders, utms, loading, error, refetch,
+    lead, timeline, interacciones, reminders, utms, loading, error, errorStatus, refetch,
     updateStatus, addInteraction: addInteractionRaw, addReminder: addReminderRaw,
     completeReminder: completeReminderRaw, reassign: reassignRaw, updateLead: updateLeadRaw,
   } = useLeadDetail(id);
@@ -185,10 +185,13 @@ export default function LeadDetailPage() {
   if (loading) return <LoadingSkeleton />;
 
   if (error || !lead) {
+    // Un 403 es que el prospecto es de otra gestora: «Reintentar» no lo cambia
+    // (UX 28/11, #1269). Se dice tal cual y sin ese botón.
+    const sinPermiso = errorStatus === 403;
     return (
       <EmptyState
         icon={WarningCircle}
-        title={error ? 'No se pudo cargar el lead' : 'Lead no encontrado'}
+        title={sinPermiso ? 'No puedes abrir este prospecto' : error ? 'No se pudo cargar el prospecto' : 'Prospecto no encontrado'}
         description={error || 'El prospecto que buscas ya no existe o no tienes permisos para verlo.'}
         action={
           <div className="flex items-center justify-center gap-2">
@@ -198,7 +201,7 @@ export default function LeadDetailPage() {
             >
               Volver a Prospectos
             </button>
-            {error && (
+            {error && !sinPermiso && (
               <button
                 onClick={() => refetch()}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground border border-border bg-card px-3 py-1.5 rounded-lg hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"

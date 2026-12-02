@@ -659,6 +659,14 @@ export function cambiosDeMenuPorPerfil() {
  */
 export const CAMBIOS_DE_REGLA = [
   {
+    id: 'colaborador-atiende-soporte',
+    que: 'Un rol cerrado (colaborador, tutor o tutor redactor) con el permiso «Atender tickets de Soporte» (`soporte.gestionar`) dado en su ficha puede pedir `/api/soporte`: atender los tickets. Sin ese permiso, de Soporte solo pide acceso, como hasta hoy.',
+    motivo: 'Diego (01/12): Ángel (CEDIA), colaborador en ISEIE, tiene el permiso pero el corte del colaborador le cerraba Soporte. El permiso lo da una persona, uno a uno.',
+    roles: ['colaborador', 'tutor', 'tutor_redactor'],
+    sentido: 'gana',
+    aprobadoPor: 'Diego, 01/12',
+  },
+  {
     id: 'nadie-da-lo-que-no-tiene',
     que: 'Dar de alta a alguien o cambiarle el rol o los roles de más, y ponerle permisos a un rol: solo si quien lo hace tiene todo lo que se gana (salvo lo que es solo sobre lo suyo: sus cursos, su correo, su factura, su WhatsApp). Un admin ya no hace soporte a nadie. Soporte SÍ sigue dando de alta admins, gestoras y colaboradores (Diego, 26/10).',
     motivo: 'QA de Diego, punto 7: al cambiar el rol se podía dar más de lo que tenía quien lo cambiaba. «Nadie puede dar un rol o permiso que no tenga», como ya pasaba con las excepciones y el rol a medida. El alta de soporte, como hasta hoy (decisión 3).',
