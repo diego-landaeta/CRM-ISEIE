@@ -3,8 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { soloEsTutorRedactor } from '@/shared/lib/roles';
 import {
-  ArrowSquareOut, ArrowsClockwise, CaretRight, ChatCircleText, CheckCircle, ClipboardText, Coins, Eye, GraduationCap, ListBullets, Warning,
+  ArrowSquareOut, ArrowsClockwise, CaretRight, ChatCircleText, CheckCircle, ClipboardText, Coins, Eye, GraduationCap, Info, ListBullets, Warning,
 } from '@phosphor-icons/react';
+
+/** Para buscar un curso sin que importen mayúsculas ni tildes. */
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 import Iniciales from '@/shared/components/ui/Iniciales';
@@ -135,6 +138,24 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
   /** Con la cuenta de administración del sitio (excepción): su mensajería de Moodle; responde y corrige allí. */
   mensajeria?: string | null;
 }) {
+  // Con muchos cursos (más de 40 en el campus), la lista llega sin leer cada curso: se abre en su ficha.
+  if (curso.sinDetalle) {
+    return (
+      <li data-testid="curso-campus">
+        <Link to={`/mis-cursos/campus/curso/${projectId}/${curso.id}`}
+          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
+            <GraduationCap size={16} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-normal font-semibold text-foreground">{curso.nombre || `Curso ${curso.id}`}</span>
+            <span className="text-secundario text-muted-foreground">Ábrelo para ver sus temas, alumnos, tareas y entregas</span>
+          </span>
+          <CaretRight size={14} weight="bold" aria-hidden className="shrink-0 text-muted-foreground" />
+        </Link>
+      </li>
+    );
+  }
   const corregir = (tareaId: number) => `/mis-cursos/campus/tarea/${projectId}/${curso.id}/${tareaId}`;
   const enMoodle = mensajeria !== undefined;
   const conEntregas = curso.tareas.filter((t) => t.sinCorregir.length > 0);
@@ -440,6 +461,8 @@ export default function MiCampusPage() {
   // Los cursos con algo que hacer empiezan abiertos, como antes (Diego, 24/11: «todo abierto
   // como antes, no minimizado»), aunque lo pendiente también esté arriba, todo junto.
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
+  // Con muchos cursos en un campus (llegan sin detalle), el buscador de la lista.
+  const [buscaCurso, setBuscaCurso] = useState('');
   // Los campus que ve: [] = todos. Se recuerda en este navegador.
   const [elegidos, setElegidos] = useState<number[]>(leerCampusElegidos);
   const elegidosRef = useRef(elegidos);
@@ -687,9 +710,20 @@ export default function MiCampusPage() {
                   {!c.error && c.cursos.length === 0 && (
                     <p className="px-4 py-8 text-center text-secundario text-muted-foreground">No figuras como profesora en ningún curso de este campus.</p>
                   )}
+                  {(c.cursosSinDetalle ?? 0) > 0 && (
+                    <div className="m-4 space-y-2">
+                      <p role="status" data-testid={`cursos-sin-detalle-${c.projectId}`} className="flex items-start gap-2 rounded-md bg-info-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-info/35 px-3 py-2 text-secundario text-info-soft-foreground">
+                        <Info size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
+                        <span>Tienes {c.cursosSinDetalle} cursos en este campus. Para que la página cargue al momento, aquí sale la lista: abre un curso para ver sus alumnos, tareas y entregas. Tus dudas abiertas salen abajo.</span>
+                      </p>
+                      <input type="search" value={buscaCurso} onChange={(e) => setBuscaCurso(e.target.value)} placeholder="Buscar un curso por su nombre"
+                        aria-label="Buscar un curso por su nombre"
+                        className="h-9 w-full rounded-md border border-border bg-card px-3 text-normal text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                    </div>
+                  )}
                   {c.cursos.length > 0 && (
                     <ul className="divide-y divide-border">
-                      {c.cursos.map((k) => (
+                      {c.cursos.filter((k) => !k.sinDetalle || !buscaCurso.trim() || sinTildes(k.nombre || '').includes(sinTildes(buscaCurso.trim()))).map((k) => (
                         <Curso key={k.id} projectId={c.projectId} curso={k} abierto={abiertos.has(`${c.projectId}-${k.id}`)} alternar={() => alternar(`${c.projectId}-${k.id}`)}
                           mensajeria={soloMoodle.has(c.projectId) ? soloMoodle.get(c.projectId) ?? null : undefined} />
                       ))}
