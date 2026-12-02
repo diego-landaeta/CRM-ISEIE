@@ -11,9 +11,13 @@ import { RECORRIDOS_NOVEDADES_301, type IdRecorridoNovedades301 } from '@/shared
 import { RECORRIDOS_GESTORA, type IdRecorridoGestora } from '@/shared/lib/recorridosGestora';
 // Los del día a día, segunda tanda (#619, tanda D; gemela de CRM#941: Seguimiento y Conexión de WhatsApp; Consultas va en `recorridosNovedades301.ts`).
 import { RECORRIDOS_GESTORA_B, type IdRecorridoGestoraB } from '@/shared/lib/recorridosGestoraB';
+// Los del día a día, tercera tanda (#619, tanda E; gemela de CRM#941: Banco y Actividad de WhatsApp y las pestañas de Consultas).
+import { RECORRIDOS_GESTORA_C, type IdRecorridoGestoraC } from '@/shared/lib/recorridosGestoraC';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
 import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
+// Supervisión de tutores y la ficha de una formación (UX del 28/11, #885), en su propio fichero.
+import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -72,8 +76,10 @@ export type IdRecorridoCobros =
   | IdRecorridoNovedades301
   | IdRecorridoGestora
   | IdRecorridoGestoraB
+  | IdRecorridoGestoraC
   | IdRecorridoLinks
-  | IdRecorridoApostillas;
+  | IdRecorridoApostillas
+  | IdRecorridoAcademico;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -509,10 +515,14 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA,
   // ─── 9 · El día a día, segunda tanda (#619, tanda D): `recorridosGestoraB.ts` ───
   ...RECORRIDOS_GESTORA_B,
+  // ─── 9 · El día a día, tercera tanda (#619, tanda E): `recorridosGestoraC.ts` ───
+  ...RECORRIDOS_GESTORA_C,
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,
   // ─── Apostillas de La Haya (CRM#1298 / ISEIE#913): `recorridosApostillas.ts` ───
   ...RECORRIDOS_APOSTILLAS,
+  // ─── Supervisión de tutores y ficha de la formación (#885 / CRM#1266): `recorridosAcademico.ts` ───
+  ...RECORRIDOS_ACADEMICO,
 };
 
