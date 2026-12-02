@@ -161,7 +161,7 @@ export default function SalesAnalysisPage() {
         >
           <option value="todas">Todas</option>
           <option value="solo">Solo compartidas</option>
-          <option value="enteras">Solo enteras</option>
+          <option value="enteras">Solo de una gestora</option>
         </select>
         <form
           onSubmit={(e) => { e.preventDefault(); filtrar({ q: search.trim() }); }}

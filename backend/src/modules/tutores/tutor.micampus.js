@@ -158,6 +158,28 @@ export async function progresoDeAlumnos(conexion, cursos, opciones) {
   return { porAlumno, aviso: fallos === ids.length ? 'No se ha podido leer el % hecho de los alumnos.' : null };
 }
 
+/**
+ * Con más cursos que esto en un campus, «Mi campus» no lee cada curso al abrir la página:
+ * da la lista al momento y cada curso se abre en su ficha (`/mi-campus/cursos/:p/:c`).
+ * José Bolaños (ISEIE, 02/12/2026) está en 316 cursos: leerlos todos tardaba unos 3
+ * minutos y la página daba error 500 antes de acabar.
+ */
+export const maxCursosConDetalle = (env = process.env) => {
+  const n = parseInt(env.MI_CAMPUS_MAX_CURSOS || '40', 10);
+  return Number.isInteger(n) && n > 0 ? n : 40;
+};
+
+/** La lista de sus cursos sin leer cada uno: nombre, enlace y «ábrelo para ver lo demás». */
+export function cursosSinDetalle(cursos, url) {
+  return cursos
+    .map((k) => ({
+      id: k.id, nombre: k.nombre, url: `${url}/course/view.php?id=${k.id}`, error: null,
+      seguimiento: Boolean(k.seguimiento), avisoProgreso: null,
+      alumnos: [], dudas: [], sinResponder: [], tareas: [], sinDetalle: true,
+    }))
+    .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+}
+
 /** Como Promise.all, pero de `n` en `n`: un campus no aguanta 95 peticiones a la vez. */
 export async function enTandas(lista, n, fn) {
   const salida = new Array(lista.length);
@@ -267,7 +289,7 @@ async function mensajesSinResponder(conexion, c, dudas, opciones) {
 }
 
 /** Un campus: sus cursos de profesora, cada uno con alumnos, dudas y tareas por corregir. */
-async function unCampus(tutorId, c, { conProgreso = true, conMensajes = true, ...opciones } = {}) {
+async function unCampus(tutorId, c, { conProgreso = true, conMensajes = true, sinDetalleSiMuchos = false, ...opciones } = {}) {
   const base = {
     projectId: c.projectId, campus: c.campus, url: null, error: null, aviso: c.aviso || null,
     cursos: [], dudasSinCurso: [], sinResponderSinCurso: [], avisoMensajes: null,
@@ -284,6 +306,15 @@ async function unCampus(tutorId, c, { conProgreso = true, conMensajes = true, ..
     cursos = await cursosDe(conexion, c.moodleId, opciones);
   } catch (err) {
     return { ...base, error: mensaje(err, 'No se han podido leer sus cursos del campus.') };
+  }
+
+  // Muchos cursos (solo «Mi campus»; el aviso de entregas sin corregir los lee todos): la
+  // lista al momento, y las dudas del CRM aparte, que no cuestan llamadas a Moodle.
+  if (sinDetalleSiMuchos && cursos.length > maxCursosConDetalle()) {
+    base.cursos = cursosSinDetalle(cursos, url);
+    base.cursosSinDetalle = cursos.length;
+    base.dudasSinCurso = await dudasAbiertas(tutorId, c.projectId);
+    return base;
   }
 
   // Los matriculados de cada curso; solo quedan los cursos donde es profesora.
@@ -499,7 +530,7 @@ export async function miCampus(tutorId, { refrescar = false, campus: pedidos = n
     let entrada = guardado;
     const dura = guardado && conFallos(guardado.datos) ? CACHE_CON_FALLOS_MS : CACHE_MS;
     if (refrescar || !guardado || Date.now() - guardado.at >= dura) {
-      entrada = { at: Date.now(), datos: await leerUnCampus(tutorId, c, opciones) };
+      entrada = { at: Date.now(), datos: await leerUnCampus(tutorId, c, { sinDetalleSiMuchos: true, ...opciones }) };
       // Si la tutora cerró la página a media lectura, lo leído lleva cursos «cancelados»: no
       // se guarda, o al volver vería esos fallos en la copia.
       if (!peticionCerrada()) cache.set(clave, entrada);

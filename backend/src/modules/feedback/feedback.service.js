@@ -459,6 +459,7 @@ export function celdaCsv(v) {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
+export const SEPARADOR_CSV = ';';
 export const CABECERA_CSV = ['Fecha', 'Campus', 'Gestora', 'Motivo', 'Puntuación', 'Comentario'];
 
 /**
@@ -472,7 +473,9 @@ export const CABECERA_CSV = ['Fecha', 'Campus', 'Gestora', 'Motivo', 'Puntuació
  * era el «Otro motivo»).
  */
 export function respuestasEnCsv(filas) {
-  const lineas = [CABECERA_CSV.map(celdaCsv).join(',')];
+  // Punto y coma, como el Registro (#1269): con coma, un Excel en español
+  // abierto con doble clic lo metía todo en una columna.
+  const lineas = [CABECERA_CSV.map(celdaCsv).join(SEPARADOR_CSV)];
   for (const f of filas) {
     const r = f.respuestas || {};
     const motivo = r.motivo ?? f.motivo;
@@ -486,7 +489,7 @@ export function respuestasEnCsv(filas) {
       f.fecha || '', f.campus || '', f.gestora || 'Sin gestora',
       motivo ? textoDeRespuesta('motivo', motivo, motivoOtro) : '',
       nota, comentario,
-    ].map(celdaCsv).join(','));
+    ].map(celdaCsv).join(SEPARADOR_CSV));
   }
   // Con BOM: sin él, Excel abre las tildes como «Ã³».
   return `${BOM}${lineas.join('\r\n')}\r\n`;
