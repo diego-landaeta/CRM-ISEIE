@@ -28,6 +28,7 @@ import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
 import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 
 const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
@@ -205,7 +206,10 @@ export const SECCIONES_DE_ANTES = [
       { to: '/tutores', label: 'Tutores', icon: GraduationCap, roles: ['admin', 'superadmin'], sectionPrefixes: ['/tutores'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
       // #408 (gemela de CRM#681): sus cursos en Moodle, con lo que tiene por corregir y contestar.
       // Y administración (Diego, 25/11, gemela de CRM), con «Mi campus de administración»: todo el campus.
-      { to: '/mis-cursos/campus', label: 'Mi campus', icon: ClipboardText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', permiso: ['tutores.mis_cursos', 'tutores.campus_administracion', 'tutores.supervisar'] },
+      // Quien solo supervisa tutores (sin cursos propios ni administración) no tiene nada suyo
+      // en «Mi campus»: la entrada dice dónde está lo que busca (UX 28/11, #885). Aquí el menú
+      // no lleva subtítulo como en el 360, así que cambia el nombre.
+      { to: '/mis-cursos/campus', label: 'Mi campus', labelSoloSupervisa: 'Supervisar tutores', icon: ClipboardText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', permiso: ['tutores.mis_cursos', 'tutores.campus_administracion', 'tutores.supervisar'] },
       // Lo unico que ve un tutor: sus cursos y lo que le corresponde. `end`: no se marca en «Mi campus».
       { to: '/mis-cursos', label: 'Mis cursos', icon: GraduationCap, roles: ['tutor', 'tutor_redactor'], end: true, permiso: 'tutores.mis_cursos' },
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
@@ -586,7 +590,11 @@ export function entradasDeSeccion(section, { user, can, soloColab }) {
       }
       return it;
     })
-    .filter((it) => canSeeItem(it, role, soloColab, user, can));
+    .filter((it) => canSeeItem(it, role, soloColab, user, can))
+    // Quien solo supervisa tutores (UX 28/11, #885): en «Mi campus» no tiene nada suyo,
+    // así que la entrada dice lo que sí encuentra. La regla es la misma con la que la
+    // pantalla le abre la pestaña «Supervisión de tutores».
+    .map((it) => (it.labelSoloSupervisa && soloSupervisaTutores(can) ? { ...it, label: it.labelSoloSupervisa } : it));
 }
 
 /**
