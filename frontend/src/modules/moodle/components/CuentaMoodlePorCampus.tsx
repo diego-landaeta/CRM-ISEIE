@@ -4,6 +4,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { formatDateTime } from '@/shared/lib/format';
 import { inputClass } from '@/shared/lib/ui';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import Casilla from '@/shared/components/ui/Casilla';
 import { AVISO_EXCEPCION_ADMIN } from '@/modules/tutores/lib/adminDelSitio';
 import {
@@ -37,6 +38,9 @@ const mensajeDe = (err: unknown, porDefecto: string) => {
   const x = err as { data?: { error?: string }; message?: string };
   return x?.data?.error || x?.message || porDefecto;
 };
+
+/** La ficha de la persona, que el recorrido explica desde dentro: no la cierra. */
+const FICHA = '[data-recorrido="ficha-usuario"]';
 
 /** Lo que se está a punto de hacer, a la espera del «sí» del diálogo. */
 type Pendiente =
@@ -88,14 +92,17 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
   const titulo = `cuenta-moodle-${userId}`;
   return (
     <section className="rounded-lg border border-border p-3" aria-labelledby={titulo} data-testid="cuenta-moodle-por-campus">
-      <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-medium">
-        <GraduationCap size={14} weight="bold" /> Cuenta de Moodle por campus
-      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-medium">
+          <GraduationCap size={14} weight="bold" /> Cuenta de Moodle por campus
+        </h3>
+        <VerRecorrido id="cuenta-moodle" compacto dentroDe={FICHA} />
+      </div>
       <p className="mt-1 text-secundario text-muted-foreground">
         Si su correo del CRM no es el de su cuenta de Moodle, búscala por su correo de Moodle y enlázala aquí.
       </p>
 
-      <ul className="mt-2 divide-y divide-border">
+      <ul className="mt-2 divide-y divide-border" data-recorrido="cuenta-moodle-estado">
         {datos.campus.map((c) => (
           <li key={c.project_id} className="py-2" data-testid={`campus-moodle-${c.project_id}`}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -125,13 +132,13 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
             {c.gestionable ? (
               <div className="mt-2 flex flex-wrap gap-2">
                 {buscandoEn !== c.project_id && (
-                  <button type="button" onClick={() => setBuscandoEn(c.project_id)}
+                  <button type="button" onClick={() => setBuscandoEn(c.project_id)} data-recorrido="cuenta-moodle-buscar"
                     className="h-8 rounded-md border border-border px-3 text-xs font-medium hover:bg-muted">
                     Buscar cuenta
                   </button>
                 )}
                 {c.estado === 'enlazada' && (
-                  <button type="button" onClick={() => setPendiente({ tipo: 'desenlazar', campus: c })}
+                  <button type="button" onClick={() => setPendiente({ tipo: 'desenlazar', campus: c })} data-recorrido="cuenta-moodle-desenlazar"
                     className="h-8 rounded-md border border-border px-3 text-xs font-medium text-destructive hover:bg-muted">
                     Desenlazar
                   </button>
