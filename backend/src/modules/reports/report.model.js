@@ -1972,17 +1972,17 @@ export async function detalleMetrica({ projectId, projectIds, from, to, tipo, as
               c.fecha_conversion AS fecha,
               ${FORMACION_CON_FACTURA} AS formacion,
               ${ES_MENSUALIDAD} AS es_mensualidad,
-              ROUND(c.importe_total * ${PESO}, 2) AS importe,
+              c.importe_total * ${PESO} AS importe,
               -- De los cobros reales, NO de c.importe_pagado: ese campo declara
               -- 240.502,95 EUR de mas en 2026 y enseñaba cobros donde no los hay.
-              ROUND(COALESCE((SELECT SUM(cp2.importe) FROM conversion_payments cp2
-                               WHERE cp2.conversion_id = c.id), 0) * ${PESO}, 2) AS cobrado,
+              COALESCE((SELECT SUM(cp2.importe) FROM conversion_payments cp2
+                               WHERE cp2.conversion_id = c.id), 0) * ${PESO} AS cobrado,
               -- Lo que cuenta COMO VENTA: el cobro que abre la ficha. Los
               -- siguientes son mensualidades y se cuentan en su metrica. Sin
               -- esta columna la fila solo enseñaba el precio del curso entero.
-              ROUND(COALESCE((SELECT cp3.importe FROM conversion_payments cp3
+              COALESCE((SELECT cp3.importe FROM conversion_payments cp3
                                WHERE cp3.conversion_id = c.id
-                               ORDER BY cp3.fecha, cp3.id LIMIT 1), 0) * ${PESO}, 2) AS como_venta,
+                               ORDER BY cp3.fecha, cp3.id LIMIT 1), 0) * ${PESO} AS como_venta,
               -- La asesora, y las DOS cuando la venta esta repartida. El filtro
               -- de arriba ya encuentra estas ventas para las dos, pero la fila
               -- enseñaba solo a la dueña del lead y no habia forma de saber
@@ -2054,7 +2054,7 @@ export async function detalleMetrica({ projectId, projectIds, from, to, tipo, as
     w.push(`(${claseDelCobro({ DV, DC: DCb, pDesde: pIni, pHasta: pFin, porMes: false })}) = '${CAJAS[tipo]}'`);
     const { rows } = await query(
       `SELECT cp.id, l.nombre AS cliente, l.email, cp.fecha,
-              ROUND(cp.importe * ${PESO}, 2) AS importe,
+              cp.importe * ${PESO} AS importe,
               COALESCE(cp.metodo, '—') AS metodo,
               c.id AS venta, c.fecha_conversion AS fecha_venta,
               LEFT(COALESCE(c.producto_contratado, ''), 46) AS formacion,

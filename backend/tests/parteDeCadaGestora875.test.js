@@ -101,6 +101,8 @@ afterAll(async () => {
   await q('DELETE FROM leads WHERE id = ANY($1::int[])', [ids.leads]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [ids.users]);
   await q('DELETE FROM users WHERE id = ANY($1::int[])', [ids.users]);
+  await q('DELETE FROM user_projects WHERE project_id = $1', [ids.proyecto3]).catch(() => {});
+  await q('DELETE FROM projects WHERE id = $1', [ids.proyecto3]).catch(() => {});
   await q('DELETE FROM projects WHERE id = $1', [PROYECTO]);
   await pool.end();
 });
@@ -357,4 +359,120 @@ describe('ningun informe se queda fuera ni lo hace a su manera', () => {
     }
     expect(quien).toEqual([]);
   });
+});
+
+// ── Tres gestoras y una venta sin gestora ──────────────────────────────────
+// Con dos gestoras la mitad es exacta. Con tres (33,33 / 33,33 / 33,34) las
+// partes llevan decimales de mas y cada informe redondea a su manera: lo que se
+// pide es que lo de las tres sume lo que es de las tres, y que la venta sin
+// gestora no se cuele en ninguna ni se pierda en el total. Proyecto aparte, para
+// no tocar las cifras de arriba.
+describe('tres gestoras y una venta sin gestora', () => {
+  const ids3 = { proyecto: null, gestoras: [] };
+  const [PA, PB, PC] = [0, 1, 2];
+  let ventaCuotas;
+
+  async function ventaEn(nombre, gestora, importe, cobros, reparto = null) {
+    const l = await one(`INSERT INTO leads (project_id, nombre, email, telefono, responsable_id, status, fecha_solicitud)
+                         VALUES ($1, $2, $3, '+34600000001', $4, 'convertido', $5) RETURNING id`,
+      [ids3.proyecto, `${MARCA}3 ${nombre}`, `${nombre}@${MARCA.toLowerCase()}3.test`, gestora, dia(2)]);
+    ids.leads.push(l.id);
+    const total = cobros.reduce((t, c) => t + c, 0);
+    const c = await one(`INSERT INTO conversions (lead_id, project_id, producto_contratado, importe_total, importe_pagado, fecha_conversion, vendedora_id)
+                         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, [l.id, ids3.proyecto, `Curso ${nombre}`, importe, total, dia(1), gestora]);
+    ids.ventas.push(c.id);
+    for (const [i, cobro] of cobros.entries()) {
+      await q(`INSERT INTO conversion_payments (conversion_id, importe, fecha, metodo) VALUES ($1, $2, $3, 'tarjeta')`, [c.id, cobro, dia(1 - (i > 0 ? 1 : 0))]);
+    }
+    if (reparto) {
+      await q(`INSERT INTO conversion_vendedoras (conversion_id, user_id, porcentaje) VALUES ($1, $2, 33.33), ($1, $3, 33.33), ($1, $4, 33.34)`,
+        [c.id, ...reparto]);
+    }
+    return c.id;
+  }
+
+  beforeAll(async () => {
+    ids3.proyecto = (await one(`INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $3) RETURNING id`,
+      [`${MARCA}3 campus`, `${MARCA.toLowerCase()}3`, `${MARCA}3-k`])).id;
+    ids.proyecto3 = ids3.proyecto;
+    for (const n of ['carla', 'dani', 'eva']) {
+      const u = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', 'gestor') RETURNING id`,
+        [`${MARCA}3 ${n}`, `${n}@${MARCA.toLowerCase()}3.test`]);
+      ids.users.push(u.id);
+      ids3.gestoras.push(u.id);
+      await q(`INSERT INTO user_projects (user_id, project_id, active) VALUES ($1, $2, TRUE)`, [u.id, ids3.proyecto]).catch(() => {});
+    }
+    const g = ids3.gestoras;
+    // 100 de una vez, entre las tres: 33,33 / 33,33 / 33,34.
+    await ventaEn('entre tres', g[PA], 100, [100], g);
+    // 10 en tres cobros (3,33 + 3,33 + 3,34): sus partes (3,333 / 3,333 / 3,334) no son centimos.
+    ventaCuotas = await ventaEn('entre tres en cuotas', g[PB], 10, [3.33, 3.33, 3.34], g);
+    // Una venta que no es de nadie: ni vendedora ni responsable del prospecto.
+    await ventaEn('sin gestora', null, 250, [250]);
+  }, 60000);
+
+  const f3 = (id) => ({ projectId: ids3.proyecto, from: DESDE, to: HASTA, asesoraId: id });
+  const redondea = (v) => Number(num(v).toFixed(2));
+  // Cada informe da para una gestora la cifra que le toca, sin redondear antes de sumar.
+  const MEDIDAS = [
+    ['overview', async (id) => { const c = (await R.overview(f3(id))).conversions; return { vendido: c.ventas_brutas, cobrado: c.cobrado }; }],
+    ['resumenMensual', async (id) => { const f = await R.resumenMensual(f3(id)); return { vendido: suma(f, (r) => r.ventas), cobrado: suma(f, (r) => r.cobrado) }; }],
+    ['panelReportes', async (id) => { const p = await R.panelReportes(f3(id)); return { vendido: p.kpis.vendido.value, cobrado: p.kpis.ingresos.value }; }],
+    ['origenDeLosProspectos', async (id) => { const f = await R.origenDeLosProspectos(f3(id)); return { vendido: suma(f, (r) => r.vendido), cobrado: suma(f, (r) => r.cobrado) }; }],
+    ['formacionesMasVendidas', async (id) => ({ vendido: suma(await R.formacionesMasVendidas(f3(id)), (r) => r.vendido) })],
+  ];
+
+  for (const [nombre, lee] of MEDIDAS) {
+    it(`${nombre}: las tres gestoras suman lo de las tres, y todas incluye la venta sin gestora`, async () => {
+      const [a, b, c] = await Promise.all(ids3.gestoras.map((id) => lee(id)));
+      const todas = await lee(undefined);
+      // Las dos ventas entre tres valen 110; la sin gestora, 250: en «todas», 360.
+      // Cada cifra va a centimos (36,66 + 36,66 + 36,67), asi que la suma puede quedar a un centimo de 110.
+      const aCentimo = (suma3, total) => Math.abs(suma3 - total) <= 0.02;
+      expect({ nombre, ok: aCentimo(num(a.vendido) + num(b.vendido) + num(c.vendido), 110) }).toEqual({ nombre, ok: true });
+      expect({ nombre, v: redondea(todas.vendido) }).toEqual({ nombre, v: 360 });
+      // Cada una, su parte: 33,33 + 3,333 (el redondeo se hace al final, no por venta).
+      expect({ nombre, v: redondea(a.vendido) }).toEqual({ nombre, v: 36.66 });
+      expect({ nombre, v: redondea(b.vendido) }).toEqual({ nombre, v: 36.66 });
+      expect({ nombre, v: redondea(c.vendido) }).toEqual({ nombre, v: 36.67 });
+      if (a.cobrado !== undefined) {
+        expect({ nombre, ok: aCentimo(num(a.cobrado) + num(b.cobrado) + num(c.cobrado), 110) }).toEqual({ nombre, ok: true });
+        expect({ nombre, v: redondea(todas.cobrado) }).toEqual({ nombre, v: 360 });
+      }
+    }, 60000);
+  }
+
+  it('el popup de ventas suma lo mismo que el informe, con los centimos de las tres', async () => {
+    const popup = (id) => R.detalleMetrica({ projectId: ids3.proyecto, from: DESDE, to: HASTA, tipo: 'ventas', asesoraId: id });
+    let total = 0;
+    for (const id of ids3.gestoras) {
+      const filas = await popup(id);
+      const delInforme = num((await R.overview(f3(id))).conversions.ventas_brutas);
+      // Sin redondear fila a fila: tres filas de 3,33 no suman los 10 de la venta.
+      expect({ id, v: Number(suma(filas, (r) => r.importe).toFixed(4)) }).toEqual({ id, v: Number(delInforme.toFixed(4)) });
+      total += suma(filas, (r) => r.importe);
+    }
+    expect(redondea(total)).toBe(110);
+    // La venta sin gestora sale solo con «sin»: no es de ninguna de las tres.
+    const sin = await popup('sin');
+    expect(sin.map((r) => r.cliente.replace(`${MARCA}3 `, ''))).toEqual(['sin gestora']);
+    expect(redondea(suma(sin, (r) => r.importe))).toBe(250);
+  }, 60000);
+
+  it('el popup de cobros suma lo mismo que el informe', async () => {
+    let total = 0;
+    for (const id of ids3.gestoras) {
+      // Las tres cajas de lo cobrado: de ventas del periodo, de anteriores y cuotas.
+      let delPopup = 0;
+      for (const tipo of ['cobros-periodo', 'cobros-anteriores', 'cobros-cuotas']) {
+        const filas = await R.detalleMetrica({ projectId: ids3.proyecto, from: DESDE, to: HASTA, tipo, base: 'cobro', asesoraId: id });
+        delPopup += suma(filas, (r) => r.importe);
+      }
+      const delInforme = num((await R.overview(f3(id))).conversions.cobrado);
+      expect({ id, v: Number(delPopup.toFixed(4)) }).toEqual({ id, v: Number(delInforme.toFixed(4)) });
+      total += delPopup;
+    }
+    expect(redondea(total)).toBe(110);
+    expect(ventaCuotas).toBeTruthy();
+  }, 60000);
 });

@@ -243,7 +243,7 @@ describe('el detalle de cada caja (lo que se abre al pulsar)', () => {
     const { sql, params } = consultas[0];
     expect(params).toEqual([[1], '2026-10-12', '2026-10-18', [7]]);
     expect(sql).toMatch(/END\) = 'anteriores'/);
-    expect(sql.replace(/\s+/g, ' ')).toMatch(/ROUND\(cp\.importe \* COALESCE\(\(SELECT SUM\(r\.peso\) FROM conversion_reparto r WHERE r\.conversion_id = c\.id AND r\.vendedora_id = ANY\(\$4::int\[\]\)\), 1\), 2\) AS importe/);
+    expect(sql.replace(/\s+/g, ' ')).toMatch(/cp\.importe \* COALESCE\(\(SELECT SUM\(r\.peso\) FROM conversion_reparto r WHERE r\.conversion_id = c\.id AND r\.vendedora_id = ANY\(\$4::int\[\]\)\), 1\) AS importe/);
   });
 
   it('el mes entero cuando el rango lo cubre, y «sin» es lo que no tiene gestora', async () => {
