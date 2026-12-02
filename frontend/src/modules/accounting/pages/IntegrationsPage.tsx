@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -1462,12 +1462,25 @@ function tokenRechazadoDe(data: Integration | null): RechazoDelToken | null {
   return r && typeof r === 'object' && (r.fallos ?? 0) >= FALLOS_PARA_DARLO_POR_CIERTO ? r : null;
 }
 
+/** Lo que contestó Moodle, en cristiano (nada de claves internas). */
+function queDijoMoodle(codigo?: string): string {
+  if (codigo === 'tokenexpired') return 'El token ha caducado.';
+  if (codigo === 'invalidlogin') return 'Moodle rechazó el acceso del servicio del CRM.';
+  return 'El token no es válido: se ha revocado, ha caducado o se cambió en el campus.';
+}
+
 /**
- * «Sin conexión: el token no vale». Desde cuándo, el último error y cómo renovarlo: lo mismo que
+ * «Sin conexión: el token no vale». Desde cuándo, el último error, cuándo vuelve a probar y cómo renovarlo: lo mismo que
  * hace falta para conectar un campus (el plugin con su código, o el token a mano), no otro flujo.
  * El aviso de la campana lleva aquí (`?campus=N&seccion=moodle`) y se retira solo al volver a valer.
  */
 function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoDelToken; conPlugin: boolean; verTutorial: () => void }) {
+  const datos: Array<[string, string]> = [
+    ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'hace un tiempo'],
+    ['Último error', queDijoMoodle(rechazo.codigo)],
+    ['Último intento', rechazo.ultimo_at ? fmt(rechazo.ultimo_at) : '—'],
+    ['Próximo intento', rechazo.proximo_at ? `no antes de ${fmt(rechazo.proximo_at)}` : 'cuando se renueve el token'],
+  ];
   return (
     <div role="alert" data-testid="token-rechazado"
       className="rounded-md border border-destructive/30 bg-destructive-soft p-3 text-destructive-soft-foreground">
@@ -1476,13 +1489,17 @@ function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoD
         <div className="min-w-0 text-xs space-y-2">
           <p className="font-semibold">Sin conexión: el token no vale</p>
           <p className="break-words">
-            El Moodle del campus rechaza el token que tiene el CRM{rechazo.desde ? ` desde ${fmt(rechazo.desde)}` : ''}
-            {rechazo.codigo ? <> (Moodle contesta <code>{rechazo.codigo}</code>)</> : null}.
-            {rechazo.ultimo_at ? ` Último intento: ${fmt(rechazo.ultimo_at)}.` : ''}
-            {' '}El CRM ha dejado de insistir{rechazo.proximo_at ? `: no volverá a probar antes de ${fmt(rechazo.proximo_at)}` : ''}
-            , y mientras tanto no lee sus consultas ni su campus.
+            El CRM no puede entrar al Moodle de este campus, así que <strong>no lee sus consultas ni su campus</strong>. Ha dejado de insistir para no llenar el registro de Moodle.
           </p>
-          <p className="font-semibold">Para renovarlo:</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            {datos.map(([k, v]) => (
+              <Fragment key={k}>
+                <dt className="font-semibold">{k}</dt>
+                <dd className="min-w-0 break-words">{v}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          <p className="font-semibold">Qué hacer: renovar el token</p>
           <ol className="list-decimal pl-4 space-y-1">
             {conPlugin && (
               <li>Con el plugin del CRM: pulsa <strong>«Volver a conectar»</strong> en «Plugin del CRM» (más abajo) y pega el código en el Moodle (Extensiones › Extensiones locales › Conectar con el CRM).</li>

@@ -74,11 +74,12 @@ describe('#871 · «Sin conexión: el token no vale»', () => {
     expect(within(tarjeta).queryByText('Conectado')).toBeNull();
     const aviso = within(tarjeta).getByTestId('token-rechazado');
     expect(aviso.getAttribute('role')).toBe('alert');
-    expect(aviso.textContent).toMatch(/desde/);
+    expect(aviso.textContent).toMatch(/Desde/);
     expect(aviso.textContent).toMatch(/28/);
-    expect(aviso.textContent).toContain('invalidtoken');
+    expect(aviso.textContent).toMatch(/El token no es válido/);
+    expect(aviso.textContent).not.toContain('invalidtoken');
     expect(aviso.textContent).toMatch(/Último intento/);
-    expect(aviso.textContent).toMatch(/no volverá a probar antes de/);
+    expect(aviso.textContent).toMatch(/Próximo intento/);
     // El paso a paso: el token a mano, con «Guardar» y «Probar conexión».
     expect(aviso.textContent).toMatch(/Administrar tokens/);
     expect(aviso.textContent).toMatch(/Guardar/);
