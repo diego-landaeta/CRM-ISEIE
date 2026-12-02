@@ -354,6 +354,8 @@ export interface UseLeadDetailResult {
   statusHistory: StatusHistoryEntry[];
   loading: boolean;
   error: string | null;
+  /** El código HTTP del fallo (403: es de otra gestora), o null. */
+  errorStatus: number | null;
   refetch: () => Promise<void>;
   updateStatus: (status: string, motivo?: string) => Promise<ApiResponse<Lead>>;
   addInteraction: (tipo: string, nota: string, fecha?: string) => Promise<ApiResponse<Interaction>>;
@@ -367,6 +369,7 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
   const [lead, setLead] = useState<Lead | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
 
   // Token de request: evita que una respuesta lenta de un lead anterior pise
   // los datos del lead actual (race condition al navegar rápido entre fichas).
@@ -377,6 +380,7 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
     const myReq = ++reqIdRef.current;
     setLoading(true);
     setError(null);
+    setErrorStatus(null);
     try {
       const res = await client.get<Lead>(`/leads/${id}`);
       if (reqIdRef.current !== myReq) return; // respuesta obsoleta: ignorar
@@ -385,8 +389,9 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
       }
     } catch (err: unknown) {
       if (reqIdRef.current !== myReq) return; // respuesta obsoleta: ignorar
-      const e = err as { message?: string };
+      const e = err as { message?: string; status?: unknown };
       setError(e?.message || String(err));
+      setErrorStatus(typeof e?.status === 'number' ? e.status : null);
       setLead(null);
     } finally {
       if (reqIdRef.current === myReq) setLoading(false);
@@ -504,6 +509,7 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
     statusHistory,
     loading,
     error,
+    errorStatus,
     refetch: fetchLead,
     updateStatus,
     addInteraction,
