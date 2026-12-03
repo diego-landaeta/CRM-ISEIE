@@ -86,17 +86,17 @@ describe('LeadFormDialog', () => {
   // Los dos titulos van en minuscula y sin la palabra «Lead»: la pantalla se
   // llama Prospectos desde el repaso de vocabulario, y el dialogo tiene que
   // decir lo mismo que la pantalla desde la que se abre.
-  // Los títulos de ISEIE («Nuevo Prospecto» / «Editar Lead») son los suyos.
-  it('renderiza titulo "Nuevo Prospecto" cuando no hay lead', async () => {
+  // Igual en ISEIE desde el 03/12/2026: «Nuevo prospecto» / «Editar prospecto», como el 360.
+  it('renderiza titulo "Nuevo prospecto" cuando no hay lead', async () => {
     render(<LeadFormDialog open onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(await screen.findByText('Nuevo Prospecto')).toBeInTheDocument();
+    expect(await screen.findByText('Nuevo prospecto')).toBeInTheDocument();
     // Espera el useEffect de carga de custom_fields para evitar warning de act()
     await act(async () => { await Promise.resolve(); });
   });
 
-  it('renderiza titulo "Editar Lead" cuando hay un lead', async () => {
+  it('renderiza titulo "Editar prospecto" cuando hay un lead', async () => {
     render(<LeadFormDialog open onClose={vi.fn()} onSubmit={vi.fn()} lead={{ id: 1, nombre: 'X', email: 'x@y.com' }} />);
-    expect(await screen.findByText('Editar Lead')).toBeInTheDocument();
+    expect(await screen.findByText('Editar prospecto')).toBeInTheDocument();
     await act(async () => { await Promise.resolve(); });
   });
 
@@ -263,7 +263,7 @@ describe('LeadFormDialog', () => {
 
   it('cada etiqueta enlazada a su campo (#106)', async () => {
     const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={vi.fn()} />);
-    await screen.findAllByText(/Nuevo Prospecto/);
+    await screen.findAllByText(/Nuevo prospecto/);
     expect(etiquetasSueltas(container)).toEqual([]);
   });
 });

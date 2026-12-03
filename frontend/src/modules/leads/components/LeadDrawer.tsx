@@ -82,7 +82,7 @@ export default function LeadDrawer({ leadId, open, onClose }: Props) {
       <div role="dialog" aria-label="Detalle de prospecto" aria-modal="true" className="fixed inset-0 z-[60]">
         <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-150" onClick={onClose} />
 
-        <aside className="absolute top-0 right-0 h-full w-full max-w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200">
+        <aside className="absolute top-0 right-0 h-full w-full max-w-[480px] bg-card border-l border-border shadow-dialog flex flex-col animate-in slide-in-from-right duration-200">
           <header className="flex items-start justify-between p-5 border-b border-border">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-11 h-11 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold text-sm flex-shrink-0">
@@ -120,7 +120,7 @@ export default function LeadDrawer({ leadId, open, onClose }: Props) {
           </nav>
 
           <div className="flex-1 overflow-y-auto p-5">
-            {error && <p className="text-sm text-red-500">Error: {error}</p>}
+            {error && <p className="text-sm text-destructive">Error: {error}</p>}
             {loading && !lead && <p className="text-sm text-muted-foreground">Cargando datos...</p>}
             {lead && (
               <>
@@ -199,15 +199,15 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
         <StatusBadge status={lead.estado} />
         {lead.canal && <ChannelBadge channel={lead.canal} />}
         {lead.es_propuesto && (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300" title="Cliente existente preguntando por otro programa">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-info-soft text-info-soft-foreground" title="Cliente existente preguntando por otro programa">
             Propuesto
           </span>
         )}
       </div>
 
       {history.length > 0 && (
-        <div className="rounded-lg border border-violet-200 dark:border-violet-900 bg-violet-50 dark:bg-violet-950/30 p-3">
-          <p className="text-xs font-bold text-violet-700 dark:text-violet-300 mb-2">Historial de compra ({history.length})</p>
+        <div className="rounded-lg border border-info/30 bg-info-soft p-3">
+          <p className="text-xs font-bold text-info mb-2">Historial de compra ({history.length})</p>
           <div className="space-y-1.5">
             {history.map((h) => (
               <div key={h.id} className="text-[11px] bg-card border border-border rounded px-2 py-1.5 flex items-center gap-2">
@@ -460,7 +460,7 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
                     </button>
                     <button onClick={() => removeInteraction(it.id)} title="Eliminar"
                       aria-label="Eliminar interacción"
-                      className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-600">
+                      className="p-1 rounded hover:bg-destructive-soft text-muted-foreground hover:text-destructive">
                       <Trash size={12} weight="bold" />
                     </button>
                   </div>
@@ -620,7 +620,7 @@ function RecordatoriosTab({ leadId, reminders, onRefetch }) {
         <ol className="space-y-3">
           {reminders.map((r) => (
             <li key={r.id} className="flex gap-3 items-start">
-              <div className="w-7 h-7 rounded-full bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <div className="w-7 h-7 rounded-full bg-info-soft text-info flex items-center justify-center flex-shrink-0 mt-0.5">
                 <CalendarCheck size={12} weight="regular" />
               </div>
               <div className="min-w-0 flex-1">
@@ -631,7 +631,7 @@ function RecordatoriosTab({ leadId, reminders, onRefetch }) {
                 <button
                   onClick={() => complete(r.id)}
                   title="Marcar completado"
-                  className="p-1.5 rounded hover:bg-emerald-100 dark:hover:bg-emerald-950/40 text-muted-foreground hover:text-emerald-700"
+                  className="p-1.5 rounded hover:bg-success-soft text-muted-foreground hover:text-success"
                 >
                   <CheckCircle size={14} weight="regular" />
                 </button>
@@ -685,8 +685,8 @@ function EmailsTab({ leadId, onEnroll }) {
       {runs.map((r) => {
         const totalSteps = Array.isArray(r.steps) ? r.steps.length : 0;
         const statusColor = {
-          active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-          completed: 'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
+          active: 'bg-success-soft text-success-soft-foreground',
+          completed: 'bg-info-soft text-info-soft-foreground',
           stopped: 'bg-muted text-muted-foreground',
         }[r.status] || 'bg-muted';
         return (
@@ -704,7 +704,7 @@ function EmailsTab({ leadId, onEnroll }) {
               </p>
             )}
             {r.status === 'active' && (
-              <button onClick={() => stop(r.id)} className="text-xs text-red-600 hover:underline">Detener</button>
+              <button onClick={() => stop(r.id)} className="text-xs text-destructive hover:underline">Detener</button>
             )}
           </div>
         );
