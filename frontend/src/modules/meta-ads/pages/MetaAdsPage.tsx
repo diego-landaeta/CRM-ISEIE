@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
-import { ArrowsClockwise, PlugsConnected, Receipt, Eye, CursorClick, Target, ChartLineUp, Warning, Gear, CaretRight, CaretDown, Plus, CaretUpDown } from '@phosphor-icons/react';
+import { ArrowsClockwise, PlugsConnected, Receipt, Eye, CursorClick, Target, ChartLineUp, Warning, Gear, CaretRight, CaretDown, Plus, CaretUpDown, Buildings } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { metaApi, MetaAccount, MetaCampaign, MetaDashboard, MetaRoiRow, MetaAdSet, MetaAd } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
@@ -20,6 +21,7 @@ const ConnectWizard = lazy(() => import('../components/ConnectWizard'));
 const AssociateProductsDialog = lazy(() => import('../components/AssociateProductsDialog'));
 const MetaSettingsPanel = lazy(() => import('../components/MetaSettingsPanel'));
 const MetaManual = lazy(() => import('../components/MetaManual'));
+const MetaPortfolioPanel = lazy(() => import('../components/MetaPortfolioPanel'));
 
 function fmtMoney(n: number, currency = 'EUR') {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n || 0);
@@ -47,12 +49,14 @@ export default function MetaAdsPage() {
   const campus = useCampusDeLaPantalla();
   const projectId = campus.id;
   const selector = <ElegirCampus campus={campus} que="sus anuncios" />;
+
   // Quien la ve por `meta_ads.view` solo CONSULTA: conectar, sincronizar,
   // configurar y asociar piden `meta_ads.edit`, el mismo permiso que la ruta
   // (meta-ads.routes.js). Por permiso y no por rol (#1169): una gestora con la
   // excepción puede conectarla, y un admin al que se le quita no ve un
   // asistente que acaba en 403.
   const soloVer = !can('meta_ads.edit');
+  const puedePortfolio = can('meta_ads.conectar_portfolio');
   const [accounts, setAccounts] = useState<MetaAccount[]>([]);
   // ID de la cuenta filtrada en la UI. null = "Todas" (agrega cross-cuentas, default).
   const [filterAccountId, setFilterAccountId] = useState<number | null>(null);
@@ -63,7 +67,15 @@ export default function MetaAdsPage() {
   const [dashboard, setDashboard] = useState<MetaDashboard | null>(null);
   const [roi, setRoi] = useState<MetaRoiRow[]>([]);
   const [syncing, setSyncing] = useState(false);
-  const [tab, setTab] = useState<'campaigns' | 'products' | 'roi' | 'manual' | 'config'>('campaigns');
+  const [searchParams] = useSearchParams();
+  const TABS_VALIDAS = ['campaigns', 'products', 'roi', 'manual', 'config', 'portfolio'] as const;
+  type MetaAdsTab = (typeof TABS_VALIDAS)[number];
+  const tabDeLaUrl = searchParams.get('tab') as MetaAdsTab | null;
+  const tabInicial: MetaAdsTab =
+    tabDeLaUrl && TABS_VALIDAS.includes(tabDeLaUrl) && (tabDeLaUrl !== 'portfolio' || puedePortfolio)
+      ? tabDeLaUrl
+      : 'campaigns';
+  const [tab, setTab] = useState<MetaAdsTab>(tabInicial);
   const [productsView, setProductsView] = useState<any[]>([]);
   const [associateOpen, setAssociateOpen] = useState<MetaCampaign | null>(null);
   const [associateAdSetOpen, setAssociateAdSetOpen] = useState<MetaAdSet | null>(null);
@@ -311,7 +323,7 @@ export default function MetaAdsPage() {
       </div>
 
       {/* Selector rango fechas (oculto cuando estás en config) */}
-      {tab !== 'config' && tab !== 'manual' && (
+      {tab !== 'config' && tab !== 'manual' && tab !== 'portfolio' && (
       <div className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
         <label className="text-xs font-semibold text-muted-foreground">Rango:</label>
         <input type="date" value={dateFrom} max={dateTo} onChange={(e) => setDateFrom(e.target.value)}
@@ -336,7 +348,7 @@ export default function MetaAdsPage() {
       )}
 
       {/* KPIs del dashboard */}
-      {tab !== 'config' && tab !== 'manual' && dashboard && (
+      {tab !== 'config' && tab !== 'manual' && tab !== 'portfolio' && dashboard && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <KpiCard icon={Receipt} label="Gasto" value={fmtMoney(dashboard.totals.spend, currency)} tone="violet" />
           <KpiCard icon={Eye} label="Impresiones" value={fmtNum(dashboard.totals.impressions)} tone="blue" />
@@ -346,7 +358,7 @@ export default function MetaAdsPage() {
       )}
 
       {/* Gráfica daily simple */}
-      {tab !== 'config' && tab !== 'manual' && dashboard && dashboard.daily.length > 0 && (
+      {tab !== 'config' && tab !== 'manual' && tab !== 'portfolio' && dashboard && dashboard.daily.length > 0 && (
         <div className="bg-card border border-border rounded-lg p-4">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
             <ChartLineUp size={16} weight="duotone" className="text-blue-600" />
@@ -375,6 +387,12 @@ export default function MetaAdsPage() {
             className={`px-3 py-1.5 rounded-md text-sm font-semibold ${tab === 'manual' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
             Manual
           </button>
+          {puedePortfolio && (
+          <button onClick={() => setTab('portfolio')}
+            className={`px-3 py-1.5 rounded-md text-sm font-semibold flex items-center gap-1.5 ${tab === 'portfolio' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
+            <Buildings size={13} weight="duotone" /> Portfolios
+          </button>
+          )}
           {!soloVer && (
           <button onClick={() => setTab('config')}
             className={`px-3 py-1.5 rounded-md text-sm font-semibold flex items-center gap-1.5 ${tab === 'config' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
@@ -462,6 +480,14 @@ export default function MetaAdsPage() {
                 onChanged={() => { loadAccounts(); loadData(); }}
                 onDisconnect={handleDisconnect}
               />
+            </Suspense>
+          </div>
+        )}
+
+        {tab === 'portfolio' && puedePortfolio && (
+          <div className="p-4">
+            <Suspense fallback={<div className="h-40 bg-muted/40 rounded animate-pulse" />}>
+              <MetaPortfolioPanel />
             </Suspense>
           </div>
         )}
