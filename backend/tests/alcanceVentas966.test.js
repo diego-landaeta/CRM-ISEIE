@@ -54,7 +54,6 @@ const RUTAS = (id) => [
   `/api/conversions/${id}/documentos-cuotas`,
   `/api/conversions/${id}/reparto`,
   `/api/conversions/${id}/refunds`,
-  `/api/conversions/${id}/adicionales`,
   `/api/conversions/${id}/baja`,
 ];
 
