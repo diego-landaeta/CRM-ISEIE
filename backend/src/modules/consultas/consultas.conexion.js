@@ -14,6 +14,7 @@ import { encrypt } from '../../shared/utils/crypto.js';
 import { logger } from '../../shared/utils/logger.js';
 import { llamar, urlDelCampus } from '../../shared/services/moodle.client.js';
 import * as integraciones from '../integrations/integrations.model.js';
+import { levantarRechazo } from '../moodle/moodle.tokenRechazado.js';
 import { emparejar, avisarDisponibilidad } from './consultas.plugin.js';
 
 const sinBarra = (u) => urlDelCampus(u).replace(/^https?:\/\//i, '').toLowerCase();
@@ -97,6 +98,8 @@ export async function guardarIntegracion(projectId, sitio, token) {
       conectado_con_plugin: new Date().toISOString(),
     },
   });
+  // Un token nuevo (CRM#1253): lo que dijo el campus del anterior ya no cuenta, y el aviso se retira.
+  await levantarRechazo(projectId, 'token_nuevo');
 }
 
 /** Lo que pide el punto público: el emparejamiento con sus dependencias reales. */

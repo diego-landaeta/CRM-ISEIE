@@ -51,6 +51,38 @@ export function urlDelCampus(url) {
  * `{ exception, errorcode, message }`. Por eso se mira el cuerpo, no el estado.
  */
 export async function llamar(conexion, funcion, parametros = {}, opciones = {}) {
+  // Un campus que ya ha rechazado el token en esta vuelta no se vuelve a llamar con esta conexión:
+  // sin esto, una tarea que recorre 20 tutoras haría 20 logins fallidos seguidos (CRM#1253).
+  if (conexion?.tokenRechazado) throw conexion.tokenRechazado;
+  let resultado;
+  try {
+    resultado = await llamarConReintentos(conexion, funcion, parametros, opciones);
+  } catch (err) {
+    if (err instanceof MoodleError && err.codigo === 'TOKEN') {
+      // Solo en las conexiones de un campus (`conexionDelCampus`, nuevas en cada tarea): son las que se recorren.
+      if (conexion?.projectId) {
+        try { conexion.tokenRechazado = err; } catch { /* conexión congelada: solo no se recuerda */ }
+      }
+      await avisarAlObservador('rechazo', conexion, err);
+    }
+    throw err;
+  }
+  if (conexion?.rechazo) await avisarAlObservador('acierto', conexion);
+  return resultado;
+}
+
+/**
+ * Quien quiera saber cómo le va a cada campus con su token (moodle.tokenRechazado.js) se
+ * registra aquí; este fichero no sabe de bases de datos. Solo ve las conexiones con
+ * `projectId` (las de `conexionDelCampus`). Un fallo del observador nunca rompe la llamada.
+ */
+let observador = null;
+export function observarConexiones(o) { observador = o; }
+async function avisarAlObservador(cual, conexion, err) {
+  try { await observador?.[cual]?.(conexion, err); } catch { /* es un aviso, no la llamada */ }
+}
+
+async function llamarConReintentos(conexion, funcion, parametros, opciones) {
   const veces = reintentosBD();
   for (let intento = 0; ; intento++) {
     try {
@@ -190,11 +222,14 @@ async function llamarUnaVez({ url, token }, funcion, parametros = {}, { fetchImp
   return datos;
 }
 
+/** Lo que Moodle contesta cuando no acepta el token (el mismo criterio que el cliente del MCP). */
+const CODIGOS_DE_TOKEN = new Set(['invalidtoken', 'tokenexpired', 'invalidlogin']);
+
 /** Lo que dice Moodle, en palabras de quien tiene que arreglarlo. */
 function traducir(datos, funcion) {
   const codigo = datos.errorcode || '';
   const error = (mensaje, propio) => new MoodleError(mensaje, propio, codigo || null);
-  if (codigo === 'invalidtoken') return error('El token del campus no vale (caducado o mal copiado).', 'TOKEN');
+  if (CODIGOS_DE_TOKEN.has(codigo)) return error('El token del campus no vale (caducado o mal copiado).', 'TOKEN');
   if (codigo === 'accessexception' || codigo === 'servicerequireslogin') {
     return error(`El token no tiene permiso para «${funcion}»: añádela al servicio del token en el campus.`, 'PERMISO');
   }
