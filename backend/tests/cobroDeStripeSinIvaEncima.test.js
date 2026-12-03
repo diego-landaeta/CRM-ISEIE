@@ -69,6 +69,8 @@ function responder(sql, p = []) {
     c.importe_pagado = sumaPagos(c.id);
     return r([{ importe_pagado: c.importe_pagado }]);
   }
+  // La venta de un link pasa a la fecha de su primer cobro (03/12): aquí no hay ventas de link.
+  if (/^UPDATE conversions c SET fecha_conversion = \$2::date/.test(s)) return r([]);
   if (/^SELECT conversion_id FROM conversion_payments WHERE id = \$1$/.test(s)) {
     const cp = db.payments.get(Number(p[0]));
     return r(cp ? [{ conversion_id: cp.conversion_id }] : []);

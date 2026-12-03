@@ -14,6 +14,8 @@ import {
 } from './conversion.validation.js';
 import { METODOS_QUE_DISPARAN } from '../webhooks-salientes/webhooks-salientes.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
+import { z } from 'zod';
+import { documentoAlCobrar, documentosDeLasCuotas } from './documento-del-cobro.js';
 import { alcanceComercial, personasDentro, dentroDelAlcance } from '../../shared/utils/roles.js';
 import { campusParaRecortar, proyectosDelAmbito } from '../../shared/utils/ambito.js';
 import { posiblesRepetidas as gruposRepetidos } from './venta-repetida.js';
@@ -273,6 +275,36 @@ export async function remove(req, res, next) {
 }
 
 // ===== INSTALLMENTS (CRM-183) =====
+
+// ─── Qué documento sale y cuál tiene cada cuota (CRM#1338) ──────────────────
+const documentoAlCobrarSchema = z.object({
+  importe: z.coerce.number().positive('El importe tiene que ser mayor que 0').max(10000000),
+  fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha AAAA-MM-DD').optional(),
+});
+
+/** GET /:id/documento-al-cobrar?importe&fecha — qué saldrá al guardar un cobro. Solo lee. */
+export async function documentoAlCobrarVenta(req, res, next) {
+  try {
+    const p = documentoAlCobrarSchema.safeParse(req.query || {});
+    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no válidos', 400, 'VALIDATION_ERROR');
+    const { tienePermiso } = await import('../../shared/middleware/permissions.js');
+    const puedeEmitir = await tienePermiso(req, 'facturas.cola');
+    const data = await documentoAlCobrar(parseInt(req.params.id), { ...p.data, puedeEmitir });
+    if (!data) throw new AppError('Venta no encontrada', 404, 'NOT_FOUND');
+    res.json({ success: true, data });
+  } catch (err) { next(err); }
+}
+
+/** GET /:id/documentos-cuotas — el documento de cada cuota, para la ficha de la venta. */
+export async function documentosCuotasVenta(req, res, next) {
+  try {
+    const { tienePermiso } = await import('../../shared/middleware/permissions.js');
+    const puedeEmitir = await tienePermiso(req, 'facturas.cola');
+    const data = await documentosDeLasCuotas(parseInt(req.params.id), { puedeEmitir });
+    if (!data) throw new AppError('Venta no encontrada', 404, 'NOT_FOUND');
+    res.json({ success: true, data });
+  } catch (err) { next(err); }
+}
 
 export async function listInstallments(req, res, next) {
   try {
