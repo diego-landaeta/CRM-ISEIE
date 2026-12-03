@@ -26,6 +26,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import {
   usuarioPorCorreo, usuarioPor, estadoDeLaMatricula, MoodleError, cuentaDelToken, cuentaDelCampus, cursosDe, matriculadosDe, esRolDeTutora,
 } from '../../shared/services/moodle.client.js';
+import { enEspera, mensajeDeEspera } from '../moodle/moodle.tokenRechazado.js';
 
 // Tutor = rol principal o añadido; el tutor redactor (CRM#708) también. `roles_extra` es un array de ENUM: se pide
 // como texto para poder compararlo.
@@ -148,8 +149,17 @@ export async function conexionDelCampus(projectId) {
   );
   const r = rows[0];
   if (!r || !r.config_public?.url) return null;
+  // El campus rechazó el token (CRM#1253): hasta que toque reintentar, ni se descifra ni se llama.
+  // Quien recibe esto lo trata como cualquier otro `error` de la conexión.
+  const espera = enEspera(r.config_public);
+  if (espera) return { error: mensajeDeEspera(espera), enEspera: true, projectId: Number(projectId) };
   try {
-    return { url: r.config_public.url, token: decrypt(r.encrypted_value, r.iv, r.auth_tag) };
+    // `projectId` y `rechazo` no son secretos: dejan que `llamar` apunte el rechazo del token y,
+    // al volver a ir bien, retire el aviso (moodle.tokenRechazado.js).
+    return {
+      url: r.config_public.url, token: decrypt(r.encrypted_value, r.iv, r.auth_tag),
+      projectId: Number(projectId), rechazo: r.config_public.token_rechazado || null,
+    };
   } catch (err) {
     logger.warn({ projectId, err: err.message }, 'tutores/campus: el token del Moodle no se puede descifrar');
     return { error: 'El token del campus no se puede descifrar: vuelve a guardarlo en Integraciones.' };
