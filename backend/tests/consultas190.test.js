@@ -71,7 +71,7 @@ async function consulta(projectId, tutorId, horas, estado = 'abierta') {
 }
 
 const avisos = async (type, consultaId) => (await query(
-  `SELECT target_user_ids FROM admin_notifications WHERE type = $1 AND (metadata->>'consulta_id')::int = $2`, [type, consultaId])).rows;
+  `SELECT target_user_ids FROM admin_notifications WHERE type = $1 AND metadata->'consulta_ids' @> to_jsonb($2::int)`, [type, consultaId])).rows;
 const eventos = async (consultaId) => (await query(
   'SELECT tipo FROM consulta_eventos WHERE consulta_id = $1 ORDER BY id', [consultaId])).rows.map((r) => r.tipo);
 
@@ -88,7 +88,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const [sql, p] of [
-    [`DELETE FROM admin_notifications WHERE (metadata->>'consulta_id')::int = ANY($1::int[])`, [ids.consultas]],
+    [`DELETE FROM admin_notifications WHERE (metadata->>'project_id')::int = ANY($1::int[])`, [ids.projects]],
     [`DELETE FROM admin_notifications WHERE type = 'carga_desactualizada' AND target_user_ids && $1::int[]`, [ids.users]],
     ['DELETE FROM consultas WHERE project_id = ANY($1::int[])', [ids.projects]],
     ['DELETE FROM tutor_carga_recordatorios WHERE tutor_id = ANY($1::int[])', [ids.users]],
@@ -136,7 +136,8 @@ describe('#190 · cerca del plazo: recordatorio al tutor', () => {
       [cerca, PLAZO_HORAS * PARTE_DEL_PLAZO + 0.1]);
     await query(`UPDATE consultas SET recordatorio_plazo_at = NOW() - make_interval(days => 3) WHERE id = $1`, [cerca]);
     expect((await revisarPlazos({ projectIds: [p], enviar })).recordatorios).toBe(1);
-    expect(await avisos('consulta_cerca_del_plazo', cerca)).toHaveLength(2);
+    // #1254: un solo aviso por tutor y campus; la espera nueva lo pone al día, no crea otro.
+    expect(await avisos('consulta_cerca_del_plazo', cerca)).toHaveLength(1);
   });
 });
 
