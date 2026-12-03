@@ -256,15 +256,15 @@ export const RECORRIDOS_NOVEDADES_B: Record<IdRecorridoNovedadesB, RecorridoNove
         texto: 'Se abre en la lista. En «Equipo» están las cifras, cómo vas este mes y el resumen del día.',
       },
       {
-        // ISEIE: el buscador va dentro de «Filtros»; el campus se elige arriba, en el menú.
+        // Como en el 360: el buscador, a la vista; el resto, dentro de «Filtros».
         donde: anclaje('prospectos-filtros'),
         titulo: 'Buscar y filtrar',
-        texto: '«Filtros» lo trae todo: el buscador por nombre, correo o teléfono, estado, paso, canal, país, gestor, programa y fechas. Lo puesto sale en píldoras.',
+        texto: 'Busca por nombre, correo o teléfono. «Filtros» trae el resto: estado, paso, origen, país, gestora, programa y fechas. Lo puesto sale en píldoras.',
       },
       {
         donde: anclaje('prospectos-lista'),
         titulo: 'La lista',
-        texto: 'Pulsa una fila para abrir la ficha rápida. Dentro de «Filtros», «Vencidos», «Hoy» y «Mañana» la dejan en lo que toca.',
+        texto: 'Pulsa una fila para abrir la ficha rápida. Encima, «Cuándo toca» la deja en los vencidos, los de hoy o los de mañana.',
       },
       {
         donde: anclaje('prospectos-lo-que-toca'),
