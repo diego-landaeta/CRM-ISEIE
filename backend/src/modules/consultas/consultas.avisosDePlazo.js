@@ -25,24 +25,71 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { resolverAvisos } from '../notifications/notifications.service.js';
+import { gruposConConsulta } from './consultas.avisosAgrupados.js';
 
 export const AVISOS_DE_PLAZO = ['consulta_cerca_del_plazo', 'consulta_fuera_de_plazo'];
 
 const ESPERA = 'COALESCE(c.espera_desde, c.entrada_at)';
 
-/** Retira los avisos de plazo abiertos de esa consulta. Devuelve cuántos. */
+/**
+ * Retira los avisos de plazo de esa consulta. Los de una en una (anteriores a la #1254) se
+ * retiran; los agrupados (un aviso por tutora y campus) se ponen al día con las consultas que
+ * quedan y solo se retiran si no queda ninguna. Devuelve cuántos de una en una se retiraron.
+ */
 export async function retirarAvisosDeConsulta(consultaId, motivo, ahora = new Date()) {
+  let retirados = 0;
   try {
     const { rows } = await query(
       `SELECT id FROM admin_notifications
         WHERE type = ANY($1::text[]) AND metadata->>'consulta_id' = $2::text
           AND NOT (metadata ? 'resuelta_at')`,
       [AVISOS_DE_PLAZO, String(consultaId)]);
-    return await resolverAvisos(rows.map((r) => Number(r.id)), motivo, ahora);
+    retirados = await resolverAvisos(rows.map((r) => Number(r.id)), motivo, ahora);
   } catch (err) {
     logger.warn({ consultaId, err: err.message }, 'consultas: no se han podido retirar los avisos de plazo');
-    return 0;
   }
+  try {
+    // Import dinámico: consultas.plazos.js importa este fichero.
+    const { ponerAlDiaElAviso } = await import('./consultas.plazos.js');
+    for (const g of await gruposConConsulta(consultaId)) await ponerAlDiaElAviso(g, { ahora, motivo });
+  } catch (err) {
+    logger.warn({ consultaId, err: err.message }, 'consultas: no se han podido poner al día los avisos agrupados');
+  }
+  return retirados;
+}
+
+/**
+ * Tras repasar los grupos de la vuelta (#1254): retira los agrupados que se han quedado sin
+ * consultas (su clave ya no está entre las pendientes) y los avisos de uno en uno de antes de
+ * esta versión cuya consulta sigue pendiente (ya la cuenta el agrupado). `cerca`: claves
+ * «tutor:campus»; `fuera`: claves «campus». Solo los campus de `projectIds`.
+ */
+export async function retirarGruposVacios({ ahora = new Date(), projectIds = null, cerca, fuera }) {
+  let retirados = 0;
+  try {
+    const { rows } = await query(
+      `SELECT id, type, (metadata->>'project_id') AS project_id, (metadata->>'tutor_id') AS tutor_id
+         FROM admin_notifications
+        WHERE type = ANY($1::text[]) AND metadata ? 'consulta_ids' AND NOT (metadata ? 'resuelta_at')
+          AND ($2::int[] IS NULL OR (metadata->>'project_id')::int = ANY($2::int[]))`,
+      [AVISOS_DE_PLAZO, projectIds]);
+    const vacios = rows.filter((r) => (r.type === 'consulta_cerca_del_plazo'
+      ? !cerca.has(`${r.tutor_id}:${r.project_id}`) : !fuera.has(`${r.project_id}`))).map((r) => Number(r.id));
+    retirados += await resolverAvisos(vacios, 'al_dia', ahora);
+
+    const viejos = await query(
+      `SELECT n.id FROM admin_notifications n
+        WHERE n.type = ANY($1::text[]) AND n.metadata ? 'consulta_id' AND NOT (n.metadata ? 'consulta_ids')
+          AND NOT (n.metadata ? 'resuelta_at')
+          AND EXISTS (SELECT 1 FROM admin_notifications g
+                       WHERE g.type = n.type AND g.metadata ? 'consulta_ids' AND NOT (g.metadata ? 'resuelta_at')
+                         AND g.metadata->'consulta_ids' @> to_jsonb((n.metadata->>'consulta_id')::int))`,
+      [AVISOS_DE_PLAZO]);
+    retirados += await resolverAvisos(viejos.rows.map((r) => Number(r.id)), 'agrupado', ahora);
+  } catch (err) {
+    logger.warn({ err: err.message }, 'consultas: no se han podido repasar los avisos agrupados');
+  }
+  return retirados;
 }
 
 /** Por qué sobra un aviso que sí sabe de qué consulta es (null = sigue haciendo falta). */
@@ -82,7 +129,7 @@ export async function retirarAvisosQueSobran({ ahora = new Date(), projectIds = 
     // campus y tutor, si el aviso lo dice).
     const antiguos = await query(
       `SELECT n.id FROM admin_notifications n
-        WHERE n.type = ANY($1::text[]) AND NOT (n.metadata ? 'consulta_id')
+        WHERE n.type = ANY($1::text[]) AND NOT (n.metadata ? 'consulta_id') AND NOT (n.metadata ? 'consulta_ids')
           AND NOT (n.metadata ? 'resuelta_at')
           AND ($2::int[] IS NULL OR (n.metadata->>'project_id')::int = ANY($2::int[]))
           AND NOT EXISTS (

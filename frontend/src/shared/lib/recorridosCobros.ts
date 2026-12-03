@@ -19,6 +19,7 @@ import { RECORRIDOS_GESTORA_D, type IdRecorridoGestoraD } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_E, type IdRecorridoGestoraE } from '@/shared/lib/recorridosGestoraE';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
+import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
 import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
 // Supervisión de tutores y la ficha de una formación (UX del 28/11, #885), en su propio fichero.
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
@@ -85,7 +86,8 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraE
   | IdRecorridoLinks
   | IdRecorridoApostillas
-  | IdRecorridoAcademico;
+  | IdRecorridoAcademico
+  | IdRecorridoCuentaMoodle;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -534,5 +536,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_APOSTILLAS,
   // ─── Supervisión de tutores y ficha de la formación (#885 / CRM#1266): `recorridosAcademico.ts` ───
   ...RECORRIDOS_ACADEMICO,
+  // ─── 13 · Cuenta de Moodle en la ficha de Usuarios (CRM#1263): `recorridosCuentaMoodle.ts` ───
+  ...RECORRIDOS_CUENTA_MOODLE,
 };
 

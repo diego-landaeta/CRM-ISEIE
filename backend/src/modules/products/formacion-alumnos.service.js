@@ -1,6 +1,7 @@
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { COBRADO_DE } from '../conversions/cobrado.js';
+import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import {
   TIPOS, alumnosDeVentas, hoyEnMadrid, ordenarAlumnos, reglaDelCampus, resumenDeAlumnos,
 } from './formacion-alumnos.reglas.js';
@@ -87,8 +88,7 @@ const ventasSql = (conBaja) => `
    WHERE (c.producto_contratado_id = ANY($1::int[])
           OR EXISTS (SELECT 1 FROM conversion_items ci
                       WHERE ci.conversion_id = c.id AND ci.product_id = ANY($1::int[])))
-     AND ($2::int[] IS NULL OR EXISTS (SELECT 1 FROM conversion_reparto r
-                                        WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($2::int[])))
+     AND ($2::int[] IS NULL OR ${esDeLaGestora('c', '$2')})
    ORDER BY c.fecha_conversion DESC, c.id DESC`;
 
 async function ventasDe(productIds, alcance, hoy) {

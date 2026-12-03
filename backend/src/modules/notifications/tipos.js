@@ -275,6 +275,12 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Moodle de un campus', agrupa: false,
     descripcion: 'El Moodle de un campus no responde o su token ya no vale',
   },
+  // CRM#1253: el campus rechaza el token del CRM (caducado o revocado). A quien puede reconectarlo
+  // (`integrations.edit` en ese campus), una vez; se retira solo cuando el token vuelve a valer.
+  moodle_token_rechazado: {
+    clase: ACCION, etiqueta: 'Token de Moodle rechazado', agrupa: false,
+    descripcion: 'El Moodle de un campus ya no acepta el token del CRM y hay que renovarlo en Integraciones',
+  },
   // Campus-Moodle#24: el Moodle de un campus se ha quedado con una actualización pendiente
   // («Comprobación de plugins») y puede no dejar entrar. A los super admin, una vez por vez.
   moodle_actualizacion_pendiente: {

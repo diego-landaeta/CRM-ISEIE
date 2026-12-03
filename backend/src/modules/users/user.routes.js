@@ -5,6 +5,7 @@ import { uploadImage } from '../../shared/middleware/upload.js';
 import * as userController from './user.controller.js';
 import * as viewsController from './user.views.controller.js';
 import * as availabilityController from './availability.controller.js';
+import * as moodleController from './user.moodle.controller.js';
 
 const router = Router();
 
@@ -61,6 +62,11 @@ router.get('/:id/availability-blocks', puede('users.view'), availabilityControll
 // El equipo comercial de una administradora (09/11/2026, migración 274).
 router.get('/:id/equipo-comercial', puede('users.view'), userController.getEquipoComercial);
 router.put('/:id/equipo-comercial', puede('equipos.gestionar'), userController.setEquipoComercial);
+// Su cuenta de Moodle en cada campus conectado, desde la ficha (CRM-ISEIE#882): para quien use «Mi campus».
+router.get('/:id/moodle-campus', puede('users.edit'), moodleController.ver);
+router.get('/:id/moodle-campus/:projectId/buscar-cuenta', puede('users.edit'), moodleController.buscarCuenta);
+router.post('/:id/moodle-campus/:projectId/vincular', puede('users.edit'), moodleController.vincular);
+router.post('/:id/moodle-campus/:projectId/desvincular', puede('users.edit'), moodleController.desvincular);
 router.post('/:id/availability-blocks', puede('users.edit'), availabilityController.createBlock);
 
 export default router;
