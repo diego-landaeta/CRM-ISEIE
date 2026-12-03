@@ -7,6 +7,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda G).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 const MergeLeadDialog = lazy(() => import('../components/MergeLeadDialog'));
 
@@ -106,15 +107,15 @@ export default function DupReviewQueuePage() {
     /* El margen de scroll de lo que señala el recorrido (#619, tanda G): que la
        barra fija de arriba no tape el principio de lo señalado. */
     <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Revisión de duplicados</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Leads que llegaron por webhook con datos duplicados. El webhook nunca se bloqueó (Make recibió 200 OK). Decide si conservas, fusionas con el original o descartas.
-          </p>
-        </div>
-        <VerRecorrido id="revision-duplicados" listo={!loading} />
-      </div>
+      <PageHeader
+        title="Revisión de duplicados"
+        subtitle="Leads que llegaron por webhook con datos duplicados. El webhook nunca se bloqueó (Make recibió 200 OK). Decide si conservas, fusionas con el original o descartas."
+        actions={(
+          <>
+          <VerRecorrido id="revision-duplicados" listo={!loading} />
+          </>
+        )}
+      />
 
       <div data-recorrido="revision-estados" className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
         {([
