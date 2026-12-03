@@ -20,7 +20,7 @@ type RecorridoCuotasYFacturas = Omit<RecorridoCobros, 'id'> & { id: IdRecorridoC
 export const RECORRIDOS_CUOTAS_Y_FACTURAS: Record<IdRecorridoCuotasYFacturas, RecorridoCuotasYFacturas> = {
   'cuotas-y-facturas': {
     id: 'cuotas-y-facturas',
-    rutas: ['/finanzas/ventas/:id'],
+    rutas: ['/ventas/:id'],
     titulo: 'Cuotas y facturas',
     permiso: 'conversions.view',
     pantalla: [
