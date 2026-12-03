@@ -3601,6 +3601,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/conversions/:id/documento-al-cobrar",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/:id/documento-al-cobrar",
+  "relativa": "GET /:id/documento-al-cobrar",
+  "controlador": "documentoAlCobrarVenta",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.cobros"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/conversions/:id/documentos-cuotas",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/:id/documentos-cuotas",
+  "relativa": "GET /:id/documentos-cuotas",
+  "controlador": "documentosCuotasVenta",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/conversions/:id/installments/generate",
   "tipo": "ruta",
   "modulo": "conversions",
