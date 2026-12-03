@@ -21,7 +21,6 @@ import ContadorConsultas from './ContadorConsultas';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/shared/lib/utils';
 import client from '@/shared/api/client';
-import NotificationsBell from './NotificationsBell';
 import { isBetaAllowed, BETA_MODE } from '@/shared/config/betaConfig';
 import { VERSION_APP, ETIQUETA_VERSION } from '@/shared/config/version';
 import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
@@ -1063,7 +1062,6 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
               </>
             )}
           </button>
-          <NotificationsBell collapsed={collapsed} />
         </div>
 
         {userMenuOpen && (

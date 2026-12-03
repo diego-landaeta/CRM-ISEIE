@@ -93,6 +93,7 @@ import {
   formatFecha,
   cleanPhone,
 } from '../lib/leadFormat';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 
 function StatPill({ label, value, dot }: { label: string; value: number; dot?: string }) {
@@ -662,12 +663,12 @@ export default function LeadsPage() {
       )}
 
       {/* Header compacto: titulo + acciones en la misma fila, todo h-9 */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-lg sm:text-xl font-semibold leading-tight">Prospectos</h1>
-          <p className="text-muted-foreground text-xs">Explora y gestiona tus clientes potenciales</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+      <PageHeader
+        title="Prospectos"
+        subtitle="Explora y gestiona tus clientes potenciales"
+        actions={(
+          <>
+          <div className="flex flex-wrap items-center gap-1.5">
           {/* Es el recorrido de la lista: en «Equipo» sus partes están escondidas. */}
           {vista === 'lista' && <VerRecorrido id="prospectos" listo={!loading} />}
           <button
@@ -770,7 +771,9 @@ export default function LeadsPage() {
             <span className="sm:hidden">Nuevo</span>
           </button>
         </div>
-      </div>
+          </>
+        )}
+      />
 
 
       {/* Lista / Equipo (#534, parte 4). La lista, primero y sin nada delante. */}
