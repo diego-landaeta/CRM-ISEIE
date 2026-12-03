@@ -8,7 +8,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { CurrencyEur, ArrowRight, Receipt, CheckCircle, Plus } from '@phosphor-icons/react';
+import { CurrencyEur, Receipt, CheckCircle, Plus } from '@phosphor-icons/react';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619): sustituye a «Tutoriales».
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { formatDate } from '@/shared/lib/format';
@@ -388,7 +388,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         </div>
       )}
 
-      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Seis en fila solo desde 1536 px: a 1280, con el menú abierto, las cifras
+          («14.005,00 €») se cortaban (Diego, 03/12). */}
+      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
         <KpiCard
           icon={Receipt}
           iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400"
@@ -683,8 +685,12 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                 </tr>
               </thead>
               <tbody>
+                {/* La fila abre la VENTA (plan de cuotas, cobros, facturas), no el prospecto: había que
+                    buscar una flechita para llegar (Diego, 03/12). Al prospecto se va desde la venta,
+                    con «Ficha del cliente». */}
                 {visibleItems.map((r: any) => (
-                  <tr key={r.clave} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/leads/${r.lead_id}`)}>
+                  <tr key={r.clave} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" title={r.venta_id ? 'Abrir la venta' : 'Abrir la ficha del prospecto'}
+                    onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)}>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(r.fecha)}</td>
                     <td className="px-4 py-3">
                       <Tipo tipo={r.tipo} compartida={r.compartida} />
@@ -715,14 +721,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                       {r.venta_id && r.estado !== 'pagado' && (
                         <AccionesCobroVenta compacto leadId={r.lead_id} conversionId={r.venta_id} />
                       )}
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); navigate(`/ventas/${r.venta_id}`); }}
-                        title="Ver detalle de la venta"
-                        className="text-muted-foreground hover:text-primary p-1 rounded focus:outline-none focus:ring-2 focus:ring-primary/40"
-                      >
-                        <ArrowRight size={14} />
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -733,7 +731,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Mobile cards */}
           <div className="md:hidden divide-y divide-border">
             {visibleItems.map((r: any) => (
-              <button key={r.clave} type="button" onClick={() => navigate(`/leads/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
+              <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="font-semibold truncate">{r.cliente || 'Sin nombre'}</span></div>
