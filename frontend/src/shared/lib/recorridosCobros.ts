@@ -13,6 +13,7 @@ import { RECORRIDOS_GESTORA, type IdRecorridoGestora } from '@/shared/lib/recorr
 import { RECORRIDOS_GESTORA_B, type IdRecorridoGestoraB } from '@/shared/lib/recorridosGestoraB';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
+import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -71,7 +72,8 @@ export type IdRecorridoCobros =
   | IdRecorridoNovedades301
   | IdRecorridoGestora
   | IdRecorridoGestoraB
-  | IdRecorridoLinks;
+  | IdRecorridoLinks
+  | IdRecorridoCuentaMoodle;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -510,5 +512,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,
+  // ─── 13 · Cuenta de Moodle en la ficha de Usuarios (CRM#1263): `recorridosCuentaMoodle.ts` ───
+  ...RECORRIDOS_CUENTA_MOODLE,
 };
 

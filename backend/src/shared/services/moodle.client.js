@@ -364,6 +364,19 @@ export async function usuarioPor(conexion, campo, valor, opciones) {
 }
 
 /**
+ * La cuenta del campus con ese id, con su nombre de usuario de Moodle cuando el servicio
+ * lo deja ver (Moodle solo lo enseña a quien puede editar usuarios: si no, `usuario` es
+ * null). Va aparte de `usuarioPor` para no cambiar lo que este da a quien ya lo usa.
+ */
+export async function cuentaPorId(conexion, moodleUserId, opciones) {
+  const v = String(moodleUserId ?? '').trim();
+  if (!v) return null;
+  const lista = await llamar(conexion, 'core_user_get_users_by_field', { field: 'id', 'values[0]': v }, opciones);
+  const u = Array.isArray(lista) ? lista[0] : null;
+  return u ? { id: Number(u.id), suspendido: Boolean(u.suspended), nombre: u.fullname || null, email: u.email || null, usuario: u.username || null } : null;
+}
+
+/**
  * El alumno en el campus, por su id de Moodle si ya se sabe o, si no, por su correo (como
  * `usuarioPorCorreo`), con la última vez que entró al campus (#532). Es la misma función
  * de Moodle; va aparte para no cambiar lo que `usuarioPor` da a quien ya la usa.
