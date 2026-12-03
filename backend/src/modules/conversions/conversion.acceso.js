@@ -2,6 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { campusDeLaPersona, veTodoElCrm } from '../../shared/utils/ambito.js';
 import { alcanceComercial } from '../../shared/utils/roles.js';
+import { esDeLaGestora } from './parteDeGestora.js';
 
 /**
  * Quién puede tocar UNA venta (y sus cuotas, pagos, devoluciones y reparto).
@@ -42,7 +43,7 @@ async function exigirVenta(req, conversionId) {
   const alcance = await alcanceComercial(req.user);
   const { rows: [v] } = await query(
     `SELECT c.id, c.project_id, c.vendedora_id, l.responsable_id,
-            EXISTS (SELECT 1 FROM conversion_reparto r WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($2::int[])) AS en_reparto
+            ${esDeLaGestora('c', '$2')} AS en_reparto
        FROM conversions c JOIN leads l ON l.id = c.lead_id
       WHERE c.id = $1`,
     [conversionId, alcance || [Number(req.user?.userId ?? 0)]]
