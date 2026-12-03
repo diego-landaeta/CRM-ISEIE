@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { Fragment, useEffect, useState, useCallback, useRef } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -1085,6 +1085,8 @@ function MoodleCard({ projectId }: { projectId: number }) {
   const funcionesProbadas = data?.config_public?.funciones as unknown as FuncionesProbadas | null | undefined;
   const consultasGuardadas = String(data?.config_public?.consultas) === 'true';
   const faltas = data?.last_test_status === 'success' ? faltasDeFunciones(funcionesProbadas, consultasGuardadas) : [];
+  // CRM#1253: el campus rechaza el token (lo apunta el servidor tras dos fallos seguidos).
+  const rechazo = tokenRechazadoDe(data);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1170,10 +1172,11 @@ function MoodleCard({ projectId }: { projectId: number }) {
           <h3 className="font-semibold text-base">Campus (Moodle)</h3>
           <p className="text-xs text-muted-foreground">Consultas de alumnos: comprobar que cada tutor es usuario del campus de este proyecto.</p>
         </div>
-        <StatusPill data={data} aviso={faltas.length > 0} />
+        <StatusPill data={data} aviso={faltas.length > 0} sinConexion={!!rechazo} />
       </div>
 
       <div className="p-5 space-y-4">
+        {rechazo && <TokenRechazado rechazo={rechazo} conPlugin={pluginMoodle} verTutorial={() => setShowHelp(true)} />}
         {/* Lo fácil primero: con el plugin, instalar y pegar un código (#406). En producción,
             solo con PLUGIN_MOODLE_EN_PRODUCCION=1 en el servidor (`shared/lib/pluginMoodle`). */}
         {pluginMoodle && (
@@ -1441,13 +1444,92 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
   );
 }
 
+// ─── El campus rechaza el token (CRM#1253) ────────────────────────────────
+/** Lo que apunta el servidor en `config_public.token_rechazado`. Nunca lleva el token. */
+interface RechazoDelToken {
+  desde?: string;
+  fallos?: number;
+  ultimo_at?: string;
+  proximo_at?: string | null;
+  codigo?: string;
+}
+
+/** Con dos fallos seguidos el servidor lo da por cierto (y avisa en la campana). Uno solo, no. */
+const FALLOS_PARA_DARLO_POR_CIERTO = 2;
+
+function tokenRechazadoDe(data: Integration | null): RechazoDelToken | null {
+  const r = data?.config_public?.token_rechazado as unknown as RechazoDelToken | undefined;
+  return r && typeof r === 'object' && (r.fallos ?? 0) >= FALLOS_PARA_DARLO_POR_CIERTO ? r : null;
+}
+
+/** Lo que contestó Moodle, en cristiano (nada de claves internas). */
+function queDijoMoodle(codigo?: string): string {
+  if (codigo === 'tokenexpired') return 'El token ha caducado.';
+  if (codigo === 'invalidlogin') return 'Moodle rechazó el acceso del servicio del CRM.';
+  return 'El token no es válido: se ha revocado, ha caducado o se cambió en el campus.';
+}
+
+/**
+ * «Sin conexión: el token no vale». Desde cuándo, el último error, cuándo vuelve a probar y cómo renovarlo: lo mismo que
+ * hace falta para conectar un campus (el plugin con su código, o el token a mano), no otro flujo.
+ * El aviso de la campana lleva aquí (`?campus=N&seccion=moodle`) y se retira solo al volver a valer.
+ */
+function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoDelToken; conPlugin: boolean; verTutorial: () => void }) {
+  const datos: Array<[string, string]> = [
+    ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'hace un tiempo'],
+    ['Último error', queDijoMoodle(rechazo.codigo)],
+    ['Último intento', rechazo.ultimo_at ? fmt(rechazo.ultimo_at) : '—'],
+    ['Próximo intento', rechazo.proximo_at ? `no antes de ${fmt(rechazo.proximo_at)}` : 'cuando se renueve el token'],
+  ];
+  return (
+    <div role="alert" data-testid="token-rechazado"
+      className="rounded-md border border-destructive/30 bg-destructive-soft p-3 text-destructive-soft-foreground">
+      <div className="flex items-start gap-2">
+        <WarningCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-destructive" aria-hidden />
+        <div className="min-w-0 text-xs space-y-2">
+          <p className="font-semibold">Sin conexión: el token no vale</p>
+          <p className="break-words">
+            El CRM no puede entrar al Moodle de este campus, así que <strong>no lee sus consultas ni su campus</strong>. Ha dejado de insistir para no llenar el registro de Moodle.
+          </p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+            {datos.map(([k, v]) => (
+              <Fragment key={k}>
+                <dt className="font-semibold">{k}</dt>
+                <dd className="min-w-0 break-words">{v}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          <p className="font-semibold">Qué hacer: renovar el token</p>
+          <ol className="list-decimal pl-4 space-y-1">
+            {conPlugin && (
+              <li>Con el plugin del CRM: pulsa <strong>«Volver a conectar»</strong> en «Plugin del CRM» (más abajo) y pega el código en el Moodle (Extensiones › Extensiones locales › Conectar con el CRM).</li>
+            )}
+            <li>
+              {conPlugin ? 'O a mano: en' : 'En'} el Moodle, <strong>Administración del sitio › Servidor › Servicios web › Administrar tokens</strong>, crea un token para el servicio del CRM{' '}
+              (<button type="button" onClick={verTutorial} className="underline">ver el tutorial</button>).
+            </li>
+            <li>Pégalo en <strong>«Token del campus»</strong>, pulsa <strong>«Guardar»</strong> y después <strong>«Probar conexión»</strong>.</li>
+          </ol>
+          <p>Cuando el token vuelva a valer, este aviso y el de la campana se retiran solos.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── UI helpers ───────────────────────────────────────────────────────────
 // `aviso` (CRM#925, solo Moodle): la prueba fue bien, pero al servicio del token le
 // faltan funciones. No es verde: «Mi campus» o las notas saldrían vacías.
-function StatusPill({ data, aviso = false }: { data: Integration | null; aviso?: boolean }) {
+function StatusPill({ data, aviso = false, sinConexion = false }: { data: Integration | null; aviso?: boolean; sinConexion?: boolean }) {
   if (!data?.has_secret) return (
     <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-muted text-muted-foreground">
       Sin configurar
+    </span>
+  );
+  // CRM#1253: lo último que sabemos es que el campus no acepta el token, pase lo que pase con la última prueba.
+  if (sinConexion) return (
+    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground whitespace-nowrap">
+      <WarningCircle size={10} weight="fill" /> Sin conexión: el token no vale
     </span>
   );
   if (data.last_test_status === 'success' && aviso) return (

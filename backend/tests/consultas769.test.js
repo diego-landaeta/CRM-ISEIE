@@ -72,7 +72,7 @@ async function consulta(projectId, tutorId, horas) {
 }
 
 const avisos = async (type, consultaId) => (await query(
-  `SELECT target_user_ids FROM admin_notifications WHERE type = $1 AND (metadata->>'consulta_id')::int = $2`, [type, consultaId])).rows;
+  `SELECT target_user_ids FROM admin_notifications WHERE type = $1 AND metadata->'consulta_ids' @> to_jsonb($2::int)`, [type, consultaId])).rows;
 
 const ENV_24_48 = { CONSULTAS_RECORDATORIO_HORAS: '24', CONSULTAS_AVISO_ADMIN_HORAS: '48' };
 
@@ -89,7 +89,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const [sql, p] of [
-    [`DELETE FROM admin_notifications WHERE (metadata->>'consulta_id')::int = ANY($1::int[])`, [ids.consultas]],
+    [`DELETE FROM admin_notifications WHERE (metadata->>'project_id')::int = ANY($1::int[])`, [ids.projects]],
     ['DELETE FROM consulta_eventos WHERE consulta_id = ANY($1::int[])', [ids.consultas]],
     ['DELETE FROM consultas WHERE project_id = ANY($1::int[])', [ids.projects]],
     ['DELETE FROM avisos_apagados WHERE user_id = ANY($1::int[])', [ids.users]],
@@ -149,8 +149,9 @@ describe('#769 · 24 h al tutor y 48 h a administración', () => {
 
     // El texto del tutor no dice «quedan 0 h» cuando el recordatorio llega con el plazo ya pasado.
     const { rows } = await query(
-      `SELECT message FROM admin_notifications WHERE type = 'consulta_cerca_del_plazo' AND (metadata->>'consulta_id')::int = $1`, [tarde]);
-    expect(rows[0].message).toContain(`ya pasa del plazo de ${PLAZO_HORAS} h`);
+      `SELECT message FROM admin_notifications WHERE type = 'consulta_cerca_del_plazo' AND metadata->'consulta_ids' @> to_jsonb($1::int)`, [tarde]);
+    // Las dos pasan de las 24 h: el aviso agrupado lo dice una vez (#1254).
+    expect(rows[0].message).toContain(`2 ya pasan del plazo de ${PLAZO_HORAS} h`);
     expect(rows[0].message).not.toContain('quedan 0');
 
     // Al cruzar las 48 h, la de 30 h avisa a administración, una sola vez.
@@ -196,7 +197,7 @@ describe('#769 · correo a administración', () => {
     // Cada correo, su clave: consulta, espera y persona.
     const claves = aAdministracion.map((e) => e.clave);
     expect(new Set(claves).size).toBe(claves.length);
-    expect(claves.every((k) => k.startsWith(`consultas-fuera-plazo-${c}-`))).toBe(true);
+    expect(claves.every((k) => k.startsWith(`consultas-fuera-plazo-${p}-`))).toBe(true);
     expect(aAdministracion[0].subject).toContain('Consulta fuera de plazo');
 
     // El tutor recibe su recordatorio por su vía, que respeta el freno.
