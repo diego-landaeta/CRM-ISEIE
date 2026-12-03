@@ -39,4 +39,11 @@ describe('el chat de WhatsApp antes de saber si se puede usar', () => {
     expect(screen.getByTestId('chat-sin-whatsapp')).toHaveTextContent('No tienes activado el WhatsApp del CRM');
     expect(pedidas).toEqual([]);
   });
+
+  it('con supervisar pero sin usar (sin WhatsApp propio): el aviso, sin pedir su sesión', () => {
+    estado.mapa = { 'whatsapp.usar': false, 'whatsapp.supervisar': true }; estado.usar = false; estado.supervisar = true;
+    render(<MemoryRouter><ChatPage /></MemoryRouter>);
+    expect(screen.getByTestId('chat-sin-whatsapp')).toBeInTheDocument();
+    expect(pedidas).toEqual([]);
+  });
 });

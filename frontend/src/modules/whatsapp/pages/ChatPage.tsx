@@ -392,7 +392,8 @@ export default function ChatPage() {
   const { can } = usePermission();
   const { permissions } = useAuth();
   if (!permissions) return null;
-  if (!can('whatsapp.usar') && !can('whatsapp.supervisar')) {
+  // Solo con «usar», como la guarda de sus dos rutas (CRM#1377 / ISEIE#989).
+  if (!can('whatsapp.usar')) {
     return (
       <div className="bg-card border border-border rounded-lg p-8 text-center" data-testid="chat-sin-whatsapp">
         <p className="font-semibold mb-1">No tienes activado el WhatsApp del CRM</p>
