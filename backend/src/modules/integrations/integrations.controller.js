@@ -3,8 +3,9 @@ import * as model from './integrations.model.js';
 import { encrypt, decrypt, maskSecret } from '../../shared/utils/crypto.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
-import { infoDelCampus, urlDelCampus, faltasDeFunciones, textoDeFaltas } from '../../shared/services/moodle.client.js';
+import { infoDelCampus, urlDelCampus, faltasDeFunciones, textoDeFaltas, MoodleError } from '../../shared/services/moodle.client.js';
 import { categoriasGuardadas } from '../products/formacion.moodle.js';
+import { levantarRechazo, registrarRechazo } from '../moodle/moodle.tokenRechazado.js';
 import { urlDeStripe } from '../../shared/config/stripeApi.js';
 import { paypalActivo } from '../cobros-externos/interruptores.js';
 import { probarCredenciales as probarPaypal } from '../cobros-externos/paypal.service.js';
@@ -256,6 +257,10 @@ export async function upsert(req, res, next) {
       // La categoría de cada tipo de formación (CRM#1113): se edita en su propio
       // apartado; aquí solo se deja pasar limpia (los tres tipos, ids enteros).
       if (config.categorias_formacion !== undefined) config.categorias_formacion = categoriasGuardadas(config);
+      // Desde cuándo el campus rechaza el token (CRM#1253) lo escribe el servidor, no el navegador:
+      // guardar la tarjeta no puede borrarlo ni inventarlo. Con un token nuevo se borra aquí abajo.
+      if (anterior?.config_public?.token_rechazado) config.token_rechazado = anterior.config_public.token_rechazado;
+      else delete config.token_rechazado;
     }
     if (webhook_secret && webhook_secret.trim()) {
       const w = encrypt(webhook_secret.trim());
@@ -269,7 +274,13 @@ export async function upsert(req, res, next) {
       delete config.webhook_secret;  // nunca dejarlo en claro
     }
 
-    const row = await model.upsert({ projectId: pid, provider, active, config_public: config, ...encryptedFields });
+    let row = await model.upsert({ projectId: pid, provider, active, config_public: config, ...encryptedFields });
+    // Un token nuevo: lo que dijo el campus del anterior ya no cuenta. Se borra el estado (los reintentos
+    // vuelven a su ritmo) y el aviso de la campana se retira; si el nuevo tampoco vale, se vuelve a apuntar.
+    if (provider === 'moodle' && encryptedFields.encrypted_value && config.token_rechazado) {
+      await levantarRechazo(pid, 'token_nuevo');
+      row = await model.get(pid, provider);
+    }
     res.json({ success: true, data: sanitize(row) });
   } catch (err) { next(err); }
 }
@@ -329,6 +340,11 @@ export async function test(req, res, next) {
         projectId: pid, provider,
         campos: { funciones: testResult.funciones || null, funciones_probadas_el: new Date().toISOString() },
       });
+      // CRM#1253: la prueba habla con el campus sin pasar por la espera. Si vale, el aviso se retira;
+      // si el campus sigue sin aceptar el token, cuenta como un fallo más.
+      // (Con funciones que faltan la prueba falla, pero el campus ha aceptado el token.)
+      if (testResult.ok || testResult.funciones) await levantarRechazo(pid, 'token_ok');
+      else if (testResult.tokenRechazado) await registrarRechazo(pid, { errorcode: testResult.errorcode });
     }
     if (provider === 'stripe_links') {
       await model.fundirConfigPublica({
@@ -558,6 +574,10 @@ export async function testMoodle(token, url, opciones, { consultas = false } = {
     // La llamada no llegó al campus: el freno común estaba lleno (OCUPADO) o la persona cerró
     // la página (CANCELADA). No dice nada de la conexión, y quien llama no debe guardarlo.
     if (err?.codigo === 'OCUPADO' || err?.codigo === 'CANCELADA') return { ok: false, sinDato: true, message: err.message };
+    // El campus no acepta el token (CRM#1253): quien llama lo apunta, para el aviso y los reintentos.
+    if (err instanceof MoodleError && err.codigo === 'TOKEN') {
+      return { ok: false, message: err.message, tokenRechazado: true, errorcode: err.errorcode };
+    }
     return { ok: false, message: err.message };
   }
 }

@@ -23,6 +23,11 @@
       tocar «Mi carga de trabajo». Correo y campana, y no se repite hasta que
       pase otra semana.
 
+  UN SOLO AVISO (#1254, consultas.avisosAgrupados.js): la campana lleva un «Tienes N consultas
+  cerca del plazo» por tutora y campus, y un «Hay N consultas fuera de plazo» por campus para
+  administración; se ponen al día con las que quedan y se retiran cuando no queda ninguna. El
+  correo, igual: uno por tutora y campus (o por persona de administración), con la lista.
+
   Y se retiran solos (#1197, consultas.avisosDePlazo.js): al responder o cerrar la
   consulta, y en cada vuelta los que ya no aplican.
 
@@ -33,6 +38,7 @@
   con él puesto no sale ninguno (se apunta en el registro). La campana no es un
   correo: esa sí llega.
 */
+import { createHash } from 'node:crypto';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { sendEmail } from '../../shared/services/brevo.service.js';
@@ -44,7 +50,10 @@ import { notifyUsers } from '../notifications/notifications.service.js';
 import { AVISO_CONSULTA_FUERA_DE_PLAZO } from './consultas.avisosCorreo.js';
 import { PLAZO_HORAS } from './consultas.model.js';
 import { DIAS_CARGA, retirarAvisosDeCarga, cargaAlDia } from './consultas.carga.js';
-import { retirarAvisosQueSobran } from './consultas.avisosDePlazo.js';
+import { retirarAvisosQueSobran, retirarGruposVacios } from './consultas.avisosDePlazo.js';
+import {
+  ESPERA, horasTexto, pendientesDelTutor, pendientesDelCampus, sincronizarAviso, textoCerca, textoFuera,
+} from './consultas.avisosAgrupados.js';
 
 /** Qué parte del plazo tiene que pasar para recordárselo al tutor: la del ámbar del semáforo. */
 export const PARTE_DEL_PLAZO = 0.75;
@@ -68,49 +77,52 @@ export function umbralesDeAviso(env = process.env) {
 /** ¿El aviso a administración sale también por correo? Solo con CONSULTAS_AVISO_ADMIN_CORREO=1. */
 export const correoAAdministracion = (env = process.env) => env.CONSULTAS_AVISO_ADMIN_CORREO === '1';
 
-const ESPERA = 'COALESCE(c.espera_desde, c.entrada_at)';
-
-const horasTexto = (h) => (h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} días`);
-
-async function apuntarEvento(consultaId, tipo, detalle) {
+const apuntarEvento = async (consultaId, tipo, detalle) => {
   await query('INSERT INTO consulta_eventos (consulta_id, tipo, user_id, detalle) VALUES ($1, $2, NULL, $3)',
     [consultaId, tipo, detalle]);
-}
+};
 
-/** Las abiertas, con tutor, que ya pasaron el umbral del recordatorio y no se le han recordado en esta espera. */
+/** Una clave corta y estable para la idempotencia del correo de un grupo de consultas. */
+const huella = (partes) => createHash('sha1').update(partes.join(',')).digest('hex').slice(0, 16);
+
+/**
+ * Las abiertas, con tutor, que ya pasaron el umbral del recordatorio (#1254). Todas, no solo
+ * las nuevas: el aviso agrupado cuenta las que siguen pendientes. `nueva`: no se le ha
+ * recordado en esta espera (esas son las que mueven el correo y las que lo vuelven a subir).
+ */
 async function cercaDelPlazo(ahora, projectIds, horas) {
   const { rows } = await query(
     `SELECT c.id, c.project_id, c.tutor_id, c.alumno_nombre, c.curso_nombre, ${ESPERA} AS espera,
             pr.nombre AS campus, pr.logo_url, pr.emoji, u.nombre AS tutor_nombre, u.email AS tutor_email,
-            EXTRACT(EPOCH FROM ($1::timestamptz - ${ESPERA})) / 3600.0 AS horas
+            EXTRACT(EPOCH FROM ($1::timestamptz - ${ESPERA})) / 3600.0 AS horas,
+            (c.recordatorio_plazo_at IS NULL OR c.recordatorio_plazo_at < ${ESPERA}) AS nueva
        FROM consultas c
        JOIN projects pr ON pr.id = c.project_id
        JOIN users u ON u.id = c.tutor_id
       WHERE c.estado = 'abierta' AND c.tutor_id IS NOT NULL
         AND ${ESPERA} <= $1::timestamptz - make_interval(secs => $2::float8 * 3600)
-        AND (c.recordatorio_plazo_at IS NULL OR c.recordatorio_plazo_at < ${ESPERA})
         AND ($3::int[] IS NULL OR c.project_id = ANY($3::int[]))
-      ORDER BY ${ESPERA}`,
+      ORDER BY ${ESPERA}, c.id`,
     [ahora, horas, projectIds]);
-  return rows;
+  return rows.map((r) => ({ ...r, id: Number(r.id), project_id: Number(r.project_id), tutor_id: Number(r.tutor_id), horas: Number(r.horas) }));
 }
 
-/** Las abiertas que ya pasaron el umbral de administración y no se han avisado en esta espera (con tutor o sin él). */
+/** Lo mismo para administración (con tutor o sin él): `nueva` = no se ha avisado en esta espera. */
 async function fueraDelPlazo(ahora, projectIds, horas) {
   const { rows } = await query(
     `SELECT c.id, c.project_id, c.tutor_id, c.alumno_nombre, c.curso_nombre, ${ESPERA} AS espera,
             pr.nombre AS campus, pr.logo_url, pr.emoji, u.nombre AS tutor_nombre,
-            EXTRACT(EPOCH FROM ($1::timestamptz - ${ESPERA})) / 3600.0 AS horas
+            EXTRACT(EPOCH FROM ($1::timestamptz - ${ESPERA})) / 3600.0 AS horas,
+            (c.aviso_fuera_plazo_at IS NULL OR c.aviso_fuera_plazo_at < ${ESPERA}) AS nueva
        FROM consultas c
        JOIN projects pr ON pr.id = c.project_id
        LEFT JOIN users u ON u.id = c.tutor_id
       WHERE c.estado = 'abierta'
         AND ${ESPERA} <= $1::timestamptz - make_interval(secs => $2::float8 * 3600)
-        AND (c.aviso_fuera_plazo_at IS NULL OR c.aviso_fuera_plazo_at < ${ESPERA})
         AND ($3::int[] IS NULL OR c.project_id = ANY($3::int[]))
-      ORDER BY ${ESPERA}`,
+      ORDER BY ${ESPERA}, c.id`,
     [ahora, horas, projectIds]);
-  return rows;
+  return rows.map((r) => ({ ...r, id: Number(r.id), project_id: Number(r.project_id), horas: Number(r.horas) }));
 }
 
 /** Administración de un campus: los super admin y los admin con ese campus. */
@@ -124,105 +136,162 @@ export async function administracionDelCampus(projectId) {
   return rows.map((r) => Number(r.id));
 }
 
-async function recordarAlTutor(c, enviar) {
-  const horas = Number(c.horas);
-  const quedan = PLAZO_HORAS - horas;
-  const cuantoQueda = quedan >= 1 ? `quedan ${horasTexto(quedan)} para el plazo de ${PLAZO_HORAS} h` : `ya pasa del plazo de ${PLAZO_HORAS} h`;
-  await notifyUsers({
-    targetUserIds: [Number(c.tutor_id)],
-    type: 'consulta_cerca_del_plazo',
-    title: `${c.alumno_nombre || 'Un alumno'} espera respuesta`,
-    message: `${c.campus} · lleva ${horasTexto(horas)}; ${cuantoQueda}`,
-    link_path: `/consultas/${c.id}`,
-    metadata: { consulta_id: c.id, project_id: c.project_id },
+/** Las consultas de la vuelta, agrupadas: por tutor y campus (`cerca`) o por campus (`fuera`). */
+function agrupar(filas, clave) {
+  const grupos = new Map();
+  for (const c of filas) {
+    const k = clave(c);
+    if (!grupos.has(k)) grupos.set(k, { ...c, consultas: [], nuevas: [] });
+    const g = grupos.get(k);
+    g.consultas.push(c);
+    if (c.nueva) g.nuevas.push(c);
+  }
+  return [...grupos.values()];
+}
+
+const lineaDelCorreo = (c) => `<strong>${esc(c.alumno_nombre || 'Un alumno')}</strong>${c.curso_nombre ? ` (${esc(c.curso_nombre)})` : ''} · ${horasTexto(c.horas)}`;
+
+/**
+ * Un aviso y un correo por tutor y campus (#1254): la campana se pone al día con todas las
+ * pendientes; el correo sale solo si hay alguna nueva (una vez por espera, como siempre) y
+ * lista todas las pendientes.
+ */
+async function recordarAlTutor(g, enviar, ahora) {
+  const n = g.consultas.length;
+  await sincronizarAviso({
+    type: 'consulta_cerca_del_plazo', projectId: g.project_id, tutorId: g.tutor_id, consultas: g.consultas,
+    destinatarios: [g.tutor_id], texto: textoCerca(g.consultas, g.campus, PLAZO_HORAS), hayNuevas: g.nuevas.length > 0, ahora,
   });
   let correoEnviado = false;
   if (NO_ESCRIBIR_A_TUTORES) {
-    logger.info({ consultaId: c.id, tutorId: c.tutor_id }, 'consultas: recordatorio de plazo sin enviar por correo (freno de correos a tutores)');
-  } else if (c.tutor_email) {
+    logger.info({ tutorId: g.tutor_id, consultas: n }, 'consultas: recordatorio de plazo sin enviar por correo (freno de correos a tutores)');
+  } else if (g.tutor_email && g.nuevas.length) {
     const { htmlContent, textContent } = correo({
-      proyecto: { nombre: c.campus, logo_url: c.logo_url, emoji: c.emoji },
-      titulo: 'Una consulta se acerca al plazo',
-      saludo: c.tutor_nombre || null,
-      resumen: `${c.alumno_nombre || 'Un alumno'} lleva ${horasTexto(horas)} esperando respuesta`,
+      proyecto: { nombre: g.campus, logo_url: g.logo_url, emoji: g.emoji },
+      titulo: n === 1 ? 'Una consulta se acerca al plazo' : `${n} consultas se acercan al plazo`,
+      saludo: g.tutor_nombre || null,
+      resumen: n === 1 ? `${g.consultas[0].alumno_nombre || 'Un alumno'} lleva ${horasTexto(g.consultas[0].horas)} esperando respuesta` : `Tienes ${n} consultas esperando respuesta`,
       bloques: [
-        parrafo(`<strong>${esc(c.alumno_nombre || 'Un alumno')}</strong>${c.curso_nombre ? ` (${esc(c.curso_nombre)})` : ''} lleva <strong>${horasTexto(horas)}</strong> esperando tu respuesta. El plazo es de ${PLAZO_HORAS} h.`),
-        boton({ texto: 'Responder en el CRM', url: enlace(`consultas/${c.id}`) }),
+        parrafo(n === 1
+          ? `${lineaDelCorreo(g.consultas[0])} esperando tu respuesta. El plazo es de ${PLAZO_HORAS} h.`
+          : `Tienes <strong>${n} consultas</strong> cerca del plazo de ${PLAZO_HORAS} h:`),
+        ...(n === 1 ? [] : [parrafo(g.consultas.map(lineaDelCorreo).join('<br>'))]),
+        boton({ texto: n === 1 ? 'Responder en el CRM' : 'Ver mis consultas', url: enlace(n === 1 ? `consultas/${g.consultas[0].id}` : 'consultas') }),
         nota('Responde desde el CRM: así queda medido el tiempo de respuesta.'),
       ],
     });
     const r = await enviar({
-      to: c.tutor_email, subject: `[${c.campus}] Una consulta se acerca al plazo`, htmlContent, textContent,
-      tags: ['consultas', 'tutor', 'plazo'], projectId: c.project_id,
-      clave: `consultas-plazo-${c.id}-${new Date(c.espera).toISOString()}`,
+      to: g.tutor_email, subject: `[${g.campus}] ${n === 1 ? 'Una consulta se acerca al plazo' : `${n} consultas se acercan al plazo`}`, htmlContent, textContent,
+      tags: ['consultas', 'tutor', 'plazo'], projectId: g.project_id,
+      clave: `consultas-plazo-${g.tutor_id}-${g.project_id}-${huella(g.nuevas.map((c) => `${c.id}:${new Date(c.espera).toISOString()}`))}`,
     }).catch((err) => ({ sent: false, error: err.message }));
     correoEnviado = Boolean(r?.sent);
   }
-  await query('UPDATE consultas SET recordatorio_plazo_at = NOW() WHERE id = $1', [c.id]);
-  await apuntarEvento(c.id, 'recordatorio_plazo', { horas: Math.round(horas * 10) / 10, correo: correoEnviado });
+  for (const c of g.nuevas) {
+    await query('UPDATE consultas SET recordatorio_plazo_at = NOW() WHERE id = $1', [c.id]);
+    await apuntarEvento(c.id, 'recordatorio_plazo', { horas: Math.round(c.horas * 10) / 10, correo: correoEnviado, agrupado: n });
+  }
 }
 
 /**
- * Correo a administración (#769), detrás de la campana y con la misma frase. Solo a
- * quien está activo, tiene correo y no lo ha apagado. Uno por consulta, espera y
- * persona (clave de idempotencia). Un fallo de correo no rompe el aviso.
+ * Correo a administración (#769), detrás de la campana y con la misma frase; desde la #1254,
+ * uno por campus y persona con las consultas pendientes. Solo a quien está activo, tiene
+ * correo y no lo ha apagado. Uno por conjunto de nuevas y persona (clave de idempotencia).
+ * Un fallo de correo no rompe el aviso.
  */
-async function correoFueraDePlazo(c, destinatarios, horas, enviar) {
+async function correoFueraDePlazo(g, destinatarios, enviar) {
   const { rows } = await query(
     `SELECT u.id, u.nombre, u.email FROM users u
       WHERE u.id = ANY($1::int[]) AND u.active AND u.email IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM avisos_apagados a WHERE a.user_id = u.id AND a.aviso = $2)`,
     [destinatarios, AVISO_CONSULTA_FUERA_DE_PLAZO]);
+  const n = g.consultas.length;
+  const linea = (c) => `${lineaDelCorreo(c)} · ${c.tutor_nombre ? `Tutor: ${esc(c.tutor_nombre)}` : 'sin tutor asignado'}`;
+  const asunto = n === 1 ? 'Consulta fuera de plazo' : `${n} consultas fuera de plazo`;
+  const huellaNuevas = huella(g.nuevas.map((c) => `${c.id}:${new Date(c.espera).toISOString()}`));
   let enviados = 0;
   for (const p of rows) {
     const { htmlContent, textContent } = correo({
-      proyecto: { nombre: c.campus, logo_url: c.logo_url, emoji: c.emoji },
-      titulo: 'Consulta fuera de plazo',
+      proyecto: { nombre: g.campus, logo_url: g.logo_url, emoji: g.emoji },
+      titulo: n === 1 ? 'Consulta fuera de plazo' : 'Consultas fuera de plazo',
       saludo: p.nombre || null,
-      resumen: `${c.alumno_nombre || 'Un alumno'} lleva ${horasTexto(horas)} sin respuesta`,
+      resumen: n === 1 ? `${g.consultas[0].alumno_nombre || 'Un alumno'} lleva ${horasTexto(g.consultas[0].horas)} sin respuesta` : `${n} consultas llevan más de ${PLAZO_HORAS} h sin respuesta`,
       bloques: [
-        parrafo(`<strong>${esc(c.alumno_nombre || 'Un alumno')}</strong>${c.curso_nombre ? ` (${esc(c.curso_nombre)})` : ''} lleva <strong>${horasTexto(horas)}</strong> sin respuesta. ${c.tutor_nombre ? `Tutor: ${esc(c.tutor_nombre)}.` : 'No tiene tutor asignado.'}`),
-        boton({ texto: 'Ver la consulta', url: enlace(`consultas/${c.id}`) }),
+        parrafo(n === 1
+          ? `${linea(g.consultas[0])}. Lleva sin respuesta.`
+          : `<strong>${n} consultas</strong> llevan sin respuesta más del plazo de ${PLAZO_HORAS} h:`),
+        ...(n === 1 ? [] : [parrafo(g.consultas.map(linea).join('<br>'))]),
+        boton({ texto: n === 1 ? 'Ver la consulta' : 'Ver las consultas', url: enlace(n === 1 ? `consultas/${g.consultas[0].id}` : 'consultas') }),
         nota('Desde la consulta puedes reasignarla a otro tutor. Puedes apagar estos correos en «Mis preferencias».'),
       ],
     });
     const r = await enviar({
-      to: p.email, subject: `[${c.campus}] Consulta fuera de plazo`, htmlContent, textContent,
-      tags: ['consultas', 'administracion', 'plazo'], projectId: c.project_id,
-      clave: `consultas-fuera-plazo-${c.id}-${new Date(c.espera).toISOString()}-${p.id}`,
+      to: p.email, subject: `[${g.campus}] ${asunto}`, htmlContent, textContent,
+      tags: ['consultas', 'administracion', 'plazo'], projectId: g.project_id,
+      clave: `consultas-fuera-plazo-${g.project_id}-${huellaNuevas}-${p.id}`,
     }).catch((err) => ({ sent: false, error: err.message }));
     if (r?.sent) enviados += 1;
   }
   return enviados;
 }
 
-async function avisarAAdministracion(c, enviar, env) {
-  const horas = Number(c.horas);
-  const destinatarios = await administracionDelCampus(c.project_id);
+/** Un aviso por campus a administración (#1254), con todas las pendientes. */
+async function avisarAAdministracion(g, enviar, env, ahora) {
+  const destinatarios = await administracionDelCampus(g.project_id);
   // Sin nadie, nada: una lista vacía en la campana se entendería como «para todos».
   if (destinatarios.length) {
-    await notifyUsers({
-      targetUserIds: destinatarios,
-      type: 'consulta_fuera_de_plazo',
-      title: `Consulta fuera de plazo: ${c.alumno_nombre || 'un alumno'}`,
-      message: `${c.campus} · ${c.tutor_nombre ? `Tutor: ${c.tutor_nombre}` : 'Sin tutor'} · lleva ${horasTexto(horas)} sin respuesta (plazo ${PLAZO_HORAS} h). Puedes reasignarla.`,
-      link_path: `/consultas/${c.id}`,
-      metadata: { consulta_id: c.id, project_id: c.project_id, tutor_id: c.tutor_id },
+    await sincronizarAviso({
+      type: 'consulta_fuera_de_plazo', projectId: g.project_id, consultas: g.consultas, destinatarios,
+      texto: textoFuera(g.consultas, g.campus, PLAZO_HORAS), hayNuevas: g.nuevas.length > 0, ahora,
     });
   }
   let correos = 0;
-  if (destinatarios.length && correoAAdministracion(env)) {
-    try { correos = await correoFueraDePlazo(c, destinatarios, horas, enviar); } catch (err) {
-      logger.warn({ consultaId: c.id, err: err.message }, 'consultas: el correo de fuera de plazo ha fallado');
+  if (destinatarios.length && g.nuevas.length && correoAAdministracion(env)) {
+    try { correos = await correoFueraDePlazo(g, destinatarios, enviar); } catch (err) {
+      logger.warn({ projectId: g.project_id, err: err.message }, 'consultas: el correo de fuera de plazo ha fallado');
     }
   }
-  await query('UPDATE consultas SET aviso_fuera_plazo_at = NOW() WHERE id = $1', [c.id]);
-  await apuntarEvento(c.id, 'fuera_de_plazo', { horas: Math.round(horas * 10) / 10, avisados: destinatarios.length, correos });
+  for (const c of g.nuevas) {
+    await query('UPDATE consultas SET aviso_fuera_plazo_at = NOW() WHERE id = $1', [c.id]);
+    await apuntarEvento(c.id, 'fuera_de_plazo', { horas: Math.round(c.horas * 10) / 10, avisados: destinatarios.length, correos, agrupado: g.consultas.length });
+  }
 }
 
 /**
- * Una vuelta: recordatorios a los tutores y avisos a administración. `projectIds`: solo
- * esos campus (null = todos). `env`: de donde salen los umbrales y el interruptor del correo.
+ * Pone al día un aviso agrupado que ya existe (lo llama el retirar-al-responder, #1254):
+ * recalcula sus consultas desde la base y lo actualiza, o lo retira si no queda ninguna.
+ * `motivo`: por qué se retira si queda vacío. Nunca falla.
+ */
+export async function ponerAlDiaElAviso(aviso, { ahora = new Date(), env = process.env, motivo = 'al_dia' } = {}) {
+  try {
+    const umbral = umbralesDeAviso(env);
+    const projectId = Number(aviso.metadata.project_id);
+    const { rows } = await query('SELECT nombre FROM projects WHERE id = $1', [projectId]);
+    const campus = rows[0]?.nombre || '';
+    if (aviso.type === 'consulta_cerca_del_plazo') {
+      const tutorId = Number(aviso.metadata.tutor_id);
+      const cs = await pendientesDelTutor(tutorId, projectId, ahora, umbral.recordatorio);
+      await sincronizarAviso({
+        type: aviso.type, projectId, tutorId, consultas: cs, destinatarios: [tutorId],
+        texto: cs.length ? textoCerca(cs, campus, PLAZO_HORAS) : null, ahora, motivoSiVacio: motivo,
+      });
+    } else {
+      const cs = await pendientesDelCampus(projectId, ahora, umbral.administracion);
+      await sincronizarAviso({
+        type: aviso.type, projectId, consultas: cs, destinatarios: cs.length ? await administracionDelCampus(projectId) : [],
+        texto: cs.length ? textoFuera(cs, campus, PLAZO_HORAS) : null, ahora, motivoSiVacio: motivo,
+      });
+    }
+  } catch (err) {
+    logger.warn({ avisoId: aviso.id, err: err.message }, 'consultas: no se ha podido poner al día el aviso de plazo');
+  }
+}
+
+/**
+ * Una vuelta: recordatorios a los tutores y avisos a administración, uno por tutor y campus
+ * y uno por campus (#1254). `projectIds`: solo esos campus (null = todos). `env`: de donde
+ * salen los umbrales y el interruptor del correo. `recordatorios` y `fueraDePlazo` cuentan
+ * consultas avisadas por primera vez en su espera.
  */
 export async function revisarPlazos({
   ahora = new Date(), enviar = sendEmail, projectIds = null, env = process.env,
@@ -231,18 +300,26 @@ export async function revisarPlazos({
   const umbral = umbralesDeAviso(env);
   // Primero, lo que ya no pide nada (#1197): respondidas, cerradas, otra espera, reasignadas.
   r.retirados = await retirarAvisosQueSobran({ ahora, projectIds, umbral });
-  for (const c of await cercaDelPlazo(ahora, projectIds, umbral.recordatorio)) {
-    try { await recordarAlTutor(c, enviar); r.recordatorios += 1; } catch (err) {
+  const cerca = agrupar(await cercaDelPlazo(ahora, projectIds, umbral.recordatorio), (c) => `${c.tutor_id}:${c.project_id}`);
+  for (const g of cerca) {
+    try { await recordarAlTutor(g, enviar, ahora); r.recordatorios += g.nuevas.length; } catch (err) {
       r.errores += 1;
-      logger.warn({ consultaId: c.id, err: err.message }, 'consultas: el recordatorio de plazo ha fallado');
+      logger.warn({ tutorId: g.tutor_id, projectId: g.project_id, err: err.message }, 'consultas: el recordatorio de plazo ha fallado');
     }
   }
-  for (const c of await fueraDelPlazo(ahora, projectIds, umbral.administracion)) {
-    try { await avisarAAdministracion(c, enviar, env); r.fueraDePlazo += 1; } catch (err) {
+  const fuera = agrupar(await fueraDelPlazo(ahora, projectIds, umbral.administracion), (c) => `${c.project_id}`);
+  for (const g of fuera) {
+    try { await avisarAAdministracion(g, enviar, env, ahora); r.fueraDePlazo += g.nuevas.length; } catch (err) {
       r.errores += 1;
-      logger.warn({ consultaId: c.id, err: err.message }, 'consultas: el aviso de fuera de plazo ha fallado');
+      logger.warn({ projectId: g.project_id, err: err.message }, 'consultas: el aviso de fuera de plazo ha fallado');
     }
   }
+  // Los grupos que se han quedado sin consultas, y los avisos de uno en uno de antes de la #1254.
+  r.retirados += await retirarGruposVacios({
+    ahora, projectIds,
+    cerca: new Set(cerca.map((g) => `${g.tutor_id}:${g.project_id}`)),
+    fuera: new Set(fuera.map((g) => `${g.project_id}`)),
+  });
   return r;
 }
 

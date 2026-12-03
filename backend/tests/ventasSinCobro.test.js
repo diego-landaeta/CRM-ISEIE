@@ -119,7 +119,7 @@ describe('«Cursos vendidos» con la regla de las tarjetas', () => {
 
   it('por gestora mira el reparto, igual que las tarjetas', async () => {
     await getTopProducts({ projectId: 1, from: '2026-09-01', to: '2026-09-30', responsableId: 7 });
-    expect(consultas[0].sql).toMatch(/FROM conversion_reparto rx\s+WHERE rx\.conversion_id = c\.id AND rx\.vendedora_id = ANY\(\$2::int\[\]\)/);
+    expect(consultas[0].sql).toMatch(/FROM conversion_reparto r\s+WHERE r\.conversion_id = c\.id AND r\.vendedora_id = ANY\(\$2::int\[\]\)/);
     expect(consultas[0].sql).not.toMatch(/l\.responsable_id/);
   });
 });
