@@ -129,6 +129,15 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
   it('se guarda, se enlaza con la ficha por correo y suena la campana de administracion', async () => {
     const { rows: [lead] } = await pool.query(
       `INSERT INTO leads (project_id, nombre, email) VALUES ($1, 'Alumna Diploma', 'ALUMNA.DIPLOMA@prueba.test') RETURNING id`, [proyectoBase]);
+    // Foto de a quién le toca el aviso, tomada ANTES de disparar el webhook (ver nota abajo).
+    const { rows: sas } = await pool.query(
+      `SELECT id FROM users WHERE active AND (role = 'superadmin' OR roles_extra && ARRAY['superadmin']::user_role[])`);
+    const { rows: delCampus } = await pool.query(
+      `SELECT DISTINCT u.id FROM users u JOIN user_projects up ON up.user_id = u.id AND up.active
+         JOIN projects p ON p.id = up.project_id AND NOT COALESCE(p.es_prueba, false)
+        WHERE u.active AND (u.role = 'admin' OR u.roles_extra && ARRAY['admin']::user_role[])
+          AND (regexp_replace(lower(p.nombre), '[^a-z0-9]', '', 'g') LIKE 'iseie%' OR regexp_replace(lower(p.slug), '[^a-z0-9]', '', 'g') LIKE 'iseie%')`);
+    const esperados = [...new Set([...sas, ...delCampus].map((x) => x.id))].sort();
     try {
       const r = await entregar(solicitud());
       expect(r.status).toBe(201);
@@ -145,15 +154,11 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
       expect(a.message).toContain('en Moodle: maria perez');
       expect(a.metadata).toMatchObject({ matriculaId: base, leadId: lead.id });
       // Dirigida: super admin y los admin del proyecto de ese campus (ISEIE), no el
-      // reparto general (que ve soporte) ni los admin de otros campus.
-      const { rows: sas } = await pool.query(
-        `SELECT id FROM users WHERE active AND (role = 'superadmin' OR roles_extra && ARRAY['superadmin']::user_role[])`);
-      const { rows: delCampus } = await pool.query(
-        `SELECT DISTINCT u.id FROM users u JOIN user_projects up ON up.user_id = u.id AND up.active
-           JOIN projects p ON p.id = up.project_id AND NOT COALESCE(p.es_prueba, false)
-          WHERE u.active AND (u.role = 'admin' OR u.roles_extra && ARRAY['admin']::user_role[])
-            AND (regexp_replace(lower(p.nombre), '[^a-z0-9]', '', 'g') LIKE 'iseie%' OR regexp_replace(lower(p.slug), '[^a-z0-9]', '', 'g') LIKE 'iseie%')`);
-      expect([...a.targetUserIds].sort()).toEqual([...new Set([...sas, ...delCampus].map((x) => x.id))].sort());
+      // reparto general (que ve soporte) ni los admin de otros campus. El esperado se
+      // fijó ANTES del webhook (arriba): compararlo contra una foto tomada después deja
+      // una ventana en la que otra prueba en paralelo suma o quita un admin de un campus
+      // iseie%, y el conteo no cuadra sin que haya ningún bug (CRM-ISEIE#967).
+      expect([...a.targetUserIds].sort()).toEqual(esperados);
       expect(a.broadcast).toBeUndefined();
     } finally {
       await pool.query('UPDATE certifex_solicitudes SET lead_id = NULL WHERE lead_id = $1', [lead.id]);
