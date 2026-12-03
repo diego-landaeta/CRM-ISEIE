@@ -393,7 +393,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         </div>
       )}
 
-      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Seis en fila solo desde 1536 px: a 1280, con el menú abierto, las cifras
+          («14.005,00 €») se cortaban (Diego, 03/12). */}
+      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
         <KpiCard
           icon={Receipt}
           iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400"
@@ -720,14 +722,19 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                       {r.venta_id && r.estado !== 'pagado' && (
                         <AccionesCobroVenta compacto leadId={r.lead_id} conversionId={r.venta_id} />
                       )}
-                      <button
-                        type="button"
-                        onClick={(e) => { e.stopPropagation(); navigate(`/ventas/${r.venta_id}`); }}
-                        title="Ver detalle de la venta"
-                        className="text-muted-foreground hover:text-primary p-1 rounded focus:outline-none focus:ring-2 focus:ring-primary/40"
-                      >
-                        <ArrowRight size={14} />
-                      </button>
+                      {/* «Ver venta» con texto: antes era una flechita sin nombre y la fila
+                          lleva a la ficha del prospecto, así que la de la venta (plan de
+                          cuotas, cobros, facturas) no se encontraba (Diego, 03/12). */}
+                      {r.venta_id && (
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); navigate(`/ventas/${r.venta_id}`); }}
+                          title="Abrir la ficha de la venta: plan de cuotas, cobros y facturas"
+                          className="ml-1 inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border text-xs font-medium text-foreground hover:bg-muted hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
+                        >
+                          Ver venta <ArrowRight size={12} />
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -738,7 +745,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Mobile cards */}
           <div className="md:hidden divide-y divide-border">
             {visibleItems.map((r: any) => (
-              <button key={r.clave} type="button" onClick={() => navigate(`/leads/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
+              <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="font-semibold truncate">{r.cliente || 'Sin nombre'}</span></div>
