@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   SquaresFour, Users, UserCheck, Stamp, Package, ChartLineUp, Gear, SignOut,
   Moon, Sun, CaretLeft, CaretRight, UserCircle,
@@ -31,10 +31,8 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
-import { useProjectContext } from '@/contexts/ProjectContext';
 import { MARCA } from '@/shared/config/marca';
 
-const ProjectSettingsDialog = lazy(() => import('@/modules/settings/components/ProjectSettingsDialog'));
 
 const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
 
@@ -985,8 +983,6 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   const esPC = useEsPC();
   const conRecorrido = !collapsed && visible && (onNavigate ? !esPC : esPC);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [configOpen, setConfigOpen] = useState(false);
-  const { activeProject } = useProjectContext();
   const userMenuRef = useRef(null);
 
   useEffect(() => {
@@ -1063,27 +1059,9 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         )}
       </div>
 
-      {/* «Configurar esta marca», como en el 360: para admin y superadmin. Abre
-          la misma configuración del proyecto que «Configurar» en Prospectos. */}
-      {(user?.role === 'admin' || user?.role === 'superadmin') && activeProject && !collapsed && (
-        <div className="mb-6 px-1">
-          <button
-            type="button"
-            onClick={() => setConfigOpen(true)}
-            className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-secondary px-2 text-normal text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-            title={`Configurar ${activeProject.nombre}`}
-            aria-label="Configurar proyecto activo"
-          >
-            <Gear size={14} weight="bold" />
-            Configurar esta marca
-          </button>
-        </div>
-      )}
-      {configOpen && activeProject && (
-        <Suspense fallback={null}>
-          <ProjectSettingsDialog project={activeProject} onClose={() => setConfigOpen(false)} onSaved={() => {}} />
-        </Suspense>
-      )}
+      {/* El 360 pone aquí «Configurar esta marca» (logo y color de cada campus).
+          ISEIE es una sola empresa con la marca fija (shared/config/marca), así
+          que no hay nada que configurar: como el selector de campus, no va. */}
 
       {/* El buscador (Ctrl/Cmd + K), como en el 360. El modal vive en AppLayout;
           aquí se dispara el atajo. */}
