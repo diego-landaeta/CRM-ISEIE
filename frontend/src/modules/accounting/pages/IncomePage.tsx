@@ -8,7 +8,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { CurrencyEur, ArrowRight, Receipt, CheckCircle, Plus } from '@phosphor-icons/react';
+import { CurrencyEur, Receipt, CheckCircle, Plus } from '@phosphor-icons/react';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619): sustituye a «Tutoriales».
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { formatDate } from '@/shared/lib/format';
@@ -690,8 +690,12 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                 </tr>
               </thead>
               <tbody>
+                {/* La fila abre la VENTA (plan de cuotas, cobros, facturas), no el prospecto: había que
+                    buscar una flechita para llegar (Diego, 03/12). Al prospecto se va desde la venta,
+                    con «Ficha del cliente». */}
                 {visibleItems.map((r: any) => (
-                  <tr key={r.clave} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/leads/${r.lead_id}`)}>
+                  <tr key={r.clave} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" title={r.venta_id ? 'Abrir la venta' : 'Abrir la ficha del prospecto'}
+                    onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)}>
                     <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">{formatDate(r.fecha)}</td>
                     <td className="px-4 py-3">
                       <Tipo tipo={r.tipo} compartida={r.compartida} />
@@ -721,19 +725,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                       {/* «Crear link de pago» y «Generar plan de pago» en cada venta por cobrar (Diego, 19/11). */}
                       {r.venta_id && r.estado !== 'pagado' && (
                         <AccionesCobroVenta compacto leadId={r.lead_id} conversionId={r.venta_id} />
-                      )}
-                      {/* «Ver venta» con texto: antes era una flechita sin nombre y la fila
-                          lleva a la ficha del prospecto, así que la de la venta (plan de
-                          cuotas, cobros, facturas) no se encontraba (Diego, 03/12). */}
-                      {r.venta_id && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); navigate(`/ventas/${r.venta_id}`); }}
-                          title="Abrir la ficha de la venta: plan de cuotas, cobros y facturas"
-                          className="ml-1 inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border text-xs font-medium text-foreground hover:bg-muted hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        >
-                          Ver venta <ArrowRight size={12} />
-                        </button>
                       )}
                     </td>
                   </tr>
