@@ -921,6 +921,20 @@ export async function addPayment(conversionId, { importe, fecha, notas, metodo, 
     // importe_pagado = suma de los pagos, con este ya dentro (#692).
     await recalcularCobrado(client, conversionId);
 
+    // LA VENTA DE UN LINK CUENTA EL DÍA DE SU PRIMER COBRO (Diego, 03/12/2026).
+    // Desde el 24/11 la venta nace al crear el link (links-pago.venta.js), con la
+    // fecha de ese día. Si el alumno paga semanas después, la venta quedaba en un
+    // mes sin cobro y el cobro en otro mes sin venta: Karla veía 500 € cobrados en
+    // diciembre y 0 ventas. Con el primer cobro, la venta pasa a la fecha de ese
+    // cobro. Solo las que creó el link (sus notas) y solo hacia delante.
+    await client.query(
+      `UPDATE conversions c SET fecha_conversion = $2::date, updated_at = NOW()
+        WHERE c.id = $1
+          AND c.notas_pago LIKE 'Venta creada por el CRM al crear el link de pago%'
+          AND c.fecha_conversion < $2::date
+          AND (SELECT count(*) FROM conversion_payments p WHERE p.conversion_id = c.id) = 1`,
+      [conversionId, payRows[0].fecha]);
+
     // Si la venta tiene plan de cuotas, el cobro salda la primera pendiente por
     // número, con su fecha y su importe; y con él, cualquier cobro de antes que
     // se hubiera quedado sin cuota (CRM#888). Antes solo saldaba si llegaba
