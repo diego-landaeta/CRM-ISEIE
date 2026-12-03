@@ -213,8 +213,8 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
       },
       {
         donde: anclaje('venta-cuotas-factura'),
-        titulo: 'Su factura',
-        texto: 'Cada cuota cobrada pasa a la cola de facturación de Finanzas › Facturas. Cuando se emite, su número sale aquí; con «—», aún espera su turno.',
+        titulo: 'Su documento',
+        texto: 'Su factura, la de toda la venta, la proforma o «Sin factura» con lo que toca hacer. Lo explica entero el recorrido «Cuotas y facturas», arriba.',
       },
       {
         donde: anclaje('cobro-automatico'),

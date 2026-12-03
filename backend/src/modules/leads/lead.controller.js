@@ -13,7 +13,8 @@ import { soloLoSuyo, alcanceComercial, alcanceDeLider, personasDentro, dentroDel
 import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import { avanceDelAlumno } from './avance-moodle.js';
 import { deLaFicha as diplomaDeLaFicha } from '../diploma-confirmacion/diploma-confirmacion.model.js';
-import { marcarPuedeEliminar } from './puede-eliminar.js';
+import { marcarPuedeEliminar, MOTIVO_CON_VENTA } from './puede-eliminar.js';
+import { textoFaltaPermiso } from '../../shared/utils/faltaPermiso.js';
 import { suspensionesDelAlumno, suspensionesListas } from './suspensiones-moodle.js';
 
 // ============================================================
@@ -584,11 +585,11 @@ export async function softDelete(req, res, next) {
     if (!(await tienePermiso(req, 'leads.delete_cualquiera'))) {
       await exigirQueSeaSuyo(req, id);
       if (!MOTIVOS_DE_GESTORA.includes(reason)) {
-        throw new AppError('Puedes eliminar por prueba, spam o duplicado. Para otro motivo, pídeselo a un administrador.', 403, 'MOTIVO_SOLO_ADMIN');
+        throw new AppError(`Puedes eliminar por prueba, spam o duplicado. ${textoFaltaPermiso('leads.delete_cualquiera', { para: 'eliminar por otro motivo' })}`, 403, 'MOTIVO_SOLO_ADMIN');
       }
       const { rows } = await query('SELECT 1 FROM conversions WHERE lead_id = $1 LIMIT 1', [id]);
       if (rows.length) {
-        throw new AppError('Este contacto ya tiene una venta: solo un administrador puede eliminarlo.', 403, 'TIENE_VENTA');
+        throw new AppError(MOTIVO_CON_VENTA, 403, 'TIENE_VENTA');
       }
     }
     const result = await leadService.softDelete(id, { reason, motivo, userId: req.user.userId });

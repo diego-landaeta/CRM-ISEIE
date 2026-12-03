@@ -30,6 +30,7 @@ import LeadEmailsCard from '../components/LeadEmailsCard';
 import EnrollSequenceModal from '../components/EnrollSequenceModal';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 
 function LoadingSkeleton() {
   return (
@@ -73,6 +74,9 @@ export default function LeadDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { can } = usePermission();
+  // Por qué no se puede gestionar una venta, para enseñar sus botones apagados (gemela de CRM#1341).
+  const porQueNoDe = usePorQueNo();
   const {
     lead, timeline, interacciones, reminders, utms, loading, error, errorStatus, refetch,
     updateStatus, addInteraction: addInteractionRaw, addReminder: addReminderRaw,
@@ -216,6 +220,10 @@ export default function LeadDetailPage() {
     );
   }
 
+  // Como en el 360 (CRM#1341): con el permiso, y suya o de admin. El servidor ya
+  // pedía `conversions.edit` para editarla; ahora la pantalla lo sabe antes.
+  const gestionaVentas = can('conversions.edit') && (user?.role === 'admin' || user?.role === 'superadmin' || lead.responsable_id === user?.id);
+
   return (
     /* El margen de scroll de lo que señala el recorrido de la ficha (#619): la
        barra fija de arriba le tapaba el principio al subir. */
@@ -326,7 +334,9 @@ export default function LeadDetailPage() {
             <ConversionsTab
               lead={lead}
               projectId={lead.project_id}
-              canManage={user?.role === 'admin' || user?.role === 'superadmin' || lead.responsable_id === user?.id}
+              canManage={gestionaVentas}
+              porQueNoBorrar={porQueNoDe('conversions.delete', 'borrar ventas')}
+              porQueNo={gestionaVentas ? null : (porQueNoDe('conversions.edit', 'editar ventas') || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.')}
             />
           </div>
           <LeadRemindersCard

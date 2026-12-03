@@ -404,18 +404,24 @@ async function mandarFactura(inv, v, f) {
     const invModel = await import('../invoices/invoices.model.js');
     const { bytes } = await invService.generatePDF(inv.id);
     const c = armarFactura({ v, inv });
+    const c2Adjunto = [{ name: `${String(inv.codigo).replace('/', '-')}.pdf`, content: Buffer.from(bytes).toString('base64') }];
     const { sendEmail } = await import('../../shared/services/brevo.service.js');
     const r = await sendEmail({
       to: [{ email, name: inv.cliente_nombre || undefined }],
       subject: c.asunto,
       htmlContent: c.htmlContent,
       textContent: c.textContent,
-      attachment: [{ name: `${String(inv.codigo).replace('/', '-')}.pdf`, content: Buffer.from(bytes).toString('base64') }],
+      attachment: c2Adjunto,
       tags: ['factura-automatica', 'factura'],
       projectId: v.project_id,
       clave: `factura-automatica-${inv.id}`,
     });
-    if (r?.sent) await invModel.markSent(inv.id, email);
+    if (r?.sent) {
+      await invModel.markSent(inv.id, email);
+      // Copia con el mismo PDF al correo de facturación de la empresa (Diego, 03/12/2026).
+      const { copiaALaEmpresa } = await import('../invoices/invoices.copia-empresa.js');
+      await copiaALaEmpresa({ inv, para: email, attachment: c2Adjunto, projectId: v.project_id });
+    }
   } catch (err) {
     logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: emitida pero no se pudo mandar el PDF');
   }

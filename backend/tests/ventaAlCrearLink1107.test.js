@@ -190,6 +190,28 @@ describe('la venta nace con el link desde un prospecto', { timeout: 60_000 }, ()
     expect(await q('SELECT id FROM conversion_payments WHERE conversion_id = $1', [ventaId])).toHaveLength(1);
   });
 
+  it('se paga días después: la venta pasa a la fecha del primer cobro; una venta hecha a mano, no (03/12)', async () => {
+    const lead = await nuevoLead({ email: `tarde${n}@${m}.test` });
+    const r = await crear(p.gestora, { leadId: lead, productId: prod, importe: 900 });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const link = r.body.data;
+    const ventaId = link.venta_del_link.conversion_id;
+    // El link se creó hace 8 días (el caso de Karla: link el 25/11, pago el 02/12).
+    await q("UPDATE conversions SET fecha_conversion = CURRENT_DATE - 8 WHERE id = $1", [ventaId]);
+    await pagar(link, { importe: 900 });
+    const v = await one(`SELECT c.fecha_conversion::text AS venta, p.fecha::text AS cobro
+                           FROM conversions c JOIN conversion_payments p ON p.conversion_id = c.id WHERE c.id = $1`, [ventaId]);
+    expect(v.venta).toBe(v.cobro);
+
+    // Una venta registrada a mano conserva su fecha aunque el cobro llegue después.
+    const otra = await nuevaVenta(await nuevoLead({ email: `mano${n}@${m}.test` }));
+    await q("UPDATE conversions SET fecha_conversion = CURRENT_DATE - 8 WHERE id = $1", [otra.id]);
+    const { addPayment } = await import('../src/modules/conversions/conversion.model.js');
+    expect((await addPayment(otra.id, { importe: 100, fecha: null, metodo: 'transferencia', notas: 'a mano' })).payment).toBeTruthy();
+    const queda = await one("SELECT (fecha_conversion = CURRENT_DATE - 8) AS igual FROM conversions WHERE id = $1", [otra.id]);
+    expect(queda.igual).toBe(true);
+  });
+
   it('en cuotas con cobro automático: la venta con su plan y el cobro automático; el link salda la inicial', async () => {
     const lead = await nuevoLead();
     const [hoy, f1, f2] = linksService.fechasMensuales(linksService.hoyEnMadrid(), 3);

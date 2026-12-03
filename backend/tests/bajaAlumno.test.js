@@ -113,8 +113,8 @@ describe('leer la baja', () => {
   });
 
   it('otra gestora no ve ni toca la venta; la tutora, tampoco', async () => {
-    expect((await request.get(`/api/conversions/${VENTA}/baja`).set(como(OTRA))).status).toBe(403);
-    expect((await request.put(`/api/conversions/${VENTA}/baja`).set(como(OTRA)).send({ fecha: HACE_2, motivo: 'voluntaria' })).status).toBe(403);
+    expect((await request.get(`/api/conversions/${VENTA}/baja`).set(como(OTRA))).status).toBe(404);
+    expect((await request.put(`/api/conversions/${VENTA}/baja`).set(como(OTRA)).send({ fecha: HACE_2, motivo: 'voluntaria' })).status).toBe(404);
     expect((await request.get(`/api/conversions/${VENTA}/baja`).set(como(TUTORA))).status).toBe(403);
   });
 });

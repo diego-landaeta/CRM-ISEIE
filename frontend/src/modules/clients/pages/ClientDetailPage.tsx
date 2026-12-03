@@ -32,6 +32,7 @@ import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import { esRolDeGestora } from '@/shared/lib/roles';
 import { useSuspensionesMoodle } from '../hooks/useSuspensionesMoodle';
 import SuspensionesMoodleBloque, { EtiquetaSuspendido } from '../components/SuspensionesMoodle';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
 const ConversionsTab = lazy(() => import('@/modules/conversions/components/ConversionsTab'));
@@ -151,6 +152,10 @@ export default function ClientDetailPage() {
   const canManage = user?.role === 'admin'
     || user?.role === 'superadmin'
     || (esRolDeGestora(user?.role) && lead?.responsable_id === user?.id);
+  // Y si no, por qué (gemela de CRM#1341): falta el permiso, o es de otra gestora.
+  const porQueNoDe = usePorQueNo();
+  const porQueNoGestionar = canManage ? null
+    : (porQueNoDe('conversions.edit', 'editar ventas') || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.');
 
   // Token de request: evita que la respuesta lenta de un cliente anterior pise
   // los datos del cliente actual al navegar rápido entre fichas.
@@ -393,6 +398,8 @@ export default function ClientDetailPage() {
                     lead={lead}
                     projectId={lead?.project_id || activeProject?.id}
                     canManage={canManage}
+                    porQueNo={porQueNoGestionar}
+                    porQueNoBorrar={porQueNoDe('conversions.delete', 'borrar ventas')}
                   />
                 </Suspense>
               )}

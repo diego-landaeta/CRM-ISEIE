@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useToast } from '@/shared/hooks/useToast';
-import { X, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { X, CheckCircle, WarningCircle, Info } from '@phosphor-icons/react';
 
 /*
   Los avisos emergentes (#863, gemela de CRM#1237):
@@ -16,6 +16,9 @@ import { X, CheckCircle, WarningCircle } from '@phosphor-icons/react';
   · Si al salir el aviso el foco se había perdido (la lista se recargó, el botón
     pulsado ya no existe y el foco cae en <body>), va al aviso, para que el
     teclado siga en un sitio con sentido. Si el foco está en otra parte, no se toca.
+  · `variant: 'info'` (CRM#1341): explicar algo que no es ni un éxito ni un error
+    («No puedes hacerlo: hace falta el permiso…»), con su icono de información y
+    no el check verde de «hecho».
 */
 export default function Toaster() {
   const { toasts, addListener, dismiss } = useToast();
@@ -57,7 +60,9 @@ export default function Toaster() {
           <div className="flex-shrink-0 mt-0.5">
             {t.variant === 'destructive'
               ? <WarningCircle size={18} weight="regular" className="text-red-500" />
-              : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
+              : t.variant === 'info'
+                ? <Info size={18} weight="regular" className="text-info" />
+                : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
             }
           </div>
           <div className="flex-1 min-w-0">
