@@ -18,7 +18,7 @@ import { exigirFacturacionActiva } from '../facturacion-auditoria/facturacion-au
 // Lo emitido no se borra ni se cambia (CRM#793): se anula con su motivo.
 import { esFacturaEmitida, exigirNoEmitida } from './invoices.inmutable.js';
 // La fecha va en el orden del número dentro de la serie (CRM#764 / ISEIE#452, 24/11).
-import { exigirFechaEnOrden, fechaParaNumeroNuevo } from './fecha-en-orden.js';
+import { exigirFechaEnOrden, fechaParaNumeroNuevo, margenDeFecha } from './fecha-en-orden.js';
 import { phoneToCountryName } from '../../shared/utils/countryPrefix.js';
 
 // Sociedad emisora de un proyecto (null si no tiene). Helper para numeración.
@@ -1483,7 +1483,7 @@ export async function esProformaDe(userId, invoiceId) {
 // con la que sale sola la factura automatica. Con ella, los datos del cliente son
 // los que dio el alumno (o los de su ficha ya validados) y la factura queda
 // marcada con `datos_fiscales_id`. Sin ella, todo como siempre.
-export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false }, userId = null) {
+export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false, emitirConFechaDelCobro = false }, userId = null) {
   if (!conversionId || !paymentId) return null;
   const monto = Number(importe) || 0;
   if (monto <= 0) return null;
@@ -1549,6 +1549,17 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     && originalAmount > 0
     && originalCurrency
     && originalCurrency !== 'EUR';
+
+  // CRM-ISEIE#950/CRM#1336: si quien factura pide la fecha del cobro (en vez de
+  // la de hoy), se usa SOLO si no deja la factura por detrás de la última de la
+  // serie — mismo margen que «Cambiar fechas» (margenDeFecha, CRM#1318), mirado
+  // hacia delante para el número que tocaría ahora. Si no cabe, sale con hoy,
+  // igual que siempre.
+  let fechaEmisionDeseada = null;
+  if (emitirConFechaDelCobro && fechaPago) {
+    const { ano: anoSerie, serie: serieActual } = await margenParaProximoNumero(conv.project_id);
+    fechaEmisionDeseada = await fechaParaNumeroNuevo({ query }, { ano: anoSerie, serie: serieActual, fechaBorrador: fechaPago });
+  }
 
   // No auto-facturar pagos ANTERIORES al inicio de facturación de la sociedad (su
   // primera factura emitida). Evita facturas retroactivas de cobros previos al
@@ -1646,7 +1657,10 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     projectId: conv.project_id,
     conversionId,
     paymentId,
-    // El aviso de posible duplicada (CRM-ISEIE#500) vale tambien aqui. Desde la
+    // La fecha del cobro, si se pidió y la serie lo permite (ver más arriba);
+    // si no, `create` pone la de hoy, como siempre.
+    fechaEmision: fechaEmisionDeseada,
+    // El aviso de posible duplicada (CRM-ISEIE#500) vale tambien aqui. Desde lan aqui. Desde la
     // cola, quien factura lo confirma; la emision automatica no confirma nunca,
     // asi que no emite y el cobro se queda en la cola con ese motivo.
     confirmarDuplicada,
@@ -2144,6 +2158,27 @@ export async function getDefaultIssuer(projectId) {
     [projectId]
   );
   return rows[0] || null;
+}
+
+/**
+ * El margen de fecha para la PRÓXIMA factura de un proyecto (CRM-ISEIE#950): el
+ * mismo cálculo que `margenDeFecha` (CRM#1318, «Cambiar fechas»), pero para un
+ * número que todavía no existe —el que tocaría ahora—, sin reservarlo. Lo usa
+ * la cola para avisar si «Emitir con la fecha del cobro» va a poder cumplirse
+ * o si la serie ya tiene una factura con fecha más adelantada.
+ */
+export async function margenParaProximoNumero(projectId) {
+  const ano = new Date().getFullYear();
+  const iss = await getDefaultIssuer(projectId);
+  const serie = (iss?.serie && iss.serie.trim()) || 'A';
+  const { rows: [t] } = await query(
+    `SELECT GREATEST(
+              COALESCE((SELECT MAX(ultimo_numero) FROM invoice_sequences WHERE ano = $1 AND serie = $2), 0),
+              COALESCE((SELECT MAX(numero) FROM invoices WHERE ano = $1 AND serie = $2 AND numero IS NOT NULL), 0)
+            ) AS usado`,
+    [ano, serie]);
+  const numero = Number(t?.usado || 0) + 1;
+  return { ano, serie, ...(await margenDeFecha({ query }, { ano, serie, numero })) };
 }
 
 export async function createIssuer(d, userId) {

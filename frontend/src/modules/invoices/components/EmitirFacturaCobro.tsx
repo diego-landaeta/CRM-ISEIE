@@ -30,6 +30,8 @@ type CobroEnCola = {
   origen?: 'stripe' | 'manual';
   es_el_siguiente?: boolean;
   posible_duplicada?: OtraFactura | null;
+  /** CRM#1336/CRM-ISEIE#950: si «Emitir con la fecha del cobro» cabe en la serie, y si no, con qué factura chocaría. */
+  margen_fecha_cobro?: { puede: boolean; ultima: { codigo: string; fecha: string } | null } | null;
 };
 type FacturaDeVenta = { id: number; codigo: string | null; payment_id: number | null; tipo: string; estado: string };
 type Respuesta = { project_id: number; cobros: CobroEnCola[]; facturas: FacturaDeVenta[]; puede_emitir?: boolean };
@@ -38,6 +40,16 @@ const euros = (n: unknown) => `${Number(n || 0).toLocaleString('es-ES', { minimu
 const fechaCorta = (s: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+};
+// CRM#1336/CRM-ISEIE#950: igual que en la cola de Facturación, sin pasar por
+// Date para no mover el día por la zona horaria del navegador.
+const hoyISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const diaMes = (iso: string) => {
+  const [, m, d] = String(iso).slice(0, 10).split('-');
+  return `${d}/${m}`;
 };
 
 /** Qué es cada documento, en dos frases: lo que la gestora no sabía distinguir. */
@@ -82,6 +94,8 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
   const [sugerido, setSugerido] = useState('');
   const [emitiendo, setEmitiendo] = useState(false);
   const [emitida, setEmitida] = useState<{ id?: number; codigo?: string } | null>(null);
+  // CRM#1336/CRM-ISEIE#950: «Emitir con la fecha del cobro», en vez de con la de hoy.
+  const [emitirConFechaDelCobro, setEmitirConFechaDelCobro] = useState(false);
 
   const cargar = useCallback(async () => {
     if (!puedeCola || !conversionId) return;
@@ -96,6 +110,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       setCobro(enCola);
       setYaTiene(enCola ? null : suya);
       setFallo(false);
+      setEmitirConFechaDelCobro(false);
       if (enCola) {
         // El siguiente número, como en la cola: se enseña y se puede cambiar.
         try {
@@ -124,6 +139,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
         ...(forzar ? { forzar: true } : {}),
         ...(numero ? { numero: Number(numero) } : {}),
         ...(confirmarDuplicada ? { confirmar_duplicada: true } : {}),
+        ...(emitirConFechaDelCobro ? { emitir_con_fecha_del_cobro: true } : {}),
       });
       if (r?.success) {
         setEmitida(r.data || {});
@@ -222,6 +238,29 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       <p className="mt-1.5 text-[11px] text-warning-soft-foreground">
         ⚠ Comprueba la numeración en el Excel de facturación primero.
       </p>
+      {fechaCorta(cobro.fecha) && String(cobro.fecha).slice(0, 10) !== hoyISO() && (() => {
+        const puedeFechaCobro = cobro.margen_fecha_cobro?.puede !== false;
+        return (
+          <label data-recorrido="cobro-emitir-fecha-cobro" className={`mt-1.5 flex items-start gap-2 rounded-md border px-2.5 py-2 text-[11px] ${
+            puedeFechaCobro ? 'border-border bg-muted/40' : 'border-border bg-muted/20 opacity-70'
+          }`}>
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              disabled={!puedeFechaCobro}
+              checked={emitirConFechaDelCobro}
+              onChange={(e) => setEmitirConFechaDelCobro(e.target.checked)}
+            />
+            <span>
+              Emitir con la fecha del cobro ({diaMes(cobro.fecha)}), en vez de con la de hoy.
+              {!puedeFechaCobro && cobro.margen_fecha_cobro?.ultima && (
+                <> No se puede: ya hay una factura ({cobro.margen_fecha_cobro.ultima.codigo}) con fecha
+                {' '}{diaMes(cobro.margen_fecha_cobro.ultima.fecha)} más adelantada en esta serie.</>
+              )}
+            </span>
+          </label>
+        );
+      })()}
       {cobro.es_el_siguiente === false && (
         <p className="mt-1 text-[11px] text-muted-foreground">
           Hay cobros anteriores esperando en la cola: te preguntará si la emites fuera de orden.
