@@ -1,22 +1,57 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useToast } from '@/shared/hooks/useToast';
-import { X, CheckCircle, WarningCircle } from '@phosphor-icons/react';
+import { X, CheckCircle, WarningCircle, Info } from '@phosphor-icons/react';
 
+/*
+  Los avisos emergentes (#863, gemela de CRM#1237):
+  · En el móvil cabían 16 px de menos: `right-4 w-full max-w-[380px]` dejaba la
+    caja en x = -16 a 375 px. Ahora ocupan el ancho con 16 px a cada lado y, desde
+    `sm`, vuelven a ser 380 px a la derecha.
+  · Un lector de pantalla no los leía. El contenedor está siempre (vacío no se ve
+    ni tapa clics): una región viva que se monta con el aviso dentro no se anuncia
+    en todos los lectores. Cada aviso es `status` (educado) o, si es un error,
+    `alert` (interrumpe).
+  · La descripción de un error iba en gris sobre el fondo rojo claro y no llegaba
+    a 4,5:1: ahora hereda el color del aviso.
+  · Si al salir el aviso el foco se había perdido (la lista se recargó, el botón
+    pulsado ya no existe y el foco cae en <body>), va al aviso, para que el
+    teclado siga en un sitio con sentido. Si el foco está en otra parte, no se toca.
+  · `variant: 'info'` (CRM#1341): explicar algo que no es ni un éxito ni un error
+    («No puedes hacerlo: hace falta el permiso…»), con su icono de información y
+    no el check verde de «hecho».
+*/
 export default function Toaster() {
   const { toasts, addListener, dismiss } = useToast();
+  const ultimo = useRef(null);
+  const visto = useRef(null);
 
   useEffect(() => {
     return addListener();
   }, [addListener]);
 
-  if (toasts.length === 0) return null;
+  const idUltimo = toasts.length ? toasts[toasts.length - 1].id : null;
+  useEffect(() => {
+    if (idUltimo == null || idUltimo === visto.current) return;
+    visto.current = idUltimo;
+    const activo = document.activeElement;
+    if (!activo || activo === document.body) ultimo.current?.focus();
+  }, [idUltimo]);
 
   return (
-    <div className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-[380px] w-full pointer-events-none">
-      {toasts.map((t) => (
+    <div
+      role="region"
+      aria-label="Avisos"
+      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:w-[380px] z-[100] flex flex-col gap-2 pointer-events-none"
+    >
+      {toasts.map((t, i) => (
         <div
           key={t.id}
-          className={`pointer-events-auto flex items-start gap-3 p-4 rounded-lg border animate-in slide-in-from-bottom-4 fade-in-0 ${
+          ref={i === toasts.length - 1 ? ultimo : undefined}
+          tabIndex={-1}
+          role={t.variant === 'destructive' ? 'alert' : 'status'}
+          aria-live={t.variant === 'destructive' ? 'assertive' : 'polite'}
+          aria-atomic="true"
+          className={`pointer-events-auto flex items-start gap-3 p-4 rounded-lg border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring animate-in slide-in-from-bottom-4 fade-in-0 ${
             t.variant === 'destructive'
               ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-950 dark:border-red-800 dark:text-red-100'
               : 'bg-card border-border text-foreground'
@@ -25,15 +60,20 @@ export default function Toaster() {
           <div className="flex-shrink-0 mt-0.5">
             {t.variant === 'destructive'
               ? <WarningCircle size={18} weight="regular" className="text-red-500" />
-              : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
+              : t.variant === 'info'
+                ? <Info size={18} weight="regular" className="text-info" />
+                : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
             }
           </div>
           <div className="flex-1 min-w-0">
             {t.title && <p className="text-sm font-semibold">{t.title}</p>}
-            {t.description && <p className="text-xs text-muted-foreground mt-0.5">{t.description}</p>}
+            {t.description && (
+              <p className={`text-xs mt-0.5 ${t.variant === 'destructive' ? '' : 'text-muted-foreground'}`}>{t.description}</p>
+            )}
           </div>
-          <button onClick={() => dismiss(t.id)} className="flex-shrink-0 text-muted-foreground hover:text-foreground transition-colors">
-            <X size={14} weight="bold" />
+          <button type="button" onClick={() => dismiss(t.id)} aria-label="Cerrar aviso"
+            className="flex-shrink-0 rounded text-muted-foreground hover:text-foreground transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+            <X size={14} weight="bold" aria-hidden="true" />
           </button>
         </div>
       ))}
