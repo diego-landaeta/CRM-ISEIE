@@ -1,0 +1,68 @@
+import client from '@/shared/api/client';
+
+/* ─── Cuenta de Moodle por campus, en la ficha (CRM-ISEIE#882) ─────────────────── */
+
+/** enlazada · pendiente (su correo no es usuario del campus) · sin_cuenta (aún sin comprobar o sin cuenta). */
+export type EstadoCuentaMoodle = 'enlazada' | 'pendiente' | 'sin_cuenta';
+
+export interface CuentaMoodleEnlazada {
+  id: number;
+  nombre: string | null;
+  /** El usuario de Moodle: solo si el servicio del campus lo deja ver. */
+  usuario: string | null;
+  email: string | null;
+  suspendido: boolean;
+}
+
+export interface CampusCuentaMoodle {
+  project_id: number;
+  campus: string;
+  /** Si es un campus de quien mira: solo en esos se enlaza o desenlaza. */
+  gestionable: boolean;
+  estado: EstadoCuentaMoodle;
+  moodle_user_id: number | null;
+  cuenta: CuentaMoodleEnlazada | null;
+  aviso: string | null;
+  error: string | null;
+  admin_sitio_excepcion: boolean;
+  admin_sitio_excepcion_at: string | null;
+  admin_sitio_excepcion_por: string | null;
+}
+
+export interface CuentasMoodleDeLaFicha {
+  /** false: esa persona no usa «Mi campus» y no hay nada que enlazar. */
+  aplica: boolean;
+  campus: CampusCuentaMoodle[];
+  admin_del_sitio?: boolean;
+}
+
+/** Una cuenta de Moodle encontrada por su correo. */
+export interface CuentaMoodleEncontrada { id: number; nombre: string | null; email: string | null; suspendido: boolean }
+
+export async function getCuentasMoodle(userId: number): Promise<CuentasMoodleDeLaFicha> {
+  const res = await client.get(`/users/${userId}/moodle-campus`);
+  if (!res.success) throw new Error(res.error || 'No se pudo cargar la cuenta de Moodle');
+  return res.data;
+}
+
+export async function buscarCuentaMoodle(userId: number, projectId: number, correo: string): Promise<CuentaMoodleEncontrada | null> {
+  const res = await client.get(`/users/${userId}/moodle-campus/${projectId}/buscar-cuenta?q=${encodeURIComponent(correo)}`);
+  if (!res.success) throw new Error(res.error || 'No se pudo buscar la cuenta');
+  return res.data ?? null;
+}
+
+/** Con `excepcionAdminDelSitio`, la cuenta de administración del sitio, confirmada en la ficha. */
+export async function enlazarCuentaMoodle(
+  userId: number, projectId: number, moodleUserId: number, excepcionAdminDelSitio = false,
+): Promise<CuentasMoodleDeLaFicha> {
+  const res = await client.post(`/users/${userId}/moodle-campus/${projectId}/vincular`,
+    excepcionAdminDelSitio ? { moodleUserId, excepcionAdminDelSitio: true } : { moodleUserId });
+  if (!res.success) throw new Error(res.error || 'No se pudo enlazar la cuenta');
+  return res.data;
+}
+
+export async function desenlazarCuentaMoodle(userId: number, projectId: number): Promise<CuentasMoodleDeLaFicha> {
+  const res = await client.post(`/users/${userId}/moodle-campus/${projectId}/desvincular`, {});
+  if (!res.success) throw new Error(res.error || 'No se pudo desenlazar la cuenta');
+  return res.data;
+}

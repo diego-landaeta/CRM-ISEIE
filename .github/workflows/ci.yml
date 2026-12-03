@@ -133,3 +133,27 @@ jobs:
             echo "::warning::Este PR toca migraciones o modulos del backend."
             echo "::warning::Recuerda: el mismo cambio va en el OTRO CRM. Ver docs/PARIDAD-ENTRE-CRMS.md"
           fi
+
+  capturas-ux:
+    name: UX · capturas si toca una pantalla (CRM-ISEIE#949 / CRM#1335)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      # Norma del 01/12 (Diego): toda pantalla se prueba en local y se enseña
+      # con capturas. No bloquea, solo recuerda, igual que el job de paridad.
+      - name: Avisar si toca una pantalla y la descripcion no trae capturas
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          base="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=1 || true
+          tocados=$(git diff --name-only "$base"...HEAD -- frontend/src/ | grep -E '/(pages|components)/' || true)
+          if [ -n "$tocados" ]; then
+            if ! printf '%s' "$BODY" | grep -qE '!\[.*\]\(.*\)|user-images\.githubusercontent\.com|github\.com/.*/assets/'; then
+              echo "::warning::Esta PR toca una pantalla (pages/ o components/) y la descripcion no trae ninguna imagen."
+              echo "::warning::Norma del 01/12 (CRM-ISEIE#949 / CRM#1335): antes/despues a 1280 y 375 px, claro y oscuro."
+            fi
+          fi

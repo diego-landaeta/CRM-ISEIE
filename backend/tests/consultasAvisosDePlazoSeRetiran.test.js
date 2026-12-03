@@ -97,14 +97,14 @@ const pasada = (p, t) => consulta(p, t, PLAZO_HORAS + 2);
 
 /** Los avisos de plazo de una consulta que siguen en la campana (sin retirar). */
 const abiertos = async (consultaId) => (await query(
-  `SELECT type FROM admin_notifications WHERE (metadata->>'consulta_id')::int = $1 AND NOT (metadata ? 'resuelta_at')
+  `SELECT type FROM admin_notifications WHERE (metadata->>'consulta_id' = $1::text OR metadata->'consulta_ids' @> to_jsonb($1::int)) AND NOT (metadata ? 'resuelta_at')
     ORDER BY type`, [consultaId])).rows.map((r) => r.type);
 const motivo = async (consultaId, type) => (await query(
-  `SELECT metadata->>'resuelta' AS m FROM admin_notifications WHERE (metadata->>'consulta_id')::int = $1 AND type = $2`,
+  `SELECT metadata->>'resuelta' AS m FROM admin_notifications WHERE (metadata->>'consulta_id' = $1::text OR metadata->'consulta_ids' @> to_jsonb($1::int)) AND type = $2`,
   [consultaId, type])).rows.map((r) => r.m);
 /** En la campana de esa persona, los avisos de plazo de esa consulta. */
 const enLaCampana = async (userId, role, consultaId) => (await list({ userId, role }))
-  .filter((a) => Number(a.metadata?.consulta_id) === consultaId && a.type.startsWith('consulta_'));
+  .filter((a) => (Number(a.metadata?.consulta_id) === consultaId || (a.metadata?.consulta_ids || []).map(Number).includes(consultaId)) && a.type.startsWith('consulta_'));
 // En ISEIE `unreadCount` devuelve un número (en el 360, { accion, aviso }).
 const accionDe = (userId, role) => unreadCount(userId, role);
 
@@ -124,6 +124,7 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const [sql, p] of [
     [`DELETE FROM admin_notifications WHERE (metadata->>'consulta_id')::int = ANY($1::int[])`, [ids.consultas]],
+    [`DELETE FROM admin_notifications WHERE (metadata->>'project_id')::int = ANY($1::int[])`, [ids.projects]],
     ['DELETE FROM admin_notifications WHERE id = ANY($1::int[])', [ids.avisos]],
     ['DELETE FROM consulta_eventos WHERE consulta_id = ANY($1::int[])', [ids.consultas]],
     ['DELETE FROM consulta_mensajes WHERE consulta_id = ANY($1::int[])', [ids.consultas]],
@@ -152,12 +153,12 @@ describe('#1197 · al responder o cerrar, los avisos de esa consulta se van', ()
     const r = await revisarPlazos({ projectIds: [p], enviar: sinCorreo });
     expect(r).toMatchObject({ recordatorios: 2, fueraDePlazo: 2 });
     expect(await abiertos(una.id)).toEqual(LOS_DOS);
-    expect(await accionDe(t, 'tutor')).toBe(2);
+    // #1254: las dos consultas de la tutora van en UN aviso.
+    expect(await accionDe(t, 'tutor')).toBe(1);
 
     await model.guardarRespuestaDelCrm(una.id, t, 'Hola, ya está resuelto.');
 
     expect(await abiertos(una.id)).toEqual([]);
-    expect(await motivo(una.id, 'consulta_cerca_del_plazo')).toEqual(['respondida']);
     expect(await enLaCampana(t, 'tutor', una.id)).toHaveLength(0);
     expect(await enLaCampana(a, 'admin', una.id)).toHaveLength(0);
     // La otra consulta sigue pidiendo respuesta.
@@ -168,6 +169,7 @@ describe('#1197 · al responder o cerrar, los avisos de esa consulta se van', ()
     await model.guardarRespuestaDelCrm(otra.id, t, 'Y esta también.');
     expect(await accionDe(t, 'tutor')).toBe(0);
     expect(await abiertos(otra.id)).toEqual([]);
+    expect(await motivo(otra.id, 'consulta_cerca_del_plazo')).toEqual(['respondida']);
   });
 
   it('responder desde el campus y cerrar, lo mismo', async () => {
@@ -239,14 +241,19 @@ describe('#1197 · en la vuelta de los plazos', () => {
     await model.reasignar(reasignada.id, otroTutor, null);
 
     const r = await revisarPlazos({ projectIds: [p], enviar: sinCorreo });
-    expect(r.retirados).toBe(5);
+    // #1254: los avisos son uno por tutora y uno por campus; la vuelta los pone al día con lo que
+    // sigue pidiendo respuesta (ya no se retiran de uno en uno, porque no quedan vacíos).
+    expect(r.retirados).toBe(0);
     expect(await abiertos(porOtroLado.id)).toEqual([]);
-    expect(await motivo(porOtroLado.id, 'consulta_cerca_del_plazo')).toEqual(['respondida']);
     expect(await abiertos(otraEspera.id)).toEqual([]);
-    expect(await motivo(otraEspera.id, 'consulta_cerca_del_plazo')).toEqual(['otra_espera']);
-    // Reasignada: el «cerca» del tutor de antes sobra; administración sigue avisada.
-    expect(await abiertos(reasignada.id)).toEqual(['consulta_fuera_de_plazo']);
-    expect(await motivo(reasignada.id, 'consulta_cerca_del_plazo')).toEqual(['reasignada']);
+    // Reasignada: el «cerca» de la tutora de antes ya no la cuenta, la de ahora sí; administración sigue avisada.
+    const cercaDe = async (tutor) => (await query(
+      `SELECT metadata->'consulta_ids' AS ids FROM admin_notifications
+        WHERE type = 'consulta_cerca_del_plazo' AND (metadata->>'tutor_id')::int = $1 AND NOT (metadata ? 'resuelta_at')`, [tutor]))
+      .rows.flatMap((x) => x.ids.map(Number));
+    expect(await cercaDe(t)).toEqual([sigue.id]);
+    expect(await cercaDe(otroTutor)).toEqual([reasignada.id]);
+    expect(await abiertos(reasignada.id)).toEqual(LOS_DOS);
     expect(await abiertos(sigue.id)).toEqual(LOS_DOS);
 
     expect((await revisarPlazos({ projectIds: [p], enviar: sinCorreo })).retirados).toBe(0);

@@ -4,6 +4,8 @@ import { comoLista } from '../../shared/utils/ambito.js';
 import { FACTURA_DE } from '../invoices/invoices.model.js';
 // Lo cobrado de una venta es la suma de sus pagos (#692), no `importe_pagado`.
 import { COBRADO_DE } from '../conversions/cobrado.js';
+// La parte de cada gestora en una venta compartida: UNA sola forma (#875).
+import { esDeLaGestora, pesoDeLaGestora } from '../conversions/parteDeGestora.js';
 
 // ============================================================
 // DASHBOARD ACCOUNTING
@@ -39,14 +41,8 @@ export async function getDashboardStats({ projectId, projectIds = null, from, to
   const base = ids ? [ids] : [];
   const conEquipo = (p) => (equipo ? [...p, equipo] : p);
   // La parte de la venta `c` que es del equipo (sin equipo, entera).
-  const PESO = (n) => (equipo
-    ? `COALESCE((SELECT SUM(r.peso) FROM conversion_reparto r
-                  WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${n}::int[])), 0)`
-    : '1');
-  const DEL_EQUIPO = (n) => (equipo
-    ? `AND EXISTS (SELECT 1 FROM conversion_reparto r
-                    WHERE r.conversion_id = c.id AND r.vendedora_id = ANY($${n}::int[]))`
-    : '');
+  const PESO = (n) => (equipo ? pesoDeLaGestora('c', `$${n}`) : '1');
+  const DEL_EQUIPO = (n) => (equipo ? `AND ${esDeLaGestora('c', `$${n}`)}` : '');
   const nP = params.length + 1;   // tras `params` (proyecto + fechas)
   const nB = base.length + 1;     // tras `base` (solo proyecto)
 

@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1004 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
+1008 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1291,6 +1291,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | listBlocks | `GET /api/users/:id/availability-blocks` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `users.view` |
 | getEquipoComercial | `GET /api/users/:id/equipo-comercial` | (no existía) | (ruta nueva) | `users.view` |
 | setEquipoComercial | `PUT /api/users/:id/equipo-comercial` | (no existía) | (ruta nueva) | `equipos.gestionar` |
+| ver | `GET /api/users/:id/moodle-campus` | (no existía) | (ruta nueva) | `users.edit` |
+| buscarCuenta | `GET /api/users/:id/moodle-campus/:projectId/buscar-cuenta` | (no existía) | (ruta nueva) | `users.edit` |
+| vincular | `POST /api/users/:id/moodle-campus/:projectId/vincular` | (no existía) | (ruta nueva) | `users.edit` |
+| desvincular | `POST /api/users/:id/moodle-campus/:projectId/desvincular` | (no existía) | (ruta nueva) | `users.edit` |
 | createBlock | `POST /api/users/:id/availability-blocks` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `users.edit` |
 | create · dar empresas enteras a un admin, o cambiar el correo de alguien | `POST /api/users/` | cuando dar empresas enteras a un admin, o cambiar el correo de alguien: a mano, user.controller.js · create/update | superadmin | `users.empresas` |
 | update · dar empresas enteras a un admin, o cambiar el correo de alguien | `PATCH /api/users/:id` | cuando dar empresas enteras a un admin, o cambiar el correo de alguien: a mano, user.controller.js · create/update | superadmin | `users.empresas` |
