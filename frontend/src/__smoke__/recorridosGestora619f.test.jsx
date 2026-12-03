@@ -153,7 +153,7 @@ beforeEach(() => {
   permisos.clear();
   [
     'email_sequences.view', 'email_sequences.create', 'forms.view', 'forms.create', 'widget.view', 'widget.edit',
-    'meta_ads.view',
+    'meta_ads.view', 'meta_ads.edit',
   ].forEach((k) => permisos.add(k));
   yo.current = { id: 41, role: 'admin' };
   ambito.current = UN_CAMPUS;
@@ -272,6 +272,7 @@ describe('lo que no está, se salta solo', () => {
 
   it('Meta Ads de quien solo consulta: sin «Sincronizar y conectar»', async () => {
     yo.current = { id: 41, role: 'colaborador' };
+    permisos.delete('meta_ads.edit');
     pintar('meta-ads');
     await cargada('meta-ads');
     expect(document.querySelector('[data-recorrido="meta-acciones"]')).toBeNull();
