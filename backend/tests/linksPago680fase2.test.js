@@ -333,7 +333,8 @@ describe('crear un link de pago único (POST /api/links-pago)', () => {
     const r = await crear(p.gestora1, { leadId: lead.g1, productId: prod.A, importe: 950 });
     expect(r.status).toBe(403);
     expect(r.body.code).toBe('DESCUENTO_MAXIMO');
-    expect(r.body.error).toMatch(/solo el admin/);
+    // CRM#1341: ya no «solo el admin», sino el permiso que falta y quién lo da.
+    expect(r.body.error).toMatch(/hace falta el permiso «Configurar los links de pago»/);
     expect(llamadas).toHaveLength(0);
     expect((await filas(A)).length).toBe(antes);
 

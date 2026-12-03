@@ -1,4 +1,5 @@
 import { AppError } from '../utils/AppError.js';
+import { errorFaltaPermiso } from '../utils/faltaPermiso.js';
 import { tieneRol } from '../utils/roles.js';
 import { conRegla } from './auth.js';
 import { resolvePermission } from '../../modules/permissions/permissions.service.js';
@@ -13,9 +14,7 @@ export function checkPermission(resource, action) {
       const { userId, role, customRoleId } = req.user;
 
       const allowed = await resolvePermission(userId, role, customRoleId ?? null, resource, action);
-      if (!allowed) {
-        return next(new AppError('No tienes permiso para esta accion', 403, 'FORBIDDEN'));
-      }
+      if (!allowed) return next(errorFaltaPermiso(`${resource}.${action}`));
       next();
     } catch (err) {
       next(err);
@@ -54,7 +53,8 @@ export function rolOPermiso(roles, resource, action) {
           userId, role, customRoleId ?? null, resource, a, req.user.roles_extra ?? []);
         if (puede) break;
       }
-      if (!puede) return next(new AppError('No tienes permiso para esta accion', 403, 'FORBIDDEN'));
+      // El texto dice qué permiso falta y quién lo da (CRM#1341).
+      if (!puede) return next(errorFaltaPermiso(acciones.map((x) => `${resource}.${x}`)));
       next();
     } catch (err) {
       next(err);
@@ -96,7 +96,10 @@ export function puede(...args) {
     try {
       if (!req.user) return next(new AppError('No autenticado', 401, 'AUTH_REQUIRED'));
       if (!(await tienePermiso(req, ...claves))) {
-        return next(new AppError(opciones.mensaje || 'No tienes permiso para esta accion', 403, opciones.code || 'FORBIDDEN'));
+        // Con su aviso propio, el de la pantalla; si no, qué permiso falta y quién lo da (CRM#1341).
+        return next(opciones.mensaje
+          ? new AppError(opciones.mensaje, 403, opciones.code || 'FORBIDDEN')
+          : errorFaltaPermiso(claves, { code: opciones.code || 'FORBIDDEN' }));
       }
       next();
     } catch (err) {
