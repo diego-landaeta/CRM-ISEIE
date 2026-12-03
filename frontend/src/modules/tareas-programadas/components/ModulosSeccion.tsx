@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowCounterClockwise, WarningCircle } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { tareasProgramadasApi, type Modulo, type OrigenModulo } from '../api/tareasProgramadas.api';
 
@@ -20,8 +21,15 @@ const ORIGEN: Record<OrigenModulo, string> = {
   serie: 'de serie',
 };
 
+/** «03/12/2026, 18:40»: desde cuándo está así (CRM#1252). */
+function cuando(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 function deDonde(m: Modulo): string {
-  if (m.origen === 'pantalla') return `Puesto aquí${m.cambiado_por ? ` por ${m.cambiado_por}` : ''}.`;
+  if (m.origen === 'pantalla') return `Puesto aquí${m.cambiado_por ? ` por ${m.cambiado_por}` : ''}${m.cambiado_at ? ` el ${cuando(m.cambiado_at)}` : ''}.`;
   if (m.origen === 'servidor') return `Fijado en el servidor: ${m.variable} en el .env.`;
   if (m.origen === 'pruebas') return 'Encendido porque este es un servidor de pruebas (local o /staging). En producción, apagado hasta aprobarlo.';
   if (m.tipo === 'pruebas') return 'Apagado en producción hasta aprobarlo.';
@@ -44,6 +52,10 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [guardando, setGuardando] = useState(false);
   const porClave = new Map(modulos.map((m) => [m.clave, m]));
+  // Un módulo con su permiso propio (CRM#1252, el freno de correos a tutores)
+  // se cambia con ese, no con el general.
+  const { can } = usePermission();
+  const puedeEste = (m: Modulo) => (m.permiso ? can(m.permiso) : puedeCambiar);
 
   async function confirmar() {
     if (!pendiente) return;
@@ -86,6 +98,11 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
                         </p>
                       )}
+                      {m.permiso && !can(m.permiso) && (
+                        <p className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`falta-permiso-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" /> Para cambiarlo hace falta el permiso «{m.permiso_nombre || m.permiso}», de serie solo del super admin.
+                        </p>
+                      )}
                       {m.solo_apagar && !m.encendido && (
                         <p className="text-[11px] text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`solo-apagar-${m.clave}`}>
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
@@ -104,9 +121,9 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                       </span>
                       <span className="font-medium">{m.encendido ? 'Encendido' : 'Apagado'}</span>
                       <input type="checkbox" role="switch" aria-label={`${m.titulo}: encendido`} checked={m.encendido}
-                        disabled={!puedeCambiar || guardando || (!!m.solo_apagar && !m.encendido)}
+                        disabled={!puedeEste(m) || guardando || (!!m.solo_apagar && !m.encendido)}
                         onChange={(e) => setPendiente({ m, encendido: e.target.checked })} />
-                      {m.origen === 'pantalla' && puedeCambiar && (
+                      {m.origen === 'pantalla' && puedeEste(m) && (
                         <button type="button" onClick={() => setPendiente({ m, encendido: null })}
                           title="Que vuelva a mandar el servidor" aria-label={`${m.titulo}: que vuelva a mandar el servidor`}
                           className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>
