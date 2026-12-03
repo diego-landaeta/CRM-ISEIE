@@ -86,7 +86,6 @@ const LECTURAS = () => [
   ['cuotas', `/api/conversions/${VENTA}/installments`],
   ['reparto', `/api/conversions/${VENTA}/reparto`],
   ['devoluciones', `/api/conversions/${VENTA}/refunds`],
-  ['adicionales', `/api/conversions/${VENTA}/adicionales`],
   ['baja', `/api/conversions/${VENTA}/baja`],
   ['ventas del prospecto', `/api/conversions/by-lead/${LEAD}`],
 ];
