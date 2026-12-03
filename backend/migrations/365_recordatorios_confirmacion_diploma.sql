@@ -1,6 +1,6 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 365 · Recordatorios al alumno que no contesta la confirmación de datos del
---       diploma (#878, gemela de CRM#1260; allí es la 358)
+--       diploma (#878, gemela de CRM#1260; allí es la 360)
 --
 -- Hasta ahora, si el alumno no abría el correo con sus datos (migración 308),
 -- nadie se enteraba hasta que pasaban los 7 días. Ahora le salen dos
