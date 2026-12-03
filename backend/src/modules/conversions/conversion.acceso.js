@@ -48,8 +48,8 @@ async function exigirVenta(req, conversionId) {
       WHERE c.id = $1`,
     [conversionId, alcance || [Number(req.user?.userId ?? 0)]]
   );
-  if (!v) throw new AppError('Venta no encontrada', 404, 'CONVERSION_NOT_FOUND');
-  if (!(await puede(req.user, v))) throw PROHIBIDO();
+  // 404 en los dos casos (CRM-ISEIE#966, gemela CRM#1356): que no sea suya no se distingue de que no exista.
+  if (!v || !(await puede(req.user, v))) throw new AppError('Venta no encontrada', 404, 'CONVERSION_NOT_FOUND');
 }
 
 /**

@@ -274,7 +274,7 @@ describe('lo que Diego añadió el 24/11: repartir una venta y el informe mensua
     expect(conFuera.status).toBe(403);
     expect(conFuera.body.code).toBe('FUERA_DE_TU_EQUIPO');
     // La venta de otra, ni tocarla.
-    expect((await repartir(LIDER, V_FUERA, mitad(G1, G2))).status).toBe(403);
+    expect((await repartir(LIDER, V_FUERA, mitad(G1, G2))).status).toBe(404);
     // Una gestora no reparte.
     expect((await repartir(G1, V1, mitad(G1, G2))).status).toBe(403);
     // Las candidatas que le enseña la pantalla: ella y su equipo.
