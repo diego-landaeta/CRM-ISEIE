@@ -448,9 +448,12 @@ describe('09/12 · fecha de emisión = fecha del pago (cobro manual desde la col
     const r = await conversionModel.addPayment(v.id, { importe, fecha, metodo: 'transferencia' }, { allowDuplicate: true });
     return { v, paymentId: r.payment.id };
   }
+  // CRM-ISEIE#950/CRM#1336 (09/12→12/12): desde la cola ya no es automático,
+  // se pide con la casilla «Emitir con esta fecha» (antes sí lo era; este test
+  // es de cuando aún no existía esa casilla).
   const desdeLaCola = (paymentId) => request.post('/api/invoices/cola/generar').set(como(SUPER))
-    .send({ projectId: PM, paymentId, forzar: true });
-  const dm = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
+    .send({ projectId: PM, paymentId, forzar: true, emitir_con_fecha_del_cobro: true });
+
 
   it('un cobro manual de hace 3 días, registrado hoy: la factura sale con la fecha del pago, no con la de hoy', async () => {
     if (!MISMO_ANO) return;
@@ -464,7 +467,7 @@ describe('09/12 · fecha de emisión = fecha del pago (cobro manual desde la col
     expect(r.body.data.aviso_fecha).toBeUndefined();
   });
 
-  it('pago anterior a la última factura de la serie: sale con la fecha de esa última y se avisa, sin bloquear', async () => {
+  it('pago anterior a la última factura de la serie: con la casilla, cae a hoy (no bloquea ni rompe el orden)', async () => {
     if (!MISMO_ANO) return;
     // El cobro de Stripe del domingo ya salió (AYER); la transferencia del sábado (HACE3) se registra hoy.
     const stripe = await cobroManual(AYER, 99.9);
@@ -472,10 +475,12 @@ describe('09/12 · fecha de emisión = fecha del pago (cobro manual desde la col
     const { paymentId } = await cobroManual(HACE3, 120.25);
     const r = await desdeLaCola(paymentId);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
-    expect(r.body.data.fecha_emision).toBe(AYER);
+    // Con la casilla (CRM-ISEIE#950), si no cabe cae a HOY, no a la última de la
+    // serie: esa es la regla de la factura AUTOMÁTICA (fechaQueCabe), distinta
+    // de la de «Emitir con esta fecha» (margenDeFecha/fechaParaNumeroNuevo).
+    expect(r.body.data.fecha_emision).toBe(HOY);
     expect(r.body.data.fecha_pago).toBe(HACE3);
-    expect(r.body.data.aviso_fecha).toBe(
-      `El pago es del ${dm(HACE3)}, pero la última factura de la serie es del ${dm(AYER)}: sale con fecha ${dm(AYER)}.`);
+    expect(r.body.data.aviso_fecha).toBeUndefined();
     // El orden de la serie se respeta: número mayor, fecha igual o posterior.
     const serie = await q(`SELECT numero, fecha_emision::text AS f FROM invoices
                             WHERE project_id = $1 AND numero IS NOT NULL ORDER BY numero`, [PM]);
