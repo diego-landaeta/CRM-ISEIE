@@ -51,12 +51,13 @@ export async function crear(d) {
   const { rows } = await query(
     `INSERT INTO diploma_confirmaciones
        (matricula_id, centro, project_id, lead_id, token_hash, caduca_at,
-        nombre_propuesto, documento_propuesto, curso_nombre, horas, fecha_diploma, pedido_por)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+        nombre_propuesto, documento_propuesto, curso_nombre, horas, fecha_diploma, pedido_por, token_semilla)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
      ON CONFLICT DO NOTHING
      RETURNING *`,
     [d.matriculaId, d.centro, d.projectId ?? null, d.leadId ?? null, d.tokenHash, d.caducaAt,
-      d.nombre ?? null, d.documento ?? null, d.curso ?? null, d.horas ?? null, d.fecha ?? null, d.pedidoPor ?? null]);
+      d.nombre ?? null, d.documento ?? null, d.curso ?? null, d.horas ?? null, d.fecha ?? null, d.pedidoPor ?? null,
+      d.semilla ?? null]);
   return rows[0] || null;
 }
 
@@ -64,7 +65,7 @@ export async function crear(d) {
 export async function anular(id) {
   const { rows } = await query(
     `UPDATE diploma_confirmaciones
-        SET estado = 'anulado', token_hash = NULL, updated_at = NOW()
+        SET estado = 'anulado', token_hash = NULL, token_semilla = NULL, updated_at = NOW()
       WHERE id = $1 AND estado <> 'anulado' AND nexpediente IS NULL
       RETURNING *`,
     [id]);
@@ -87,6 +88,7 @@ export async function sumarIntento(id, maximo) {
     `UPDATE diploma_confirmaciones
         SET intentos = intentos + 1,
             token_hash = CASE WHEN intentos + 1 >= $2 THEN NULL ELSE token_hash END,
+            token_semilla = CASE WHEN intentos + 1 >= $2 THEN NULL ELSE token_semilla END,
             updated_at = NOW()
       WHERE id = $1 AND estado = 'pendiente'
       RETURNING *`,
@@ -102,7 +104,7 @@ export async function guardarRespuesta(id, { estado, nombre, documento, comentar
   const { rows } = await query(
     `UPDATE diploma_confirmaciones
         SET estado = $2, nombre_confirmado = $3, documento_confirmado = $4, comentario = $5,
-            respondido_at = NOW(), respondido_ip = $6, token_hash = NULL, updated_at = NOW()
+            respondido_at = NOW(), respondido_ip = $6, token_hash = NULL, token_semilla = NULL, updated_at = NOW()
       WHERE id = $1 AND estado = 'pendiente' AND token_hash IS NOT NULL
       RETURNING *`,
     [id, estado, nombre, documento, comentario, ip]);
@@ -124,21 +126,26 @@ export async function marcarAplicado(id, error = null) {
 export async function vencer(id) {
   const { rows } = await query(
     `UPDATE diploma_confirmaciones
-        SET estado = 'vencido', token_hash = NULL, updated_at = NOW()
+        SET estado = 'vencido', token_hash = NULL, token_semilla = NULL, updated_at = NOW()
       WHERE id = $1 AND estado = 'pendiente' AND caduca_at <= NOW()
       RETURNING *`,
     [id]);
   return rows[0] || null;
 }
 
-/** Enlace nuevo (reenvío): el anterior deja de valer y el plazo vuelve a contar. */
-export async function renovarEnlace(id, { tokenHash, caducaAt }) {
+/**
+ * Enlace nuevo (reenvío): el anterior deja de valer y el plazo vuelve a contar. Los
+ * recordatorios (#878) también: son de este plazo y de este enlace.
+ */
+export async function renovarEnlace(id, { tokenHash, caducaAt, semilla = null }) {
   const { rows } = await query(
     `UPDATE diploma_confirmaciones
-        SET token_hash = $2, caduca_at = $3, intentos = 0, updated_at = NOW()
+        SET token_hash = $2, caduca_at = $3, intentos = 0, token_semilla = $4,
+            recordatorio_1_at = NULL, recordatorio_2_at = NULL, recordatorio_error = NULL,
+            updated_at = NOW()
       WHERE id = $1 AND estado = 'pendiente'
       RETURNING *`,
-    [id, tokenHash, caducaAt]);
+    [id, tokenHash, caducaAt, semilla]);
   return rows[0] || null;
 }
 
@@ -150,6 +157,58 @@ export async function vencidas(limite = 100) {
       ORDER BY caduca_at LIMIT $1`,
     [limite]);
   return rows;
+}
+
+// ── Los recordatorios (#878) ────────────────────────────────────────────────
+//
+// Dos, sobre el plazo del enlace vigente (empieza en `caduca_at - días`):
+//   1 · a los 3 días sin respuesta;
+//   2 · el día antes de caducar (`caduca_at - 1 día`).
+// Si cuando pasa la vuelta ya toca el 2 y el 1 no salió (el proceso estuvo
+// parado), sale solo el 2: no dos correos seguidos. Solo las pendientes con
+// enlace vivo, con correo del alumno y con la semilla del enlace (las de antes de
+// la migración 365 no la tienen).
+
+/** Las que tienen un recordatorio por mandar, y cuál (1 o 2). */
+export async function porRecordar(diasDePlazo, limite = 100) {
+  const { rows } = await query(
+    `SELECT id, centro,
+            CASE WHEN caduca_at - INTERVAL '1 day' <= NOW() THEN 2 ELSE 1 END AS cual
+       FROM diploma_confirmaciones
+      WHERE estado = 'pendiente' AND token_hash IS NOT NULL AND token_semilla IS NOT NULL
+        AND enviado_a IS NOT NULL AND caduca_at > NOW()
+        AND recordatorio_2_at IS NULL
+        AND (caduca_at - INTERVAL '1 day' <= NOW()
+             OR (recordatorio_1_at IS NULL
+                 AND caduca_at - make_interval(days => $1::int) + INTERVAL '3 days' <= NOW()))
+      ORDER BY caduca_at LIMIT $2`,
+    [diasDePlazo, limite]);
+  return rows.map((r) => ({ ...r, cual: Number(r.cual) }));
+}
+
+/**
+ * Se queda con el recordatorio ANTES de mandarlo: apunta la hora solo si nadie lo
+ * hizo ya. Dos vueltas a la vez (o un reinicio a medias) no mandan dos: la segunda
+ * no encuentra nada que apuntar. Devuelve la fila, o null si otra se adelantó o ya
+ * no toca (contestó, venció o se reenvió entre medias).
+ */
+export async function apuntarRecordatorio(id, cual) {
+  const columna = cual === 2 ? 'recordatorio_2_at' : 'recordatorio_1_at';
+  const { rows } = await query(
+    `UPDATE diploma_confirmaciones
+        SET ${columna} = NOW(), recordatorio_error = NULL, updated_at = NOW()
+      WHERE id = $1 AND estado = 'pendiente' AND token_hash IS NOT NULL AND caduca_at > NOW()
+        AND ${columna} IS NULL AND recordatorio_2_at IS NULL
+      RETURNING *`,
+    [id]);
+  return rows[0] || null;
+}
+
+/** El recordatorio no salió: el motivo queda a la vista. No se reintenta. */
+export async function errorRecordatorio(id, error) {
+  await query(
+    'UPDATE diploma_confirmaciones SET recordatorio_error = $2, updated_at = NOW() WHERE id = $1',
+    [id, String(error || 'no enviado').slice(0, 500)]);
 }
 
 /**
