@@ -6,6 +6,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import { formatCurrency } from '@/shared/lib/format';
 import EmitirFacturaCobro, { QueEsCadaUna } from '@/modules/invoices/components/EmitirFacturaCobro';
+import DocumentoAlCobrar from './DocumentoAlCobrar';
 
 interface PaymentForm {
   importe: string;
@@ -219,6 +220,9 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
               <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Notas</label>
               <input value={form.notas} onChange={e => setForm({ ...form, notas: e.target.value })} placeholder="Primer plazo, segunda cuota, etc..." className={inputClass} />
             </div>
+
+            {/* Qué documento sale al guardar, y por qué (CRM#1338, gemela CRM-ISEIE#952). */}
+            <DocumentoAlCobrar conversionId={conversion.id} importe={Number(form.importe)} fecha={form.fecha} />
 
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
