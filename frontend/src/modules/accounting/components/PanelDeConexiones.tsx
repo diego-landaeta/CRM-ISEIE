@@ -36,6 +36,19 @@ interface Def {
   soloIA?: boolean;
 }
 
+/**
+ * Lo que llega, con lo que falte rellenado: una respuesta rara (o un servidor que
+ * aún no tiene la ruta) no puede tumbar la pantalla de Integraciones entera.
+ */
+export function normalizar(d: unknown): Datos {
+  const x = (d && typeof d === 'object' && !Array.isArray(d) ? d : {}) as Partial<Datos>;
+  return {
+    campus: Array.isArray(x.campus) ? x.campus : [],
+    disponibles: { stripe_links: false, paypal: false, supabase: false, google_ads: false, ...(x.disponibles || {}) },
+    globales: { monitask: x.globales?.monitask ?? null },
+  };
+}
+
 export const CONEXIONES: Def[] = [
   { clave: 'stripe', seccion: 'stripe', grupo: 'Cobros', nombre: 'Stripe', frase: 'Los cobros con tarjeta entran solos y se unen a su venta.' },
   { clave: 'stripe_links', seccion: 'links-pago', grupo: 'Cobros', nombre: 'Links de pago', frase: 'Crear links de pago y cobrar las cuotas solas.', disponible: (d) => d.stripe_links },
@@ -125,7 +138,7 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
     let vivo = true;
     setError(false);
     client.get<{ data?: Datos } & Datos>('/integrations/conexiones', { params })
-      .then((r) => { if (vivo) setDatos((r.data?.data ?? r.data) as Datos); })
+      .then((r) => { if (vivo) setDatos(normalizar(r.data?.data ?? r.data)); })
       .catch(() => { if (vivo) setError(true); });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
