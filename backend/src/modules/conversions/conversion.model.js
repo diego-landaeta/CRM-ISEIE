@@ -1,4 +1,5 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { AppError } from '../../shared/utils/AppError.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
 import { saldarCuotas, cargosStripeSueltos } from './saldar-cuotas.js';
 import { activa as matriculaMoodleActiva } from '../matricula-moodle/matricula-moodle.config.js';
@@ -6,7 +7,7 @@ import { condicionDeCompartidas } from './compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from './parteDeGestora.js';
 import { CLASE_FACTURA, FACTURA_REAL } from '../invoices/clase.sql.js';
-import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
+import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro, negarSiLaVentaNoSeBorra, cobroOcupado } from './cobro-facturado.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 
 // EL DÍA DE UNA VENTA ES EL DE MADRID (#693). `CURRENT_DATE` es el día en la
@@ -1043,20 +1044,58 @@ export async function deletePayment(paymentId, { userId = null, ip = null } = {}
     return { ...rows[0], comision_pagada: comisionPagada };
   } catch (err) {
     await client.query('ROLLBACK');
-    throw err;
+    throw cobroOcupado(err) || err;
   } finally {
     client.release();
   }
 }
 
 export async function deleteConversion(id) {
-  // Matrícula en Moodle (#767): la que aún no está hecha se cancela; la fila se
-  // queda (sin venta) para saber qué pasó. Apagado el interruptor, nada.
-  if (matriculaMoodleActiva()) {
-    const { alBorrarLaVenta } = await import('../matricula-moodle/matricula-moodle.service.js');
-    await alBorrarLaVenta(id);
+  // Los cobros se van por cascada y las facturas se quedarían sin cobro ni
+  // venta (SET NULL): la regla va aquí, con la venta y sus cobros bloqueados
+  // para que no entre a la vez una factura o un cobro (CRM-ISEIE#862).
+  //
+  // Moodle y Stripe, DESPUÉS de esa comprobación (revisión de Diego, 28/11):
+  // antes iban delante, y si entre la comprobación previa y esta entraba una
+  // factura, el 409 llegaba con la matrícula y las cuotas ya canceladas y la
+  // venta viva.
+  const client = await getClient();
+  // ¿Se han cancelado ya las cuotas en Stripe? Eso no se deshace: si el borrado
+  // falla después, el 409 tiene que decirlo (revisión de Diego, 01/12).
+  let stripeCancelado = false;
+  try {
+    await client.query('BEGIN');
+    await negarSiLaVentaNoSeBorra(client, id, { bloquear: true });
+    // Matrícula en Moodle (#767): la que aún no está hecha se cancela; la fila
+    // se queda (sin venta) para saber qué pasó. En esta transacción: si algo
+    // falla después, vuelve a estar como estaba. Apagado el interruptor, nada.
+    if (matriculaMoodleActiva()) {
+      const { alBorrarLaVenta } = await import('../matricula-moodle/matricula-moodle.service.js');
+      await alBorrarLaVenta(id, client);
+    }
+    // Cobro automático (309): si Stripe tenía cuotas programadas, se cancelan:
+    // borrada la venta, el CRM ya no sabría de ellas y Stripe las seguiría
+    // cobrando. Es lo último antes del DELETE, porque no tiene vuelta atrás;
+    // si Stripe no deja o no contesta a tiempo, 409 y no se borra nada.
+    const { antesDeBorrarLaVenta } = await import('../links-pago/links-pago.cobro-auto.js');
+    stripeCancelado = await antesDeBorrarLaVenta(id);
+    await client.query(`DELETE FROM conversions WHERE id = $1`, [id]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK');
+    // Interbloqueo con otro cambio a la vez (QA de la PR, 30/11): PostgreSQL
+    // aborta una de las dos. No se ha borrado nada; un 409 claro, no un 500.
+    if (err?.code === '40P01') {
+      throw new AppError('Esta venta se estaba cambiando a la vez desde otro sitio y no se ha borrado. Inténtalo de nuevo.'
+        + (stripeCancelado
+          ? ' Ojo: sus cuotas programadas en Stripe ya se han cancelado y el cobro automático no cobrará más; al reintentar se borra sin volver a cancelarlas.'
+          : ''),
+        409, 'VENTA_OCUPADA');
+    }
+    throw err;
+  } finally {
+    client.release();
   }
-  await query(`DELETE FROM conversions WHERE id = $1`, [id]);
 }
 
 // Valores distintos de producto para el desplegable de filtros. Va aparte de
