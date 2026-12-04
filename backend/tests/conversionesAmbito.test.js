@@ -86,6 +86,8 @@ const LECTURAS = () => [
   ['cuotas', `/api/conversions/${VENTA}/installments`],
   ['reparto', `/api/conversions/${VENTA}/reparto`],
   ['devoluciones', `/api/conversions/${VENTA}/refunds`],
+  ['adicionales', `/api/conversions/${VENTA}/adicionales`],
+  ['baja', `/api/conversions/${VENTA}/baja`],
   ['ventas del prospecto', `/api/conversions/by-lead/${LEAD}`],
 ];
 
@@ -112,11 +114,17 @@ describe('quien no', () => {
     ['un admin de otro campus', () => ADMIN_OTRO],
     ['una gestora de otro campus', () => GESTORA_OTRO],
     ['una gestora del mismo campus que no es la suya', () => COMPANERA],
-  ])('%s: 403 en todas las lecturas', async (_n, quien) => {
+  ])('%s: 404 en todas las lecturas (CRM-ISEIE#966: no se distingue de "no existe")', async (_n, quien) => {
     for (const [nombre, ruta] of LECTURAS()) {
       const r = await request.get(ruta).set(como(quien()));
-      expect(r.status, nombre).toBe(403);
-      expect(r.body.code).toBe('FORBIDDEN');
+      if (nombre === 'ventas del prospecto') {
+        // CRM-ISEIE#966 no toca `by-lead` (usa prospectoPorId, no exigirVenta): sigue en 403.
+        expect(r.status, nombre).toBe(403);
+        expect(r.body.code, nombre).toBe('FORBIDDEN');
+      } else {
+        expect(r.status, nombre).toBe(404);
+        expect(r.body.code, nombre).toBe('CONVERSION_NOT_FOUND');
+      }
     }
   });
 
@@ -135,7 +143,7 @@ describe('quien no', () => {
       request.put(`/api/conversions/${VENTA}/reparto`).set(quien).send({ partes: [] }),
       request.delete(`/api/conversions/${VENTA}`).set(quien).send({ reason: 'duplicada' }),
     ];
-    for (const r of await Promise.all(intentos)) expect(r.status).toBe(403);
+    for (const r of await Promise.all(intentos)) expect(r.status).toBe(404);
     // Y no se tocó nada.
     const [v] = await q(`SELECT importe_total FROM conversions WHERE id = $1`, [VENTA]);
     expect(Number(v.importe_total)).toBe(500);
@@ -153,6 +161,15 @@ describe('quien no', () => {
   it('una venta que no existe sigue siendo 404, y un id que no es número, 400', async () => {
     expect((await request.get('/api/conversions/999999999').set(como(ADMIN))).status).toBe(404);
     expect((await request.get('/api/conversions/abc').set(como(ADMIN))).status).toBe(400);
+  });
+
+  it('CRM-ISEIE#966: "no existe" y "no es tuya" responden exactamente igual (no se delata el id)', async () => {
+    const noExiste = await request.get('/api/conversions/999999999').set(como(ADMIN_OTRO));
+    const noEsSuya = await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN_OTRO));
+    expect(noExiste.status).toBe(404);
+    expect(noEsSuya.status).toBe(404);
+    expect(noEsSuya.body.code).toBe(noExiste.body.code);
+    expect(noEsSuya.body.error).toBe(noExiste.body.error);
   });
 });
 
@@ -200,8 +217,8 @@ describe('un id que no es un entero limpio', () => {
     }
   });
 
-  it('control: con el id limpio, el ajeno sigue en 403 y el dueño entra', async () => {
-    expect((await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN_OTRO))).status).toBe(403);
+  it('control: con el id limpio, el ajeno sigue en 404 y el dueño entra', async () => {
+    expect((await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN_OTRO))).status).toBe(404);
     expect((await request.get(`/api/conversions/${VENTA}`).set(como(ADMIN))).status).toBe(200);
   });
 });
