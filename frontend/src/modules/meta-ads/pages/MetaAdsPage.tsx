@@ -49,7 +49,7 @@ export default function MetaAdsPage() {
   const campus = useCampusDeLaPantalla();
   const projectId = campus.id;
   // Con su anclaje del recorrido (#619, tanda H) solo cuando de verdad hay que elegir.
-  const selector = !campus.fijo && campus.opciones.length > 0 && (
+  const selector = !campus.fijo && (campus.opciones?.length ?? 0) > 0 && (
     <div data-recorrido="meta-campus">
       <ElegirCampus campus={campus} que="sus anuncios" />
     </div>

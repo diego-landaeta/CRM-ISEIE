@@ -103,6 +103,15 @@ async function tarea(projectId) {
 }
 
 const logs = [];
+// `registrarRechazo`/`levantarRechazo` nunca lanzan (a propósito, para no tumbar la tarea real):
+// si su UPDATE falla por dentro (contención de Postgres bajo la carga de CI, por ejemplo), lo
+// traga y solo deja un `logger.warn`. Sin esto, un fallo así queda invisible hasta que una
+// prueba MUY posterior encuentra el aviso que faltaba, con un `undefined` sin pistas
+// (CRM-ISEIE#967). Comprobarlo en varios puntos localiza el paso exacto que falló.
+const sinFallosSilenciosos = () => {
+  const malo = logs.find((l) => /no se ha podido (anotar el rechazo|retirar el aviso)/.test(l));
+  if (malo) throw new Error(`registrarRechazo/levantarRechazo falló en silencio: ${malo}`);
+};
 beforeAll(async () => {
   for (const nivel of ['warn', 'info', 'error', 'debug']) {
     vi.spyOn(logger, nivel).mockImplementation((...a) => { logs.push(JSON.stringify(a)); });
@@ -158,6 +167,7 @@ describe('CRM-ISEIE#871 · un invalidtoken da un solo aviso', () => {
     }
     expect((await estadoDe(campusId)).fallos).toBe(6);
     expect(await avisosDe(campusId)).toHaveLength(1);
+    sinFallosSilenciosos();
   });
 
   it('el aviso va a quien puede reconectar ESE campus, y no a quien es de otro', async () => {
@@ -213,11 +223,13 @@ describe('CRM-ISEIE#871 · los reintentos se espacian', () => {
     for (let i = 0; i < 5; i += 1) await expect(llamar(conexion, 'core_webservice_get_site_info')).rejects.toMatchObject({ codigo: 'TOKEN' });
     expect(moodle.llamadas).toBe(1);
     expect((await estadoDe(campusId)).fallos).toBe(antes + 1);
+    sinFallosSilenciosos();
   });
 });
 
 describe('CRM-ISEIE#871 · el aviso lleva a Integraciones › Moodle y dice cómo renovar', () => {
   it('el enlace es el de la tarjeta Moodle de ese campus', async () => {
+    sinFallosSilenciosos();
     const [aviso] = await avisosDe(campusId);
     expect(aviso.link_path).toBe(enlaceDelCampus(campusId));
     expect(aviso.link_path).toBe(`/accounting/integrations?campus=${campusId}&seccion=moodle`);
@@ -266,6 +278,7 @@ describe('CRM-ISEIE#871 · el aviso se retira solo cuando el token vuelve a func
   });
 
   it('si vuelve a fallar más tarde, avisa de nuevo (es otro episodio)', async () => {
+    sinFallosSilenciosos();
     moodle.acepta = null;
     expect(await tarea(campusId)).toEqual({ fallo: 'TOKEN' });
     await pasarMinutos(campusId, 5);

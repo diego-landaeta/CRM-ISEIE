@@ -497,7 +497,11 @@ export function canSeeItem(item, role, soloColaboraciones, permisos, can) {
  */
 const SIN_ENTRADA = {
   // El chat de WhatsApp también se abre por `/whatsapp` (App.jsx), sin entrada.
-  '/whatsapp': ['whatsapp.usar', 'whatsapp.supervisar'],
+  // Lo mismo que su entrada «Chat» (`/whatsapp/chat`): usarlo. Antes valía también
+  // supervisarlo, y a un supervisor sin WhatsApp propio el chat le arrancaba
+  // pidiendo SU sesión: cuatro 403 (CRM#1377 / ISEIE#989). La supervisión se hace
+  // desde el Banco de mensajes (Diego, 03/12: «que pida lo mismo que /whatsapp/chat»).
+  '/whatsapp': 'whatsapp.usar',
   // Las pestañas de Conexión › Webhooks (gemela de CRM#755): el permiso de las
   // entradas que tenían en el menú antes de juntarse.
   '/conexion/webhooks/prospectos': ['webhooks.view'],

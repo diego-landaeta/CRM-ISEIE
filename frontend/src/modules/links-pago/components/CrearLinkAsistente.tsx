@@ -25,6 +25,10 @@ import VentaYaExisteAviso, { ventaYaExistente, type VentaExistente } from '@/mod
 // pasa a la venta que nazca al pagarlo (o a la venta elegida).
 import EnvioFacturaCampos, { SIN_CORREO_LINK } from '@/modules/factura-automatica/components/EnvioFacturaCampos';
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
+
+/** Quien lo tiene descuenta sin tope y crea links sin precio con que comparar (lo mismo en el servidor). */
+const PERMISO_SIN_TOPE = 'links_pago.configurar';
 
 /*
   «CREAR LINK DE PAGO», EN UNA PANTALLA (Carlos y Diego, 20/11/2026).
@@ -289,7 +293,9 @@ export default function CrearLinkAsistente({
 }: CrearLinkAsistenteProps) {
   const { can } = usePermission();
   const { activeProject, projects } = useProjectContext();
-  const esAdmin = can('links_pago.configurar');
+  const esAdmin = can(PERMISO_SIN_TOPE);
+  // La frase de «qué permiso falta y quién lo da» (CRM#1341).
+  const porQueNo = usePorQueNo();
   const recordatoriosEncendidos = useRecordatoriosLinks();
 
   // ── «Para un prospecto o una venta concretos» (plegado) ──
@@ -546,15 +552,17 @@ export default function CrearLinkAsistente({
     if (venta && mon === 'EUR' && total > 0 && Math.round(total * 100) > Math.round(venta.pendiente * 100)) {
       motivos.push(`El link no puede pasar de lo pendiente de la venta (${dinero(venta.pendiente)}).`);
     }
+    // Con el nombre del permiso y quién lo da, como el servidor (CRM#1341). Antes:
+    // «solo un admin puede bajar el importe», y la gestora no sabía qué pedir.
     if (!esAdmin && cfg && referencia != null && descuento > cfg.descuento_max_pct) {
       motivos.push(cfg.descuento_max_pct > 0
-        ? `Es un ${descuento} % menos que ${venta ? 'lo pendiente' : 'el catálogo'}; el máximo en este campus es un ${cfg.descuento_max_pct} %.`
-        : `En este campus solo un admin puede bajar el importe de ${venta ? 'lo pendiente' : 'el catálogo'} (${dinero(referencia, mon)}).`);
+        ? `Es un ${descuento} % menos que ${venta ? 'lo pendiente' : 'el catálogo'}; el máximo en este campus es un ${cfg.descuento_max_pct} %. ${porQueNo(PERMISO_SIN_TOPE, 'descontar más')}`
+        : `En este campus no se baja el importe de ${venta ? 'lo pendiente' : 'el catálogo'} (${dinero(referencia, mon)}). ${porQueNo(PERMISO_SIN_TOPE, 'hacer un descuento')}`);
     }
     if (!esAdmin && curso && referencia == null && total > 0) {
       motivos.push(venta
-        ? `Lo pendiente de la venta está en EUR: un link en ${mon} lo tiene que crear un admin.`
-        : `Este curso no tiene precio en el catálogo en ${mon}: el link lo tiene que crear un admin.`);
+        ? `Lo pendiente de la venta está en EUR y no hay con qué comparar un link en ${mon}. ${porQueNo(PERMISO_SIN_TOPE, 'crearlo')}`
+        : `Este curso no tiene precio en el catálogo en ${mon}, así que no hay con qué comparar el importe. ${porQueNo(PERMISO_SIN_TOPE, 'crearlo')}`);
     }
     if (enCuotas) {
       if (!cuotas) motivos.push('Comprobando si este campus admite cuotas…');
