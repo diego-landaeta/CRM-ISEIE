@@ -816,6 +816,15 @@ export async function getFacturacionAlDia(projectId, { personas = null } = {}) {
   const entera = await model.listPagosSinFactura(projectId);
   const primero = entera[0]?.payment_id;
   const cola = entera.filter(cobroDelEquipo(personas));
+  // CRM#1336/CRM-ISEIE#950: si la serie admite «Emitir con la fecha del cobro»
+  // ahora mismo, y si no, por qué (la última factura ya emitida de la serie).
+  // Una sola consulta para toda la cola: el margen es el mismo para todas.
+  let margenCola = null;
+  try {
+    margenCola = await model.margenParaProximoNumero(projectId);
+  } catch (err) {
+    logger.warn({ err: err.message, projectId }, 'no se pudo mirar el margen de fecha de la cola');
+  }
   // Los que se pararian por posible duplicada si se emitieran ahora (CRM#819):
   // la emision automatica no los emite, y aqui se dice por que siguen.
   let duplicadas = new Map();
@@ -865,6 +874,12 @@ export async function getFacturacionAlDia(projectId, { personas = null } = {}) {
       origen: p.de_stripe ? 'stripe' : 'manual',
       // El primero es el que toca; los demas esperan a que salgan los anteriores.
       es_el_siguiente: p.payment_id === primero,
+      // CRM#1336/#950: ¿«Emitir con la fecha del cobro» cumpliría el orden de la
+      // serie? Si no, con qué factura chocaría (para explicarlo en la pantalla).
+      margen_fecha_cobro: margenCola ? {
+        puede: !margenCola.desde || String(p.fecha).slice(0, 10) >= margenCola.desde.fecha,
+        ultima: margenCola.desde || null,
+      } : null,
       motivo: duplicadas.has(Number(p.payment_id)) ? MOTIVO_EN_COLA : null,
       posible_duplicada: duplicadas.get(Number(p.payment_id)) || null,
       // Si sale sola o no, y por qué (CRM#764, 18/11: decía «sale sola» de una
@@ -921,7 +936,7 @@ export function textoDelCobro(p) {
 
 // Genera la factura de UN cobro concreto de la cola. Solo si no queda nada mas
 // antiguo pendiente, para que la numeracion salga en orden. forzar lo salta.
-export async function generarFacturaDePago(projectId, paymentId, userId, { forzar = false, personas = null, confirmarDuplicada = false } = {}) {
+export async function generarFacturaDePago(projectId, paymentId, userId, { forzar = false, personas = null, confirmarDuplicada = false, emitirConFechaDelCobro = false } = {}) {
   const cola = await model.listPagosSinFactura(projectId);
   const pg = cola.find((x) => Number(x.payment_id) === Number(paymentId));
   if (!pg) {
@@ -945,7 +960,7 @@ export async function generarFacturaDePago(projectId, paymentId, userId, { forza
       409, 'HAY_ANTERIORES', anterior ? { anterior: datosDelCobro(anterior) } : undefined);
   }
   const inv = await model.emitirFacturaDePago(
-    pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), saltarTotal: forzar, confirmarDuplicada }, userId
+    pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), saltarTotal: forzar, confirmarDuplicada, emitirConFechaDelCobro }, userId
   );
   // Que no diga "generada" si no se genero nada.
   //
@@ -993,6 +1008,14 @@ export async function cobrosDeVentaEnCola(conversionId, { personas = null } = {}
   } catch (err) {
     logger.warn({ err: err.message, conversionId }, 'no se pudo mirar si los cobros de la venta son posibles duplicadas');
   }
+  // CRM#1336/CRM-ISEIE#950: igual que en la cola de Facturación, el margen de
+  // «Emitir con la fecha del cobro» para esta serie (una sola consulta).
+  let margenCola = null;
+  try {
+    margenCola = await model.margenParaProximoNumero(venta.project_id);
+  } catch (err) {
+    logger.warn({ err: err.message, conversionId }, 'no se pudo mirar el margen de fecha de la venta');
+  }
   // Las facturas que ya tiene (para decir «ya tiene su factura» y no ofrecer otra).
   const { rows: facturas } = await query(
     `SELECT id, codigo, payment_id, tipo, estado
@@ -1009,6 +1032,10 @@ export async function cobrosDeVentaEnCola(conversionId, { personas = null } = {}
       origen: p.de_stripe ? 'stripe' : 'manual',
       es_el_siguiente: p.payment_id === primero,
       posible_duplicada: duplicadas.get(Number(p.payment_id)) || null,
+      margen_fecha_cobro: margenCola ? {
+        puede: !margenCola.desde || String(p.fecha).slice(0, 10) >= margenCola.desde.fecha,
+        ultima: margenCola.desde || null,
+      } : null,
     })),
     facturas,
   };
@@ -1080,14 +1107,14 @@ export async function cobrarProforma(invoiceId, { importe, fecha, metodo, notas,
 }
 
 // Emite de golpe, en orden de fecha, todo lo que quede en la cola hasta esa fecha.
-export async function emitirColaHasta(projectId, hasta, userId) {
+export async function emitirColaHasta(projectId, hasta, userId, { emitirConFechaDelCobro = false } = {}) {
   const pendientes = await model.listPagosSinFactura(projectId, hasta);
   const emitidas = [];
   const fallidas = [];
   for (const pg of pendientes) {
     try {
       const inv = await model.emitirFacturaDePago(
-        pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe) }, userId
+        pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe), emitirConFechaDelCobro }, userId
       );
       if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente });
     } catch (err) {
