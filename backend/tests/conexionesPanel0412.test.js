@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resultadoComoEstado, conGoogle, DE_GOOGLE } from '../src/modules/integrations/conexiones.js';
+import { resultadoComoEstado, conGoogle, conTokenRechazado, DE_GOOGLE } from '../src/modules/integrations/conexiones.js';
 
 /**
  * Panel de conexiones (Diego, 04/12/2026). `GET /integrations/conexiones` junta
@@ -34,5 +34,29 @@ describe('panel de conexiones · servidor', () => {
     expect(r[1].integraciones).toEqual([]);
     // No toca lo que recibe.
     expect(campus[0].integraciones).toHaveLength(1);
+  });
+
+  // Revisión de Novedades del 04/12: ISSLOGG salía «Conectado» en el resumen y su tarjeta
+  // decía «Sin conexión: el token no vale».
+  it('un Moodle que rechaza el token sale con error, con el mismo umbral que la tarjeta', () => {
+    const campus = [
+      { id: 9, nombre: 'ISSLOGG', integraciones: [
+        { provider: 'moodle', has_secret: true, last_test_status: 'success', token_fallos: 3 },
+        { provider: 'stripe', has_secret: true, last_test_status: 'success', token_fallos: 0 },
+      ] },
+      { id: 4, nombre: 'ICTESS', integraciones: [{ provider: 'moodle', has_secret: true, last_test_status: 'success', token_fallos: 1 }] },
+    ];
+    const r = conTokenRechazado(campus, 2);
+    expect(r[0].integraciones[0].last_test_status).toBe('error');
+    expect(r[0].integraciones[1].last_test_status).toBe('success');
+    // Un solo fallo no basta, como en la tarjeta: puede ser un corte.
+    expect(r[1].integraciones[0].last_test_status).toBe('success');
+    // `token_fallos` no sale del servidor.
+    expect(r.flatMap((c) => c.integraciones).some((i) => 'token_fallos' in i)).toBe(false);
+  });
+
+  it('sin el umbral, usa el del aviso de la campana', () => {
+    const r = conTokenRechazado([{ id: 9, integraciones: [{ provider: 'moodle', last_test_status: null, token_fallos: 2 }] }]);
+    expect(r[0].integraciones[0].last_test_status).toBe('error');
   });
 });
