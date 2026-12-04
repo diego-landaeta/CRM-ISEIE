@@ -49,6 +49,9 @@ router.delete('/payments/:paymentId', puede('conversions.cobros'), ctrl.removePa
 
 // Cuotas (CRM-183)
 router.get('/:id/installments', puede('conversions.view'), ctrl.listInstallments);
+// CRM#1338: qué documento sale al cobrar (antes de guardar) y cuál tiene cada cuota.
+router.get('/:id/documento-al-cobrar', puede('conversions.cobros'), ctrl.documentoAlCobrarVenta);
+router.get('/:id/documentos-cuotas', puede('conversions.view'), ctrl.documentosCuotasVenta);
 router.post('/:id/installments/generate', puede('conversions.cobros'), ctrl.generateInstallments);
 router.patch('/installments/:instId', puede('conversions.cobros'), ctrl.updateInstallment);
 router.post('/installments/:instId/pay', puede('conversions.cobros'), ctrl.payInstallment);

@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { fillTemplate } from '../hooks/useWhatsappTemplates';
 import { cleanPhone } from '../lib/leadFormat';
+import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 
 interface LeadLite {
   id: number;
@@ -29,6 +30,8 @@ interface Props {
   onCreateReminder?: (lead: LeadLite) => void;
   onEnrollSequence?: (lead: LeadLite) => void;
   onSoftDelete?: (lead: LeadLite) => void;  // quien puede eliminar ESTE (CRM#1220)
+  /** Sin `onSoftDelete`: por qué no se puede eliminar ESTE (CRM#1341). Con él, la papelera sale apagada y lo explica. */
+  motivoNoEliminar?: string;
   onReportSpam?: (lead: LeadLite) => void;  // cualquier rol
   templates?: WhatsappTemplate[];
   projectName?: string;
@@ -47,6 +50,7 @@ export default function QuickActions({
   onCreateReminder,
   onEnrollSequence,
   onSoftDelete,
+  motivoNoEliminar,
   onReportSpam,
   templates,
   projectName,
@@ -178,7 +182,7 @@ export default function QuickActions({
           <Flag size={14} weight="regular" />
         </button>
       )}
-      {onSoftDelete && (
+      {onSoftDelete ? (
         <button
           onClick={() => onSoftDelete(lead)}
           title="Eliminar"
@@ -187,7 +191,13 @@ export default function QuickActions({
         >
           <Trash size={14} weight="regular" />
         </button>
-      )}
+      ) : motivoNoEliminar ? (
+        // No se esconde: sale apagada y dice por qué (CRM#1341).
+        <AccionNoPermitida porque={motivoNoEliminar} ariaLabel="Eliminar (no disponible)" testId="eliminar-no-permitido"
+          className="p-1.5 rounded text-muted-foreground">
+          <Trash size={14} weight="regular" />
+        </AccionNoPermitida>
+      ) : null}
     </div>
   );
 }

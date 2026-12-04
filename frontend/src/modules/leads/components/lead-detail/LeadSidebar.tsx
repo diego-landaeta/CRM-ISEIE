@@ -4,6 +4,8 @@ import { CHANNEL_LABELS as CANAL_LABELS } from '@/shared/components/ui/ChannelBa
 import Select from '@/shared/components/ui/Select';
 import type { Lead, Interaction, Reminder, LeadStatus } from '@/shared/types';
 import usePermission from '@/shared/hooks/usePermission';
+import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 
 interface LeadSidebarProps {
   lead: Lead;
@@ -27,6 +29,8 @@ export default function LeadSidebar({
 }: LeadSidebarProps) {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can, veGestoras } = usePermission();
+  const porQueNo = usePorQueNo();
+  const porQueNoFusionar = porQueNo('leads.edit', 'fusionar duplicados');
   return (
     <div className="space-y-3">
       {/* `data-recorrido`: el paso «Cambiar estado» del recorrido de la ficha (#619). */}
@@ -75,7 +79,15 @@ export default function LeadSidebar({
               <Users size={14} weight="bold" /> Reasignar
             </button>
           )}
-          {isAdmin && can('leads.edit') && onOpenMerge && (
+          {/* Como siempre (#423: «nada nuevo en pantalla»), al admin con `leads.edit`.
+              Sin `leads.edit` ya no se esconde: sale apagado y dice qué permiso falta
+              (gemela de CRM#1341). */}
+          {onOpenMerge && (porQueNoFusionar || isAdmin) && (porQueNoFusionar ? (
+            <AccionNoPermitida porque={porQueNoFusionar} testId="fusionar-no-permitido"
+              className="w-full h-9 rounded-md border border-border bg-card text-[13px] font-semibold flex items-center justify-center gap-2">
+              <GitMerge size={14} weight="bold" /> Fusionar duplicado
+            </AccionNoPermitida>
+          ) : (
             <button
               onClick={onOpenMerge}
               title="Fusionar este lead con un duplicado (combina interacciones, recordatorios, ventas, etc)"
@@ -83,7 +95,7 @@ export default function LeadSidebar({
             >
               <GitMerge size={14} weight="bold" /> Fusionar duplicado
             </button>
-          )}
+          ))}
         </div>
       </div>
 

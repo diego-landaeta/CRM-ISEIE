@@ -68,8 +68,10 @@ export default function LeadHeaderCard({ lead, onReassign, onBack }: LeadHeaderC
       </nav>
 
       <div data-recorrido="ficha-cabecera" className={`bg-card border border-border border-l-4 ${getPriorityStyle(getLeadPriority(lead)).borderClass} rounded-xl p-4`}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+        {/* La fila se parte en dos cuando no caben nombre y botones (03/12): antes los botones no
+            encogían y a ~950 px dejaban el nombre en una columna de una palabra por línea. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0 flex-1 basis-64">
             <div className={`w-12 h-12 rounded-full flex items-center justify-center text-base font-semibold flex-shrink-0 ${avatarColor(lead.id)}`}>
               {getInitials(lead.nombre)}
             </div>
@@ -85,7 +87,7 @@ export default function LeadHeaderCard({ lead, onReassign, onBack }: LeadHeaderC
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2 flex-shrink-0">
+          <div className="flex flex-wrap gap-2">
             <Suspense fallback={null}>
               <BotonCrearLink leadId={lead.id} />
             </Suspense>

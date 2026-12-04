@@ -18,6 +18,8 @@ import BajaAlumnoCard from '../components/BajaAlumnoCard';
 import AdicionalesVentaCard from '../components/AdicionalesVentaCard';
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import DocumentoCuota from '../components/DocumentoCuota';
+import { conversionsApi, type DocumentoDeCuota } from '@/modules/conversions/api/conversions.api';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
 import BotonCrearLink from '@/modules/links-pago/components/BotonCrearLink';
@@ -92,6 +94,8 @@ export default function SaleDetailPage() {
   const [loading, setLoading] = useState(true);
   // Se sube al enlazar un cargo de Stripe: la venta se vuelve a leer.
   const [recarga, setRecarga] = useState(0);
+  // El documento de cada cuota (CRM#1338): factura, la de toda la venta, proforma o qué falta.
+  const [documentos, setDocumentos] = useState<Map<number, DocumentoDeCuota>>(new Map());
 
   useEffect(() => {
     (async () => {
@@ -107,6 +111,13 @@ export default function SaleDetailPage() {
         });
       } finally { setLoading(false); }
     })();
+  }, [id, recarga]);
+
+  useEffect(() => {
+    if (!id) return;
+    conversionsApi.documentosCuotas(Number(id))
+      .then((r) => setDocumentos(new Map((r?.success ? r.data : []).map((d) => [d.cuota_id, d]))))
+      .catch(() => setDocumentos(new Map()));
   }, [id, recarga]);
 
   if (loading) {
@@ -253,7 +264,11 @@ export default function SaleDetailPage() {
         </div>
 
         <div className="bg-card border border-border rounded-lg p-4 lg:col-span-2" data-recorrido="venta-cuotas">
-          <h3 className="font-semibold mb-3">Plan de cuotas</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-semibold">Plan de cuotas</h3>
+            {/* Qué documento lleva cada cuota y qué hacer si falta (CRM#1338). */}
+            {cuotas.length > 0 && <VerRecorrido id="cuotas-y-facturas" />}
+          </div>
           {cuotasCanceladas.length > 0 && (
             <p role="alert" className="mb-3 rounded-md bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground flex items-start gap-1.5">
               <WarningCircle size={14} weight="fill" className="mt-0.5 flex-shrink-0" aria-hidden="true" />
@@ -275,11 +290,11 @@ export default function SaleDetailPage() {
                     <th className="text-left py-2 font-bold">Vence</th>
                     <th className="text-right py-2 font-bold">Importe</th>
                     <th className="text-left py-2 font-bold pl-4" data-recorrido="venta-cuotas-estado">Estado</th>
-                    <th className="text-left py-2 font-bold" data-recorrido="venta-cuotas-factura">Factura</th>
+                    <th className="hidden sm:table-cell text-left py-2 font-bold" data-recorrido="venta-cuotas-factura">Factura</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {cuotas.map((c) => {
+                  {cuotas.map((c, i) => {
                     const cobrada = !!c.fecha_cobro;
                     const vencida = !cobrada && new Date(c.fecha_vencimiento) < new Date();
                     const anterior = (c.notas || '').toLowerCase().includes('facturacion anterior');
@@ -303,6 +318,14 @@ export default function SaleDetailPage() {
                               </span>
                             )}
                           </div>
+                          {/* En el móvil la columna «Factura» quedaba fuera, tras desplazar la
+                              tabla: el documento va aquí, debajo del estado (CRM#1338). */}
+                          {documentos.get(c.id) && (
+                            <div className="mt-1.5 sm:hidden" data-recorrido={i === 0 ? 'venta-cuotas-factura' : undefined}>
+                              <DocumentoCuota doc={documentos.get(c.id)!} conversionId={venta.id} primera={i === 0}
+                                onEmitida={() => setRecarga((n) => n + 1)} />
+                            </div>
+                          )}
                           {!cobrada && c.cobro_auto_cancelado_el && (
                             <div className="mt-1 space-y-1">
                               <p className="text-[11px] text-muted-foreground">
@@ -313,10 +336,13 @@ export default function SaleDetailPage() {
                             </div>
                           )}
                         </td>
-                        <td className="py-2">
-                          {c.factura_codigo
-                            ? <span className="font-mono text-[11px]">{c.factura_codigo}</span>
-                            : <span className="text-muted-foreground text-[11px]">—</span>}
+                        <td className="hidden sm:table-cell py-2">
+                          {documentos.get(c.id)
+                            ? <DocumentoCuota doc={documentos.get(c.id)!} conversionId={venta.id} primera={i === 0}
+                                onEmitida={() => setRecarga((n) => n + 1)} />
+                            : c.factura_codigo
+                              ? <span className="font-mono text-[11px]">{c.factura_codigo}</span>
+                              : <span className="text-muted-foreground text-[11px]">—</span>}
                         </td>
                       </tr>
                     );
