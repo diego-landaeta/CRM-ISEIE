@@ -64,7 +64,7 @@ export const MODULOS = [
     // nunca suelta correos (shared/config/frenoTutores.js).
     clave: 'CORREOS_A_TUTORES', grupo: 'correos', tipo: 'interruptor', deSerie: false,
     permiso: 'correos_tutores.edit', titulo: 'Correos a los tutores',
-    frase: 'Apagado, el freno está puesto: a ningún tutor le sale ningún correo del CRM. Ni la bienvenida con el enlace para poner contraseña (al darle de alta hay que escribírsela), ni «He olvidado la contraseña», ni el código para cambiar su correo, ni «Avisar al tutor» con sus comisiones, ni los avisos de consultas nuevas, de plazo y de carga, ni el resumen de consultas, ni el de entregas sin corregir. La campana sí. Encendido, salen todos: ESCRIBE A TUTORES.',
+    frase: 'Apagado, el freno está puesto: a ningún tutor le sale ningún correo del CRM. Ni la bienvenida con el enlace para poner contraseña (al darle de alta hay que escribírsela), ni «He olvidado la contraseña», ni el código para cambiar su correo, ni «Avisar al tutor» con sus comisiones, ni los avisos de consultas nuevas, de plazo y de carga, ni el resumen de consultas, ni el de entregas sin corregir. La campana sí. Encendido, les vuelven a salir todos.',
     encendido: () => !noEscribirATutores(),
   },
 

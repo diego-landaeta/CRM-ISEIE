@@ -16,7 +16,7 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
 const { default: TareasProgramadasPage } = await import('@/modules/tareas-programadas/pages/TareasProgramadasPage');
 
-const FRASE = 'Apagado, el freno está puesto: a ningún tutor le sale ningún correo del CRM. Ni el código para cambiar su correo, ni «Avisar al tutor». Encendido, salen todos: ESCRIBE A TUTORES.';
+const FRASE = 'Apagado, el freno está puesto: a ningún tutor le sale ningún correo del CRM. Ni el código para cambiar su correo, ni «Avisar al tutor». Encendido, les vuelven a salir todos.';
 const freno = (extra) => ({
   clave: 'CORREOS_A_TUTORES', grupo: 'correos', tipo: 'interruptor', titulo: 'Correos a los tutores', frase: FRASE,
   encendido: false, origen: 'serie', en_pantalla: null, variable: 'CORREOS_A_TUTORES', de_serie: false, requiere: null,
