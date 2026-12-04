@@ -8,6 +8,7 @@ import { resumenDeLaCola } from '../modules/proceso/proceso.model.js';
 // Sin ellos, el correo de la gestora sale sin el bloque de recordatorios.
 import * as leadModel from '../modules/leads/lead.model.js';
 import { lecturaDeLaSemana } from '../modules/ia-analisis/lectura.js';
+import { ajustesDeIAConDb } from '../modules/credentials/clave-ia.js';
 import { versionDe } from '../modules/feedback/cabecera.js';
 import { marcaDeLosCampus, logoDeEmpresa } from '../shared/services/marca.service.js';
 import { ENTRA_SOLO, POR_WHATSAPP } from '../shared/utils/origenDelLead.js';
@@ -852,12 +853,14 @@ export async function correoSemanalDireccion(persona, ahora = new Date()) {
       ? `<div style="font-size:13px;font-weight:bold;color:${GRIS};margin:18px 0 0">Por gestora · prospectos, contactos y ventas de la semana</div>${tabla(CABECERAS_ACTIVIDAD, gestoras.map(filaDeGestora))}${LEYENDA_ORIGEN}`
       : '';
 
-    // LA LECTURA DE LA SEMANA, escrita por IA (#30). Apagada por defecto:
-    // `IA_ANALISIS_SEMANAL=1` la enciende. Lee las mismas cifras que las tarjetas
-    // de arriba y NO sale si alguna cifra del texto no esta en ellas. Si no hay
-    // clave, el tope esta agotado o la IA falla, devuelve `null` y el correo sale
+    // LA LECTURA DE LA SEMANA, escrita por IA (#30). Apagada por defecto: se
+    // enciende desde la pantalla (CRM#1211/#843) o con `IA_ANALISIS_SEMANAL=1`
+    // si no hay nada guardado. Lee las mismas cifras que las tarjetas de arriba
+    // y NO sale si alguna cifra del texto no esta en ellas. Si no hay clave, el
+    // tope esta agotado o la IA falla, devuelve `null` y el correo sale
     // exactamente como siempre: el reporte no depende de ella.
-    const lectura = process.env.IA_ANALISIS_SEMANAL === '1'
+    const { analisis_semanal: analisisSemanalActivo } = await ajustesDeIAConDb();
+    const lectura = analisisSemanalActivo
       ? await lecturaDeLaSemana({
         empresa: e.nombre,
         periodo: semana,

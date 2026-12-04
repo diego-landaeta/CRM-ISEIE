@@ -28,6 +28,8 @@ export const ACCIONES = {
   CAMBIAR: 'credencial.cambiar',
   BORRAR: 'credencial.borrar',
   PROBAR: 'credencial.probar',
+  // Gemela de CRM#1211 / #843: cambiar solo los ajustes (metadata.ajustes), sin tocar el secreto.
+  AJUSTAR_IA: 'credencial.ajustar_ia',
 };
 
 /**
