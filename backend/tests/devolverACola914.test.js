@@ -152,10 +152,16 @@ describe('#1301 · la regla, sola (modo «devolver a la cola»)', () => {
     expect(regla({ ...emitida, estado: 'cancelada' })).toMatch(/abono/);
     expect(regla({ ...emitida, tipo: 'rectificativa' })).toMatch(/abono/);
   });
-
-  it('un borrador o una proforma no tienen número que devolver', () => {
+  it('un borrador no tiene número que devolver', () => {
     expect(regla({ ...emitida, estado: 'borrador', numero: null })).toMatch(/emitida/);
-    expect(regla({ ...emitida, tipo: 'proforma' })).toMatch(/emitida/);
+  });
+
+  // CRM#1324: la proforma toma número de la serie fiscal; sin número sigue sin
+  // ser emitida, pero CON número ya cuenta como una, y «devolver a la cola» es
+  // solo para facturas de tipo 'normal' — por eso no vuelve, pero por otra razón.
+  it('una proforma: sin número, no es emitida; con número, no es una factura normal', () => {
+    expect(regla({ ...emitida, tipo: 'proforma', estado: 'borrador', numero: null })).toMatch(/emitida/);
+    expect(regla({ ...emitida, tipo: 'proforma' })).toMatch(/normal/);
   });
 });
 
