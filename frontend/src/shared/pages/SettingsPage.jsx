@@ -12,6 +12,10 @@ import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
 import Select from '@/shared/components/ui/Select';
+import Casilla from '@/shared/components/ui/Casilla';
+import { Button } from '@/shared/components/ui/button';
+import { formatDia } from '@/shared/lib/fechas';
+import { inputClass } from '@/shared/lib/ui';
 import MarcaSection from './MarcaSection';
 import PaisesPorCampus from '@/modules/settings/components/PaisesPorCampus';
 import CampusPorEmpresa, { marcarVarios } from '@/shared/components/CampusPorEmpresa';
@@ -1196,6 +1200,7 @@ export function IntegrationsSection({ isAdmin }) {
                     {iaEnUso.texto}
                   </p>
                 )}
+                {i.id === 'claude' && <ClaudeAjustes credential={c} puedeGuardar={puedeGuardar} />}
               </div>
             );
           })}
@@ -1247,6 +1252,158 @@ export function IntegrationsSection({ isAdmin }) {
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * Tope, límites y modelo de la IA, desde la pantalla (gemela de CRM#1211 / #843).
+ *
+ * Antes de esta tarea, `IA_TOPE_MENSUAL_USD`, `IA_PREGUNTAS_POR_MINUTO`,
+ * `IA_ANALISIS_SEMANAL`, `CLAUDE_MODEL` y `CHAT_MAX_MESSAGES_PER_HOUR` solo
+ * existían en el `.env` del servidor. Cada campo dice si es el valor por
+ * defecto o quién lo cambió aquí y cuándo (`cambiadoPor`, que manda el
+ * backend con `metadata.updated_by`/`updated_at`).
+ *
+ * Sin clave de Claude guardada todavía no hay dónde guardar los ajustes
+ * (viajan en la misma fila): el botón de guardar queda deshabilitado con el
+ * motivo, en vez de fallar en silencio.
+ *
+ * «Sin tope» es una casilla aparte, no «poner 0 en el campo»: vaciar el campo
+ * por error ya no deja la IA sin límite de gasto sin que nadie lo decidiera
+ * a propósito. Marcarla pide confirmación (con `useConfirm`, el mismo patrón
+ * que ya usa el resto de esta pantalla).
+ */
+function ClaudeAjustes({ credential, puedeGuardar }) {
+  const confirm = useConfirm();
+  const [form, setForm] = useState(null);
+  const [topeTexto, setTopeTexto] = useState('');
+  const [sinTope, setSinTope] = useState(false);
+  const [modelos, setModelos] = useState([]);
+  const [gasto, setGasto] = useState(null);
+  const [cambiadoPor, setCambiadoPor] = useState(null);
+  const [desdePantalla, setDesdePantalla] = useState({});
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+
+  async function cargar() {
+    setCargando(true);
+    try {
+      const res = await client.get('/credentials/ia/ajustes');
+      if (res.success) {
+        setForm(res.data.ajustes);
+        setTopeTexto(res.data.ajustes.tope_mensual_usd === 0 ? '' : String(res.data.ajustes.tope_mensual_usd));
+        setSinTope(res.data.ajustes.tope_mensual_usd === 0);
+        setModelos(res.data.modelos || []);
+        setGasto(res.data.gasto);
+        setCambiadoPor(res.data.cambiadoPor || null);
+        setDesdePantalla(res.data.desdePantalla || {});
+      }
+    } catch (err) {
+      if (err.status !== 403) toast({ title: 'No se pudieron cargar los ajustes de la IA', description: err?.message || err?.data?.error, variant: 'destructive' });
+    } finally { setCargando(false); }
+  }
+
+  useEffect(() => { cargar(); }, []);
+
+  async function guardar() {
+    if (!form) return;
+    if (!sinTope && (topeTexto.trim() === '' || Number(topeTexto) <= 0)) {
+      toast({ title: 'Falta el tope mensual', description: 'Pon un importe en USD, o marca «Sin tope» si de verdad quieres dejarlo sin límite.', variant: 'destructive' });
+      return;
+    }
+    setGuardando(true);
+    try {
+      await client.patch('/credentials/ia/ajustes', { ...form, tope_mensual_usd: sinTope ? 0 : Number(topeTexto) });
+      toast({ title: 'Ajustes de la IA guardados' });
+      await cargar();
+    } catch (err) {
+      toast({ title: 'No se pudo guardar', description: err?.message || err?.data?.error, variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  async function marcarSinTope(marcar) {
+    if (!marcar) { setSinTope(false); return; }
+    if (!(await confirm({
+      title: '¿Dejar la IA sin tope de gasto?',
+      message: 'Nadie va a frenar el gasto de Claude este mes. Solo márcalo si de verdad lo quieres así.',
+      tone: 'warning',
+      confirmLabel: 'Sí, sin tope',
+    }))) return;
+    setSinTope(true);
+  }
+
+  if (cargando || !form) return null;
+
+  const origen = (campo) => {
+    if (!desdePantalla[campo]) return 'valor por defecto';
+    return cambiadoPor ? `cambiado aquí por ${cambiadoPor.nombre} el ${formatDia(cambiadoPor.fecha)}` : 'cambiado aquí';
+  };
+
+  return (
+    <div className="mt-4 pt-4 border-t border-border space-y-3">
+      <p className="text-xs font-semibold text-foreground">Ajustes de la IA</p>
+
+      {gasto && (
+        <p className="text-[11px] text-muted-foreground">
+          Gastado este mes: <strong className="text-foreground">{gasto.gastado ?? 0} USD</strong>
+          {' '}de {gasto.tope === 0 ? 'sin tope' : `${gasto.tope} USD`}
+          {gasto.cerca && <span className="text-amber-600 dark:text-amber-400"> · cerca del tope</span>}
+          {gasto.agotado && <span className="text-rose-600 dark:text-rose-400"> · tope agotado</span>}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 gap-2.5">
+        <label className="block">
+          <span className="text-[11px] font-medium text-muted-foreground mb-1 block">Tope mensual (USD)</span>
+          <input type="number" min={0} value={topeTexto} disabled={sinTope || !puedeGuardar}
+            onChange={(e) => setTopeTexto(e.target.value)}
+            className={inputClass} />
+          <span className="text-[10px] text-muted-foreground">
+            {sinTope ? 'Sin tope: la IA puede gastar sin límite' : `Si lo bajas, puede cortar el chat o los informes antes de fin de mes. ${origen('tope_mensual_usd')}`}
+          </span>
+        </label>
+        <Casilla marcada={sinTope} onCambiar={marcarSinTope} deshabilitada={!puedeGuardar}
+          etiqueta="Sin tope (gasto ilimitado)"
+          descripcion="Pide confirmación: nadie lo marca por accidente." />
+        <label className="block">
+          <span className="text-[11px] font-medium text-muted-foreground mb-1 block">Preguntas por minuto</span>
+          <input type="number" min={1} max={60} value={form.preguntas_por_minuto} disabled={!puedeGuardar}
+            onChange={(e) => setForm({ ...form, preguntas_por_minuto: Number(e.target.value) })}
+            className={inputClass} />
+          <span className="text-[10px] text-muted-foreground">Si lo subes, el chat responde más seguido pero puede acercar el tope. {origen('preguntas_por_minuto')}</span>
+        </label>
+        <label className="block">
+          <span className="text-[11px] font-medium text-muted-foreground mb-1 block">Modelo</span>
+          <Select
+            value={form.modelo}
+            onChange={(v) => setForm({ ...form, modelo: v })}
+            options={modelos.map((m) => ({ value: m, label: m }))}
+            ariaLabel="Modelo de Claude"
+            disabled={!puedeGuardar}
+          />
+          <span className="text-[10px] text-muted-foreground">Un modelo más caro cuesta más por pregunta, pero suele responder mejor. {origen('modelo')}</span>
+        </label>
+        <label className="block">
+          <span className="text-[11px] font-medium text-muted-foreground mb-1 block">Tope del chat (mensajes/hora)</span>
+          <input type="number" min={1} max={200} value={form.chat_max_mensajes_hora} disabled={!puedeGuardar}
+            onChange={(e) => setForm({ ...form, chat_max_mensajes_hora: Number(e.target.value) })}
+            className={inputClass} />
+          <span className="text-[10px] text-muted-foreground">Si lo subes, alguien puede saturar el chat de IA más rápido. {origen('chat_max_mensajes_hora')}</span>
+        </label>
+      </div>
+
+      <Casilla marcada={form.analisis_semanal} deshabilitada={!puedeGuardar}
+        onCambiar={(v) => setForm({ ...form, analisis_semanal: v })}
+        etiqueta="Análisis semanal en el correo de los lunes"
+        descripcion={origen('analisis_semanal')} />
+
+      <div className="flex justify-end">
+        <Button onClick={guardar} disabled={guardando || !credential || !puedeGuardar}
+          title={!credential ? 'Guarda primero la clave de Claude de arriba' : undefined}>
+          {guardando ? 'Guardando…' : 'Guardar ajustes'}
+        </Button>
+      </div>
+    </div>
   );
 }
 

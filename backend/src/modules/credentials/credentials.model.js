@@ -130,3 +130,25 @@ export async function recordTestResult(id, result) {
     [result, id]
   );
 }
+
+
+/**
+ * Cambia SOLO los ajustes guardados en `metadata.ajustes` de una fila que YA
+ * existe (gemela de CRM#1211 / #843) — nunca el secreto. Si no hay fila
+ * (todavía no se ha guardado la clave de ese servicio), devuelve `null`: los
+ * ajustes no crean una fila por su cuenta, hay que guardar la clave primero.
+ */
+export async function ajustarMetadata({ service, projectId = null, ajustes, userId = null }) {
+  const { rows } = await query(
+    `UPDATE api_credentials
+        SET metadata = COALESCE(metadata, '{}'::jsonb)
+                       || jsonb_build_object('ajustes', $3::jsonb, 'updated_by', $4::int),
+            updated_at = NOW()
+      WHERE service = $1
+        AND (project_id = $2 OR ($2::int IS NULL AND project_id IS NULL))
+        AND active = true
+      RETURNING id, project_id, service, metadata, active, created_at, updated_at`,
+    [service, projectId, JSON.stringify(ajustes), userId]
+  );
+  return rows[0] || null;
+}
