@@ -359,9 +359,15 @@ export async function usuarioPor(conexion, campo, valor, opciones) {
   const v = String(valor ?? '').trim();
   if (!v) return null;
   const lista = await llamar(conexion, 'core_user_get_users_by_field', { field: campo, 'values[0]': v }, opciones);
-  const u = Array.isArray(lista) ? lista[0] : null;
+  // Moodle contesta siempre con una lista, vacía si no hay nadie. Otra cosa (un `null`, un
+  // objeto de un proxy o de un hosting caído) no es «no existe»: con eso la comprobación de
+  // cada hora podía dar de baja a tutoras que seguían en el campus (#1394).
+  if (!Array.isArray(lista)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
+  const u = lista[0];
   return u ? { id: Number(u.id), suspendido: Boolean(u.suspended), nombre: u.fullname || null, email: u.email || null } : null;
 }
+
+const NO_CONTESTA_COMO_MOODLE = 'El campus no ha contestado como un Moodle: se deja todo como estaba y se vuelve a mirar en la próxima comprobación.';
 
 /**
  * La cuenta del campus con ese id, con su nombre de usuario de Moodle cuando el servicio
@@ -614,6 +620,44 @@ export async function cursosDe(conexion, moodleUserId, opciones) {
     // Si ese usuario ha terminado el curso según la finalización de Moodle (#532).
     terminado: c.completed === true || Number(c.completed) === 1,
   }));
+}
+
+/** Con más cursos que esto, no se mira el rol en cada uno (una llamada por curso) al contar (#1394). */
+export const maxCursosAContar = (env = process.env) => {
+  const n = parseInt(env.TUTORES_CAMPUS_MAX_CURSOS || '60', 10);
+  return Number.isInteger(n) && n > 0 ? n : 60;
+};
+
+/**
+ * En cuántos cursos del campus da clase una cuenta (#1394): `{ matriculada, comoTutora }`.
+ *
+ *   · matriculada: en cuántos cursos está, con cualquier rol (una llamada).
+ *   · comoTutora: en cuántos de ellos tiene un rol de tutora (`esRolDeTutora`) con la
+ *     matrícula activa. Una llamada por curso, de una en una. Con más de `tope` cursos no
+ *     se cuentan uno a uno: null (no se sabe), y quien llama no saca conclusiones.
+ *
+ * Más estricto que `cursosDe`: una respuesta que no es una lista es un error, no «0
+ * cursos». Si no, un campus que contesta mal pondría «Sin cursos» a quien da clase.
+ * Cualquier fallo sube: quien llama deja lo que había.
+ */
+export async function cursosComoTutora(conexion, moodleUserId, { tope = maxCursosAContar(), ...opciones } = {}) {
+  const id = Number(moodleUserId);
+  const cursos = await llamar(conexion, 'core_enrol_get_users_courses', { userid: id }, opciones);
+  if (!Array.isArray(cursos)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
+  if (cursos.length > tope) return { matriculada: cursos.length, comoTutora: null };
+  let comoTutora = 0;
+  for (const curso of cursos) {
+    const gente = await llamar(conexion, 'core_enrol_get_enrolled_users', {
+      courseid: Number(curso.id),
+      'options[0][name]': 'onlyactive', 'options[0][value]': 1,
+      // Solo lo que hace falta: el curso puede tener cientos de alumnos.
+      'options[1][name]': 'userfields', 'options[1][value]': 'id,roles',
+    }, opciones);
+    if (!Array.isArray(gente)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
+    const yo = gente.find((u) => Number(u.id) === id);
+    if ((yo?.roles || []).some((r) => esRolDeTutora(r?.shortname))) comoTutora += 1;
+  }
+  return { matriculada: cursos.length, comoTutora };
 }
 
 /** Lo que necesita el servicio del token para las notas de la ficha del alumno (#532, plugin 1.10.9). */
