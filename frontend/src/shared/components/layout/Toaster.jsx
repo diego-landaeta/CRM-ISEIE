@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useToast } from '@/shared/hooks/useToast';
-import { X, CheckCircle, WarningCircle, Warning } from '@phosphor-icons/react';
+import { X, CheckCircle, WarningCircle, Warning, Info } from '@phosphor-icons/react';
 
-// Tres maneras de avisar: lo que salió bien, lo que salió mal y lo que hay que
-// mirar ('warning'). La de advertencia ya se pedía («Llevar a Moodle») pero se
+// Cuatro maneras de avisar: lo que salió bien, lo que salió mal, lo que hay que
+// mirar ('warning') y lo que se explica ('info', ver abajo). La de advertencia ya se pedía («Llevar a Moodle») pero se
 // pintaba como un éxito, con el check verde (CRM-ISEIE#858).
 const AVISO = 'warning';
 
@@ -21,6 +21,9 @@ const AVISO = 'warning';
   · Si al salir el aviso el foco se había perdido (la lista se recargó, el botón
     pulsado ya no existe y el foco cae en <body>), va al aviso, para que el
     teclado siga en un sitio con sentido. Si el foco está en otra parte, no se toca.
+  · `variant: 'info'` (CRM#1341): explicar algo que no es ni un éxito ni un error
+    («No puedes hacerlo: hace falta el permiso…»), con su icono de información y
+    no el check verde de «hecho».
 */
 export default function Toaster() {
   const { toasts, addListener, dismiss } = useToast();
@@ -66,7 +69,9 @@ export default function Toaster() {
               ? <WarningCircle size={18} weight="regular" className="text-red-500" />
               : t.variant === AVISO
                 ? <Warning size={18} weight="regular" className="text-amber-500" />
-                : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
+                : t.variant === 'info'
+                  ? <Info size={18} weight="regular" className="text-info" />
+                  : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
             }
           </div>
           <div className="flex-1 min-w-0">

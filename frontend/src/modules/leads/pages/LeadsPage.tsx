@@ -75,6 +75,7 @@ import ReminderQuickDialog from '../components/ReminderQuickDialog';
 import BulkActionBar from '../components/BulkActionBar';
 import usePermission from '@/shared/hooks/usePermission';
 import { puedeEliminarLead, type LeadParaEliminar } from '../lib/puedeEliminar';
+import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 import { etiquetaCampusPais, nombreDelPais } from '@/shared/lib/paises';
 import { getLeadPriority, getPriorityStyle } from '../lib/leadPriority';
 import { getLeadExportColumns } from '../lib/leadFormat';
@@ -157,6 +158,8 @@ export default function LeadsPage() {
   // trae `puede_eliminar` en cada fila: la líder de equipo, también los de su
   // equipo; la gestora (#204), los suyos sin venta. El servidor lo vuelve a mirar.
   const puedeEliminar = (l: LeadParaEliminar) => puedeEliminarLead(l, can, user?.id);
+  // Por qué no, para la papelera apagada (CRM#1341): el motivo lo trae cada fila del servidor.
+  const porQueNo = usePorQueNo();
   const {
     leads, stats, total, page, totalPages,
     setPage, search, setSearch,
@@ -1071,7 +1074,7 @@ export default function LeadsPage() {
                   <td className="px-5 py-3.5 text-right pr-3">
                     <div className="flex items-center justify-end gap-1.5">
                     <AtajosDeFicha leadId={lead.id} nombre={lead.nombre} onFichaRapida={() => setDrawerLeadId(lead.id)} />
-                    <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
+                    <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
                     </div>
                   </td>
                 </tr>
@@ -1138,7 +1141,7 @@ export default function LeadsPage() {
                 <span className="text-[11px] text-muted-foreground">{lead.responsable_nombre || 'Sin asignar'}</span>
                 <span className="flex items-center gap-1.5">
                 <AtajosDeFicha leadId={lead.id} nombre={lead.nombre} onFichaRapida={() => setDrawerLeadId(lead.id)} />
-                <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
+                <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
                 </span>
               </div>
             </div>

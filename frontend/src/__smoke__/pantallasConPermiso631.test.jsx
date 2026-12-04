@@ -106,10 +106,16 @@ describe('#631 · rutaPermitida', () => {
     expect(rutaPermitida('/whatsapp/chat', (k) => k === 'whatsapp.banco')).toBe(false);
   });
 
-  it('WhatsApp: Banco y el chat por `/whatsapp` piden usarlo o supervisarlo', () => {
-    for (const ruta of ['/whatsapp', '/whatsapp/banco']) {
+  it('WhatsApp: el Banco pide usarlo o supervisarlo', () => {
+    expect(rutaPermitida('/whatsapp/banco', () => false)).toBe(false);
+    expect(rutaPermitida('/whatsapp/banco', (k) => k === 'whatsapp.supervisar')).toBe(true);
+    expect(rutaPermitida('/whatsapp/banco', (k) => k === 'whatsapp.usar')).toBe(true);
+  });
+
+  it('WhatsApp: el chat, por `/whatsapp` o por `/whatsapp/chat`, pide usarlo (supervisar no basta: CRM#1377 / ISEIE#989)', () => {
+    for (const ruta of ['/whatsapp', '/whatsapp/chat']) {
       expect(rutaPermitida(ruta, () => false)).toBe(false);
-      expect(rutaPermitida(ruta, (k) => k === 'whatsapp.supervisar')).toBe(true);
+      expect(rutaPermitida(ruta, (k) => k === 'whatsapp.supervisar')).toBe(false);
       expect(rutaPermitida(ruta, (k) => k === 'whatsapp.usar')).toBe(true);
     }
   });

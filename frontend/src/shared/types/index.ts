@@ -70,6 +70,9 @@ export interface User {
 
 export interface Lead {
   id: number;
+  /** CRM#1220: si quien pide la lista puede eliminarlo. CRM#1341: y si no, por qué. */
+  puede_eliminar?: boolean;
+  motivo_no_eliminar?: string;
   project_id: number;
   proyecto_nombre?: string;
   nombre: string;

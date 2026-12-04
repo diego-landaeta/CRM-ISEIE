@@ -2,6 +2,28 @@ import client from '@/shared/api/client';
 import type { ApiResponse } from '@/shared/types';
 import type { CamposBloqueoCobro } from './cobroBloqueo';
 
+/** Qué saldrá al guardar un cobro (CRM#1338). */
+export interface DocumentoAlCobrar {
+  documento: 'factura' | 'proforma' | 'ninguno';
+  cuando: 'ya' | 'mas_tarde' | 'a_mano' | 'ya_facturada';
+  titulo: string;
+  porque: string | null;
+  que_hacer: string | null;
+  numero_previsto: string | null;
+  proforma?: { id: number; codigo: string } | null;
+  factura?: { id: number; codigo: string } | null;
+}
+
+/** El documento de una cuota en la ficha de la venta (CRM#1338). */
+export interface DocumentoDeCuota {
+  cuota_id: number;
+  tipo: 'factura' | 'factura_total' | 'proforma' | 'sin_factura' | 'pendiente';
+  factura: { id: number; codigo: string } | null;
+  texto: string;
+  payment_id?: number;
+  accion: 'emitir' | 'en_cola' | null;
+}
+
 // 'deposito' (depósito bancario), 15/10: con 'transferencia', las dos que avisan al
 // webhook de transferencias (Conexión).
 export type MetodoPago = 'tarjeta' | 'tarjeta_stripe' | 'transferencia' | 'deposito' | 'efectivo' | 'bizum' | 'paypal' | 'fraccionado' | 'otro';
@@ -180,6 +202,12 @@ export const conversionsApi = {
     client.post(`/conversions/${id}/installments/generate`, data),
   listInstallments: (id: number): Promise<ApiResponse<any[]>> =>
     client.get(`/conversions/${id}/installments`),
+  /** CRM#1338: qué documento saldrá al guardar un cobro de `importe` (solo mira). */
+  documentoAlCobrar: (id: number, importe: number, fecha?: string): Promise<ApiResponse<DocumentoAlCobrar>> =>
+    client.get(`/conversions/${id}/documento-al-cobrar?importe=${encodeURIComponent(importe)}${fecha ? `&fecha=${encodeURIComponent(fecha)}` : ''}`),
+  /** CRM#1338: el documento de cada cuota de la venta, para su ficha. */
+  documentosCuotas: (id: number): Promise<ApiResponse<DocumentoDeCuota[]>> =>
+    client.get(`/conversions/${id}/documentos-cuotas`),
   payInstallment: (
     instId: number,
     data: { importe_cobrado: number; fecha_cobro?: string; metodo?: string | null; notas?: string | null; referencia?: string | null; confirmar?: boolean },

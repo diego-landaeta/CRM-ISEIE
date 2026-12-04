@@ -13,6 +13,7 @@ import { alcanceDeFacturas } from './invoices.alcance.js';
 // La pausa de la auditoria de facturacion (#765). Apagada, no hace nada.
 import { exigirFacturacionActiva, pausaAbierta } from '../facturacion-auditoria/facturacion-auditoria.pausa.js';
 
+import { copiaALaEmpresa } from './invoices.copia-empresa.js';
 const PDF_DIR = process.env.INVOICES_PDF_DIR || path.join(process.cwd(), 'uploads', 'invoices');
 
 // Carga el logo del emisor para el PDF. Soporta: (1) archivo subido al CRM
@@ -785,6 +786,8 @@ export async function sendByEmail(invoiceId, customEmail = null) {
     throw new Error(`Brevo HTTP ${r.status}: ${t.slice(0, 200)}`);
   }
   await model.markSent(inv.id, email);
+  // Copia con el mismo PDF al correo de facturación de la empresa (Diego, 03/12/2026).
+  void copiaALaEmpresa({ inv, para: email, attachment: body.attachment, projectId: inv.project_id });
   return { sent: true, to: email };
 }
 

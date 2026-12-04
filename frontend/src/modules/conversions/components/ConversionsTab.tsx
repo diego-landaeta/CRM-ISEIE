@@ -15,6 +15,7 @@ import { invoicesApi, type Invoice } from '@/modules/invoices/api/invoices.api';
 import SendInvoiceDialog from '@/modules/invoices/components/SendInvoiceDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, VENTA_NO_SE_BORRA } from '../api/cobroBloqueo';
+import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 
 // Un cobro con factura vigente no se borra (CRM-ISEIE#856 + CRM-ISEIE#858): la
 // regla y el texto son los del servidor, los mismos que en «Deshacer el pago».
@@ -30,9 +31,13 @@ interface ConversionsTabProps {
   lead: ConversionsTabTarget | null | undefined;
   projectId: number;
   canManage?: boolean;
+  /** Sin `canManage`: por qué no (CRM#1341). Con él, «Editar» y «Eliminar» salen apagados y lo explican. */
+  porQueNo?: string | null;
+  /** Con `canManage` pero sin poder borrar ventas: por qué (CRM#1341). «Eliminar» sale apagado y lo dice. */
+  porQueNoBorrar?: string | null;
 }
 
-export default function ConversionsTab({ lead, projectId, canManage }: ConversionsTabProps) {
+export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar }: ConversionsTabProps) {
   const [conversions, setConversions] = useState<Conversion[]>([]);
   const [loading, setLoading] = useState(true);
   // De qué prospecto es la lista que hay pintada: al recargar no se vuelve al esqueleto.
@@ -313,13 +318,34 @@ export default function ConversionsTab({ lead, projectId, canManage }: Conversio
                           <span className="text-[8px] font-bold uppercase opacity-70">test</span>
                         </button>
                       )}
-                      <button
-                        onClick={() => handleDeleteConversion(c.id)}
-                        className="p-1 rounded-md hover:bg-red-50 text-muted-foreground hover:text-red-600"
-                        title="Eliminar"
-                      >
+                      {porQueNoBorrar ? (
+                        <AccionNoPermitida porque={porQueNoBorrar} ariaLabel="Eliminar (no disponible)" testId="borrar-venta-no-permitido"
+                          className="p-1 rounded-md text-muted-foreground">
+                          <Trash size={14} weight="bold" />
+                        </AccionNoPermitida>
+                      ) : (
+                        <button
+                          onClick={() => handleDeleteConversion(c.id)}
+                          className="p-1 rounded-md hover:bg-red-50 text-muted-foreground hover:text-red-600"
+                          title="Eliminar"
+                        >
+                          <Trash size={14} weight="bold" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {/* Sin poder gestionarla: no se esconde, sale apagado y dice por qué (gemela de CRM#1341). */}
+                  {!canManage && porQueNo && (
+                    <div className="flex flex-wrap gap-1 sm:flex-nowrap sm:flex-shrink-0" data-testid="venta-acciones-no-permitidas">
+                      <AccionNoPermitida porque={porQueNo} testId="editar-venta-no-permitido"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 text-xs font-semibold">
+                        <PencilSimple size={14} weight="bold" />
+                        Editar
+                      </AccionNoPermitida>
+                      <AccionNoPermitida porque={porQueNo} ariaLabel="Eliminar (no disponible)"
+                        className="p-1 rounded-md text-muted-foreground">
                         <Trash size={14} weight="bold" />
-                      </button>
+                      </AccionNoPermitida>
                     </div>
                   )}
                 </div>
