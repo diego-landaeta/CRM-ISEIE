@@ -4505,6 +4505,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/credentials/ia/ajustes",
+  "tipo": "ruta",
+  "modulo": "credentials",
+  "metodo": "GET",
+  "ruta": "/api/credentials/ia/ajustes",
+  "relativa": "GET /ia/ajustes",
+  "controlador": "ajustesIA",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "credentials.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/credentials/ia/ajustes",
+  "tipo": "ruta",
+  "modulo": "credentials",
+  "metodo": "PATCH",
+  "ruta": "/api/credentials/ia/ajustes",
+  "relativa": "PATCH /ia/ajustes",
+  "controlador": "ajustarIA",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "credentials.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/credentials/",
   "tipo": "ruta",
   "modulo": "credentials",
