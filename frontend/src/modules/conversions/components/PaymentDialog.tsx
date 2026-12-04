@@ -110,6 +110,10 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
       }
       if (res.success) {
         toast({ title: 'Pago registrado', description: formatCurrency(importe) });
+        // La comisión de la gestora ya estaba pagada y no se ha subido (CRM-ISEIE#858):
+        // el mismo aviso que al borrar un cobro.
+        const aviso = (res.data as { aviso?: string | null } | undefined)?.aviso;
+        if (aviso) toast({ title: 'Comisión ya pagada', description: aviso, variant: 'warning', duration: 10000 });
         onPaid?.();
         const pagoId = Number((res.data as { payment?: { id?: number } } | undefined)?.payment?.id) || null;
         if (pagoId) setCobrado(pagoId);
