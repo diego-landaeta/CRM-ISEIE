@@ -6,6 +6,7 @@ import { toast } from '@/shared/hooks/useToast';
 import Select from '@/shared/components/ui/Select';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import EmitirFacturaCobro from '@/modules/invoices/components/EmitirFacturaCobro';
+import DocumentoAlCobrar from './DocumentoAlCobrar';
 
 interface Installment extends CamposBloqueoCobro {
   id?: number;
@@ -685,6 +686,11 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                     className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
                   />
                 </div>
+              )}
+              {/* Qué documento sale al guardar, y por qué (CRM#1338). Solo al cobrar:
+                  editar un pago ya hecho no saca otro documento. */}
+              {payMode === 'new' && (
+                <DocumentoAlCobrar conversionId={conversion.id} importe={Number(payImporte)} fecha={payFecha} />
               )}
             </div>
             <div className="flex justify-end gap-2 mt-5">

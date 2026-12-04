@@ -66,7 +66,10 @@ export function crearCan(user: Parameters<typeof rolesDe>[0] | null | undefined,
     if (!user) return false;
     // Solo el superadmin lo puede todo. Soporte NO: el backend le da un mapa
     // restrictivo y saltarselo aqui le pintaba botones que su rol no permite.
-    if (tieneRolDe(user, 'superadmin')) return true;
+    // Salvo lo que el servidor le niega a él con nombre: su WhatsApp, si se le ha
+    // quitado por persona (resolver.js). Sin esto la pantalla de Webhooks le
+    // pintaba la tarjeta de WhatsApp y el servidor respondía 403 («1 sin poder leer»).
+    if (tieneRolDe(user, 'superadmin')) return permissions?.[permission] !== false;
     // El mapa del servidor, que llega con el login y con /auth/me (al lado del
     // usuario, no dentro). No hay tabla de respaldo (#423): sin mapa todavía,
     // nada — mejor un botón que tarda un instante en salir que uno que sale y

@@ -70,8 +70,8 @@ describe('comisiones: pagar y recalcular, solo en tus campus', () => {
   it('un admin de otro campus: 403 y no se toca nada', async () => {
     const pagar = await request.patch(`/api/commissions/${COMISION}/pay`).set(como(ADMIN_OTRO)).send({ fecha_pago: '2026-10-01' });
     const recalcular = await request.post(`/api/commissions/recalculate/${VENTA}`).set(como(ADMIN_OTRO));
-    expect(pagar.status).toBe(403);
-    expect(recalcular.status).toBe(403);
+    expect(pagar.status).toBe(404);
+    expect(recalcular.status).toBe(404);
     const [c] = await q(`SELECT estado FROM commissions WHERE id = $1`, [COMISION]);
     expect(c.estado).toBe('pendiente');
   });

@@ -95,7 +95,7 @@ describe('la moneda del link', () => {
       .toMatchObject({ moneda: 'MXN', precioCatalogo: 20000, descuentoPct: 0 });
     // Pedir otra moneda distinta a la del precio: sin precio con que comparar, solo el admin.
     expect(() => comprobarReglas({ cfg, prod: { precio: '20000', moneda: 'MXN' }, importe: 1000, moneda: 'USD', esAdmin: false }))
-      .toThrow(/El precio del catálogo está en MXN: un link en USD lo tiene que crear un admin/);
+      .toThrow(/El precio del catálogo está en MXN y no hay con qué comparar un link en USD. Para crearlo hace falta el permiso «Configurar los links de pago»/);
   });
   it('en CLP (sin decimales en Stripe) el importe va entero', () => {
     const clp = { ...cfg, monedas: ['CLP', 'EUR'], moneda_defecto: 'CLP' };

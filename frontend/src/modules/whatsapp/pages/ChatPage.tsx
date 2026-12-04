@@ -8,6 +8,8 @@ import {
 import '@chatscope/chat-ui-kit-styles/dist/default/styles.min.css';
 import { Info, Prohibit, PencilSimpleLine, X, MagnifyingGlass, Microphone, Stop, UsersThree, PlugsConnected, WarningCircle, ArrowBendUpLeft, ArrowsOut, ArrowsIn, CaretLeft, Question, PhoneX, PhoneCall, VideoCamera, Trash, PaperPlaneRight, FileText, ShareFat, Tag, DotsThreeVertical } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
+import usePermission from '@/shared/hooks/usePermission';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/shared/hooks/useToast';
 import {
   chatApi, urlMedia, etiquetasWhatsapp,
@@ -374,7 +376,37 @@ const ETIQUETAS = ['por_contactar', 'en_seguimiento', 'convertido', 'no_interesa
 /** «Grupos» no es un estado de prospecto, así que su nombre no sale de STATUS_LABELS. */
 const ETIQUETA_GRUPOS = 'grupos';
 
+/**
+ * El chat no se monta hasta saber si se puede usar (revisión de producción del
+ * 03/12). Al entrar escribiendo la dirección, la guarda de AppLayout deja pasar
+ * la página MIENTRAS llega el mapa de permisos («no se decide nada hasta que
+ * llegue»), y en ese rato cada efecto de abajo pedía `/conexion`, `/chats`,
+ * `/etiquetas` y `/sincronizacion`: cuatro 403 a quien no tiene WhatsApp (un
+ * superadmin al que se le ha quitado por persona). Luego la guarda decía «No
+ * tienes acceso», pero los 403 ya estaban en la consola.
+ *
+ * Así que: sin mapa todavía, nada; con mapa y sin WhatsApp, el aviso (la guarda
+ * suele ganar antes, pero si la ruta cambia de permiso esto no se queda abierto).
+ */
 export default function ChatPage() {
+  const { can } = usePermission();
+  const { permissions } = useAuth();
+  if (!permissions) return null;
+  // Solo con «usar», como la guarda de sus dos rutas (CRM#1377 / ISEIE#989).
+  if (!can('whatsapp.usar')) {
+    return (
+      <div className="bg-card border border-border rounded-lg p-8 text-center" data-testid="chat-sin-whatsapp">
+        <p className="font-semibold mb-1">No tienes activado el WhatsApp del CRM</p>
+        <p className="text-sm text-muted-foreground max-w-md mx-auto">
+          Lo enciende quien administra, en tu ficha de usuario.
+        </p>
+      </div>
+    );
+  }
+  return <ChatPageConWhatsapp />;
+}
+
+function ChatPageConWhatsapp() {
   const { activeProject, activeIssuer, activeIssuerId } = useProjectContext() as {
     activeProject: { id: number; nombre?: string } | null;
     activeIssuer: { nombre?: string; campus: Array<{ id: number }> } | null;
