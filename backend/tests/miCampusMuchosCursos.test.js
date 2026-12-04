@@ -27,3 +27,11 @@ describe('Mi campus con muchos cursos', () => {
     expect(lista[1].seguimiento).toBe(true);
   });
 });
+
+describe('El nombre del curso, como texto', () => {
+  it('«&amp;» sale «&» y sin el espacio de delante', async () => {
+    const { textoDeMoodle } = await import('../src/shared/services/moodle.client.js');
+    expect(textoDeMoodle(' Máster en Asesoría de Imagen Avanzada &amp; Colorimetría Profesional'))
+      .toBe('Máster en Asesoría de Imagen Avanzada & Colorimetría Profesional');
+  });
+});
