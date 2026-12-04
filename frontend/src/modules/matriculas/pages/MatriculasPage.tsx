@@ -243,11 +243,12 @@ export default function MatriculasPage() {
        barra fija de arriba no tape el principio de lo señalado. */
     <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title="Solicitud de admisión"
+        /* Cada pestaña con su nombre, el del menú: en Diplomas decía «Solicitud de admisión». */
+        title={enDiplomas ? 'Diplomas' : enCertificaciones ? 'Certificaciones' : 'Solicitud de admisión'}
         subtitle={enDiplomas
-          ? 'Diplomas: lo que piden los alumnos al terminar, y los diplomas emitidos, enviados y revocados'
+          ? 'Lo que piden los alumnos al terminar, y los diplomas emitidos, enviados y revocados'
           : enCertificaciones
-          ? 'Certificaciones: quien termina la formación se aprueba aquí, y Certifex emite su título'
+          ? 'Quien termina la formación se aprueba aquí, y Certifex emite su título'
           : `${stats.total || 0} ${stats.total === 1 ? 'solicitud' : 'solicitudes'} en ${campusDelServidor.find((c) => String(c.id) === filtros.campusId)?.nombre || nombreAmbito}`}
         actions={enCertifex ? null : <VerRecorrido id="solicitud-admision" listo={!loading} />}
       />
