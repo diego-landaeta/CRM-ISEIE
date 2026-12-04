@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { ArrowCounterClockwise, WarningCircle } from '@phosphor-icons/react';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import { toast } from '@/shared/hooks/useToast';
+import { tareasProgramadasApi, type Modulo, type OrigenModulo } from '../api/tareasProgramadas.api';
+
+/**
+ * Los módulos (#1276, segunda parte): cada uno con su interruptor, una frase
+ * de qué hace, de dónde sale lo que se usa y si necesita otro encendido.
+ *
+ * Lo que se cambia aquí vale en la siguiente petición o vuelta, sin reiniciar:
+ * el servidor mira el interruptor cada vez. Cada cambio se confirma antes,
+ * porque varios mueven dinero o escriben a alumnos, y queda en el Registro.
+ */
+
+const ORIGEN: Record<OrigenModulo, string> = {
+  pantalla: 'del CRM',
+  servidor: 'fijado en el servidor',
+  pruebas: 'servidor de pruebas',
+  serie: 'de serie',
+};
+
+function deDonde(m: Modulo): string {
+  if (m.origen === 'pantalla') return `Puesto aquí${m.cambiado_por ? ` por ${m.cambiado_por}` : ''}.`;
+  if (m.origen === 'servidor') return `Fijado en el servidor: ${m.variable} en el .env.`;
+  if (m.origen === 'pruebas') return 'Encendido porque este es un servidor de pruebas (local o /staging). En producción, apagado hasta aprobarlo.';
+  if (m.tipo === 'pruebas') return 'Apagado en producción hasta aprobarlo.';
+  return m.de_serie ? 'Encendido de serie: nadie lo ha apagado.' : 'Apagado de serie: nadie lo ha encendido.';
+}
+
+interface Pendiente { m: Modulo; encendido: boolean | null }
+
+function frasePendiente({ m, encendido }: Pendiente): string {
+  if (encendido === null) return `«${m.titulo}» volverá a hacer lo que diga el servidor (${m.variable} en el .env) o lo de siempre.`;
+  return `${encendido ? 'Se enciende' : 'Se apaga'} «${m.titulo}» en este servidor, al momento y sin reiniciar. ${m.frase}`;
+}
+
+export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio }: {
+  modulos: Modulo[];
+  grupos: Record<string, string>;
+  puedeCambiar: boolean;
+  onCambio: (m: Modulo) => void;
+}) {
+  const [pendiente, setPendiente] = useState<Pendiente | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const porClave = new Map(modulos.map((m) => [m.clave, m]));
+
+  async function confirmar() {
+    if (!pendiente) return;
+    setGuardando(true);
+    try {
+      const r = await tareasProgramadasApi.cambiarModulo(pendiente.m.clave, pendiente.encendido);
+      if (!r.success) throw new Error((r as { error?: string }).error || 'No se pudo guardar');
+      onCambio(r.data.modulo);
+      toast({
+        title: pendiente.encendido === null ? 'Devuelto al servidor' : pendiente.encendido ? 'Módulo encendido' : 'Módulo apagado',
+        description: r.data.modulo.titulo,
+      });
+      setPendiente(null);
+    } catch (e) {
+      toast({ title: 'No se pudo cambiar', description: (e as Error).message, variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  const claves = Object.keys(grupos).filter((g) => modulos.some((m) => m.grupo === g));
+
+  return (
+    <section aria-labelledby="titulo-modulos" className="space-y-3">
+      <h2 id="titulo-modulos" className="text-sm font-semibold">Módulos</h2>
+      {claves.map((g) => (
+        <div key={g} className="bg-card border border-border rounded-lg px-4" data-grupo={g}>
+          <p className="pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{grupos[g]}</p>
+          <ul>
+            {modulos.filter((m) => m.grupo === g).map((m) => {
+              const falta = m.requiere ? porClave.get(m.requiere.clave) : null;
+              const faltaApagado = !!falta && !falta.encendido;
+              return (
+                <li key={m.clave} className="py-3 border-t border-border first:border-t-0" data-modulo={m.clave}>
+                  <div className="flex flex-wrap items-start gap-3">
+                    <div className="flex-1 min-w-[220px]">
+                      <p className="text-sm font-semibold">{m.titulo}</p>
+                      <p className="text-xs text-muted-foreground">{m.frase}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5" data-testid={`origen-${m.clave}`}>{deDonde(m)}</p>
+                      {faltaApagado && m.en_pantalla !== false && (
+                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 inline-flex items-center gap-1">
+                          <WarningCircle size={12} weight="fill" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
+                        </p>
+                      )}
+                      {m.solo_apagar && !m.encendido && (
+                        <p className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`solo-apagar-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
+                        </p>
+                      )}
+                      {m.pantallas_al_compilar && (
+                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`al-compilar-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" /> Sus pantallas las decide el frontal al compilar (hasta la CRM#1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
+                        </p>
+                      )}
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-xs">
+                      <span title={m.origen === 'servidor' ? `${m.variable} en el .env` : undefined}
+                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        {ORIGEN[m.origen]}
+                      </span>
+                      <span className="font-medium">{m.encendido ? 'Encendido' : 'Apagado'}</span>
+                      <input type="checkbox" role="switch" aria-label={`${m.titulo}: encendido`} checked={m.encendido}
+                        disabled={!puedeCambiar || guardando || (!!m.solo_apagar && !m.encendido)}
+                        onChange={(e) => setPendiente({ m, encendido: e.target.checked })} />
+                      {m.origen === 'pantalla' && puedeCambiar && (
+                        <button type="button" onClick={() => setPendiente({ m, encendido: null })}
+                          title="Que vuelva a mandar el servidor" aria-label={`${m.titulo}: que vuelva a mandar el servidor`}
+                          className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>
+                      )}
+                    </label>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+
+      <ConfirmDialog
+        open={!!pendiente}
+        title={pendiente ? (pendiente.encendido === null ? 'Devolverlo al servidor' : pendiente.encendido ? 'Encender el módulo' : 'Apagar el módulo') : ''}
+        message={pendiente ? frasePendiente(pendiente) : ''}
+        tone="warning"
+        confirmLabel={pendiente?.encendido === null ? 'Devolver' : pendiente?.encendido ? 'Encender' : 'Apagar'}
+        loading={guardando}
+        onConfirm={confirmar}
+        onCancel={() => setPendiente(null)}
+      />
+    </section>
+  );
+}

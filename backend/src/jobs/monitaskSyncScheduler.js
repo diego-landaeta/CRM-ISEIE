@@ -33,10 +33,9 @@ export async function vueltaNocturna({ ahora = new Date(), env = process.env } =
 }
 
 export function startMonitaskSyncScheduler() {
-  if (!monitaskActivo()) {
-    logger.info('Monitask: sincronización nocturna APAGADA (MONITASK_ACTIVO)');
-    return;
-  }
-  vigilar('monitask', 'Monitask: horas y actividad de cada noche', () => vueltaNocturna(), TICK_MS);
-  logger.info('Monitask: sincronización nocturna iniciada');
+  // Siempre programada: con MONITASK_ACTIVO apagado (en la pantalla o en el
+  // `.env`) no da la vuelta, y al encenderlo vuelve sola sin reiniciar (CRM#1276).
+  vigilar('monitask', 'Monitask: horas y actividad de cada noche', () => vueltaNocturna(), TICK_MS,
+    { modulo: { clave: 'MONITASK_ACTIVO', encendido: () => monitaskActivo() } });
+  logger.info({ encendido: monitaskActivo() }, 'Monitask: sincronización nocturna programada');
 }
