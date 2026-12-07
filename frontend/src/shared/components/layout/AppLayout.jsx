@@ -93,6 +93,20 @@ export default function AppLayout() {
     });
   }
 
+  // Ctrl/Cmd + B pliega y despliega el menú, como en el 360: el botón ya lo
+  // anunciaba («Contraer (Ctrl+B)») y aquí no hacía nada (QA, 07/12).
+  useEffect(() => {
+    function onKey(e) {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'b' || e.shiftKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+      e.preventDefault();
+      toggleCollapsed();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Cerrar drawer mobile al cambiar de ruta + al pulsar Escape.
   useEffect(() => { setMobileOpen(false); }, [pathname]);
   // El recorrido general en el móvil abre antes el menú (#681, gemela de CRM#1012).
@@ -118,7 +132,8 @@ export default function AppLayout() {
       <OfflineBanner />
       <CommandPalette />
       <PwaInstallPrompt />
-      <ShortcutsFAB />
+      {/* Con el cajón del móvil abierto se pintaba encima del menú; el 360 lo esconde (QA, 07/12). */}
+      {!mobileOpen && <ShortcutsFAB />}
       {/* Drawer mobile */}
       <div
         className={cn(

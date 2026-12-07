@@ -49,7 +49,7 @@ export default function Topbar({ onAbrirMenu, className }) {
         <button
           type="button"
           onClick={onAbrirMenu}
-          aria-label="Abrir menu"
+          aria-label="Abrir menú"
           className="lg:hidden -ml-1 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-md border border-border hover:bg-muted"
         >
           <List size={18} weight="regular" />
