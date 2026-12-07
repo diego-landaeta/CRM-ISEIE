@@ -1,4 +1,3 @@
-import PageHeader from '@/shared/components/ui/PageHeader';
 import { useEffect, useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowsClockwise, CheckCircle, X, GitMerge, Warning, ArrowSquareOut } from '@phosphor-icons/react';
@@ -8,6 +7,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda G).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 const MergeLeadDialog = lazy(() => import('../components/MergeLeadDialog'));
 
