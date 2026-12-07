@@ -27,6 +27,8 @@ import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 // Qué documento lleva cada cuota de la venta (CRM#1338, gemela CRM-ISEIE#952), en su propio fichero.
 import { RECORRIDOS_CUOTAS_Y_FACTURAS, type IdRecorridoCuotasYFacturas } from '@/shared/lib/recorridosCuotasYFacturas';
+// Diplomas: revisar el temario, aprobar y emitir (#954, gemela CRM#1340), en su propio fichero.
+import { RECORRIDOS_DIPLOMAS, type IdRecorridoDiplomas } from '@/shared/lib/recorridosDiplomas';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -93,7 +95,8 @@ export type IdRecorridoCobros =
   | IdRecorridoApostillas
   | IdRecorridoAcademico
   | IdRecorridoCuentaMoodle
-  | IdRecorridoCuotasYFacturas;
+  | IdRecorridoCuotasYFacturas
+  | IdRecorridoDiplomas;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -548,5 +551,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_CUENTA_MOODLE,
   // ─── Cuotas y facturas de la venta (CRM#1338 / CRM-ISEIE#952): `recorridosCuotasYFacturas.ts` ───
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
+  // ─── Diplomas: revisar el temario, aprobar y emitir (#954 / CRM#1340): `recorridosDiplomas.ts` ───
+  ...RECORRIDOS_DIPLOMAS,
 };
 

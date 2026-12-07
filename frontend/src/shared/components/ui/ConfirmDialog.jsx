@@ -55,6 +55,8 @@ function tragarClicsSiguientes(e) {
  *  - onConfirm: () => void
  *  - onCancel: () => void
  *  - loading: boolean (deshabilita confirm)
+ *  - confirmDisabled: boolean (deshabilita confirm sin decir «Procesando…»: falta algo por
+ *    hacer, p. ej. marcar «He revisado el temario» en Diplomas, #954, gemela de CRM#1340)
  *
  * Accesible: el foco entra al abrir y vuelve al boton al cerrar, Tab no sale del dialogo
  * y Escape cancela (salvo con `loading`). Ver `useModalAccesible`.
@@ -66,7 +68,7 @@ function tragarClicsSiguientes(e) {
 export default function ConfirmDialog({
   open, title, message,
   confirmLabel = 'Confirmar', cancelLabel = 'Cancelar',
-  tone = 'default', onConfirm, onCancel, loading = false,
+  tone = 'default', onConfirm, onCancel, loading = false, confirmDisabled = false,
 }) {
   const ref = useRef(null);
   const tituloId = useId();
@@ -98,8 +100,9 @@ export default function ConfirmDialog({
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm"
           onPointerDown={(e) => { pulsadoEnFondo.current = e.target === e.currentTarget; }}
           onClick={clicEnFondo} />
-        <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId} className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col">
-          <div className="px-5 pt-5 pb-3">
+        <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId} className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col max-h-[100dvh] sm:max-h-[92vh]">
+          {/* Con mucho que leer (el temario de Diplomas, #954, gemela de CRM#1340), se desliza el texto y los botones quedan a la vista. */}
+          <div className="px-5 pt-5 pb-3 min-h-0 overflow-y-auto">
             <div className="flex items-start gap-3">
               <div className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
                 <Icon size={20} weight="regular" />
@@ -118,7 +121,7 @@ export default function ConfirmDialog({
               className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               {cancelLabel}
             </button>
-            <button type="button" onClick={confirmar} disabled={loading}
+            <button type="button" onClick={confirmar} disabled={loading || confirmDisabled}
               className={`inline-flex items-center h-9 px-4 rounded-md text-white text-sm font-semibold disabled:opacity-50 ${style.confirmBg}`}>
               {loading ? 'Procesando…' : confirmLabel}
             </button>
