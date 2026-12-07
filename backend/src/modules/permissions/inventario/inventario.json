@@ -7815,6 +7815,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/integrations/conexiones",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "GET",
+  "ruta": "/api/integrations/conexiones",
+  "relativa": "GET /conexiones",
+  "controlador": "panel",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/integrations/salud",
   "tipo": "ruta",
   "modulo": "integrations",
