@@ -50,13 +50,15 @@ describe('#793 · el aviso de la numeración', () => {
 });
 
 describe('#793 · qué es una factura emitida', () => {
-  it('con número y ni borrador ni proforma: emitida (no se borra ni se cambia)', () => {
+  it('con número y no en borrador: emitida (no se borra ni se cambia)', () => {
     expect(esFacturaEmitida({ tipo: 'normal', estado: 'pagada', numero: 12 })).toBe(true);
     expect(esFacturaEmitida({ tipo: 'rectificativa', estado: 'emitida', numero: 3 })).toBe(true);
+    // CRM#1324: la proforma toma número de la serie fiscal; con número, cuenta igual.
+    expect(esFacturaEmitida({ tipo: 'proforma', estado: 'emitida', numero: 32 })).toBe(true);
   });
 
-  it('un borrador o una proforma, no: se siguen editando y borrando', () => {
+  it('un borrador, no: se sigue editando y borrando (una proforma SIN número, igual)', () => {
     expect(esFacturaEmitida({ tipo: 'normal', estado: 'borrador', numero: null })).toBe(false);
-    expect(esFacturaEmitida({ tipo: 'proforma', estado: 'emitida', numero: 32 })).toBe(false);
+    expect(esFacturaEmitida({ tipo: 'proforma', estado: 'borrador', numero: null })).toBe(false);
   });
 });
