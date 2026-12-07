@@ -19413,6 +19413,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tutores/:id/cursos-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/:id/cursos-moodle",
+  "relativa": "GET /:id/cursos-moodle",
+  "controlador": "campusConCursos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.cursos_moodle"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/:id/campus/:projectId/cursos-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/:id/campus/:projectId/cursos-moodle",
+  "relativa": "GET /:id/campus/:projectId/cursos-moodle",
+  "controlador": "cursosDelCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.cursos_moodle"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/:id/redaccion-moodle",
   "tipo": "ruta",
   "modulo": "tutores",
