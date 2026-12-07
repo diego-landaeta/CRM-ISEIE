@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1011 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
+1013 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -989,6 +989,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | guardarFormacion | `PUT /api/products/:id/formacion` | (no existía) | (ruta nueva) | `products.edit` |
 | verMoodle | `GET /api/products/:id/formacion/moodle` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
 | llevarAMoodle | `POST /api/products/:id/formacion/moodle` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
+| verFueraDeOrden | `GET /api/products/formaciones/orden-modulos` | (no existía) | (ruta nueva) | `products.ordenar_modulos` |
+| ordenarModulos | `POST /api/products/formaciones/orden-modulos` | (no existía) | (ruta nueva) | `products.ordenar_modulos` |
 | resumenDelCampus | `GET /api/products/formaciones/alumnos` | (no existía) | (ruta nueva) | `products.alumnos` |
 | alumnosDeFormacion | `GET /api/products/:id/formacion/alumnos` | (no existía) | (ruta nueva) | `products.alumnos` |
 | guardarReglaDeAcceso | `PUT /api/products/formaciones/acceso` | (no existía) | (ruta nueva) | `products.edit` |
@@ -1593,6 +1595,7 @@ lo que pide para tener sentido (editar pide ver).
 | Árbol de categorías | `products.categorias` | Crear, mover y quitar categorías. | Admin, Soporte | `products.view` |
 | Exportar el catálogo | `products.export` | Descargar el catálogo. | Admin, Gestora, Soporte, Project manager, Líder de equipo | `products.view` |
 | Ver los alumnos de cada formación | `products.alumnos` | Cuántos alumnos activos tiene cada formación, hasta cuándo y cómo van de pagos (una gestora, los suyos). | Admin, Gestora, Soporte, Project manager, Líder de equipo | `conversions.view`, `products.view` |
+| Ordenar 1…n los módulos | `products.ordenar_modulos` | Ver las formaciones de sus campus con el orden de los módulos fuera de sitio y renumerarlas 1…n, sin cambiar qué módulo va antes de cuál. | Admin, Soporte | `products.edit`, `products.view` |
 
 ### Dossieres
 

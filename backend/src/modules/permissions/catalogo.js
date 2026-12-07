@@ -265,6 +265,9 @@ export const SECCIONES = [
           // CRM-ISEIE#767 (gemela de CRM#1113): en Productos › Formaciones, los alumnos de cada formación
           // (activos, terminados y cómo van de pagos). Son ventas y cobros: con el alcance de Ventas (la gestora, lo suyo).
           a('alumnos', 'Ver los alumnos de cada formación', 'Cuántos alumnos activos tiene cada formación, hasta cuándo y cómo van de pagos (una gestora, los suyos).', TODOS, { requiere: ['conversions.view'] }),
+          // CRM-ISEIE#876 (gemela de CRM#1258): en Productos › Formaciones, el aviso de las formaciones con
+          // los módulos fuera de 1…n (guardadas antes de CRM#1215) y «Ordenar 1…n». Solo en sus campus.
+          a('ordenar_modulos', 'Ordenar 1…n los módulos', 'Ver las formaciones de sus campus con el orden de los módulos fuera de sitio y renumerarlas 1…n, sin cambiar qué módulo va antes de cuál.', ADMIN_SOPORTE, { requiere: ['products.edit'] }),
         ],
       },
       {

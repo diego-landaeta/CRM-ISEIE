@@ -319,6 +319,8 @@ function enCristiano(action, details) {
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
+    // CRM-ISEIE#876 (gemela de CRM#1258): Productos › Formaciones › «Ordenar 1…n». Una fila por campus.
+    'products.ordenar_modulos': `Ordenó 1…n los módulos de ${d.formaciones ?? '—'} ${d.formaciones === 1 ? 'formación' : 'formaciones'} (${d.modulos ?? '—'} ${d.modulos === 1 ? 'módulo' : 'módulos'} renumerados)${d.campus ? ` en ${d.campus}` : ''}`,
     // CRM-ISEIE#882: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.
     'moodle.enlazar_cuenta': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id})`,
     'moodle.enlazar_cuenta_admin': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de ADMINISTRACIÓN DEL SITIO de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id}), como excepción confirmada`,
