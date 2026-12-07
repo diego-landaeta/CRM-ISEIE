@@ -17,7 +17,8 @@
   entienda, no a «error».
 */
 import { pluginMoodleActivo } from '../config/soloEnPruebas.js';
-import { conTurno, ErrorDeTurno } from './moodle.limitador.js';
+import { conTurno, ErrorDeTurno, anotarBaseDelCampusLlena } from './moodle.limitador.js';
+import { valorDe } from './moodle.ritmo.js';
 
 const TIEMPO_MAXIMO_MS = parseInt(process.env.MOODLE_TIMEOUT_MS || '10000', 10);
 
@@ -141,16 +142,13 @@ export const FUNCIONES_QUE_LEEN = new Set([
 /** Los fallos de red que son del momento (el hosting cortó o rechazó la conexión). */
 const RED_PASAJERA = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT']);
 
-/** Cuántas veces se repite una llamada que el campus rechaza (base llena, 5xx, red). */
-const reintentosBD = () => {
-  const n = parseInt(process.env.MOODLE_REINTENTOS_BD ?? '3', 10);
-  return Number.isInteger(n) && n >= 0 ? Math.min(n, 5) : 3;
-};
-/** La pausa base (ms) antes de cada repetición: 1,5 s. */
-const pausaBD = () => {
-  const n = parseInt(process.env.MOODLE_REINTENTO_MS ?? '1500', 10);
-  return Number.isInteger(n) && n >= 0 ? n : 1500;
-};
+/**
+ * Cuántas veces se repite una llamada que el campus rechaza (base llena, 5xx, red), y la
+ * pausa base (ms) antes de cada repetición: 3 y 1,5 s de serie. Desde CRM-ISEIE#868 salen
+ * de Integraciones › Moodle › «Ritmo de llamadas», con el `.env` como valor de serie.
+ */
+const reintentosBD = () => Math.min(valorDe('MOODLE_REINTENTOS_BD'), 5);
+const pausaBD = () => valorDe('MOODLE_REINTENTO_MS');
 /**
  * Lo que se espera antes de la repetición nº `intento + 1`: la base por el número de
  * intento, y hasta un tercio más al azar (1,5-2 s; 3-4 s; 4,5-6 s). Con 700 ms se repetía
@@ -217,7 +215,10 @@ async function llamarUnaVez({ url, token }, funcion, parametros = {}, { fetchImp
     throw err;
   });
   if (datos && typeof datos === 'object' && !Array.isArray(datos) && datos.exception) {
-    throw traducir(datos, funcion);
+    const e = traducir(datos, funcion);
+    // Para «Ritmo de llamadas» (CRM-ISEIE#868): cuántas veces la base del campus no admitía más.
+    if (e.codigo === 'BD_CAMPUS') anotarBaseDelCampusLlena(base);
+    throw e;
   }
   return datos;
 }

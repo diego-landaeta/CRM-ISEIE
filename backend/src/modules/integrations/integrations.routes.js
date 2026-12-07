@@ -6,6 +6,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import * as ctrl from './integrations.controller.js';
 import * as salud from './salud.controller.js';
 import * as categoriasMoodle from './moodle-categorias.controller.js';
+import * as ritmoMoodle from './moodle-ritmo.controller.js';
 import * as google from './google.controller.js';
 import * as conexiones from './conexiones.js';
 
@@ -38,6 +39,12 @@ router.get('/conexiones',      puede('integrations.view'), conexiones.panel);
 // ámbito de quien pide. Solo superadmin y admin (`integrations.salud`).
 router.get('/salud',            puede('integrations.salud'), salud.salud);
 router.post('/salud/comprobar', puede('integrations.salud'), salud.comprobar);
+// El ritmo de las llamadas del CRM a los Moodle (CRM-ISEIE#868): de TODO el CRM, no de un
+// campus, así que sin `projectAccess`. Verlo, quien ve Integraciones; cambiarlo, su permiso
+// propio. Antes de `/:provider`.
+router.get('/moodle/ritmo', puede('integrations.view'), ritmoMoodle.ver);
+router.put('/moodle/ritmo', puede('integrations.moodle_ritmo'), ritmoMoodle.guardar);
+
 // En qué categoría del Moodle va el curso de cada tipo de formación (CRM#1113, fase 2).
 // Leer lee el Moodle del campus; guardar solo escribe en `config_public`. Antes de `/:provider`.
 router.get('/moodle/categorias', puede('integrations.view'), projectAccess, categoriasMoodle.ver);

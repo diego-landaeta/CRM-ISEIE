@@ -21,6 +21,7 @@
 import { query } from '../shared/config/db.js';
 import { logger } from '../shared/utils/logger.js';
 import { enSegundoPlano } from '../shared/services/moodle.limitador.js';
+import { valorDe as ritmoDeMoodle } from '../shared/services/moodle.ritmo.js';
 
 const tareas = new Map();
 
@@ -192,8 +193,15 @@ export function vigilar(nombre, titulo, tick, cadaMs, { alArrancarMs = null } = 
   };
 
   if (alArrancarMs !== null) setTimeout(envuelto, alArrancarMs);
-  const desfase = tareas.get(nombre).desfaseMs;
-  return setInterval(desfase ? () => { setTimeout(envuelto, desfase); } : envuelto, cadaMs);
+  // El desfase se calcula en cada vuelta (CRM-ISEIE#868): si cambia el tope en Integraciones ›
+  // Moodle › «Ritmo de llamadas», vale desde la siguiente, sin reiniciar.
+  return setInterval(() => {
+    const t = tareas.get(nombre);
+    const desfase = desfaseDe(nombre, cadaMs);
+    if (t) t.desfaseMs = desfase;
+    if (desfase) setTimeout(envuelto, desfase);
+    else envuelto();
+  }, cadaMs);
 }
 
 /**
@@ -208,9 +216,11 @@ export function vigilar(nombre, titulo, tick, cadaMs, { alArrancarMs = null } = 
  * Como mucho, la mitad del intervalo (así la primera vuelta llega antes de que la pantalla
  * de estado la dé por caída, que es a los dos intervalos) y TAREAS_DESFASE_MAX_MS (10 min).
  * Las tareas de menos de un minuto no se desfasan. Con TAREAS_DESFASE_MAX_MS=0, sin desfase.
+ * Desde CRM-ISEIE#868 el tope se pone en Integraciones › Moodle › «Ritmo de llamadas»; el
+ * `.env` queda como valor de serie.
  */
 export function desfaseDe(nombre, cadaMs) {
-  const tope = Number.parseInt(process.env.TAREAS_DESFASE_MAX_MS ?? String(10 * 60_000), 10);
+  const tope = ritmoDeMoodle('TAREAS_DESFASE_MAX_MS');
   if (!(cadaMs >= 60_000) || !(tope > 0)) return 0;
   const segundos = Math.floor(Math.min(cadaMs / 2, tope) / 1000);
   if (segundos < 1) return 0;

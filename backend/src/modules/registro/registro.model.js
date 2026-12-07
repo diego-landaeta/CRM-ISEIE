@@ -291,6 +291,23 @@ export function detalleQueSePuedeVer(action, details, verTodo) {
 }
 
 /**
+ * El ritmo de las llamadas a los Moodle (CRM-ISEIE#868, gemela de CRM#1244): de todo el CRM.
+ * «llamadas por segundo 4 por segundo → 2 por segundo, espera de una tarea 300 s → 300 s (de serie)».
+ */
+export function ritmoDeMoodleEnCristiano(details) {
+  const cambios = Array.isArray(details?.cambios) ? details.cambios : [];
+  const partes = cambios.map((c) => {
+    const antes = c?.antes?.texto ?? '—';
+    const despues = c?.despues?.texto ?? '—';
+    const deSerie = c?.despues?.origen && c.despues.origen !== 'pantalla' ? ' (de serie)' : '';
+    return `${c?.nombre || c?.clave || '—'} ${antes} → ${despues}${deSerie}`;
+  });
+  return partes.length
+    ? `Cambió el ritmo de llamadas a los Moodle: ${partes.join(', ')}`
+    : 'Cambió el ritmo de llamadas a los Moodle';
+}
+
+/**
  * Un `action` como `credencial.ver`, contado en cristiano.
  *
  * Se traduce lo que hay hoy y lo que no, se enseña tal cual — un `action` nuevo
@@ -308,6 +325,8 @@ function enCristiano(action, details) {
     'credencial.cambiar': `Cambió la credencial de ${d.servicio || '—'}`,
     'credencial.borrar': `Borró la credencial de ${d.servicio || '—'}`,
     'credencial.probar': `Probó la credencial de ${d.servicio || '—'}`,
+    // CRM-ISEIE#868: Integraciones › Moodle › «Ritmo de llamadas».
+    'integracion.moodle.ritmo': ritmoDeMoodleEnCristiano(d),
     // #248: el super admin, sobre otro usuario. La contraseña nunca se guarda.
     'usuario.cambiar_correo': `Cambió el correo de ${d.nombre || `usuario ${d.usuario_id}`}: ${d.de || '—'} → ${d.a || '—'}`,
     // #833 (gemela de CRM#1199): desde la ficha de Usuarios. La dirección es la que había pedido.
