@@ -35,6 +35,8 @@ import CampusAdministracion from '../components/CampusAdministracion';
 // Supervisión de tutores (la dirección, 26/11/2026): con `tutores.supervisar`, lo de los demás tutores, solo lectura.
 import SupervisionTutores from '../components/SupervisionTutores';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
+// Quién ha metido la matrícula automática en sus cursos esta semana (#1020, gemela de CRM#1429).
+import AlumnosNuevos, { alumnosNuevosDe, nuevosDelCurso, desdeCuando } from '../components/AlumnosNuevos';
 
 /*
   «Mi campus» (#408, gemela de CRM#681): lo que la tutora tiene que hacer hoy en Moodle.
@@ -134,10 +136,12 @@ function MensajeSinResponder({ mensaje }: { mensaje: MiCampusMensaje }) {
   );
 }
 
-function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
+function Curso({ projectId, curso, abierto, alternar, mensajeria, nuevos = 0 }: {
   projectId: number; curso: MiCampusCurso; abierto: boolean; alternar: () => void;
   /** Con la cuenta de administración del sitio (excepción): su mensajería de Moodle; responde y corrige allí. */
   mensajeria?: string | null;
+  /** Matrículas que el CRM ha hecho solo en este curso esta semana (#1020). */
+  nuevos?: number;
 }) {
   // Con muchos cursos (más de 40 en el campus), la lista llega sin leer cada curso: se abre en su ficha.
   if (curso.sinDetalle) {
@@ -180,6 +184,11 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
             {mensajes.length > 0 && <span className="font-medium text-info-soft-foreground">{plural(mensajes.length, 'mensaje sin responder', 'mensajes sin responder')}</span>}
             {alDia && <span className="inline-flex items-center gap-1 text-muted-foreground"><CheckCircle size={12} weight="fill" className="text-success" aria-hidden /> Al día</span>}
             <span className="text-muted-foreground">{plural(curso.alumnos.length, 'alumno', 'alumnos')}</span>
+            {nuevos > 0 && (
+              <span data-testid="curso-nuevos" className="font-medium text-success-soft-foreground" title="Matriculados por el CRM en los últimos 7 días">
+                {plural(nuevos, 'matrícula nueva', 'matrículas nuevas')}
+              </span>
+            )}
             {curso.alumnos.some((a) => sinEntrar(a.ultimoAcceso)) && (
               <span className="text-muted-foreground" title={`Llevan ${DIAS_SIN_ENTRAR} días o más sin entrar al curso, o no han entrado nunca`}>
                 · <span className="font-medium text-foreground">{curso.alumnos.filter((a) => sinEntrar(a.ultimoAcceso)).length} sin entrar</span> hace +{DIAS_SIN_ENTRAR} días
@@ -293,7 +302,16 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
                         <span className="flex items-center gap-2.5">
                           <Iniciales nombre={a.nombre} tamano="xs" />
                           <span className="min-w-0">
-                            <span className="block truncate text-secundario font-medium text-foreground">{a.nombre || 'Sin nombre'}</span>
+                            <span className="flex min-w-0 items-center gap-1.5">
+                              <span className="truncate text-secundario font-medium text-foreground">{a.nombre || 'Sin nombre'}</span>
+                              {/* #1020: lo matriculó el CRM solo esta semana. */}
+                              {a.nuevoDesde && (
+                                <span data-testid="alumno-nuevo" title={`Matriculado por el CRM: ${desdeCuando(a.nuevoDesde).toLowerCase()}`}
+                                  className="shrink-0 rounded-full bg-success-soft dark:bg-success/15 px-1.5 py-px text-[11px] font-medium leading-4 text-success-soft-foreground">
+                                  Nueva matrícula
+                                </span>
+                              )}
+                            </span>
                             <span className="block truncate text-secundario text-muted-foreground sm:hidden">
                               {ultimoAcceso(a.ultimoAcceso)} · {a.progreso === null || a.progreso === undefined ? <span title={sinProgreso(curso)}>— hecho</span> : <span className="tabular-nums">{a.progreso}% hecho</span>}
                             </span>
@@ -524,6 +542,7 @@ export default function MiCampusPage() {
     return consultas.filter((c) => !filtro || filtro.has(Number(c.project_id)));
   }, [consultas, datos]);
   const porCorregir = useMemo(() => entregasPorCorregir(datos), [datos]);
+  const nuevos = useMemo(() => alumnosNuevosDe(datos), [datos]);
   // Los campus con la cuenta de administración del sitio (excepción): responde y corrige en Moodle.
   const soloMoodle = useMemo(() => campusSoloDesdeMoodle(datos), [datos]);
   const respondida = (id: number) => {
@@ -731,7 +750,8 @@ export default function MiCampusPage() {
                     <ul className="divide-y divide-border">
                       {c.cursos.filter((k) => !k.sinDetalle || !buscaCurso.trim() || sinTildes(k.nombre || '').includes(sinTildes(buscaCurso.trim()))).map((k) => (
                         <Curso key={k.id} projectId={c.projectId} curso={k} abierto={abiertos.has(`${c.projectId}-${k.id}`)} alternar={() => alternar(`${c.projectId}-${k.id}`)}
-                          mensajeria={soloMoodle.has(c.projectId) ? soloMoodle.get(c.projectId) ?? null : undefined} />
+                          mensajeria={soloMoodle.has(c.projectId) ? soloMoodle.get(c.projectId) ?? null : undefined}
+                          nuevos={nuevosDelCurso(datos, c.projectId, k.id)} />
                       ))}
                     </ul>
                   )}
@@ -753,7 +773,9 @@ export default function MiCampusPage() {
               ))}
             </div>
 
-            <aside className="lg:sticky lg:top-4">
+            <aside className="space-y-5 lg:sticky lg:top-4">
+              {/* #1020: solo informa (no pide nada), así que va al lado y solo si hay alguien. */}
+              <AlumnosNuevos lista={nuevos} />
               <PorDesarrollar lista={datos.pendientes} />
             </aside>
           </div>

@@ -4,6 +4,7 @@ import * as cfg from './matricula-moodle.config.js';
 import * as model from './matricula-moodle.model.js';
 import { matricularEnMoodle } from './matricula-moodle.moodle.js';
 import * as correo from './matricula-moodle.correo.js';
+import { avisarALasTutoras } from './matricula-moodle.tutoras.js';
 
 /**
  * Matrícula automática en Moodle (#767) · fases 1 y 2.
@@ -214,7 +215,7 @@ export async function bienvenida(fila, r, { enviar = null } = {}) {
 }
 
 /** Ya hecha en Moodle: se marca, se avisa si fue a medias y se manda la bienvenida. */
-async function alHacerla(fila, cursos, r, { destinatarios, enviar }) {
+async function alHacerla(fila, cursos, r, { destinatarios, enviar, tutorasDe }) {
   const fallidos = r.fallidos || [];
   const parcial = fallidos.length
     ? `No se pudo en: ${fallidos.map((c) => `${c.curso_nombre || `curso id ${c.curso_moodle_id}`} (${c.mensaje || 'error'})`).join('; ')}`
@@ -230,6 +231,9 @@ async function alHacerla(fila, cursos, r, { destinatarios, enviar }) {
     parcial ? `${parcial}.` : null,
     `${correoHecho.texto}.`,
   ].filter(Boolean).join(' '));
+
+  // #1020: a la tutora de cada curso nuevo, en su aviso del día (no uno por alumno).
+  await avisarALasTutoras(fila, r.cursos || [], { moodleUserId: r.moodleUserId ?? null, ...(tutorasDe ? { tutorasDe } : {}) });
 
   if (parcial) {
     await avisar(fila, {
@@ -255,7 +259,9 @@ async function alHacerla(fila, cursos, r, { destinatarios, enviar }) {
 /** Lo que se aplaza una matrícula cuya llamada no llegó al campus (el freno, lleno). */
 const MINUTOS_SI_NO_LLEGA = 15;
 
-export async function procesar(fila, { destinatarios = null, moodle = hacerEnMoodle, enviar = null } = {}) {
+export async function procesar(fila, {
+  destinatarios = null, moodle = hacerEnMoodle, enviar = null, tutorasDe = null,
+} = {}) {
   // La venta se borró o ya no tiene nada cobrado sin pasar por los ganchos
   // (un borrado en bloque, o el interruptor apagado en ese momento).
   if (!fila.venta_id) {
@@ -274,7 +280,7 @@ export async function procesar(fila, { destinatarios = null, moodle = hacerEnMoo
     ({ motivo, cursos } = await comprobar(fila));
     if (!motivo) {
       r = await moodle(fila, cursos);
-      if (r?.hecha) return await alHacerla(fila, cursos, r, { destinatarios, enviar });
+      if (r?.hecha) return await alHacerla(fila, cursos, r, { destinatarios, enviar, tutorasDe });
     }
   } catch (err) {
     motivo = `Error al matricular: ${err.message}`;
@@ -349,10 +355,13 @@ export async function procesar(fila, { destinatarios = null, moodle = hacerEnMoo
 }
 
 /**
- * Una vuelta del trabajo de cada hora. `destinatarios` y `enviar` solo los usan
- * las pruebas; en el servidor son los admins del campus y los super admin, y Brevo.
+ * Una vuelta del trabajo de cada hora. `destinatarios`, `enviar` y `tutorasDe` solo los
+ * usan las pruebas; en el servidor son los admins del campus y los super admin, Brevo y
+ * las profesoras del curso en Moodle (#1020).
  */
-export async function vuelta({ destinatarios = null, moodle = hacerEnMoodle, enviar = null } = {}) {
+export async function vuelta({
+  destinatarios = null, moodle = hacerEnMoodle, enviar = null, tutorasDe = null,
+} = {}) {
   const resumen = {
     revisadas: 0, lista: 0, hecha: 0, parcial: 0, suspendido: 0, espera: 0, reintento: 0, fallo: 0, cancelada: 0, ocupada: 0,
     aplazada: 0,
@@ -363,7 +372,7 @@ export async function vuelta({ destinatarios = null, moodle = hacerEnMoodle, env
   for (const fila of filas) {
     resumen.revisadas += 1;
     try {
-      const r = await procesar(fila, { destinatarios, moodle, enviar });
+      const r = await procesar(fila, { destinatarios, moodle, enviar, tutorasDe });
       resumen[r] = (resumen[r] || 0) + 1;
     } catch (err) {
       logger.error({ err: err.message, matriculaId: fila.id }, 'matrícula Moodle: fallo al procesar');
