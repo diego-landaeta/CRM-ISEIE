@@ -19,6 +19,8 @@ import PermisosDePersona from '@/modules/permissions/components/PermisosDePerson
 import PermisosDelAlta from '@/modules/permissions/components/PermisosDelAlta';
 import EquipoComercial from '@/modules/equipo-comercial/components/EquipoComercial';
 import CuentaMoodlePorCampus from '@/modules/moodle/components/CuentaMoodlePorCampus';
+import CursosMoodleDelTutor from '@/modules/tutores/components/CursosMoodleDelTutor';
+import { ROLES_DE_TUTOR } from '@/shared/lib/roles';
 import CambioDeCorreo from '@/modules/cambio-de-correo/components/CambioDeCorreo';
 import { avisoCambioCorreo, confirmacionCambioCorreo, problemaDeContrasena } from '@/shared/lib/credenciales';
 // «Usuario» como los demás formularios (#106, como en MultiCRM): todo lo que
@@ -653,6 +655,10 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
         <EquipoComercial userId={user.id} />
         {/* Quien usa «Mi campus» y su cuenta de Moodle no lleva su correo del CRM (CRM-ISEIE#882, gemela de CRM#1263). */}
         {can('users.edit') && <CuentaMoodlePorCampus userId={user.id} nombre={user.nombre} />}
+        {/* Sus cursos de Moodle, con su rol y si cuenta como tutora (#1018, gemela de CRM#1426). Solo si da clase. */}
+        {can('tutores.cursos_moodle') && [role, ...(rolesExtra || [])].some((r) => ROLES_DE_TUTOR.includes(r)) && (
+          <CursosMoodleDelTutor tutorId={user.id} className="rounded-lg border border-border p-3" />
+        )}
         {/* Si dice «no me llega el código» (#833, gemela de CRM#1199): si lo pidió, a qué dirección y hasta cuándo. */}
         {verCambiosDeCorreo && <CambioDeCorreo userId={user.id} />}
 
