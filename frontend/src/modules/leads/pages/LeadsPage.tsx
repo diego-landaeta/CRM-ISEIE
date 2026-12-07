@@ -245,6 +245,17 @@ export default function LeadsPage() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // El menú «Configurar» se cierra con Escape y pulsando fuera: antes se quedaba
+  // abierto encima de la lista (QA, 07/12).
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const fuera = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [moreOpen]);
   const [gestores, setGestores] = useState([]);
   const [convertingLead, setConvertingLead] = useState(null);
   const [confirmingContact, setConfirmingContact] = useState(null);
@@ -797,7 +808,7 @@ export default function LeadsPage() {
           <span className="hidden md:inline">Wasapi</span>
         </button>
         {(user?.role === 'admin' || user?.role === 'superadmin') && (
-          <div className="relative">
+          <div className="relative" ref={moreRef}>
             <button
               onClick={() => setMoreOpen(!moreOpen)}
               className="h-9 inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-md border border-border bg-card text-xs sm:text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
@@ -820,7 +831,7 @@ export default function LeadsPage() {
                   onClick={() => { navigate('/configuracion/campos'); setMoreOpen(false); }}
                   className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted flex items-center gap-2 whitespace-nowrap"
                 >
-                  <Notepad size={13} weight="regular" className="flex-shrink-0" /> Campos custom de prospectos
+                  <Notepad size={13} weight="regular" className="flex-shrink-0" /> Campos personalizados de prospectos
                 </button>
                 <button
                   onClick={() => { navigate('/conexion/webhooks/prospectos'); setMoreOpen(false); }}
@@ -997,7 +1008,7 @@ export default function LeadsPage() {
                 >
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2.5">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold ${getAvatarColor(lead.id)}`}>
+                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${getAvatarColor(lead.id)}`}>
                         {getInitials(lead.nombre)}
                       </div>
                       <span className="font-semibold">{lead.nombre}</span>
@@ -1080,7 +1091,7 @@ export default function LeadsPage() {
                   <td className="px-5 py-3.5 text-xs">
                     {lead.created_at ? (
                       <div className="flex flex-col leading-tight">
-                        <span className="text-foreground">{new Date(lead.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
+                        <span className="whitespace-nowrap text-foreground">{new Date(lead.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
                         <span className="text-muted-foreground text-[11px]">{new Date(lead.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>
                     ) : <span className="text-muted-foreground/60">—</span>}

@@ -20,6 +20,8 @@ import AgendaDelProspecto from '@/modules/proceso/components/AgendaDelProspecto'
 import { traerPasosDeLead } from '@/modules/proceso/api/agenda.api';
 import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import FeedbackDeLaFicha from '@/modules/feedback/components/FeedbackDeLaFicha';
+import { getInitials } from '../lib/leadFormat';
+import { CHANNEL_LABELS } from '@/shared/components/ui/ChannelBadge';
 
 const EnrollSequenceModal = lazy(() => import('./EnrollSequenceModal'));
 
@@ -44,11 +46,6 @@ function fmtDate(d: string | null | undefined): string {
 function fmtDateTime(d: string | null | undefined): string {
   if (!d) return '--';
   return new Date(d).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
-}
-
-function getInitials(name: string | null | undefined): string {
-  if (!name) return '??';
-  return name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
 }
 
 interface Props {
@@ -249,7 +246,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
         const c = detectCountryFromPhone(lead.telefono);
         return c ? <span className="text-muted-foreground italic">{c.flag} {c.name} <span className="text-[10px]">(por teléfono)</span></span> : '--';
       })()} />
-      <DataRow label="Origen" value={lead.origen || '--'} />
+      <DataRow label="Origen" value={(lead.origen && (CHANNEL_LABELS as Record<string, string>)[lead.origen]) || lead.origen || '--'} />
       <DataRow label="Gestor" value={lead.responsable_nombre || lead.gestor || '--'} />
       <DataRow label="Creado" value={fmtDateTime(lead.created_at)} />
       {lead.notas && (

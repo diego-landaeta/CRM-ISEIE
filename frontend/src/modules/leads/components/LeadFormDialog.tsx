@@ -86,6 +86,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
     reset,
     watch,
     getValues,
+    setValue,
     control,
     formState: { errors, isSubmitting },
   } = useForm<LeadFormData>({
@@ -108,8 +109,13 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
   const avisoContacto = errorSinCampo && !(watchedEmail || watchedTelefono || watchedUsuario)
     ? errorSinCampo : undefined;
   const sinNombreMarcado = (customValues as any)?._sin_nombre === true;
-  const avisoNombre = faltaNombre && !sinNombreMarcado && !(watchedNombre || '').trim()
-    ? 'Falta el nombre' : undefined;
+  // Sin la casilla, el nombre sigue pidiendo al menos 2 letras (QA de CRM#1382:
+  // «A» se creaba al dejar el nombre opcional en el esquema).
+  const nombreEscrito = (watchedNombre || '').trim();
+  const avisoNombre = !faltaNombre || sinNombreMarcado ? undefined
+    : !nombreEscrito ? 'Falta el nombre'
+    : nombreEscrito.length < 2 ? 'El nombre debe tener al menos 2 caracteres'
+    : undefined;
 
   // Que se esta escribiendo: el numero, el usuario, o los dos.
   //
@@ -180,7 +186,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
   // El nombre vacío, sin la casilla «No tiene nombre». Se mira también cuando
   // el esquema falla por otra cosa: así salen todos los avisos a la vez.
   function nombreQueFalta(): boolean {
-    const falta = !sinNombreMarcado && !String(getValues('nombre') || '').trim();
+    const falta = !sinNombreMarcado && String(getValues('nombre') || '').trim().length < 2;
     setFaltaNombre(falta);
     return falta;
   }
@@ -201,8 +207,10 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
     if (sinNombre || faltan.length || malos.length) return;
     let nombre = data.nombre;
     const sinNombreFlag = (customValues as any)?._sin_nombre === true;
-    if (sinNombreFlag && (!nombre || !nombre.trim() || /^sin nombre$/i.test(nombre.trim()))) {
-      const tag = data.telefono ? `tel ${data.telefono}` : `${Date.now().toString().slice(-6)}`;
+    // Con la casilla marcada manda ella, aunque quedara algo escrito; y sin
+    // teléfono, el correo: un número al azar no dice de quién es (QA de CRM#1382).
+    if (sinNombreFlag) {
+      const tag = data.telefono ? `tel ${data.telefono}` : data.email ? data.email : `${Date.now().toString().slice(-6)}`;
       nombre = `Anónimo (${tag})`;
     }
 
@@ -252,30 +260,36 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
               el globo del navegador (#106). */}
           <form onSubmit={handleSubmit(handleFormSubmit, () => { nombreQueFalta(); })} noValidate className="space-y-3">
             <FilaCampos>
-              <Field label={sinNombreMarcado ? 'Nombre (se generará automáticamente)' : 'Nombre'}
-                required={!sinNombreMarcado} error={avisoNombre || errors.nombre?.message} htmlFor="prospecto-nombre">
-                <input autoComplete="off" id="prospecto-nombre"
-                  {...register('nombre')}
-                  placeholder={(customValues as any)?._sin_nombre ? 'Se autorellenará como Anónimo (tel ...)' : 'Nombre completo'}
-                  className={inputClass}
-                  disabled={(customValues as any)?._sin_nombre === true}
-                />
-              </Field>
+              {/* La casilla, pegada al Nombre: en móvil quedaba bajo el Email (QA de CRM#1382). */}
+              <div className="space-y-2">
+                <Field label="Nombre"
+                  required={!sinNombreMarcado} error={avisoNombre || errors.nombre?.message} htmlFor="prospecto-nombre">
+                  <input autoComplete="off" id="prospecto-nombre"
+                    {...register('nombre')}
+                    placeholder={sinNombreMarcado ? 'Se guardará como «Anónimo»' : 'Nombre completo'}
+                    className={inputClass}
+                    disabled={sinNombreMarcado}
+                  />
+                </Field>
+                {/* Para quien llega sin nombre: evita juntar a todos los «Sin nombre» como duplicados. */}
+                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={sinNombreMarcado}
+                    onChange={(e) => {
+                      const marcado = e.target.checked;
+                      setCustomValues((v) => ({ ...(v as any), _sin_nombre: marcado }));
+                      if (marcado) { setValue('nombre', ''); setFaltaNombre(false); }
+                    }}
+                    className="accent-primary"
+                  />
+                  <span><strong>No tiene nombre</strong>: se guarda como «Anónimo» con su teléfono o su correo.</span>
+                </label>
+              </div>
               <Field label="Email" error={errors.email?.message} hint="Opcional si pones teléfono" htmlFor="prospecto-email">
                 <input autoComplete="off" id="prospecto-email" {...register('email')} type="email" placeholder="correo@ejemplo.com (opcional)" className={inputClass} />
               </Field>
             </FilaCampos>
-
-            {/* Checkbox para personas que llegan sin nombre — evita duplicados por colision de "Sin nombre" */}
-            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={(customValues as any)?._sin_nombre === true}
-                onChange={(e) => setCustomValues((v) => ({ ...(v as any), _sin_nombre: e.target.checked }))}
-                className="accent-primary"
-              />
-              <span><strong>No tiene nombre</strong> — el contacto no proporcionó nombre. Se generará un identificador único tipo "Anónimo (tel XXX)" para evitar duplicados.</span>
-            </label>
 
             {duplicates.length > 0 && (
               <div className="bg-warning-soft border border-warning/30 rounded-md p-3 flex gap-3 items-start">

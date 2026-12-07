@@ -88,6 +88,9 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1); // 1=upload, 2=mapping, 3=importing, 4=done
   const [file, setFile] = useState<File | null>(null);
   const [parsed, setParsed] = useState<ParseResult>({ headers: [], rows: [] });
+  // Filas que traía el archivo de más (por encima de MAX_ROWS). Se dice junto al
+  // archivo: el globo de antes tapaba el botón «Importar» (QA de CRM#1382).
+  const [sobrantes, setSobrantes] = useState(0);
   const [mapping, setMapping] = useState<Partial<Record<FieldKey, number>>>({});
   const [progress, setProgress] = useState<ImportProgress>({ done: 0, ok: 0, fail: 0, errors: [] });
   const [dragOver, setDragOver] = useState(false);
@@ -95,7 +98,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
 
   useEffect(() => {
     if (!open) {
-      setStep(1); setFile(null); setParsed({ headers: [], rows: [] }); setMapping({});
+      setStep(1); setFile(null); setParsed({ headers: [], rows: [] }); setSobrantes(0); setMapping({});
       setProgress({ done: 0, ok: 0, fail: 0, errors: [] });
     }
   }, [open]);
@@ -107,12 +110,10 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
     reader.onload = (e) => {
       const data = parseCsv(String(e.target?.result || ''));
       if (!data.headers.length) {
-        toast({ title: 'CSV vacio o invalido', variant: 'destructive' });
+        toast({ title: 'CSV vacío o no válido', variant: 'destructive' });
         return;
       }
-      if (data.rows.length > MAX_ROWS) {
-        toast({ title: `Maximo ${MAX_ROWS} filas`, description: `Tu archivo tiene ${data.rows.length}. Solo se importaran las primeras ${MAX_ROWS}.`, variant: 'destructive' });
-      }
+      setSobrantes(Math.max(0, data.rows.length - MAX_ROWS));
       setParsed({ headers: data.headers, rows: data.rows.slice(0, MAX_ROWS) });
       // Auto-match headers
       const m: Partial<Record<FieldKey, number>> = {};
@@ -192,7 +193,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
               </div>
               <div>
                 <h2 className="font-semibold text-base">Importar prospectos desde CSV</h2>
-                <p className="text-xs text-muted-foreground">Maximo {MAX_ROWS} filas por import</p>
+                <p className="text-xs text-muted-foreground">Máximo {MAX_ROWS} filas por importación</p>
               </div>
             </div>
             {step !== 3 && (
@@ -220,7 +221,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
               >
                 <FileCsv size={36} weight="regular" className="text-muted-foreground mx-auto mb-3" />
                 <p className="font-semibold text-sm">Arrastra el CSV aqui o haz click</p>
-                <p className="text-xs text-muted-foreground mt-1">Formato: cabecera obligatoria, columnas detectadas automaticamente</p>
+                <p className="text-xs text-muted-foreground mt-1">Formato: cabecera obligatoria, columnas detectadas automáticamente</p>
                 <input ref={inputRef} type="file" accept=".csv,text/csv" hidden
                   onChange={(e) => handleFile(e.target.files?.[0])} />
               </div>
@@ -230,7 +231,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                   <FileCsv size={14} className="text-muted-foreground" /> Formato esperado
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  Cabeceras detectadas automaticamente: <code className="bg-muted px-1 rounded">nombre</code>,
+                  Cabeceras detectadas automáticamente: <code className="bg-muted px-1 rounded">nombre</code>,
                   <code className="bg-muted px-1 rounded">email</code>,
                   <code className="bg-muted px-1 rounded">telefono</code>,
                   <code className="bg-muted px-1 rounded">canal</code>,
@@ -258,20 +259,25 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                     <Trash size={12} /> Cambiar archivo
                   </button>
                 </div>
-                <div className="bg-muted/30 border border-border rounded-md px-3 py-2 text-sm flex items-center gap-2">
+                <div className="bg-muted/30 border border-border rounded-md px-3 py-2 text-sm flex flex-wrap items-center gap-x-2 gap-y-1">
                   <FileCsv size={16} className="text-muted-foreground" />
                   <span className="font-medium">{file?.name}</span>
-                  <span className="text-muted-foreground text-xs">— {parsed.rows.length} filas</span>
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">— {parsed.rows.length} filas</span>
+                  {sobrantes > 0 && (
+                    <span className="text-xs font-medium text-warning">
+                      Traía {parsed.rows.length + sobrantes}: se importan las primeras {MAX_ROWS}
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div>
                 <h3 className="font-semibold text-sm mb-2">Mapeo de columnas</h3>
-                <p className="text-xs text-muted-foreground mb-3">Empareja cada campo del CRM con la columna correspondiente del CSV. Detectamos algunas automaticamente.</p>
+                <p className="text-xs text-muted-foreground mb-3">Empareja cada campo del CRM con la columna correspondiente del CSV. Detectamos algunas automáticamente.</p>
                 <div className="space-y-2">
                   {REQUIRED_FIELDS.map(field => (
                     <div key={field.key} className="flex items-center gap-3">
-                      <div className="w-32 text-xs font-medium flex-shrink-0">
+                      <div className="w-20 sm:w-32 text-xs font-medium flex-shrink-0">
                         {field.label}
                         {field.required && <span className="text-destructive ml-0.5">*</span>}
                       </div>
@@ -284,7 +290,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                           ...parsed.headers.map((h, i) => ({ value: i, label: h || `Columna ${i + 1}` })),
                         ]}
                         ariaLabel={`Mapear campo ${field.key}`}
-                        className="flex-1"
+                        className="flex-1 min-w-0"
                       />
                     </div>
                   ))}
@@ -388,7 +394,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
               <>
                 <button onClick={() => setStep(1)}
                   className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
-                  Atras
+                  Atrás
                 </button>
                 <button onClick={handleImport} disabled={!allRequiredMapped}
                   className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">

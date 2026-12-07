@@ -12,6 +12,7 @@ import { Plus, User, DotsSixVertical, Users, CalendarBlank } from '@phosphor-ico
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import type { Lead, LeadStatus } from '@/shared/types';
+import { getInitials } from '../lib/leadFormat';
 
 const LeadDrawer = lazy(() => import('../components/LeadDrawer'));
 
@@ -26,11 +27,6 @@ const COLUMNS = [
   { key: 'no_interesado', label: 'No interesado' },
   { key: 'proxima_convocatoria', label: 'Próxima convocatoria' },
 ].map((c) => ({ ...c, bg: fondoDeEstado(c.key), dot: puntoDeEstado(c.key), ring: haloDeEstado(c.key), color: cssDeEstado(c.key) }));
-
-function getInitials(name: string | null | undefined): string {
-  if (!name) return '??';
-  return name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
-}
 
 function daysAgo(dateStr: string | null | undefined): string {
   if (!dateStr) return '';
