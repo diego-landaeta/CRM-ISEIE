@@ -670,8 +670,14 @@ export default function ColaDelDiaPage() {
                   </div>
 
                   <div className="shrink-0 text-right text-[11px] text-muted-foreground">
-                    {esAdmin && !gestoraId && p.gestora && (
-                      <div className="inline-flex items-center gap-1"><User size={11} />{p.gestora}</div>
+                    {/* DE QUIÉN ES (#1392, como en el 360; Diego, 24/09: «debe salir
+                        su nombre de la gestora claramente»). Antes solo salía
+                        a quien miraba «Todo el equipo»: en «Tu día» y al
+                        filtrar por una gestora la fila no decía de quién era. */}
+                    {p.gestora && (
+                      <div className="inline-flex items-center gap-1 font-medium text-foreground">
+                        <User size={11} weight="bold" />{p.gestora}
+                      </div>
                     )}
                     <div className="tabular-nums">
                       {p.contactos === 0

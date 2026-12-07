@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
+import MisCursosPage from './MisCursosPage';
 import { soloEsTutorRedactor } from '@/shared/lib/roles';
 import {
   ArrowSquareOut, ArrowsClockwise, CaretRight, ChatCircleText, CheckCircle, ClipboardText, Coins, Eye, GraduationCap, Info, ListBullets, Warning,
@@ -50,7 +52,7 @@ import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
   dentro de tarjetas), controles de 32 px y color solo para el estado y la acción.
 
   GEMELA de CRM#1084: aquí también se corrige desde el CRM (CorregirTareaPage, con el
-  plugin de Moodle). «Mis cursos y comisiones» es un enlace de la cabecera, no una pestaña.
+  plugin de Moodle). Desde la #1392 «Mis cursos y comisiones» es una pestaña, como en el 360.
 */
 
 const fechaCorta = (iso: string | null) => (iso
@@ -427,13 +429,17 @@ function Resumen({ porCorregir, dudas, porDesarrollar, conCampus }: { porCorregi
  * todo el campus. Con ella, la de la tutora se llama «Mis cursos en Moodle». Sin el permiso no
  * hay pestañas: la tutora y la redactora ven lo de siempre.
  */
-type Vista = 'campus' | 'administracion' | 'supervision';
-const PESTANA_MIA = { id: 'campus' as Vista, label: 'Mis cursos en Moodle', icono: <ClipboardText size={15} aria-hidden /> };
+type Vista = 'campus' | 'cursos' | 'administracion' | 'supervision';
+/** Las dos pestañas de la tutora (#1392, como en el 360; Diego, 11/11: «Mis cursos», complemento dentro de Mi campus). */
+const PESTANAS: Array<{ id: Vista; label: string; icono: React.ReactNode }> = [
+  { id: 'campus', label: 'Por hacer en Moodle', icono: <ClipboardText size={15} aria-hidden /> },
+  { id: 'cursos', label: 'Mis cursos y comisiones', icono: <Coins size={15} aria-hidden /> },
+];
 const PESTANA_ADMINISTRACION = { id: 'administracion' as Vista, label: 'Todo el campus (administración)', icono: <GraduationCap size={15} aria-hidden /> };
 const PESTANA_SUPERVISION = { id: 'supervision' as Vista, label: 'Supervisión de tutores', icono: <Eye size={15} aria-hidden /> };
 
 export default function MiCampusPage() {
-  // La redactora no tiene comisiones: sin el enlace (Diego, 24/11/2026).
+  // La redactora no tiene comisiones: sin esa pestaña (Diego, 24/11/2026).
   const { user } = useAuth() as { user: { role?: string; roles_extra?: string[] } | null };
   const soloRedactora = soloEsTutorRedactor(user);
   const [params, setParams] = useSearchParams();
@@ -444,17 +450,22 @@ export default function MiCampusPage() {
   // Administración con su propia cuenta enlazada (da clase): también ve «sus cursos».
   const [cuentaEnlazada, setCuentaEnlazada] = useState(false);
   const [leidoAdministracion, setLeidoAdministracion] = useState<string | null>(null);
-  // Sin «Supervisar tutores», como siempre; con él, su pestaña al final (y la suya, si da clase).
-  const pestanas = [
-    ...(puedeAdministracion
-      ? [...(puedeMios || cuentaEnlazada ? [PESTANA_MIA] : []), PESTANA_ADMINISTRACION]
-      : (puedeSupervisar && puedeMios ? [PESTANA_MIA] : [])),
+  // Sin el permiso de administración, las dos pestañas de la tutora (la redactora, solo la
+  // primera: sin pestañas). Con él, la suya se llama «Mis cursos en Moodle», para que se vea
+  // cuál es cuál. Con «Supervisar tutores», su pestaña al final; quien solo supervisa, solo
+  // esa: la misma regla con la que el menú le dice «Supervisar tutores» (CRM-ISEIE#885).
+  const soloSupervisa = soloSupervisaTutores(can);
+  const pestanas: Array<{ id: Vista; label: string; icono: React.ReactNode }> = [
+    ...(soloSupervisa ? [] : !puedeAdministracion
+      ? [...(soloRedactora ? PESTANAS.filter((t) => t.id !== 'cursos') : PESTANAS)]
+      : [
+        ...(puedeMios || cuentaEnlazada ? [{ ...PESTANAS[0], label: 'Mis cursos en Moodle' }] : []),
+        PESTANA_ADMINISTRACION,
+        ...(puedeMios && !soloRedactora ? [PESTANAS[1]] : []),
+      ]),
     ...(puedeSupervisar ? [PESTANA_SUPERVISION] : []),
   ];
-  // Quien solo supervisa abre en su pestaña: la misma regla con la que el menú le dice
-  // «Supervisar tutores» (UX 28/11, CRM-ISEIE#885).
-  const porDefecto: Vista = puedeAdministracion && !puedeMios ? 'administracion'
-    : (soloSupervisaTutores(can) ? 'supervision' : 'campus');
+  const porDefecto: Vista = soloSupervisa ? 'supervision' : puedeAdministracion && !puedeMios ? 'administracion' : 'campus';
   const pedida = params.get('vista') as Vista | null;
   const vista: Vista = pedida && pestanas.some((t) => t.id === pedida) ? pedida : porDefecto;
   const irA = (v: Vista) => setParams(v === porDefecto ? {} : { vista: v }, { replace: true });
@@ -563,6 +574,7 @@ export default function MiCampusPage() {
   const leidoAdmin = leidoAdministracion ? new Date(leidoAdministracion).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : null;
   // Cada vista dice cuál es: la de administración (todo el campus) o la suya (sus cursos).
   const subtitulo = vista === 'supervision' ? 'Supervisión: lo que hacen los tutores de tus campus, solo lectura'
+    : vista === 'cursos' ? 'Tus cursos y lo que te corresponde'
     : vista === 'administracion'
     ? `Administración: todo el campus en Moodle${leidoAdmin ? ` · leído a las ${leidoAdmin}` : ''}`
     : (leido ? `Tus cursos en Moodle · leído a las ${leido}` : 'Tus cursos en Moodle');
@@ -571,7 +583,7 @@ export default function MiCampusPage() {
     // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
     <div className="mx-auto max-w-6xl space-y-5 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title="Mi campus"
+        title={<span className="inline-flex flex-wrap items-center gap-2">Mi campus <EtiquetaEnPruebas /></span>}
         subtitle={subtitulo}
         actions={(
           <>
@@ -580,13 +592,6 @@ export default function MiCampusPage() {
             {vista === 'supervision'
               ? <VerRecorrido id="supervision-tutores" compacto />
               : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
-            {/* En ISEIE «Mis cursos y comisiones» es un enlace, no una pestaña como
-                en el 360: el paso del recorrido lo señala a él. */}
-            {!soloRedactora && (!puedeAdministracion || puedeMios) && (
-            <Link to="/mis-cursos" data-recorrido="mi-campus-comisiones" className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-secundario font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-              <Coins size={14} aria-hidden /> Mis cursos y comisiones
-            </Link>
-            )}
             {vista === 'campus' && (
             <Button data-recorrido="mi-campus-actualizar" variant="outline" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario">
               <ArrowsClockwise size={14} className={cn('mr-1.5', cargando && 'animate-spin')} aria-hidden />
@@ -598,7 +603,7 @@ export default function MiCampusPage() {
       />
 
       {pestanas.length > 1 && (
-      <div role="tablist" aria-label="Mi campus" className="inline-flex rounded-md bg-muted p-0.5">
+      <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="inline-flex rounded-md bg-muted p-0.5">
         {pestanas.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={vista === t.id} onClick={() => irA(t.id)}
             className={cn('inline-flex h-8 items-center gap-1.5 rounded px-3 text-secundario font-medium transition-colors',
@@ -611,6 +616,8 @@ export default function MiCampusPage() {
 
       {vista === 'supervision' ? (
         <SupervisionTutores />
+      ) : vista === 'cursos' ? (
+        <MisCursosPage incrustada />
       ) : vista === 'administracion' ? (
         <CampusAdministracion alLeer={({ leidoAt, tengoCuentaEnlazada }) => { setLeidoAdministracion(leidoAt); setCuentaEnlazada(tengoCuentaEnlazada); }} />
       ) : (<>

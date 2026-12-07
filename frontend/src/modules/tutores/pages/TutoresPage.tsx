@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, PencilSimple, MagnifyingGlass} from '@phosphor-icons/react';
+import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, PencilSimple, MagnifyingGlass, Bank } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
@@ -486,20 +486,21 @@ export default function TutoresPage() {
       {/* Lo que le falta para poder cobrar. Va en la lista y no solo en la
           ficha: asi se ve de un vistazo a quien hay que perseguir, sin abrir
           uno por uno los cuarenta y cinco. */}
-      {(() => {
-        const falta = loQueFalta(t);
-        return falta.length > 0 ? (
-          <div className="flex flex-wrap gap-1 mt-1">
-            {falta.map((q) => (
-              <span key={q}
-                className="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium
-                  bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                falta {q}
-              </span>
-            ))}
-          </div>
-        ) : null;
-      })()}
+      {/* El IBAN en rojo, que es lo único sin lo que no se le puede pagar.
+          Solo en los activos: a un retirado no se le paga (#1392, como en el 360). */}
+      {t.active !== false && loQueFalta(t).length > 0 && (
+        <div className="flex flex-wrap gap-1 mt-1">
+          {loQueFalta(t).map((q) => (
+            <span key={q}
+              className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                q === 'IBAN'
+                  ? 'bg-destructive-soft text-destructive-soft-foreground'
+                  : 'bg-warning-soft text-warning-soft-foreground'}`}>
+              falta {q}
+            </span>
+          ))}
+        </div>
+      )}
       {t.marcas && (
         <div className="text-[11px] text-muted-foreground/80 truncate mt-0.5">{t.marcas}</div>
       )}
@@ -507,7 +508,7 @@ export default function TutoresPage() {
         <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">retirado</div>
       )}
       {t.pendiente_de_entrar && (
-        <div className="text-[11px] text-amber-700 dark:text-amber-400 font-semibold mt-0.5">
+        <div className="text-[11px] text-warning-soft-foreground font-semibold mt-0.5">
           aún no ha entrado
         </div>
       )}
@@ -861,6 +862,15 @@ export default function TutoresPage() {
                   <p className="text-xs text-muted-foreground truncate">
                     {elegido.email}{elegido.dni_nif ? ` · ${elegido.dni_nif}` : ''}
                   </p>
+                  {/* La etiqueta de la lista dice el problema; este lleva a la
+                      solución (#1392, como en el 360). */}
+                  {elegido.active !== false && !elegido.iban && (
+                    <button type="button" onClick={abrirDatos}
+                      className="mt-1 text-[11px] font-semibold text-destructive hover:underline inline-flex items-center gap-1">
+                      <Bank size={12} weight="bold" />
+                      Sin IBAN · poner el suyo para poder pagarle
+                    </button>
+                  )}
                 </div>
                 <div className="ml-auto flex flex-wrap items-center gap-2">
                   {elegido.active === false ? (
@@ -871,7 +881,7 @@ export default function TutoresPage() {
                   ) : (
                     <>
                       <Button variant="outline" size="sm" onClick={abrirDatos}>
-                        <PencilSimple size={14} weight="bold" className="mr-1.5" /> Editar datos
+                        <PencilSimple size={14} weight="bold" className="mr-1.5" /> Editar tutor
                       </Button>
                       {/* El super admin y el admin (#246). */}
                       {puedeContrasena && (
@@ -899,80 +909,65 @@ export default function TutoresPage() {
                   description="Mientras no tenga ninguna, no genera comisión."
                   action={<Button variant="outline" onClick={abrirColab}>Añadir la primera</Button>} />
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
-                        <th className="py-2 pr-3 font-semibold">Formación</th>
-                        <th className="py-2 px-3 font-semibold">Proyecto</th>
-                        <th className="py-2 px-3 font-semibold text-right">%</th>
-                        <th className="py-2 px-3 font-semibold">Desde</th>
-                        <th className="py-2 px-3 font-semibold">Hasta</th>
-                        <th className="py-2 px-3 font-semibold">Estado</th>
-                        <th className="py-2 px-3 font-semibold">Entregado</th>
-                        <th className="py-2 pl-3" />
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {colabs.map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-2 pr-3">{c.formacion}</td>
-                          <td className="py-2 px-3 text-muted-foreground">{c.proyecto}</td>
-                          <td className="py-2 px-3 text-right tabular-nums font-semibold">{Number(c.pct)} %</td>
-                          <td className="py-2 px-3 tabular-nums">{soloFecha(c.vigente_desde)}</td>
-                          <td className="py-2 px-3 tabular-nums text-muted-foreground">
-                            {soloFecha(c.vigente_hasta) || 'en adelante'}
-                          </td>
-                          <td className="py-2 px-3">
-                            {c.rige_hoy ? (
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                                <CheckCircle size={13} weight="fill" /> vigente
-                              </span>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                {c.activa ? 'fuera de fecha' : 'desactivada'}
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-2 px-3">
-                            {/* Marcas, no archivos: aqui se apunta que llego la
-                                foto, el video o los modulos. Se lee igual en la
-                                fila del cobro de Comisiones. */}
-                            <Entregables
-                              valor={c}
-                              ocupado={procesando}
-                              onCambiar={(cambio) => marcarEntregado(c, cambio)}
-                            />
-                          </td>
-                          <td className="py-2 pl-3 text-right">
-                            <div className="inline-flex items-center gap-3">
-                              <button type="button" onClick={() => setEditColab(c)}
-                                className="text-xs font-semibold inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
-                                <PencilSimple size={13} weight="bold" /> Editar
-                              </button>
-                              {/* Reactivar. Sin esto, una desactivada por error solo
-                                  se podia BORRAR --y borrarla se lleva el historico--. */}
-                              <button type="button" disabled={procesando} onClick={() => alternarColab(c)}
-                                className={`text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 ${
-                                  c.activa ? 'text-muted-foreground hover:text-foreground' : 'text-emerald-600 hover:text-emerald-700'
-                                }`}>
-                                <ArrowsClockwise size={13} weight="bold" />
-                                {c.activa ? 'Desactivar' : 'Reactivar'}
-                              </button>
-                              <button type="button" onClick={() => quitar(c)}
-                                className={`text-xs font-semibold inline-flex items-center gap-1 ${
-                                  borrando === c.id ? 'text-red-600' : 'text-muted-foreground hover:text-foreground'
-                                }`}>
-                                <Trash size={13} weight="bold" />
-                                {borrando === c.id ? '¿Seguro?' : 'Quitar'}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul role="list" aria-label={`Formaciones de ${elegido.nombre}`} className="divide-y divide-border border-t border-border">
+                  {/* Una lista y no una tabla (#1392): con ocho columnas no
+                      cabía a 1280 px y había que desplazarla para llegar a
+                      «Editar». Cada formación en tres renglones: qué es y qué
+                      se puede hacer con ella, sus condiciones, y lo entregado. */}
+                  {colabs.map((c) => (
+                    <li key={c.id} className="py-3 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-semibold min-w-0">{c.formacion}</span>
+                        {c.rige_hoy ? (
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
+                            <CheckCircle size={13} weight="fill" /> vigente
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            {c.activa ? 'fuera de fecha' : 'desactivada'}
+                          </span>
+                        )}
+                        <div className="ml-auto inline-flex items-center gap-3">
+                          {/* Editar el porcentaje y las fechas SIN quitar la
+                              formación: quitarla borra el histórico de por qué
+                              se le pagó lo que se le pagó. */}
+                          <button type="button" onClick={() => setEditColab(c)}
+                            className="text-xs font-semibold inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+                            <PencilSimple size={13} weight="bold" /> Editar
+                          </button>
+                          {/* Apagarla o volver a ponerla en vigor sin borrarla. */}
+                          <button type="button" disabled={procesando} onClick={() => alternarColab(c)}
+                            className={`text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-50 ${
+                              c.activa ? 'text-muted-foreground hover:text-foreground' : 'text-success hover:text-success-soft-foreground'
+                            }`}>
+                            <ArrowsClockwise size={13} weight="bold" />
+                            {c.activa ? 'Desactivar' : 'Reactivar'}
+                          </button>
+                          <button type="button" onClick={() => quitar(c)}
+                            className={`text-xs font-semibold inline-flex items-center gap-1 ${
+                              borrando === c.id ? 'text-destructive' : 'text-muted-foreground hover:text-foreground'
+                            }`}>
+                            <Trash size={13} weight="bold" />
+                            {borrando === c.id ? '¿Seguro?' : 'Quitar'}
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground tabular-nums">
+                        {c.proyecto} · <strong className="text-foreground">{Number(c.pct).toLocaleString('es-ES')} %</strong>
+                        {' · '}desde {soloFecha(c.vigente_desde)}
+                        {' · '}{soloFecha(c.vigente_hasta) ? `hasta ${soloFecha(c.vigente_hasta)}` : 'en adelante'}
+                      </p>
+                      {/* Marcas, no archivos: aquí se apunta que llegó la foto,
+                          el vídeo o los módulos. Se lee igual en la fila del
+                          cobro de Comisiones. */}
+                      <Entregables
+                        valor={c}
+                        ocupado={procesando}
+                        onCambiar={(cambio) => marcarEntregado(c, cambio)}
+                      />
+                    </li>
+                  ))}
+                </ul>
               )}
               </div>
               {/* Consultas de alumnos (#187): campus, empresas y matrícula. */}
@@ -1060,7 +1055,7 @@ export default function TutoresPage() {
                   </Button>
                   <Button type="button" variant="outline" size="sm" disabled={!contrasena}
                     onClick={() => { navigator.clipboard?.writeText(contrasena); setCopiada(true); }}>
-                    {copiada ? <CheckCircle size={14} weight="fill" className="text-emerald-600" /> : <Copy size={14} weight="bold" />}
+                    {copiada ? <CheckCircle size={14} weight="fill" className="text-success" /> : <Copy size={14} weight="bold" />}
                   </Button>
                 </div>
                 </Field>
@@ -1146,7 +1141,7 @@ export default function TutoresPage() {
                         </div>
                         <span className="tabular-nums font-semibold shrink-0">{c.pct} %</span>
                         <button type="button" aria-label="Quitar"
-                          className="text-muted-foreground hover:text-red-600 shrink-0"
+                          className="text-muted-foreground hover:text-destructive shrink-0"
                           onClick={() => setCursosAlta((prev) => prev.filter((x) => x.productId !== c.productId))}>
                           <Trash size={14} weight="bold" />
                         </button>
@@ -1163,7 +1158,7 @@ export default function TutoresPage() {
 
                 {ajustes && (
                   <p className="text-[11px] text-muted-foreground flex gap-1.5">
-                    <Warning size={13} weight="fill" className="text-amber-500 shrink-0 mt-0.5" />
+                    <Warning size={13} weight="fill" className="text-warning shrink-0 mt-0.5" />
                     <span>
                       Aunque pongas una fecha anterior, no se paga nada cobrado antes del{' '}
                       <strong className="tabular-nums">{enCastellano(String(ajustes.aplica_desde).slice(0, 10))}</strong>,
@@ -1234,7 +1229,7 @@ export default function TutoresPage() {
             </FilaCampos>
 
             <p className="text-xs text-muted-foreground flex gap-1.5">
-              <Warning size={14} weight="fill" className="text-amber-500 shrink-0 mt-0.5" />
+              <Warning size={14} weight="fill" className="text-warning shrink-0 mt-0.5" />
               <span>
                 <strong>Desde</strong> es el día que empezó con esta formación, no el de hoy si ya llevaba
                 tiempo. Cobra los pagos a partir de esa fecha — y nunca antes del arranque general del módulo.
@@ -1273,21 +1268,68 @@ export default function TutoresPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
           onClick={() => setPopupDatos(false)}>
           <form noValidate onSubmit={(e) => { e.preventDefault(); guardarDatos(); }}
-            className="bg-card border border-border rounded-lg w-full max-w-md p-4 space-y-3"
+            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-bold">Datos de {elegido.nombre}</h3>
+            {/* Cabecera, cuerpo y pie como en el 360 (#1392): el nombre debajo
+                del título y Cancelar junto a Guardar. */}
+            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
+              <div className="min-w-0">
+                <h2 className="font-bold text-base">Editar tutor</h2>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">{elegido.nombre}</p>
+              </div>
               <button type="button" onClick={() => setPopupDatos(false)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground">
-                <X size={16} weight="bold" />
+                <X size={18} />
               </button>
             </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+            {!elegido.iban && (
+              <p className="text-xs text-destructive flex items-start gap-1.5">
+                <Warning size={14} weight="fill" className="shrink-0 mt-0.5" aria-hidden="true" />
+                <span>Sin IBAN no se le puede pagar la comisión, aunque ya la haya generado.</span>
+              </p>
+            )}
 
             <Field label="Nombre y apellidos" required htmlFor="datos-nombre">
               <input autoComplete="off" id="datos-nombre" value={datos.nombre}
                 onChange={(e) => setDatos({ ...datos, nombre: e.target.value })}
                 className={inputClass} />
             </Field>
+
+            {/* El correo es la CREDENCIAL, no un dato de contacto: al cambiarlo,
+                con el viejo ya no se entra. De ahi la casilla de reenviar. */}
+            <Field label="Correo" disabled={!puedeCambiarCorreo} htmlFor="datos-email"
+              hint={puedeCambiarCorreo ? 'Es con lo que entra al CRM.' : 'Solo quien tiene el permiso «Correo de un tutor» puede cambiarlo.'}>
+              <input autoComplete="off" id="datos-email" type="email" value={datos.email}
+                onChange={(e) => setDatos({ ...datos, email: e.target.value })}
+                readOnly={!puedeCambiarCorreo} disabled={!puedeCambiarCorreo}
+                className={`${inputClass} ${puedeCambiarCorreo ? '' : 'opacity-60 cursor-not-allowed'}`} />
+            </Field>
+
+            {puedeCambiarCorreo && datos.email.trim().toLowerCase() !== (elegido.email || '').toLowerCase() && (
+              <div className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 space-y-2">
+                <p className="text-[11px] text-warning-soft-foreground">
+                  El correo es con lo que entra al CRM. Al cambiarlo se cierran sus
+                  sesiones y con el anterior ya no podra entrar.
+                </p>
+                {sinCorreos ? (
+                  <p className="text-[11px] text-warning-soft-foreground">
+                    No se le manda ningún correo: después de cambiarlo, ponle una contraseña
+                    nueva desde «Cambiar contraseña» y pásasela tú.
+                  </p>
+                ) : (
+                  <label className="flex items-start gap-2 text-[11px] text-warning-soft-foreground">
+                    <input type="checkbox" checked={datos.reenviar} className="mt-0.5"
+                      onChange={(e) => setDatos({ ...datos, reenviar: e.target.checked })} />
+                    <span>
+                      Mandarle el enlace para poner contraseña a la direccion nueva.
+                      Sin esto se queda sin poder entrar.
+                    </span>
+                  </label>
+                )}
+              </div>
+            )}
 
             <FilaCampos>
               <Field label="DNI / NIF" htmlFor="datos-dni">
@@ -1302,7 +1344,7 @@ export default function TutoresPage() {
               </Field>
             </FilaCampos>
 
-            <Field label="IBAN" htmlFor="datos-iban" hint="Donde se le paga. Los espacios se quitan solos.">
+            <Field label="IBAN" htmlFor="datos-iban" hint="Se guarda sin espacios. Vaciar un campo lo borra; el resto no se toca.">
               <input autoComplete="off" id="datos-iban" value={datos.iban}
                 onChange={(e) => setDatos({ ...datos, iban: e.target.value })}
                 placeholder="ES00 0000 0000 0000 0000 0000"
@@ -1318,40 +1360,6 @@ export default function TutoresPage() {
                 className={inputClass} />
             </Field>
 
-            {/* El correo es la CREDENCIAL, no un dato de contacto: al cambiarlo,
-                con el viejo ya no se entra. De ahi la casilla de reenviar. */}
-            <Field label="Correo" disabled={!puedeCambiarCorreo} htmlFor="datos-email"
-              hint={puedeCambiarCorreo ? 'Es con lo que entra al CRM.' : 'Solo quien tiene el permiso «Correo de un tutor» puede cambiarlo.'}>
-              <input autoComplete="off" id="datos-email" type="email" value={datos.email}
-                onChange={(e) => setDatos({ ...datos, email: e.target.value })}
-                readOnly={!puedeCambiarCorreo} disabled={!puedeCambiarCorreo}
-                className={`${inputClass} ${puedeCambiarCorreo ? '' : 'opacity-60 cursor-not-allowed'}`} />
-            </Field>
-
-            {puedeCambiarCorreo && datos.email.trim().toLowerCase() !== (elegido.email || '').toLowerCase() && (
-              <div className="rounded-md border border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40 px-3 py-2 space-y-2">
-                <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                  El correo es con lo que entra al CRM. Al cambiarlo se cierran sus
-                  sesiones y con el anterior ya no podra entrar.
-                </p>
-                {sinCorreos ? (
-                  <p className="text-[11px] text-amber-900 dark:text-amber-200">
-                    No se le manda ningún correo: después de cambiarlo, ponle una contraseña
-                    nueva desde «Cambiar contraseña» y pásasela tú.
-                  </p>
-                ) : (
-                  <label className="flex items-start gap-2 text-[11px] text-amber-900 dark:text-amber-200">
-                    <input type="checkbox" checked={datos.reenviar} className="mt-0.5"
-                      onChange={(e) => setDatos({ ...datos, reenviar: e.target.checked })} />
-                    <span>
-                      Mandarle el enlace para poner contraseña a la direccion nueva.
-                      Sin esto se queda sin poder entrar.
-                    </span>
-                  </label>
-                )}
-              </div>
-            )}
-
             <CampoCobraDesde
               colabs={colabs}
               valor={cobraDesde}
@@ -1359,61 +1367,70 @@ export default function TutoresPage() {
               aplicaDesde={ajustes?.aplica_desde}
             />
 
-            <Button type="submit" className="w-full" disabled={procesando}>
-              {procesando ? 'Guardando…' : 'Guardar'}
-            </Button>
+            </div>
+
+            <div className="flex justify-end gap-2 px-5 py-4 border-t border-border">
+              <Button type="button" variant="outline" onClick={() => setPopupDatos(false)}>Cancelar</Button>
+              <Button type="submit" disabled={procesando}>
+                {procesando ? 'Guardando…' : 'Guardar'}
+              </Button>
+            </div>
           </form>
         </div>
       )}
 
       {/* Editar una formación ya asignada: el porcentaje y las fechas.
           Sin esto, cambiar un 10 % obligaba a quitarla y volver a ponerla, y
-          quitarla borra el rastro de por qué se le pagó lo que se le pagó. */}
+          quitarla borra el rastro de por qué se le pagó lo que se le pagó.
+          En ventana y no en la fila (#1392): así el nombre del curso no se
+          pierde de vista mientras se escribe. */}
       {editColab && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setEditColab(null)}>
           <form onSubmit={guardarEdicionColab} onClick={(e) => e.stopPropagation()} noValidate
-            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md p-4 space-y-3">
-            <div className="flex items-start justify-between gap-3">
+            className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md">
+            <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div className="min-w-0">
-                <h2 className="font-bold">Editar formación</h2>
-                <p className="text-xs text-muted-foreground truncate">{editColab.formacion}</p>
+                <h2 className="font-bold text-base">Editar formación</h2>
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">{editColab.formacion}</p>
               </div>
               <button type="button" onClick={() => setEditColab(null)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground">
-                <X size={16} weight="bold" />
+                <X size={18} />
               </button>
             </div>
 
-            <FilaCampos columnas={3}>
-              <Field label="Porcentaje" required htmlFor="editcolab-pct">
-                <input autoComplete="off" id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
-                  defaultValue={Number(editColab.pct)}
-                  className={`${inputClass} tabular-nums`} />
-              </Field>
-              <Field label="Desde" required htmlFor="editcolab-desde">
-                <input id="editcolab-desde" name="desde" type="date" required
-                  defaultValue={String(editColab.vigente_desde).slice(0, 10)}
-                  className={inputClass} />
-              </Field>
-              <Field label="Hasta" htmlFor="editcolab-hasta">
-                <input id="editcolab-hasta" name="hasta" type="date"
-                  defaultValue={editColab.vigente_hasta ? String(editColab.vigente_hasta).slice(0, 10) : ''}
-                  className={inputClass} />
-              </Field>
-            </FilaCampos>
+            <div className="px-5 py-4 space-y-3">
+              <FilaCampos columnas={3}>
+                <Field label="Porcentaje" required htmlFor="editcolab-pct">
+                  <input autoComplete="off" id="editcolab-pct" name="pct" type="number" step="0.5" min="0" max="100" required
+                    defaultValue={Number(editColab.pct)}
+                    className={`${inputClass} tabular-nums`} />
+                </Field>
+                <Field label="Desde" required htmlFor="editcolab-desde">
+                  <input id="editcolab-desde" name="desde" type="date" required
+                    defaultValue={String(editColab.vigente_desde).slice(0, 10)}
+                    className={inputClass} />
+                </Field>
+                <Field label="Hasta" htmlFor="editcolab-hasta">
+                  <input id="editcolab-hasta" name="hasta" type="date"
+                    defaultValue={editColab.vigente_hasta ? String(editColab.vigente_hasta).slice(0, 10) : ''}
+                    className={inputClass} />
+                </Field>
+              </FilaCampos>
 
-            <p className="text-[11px] text-muted-foreground">
-              Dejar «hasta» en blanco es <strong>en adelante</strong>. Cambiar el porcentaje no rehace
-              las comisiones ya calculadas: solo manda de aquí en adelante.
-            </p>
-
-            {!editColab.activa && (
-              <p className="text-[11px] text-amber-700 dark:text-amber-300">
-                Está desactivada, así que no genera comisión aunque cambies las fechas. Reactívala desde su fila.
+              <p className="text-[11px] text-muted-foreground">
+                Dejar «hasta» en blanco es <strong>en adelante</strong>. Cambiar el porcentaje no rehace
+                las comisiones ya calculadas: solo manda de aquí en adelante.
               </p>
-            )}
 
-            <div className="flex justify-end gap-2 pt-1">
+              {!editColab.activa && (
+                <p className="text-[11px] text-warning-soft-foreground">
+                  Está desactivada, así que no genera comisión aunque cambies las fechas. Reactívala desde su fila.
+                </p>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 px-5 py-4 border-t border-border">
               <Button type="button" variant="outline" onClick={() => setEditColab(null)}>Cancelar</Button>
               <Button type="submit" disabled={procesando}>{procesando ? 'Guardando…' : 'Guardar'}</Button>
             </div>
@@ -1447,7 +1464,7 @@ export default function TutoresPage() {
               </Button>
               <Button type="button" variant="outline" size="sm" aria-label="Copiar"
                 onClick={() => { navigator.clipboard?.writeText(claveNueva); setClaveCopiada(true); }}>
-                {claveCopiada ? <CheckCircle size={14} weight="fill" className="text-green-600" /> : <Copy size={14} weight="bold" />}
+                {claveCopiada ? <CheckCircle size={14} weight="fill" className="text-success" /> : <Copy size={14} weight="bold" />}
               </Button>
             </div>
             </Field>
@@ -1458,7 +1475,7 @@ export default function TutoresPage() {
                 className={`${inputClass} font-mono`} />
             </Field>
             {problemaDeContrasena(claveNueva, claveRepetida) && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400">
+              <p className="text-[11px] text-warning">
                 {problemaDeContrasena(claveNueva, claveRepetida)}
               </p>
             )}
