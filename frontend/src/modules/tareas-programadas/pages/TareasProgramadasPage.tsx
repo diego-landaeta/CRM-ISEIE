@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { MagnifyingGlass, ArrowCounterClockwise, CheckCircle, WarningCircle, Clock, Power, Question } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import usePermission from '@/shared/hooks/usePermission';
@@ -72,6 +72,24 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
   const horasCambiadas = Object.fromEntries(t.horas
     .filter((h) => horas[h.variable] !== '' && Number(horas[h.variable]) !== h.valor)
     .map((h) => [h.variable, Number(horas[h.variable])]));
+  // Fuera de rango, se dice aquí y no se envía (QA de CRM-ISEIE#1000): antes no
+  // pasaba nada hasta que el servidor lo rechazaba.
+  const maxMin = t.cada.maxMinutos ?? 10080;
+  const aviso = cambioRitmo && (minutosNum < 1 || minutosNum > maxMin)
+    ? `Cada cuánto: entre 1 y ${maxMin} minutos.`
+    : Object.values(horasCambiadas).some((v) => !Number.isInteger(v) || v < 0 || v > 23)
+      ? 'La hora va de 0 a 23.'
+      : null;
+  const hayCambios = cambioRitmo || Object.keys(horasCambiadas).length > 0;
+  function guardar() {
+    if (!puedeCambiar || !hayCambios || aviso || guardando) return;
+    enviar({
+      ...(cambioRitmo ? { cada_minutos: minutosNum } : {}),
+      ...(Object.keys(horasCambiadas).length ? { horas: horasCambiadas } : {}),
+    }, 'Tarea guardada');
+  }
+  // Intro en «Cada» o en una hora guarda, como en cualquier formulario.
+  const alPulsar = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
 
   return (
     <li className="py-3 border-t border-border first:border-t-0" data-tarea={t.nombre}>
@@ -85,13 +103,13 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               : ultima
                 ? ultima.ok
                   ? <span className="inline-flex items-center gap-1 text-success-soft-foreground"><CheckCircle size={12} weight="fill" /> Última vuelta {hace(ultima.cuando)}, bien</span>
-                  : <span className="inline-flex items-center gap-1 text-destructive"><WarningCircle size={12} weight="fill" /> Última vuelta {hace(ultima.cuando)}, falló: {ultima.mensaje}</span>
+                  : <span className="inline-flex items-start gap-1 text-destructive"><WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Última vuelta {hace(ultima.cuando)}, falló: {ultima.mensaje}</span>
                 : <span className="inline-flex items-center gap-1"><Clock size={12} /> Aún no ha dado ninguna vuelta</span>}
             {t.corriendo && <span>· corriendo ahora</span>}
           </p>
           {t.modulo && !t.modulo.encendido && !t.apagada.valor && (
-            <p className="text-[11px] text-warning-soft-foreground inline-flex items-center gap-1" data-testid={`modulo-apagado-${t.nombre}`}>
-              <WarningCircle size={12} weight="fill" /> Su módulo ({t.modulo.clave}) está apagado: no da la vuelta hasta que lo enciendan arriba.
+            <p className="text-[11px] text-warning-soft-foreground flex items-start gap-1" data-testid={`modulo-apagado-${t.nombre}`}>
+              <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Su módulo ({t.modulo.clave}) está apagado: no da la vuelta hasta que lo enciendan arriba.
             </p>
           )}
           {t.cambiadoPor && <p className="text-[11px] text-muted-foreground">Cambiada en el CRM por {t.cambiadoPor} {hace(t.cambiadoAt)}.</p>}
@@ -110,18 +128,19 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
             )}
           </label>
 
-          <div className="inline-flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
             <Procedencia o={t.cada.origen} variable={t.cada.variable} />
             <label className="inline-flex items-center gap-1">
               Cada
-              <input type="number" min={1} max={t.cada.maxMinutos ?? 10080} value={minutos} onChange={(e) => setMinutos(e.target.value)}
+              <input type="number" min={1} max={t.cada.maxMinutos ?? 10080} value={minutos} onChange={(e) => setMinutos(e.target.value)} onKeyDown={alPulsar}
+                aria-invalid={!!aviso && cambioRitmo}
                 disabled={!puedeCambiar || guardando} aria-label={`${t.titulo}: cada cuántos minutos`}
                 className="h-7 w-20 px-2 rounded-md border border-border bg-background tabular-nums" />
               min
             </label>
-            <span className="text-muted-foreground">({ritmo(t.cada.minutos)})</span>
+            <span className="text-muted-foreground whitespace-nowrap">({ritmo(t.cada.minutos)})</span>
             {t.cada.maxMinutos === 60 && (
-              <span className="text-muted-foreground" title="Sale a una hora fija: con un ritmo más lento podría saltarse su hora">
+              <span className="text-muted-foreground whitespace-nowrap" title="Sale a una hora fija: con un ritmo más lento podría saltarse su hora">
                 (como mucho 60, sale a su hora)
               </span>
             )}
@@ -137,7 +156,7 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               <label className="inline-flex items-center gap-1">
                 {h.etiqueta}
                 <input type="number" min={0} max={23} value={horas[h.variable] ?? ''} disabled={!puedeCambiar || guardando}
-                  onChange={(e) => setHoras((x) => ({ ...x, [h.variable]: e.target.value }))}
+                  onChange={(e) => setHoras((x) => ({ ...x, [h.variable]: e.target.value }))} onKeyDown={alPulsar}
                   aria-label={`${t.titulo}: ${h.etiqueta}`}
                   className="h-7 w-16 px-2 rounded-md border border-border bg-background tabular-nums" />
                 h
@@ -149,12 +168,11 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
             </div>
           ))}
 
-          {puedeCambiar && (cambioRitmo || Object.keys(horasCambiadas).length > 0) && (
-            <button type="button" disabled={guardando}
-              onClick={() => enviar({
-                ...(cambioRitmo ? { cada_minutos: minutosNum } : {}),
-                ...(Object.keys(horasCambiadas).length ? { horas: horasCambiadas } : {}),
-              }, 'Tarea guardada')}
+          {puedeCambiar && hayCambios && aviso && (
+            <p role="alert" className="text-destructive">{aviso}</p>
+          )}
+          {puedeCambiar && hayCambios && (
+            <button type="button" disabled={guardando || !!aviso} onClick={guardar}
               className="h-8 px-3 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar'}
             </button>
@@ -192,8 +210,10 @@ export default function TareasProgramadasPage() {
   useEffect(() => { if (puedeVer) cargar(); }, [cargar, puedeVer]);
 
   const vistas = useMemo(() => {
-    const q = busca.trim().toLowerCase();
-    return (tareas || []).filter((t) => !q || t.titulo.toLowerCase().includes(q) || t.nombre.includes(q));
+    // Sin acentos ni mayúsculas: «dia» encuentra «Resumen del día» (QA de CRM-ISEIE#1000).
+    const llano = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const q = llano(busca.trim());
+    return (tareas || []).filter((t) => !q || llano(t.titulo).includes(q) || t.nombre.includes(q));
   }, [tareas, busca]);
 
   if (!puedeVer) {
@@ -229,12 +249,6 @@ export default function TareasProgramadasPage() {
         )}
       </div>
 
-      <div className="relative max-w-sm">
-        <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar una tarea" aria-label="Buscar una tarea"
-          className="h-9 w-full pl-8 pr-3 rounded-md border border-border bg-card text-sm" />
-      </div>
-
       {error && <p role="alert" className="text-sm text-destructive">No se han podido cargar las tareas: {error}</p>}
       {!tareas && !error && <p className="text-sm text-muted-foreground">Cargando…</p>}
       {tareas && tareas.length === 0 && (
@@ -244,6 +258,24 @@ export default function TareasProgramadasPage() {
       {modulos.length > 0 && (
         <ModulosSeccion modulos={modulos} grupos={grupos} puedeCambiar={puedeCambiar}
           onCambio={(m) => { setModulos((xs) => xs.map((x) => (x.clave === m.clave ? m : x))); cargar(); }} />
+      )}
+
+      {tareas && tareas.length > 0 && (
+        // El título y la búsqueda, junto a la lista que filtra (QA de CRM-ISEIE#1000):
+        // arriba del todo parecía que buscaba también en los módulos.
+        <section aria-labelledby="titulo-tareas" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titulo-tareas" className="text-sm font-semibold">Tareas programadas</h2>
+            <div className="relative w-full sm:max-w-sm">
+              <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar una tarea" aria-label="Buscar una tarea"
+                className="h-9 w-full pl-8 pr-3 rounded-md border border-border bg-card text-sm" />
+            </div>
+          </div>
+          {vistas.length === 0 && (
+            <p className="text-sm text-muted-foreground">Ninguna tarea con «{busca.trim()}».</p>
+          )}
+        </section>
       )}
 
       {vistas.length > 0 && (

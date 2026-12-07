@@ -82,18 +82,18 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                       <p className="text-xs text-muted-foreground">{m.frase}</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5" data-testid={`origen-${m.clave}`}>{deDonde(m)}</p>
                       {faltaApagado && m.en_pantalla !== false && (
-                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 inline-flex items-center gap-1">
-                          <WarningCircle size={12} weight="fill" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
+                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 flex items-start gap-1">
+                          <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
                         </p>
                       )}
                       {m.solo_apagar && !m.encendido && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`solo-apagar-${m.clave}`}>
-                          <WarningCircle size={12} weight="fill" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
+                        <p className="text-[11px] text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`solo-apagar-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
                         </p>
                       )}
                       {m.pantallas_al_compilar && (
-                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`al-compilar-${m.clave}`}>
-                          <WarningCircle size={12} weight="fill" /> Sus pantallas las decide el frontal al compilar (hasta la CRM#1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
+                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 flex items-start gap-1" data-testid={`al-compilar-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Sus pantallas las decide el frontal al compilar (hasta la CRM#1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
                         </p>
                       )}
                     </div>

@@ -89,6 +89,38 @@ describe('Módulos y tareas programadas (#1276)', () => {
     expect(screen.queryByTitle('Que vuelva a mandar el servidor')).toBeNull();
   });
 
+  // QA de CRM-ISEIE#1000.
+  it('un ritmo fuera de rango se avisa en la fila y no se envía', async () => {
+    render(<TareasProgramadasPage />);
+    const cada = await screen.findByLabelText('Resumen del día y plan de mañana: cada cuántos minutos');
+    fireEvent.change(cada, { target: { value: '0' } });
+    expect(screen.getByRole('alert').textContent).toMatch(/entre 1 y 10080 minutos/);
+    expect(screen.getByRole('button', { name: 'Guardar' }).hasAttribute('disabled')).toBe(true);
+    fireEvent.keyDown(cada, { key: 'Enter' });
+    fireEvent.change(screen.getByLabelText('Resumen del día y plan de mañana: Hora del resumen del día'), { target: { value: '24' } });
+    expect(api.cambiar).not.toHaveBeenCalled();
+  });
+
+  it('Intro en «Cada» guarda', async () => {
+    render(<TareasProgramadasPage />);
+    const cada = await screen.findByLabelText('Resumen del día y plan de mañana: cada cuántos minutos');
+    fireEvent.change(cada, { target: { value: '45' } });
+    fireEvent.keyDown(cada, { key: 'Enter' });
+    await waitFor(() => expect(api.cambiar).toHaveBeenCalledWith('resumen_diario', { cada_minutos: 45 }));
+  });
+
+  it('la búsqueda no mira los acentos y dice cuando no encuentra nada', async () => {
+    render(<TareasProgramadasPage />);
+    await screen.findByText('Resumen del día y plan de mañana');
+    expect(screen.getByRole('heading', { name: 'Tareas programadas' })).toBeTruthy();
+    const busca = screen.getByLabelText('Buscar una tarea');
+    fireEvent.change(busca, { target: { value: 'DIA' } });
+    expect(screen.getByText('Resumen del día y plan de mañana')).toBeTruthy();
+    expect(screen.queryByText('Correo entrante')).toBeNull();
+    fireEvent.change(busca, { target: { value: 'zzz' } });
+    expect(screen.getByText('Ninguna tarea con «zzz».')).toBeTruthy();
+  });
+
   it('sin «Ver», ni la pide', () => {
     permisos.v = {};
     render(<TareasProgramadasPage />);
