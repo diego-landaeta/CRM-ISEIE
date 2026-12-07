@@ -48,7 +48,9 @@ export default function NotificationsBell({ collapsed = false, className = '' })
         if (isAdminLike && activeProject?.id) {
           [todayRes, leadsRes] = await Promise.all([
             client.get(`/leads/today`, { params: { projectId: activeProject.id } }).catch(() => ({ success: false, data: null })),
-            client.get(`/leads`, { params: { projectId: activeProject.id, status: 'nuevo', limit: 3 } }).catch(() => ({ success: false, data: [] })),
+            // «por_contactar» y no «nuevo»: desde la migración 075 es el estado con el que
+            // entra un prospecto. Con «nuevo» la lista salía vacía para todos los de después.
+            client.get(`/leads`, { params: { projectId: activeProject.id, status: 'por_contactar', limit: 3 } }).catch(() => ({ success: false, data: [] })),
           ]);
         }
         if (cancelled) return;
