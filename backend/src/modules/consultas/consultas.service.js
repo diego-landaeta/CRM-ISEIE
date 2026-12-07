@@ -181,7 +181,7 @@ export async function tutorasDelCurso(projectId, { cursoId = null, alumnoMoodleI
     const profesoras = new Set();
     for (const id of cursos) {
       const ids = await desdeLaCopia(`${projectId}:curso:${id}`, fresco, async () => (await matriculadosDe(conexion, id, opciones))
-        .filter((g) => g.roles.some((r) => esRolDeTutora(r))).map((g) => g.id));
+        .filter((g) => g.roles.some((r) => esRolDeTutora(r, conexion))).map((g) => g.id));
       ids.forEach((x) => profesoras.add(x));
     }
     const { rows } = await query(
