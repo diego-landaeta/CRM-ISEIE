@@ -1,4 +1,5 @@
 import { AppError } from '../../shared/utils/AppError.js';
+import { DIA_DE_HOY_SQL } from '../../shared/utils/diaDeMadrid.js';
 
 /*
   LA FECHA VA EN EL ORDEN DEL NÚMERO (CRM#764, 24/11/2026).
@@ -56,7 +57,7 @@ const codigoDe = (ano, numero) => `${ano}/${String(numero).padStart(4, '0')}`;
 
 /**
  * La factura `numero` de la serie `serie` y el año `ano`, con fecha `fecha`
- * (null = hoy, en la zona de la base), ¿respeta el orden? Si no, lanza 409
+ * (null = hoy, en hora de España: CRM-ISEIE#1060), ¿respeta el orden? Si no, lanza 409
  * `FECHA_FUERA_DE_ORDEN` diciendo qué vecina lo impide.
  *
  * `exec` es cualquier cosa con `.query(sql, params)`: el cliente de la
@@ -66,7 +67,7 @@ const codigoDe = (ano, numero) => `${ano}/${String(numero).padStart(4, '0')}`;
 export async function exigirFechaEnOrden(exec, { ano, serie, numero, fecha = null, excluirId = null }) {
   if (numero == null || !serie || !ano) return;
   const { rows: [r] } = await exec.query(
-    `WITH f AS (SELECT COALESCE($4::date, CURRENT_DATE) AS d)
+    `WITH f AS (SELECT COALESCE($4::date, ${DIA_DE_HOY_SQL}) AS d)
      SELECT (SELECT d FROM f)::text AS fecha,
             (SELECT json_build_object('codigo', i.codigo, 'fecha', i.fecha_emision::date::text)
                FROM invoices i
@@ -110,7 +111,7 @@ export async function fechaParaNumeroNuevo(exec, { ano, serie, fechaBorrador = n
                     OR $3::date < COALESCE((SELECT MAX(fecha_emision)::date FROM invoices
                                              WHERE ano = $1 AND serie = $2 AND numero IS NOT NULL),
                                            DATE '1900-01-01')
-                  THEN CURRENT_DATE ELSE $3::date END)::text AS d`,
+                  THEN ${DIA_DE_HOY_SQL} ELSE $3::date END)::text AS d`,
     [ano, serie, fechaBorrador || null]);
   return r?.d || null;
 }

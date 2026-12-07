@@ -12,6 +12,7 @@ import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 type Estado = 'pendiente' | 'pagado' | 'cancelado';
 
@@ -142,7 +143,7 @@ export default function CommissionsPage() {
     if (!(await confirm({ title: 'Marcar como pagada', message: `¿Marcar como pagada la comisión de ${row.user_nombre} (${fmt(row.importe_comision)})?`, confirmLabel: 'Marcar pagada' }))) return;
     setPaying(row.id);
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = hoyEnMadrid();
       await client.patch(`/commissions/${row.id}/pay`, { fecha_pago: today, notas: 'Pagada desde panel' });
       toast({ title: 'Comisión pagada', description: `${row.user_nombre}: ${fmt(row.importe_comision)}` });
       await loadAll();

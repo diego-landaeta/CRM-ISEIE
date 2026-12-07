@@ -7,6 +7,7 @@ import * as integrationsModel from '../integrations/integrations.model.js';
 import { query } from '../../shared/config/db.js';
 import * as model from './stripe-payments.model.js';
 import * as tutores from '../tutores/tutor.model.js';
+import { diaDeMadrid, hoyEnMadrid } from '../../shared/utils/diaDeMadrid.js';
 // Ventas a plazos: al asociar un cargo, su suscripción se apunta y se cierra al completar el pago (#747).
 import { trasAsociarCargo, claveDeStripe, suscripcionDelCargo } from './suscripciones.service.js';
 // Cada pago a su venta y la compra directa crea la suya (puerta 6, #487; gemela de CRM#848).
@@ -145,8 +146,8 @@ export async function reengancharCobro(payment, dbRow) {
   if (dbRow.conversion_payment_id || payment.status !== 'succeeded') return;
   const segundos = Number(payment.stripe_created_at ?? 0);
   const fecha = segundos > 0
-    ? new Date(segundos * 1000).toISOString().slice(0, 10)
-    : new Date(dbRow.stripe_created_at).toISOString().slice(0, 10);
+    ? diaDeMadrid(segundos, { segundos: true })
+    : diaDeMadrid(dbRow.stripe_created_at);
   const dup = await model.findPagoDuplicado(dbRow.conversion_id, payment.amount ?? dbRow.amount, fecha, payment.stripe_id ?? dbRow.stripe_id);
   if (!dup) return;
   await model.linkPayment(dbRow.id, {
@@ -387,7 +388,7 @@ async function enlazarSiSePuede(projectId, payment, dbRow, { compraDirecta = fal
   if (destino?.aplazado) return { aplazado: true };
   if (!destino || destino.porVincular) return;
   const { conv, ficha, metodoAuto } = destino;
-  const fecha = new Date(payment.stripe_created_at * 1000).toISOString().slice(0, 10);
+  const fecha = diaDeMadrid(payment.stripe_created_at, { segundos: true });
   // ¿Es realmente un duplicado? Lo es cuando la asesora ya registró ESE MISMO cobro a mano:
   // mismo importe y fecha muy próxima en la misma venta. No basta con que la venta esté
   // saldada — hay ventas cuyo importe_total quedó corto y siguen recibiendo mensualidades
@@ -740,8 +741,8 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
     // Fecha REAL del cobro en Stripe (antes se guardaba la de hoy y la factura salía con
     // fecha equivocada). Si faltara, se cae a hoy.
     const fecha = rows[0]?.stripe_created_at
-      ? new Date(rows[0].stripe_created_at).toISOString().slice(0, 10)
-      : new Date().toISOString().slice(0, 10);
+      ? diaDeMadrid(rows[0].stripe_created_at)
+      : hoyEnMadrid();
     if (amount > 0) {
       importe = amount;
       // Si la asesora ya registró ese mismo cobro a mano, se engancha al pago existente
@@ -864,7 +865,7 @@ async function propagarReembolso(charge, projectId) {
       conversionId: enlace.conversion_id,
       paymentId: enlace.conversion_payment_id || null,
       importe,
-      fecha: r.created ? new Date(r.created * 1000).toISOString().slice(0, 10) : null,
+      fecha: r.created ? diaDeMadrid(r.created, { segundos: true }) : null,
       motivo: r.reason || 'Reembolso de Stripe',
       stripeRefundId: r.id,
       origen: 'stripe',
