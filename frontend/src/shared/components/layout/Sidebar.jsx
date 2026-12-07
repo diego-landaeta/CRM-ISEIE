@@ -362,6 +362,8 @@ export const SECCIONES_DE_ANTES = [
       { to: '/incidencias',    label: 'Incidencias',      icon: WarningDiamond, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'soporte'], permiso: 'incidencias.view' },
       { to: '/manual',         label: 'Manual del CRM',   icon: BookOpen },
       { to: '/status',         label: 'Status',           icon: Pulse },
+      // Módulos y tareas programadas (gemela de CRM#1276): encender, apagar y la hora de cada tarea. Solo super admin.
+      { to: '/configuracion/tareas-programadas', label: 'Módulos y tareas programadas', icon: Clock, roles: ['superadmin'], permiso: 'tareas_programadas.view' },
       // El registro (#111), como en MultiCRM: quién hizo qué y, en «todos», los sucesos
       // del sistema. Los mismos roles que exige el servidor.
       { to: '/registro',       label: 'Registro',         icon: ClipboardText, roles: ['superadmin', 'admin'], permiso: 'registro.view' },

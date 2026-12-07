@@ -39,7 +39,7 @@ const NAV = [
   { id: 'users',        label: 'Usuarios',          icon: Users,       embedded: true },
   { id: 'availability', label: 'Disponibilidad',    icon: Calendar,    embedded: true },
   { id: 'roles',        label: 'Roles y permisos',     icon: ShieldCheck,    to: '/roles' },
-  { label: 'Campos custom',        icon: TextT,          to: '/configuracion/campos' },
+  { label: 'Campos personalizados', icon: TextT,          to: '/configuracion/campos' },
   { label: 'Árbol de categorías',  icon: TreeStructure,  to: '/configuracion/categorias-arbol' },
   { label: 'Canales',              icon: Megaphone,      to: '/configuracion/canales' },
   { label: 'Formularios',          icon: FileText,       to: '/forms' },

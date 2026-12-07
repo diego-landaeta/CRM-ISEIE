@@ -30,6 +30,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { guardarPedido, mapearPedido } from '../woocommerce/wc.orders.js';
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
 const numeroEntero = (v, siFalta) => {
   const n = Number.parseInt(v, 10);
@@ -37,8 +38,10 @@ const numeroEntero = (v, siFalta) => {
 };
 
 export function compraDirectaActiva(env = process.env) {
-  const v = String(env.COMPRA_DIRECTA_ACTIVA || '').toLowerCase();
-  return v === 'true' || v === '1';
+  return conPantalla('COMPRA_DIRECTA_ACTIVA', () => {
+    const v = String(env.COMPRA_DIRECTA_ACTIVA || '').toLowerCase();
+    return v === 'true' || v === '1';
+  });
 }
 
 export function configCompraDirecta(env = process.env) {

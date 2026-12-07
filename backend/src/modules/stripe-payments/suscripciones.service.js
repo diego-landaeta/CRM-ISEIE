@@ -41,11 +41,12 @@ import { urlDeStripe } from '../../shared/config/stripeApi.js';
 import * as integrationsModel from '../integrations/integrations.model.js';
 import * as P from '../../shared/services/email-plantilla.service.js';
 import { duenoDeLaCuenta } from './stripe-prestado.js';
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
-export const cierreActivo = (env = process.env) => {
+export const cierreActivo = (env = process.env) => conPantalla('SUSCRIPCION_CIERRE_ACTIVO', () => {
   const v = String(env.SUSCRIPCION_CIERRE_ACTIVO || '').toLowerCase();
   return v === 'true' || v === '1';
-};
+});
 
 // Un céntimo de margen: los importes vienen de euros con decimales.
 const MARGEN = 0.01;
