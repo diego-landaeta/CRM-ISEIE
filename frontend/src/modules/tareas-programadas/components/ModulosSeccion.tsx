@@ -99,8 +99,8 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                         </p>
                       )}
                       {m.permiso && !can(m.permiso) && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 inline-flex items-center gap-1" data-testid={`falta-permiso-${m.clave}`}>
-                          <WarningCircle size={12} weight="fill" /> Para cambiarlo hace falta el permiso «{m.permiso_nombre || m.permiso}», de serie solo del super admin.
+                        <p className="text-[11px] text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`falta-permiso-${m.clave}`}>
+                          <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Para cambiarlo hace falta el permiso «{m.permiso_nombre || m.permiso}», de serie solo del super admin.
                         </p>
                       )}
                       {m.solo_apagar && !m.encendido && (
