@@ -6,7 +6,7 @@ import PaymentDialog from './PaymentDialog';
 import RefundDialog from './RefundDialog';
 import InstallmentsDialog from './InstallmentsDialog';
 import EditConversionDialog from './EditConversionDialog';
-import { Plus, Receipt, CreditCard, Trash, WarningCircle, CheckCircle, ArrowCounterClockwise, Coins, PencilSimple, Warning } from '@phosphor-icons/react';
+import { Plus, Receipt, CreditCard, Trash, WarningCircle, CheckCircle, ArrowCounterClockwise, Coins, PencilSimple, Warning, UserMinus, X } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import InvoiceButton from '@/modules/invoices/components/InvoiceButton';
@@ -15,6 +15,8 @@ import { invoicesApi, type Invoice } from '@/modules/invoices/api/invoices.api';
 import SendInvoiceDialog from '@/modules/invoices/components/SendInvoiceDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
+import BajaAlumnoCard from '@/modules/sales/components/BajaAlumnoCard';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 interface ConversionsTabTarget {
   id: number;
@@ -42,6 +44,8 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   const [refundDialogConv, setRefundDialogConv] = useState<Conversion | null>(null);
   const [installmentsDialogConv, setInstallmentsDialogConv] = useState<Conversion | null>(null);
   const [editDialogConv, setEditDialogConv] = useState<Conversion | null>(null);
+  // CRM-ISEIE#1066: «Dar de baja» desde la ficha del cliente, en cada compra.
+  const [bajaConv, setBajaConv] = useState<Conversion | null>(null);
   const [pendingPayment, setPendingPayment] = useState<number | null>(null);
   const [pendingConversion, setPendingConversion] = useState<number | null>(null);
   const [deleteReason, setDeleteReason] = useState<string>('duplicada');
@@ -233,6 +237,12 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       {pagado && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"><CheckCircle size={10} weight="fill" /> Pagado</span>}
                       {vencido && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"><WarningCircle size={10} weight="fill" /> Vencido</span>}
                       {!pagado && !vencido && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">Pendiente</span>}
+                      {c.baja_fecha && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground"
+                          title={`Alumno de baja desde el ${formatDate(c.baja_fecha)}`}>
+                          <UserMinus size={10} weight="bold" /> {String(c.baja_fecha).slice(0, 10) > hoyEnMadrid() ? 'Baja programada' : 'De baja'}
+                        </span>
+                      )}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {formatDate(c.fecha_conversion)} {c.metodo_pago ? `• ${c.metodo_pago}` : ''}
@@ -280,6 +290,14 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       >
                         <Coins size={14} weight="bold" />
                         {c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
+                      </button>
+                      <button
+                        onClick={() => setBajaConv(c)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-muted text-foreground text-xs font-semibold hover:bg-muted/70"
+                        title={c.baja_fecha ? 'Ver, cambiar o deshacer la baja del alumno' : 'Dar de baja al alumno: deja el curso o no pagará más'}
+                      >
+                        <UserMinus size={14} weight="bold" />
+                        {c.baja_fecha ? 'Baja' : 'Dar de baja'}
                       </button>
                       {Number(c.importe_pagado) > 0 && (
                         <button
@@ -522,6 +540,20 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                 <Trash size={14} weight="bold" /> Eliminar
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {bajaConv && (
+        <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center p-4" onClick={() => setBajaConv(null)}>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div role="dialog" aria-modal="true" aria-label={`Baja del alumno: ${bajaConv.producto_contratado}`}
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <button type="button" onClick={() => setBajaConv(null)} aria-label="Cerrar"
+              className="absolute right-2 top-2 z-10 p-1.5 rounded-md text-muted-foreground hover:bg-muted">
+              <X size={16} weight="bold" />
+            </button>
+            <p className="sr-only">{bajaConv.producto_contratado}</p>
+            <BajaAlumnoCard conversionId={bajaConv.id} onCambio={() => load()} />
           </div>
         </div>
       )}

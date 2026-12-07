@@ -263,6 +263,35 @@ export async function revisarVenta(conversionId, {
   }
 }
 
+/**
+ * «No pagará más» al dar de baja al alumno (CRM-ISEIE#1066): cancela YA la suscripción
+ * de la venta en Stripe, aunque no esté pagada entera. Lo pide una persona con
+ * `conversions.baja_alumno` marcando la casilla y confirmándolo, así que no
+ * depende de SUSCRIPCION_CIERRE_ACTIVO (ese es el cierre AUTOMÁTICO al completar
+ * el pago). No lanza: devuelve lo que pasó.
+ */
+export async function cancelarPorBaja(conversionId, { clave = claveDeStripe, llamar = stripe } = {}) {
+  const v = await datosDeLaVenta(conversionId);
+  if (!v?.stripe_subscription_id) return { resultado: 'sin_suscripcion' };
+  if (v.suscripcion_cerrada_at) return { resultado: 'ya_cerrada' };
+  const sub = v.stripe_subscription_id;
+  try {
+    const apiKey = await clave(v.project_id, { escritura: true });
+    if (!apiKey) throw new Error('el campus no tiene clave de Stripe');
+    const actual = await llamar(apiKey, 'GET', `/v1/subscriptions/${sub}`);
+    if (!['canceled', 'incomplete_expired'].includes(actual?.status)) {
+      await llamar(apiKey, 'DELETE', `/v1/subscriptions/${sub}`);
+    }
+    await query(
+      `UPDATE conversions SET suscripcion_estado = 'cancelada', suscripcion_cerrada_at = NOW(), suscripcion_error = NULL WHERE id = $1`, [v.id]);
+    logger.info({ conversionId: v.id, suscripcion: sub }, 'suscripción: cancelada al dar de baja al alumno (no pagará más)');
+    return { resultado: 'cancelada' };
+  } catch (err) {
+    logger.error({ conversionId: v.id, suscripcion: sub, err: err.message }, 'suscripción: no se pudo cancelar al dar de baja');
+    return { resultado: 'error', error: err.message };
+  }
+}
+
 /** Tras asociar un cargo: apunta su suscripción y revisa la venta. No lanza nunca. */
 export async function trasAsociarCargo(stripePaymentId) {
   try {
