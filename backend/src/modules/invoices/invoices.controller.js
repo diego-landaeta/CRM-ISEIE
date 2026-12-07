@@ -874,6 +874,8 @@ export async function generarDeCola(req, res, next) {
         forzar: req.body?.forzar === true, personas: await alcanceDeLider(req.user),
         // «Emitir igualmente» tras el aviso de posible duplicada (CRM#819).
         confirmarDuplicada: req.body?.confirmar_duplicada === true,
+        // «Emitir con la fecha del cobro» (CRM#1336/CRM-ISEIE#950), en vez de con la de hoy.
+        emitirConFechaDelCobro: req.body?.emitir_con_fecha_del_cobro === true,
       });
     res.json({ success: true, data: inv });
   } catch (err) { next(err); }
@@ -905,7 +907,9 @@ export async function emitirColaHasta(req, res, next) {
     if (await alcanceDeLider(req.user)) {
       throw new AppError('Emitir la cola entera es de administración sin equipo: emite tus cobros uno a uno.', 403, 'FUERA_DE_TU_EQUIPO');
     }
-    res.json({ success: true, data: await service.emitirColaHasta(projectId, hasta, req.user.userId) });
+     res.json({ success: true, data: await service.emitirColaHasta(projectId, hasta, req.user.userId, {
+      emitirConFechaDelCobro: req.body?.emitir_con_fecha_del_cobro === true,
+    }) });
   } catch (err) { next(err); }
 }
 
