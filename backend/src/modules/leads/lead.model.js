@@ -244,6 +244,13 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       // La conversacion de WhatsApp tambien es historial: si no se mueve, el
       // chat se queda colgado de una ficha que esta en la papelera.
       'wa_conversaciones',
+      // El dinero de la ficha (CRM#1452, Diego 07/12/2026): sus cargos de
+      // Stripe y PayPal, sus links de pago y pedidos, y las facturas y datos
+      // fiscales de sus ventas (que ya se mueven arriba). Antes se quedaban en
+      // la ficha borrada: el siguiente cargo de esa persona no encontraba a
+      // quién asociarse y su ficha no enseñaba sus facturas.
+      'stripe_payments', 'paypal_payments', 'payment_links', 'woocommerce_orders',
+      'invoices', 'factura_datos_fiscales',
     ];
     // Tablas 1-1 con UNIQUE(lead_id): si la que se queda ya tiene fila, el
     // UPDATE de la otra viola la constraint. Politica: gana la que se queda
