@@ -112,6 +112,9 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
   }
 
   const bloqueado = !puedeEditar || guardando;
+  // Lo marcado frente a lo que cuenta hoy: sin diferencia, no hay nada que guardar. El «Guardar»
+  // de la tarjeta del Moodle no guarda los roles, así que un cambio a medias se dice.
+  const sinGuardar = !!datos && [...marcados].sort().join(',') !== [...datos.anadidos].sort().join(',');
   const opciones: RolDeMoodle[] = [...(datos?.disponibles ?? []), ...propios.map((rol) => ({ rol, nombre: null }))];
   const nombreCorto = (rol: string) => {
     const r = opciones.find((o) => o.rol === rol);
@@ -198,9 +201,15 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
             )}
           </p>
 
+          {sinGuardar && (
+            <p className="text-xs font-medium text-warning-soft-foreground" data-testid="moodle-roles-sin-guardar" aria-live="polite">
+              Hay cambios sin guardar: pulsa «Guardar roles». El «Guardar» del campus no los guarda.
+            </p>
+          )}
+
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => guardar(marcados)} disabled={bloqueado}
-              title={puedeEditar ? undefined : SIN_PERMISO}
+            <button type="button" onClick={() => guardar(marcados)} disabled={bloqueado || !sinGuardar}
+              title={puedeEditar ? (sinGuardar ? undefined : 'No hay cambios que guardar') : SIN_PERMISO}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
               <FloppyDisk size={12} weight="bold" aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar roles'}
             </button>

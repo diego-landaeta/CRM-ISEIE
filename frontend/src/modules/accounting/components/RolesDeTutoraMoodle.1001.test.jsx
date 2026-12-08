@@ -89,12 +89,31 @@ describe('Integraciones › Moodle: roles que cuentan como tutora', () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith('/integrations/moodle/roles-tutora', { projectId: 7, roles: ['tutora_redactora'] }));
   });
 
+  it('sin cambios no se puede guardar; con un cambio, lo avisa hasta guardarlo o deshacerlo (QA)', async () => {
+    get.mockResolvedValue({ success: true, data: estado() });
+    render(<RolesDeTutoraMoodle projectId={7} />);
+
+    const guardar = await screen.findByRole('button', { name: /Guardar roles/ });
+    expect(guardar).toBeDisabled();
+    expect(screen.queryByTestId('moodle-roles-sin-guardar')).not.toBeInTheDocument();
+
+    const gestor = screen.getByRole('checkbox', { name: /Gestor/ });
+    fireEvent.click(gestor);
+    expect(guardar).toBeEnabled();
+    expect(screen.getByTestId('moodle-roles-sin-guardar')).toHaveTextContent(/cambios sin guardar/);
+
+    fireEvent.click(gestor);
+    expect(guardar).toBeDisabled();
+    expect(screen.queryByTestId('moodle-roles-sin-guardar')).not.toBeInTheDocument();
+  });
+
   it('si falla el guardado, avisa con el error del servidor', async () => {
     get.mockResolvedValue({ success: true, data: estado() });
     put.mockRejectedValue({ data: { error: 'Este campus no tiene su Moodle conectado.' } });
     render(<RolesDeTutoraMoodle projectId={7} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar roles/ }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Gestor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar roles/ }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
       title: 'No se han podido guardar los roles', description: 'Este campus no tiene su Moodle conectado.', variant: 'destructive',
     })));
