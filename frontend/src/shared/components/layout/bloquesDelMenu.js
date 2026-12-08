@@ -60,9 +60,6 @@ export const REUBICACIONES = [
   // MOODLE (Diego, 25/11: apartado Moodle). Van PRIMERO: gana la primera regla que
   // encaja, y «Tutores», «Catálogo», «Clientes» y «Conexión» se mueven enteros más abajo.
   ['Tutores › Mi campus', 'Moodle › Mi campus'],
-  // «Mis cursos» de la tutora (sus cursos y su parte), junto a su Mi campus: así lo suyo va
-  // en un solo bloque y Académico no le queda con una entrada suelta.
-  ['Tutores › Mis cursos', 'Moodle › Mis cursos'],
   ['Tutores › Consultas', 'Moodle › Consultas'],
   ['Conexión › Moodle', 'Moodle › Cursos y alumnos'],
   ['Catálogo › Cursos de Moodle', 'Moodle › Cursos de Moodle'],

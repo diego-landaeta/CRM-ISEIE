@@ -106,7 +106,7 @@ const motivo = async (consultaId, type) => (await query(
 const enLaCampana = async (userId, role, consultaId) => (await list({ userId, role }))
   .filter((a) => (Number(a.metadata?.consulta_id) === consultaId || (a.metadata?.consulta_ids || []).map(Number).includes(consultaId)) && a.type.startsWith('consulta_'));
 // En ISEIE `unreadCount` devuelve un número (en el 360, { accion, aviso }).
-const accionDe = (userId, role) => unreadCount(userId, role);
+const accionDe = async (userId, role) => (await unreadCount(userId, role)).total;
 
 const LOS_DOS = ['consulta_cerca_del_plazo', 'consulta_fuera_de_plazo'];
 

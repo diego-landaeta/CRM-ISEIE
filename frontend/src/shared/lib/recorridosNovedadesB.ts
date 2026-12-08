@@ -24,10 +24,9 @@ import { FINAL_RECORRIDO as FINAL } from '@/shared/lib/recorridosComun';
  *  · El permiso de cada recorrido es el de la pantalla en el menú y en el
  *    servidor; el de un paso, el del botón que explica.
  *
- * Mismos ids, anclajes y textos que el 360, salvo donde ISEIE es distinto:
- *  · Mi campus: aquí «Mis cursos y comisiones» es un enlace de la cabecera, no una
- *    pestaña: el paso «Las dos pestañas» pasa a ser «Mis cursos y comisiones» y
- *    señala ese enlace (`mi-campus-comisiones`).
+ * Mismos ids, anclajes y textos que el 360, salvo donde ISEIE es distinto
+ * («Mi campus» ya no lo es: desde la #1392 «Mis cursos y comisiones» es una
+ * pestaña, igual que allí):
  *  · Prospectos: no hay empresas ni filtro de campus dentro de «Filtros» (el
  *    campus se elige arriba, en el menú), así que no va el paso «El filtro de
  *    campus». El buscador está dentro de «Filtros», con los atajos «Vencidos»,
@@ -145,7 +144,7 @@ export const RECORRIDOS_NOVEDADES_B: Record<IdRecorridoNovedadesB, RecorridoNove
     pasos: [
       {
         titulo: 'Tu campus',
-        texto: 'Todo lo que te toca en Moodle, sin entrar en Moodle. Arriba, la cuenta de lo de hoy; «Actualizar» lo vuelve a leer, y en «Mis cursos y comisiones», arriba, tienes tus cursos en el CRM y lo que te corresponde. Son {pasos} pasos.',
+        texto: 'Todo lo que te toca en Moodle, sin entrar en Moodle. Arriba, la cuenta de lo de hoy; «Actualizar» lo vuelve a leer, y la pestaña «Mis cursos y comisiones» tiene tus cursos en el CRM y lo que te corresponde. Son {pasos} pasos.',
       },
       {
         donde: anclaje('mi-campus-selector'),

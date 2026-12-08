@@ -69,10 +69,10 @@ export default function ProtectedRoute({ children }) {
   }
 
   // Un tutor que entra por cualquier otro sitio —al iniciar sesion cae en la
-  // portada, que no es suya— acaba en sus cursos.
+  // portada, que no es suya— acaba en «Mi campus» (#1392, como en el 360).
   // Solo si es tutor Y NADA MAS: con otro rol encima entra al CRM entero.
   if (soloEsTutor(user) && !tutorPuede(location.pathname)) {
-    return <Navigate to="/mis-cursos" replace />;
+    return <Navigate to="/mis-cursos/campus" replace />;
   }
 
   // A su tablero (aprobado para producción en la 2.2.0).
