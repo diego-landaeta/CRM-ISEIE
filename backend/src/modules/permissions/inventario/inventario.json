@@ -8395,6 +8395,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/invoices/pendientes-de-anular",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "GET",
+  "ruta": "/api/invoices/pendientes-de-anular",
+  "relativa": "GET /pendientes-de-anular",
+  "controlador": "pendientesDeAnular",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/invoices/regimenes",
   "tipo": "ruta",
   "modulo": "invoices",
@@ -9283,6 +9305,28 @@
     "tipo": "puede",
     "claves": [
      "facturas.devolver_a_cola"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/invoices/:id/marcar-anulada-por-abono",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/:id/marcar-anulada-por-abono",
+  "relativa": "POST /:id/marcar-anulada-por-abono",
+  "controlador": "marcarAnuladaPorAbono",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.gestionar"
     ]
    }
   ],
