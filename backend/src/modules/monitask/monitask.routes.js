@@ -26,6 +26,9 @@ const configurar = [verifyToken, puede('monitask.configurar'), comprobarInterrup
 
 router.get('/estado', ...ver, ctrl.estado);
 
+// Una conexión por sociedad (CRM-ISEIE#1064): crear otra y cambiarle el nombre o la sociedad.
+router.post('/conexiones', ...configurar, ctrl.crearConexion);
+router.patch('/conexiones/:id', ...configurar, ctrl.renombrarConexion);
 router.put('/conexion', ...configurar, ctrl.guardarApp);
 router.delete('/conexion', ...configurar, ctrl.desconectar);
 router.post('/conexion/autorizar', ...configurar, ctrl.autorizar);

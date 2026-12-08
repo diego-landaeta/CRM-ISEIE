@@ -41,11 +41,12 @@ import { urlDeStripe } from '../../shared/config/stripeApi.js';
 import * as integrationsModel from '../integrations/integrations.model.js';
 import * as P from '../../shared/services/email-plantilla.service.js';
 import { duenoDeLaCuenta } from './stripe-prestado.js';
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
-export const cierreActivo = (env = process.env) => {
+export const cierreActivo = (env = process.env) => conPantalla('SUSCRIPCION_CIERRE_ACTIVO', () => {
   const v = String(env.SUSCRIPCION_CIERRE_ACTIVO || '').toLowerCase();
   return v === 'true' || v === '1';
-};
+});
 
 // Un céntimo de margen: los importes vienen de euros con decimales.
 const MARGEN = 0.01;
@@ -258,6 +259,35 @@ export async function revisarVenta(conversionId, {
     logger.error({ conversionId: v.id, suscripcion: sub, err: err.message }, 'suscripción: no se pudo cancelar');
     // El aviso de «cancélala a mano», una vez: si ya había un error apuntado, ya se avisó.
     if (!antes?.error_antes) await avisar(v, 'error', err.message);
+    return { resultado: 'error', error: err.message };
+  }
+}
+
+/**
+ * «No pagará más» al dar de baja al alumno (CRM-ISEIE#1066): cancela YA la suscripción
+ * de la venta en Stripe, aunque no esté pagada entera. Lo pide una persona con
+ * `conversions.baja_alumno` marcando la casilla y confirmándolo, así que no
+ * depende de SUSCRIPCION_CIERRE_ACTIVO (ese es el cierre AUTOMÁTICO al completar
+ * el pago). No lanza: devuelve lo que pasó.
+ */
+export async function cancelarPorBaja(conversionId, { clave = claveDeStripe, llamar = stripe } = {}) {
+  const v = await datosDeLaVenta(conversionId);
+  if (!v?.stripe_subscription_id) return { resultado: 'sin_suscripcion' };
+  if (v.suscripcion_cerrada_at) return { resultado: 'ya_cerrada' };
+  const sub = v.stripe_subscription_id;
+  try {
+    const apiKey = await clave(v.project_id, { escritura: true });
+    if (!apiKey) throw new Error('el campus no tiene clave de Stripe');
+    const actual = await llamar(apiKey, 'GET', `/v1/subscriptions/${sub}`);
+    if (!['canceled', 'incomplete_expired'].includes(actual?.status)) {
+      await llamar(apiKey, 'DELETE', `/v1/subscriptions/${sub}`);
+    }
+    await query(
+      `UPDATE conversions SET suscripcion_estado = 'cancelada', suscripcion_cerrada_at = NOW(), suscripcion_error = NULL WHERE id = $1`, [v.id]);
+    logger.info({ conversionId: v.id, suscripcion: sub }, 'suscripción: cancelada al dar de baja al alumno (no pagará más)');
+    return { resultado: 'cancelada' };
+  } catch (err) {
+    logger.error({ conversionId: v.id, suscripcion: sub, err: err.message }, 'suscripción: no se pudo cancelar al dar de baja');
     return { resultado: 'error', error: err.message };
   }
 }
