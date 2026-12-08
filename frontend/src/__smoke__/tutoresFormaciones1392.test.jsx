@@ -64,9 +64,9 @@ describe('Tutores · las formaciones de la ficha (#1392)', () => {
     const zona = await abrirFicha();
     const [clinica, lecto] = within(zona).getAllByRole('listitem');
     expect(within(clinica).getByText('Máster en Psicología Clínica')).toBeTruthy();
-    expect(clinica.textContent).toMatch(/Campus Uno · 10 % · desde 2026-02-01 · en adelante/);
+    expect(clinica.textContent).toMatch(/Campus Uno · 10 % · desde 01\/02\/2026 · en adelante/);
     expect(within(clinica).getByText('vigente')).toBeTruthy();
-    expect(lecto.textContent).toMatch(/Campus Uno · 7,5 % · desde 2026-03-01 · hasta 2026-06-30/);
+    expect(lecto.textContent).toMatch(/Campus Uno · 7,5 % · desde 01\/03\/2026 · hasta 30\/06\/2026/);
     expect(within(lecto).getByText('desactivada')).toBeTruthy();
     expect(within(clinica).getByTestId('entregables')).toBeTruthy();
   });
