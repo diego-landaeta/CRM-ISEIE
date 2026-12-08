@@ -214,7 +214,10 @@ describe('#190 · recordatorio de carga desactualizada', () => {
 });
 
 describe('#190 · un interruptor en .env para cada trabajo programado', () => {
-  it('con *_DISABLED=1 no arrancan; sin él, sí', async () => {
+  // #1276: ya no se quedan sin programar con *_DISABLED=1 (no se podrían encender
+  // desde «Módulos y tareas programadas» sin reiniciar): se programan siempre y
+  // `vigilar()` no les da la vuelta mientras su interruptor diga que no.
+  it('se programan siempre, con su *_DISABLED como interruptor de vigilar()', async () => {
     const { startConsultasPlazoScheduler } = await import('../src/jobs/consultasPlazoScheduler.js');
     const { startConsultasCargaScheduler } = await import('../src/jobs/consultasCargaScheduler.js');
     vi.stubEnv('CONSULTAS_PLAZO_DISABLED', '1');
@@ -222,12 +225,10 @@ describe('#190 · un interruptor en .env para cada trabajo programado', () => {
     latido.vigilar.mockClear();
     startConsultasPlazoScheduler();
     startConsultasCargaScheduler();
-    expect(latido.vigilar).not.toHaveBeenCalled();
-    vi.stubEnv('CONSULTAS_PLAZO_DISABLED', '');
-    vi.stubEnv('CONSULTAS_CARGA_RECORDATORIO_DISABLED', '');
-    startConsultasPlazoScheduler();
-    startConsultasCargaScheduler();
-    expect(latido.vigilar.mock.calls.map((c) => c[0])).toEqual(['consultas_plazo', 'consultas_carga']);
+    expect(latido.vigilar.mock.calls.map((c) => [c[0], c[4]?.apagadaCon])).toEqual([
+      ['consultas_plazo', 'CONSULTAS_PLAZO_DISABLED'],
+      ['consultas_carga', 'CONSULTAS_CARGA_RECORDATORIO_DISABLED'],
+    ]);
     vi.unstubAllEnvs();
   });
 
@@ -238,7 +239,7 @@ describe('#190 · un interruptor en .env para cada trabajo programado', () => {
     const ejemplo = fs.readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
     for (const f of ficheros) {
       const src = fs.readFileSync(new URL(`../src/jobs/${f}.js`, import.meta.url), 'utf8');
-      const interruptor = src.match(/process\.env\.([A-Z_]+_DISABLED) === '1'/)?.[1];
+      const interruptor = src.match(/apagadaCon: '([A-Z_]+_DISABLED)'/)?.[1];
       expect(interruptor, f).toBeTruthy();
       expect(ejemplo, `${interruptor} en .env.example`).toContain(interruptor);
     }

@@ -303,8 +303,11 @@ describe('#769 · piezas', () => {
   // En el 360 aquí se comprueba que el plugin 1.10.8 añade la lista de cursos al servicio.
   // En ISEIE no hay plugin: la da el token del campus, y sin ella el campus se salta
   // (lo prueba «si el token no puede leer la lista de cursos…», arriba).
-  it('app.js arranca el job solo con el interruptor encendido', () => {
+  // Gemela de CRM#1276 (segunda parte): app.js lo programa siempre y el job lleva su
+  // módulo; con PLUGIN_MOODLE_EN_PRODUCCION apagado (pantalla o .env) no da la vuelta.
+  it('app.js programa el job siempre: lo frena su módulo en cada vuelta', () => {
     const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-    expect(app).toMatch(/if \(pluginMoodleActivo\(\)\) startEntregasSinCorregirScheduler\(\);/);
+    expect(app).toMatch(/startEntregasSinCorregirScheduler\(\);/);
+    expect(app).not.toMatch(/if \(pluginMoodleActivo\(\)\) startEntregasSinCorregirScheduler/);
   });
 });

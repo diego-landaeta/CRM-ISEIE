@@ -234,7 +234,7 @@ describe('las tareas de Moodle no caen en el mismo segundo', () => {
     const inicio = Date.now();
     const { vueltas, relojes } = await programar();
     await vi.advanceTimersByTimeAsync(6 * 60 * 60_000 + 11 * 60_000);
-    relojes.forEach(clearInterval);
+    relojes.forEach((h) => h.parar());
 
     // La vuelta de cada tarea más cercana a las 6 h justas.
     const seis = inicio + 6 * 60 * 60_000;
@@ -249,11 +249,11 @@ describe('las tareas de Moodle no caen en el mismo segundo', () => {
     const inicioA = Date.now();
     const a = await programar();
     await vi.advanceTimersByTimeAsync(3 * 60 * 60_000 + 11 * 60_000);
-    a.relojes.forEach(clearInterval);
+    a.relojes.forEach((h) => h.parar());
     const b = await programar();
     const inicioB = Date.now();
     await vi.advanceTimersByTimeAsync(3 * 60 * 60_000 + 11 * 60_000);
-    b.relojes.forEach(clearInterval);
+    b.relojes.forEach((h) => h.parar());
 
     for (const [nombre, min] of TAREAS) {
       const cada = min * 60_000;

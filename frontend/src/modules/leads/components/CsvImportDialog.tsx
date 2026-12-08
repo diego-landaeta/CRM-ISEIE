@@ -1,288 +1,416 @@
-import { useState, useRef, useMemo } from 'react';
-import { X, FileCsv, UploadSimple, CheckCircle, Warning, ArrowsClockwise } from '@phosphor-icons/react';
+import { useEffect, useState, useRef } from 'react';
+import Portal from '@/shared/components/ui/portal';
+import Select from '@/shared/components/ui/Select';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
+import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
+import {
+  X, UploadSimple, FileCsv, Check, WarningCircle, ArrowRight, Trash, Download,
+} from '@phosphor-icons/react';
 
-export interface CsvImportDialogProps {
+type FieldKey = 'nombre' | 'email' | 'telefono' | 'canal' | 'producto_interes' | 'notas';
+
+interface FieldDef {
+  key: FieldKey;
+  label: string;
+  required: boolean;
+  hints: string[];
+}
+
+interface ParseResult {
+  headers: string[];
+  rows: string[][];
+}
+
+interface ImportError {
+  line: number;
+  error: string;
+}
+
+interface ImportProgress {
+  done: number;
+  ok: number;
+  fail: number;
+  errors: ImportError[];
+}
+
+interface Props {
   open: boolean;
   onClose: () => void;
-  projectId?: number | null;
-  onImported?: () => void;
+  projectId: number | null | undefined;
+  onImported?: (result: { ok: number; fail: number }) => void;
 }
 
-interface ParsedRow {
-  nombre: string;
-  email: string;
-  telefono?: string;
-  producto_interes?: string;
-  canal?: string;
-  notas?: string;
-  _errors: string[];
-}
+const REQUIRED_FIELDS: FieldDef[] = [
+  { key: 'nombre', label: 'Nombre', required: true, hints: ['nombre', 'name', 'first name', 'lead', 'cliente'] },
+  { key: 'email', label: 'Email', required: true, hints: ['email', 'correo', 'e-mail', 'mail'] },
+  { key: 'telefono', label: 'Teléfono', required: false, hints: ['telefono', 'phone', 'movil', 'celular', 'whatsapp'] },
+  { key: 'canal', label: 'Canal', required: false, hints: ['canal', 'origen', 'source', 'utm_source'] },
+  { key: 'producto_interes', label: 'Producto', required: false, hints: ['producto', 'product', 'curso', 'master'] },
+  { key: 'notas', label: 'Notas', required: false, hints: ['notas', 'notes', 'observacion', 'comentario'] },
+];
 
-// Parser CSV minimo: separador `,` o `;`, comillas dobles para escapar.
-function parseCsv(text: string): { headers: string[]; rows: string[][] } {
-  const lines = text.replace(/\r\n/g, '\n').split('\n').filter((l) => l.trim().length > 0);
-  if (lines.length === 0) return { headers: [], rows: [] };
-  const sep = (lines[0].split(';').length > lines[0].split(',').length) ? ';' : ',';
-  const splitLine = (l: string): string[] => {
-    const out: string[] = [];
-    let cur = '';
-    let inQ = false;
-    for (let i = 0; i < l.length; i++) {
-      const c = l[i];
-      if (c === '"') {
-        if (inQ && l[i + 1] === '"') { cur += '"'; i++; }
-        else inQ = !inQ;
-      } else if (c === sep && !inQ) { out.push(cur); cur = ''; }
-      else cur += c;
-    }
-    out.push(cur);
-    return out.map((s) => s.trim());
-  };
-  const headers = splitLine(lines[0]).map((h) => h.toLowerCase());
-  const rows = lines.slice(1).map(splitLine);
+// 500, lo que ya admitía CRM-ISEIE (03/12/2026: el mismo diálogo en los dos CRM).
+const MAX_ROWS = 500;
+
+// Parser CSV simple (no maneja casos extremos de comillas anidadas pero ok para 95% de CSVs)
+function parseCsv(text: string): ParseResult {
+  const lines = text.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim());
+  if (!lines.length) return { headers: [], rows: [] };
+  const headers = parseLine(lines[0]);
+  const rows = lines.slice(1).map(parseLine);
   return { headers, rows };
 }
 
-const HEADER_ALIASES: Record<string, string> = {
-  nombre: 'nombre', name: 'nombre', full_name: 'nombre', 'full name': 'nombre',
-  email: 'email', correo: 'email', mail: 'email', 'e-mail': 'email',
-  telefono: 'telefono', 'teléfono': 'telefono', phone: 'telefono', 'móvil': 'telefono', movil: 'telefono', celular: 'telefono',
-  producto: 'producto_interes', producto_interes: 'producto_interes', 'producto interés': 'producto_interes', curso: 'producto_interes',
-  canal: 'canal', source: 'canal', origen: 'canal',
-  notas: 'notas', notes: 'notas', observaciones: 'notas', comentarios: 'notas',
-};
-
-const VALID_CANALES = ['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp'];
-
-function mapRow(headers: string[], values: string[]): ParsedRow {
-  const obj: Record<string, string> = {};
-  headers.forEach((h, i) => {
-    const target = HEADER_ALIASES[h] || h;
-    if (values[i] != null) obj[target] = values[i].replace(/^"|"$/g, '').trim();
-  });
-  const errors: string[] = [];
-  if (!obj.nombre) errors.push('Falta nombre');
-  if (!obj.email) errors.push('Falta email');
-  else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(obj.email)) errors.push('Email inválido');
-  if (obj.canal && !VALID_CANALES.includes(obj.canal)) obj.canal = 'directo';
-  return {
-    nombre: obj.nombre || '',
-    email: (obj.email || '').toLowerCase(),
-    telefono: obj.telefono || '',
-    producto_interes: obj.producto_interes || '',
-    canal: obj.canal || 'directo',
-    notas: obj.notas || '',
-    _errors: errors,
-  };
+function parseLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  let inQuote = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+    else if (ch === '"') inQuote = !inQuote;
+    else if (ch === ',' && !inQuote) { out.push(cur.trim()); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur.trim());
+  return out;
 }
 
-const SAMPLE_CSV = `nombre,email,telefono,producto_interes,canal,notas
-María García,maria@example.com,+34 600 111 222,Máster en Psicopedagogía,directo,Vino por anuncio Instagram
-Diego López,diego@example.com,+34 600 222 333,Diplomado en Coaching,referido,Recomendado por Lucía Sánchez`;
+function autoMatchHeader(header: string, hints: string[]): boolean {
+  const norm = (s: string) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+  const h = norm(header);
+  return hints.some(hint => h.includes(norm(hint)));
+}
 
-export default function CsvImportDialog({ open, onClose, projectId, onImported }: CsvImportDialogProps) {
-  const [fileName, setFileName] = useState('');
-  const [rawText, setRawText] = useState('');
-  const [importing, setImporting] = useState(false);
-  const [result, setResult] = useState<{ ok: number; fail: number } | null>(null);
+export default function CsvImportDialog({ open, onClose, projectId, onImported }: Props) {
+  useEscapeKey(onClose, open);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(1); // 1=upload, 2=mapping, 3=importing, 4=done
+  const [file, setFile] = useState<File | null>(null);
+  const [parsed, setParsed] = useState<ParseResult>({ headers: [], rows: [] });
+  // Filas que traía el archivo de más (por encima de MAX_ROWS). Se dice junto al
+  // archivo: el globo de antes tapaba el botón «Importar» (QA de CRM#1382).
+  const [sobrantes, setSobrantes] = useState(0);
+  const [mapping, setMapping] = useState<Partial<Record<FieldKey, number>>>({});
+  const [progress, setProgress] = useState<ImportProgress>({ done: 0, ok: 0, fail: 0, errors: [] });
+  const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { headers, rows } = useMemo(() => rawText ? parseCsv(rawText) : { headers: [], rows: [] }, [rawText]);
-  const parsed: ParsedRow[] = useMemo(() => rows.map((r) => mapRow(headers, r)), [headers, rows]);
-  const valid = parsed.filter((r) => r._errors.length === 0);
-  const invalid = parsed.filter((r) => r._errors.length > 0);
-
-  if (!open) return null;
-
-  function handleFile(file: File | undefined | null) {
-    if (!file) return;
-    if (!/\.csv$/i.test(file.name)) {
-      toast({ title: 'Archivo inválido', description: 'Solo .csv', variant: 'destructive' });
-      return;
+  useEffect(() => {
+    if (!open) {
+      setStep(1); setFile(null); setParsed({ headers: [], rows: [] }); setSobrantes(0); setMapping({});
+      setProgress({ done: 0, ok: 0, fail: 0, errors: [] });
     }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: 'Archivo muy grande', description: 'Máximo 5 MB', variant: 'destructive' });
-      return;
-    }
-    setFileName(file.name);
-    setResult(null);
+  }, [open]);
+
+  function handleFile(f: File | undefined) {
+    if (!f) return;
+    setFile(f);
     const reader = new FileReader();
-    reader.onload = (e) => setRawText(String(e.target?.result || ''));
-    reader.readAsText(file, 'utf-8');
-  }
-
-  function reset() {
-    setFileName('');
-    setRawText('');
-    setResult(null);
-    if (inputRef.current) inputRef.current.value = '';
-  }
-
-  async function handleSubmit() {
-    if (!projectId) {
-      toast({ title: 'Selecciona un proyecto', variant: 'destructive' });
-      return;
-    }
-    if (valid.length === 0) {
-      toast({ title: 'Sin filas válidas para importar', variant: 'destructive' });
-      return;
-    }
-    if (valid.length > 500) {
-      toast({ title: 'Máximo 500 filas por import', description: 'Divide el archivo en bloques.', variant: 'destructive' });
-      return;
-    }
-    setImporting(true);
-    try {
-      const res: any = await client.post('/leads/bulk', {
-        projectId,
-        leads: valid.map(({ _errors, ...rest }) => rest),
+    reader.onload = (e) => {
+      const data = parseCsv(String(e.target?.result || ''));
+      if (!data.headers.length) {
+        toast({ title: 'CSV vacío o no válido', variant: 'destructive' });
+        return;
+      }
+      setSobrantes(Math.max(0, data.rows.length - MAX_ROWS));
+      setParsed({ headers: data.headers, rows: data.rows.slice(0, MAX_ROWS) });
+      // Auto-match headers
+      const m: Partial<Record<FieldKey, number>> = {};
+      REQUIRED_FIELDS.forEach(field => {
+        const idx = data.headers.findIndex(h => autoMatchHeader(h, field.hints));
+        if (idx !== -1) m[field.key] = idx;
       });
-      const data = res?.data || res || {};
-      const ok = data.ok ?? data.created?.length ?? valid.length;
-      const fail = data.fail ?? 0;
-      setResult({ ok, fail });
-      toast({ title: `Importados ${ok} prospectos`, description: fail > 0 ? `${fail} fila(s) con error` : '' });
-      if (onImported) onImported();
-    } catch (err: any) {
-      toast({ title: 'Error al importar', description: err?.message || 'Error', variant: 'destructive' });
-    } finally { setImporting(false); }
+      setMapping(m);
+      setStep(2);
+    };
+    reader.readAsText(f);
   }
 
-  function downloadSample() {
-    const blob = new Blob([SAMPLE_CSV], { type: 'text/csv;charset=utf-8' });
+  async function handleImport() {
+    if (!projectId) return;
+    setStep(3);
+    let ok = 0, fail = 0;
+    const errors: ImportError[] = [];
+    for (let i = 0; i < parsed.rows.length; i++) {
+      const row = parsed.rows[i];
+      const data: Partial<Record<FieldKey, string>> = {};
+      REQUIRED_FIELDS.forEach(field => {
+        const idx = mapping[field.key];
+        if (idx != null && row[idx]) data[field.key] = row[idx];
+      });
+      if (!data.nombre || !data.email) {
+        fail++;
+        errors.push({ line: i + 2, error: 'Falta nombre o email' });
+        setProgress({ done: i + 1, ok, fail, errors: errors.slice(0, 5) });
+        continue;
+      }
+      try {
+        const res = await client.post('/leads', {
+          project_id: projectId,
+          nombre: data.nombre,
+          email: data.email,
+          telefono: data.telefono || '',
+          canal: data.canal || 'directo',
+          notas: data.notas || '',
+        });
+        if (res.success) ok++;
+        else { fail++; errors.push({ line: i + 2, error: res.error || 'Error desconocido' }); }
+      } catch (err: any) {
+        fail++;
+        errors.push({ line: i + 2, error: err?.data?.error || err.message });
+      }
+      setProgress({ done: i + 1, ok, fail, errors: errors.slice(0, 5) });
+    }
+    setStep(4);
+    onImported?.({ ok, fail });
+  }
+
+  function downloadTemplate() {
+    const csv = 'nombre,email,telefono,canal,producto_interes,notas\nMaria Lopez,maria@ejemplo.com,+34666111222,meta_ads,Master Forensia,Interesada en Q2\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = 'plantilla-leads-iseie.csv'; a.click();
+    a.href = url; a.download = 'template-prospectos.csv';
+    a.click();
     URL.revokeObjectURL(url);
   }
 
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => !importing && onClose()}>
-      <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between px-5 py-4 border-b border-border">
-          <div>
-            <h2 className="font-semibold text-lg flex items-center gap-2"><FileCsv size={20} weight="duotone" className="text-primary" /> Importar prospectos desde CSV</h2>
-            <p className="text-xs text-muted-foreground mt-1">Columnas reconocidas: nombre, email, telefono, producto_interes, canal, notas.</p>
-          </div>
-          <button onClick={() => !importing && onClose()} aria-label="Cerrar" className="text-muted-foreground hover:text-foreground">
-            <X size={16} weight="bold" />
-          </button>
-        </div>
+  const allRequiredMapped = REQUIRED_FIELDS.filter(f => f.required).every(f => mapping[f.key] != null);
 
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {!rawText ? (
-            <div
-              onClick={() => inputRef.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); }}
-              onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files?.[0]); }}
-              className="border-2 border-dashed border-border rounded-xl p-10 text-center cursor-pointer hover:border-primary/40 transition-colors"
-            >
-              <UploadSimple size={32} weight="duotone" className="mx-auto text-muted-foreground mb-3" />
-              <div className="font-semibold text-sm">Arrastra tu CSV aquí o haz clic</div>
-              <div className="text-xs text-muted-foreground mt-1">UTF-8 · separador "," o ";" · máx 5 MB · 500 filas</div>
-              <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => handleFile(e.target.files?.[0])} />
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); downloadSample(); }}
-                className="mt-4 text-xs text-primary hover:underline inline-flex items-center gap-1"
-              >
-                Descargar plantilla de ejemplo
-              </button>
+  if (!open) return null;
+
+  return (
+    <Portal>
+      <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
+        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={step !== 3 ? onClose : undefined} />
+        <div role="dialog" className="relative bg-card sm:rounded-lg border border-border w-full max-w-2xl flex flex-col h-full sm:h-auto sm:max-h-[88vh]">
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                <UploadSimple size={18} weight="regular" />
+              </div>
+              <div>
+                <h2 className="font-semibold text-base">Importar prospectos desde CSV</h2>
+                <p className="text-xs text-muted-foreground">Máximo {MAX_ROWS} filas por importación</p>
+              </div>
             </div>
-          ) : (
-            <>
-              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-muted/40">
-                <div className="flex items-center gap-2 text-sm min-w-0">
-                  <FileCsv size={15} weight="duotone" className="text-primary flex-shrink-0" />
-                  <span className="font-medium truncate">{fileName || 'archivo.csv'}</span>
-                  <span className="text-xs text-muted-foreground">· {parsed.length} fila{parsed.length === 1 ? '' : 's'}</span>
-                </div>
-                <button onClick={reset} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
-                  <ArrowsClockwise size={11} /> Cambiar
+            {step !== 3 && (
+              <button onClick={onClose} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground">
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          {/* Step 1: upload */}
+          {step === 1 && (
+            <div className="p-5 space-y-4 overflow-y-auto">
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault(); setDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleFile(f);
+                }}
+                onClick={() => inputRef.current?.click()}
+                className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors ${
+                  dragOver ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40 hover:bg-muted/30'
+                }`}
+              >
+                <FileCsv size={36} weight="regular" className="text-muted-foreground mx-auto mb-3" />
+                <p className="font-semibold text-sm">Arrastra el CSV aqui o haz click</p>
+                <p className="text-xs text-muted-foreground mt-1">Formato: cabecera obligatoria, columnas detectadas automáticamente</p>
+                <input ref={inputRef} type="file" accept=".csv,text/csv" hidden
+                  onChange={(e) => handleFile(e.target.files?.[0])} />
+              </div>
+
+              <div className="bg-muted/30 border border-border rounded-md p-4 space-y-2">
+                <h4 className="text-sm font-semibold flex items-center gap-2">
+                  <FileCsv size={14} className="text-muted-foreground" /> Formato esperado
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  Cabeceras detectadas automáticamente: <code className="bg-muted px-1 rounded">nombre</code>,
+                  <code className="bg-muted px-1 rounded">email</code>,
+                  <code className="bg-muted px-1 rounded">telefono</code>,
+                  <code className="bg-muted px-1 rounded">canal</code>,
+                  <code className="bg-muted px-1 rounded">producto_interes</code>,
+                  <code className="bg-muted px-1 rounded">notas</code>.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  En el siguiente paso podras mapear columnas si tu CSV usa nombres diferentes.
+                </p>
+                <button onClick={downloadTemplate}
+                  className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1 mt-1">
+                  <Download size={12} weight="bold" /> Descargar plantilla CSV
                 </button>
               </div>
+            </div>
+          )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 px-3 py-2 text-xs">
-                  <div className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5"><CheckCircle size={12} weight="fill" />{valid.length} válidas</div>
+          {/* Step 2: mapping + preview */}
+          {step === 2 && (
+            <div className="flex-1 overflow-y-auto p-5 space-y-5">
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="font-semibold text-sm">Archivo cargado</h3>
+                  <button onClick={() => { setFile(null); setStep(1); }} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1">
+                    <Trash size={12} /> Cambiar archivo
+                  </button>
                 </div>
-                <div className={`rounded-lg border px-3 py-2 text-xs ${invalid.length > 0 ? 'border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20' : 'border-border bg-muted/30'}`}>
-                  <div className={`font-bold flex items-center gap-1.5 ${invalid.length > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-muted-foreground'}`}>
-                    <Warning size={12} weight="fill" />{invalid.length} con error
-                  </div>
+                <div className="bg-muted/30 border border-border rounded-md px-3 py-2 text-sm flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <FileCsv size={16} className="text-muted-foreground" />
+                  <span className="font-medium">{file?.name}</span>
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">— {parsed.rows.length} filas</span>
+                  {sobrantes > 0 && (
+                    <span className="text-xs font-medium text-warning">
+                      Traía {parsed.rows.length + sobrantes}: se importan las primeras {MAX_ROWS}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {parsed.length > 0 && (
-                <div className="rounded-lg border border-border overflow-hidden">
-                  <div className="px-3 py-2 bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Vista previa (primeras 8 filas)</div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="bg-muted/30 text-[10px] uppercase text-muted-foreground">
-                        <tr>
-                          <th className="px-2 py-1.5 text-left font-bold w-6">#</th>
-                          <th className="px-2 py-1.5 text-left font-bold">Nombre</th>
-                          <th className="px-2 py-1.5 text-left font-bold">Email</th>
-                          <th className="px-2 py-1.5 text-left font-bold">Teléfono</th>
-                          <th className="px-2 py-1.5 text-left font-bold">Producto</th>
-                          <th className="px-2 py-1.5 text-left font-bold">Canal</th>
-                          <th className="px-2 py-1.5 text-left font-bold">Estado</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {parsed.slice(0, 8).map((r, i) => (
-                          <tr key={i} className={`border-t border-border ${r._errors.length ? 'bg-rose-50/30 dark:bg-rose-950/10' : ''}`}>
-                            <td className="px-2 py-1.5 text-muted-foreground tabular-nums">{i + 1}</td>
-                            <td className="px-2 py-1.5 truncate max-w-[140px]">{r.nombre || '—'}</td>
-                            <td className="px-2 py-1.5 truncate max-w-[180px]">{r.email || '—'}</td>
-                            <td className="px-2 py-1.5 truncate max-w-[120px]">{r.telefono || '—'}</td>
-                            <td className="px-2 py-1.5 truncate max-w-[140px]">{r.producto_interes || '—'}</td>
-                            <td className="px-2 py-1.5">{r.canal || '—'}</td>
-                            <td className="px-2 py-1.5">
-                              {r._errors.length === 0
-                                ? <span className="text-emerald-700 dark:text-emerald-300">OK</span>
-                                : <span className="text-rose-700 dark:text-rose-300" title={r._errors.join(', ')}>{r._errors[0]}</span>}
-                            </td>
-                          </tr>
+              <div>
+                <h3 className="font-semibold text-sm mb-2">Mapeo de columnas</h3>
+                <p className="text-xs text-muted-foreground mb-3">Empareja cada campo del CRM con la columna correspondiente del CSV. Detectamos algunas automáticamente.</p>
+                <div className="space-y-2">
+                  {REQUIRED_FIELDS.map(field => (
+                    <div key={field.key} className="flex items-center gap-3">
+                      <div className="w-20 sm:w-32 text-xs font-medium flex-shrink-0">
+                        {field.label}
+                        {field.required && <span className="text-destructive ml-0.5">*</span>}
+                      </div>
+                      <ArrowRight size={12} className="text-muted-foreground flex-shrink-0" />
+                      <Select<number | null>
+                        value={mapping[field.key] ?? null}
+                        onChange={(v) => setMapping(m => ({ ...m, [field.key]: v == null ? undefined : v }))}
+                        options={[
+                          { value: null, label: '— Sin mapear —' },
+                          ...parsed.headers.map((h, i) => ({ value: i, label: h || `Columna ${i + 1}` })),
+                        ]}
+                        ariaLabel={`Mapear campo ${field.key}`}
+                        className="flex-1 min-w-0"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h3 className="font-semibold text-sm mb-2">Vista previa (primeras 5 filas)</h3>
+                <div className="overflow-x-auto bg-card border border-border rounded-md">
+                  <table className="w-full text-xs">
+                    <thead className="bg-muted/50 text-muted-foreground">
+                      <tr>
+                        {REQUIRED_FIELDS.map(f => (
+                          <th key={f.key} className="text-left px-3 py-2 font-bold whitespace-nowrap">{f.label}</th>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {parsed.rows.slice(0, 5).map((row, ri) => (
+                        <tr key={ri} className="border-t border-border">
+                          {REQUIRED_FIELDS.map(f => {
+                            const idx = mapping[f.key];
+                            const val = idx != null ? row[idx] : '';
+                            const missing = f.required && !val;
+                            return (
+                              <td key={f.key} className={`px-3 py-2 ${missing ? 'text-destructive font-medium' : ''}`}>
+                                {val || (missing ? '—' : <span className="text-muted-foreground">—</span>)}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: importing */}
+          {step === 3 && (
+            <div className="flex-1 p-5 flex flex-col items-center justify-center text-center space-y-4">
+              <div className="w-16 h-16 rounded-md bg-primary/10 flex items-center justify-center">
+                <UploadSimple size={28} weight="regular" className="text-primary animate-pulse" />
+              </div>
+              <div>
+                <p className="font-semibold">Importando…</p>
+                <p className="text-sm text-muted-foreground">{progress.done} / {parsed.rows.length} filas procesadas</p>
+              </div>
+              <div className="w-full max-w-xs h-2 bg-muted rounded-full overflow-hidden">
+                <div className="h-full bg-primary transition-all"
+                  style={{ width: `${(progress.done / Math.max(1, parsed.rows.length)) * 100}%` }} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                <span className="text-success font-semibold">{progress.ok} OK</span> ·
+                <span className="text-destructive font-semibold ml-2">{progress.fail} errores</span>
+              </p>
+            </div>
+          )}
+
+          {/* Step 4: done */}
+          {step === 4 && (
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+              <div className="text-center space-y-3">
+                <div className="w-16 h-16 rounded-md bg-success-soft text-success flex items-center justify-center mx-auto">
+                  <Check size={28} weight="bold" />
+                </div>
+                <div>
+                  <p className="font-semibold text-lg">Importación completada</p>
+                  <p className="text-sm text-muted-foreground">
+                    <span className="text-success font-semibold">{progress.ok}</span> creados ·
+                    <span className="text-destructive font-semibold ml-2">{progress.fail}</span> errores
+                  </p>
+                </div>
+              </div>
+
+              {progress.errors.length > 0 && (
+                <div className="bg-destructive-soft border border-destructive/30 rounded-md p-3">
+                  <p className="text-xs font-semibold text-destructive mb-2 flex items-center gap-1">
+                    <WarningCircle size={12} weight="fill" /> Primeros errores
+                  </p>
+                  <ul className="text-xs space-y-1 text-destructive">
+                    {progress.errors.map((e, i) => (
+                      <li key={i}>Fila {e.line}: {e.error}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
-
-              {result && (
-                <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 px-3 py-2.5 text-sm text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
-                  <CheckCircle size={14} weight="fill" />
-                  Importación completa: <strong>{result.ok}</strong> creados{result.fail > 0 ? `, ${result.fail} con error` : ''}.
-                </div>
-              )}
-            </>
+            </div>
           )}
-        </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
-          <button
-            type="button"
-            onClick={() => !importing && onClose()}
-            className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
-          >
-            {result ? 'Cerrar' : 'Cancelar'}
-          </button>
-          {!result && rawText && (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={importing || valid.length === 0}
-              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              {importing ? 'Importando…' : `Importar ${valid.length} prospecto${valid.length === 1 ? '' : 's'}`}
-            </button>
-          )}
+          {/* Footer */}
+          <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
+            {step === 1 && (
+              <button onClick={onClose}
+                className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                Cerrar
+              </button>
+            )}
+            {step === 2 && (
+              <>
+                <button onClick={() => setStep(1)}
+                  className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                  Atrás
+                </button>
+                <button onClick={handleImport} disabled={!allRequiredMapped}
+                  className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                  <UploadSimple size={14} weight="bold" /> Importar {parsed.rows.length} prospectos
+                </button>
+              </>
+            )}
+            {step === 4 && (
+              <button onClick={onClose}
+                className="inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                <Check size={14} weight="bold" className="mr-1" /> Listo
+              </button>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+    </Portal>
   );
 }

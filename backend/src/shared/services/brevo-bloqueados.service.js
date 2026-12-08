@@ -1,6 +1,7 @@
 import { logger } from '../utils/logger.js';
 import { query } from '../config/db.js';
 import { getDecryptedValue } from '../../modules/credentials/credentials.model.js';
+import { conPantalla } from '../config/modulosPantalla.js';
 
 /**
  * Las direcciones que Brevo se niega a entregar (lista de bloqueados de los
@@ -27,10 +28,10 @@ const POR_PAGINA = 100;
 // muchos alumnos dados de baja no puede dejar la tarea dando vueltas sin fin.
 const MAX_PAGINAS = 500;
 
-export const bloqueadosActivo = () => {
+export const bloqueadosActivo = () => conPantalla('BREVO_BLOQUEADOS_ACTIVO', () => {
   const v = String(process.env.BREVO_BLOQUEADOS_ACTIVO || '').toLowerCase();
   return v === 'true' || v === '1';
-};
+});
 
 /** Lo que dice Brevo, en castellano. Los códigos son los de su API. */
 const MOTIVOS = {

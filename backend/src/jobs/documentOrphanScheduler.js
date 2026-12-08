@@ -83,13 +83,8 @@ async function tick() {
 }
 
 export function startDocumentOrphanScheduler() {
-  if (process.env.DOC_ORPHAN_DISABLED === '1') {
-    logger.info('Document orphan scheduler desactivado (DOC_ORPHAN_DISABLED=1)');
-    return;
-  }
   // Primer tick a los 5 min (esperamos a que la app este estable),
   // luego cada TICK_MS (default 24h).
-  setTimeout(tick, 5 * 60 * 1000);
-  vigilar('documentos_huerfanos', 'Documentos huérfanos', tick, TICK_MS);
+  vigilar('documentos_huerfanos', 'Documentos huérfanos', tick, TICK_MS, { apagadaCon: 'DOC_ORPHAN_DISABLED', cadaCon: 'DOC_ORPHAN_TICK_MS', alArrancarMs: 5 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS, dir: UPLOAD_DIR }, 'Document orphan scheduler iniciado');
 }

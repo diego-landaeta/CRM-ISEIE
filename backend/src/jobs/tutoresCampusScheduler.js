@@ -31,9 +31,5 @@ async function vuelta() {
 }
 
 export function startTutoresCampusScheduler() {
-  if (process.env.TUTORES_CAMPUS_DISABLED === '1') {
-    logger.info('Comprobación de tutores en los campus desactivada (TUTORES_CAMPUS_DISABLED=1)');
-    return;
-  }
-  vigilar('tutores_campus', 'Matrícula de los tutores en los campus', vuelta, CADA_MS, { alArrancarMs: AL_ARRANCAR_MS });
+  vigilar('tutores_campus', 'Matrícula de los tutores en los campus', vuelta, CADA_MS, { apagadaCon: 'TUTORES_CAMPUS_DISABLED', cadaCon: 'TUTORES_CAMPUS_TICK_MS', alArrancarMs: AL_ARRANCAR_MS });
 }

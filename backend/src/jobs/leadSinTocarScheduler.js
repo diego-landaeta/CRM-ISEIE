@@ -127,14 +127,10 @@ async function vuelta() {
 }
 
 export function startLeadSinTocarScheduler() {
-  if (process.env.LEAD_SIN_TOCAR_DISABLED === '1') {
-    logger.info('Aviso de leads sin tocar desactivado (LEAD_SIN_TOCAR_DISABLED=1)');
-    return;
-  }
   // No se llama en el arranque: el primer tick espera un ciclo. Al levantar la
   // aplicacion la base puede no estar lista todavia, y ademas un reinicio no
   // deberia disparar correos — que es de lo que iba la tarea #27.
-  vigilar('prospecto_sin_tocar', 'Aviso de prospecto sin contactar', vuelta, TICK_MS);
+  vigilar('prospecto_sin_tocar', 'Aviso de prospecto sin contactar', vuelta, TICK_MS, { apagadaCon: 'LEAD_SIN_TOCAR_DISABLED', cadaCon: 'LEAD_SIN_TOCAR_TICK_MS' });
   logger.info({ tickMs: TICK_MS, minutos: MINUTOS }, 'Aviso de leads sin tocar iniciado');
 }
 
