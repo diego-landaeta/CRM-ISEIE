@@ -176,14 +176,14 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
             <label htmlFor={`moodle-rol-nuevo-${projectId}`} className="text-[11px] font-semibold text-muted-foreground block">
               Otro rol (su nombre corto en Moodle)
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 max-w-sm">
               <input id={`moodle-rol-nuevo-${projectId}`} value={nuevo} disabled={bloqueado} autoComplete="off"
                 onChange={(e) => { setNuevo(e.target.value); setErrorNuevo(null); }}
-                placeholder="por ejemplo, tutora_redactora" className={`${inputClass} max-w-xs font-mono disabled:opacity-60 disabled:cursor-not-allowed`}
+                placeholder="por ejemplo, tutora_redactora" className={`${inputClass} min-w-0 flex-1 font-mono disabled:opacity-60 disabled:cursor-not-allowed`}
                 aria-invalid={errorNuevo ? true : undefined}
                 aria-describedby={errorNuevo ? `moodle-rol-nuevo-error-${projectId}` : undefined} />
               <button type="submit" disabled={bloqueado || !nuevo.trim()}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
+                className="inline-flex flex-shrink-0 items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
                 <Plus size={12} weight="bold" aria-hidden="true" /> Añadir
               </button>
             </div>
