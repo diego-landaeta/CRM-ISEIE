@@ -735,7 +735,7 @@ function PaymentInvoiceCell({ src, onChanged }: { src: FacturaSrc; onChanged: ()
           onClose={() => setEmitOpen(false)}
           onEmitted={(codigo, id) => {
             setEmitOpen(false);
-            toast({ title: '✓ Factura lista', description: codigo });
+            toast({ title: 'Factura lista', description: codigo });
             invoicesApi.openPdf(id).catch(() => {});
             onChanged();
           }}

@@ -57,7 +57,7 @@ export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
       if (res.success) {
         const pagada = res.data?.estado === 'pagada';
         toast({
-          title: `✓ ${invoice.codigo} ya es factura`,
+          title: `${invoice.codigo} ya es factura`,
           description: pagada ? 'Pagada: el cobro cubre la venta.' : 'Emitida: queda parte de la venta por cobrar.',
         });
         // El cobro entra por el mismo `addPayment`: si la comisión de la gestora ya
