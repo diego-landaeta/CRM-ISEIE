@@ -12866,6 +12866,54 @@
   "puertas": []
  },
  {
+  "id": "GET /api/notifications/preferences",
+  "tipo": "ruta",
+  "modulo": "notifications",
+  "metodo": "GET",
+  "ruta": "/api/notifications/preferences",
+  "relativa": "GET /preferences",
+  "controlador": "getPreferences",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/notifications/preferences",
+  "tipo": "ruta",
+  "modulo": "notifications",
+  "metodo": "PUT",
+  "ruta": "/api/notifications/preferences",
+  "relativa": "PUT /preferences",
+  "controlador": "putPreferences",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/notifications/read-group",
+  "tipo": "ruta",
+  "modulo": "notifications",
+  "metodo": "PATCH",
+  "ruta": "/api/notifications/read-group",
+  "relativa": "PATCH /read-group",
+  "controlador": "markReadGroup",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "PATCH /api/notifications/:id/read",
   "tipo": "ruta",
   "modulo": "notifications",

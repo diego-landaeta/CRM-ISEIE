@@ -342,7 +342,7 @@ export async function generatePDF(invoiceId, { preliminar = false, vistaGestor =
   const tituloDoc = esRect ? 'FACTURA RECTIFICATIVA' : 'FACTURA';
   const tituloColor = esRect ? rgb(0.7, 0.1, 0.1) : esProforma ? rgb(0.35, 0.35, 0.45) : black;
   drawRight(`${tituloDoc}${inv.codigo ? '  Nº ' + inv.codigo : ''}`, right, 806, 14, bold, tituloColor);
-  drawRight(`Fecha: ${new Date(inv.fecha_emision).toLocaleDateString('es-ES')}`, right, 790, 10, font, gray);
+  drawRight(`Fecha: ${new Date(inv.fecha_emision).toLocaleDateString('es-ES', { timeZone: 'UTC' })}`, right, 790, 10, font, gray);
   if (esRect && inv.rectifica_codigo) drawRight(`Rectifica a: ${inv.rectifica_codigo}`, right, 776, 9, font, gray);
   if (esProforma) drawRight('PROFORMA — documento sin validez fiscal', right, 776, 8, bold, rgb(0.35, 0.35, 0.45));
   if (esBorrador) drawRight('BORRADOR — sin validez fiscal', right, 776, 8, bold, rgb(0.7, 0.45, 0.05));
@@ -648,7 +648,7 @@ async function renderFromTemplate({ pdfDoc, page, font, bold, inv, layout }) {
           drawLines(b, [
             { text: esRect ? 'FACTURA RECTIFICATIVA' : 'FACTURA', bold: true, size: (b.fontSize || 12) + 2, color: esRect ? red : black },
             { text: `N.º ${inv.codigo || '(sin numerar)'}`, bold: true },
-            { text: `Fecha: ${new Date(inv.fecha_emision).toLocaleDateString('es-ES')}` },
+            { text: `Fecha: ${new Date(inv.fecha_emision).toLocaleDateString('es-ES', { timeZone: 'UTC' })}` },
             { text: esRect && inv.rectifica_codigo ? `Rectifica a: ${inv.rectifica_codigo}` : '', color: gray, size: (b.fontSize || 12) - 2 },
             { text: esProforma ? 'PROFORMA — documento sin validez fiscal' : '', color: gray, size: (b.fontSize || 12) - 2 },
           ]);
