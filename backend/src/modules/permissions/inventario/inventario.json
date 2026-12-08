@@ -17102,6 +17102,160 @@
   "puertas": []
  },
  {
+  "id": "GET /api/stripe-payments/cobros-ajustes",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "GET",
+  "ruta": "/api/stripe-payments/cobros-ajustes",
+  "relativa": "GET /cobros-ajustes",
+  "controlador": "verAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/stripe-payments/cobros-ajustes",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "PUT",
+  "ruta": "/api/stripe-payments/cobros-ajustes",
+  "relativa": "PUT /cobros-ajustes",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/stripe-payments/ficha/:id/pagadores",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "GET",
+  "ruta": "/api/stripe-payments/ficha/:id/pagadores",
+  "relativa": "GET /ficha/:id/pagadores",
+  "controlador": "verPagadores",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/ficha/:id/pagadores",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/ficha/:id/pagadores",
+  "relativa": "POST /ficha/:id/pagadores",
+  "controlador": "anadirPagador",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/stripe-payments/ficha/:id/pagadores/:pagadorId",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "DELETE",
+  "ruta": "/api/stripe-payments/ficha/:id/pagadores/:pagadorId",
+  "relativa": "DELETE /ficha/:id/pagadores/:pagadorId",
+  "controlador": "quitarPagador",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/:id/apuntar-sugerido",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/:id/apuntar-sugerido",
+  "relativa": "POST /:id/apuntar-sugerido",
+  "controlador": "apuntarSugerido",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.apuntar_sugerido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/:id/no-es-suyo",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/:id/no-es-suyo",
+  "relativa": "POST /:id/no-es-suyo",
+  "controlador": "noEsSuyo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.apuntar_sugerido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/stripe-payments/de-la-venta/:conversionId",
   "tipo": "ruta",
   "modulo": "stripe-payments",

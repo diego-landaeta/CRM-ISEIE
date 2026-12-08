@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1024 rutas en 73 módulos, y 31 acciones con condición dentro de una ruta.
+1031 rutas en 73 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1145,6 +1145,13 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | listar | `GET /api/stripe-payments/conciliacion` | (no existía) | (ruta nueva) | `stripe.edit` |
 | opciones | `GET /api/stripe-payments/conciliacion/opciones` | (no existía) | (ruta nueva) | `stripe.edit` |
 | enlazarSeguros | `POST /api/stripe-payments/conciliacion/enlazar-seguros` | (no existía) | (ruta nueva) | `stripe.edit` |
+| verAjustes | `GET /api/stripe-payments/cobros-ajustes` | (no existía) | (ruta nueva) | `stripe.view` |
+| guardarAjustes | `PUT /api/stripe-payments/cobros-ajustes` | (no existía) | (ruta nueva) | `stripe.edit` |
+| verPagadores | `GET /api/stripe-payments/ficha/:id/pagadores` | (no existía) | (ruta nueva) | `leads.view` |
+| anadirPagador | `POST /api/stripe-payments/ficha/:id/pagadores` | (no existía) | (ruta nueva) | `leads.edit` |
+| quitarPagador | `DELETE /api/stripe-payments/ficha/:id/pagadores/:pagadorId` | (no existía) | (ruta nueva) | `leads.edit` |
+| apuntarSugerido | `POST /api/stripe-payments/:id/apuntar-sugerido` | (no existía) | (ruta nueva) | `stripe.apuntar_sugerido` |
+| noEsSuyo | `POST /api/stripe-payments/:id/no-es-suyo` | (no existía) | (ruta nueva) | `stripe.apuntar_sugerido` |
 | deLaVenta | `GET /api/stripe-payments/de-la-venta/:conversionId` | (no existía) | (ruta nueva) | `stripe.edit` |
 | getOne | `GET /api/stripe-payments/:id` | sesión | superadmin, admin, gestor, soporte, project_manager | `stripe.view` |
 | link | `POST /api/stripe-payments/:id/link` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `stripe.edit` |
@@ -1741,6 +1748,7 @@ lo que pide para tener sentido (editar pide ver).
 | Ver pagos de Stripe | `stripe.view` | Los cobros por Stripe, y traer los nuevos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Asociar pagos de Stripe | `stripe.edit` | Enlazar un pago con su venta y llevar las disputas. | Admin, Soporte | `stripe.view` |
 | Avisos de disputas a dirección | `stripe.avisos_disputas` | Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas. | solo superadmin | `stripe.edit`, `stripe.view` |
+| Apuntar un pago que parece de su venta | `stripe.apuntar_sugerido` | Cuando el CRM avisa de un pago de Stripe sin asociar que parece de una venta suya, apuntarlo en ella con un clic o decir que no es suyo. | Admin, Gestora, Soporte, Líder de equipo | `stripe.view` |
 
 ### Cobros de PayPal y del banco
 

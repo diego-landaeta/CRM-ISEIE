@@ -60,7 +60,7 @@ export async function upsertDisputa(d) {
 export async function cargoDelCrm(projectId, chargeId) {
   if (!chargeId) return null;
   const { rows } = await query(
-    `SELECT id, customer_email, customer_name, metadata
+    `SELECT id, customer_email, customer_name, metadata, conversion_payment_id
        FROM stripe_payments WHERE project_id = $1 AND stripe_id = $2`,
     [projectId, chargeId]
   );

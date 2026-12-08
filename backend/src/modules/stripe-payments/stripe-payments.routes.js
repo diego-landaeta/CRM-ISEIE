@@ -4,6 +4,7 @@ import { puede } from '../../shared/middleware/permissions.js';
 import * as ctrl from './stripe-payments.controller.js';
 import * as disputas from './disputas.controller.js';
 import * as conciliacion from './conciliacion.controller.js';
+import * as cuotaDelCobro from './cuota-del-cobro.controller.js';
 import { projectAccess } from '../../shared/middleware/projectAccess.js';
 
 // Router autenticado (montado en /api/stripe-payments)
@@ -34,6 +35,16 @@ router.post('/disputas/:id/notas', puede('stripe.edit'), disputas.anotar);
 router.get('/conciliacion', puede('stripe.edit'), conciliacion.listar);
 router.get('/conciliacion/opciones', puede('stripe.edit'), projectAccess, conciliacion.opciones);
 router.post('/conciliacion/enlazar-seguros', puede('stripe.edit'), projectAccess, conciliacion.enlazarSeguros);
+// CRM#1438: la tolerancia con la que un cobro salda su cuota (ver: quien ve
+// Stripe; cambiar: quien asocia pagos), los «otros pagadores» de una ficha y los
+// pagos que parecen de ella (el aviso a la comercial). También antes de `/:id`.
+router.get('/cobros-ajustes', puede('stripe.view'), cuotaDelCobro.verAjustes);
+router.put('/cobros-ajustes', puede('stripe.edit'), cuotaDelCobro.guardarAjustes);
+router.get('/ficha/:id/pagadores', puede('leads.view'), cuotaDelCobro.verPagadores);
+router.post('/ficha/:id/pagadores', puede('leads.edit'), cuotaDelCobro.anadirPagador);
+router.delete('/ficha/:id/pagadores/:pagadorId', puede('leads.edit'), cuotaDelCobro.quitarPagador);
+router.post('/:id/apuntar-sugerido', puede('stripe.apuntar_sugerido'), cuotaDelCobro.apuntarSugerido);
+router.post('/:id/no-es-suyo', puede('stripe.apuntar_sugerido'), cuotaDelCobro.noEsSuyo);
 // Cargos sueltos y cobros sin cargo de una venta, para enlazarlos (CRM#888).
 router.get('/de-la-venta/:conversionId', puede('stripe.edit'), ctrl.deLaVenta);
 router.get('/:id', puede('stripe.view'), ctrl.getOne);

@@ -243,6 +243,18 @@ export async function guardar(projectId, obj, { origen = 'sondeo', cargoCrm = un
   const delCrm = cargoCrm === undefined ? await model.cargoDelCrm(projectId, chargeId) : cargoCrm;
   const fila = await model.upsertDisputa(disputaDeStripe(obj, projectId, { origen, cargoCrm: delCrm }));
   if (delCrm) await pagosModel.marcarDisputaEnElCargo(projectId, chargeId, fila);
+  // CRM#1438: la cuota que saldó ese cobro, en disputa / perdida / ganada.
+  if (delCrm?.conversion_payment_id) {
+    const { incidenciaDeLaDisputa, marcarIncidencia } = await import('../conversions/incidencias-cuota.js');
+    const inc = incidenciaDeLaDisputa(fila.status);
+    if (inc !== undefined) {
+      const nota = inc === 'en_disputa' ? 'El alumno ha disputado este cobro con su banco'
+        : inc === 'disputa_perdida' ? 'Disputa perdida: el banco ha devuelto el dinero al alumno'
+          : inc === 'disputa_ganada' ? 'Disputa ganada: el dinero se queda'
+            : inc === 'devuelta' ? 'Devuelta durante la disputa' : null;
+      await marcarIncidencia(delCrm.conversion_payment_id, inc, nota);
+    }
+  }
   let aviso = null;
   if (!fila.avisada_at && estaAbierta(fila.status)) aviso = await avisar(fila, 'nueva');
   // Al resolverse (CRM#1437): solo las que se avisaron al entrar. Las que el

@@ -410,6 +410,8 @@ export const SECCIONES = [
           a('edit', 'Asociar pagos de Stripe', 'Enlazar un pago con su venta y llevar las disputas.', ADMIN_SOPORTE),
           // CRM#1437: dirección elige a qué correos más va el aviso de cada disputa, de todas las empresas.
           a('avisos_disputas', 'Avisos de disputas a dirección', 'Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas.', [], { requiere: ['stripe.edit'] }),
+          // CRM#1438: la comercial apunta en SU venta el pago que el CRM le avisa que parece suyo.
+          a('apuntar_sugerido', 'Apuntar un pago que parece de su venta', 'Cuando el CRM avisa de un pago de Stripe sin asociar que parece de una venta suya, apuntarlo en ella con un clic o decir que no es suyo.', COMERCIAL),
         ],
       },
       {
