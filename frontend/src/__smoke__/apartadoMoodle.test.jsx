@@ -71,7 +71,8 @@ describe('el apartado Moodle del menú (Diego, 25/11)', () => {
   it('trae todo lo de Moodle, en orden de uso, y lo de Moodle ya no está en otro bloque', () => {
     const moodle = NAV_SECTIONS.find((s) => s.label === 'Moodle').items;
     const rutas = moodle.map((i) => i.to);
-    for (const r of ['/mis-cursos/campus', '/mis-cursos', '/consultas', '/conexion/moodle', '/products/cursos-moodle', '/products/pending', '/moodle/conexion']) {
+    // «Mis cursos» ya no va en el menú: es una pestaña de «Mi campus» (Diego, 08/12).
+    for (const r of ['/mis-cursos/campus', '/consultas', '/conexion/moodle', '/products/cursos-moodle', '/products/pending', '/moodle/conexion']) {
       expect(rutas, r).toContain(r);
     }
     expect(enOrden(moodle.map((i) => i.label))).toBe(true);
@@ -112,7 +113,8 @@ describe('el apartado Moodle del menú (Diego, 25/11)', () => {
 
   it('tutora: su Mi campus, sus cursos y sus Consultas, en el apartado Moodle; nada más de él', () => {
     const menu = menuDe('tutor');
-    expect(menu.Moodle).toEqual(expect.arrayContaining(['Mi campus', 'Mis cursos', 'Consultas']));
+    // Sus cursos van en una pestaña de «Mi campus» (Diego, 08/12, como en el 360).
+    expect(menu.Moodle).toEqual(expect.arrayContaining(['Mi campus', 'Consultas']));
     expect(enOrden(menu.Moodle)).toBe(true);
     expect(menu['Académico']).toBeUndefined();
     for (const no of ['Cursos y alumnos', 'Cursos de Moodle', 'Conexión del campus', 'Diplomas']) expect(menu.Moodle).not.toContain(no);

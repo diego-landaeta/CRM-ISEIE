@@ -4,6 +4,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EstadoDeLaSincronizacion from '../components/EstadoDeLaSincronizacion';
 import SaludDeLasConexiones from '../components/SaludDeLasConexiones';
+import PanelDeConexiones, { type Seccion } from '../components/PanelDeConexiones';
 import CategoriasFormacionesMoodle from '../components/CategoriasFormacionesMoodle';
 import usePermission from '@/shared/hooks/usePermission';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
@@ -121,6 +122,18 @@ export default function IntegrationsPage() {
     const t = setTimeout(() => document.getElementById('integracion-moodle')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 80);
     return () => clearTimeout(t);
   }, [irAMoodle, pid]);
+  /*
+    PANEL DE CONEXIONES (Diego, 04/12; gemela del 360): «Conectar» baja hasta la
+    tarjeta de esa conexión y la marca. ISEIE es un solo campus: no hay que cambiar.
+  */
+  const [marcada, setMarcada] = useState<Seccion | null>(null);
+  const irA = (_campusId: number | null, seccion: Seccion) => setMarcada(seccion);
+  useEffect(() => {
+    if (!marcada || (marcada !== 'monitask' && !pid)) return undefined;
+    const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
+    return () => clearTimeout(t);
+  }, [marcada, pid]);
+  const anillo = (s: Seccion, tambien = false) => `scroll-mt-4 rounded-lg ${marcada === s || tambien ? 'ring-2 ring-primary' : ''}`;
   // La salud de las conexiones de cada campus (CRM#533): superadmin y admin.
   const { can } = usePermission();
   const verSalud = can('integrations.salud');
@@ -138,37 +151,39 @@ export default function IntegrationsPage() {
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400">PRUEBAS</span>
           </span>
         ) as unknown as string}
-        subtitle={`Configura conexiones externas (Stripe, Brevo, el campus Moodle, Google Analytics, Search Console) para ${activeProject?.nombre || 'el proyecto activo'}.`}
+        subtitle={`Las conexiones de ${activeProject?.nombre || 'este campus'}: qué funciona, qué falta y cómo conectarlo.`}
         /* El recorrido de Stripe y los links (18/11): con un campus elegido, que es
            cuando salen sus tarjetas. */
         actions={pid ? <VerRecorrido id="integraciones-stripe" /> : null}
       />
 
-      <div className="bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 rounded-lg p-4 text-sm space-y-2">
-        <p className="font-semibold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
-          <Question size={14} weight="bold" /> Cómo funciona esta página
-        </p>
-        <div className="text-blue-900/90 dark:text-blue-300/90 text-xs space-y-1.5">
-          <p><strong>1) Guardar credenciales</strong> — pegas la API key y se cifra en DB con AES-256. No se descarga ningún dato.</p>
-          <p><strong>2) Probar conexión</strong> — el CRM hace 1 request a la API del proveedor para validar la key. Si responde 200, queda <em>Conectado</em>.</p>
-          <p><strong>3) Uso real:</strong></p>
+      {/* Lo primero, el panel de conexiones (04/12): qué funciona y qué falta. */}
+      <PanelDeConexiones params={pid ? { projectId: pid } : {}} alElegir={irA} />
+
+      {/* Lo técnico, plegado (04/12): primero el panel, que es lo que se usa. */}
+      <details className="bg-card border border-border rounded-lg p-4 text-sm group">
+        <summary className="cursor-pointer font-semibold flex items-center gap-1.5 text-muted-foreground">
+          <Question size={14} weight="bold" /> Cómo funciona esto
+        </summary>
+        <div className="text-xs text-muted-foreground space-y-1.5 mt-3">
+          <p><strong>Guardar:</strong> pegas la clave que te da cada herramienta. Se guarda cifrada y nadie la vuelve a ver entera.</p>
+          <p><strong>Probar:</strong> el CRM hace una llamada de prueba. Si contesta bien, la conexión queda «Conectado».</p>
           <ul className="list-disc list-inside pl-2 space-y-0.5">
-            <li><strong>Stripe:</strong> con el access token guardado, el CRM sondea los cobros cada cinco minutos y los deja en <em>Pagos Stripe</em> para asociarlos a una venta. El webhook es <em>opcional</em>: sirve para no esperar esos cinco minutos, y sin su secreto de firma se rechaza.</li>
-            <li><strong>Campus (Moodle):</strong> las consultas de alumnos, «Moodle › Mi campus» y las notas. Con el token del campus, el CRM comprueba que cada tutor es usuario del campus de su proyecto. Su servicio necesita {TOTAL_FUNCIONES_MOODLE} funciones y «Puede descargar archivos»: «Probar conexión» dice cuáles faltan.</li>
-            <li><strong>Google Analytics 4 y Search Console:</strong> con la cuenta de servicio de Google del campus (su JSON) y su propiedad, el CRM trae las visitas por canal y por página y las búsquedas en Google. Cada tarjeta explica cómo crearla y darle acceso de solo lectura; «Probar» hace una llamada real y dice qué falta.</li>
-            <li><strong>Brevo:</strong> envía emails transaccionales (lead asignado, recordatorios, confirmación de pago) usando el From email validado. La automatización de resúmenes diarios / SLA 30min está en desarrollo.</li>
+            <li><strong>Stripe:</strong> cada cinco minutos trae los cobros con tarjeta y los deja listos para unir a su venta.</li>
+            <li><strong>Campus (Moodle):</strong> las consultas de los alumnos, «Mi campus» y las notas. Necesita {TOTAL_FUNCIONES_MOODLE} funciones del servicio: «Probar conexión» dice cuáles faltan.</li>
+            <li><strong>Google Analytics y Search Console:</strong> con la cuenta de servicio de Google (su archivo) y la propiedad de la web, trae las visitas y las búsquedas. Cada tarjeta lo explica paso a paso.</li>
+            <li><strong>Correo de avisos (Brevo):</strong> los correos que manda el CRM, desde la dirección validada.</li>
           </ul>
-          <p className="text-amber-700 dark:text-amber-400 pt-1">
-            <strong>⚠ Importante:</strong> cada proyecto tiene sus propias credenciales. Cambiá el proyecto en el sidebar antes de configurar para no mezclar cuentas.
-          </p>
         </div>
-      </div>
+      </details>
 
       {/* Todos los campus de quien mira: aquí no hay «Todos» en la cabecera. */}
       {verSalud && <SaludDeLasConexiones deTodos />}
       {/* Monitask (#236): de todo el CRM, no de un campus. Sale sola si el servidor
           lo tiene encendido (MONITASK_ACTIVO) y quien mira puede configurarlo. */}
-      <MonitaskCard />
+      <div id="integracion-monitask" className={anillo('monitask')}>
+        <MonitaskCard />
+      </div>
 
       {!pid ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
@@ -176,9 +191,9 @@ export default function IntegrationsPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          <StripeCard projectId={pid} />
+          <div id="integracion-stripe" className={anillo('stripe')}><StripeCard projectId={pid} /></div>
           {/* PayPal (#766): solo si el servidor tiene encendido PAYPAL_COBROS_ACTIVO. */}
-          <PaypalSiEstaEncendido key={`paypal-${pid}`} projectId={pid} />
+          <div id="integracion-paypal" className={anillo('paypal')}><PaypalSiEstaEncendido key={`paypal-${pid}`} projectId={pid} /></div>
           {/* Links de pago (#407, gemela de CRM#680): la clave de escritura, aparte de la
               de lectura de arriba. Sale si el servidor los tiene encendidos: en
               producción, con LINKS_PAGO_EN_PRODUCCION=1. */}
@@ -186,18 +201,18 @@ export default function IntegrationsPage() {
               enseñaba un momento el descuento del campus anterior. */}
           {linksPago && (
             <div id="integracion-links-pago" data-testid="integracion-links-pago"
-              className={`scroll-mt-4 rounded-lg ${irALinks ? 'ring-2 ring-primary' : ''}`}>
+              className={anillo('links-pago', irALinks)}>
               <StripeLinksCard key={pid} projectId={pid} />
             </div>
           )}
-          <BrevoCard projectId={pid} />
-          <div id="integracion-moodle" data-testid="integracion-moodle" className={`scroll-mt-4 rounded-lg ${irAMoodle ? 'ring-2 ring-primary' : ''}`}>
+          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard projectId={pid} /></div>
+          <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
             <MoodleCard projectId={pid} />
           </div>
           {/* Google Analytics 4 y Search Console del campus (CRM-ISEIE#899, gemela de
               CRM#1099): la cuenta de servicio y la propiedad, donde las leen sus módulos. */}
-          <GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" />
-          <GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" />
+          <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>
+          <div id="integracion-gsc" className={anillo('gsc')}><GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" /></div>
         </div>
       )}
     </div>

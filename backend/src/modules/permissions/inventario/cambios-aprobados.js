@@ -345,6 +345,21 @@ export const CAMBIOS_DE_MENU = [
     aprobadoPor: 'Diego, 19/11',
   },
   {
+    id: 'menu-mis-cursos-pestana',
+    que: '«Mis cursos» sale del menú: desde la #1392 (gemela de CRM#1436) es una pestaña de «Mi campus», como en el 360.',
+    motivo: 'Mismo permiso (`tutores.mis_cursos`) y misma pantalla: la entrada y «Mi campus» llevaban al mismo sitio. No cambia quién entra a qué.',
+    perfiles: {
+      superadmin: ['- Tutores › Mis cursos'],
+      tutor: ['- Tutores › Mis cursos'],
+      'gestora+tutor': ['- Tutores › Mis cursos'],
+    },
+    rutas: { 'Tutores › Mis cursos': 'GET /api/tutores/colaboraciones' },
+    // No se pierde: /mis-cursos abre la pestaña de «Mi campus» (los correos enlazan ahí).
+    seMueve: { 'Tutores › Mis cursos': 'Tutores › Mi campus' },
+    // Diego, 08/12: «Quitarla del menú», igual que en el 360.
+    aprobadoPor: 'Diego, 08/12',
+  },
+  {
     // Gemela de CRM#643. En ISEIE solo el Banco: Status tiene aquí una parte
     // pública (componentes e incidencias), así que se queda en el menú y lo que
     // pide `status.view` se esconde dentro de la pantalla.
@@ -626,6 +641,14 @@ export const CAMBIOS_DE_MENU = [
       .map((perfil) => [perfil, ['+ Captación y publicidad › Tráfico orgánico']])),
     rutas: { 'Captación y publicidad › Tráfico orgánico': 'GET /api/search-console/estado' },
     aprobadoPor: 'Pendiente de Diego (CRM-ISEIE#899)',
+  },
+  {
+    id: 'menu-tareas-programadas',
+    que: '«Sistema › Módulos y tareas programadas», nueva: cada tarea programada con su encendido, su ritmo y su hora, cuándo corrió y cómo le fue. Solo el super admin (`tareas_programadas.view`, clave nueva).',
+    motivo: 'CRM-ISEIE#890, gemela de CRM#1276 (Diego, 28/11): «una pantalla Módulos y tareas programadas en Configuración, solo para superadmin». Es una pantalla nueva con su permiso y su ruta nuevos: nadie pierde nada.',
+    perfiles: { superadmin: ['+ Sistema › Módulos y tareas programadas'] },
+    rutas: { 'Sistema › Módulos y tareas programadas': 'GET /api/tareas-programadas/' },
+    aprobadoPor: 'Pendiente de Diego (CRM-ISEIE#890; en el 360, Diego 28/11)',
   },
 ];
 
