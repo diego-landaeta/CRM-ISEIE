@@ -57,13 +57,18 @@ function mesActual() {
 }
 
 /** La redactora no tiene comisiones: /mis-cursos la lleva a Mi campus (Diego, 24/11/2026). */
-export default function MisCursosPage() {
+/**
+ * «Mis cursos»: sus cursos y lo que le corresponde. Desde la #1392 va, como en el
+ * 360, de pestaña de «Mi campus» (Diego, 11/11: «que sea complemento dentro de Mi
+ * campus»); con `incrustada` no pinta su propia cabecera, solo el selector del mes.
+ */
+export default function MisCursosPage({ incrustada = false }: { incrustada?: boolean } = {}) {
   const { user } = useAuth() as { user: { role?: string; roles_extra?: string[] } | null };
   if (soloEsTutorRedactor(user)) return <Navigate to="/mis-cursos/campus" replace />;
-  return <MisCursosContenido />;
+  return <MisCursosContenido incrustada={incrustada} />;
 }
 
-function MisCursosContenido() {
+function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
   const { user } = useAuth() as { user: { role?: string; nombre?: string } | null };
   // Tambien si lo es «ademas de»: sus cursos son suyos igual.
   const esTutor = tieneRol(user, ...ROLES_DE_TUTOR);
@@ -203,21 +208,29 @@ function MisCursosContenido() {
 
   return (
     <div className="space-y-3">
-      <PageHeader
-        title="Mis cursos"
-        subtitle="Lo que te corresponde por lo que se ha cobrado de tus formaciones"
-        actions={(
-          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+      {incrustada ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">Lo que te corresponde por lo que se ha cobrado de tus formaciones</p>
+          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-        )}
-      />
+        </div>
+      ) : (
+        <PageHeader
+          title="Mis cursos"
+          subtitle="Lo que te corresponde por lo que se ha cobrado de tus formaciones"
+          actions={(
+            <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
+              className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
+          )}
+        />
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <KpiCard icon={Coins} iconBg="bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300"
+        <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
           label="Pendiente de cobro" value={euros(pendiente)} />
-        <KpiCard icon={Coins} iconBg="bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+        <KpiCard icon={Coins} iconBg="bg-success-soft text-success-soft-foreground"
           label="Ya pagado este mes" value={euros(pagado)} />
-        <KpiCard icon={TrendUp} iconBg="bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300"
+        <KpiCard icon={TrendUp} iconBg="bg-info-soft text-info-soft-foreground"
           label="Total acumulado" value={euros(totalHistorico)} />
       </div>
 
@@ -368,7 +381,7 @@ function MisCursosContenido() {
               {ficha.brochure ? (
                 <button type="button" disabled={bajando} onClick={() => abrirBrochure(ficha.id)}
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md border border-border hover:bg-muted/50 transition-colors text-left">
-                  <FilePdf size={20} weight="fill" className="text-red-600 shrink-0" />
+                  <FilePdf size={20} weight="fill" className="text-destructive shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium truncate">{ficha.brochure.filename_original}</span>
                     <span className="block text-[11px] text-muted-foreground">
@@ -467,10 +480,10 @@ function MisCursosContenido() {
                     <td className="py-2 px-4">
                       <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${
                         v.estado === 'pagada'
-                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                          ? 'bg-success-soft text-success-soft-foreground'
                           : v.estado === 'revertida'
                             ? 'bg-muted text-muted-foreground'
-                            : 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                            : 'bg-warning-soft text-warning-soft-foreground'
                       }`}>
                         {v.estado === 'pagada' ? 'pagada' : v.estado === 'revertida' ? 'devuelta' : 'pendiente'}
                       </span>
