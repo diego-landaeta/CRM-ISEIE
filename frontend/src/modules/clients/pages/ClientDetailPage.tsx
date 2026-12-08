@@ -302,7 +302,7 @@ export default function ClientDetailPage() {
             <button
               onClick={() => setEditOpen(true)}
               aria-label="Editar datos del cliente"
-              title="Editar nombre, email, teléfono, notas, campos custom"
+              title="Editar nombre, email, teléfono, notas y campos personalizados"
               className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <PencilSimple size={14} weight="regular" />

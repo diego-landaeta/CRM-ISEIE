@@ -7815,6 +7815,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/integrations/conexiones",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "GET",
+  "ruta": "/api/integrations/conexiones",
+  "relativa": "GET /conexiones",
+  "controlador": "panel",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/integrations/salud",
   "tipo": "ruta",
   "modulo": "integrations",
@@ -12265,6 +12287,50 @@
     "tipo": "puede",
     "claves": [
      "monitask.view",
+     "monitask.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/monitask/conexiones",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "POST",
+  "ruta": "/api/monitask/conexiones",
+  "relativa": "POST /conexiones",
+  "controlador": "crearConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/monitask/conexiones/:id",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "PATCH",
+  "ruta": "/api/monitask/conexiones/:id",
+  "relativa": "PATCH /conexiones/:id",
+  "controlador": "renombrarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
      "monitask.configurar"
     ]
    }
@@ -17022,6 +17088,72 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tareas-programadas/",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "GET",
+  "ruta": "/api/tareas-programadas/",
+  "relativa": "GET /",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/tareas-programadas/modulos/:clave",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/modulos/:clave",
+  "relativa": "PATCH /modulos/:clave",
+  "controlador": "cambiarModulo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/tareas-programadas/:nombre",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/:nombre",
+  "relativa": "PATCH /:nombre",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tasks/github",
   "tipo": "ruta",
   "modulo": "tasks",
@@ -18784,28 +18916,6 @@
   "puertas": []
  },
  {
-  "id": "GET /api/tutores/mi-campus/redaccion-moodle",
-  "tipo": "ruta",
-  "modulo": "tutores",
-  "metodo": "GET",
-  "ruta": "/api/tutores/mi-campus/redaccion-moodle",
-  "relativa": "GET /mi-campus/redaccion-moodle",
-  "controlador": "miRedaccionMoodle",
-  "publica": false,
-  "guardias": [
-   {
-    "tipo": "token"
-   },
-   {
-    "tipo": "puede",
-    "claves": [
-     "tutores.mis_cursos"
-    ]
-   }
-  ],
-  "puertas": []
- },
- {
   "id": "GET /api/tutores/mi-campus/tareas/:projectId/:cursoId/:tareaId/archivo",
   "tipo": "ruta",
   "modulo": "tutores",
@@ -18869,6 +18979,28 @@
     "claves": [
      "tutores.mis_cursos",
      "tutores.campus_administracion"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/mi-campus/redaccion-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/mi-campus/redaccion-moodle",
+  "relativa": "GET /mi-campus/redaccion-moodle",
+  "controlador": "miRedaccionMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.mis_cursos"
     ]
    }
   ],

@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1010 rutas en 72 módulos, y 31 acciones con condición dentro de una ruta.
+1016 rutas en 73 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -586,6 +586,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | list | `GET /api/integrations/` | sesión · roleGuard(superadmin, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `integrations.view` |
+| panel | `GET /api/integrations/conexiones` | (no existía) | (ruta nueva) | `integrations.view` |
 | salud | `GET /api/integrations/salud` | (no existía) | (ruta nueva) | `integrations.salud` |
 | comprobar | `POST /api/integrations/salud/comprobar` | (no existía) | (ruta nueva) | `integrations.salud` |
 | ver | `GET /api/integrations/moodle/categorias` | (no existía) | (ruta nueva) | `integrations.view` |
@@ -836,6 +837,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | estado | `GET /api/monitask/estado` | (no existía) | (ruta nueva) | `monitask.view` o `monitask.configurar` |
+| crearConexion | `POST /api/monitask/conexiones` | (no existía) | (ruta nueva) | `monitask.configurar` |
+| renombrarConexion | `PATCH /api/monitask/conexiones/:id` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | guardarApp | `PUT /api/monitask/conexion` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | desconectar | `DELETE /api/monitask/conexion` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | autorizar | `POST /api/monitask/conexion/autorizar` | (no existía) | (ruta nueva) | `monitask.configurar` |
@@ -1142,6 +1145,14 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | updateDispute | `PATCH /api/stripe-payments/:id/dispute` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `stripe.edit` |
 | webhook | `POST /api/stripe-webhook/:projectId` | nada (pública) | cualquiera, sin sesión | — |
 
+## tareas-programadas
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| listar | `GET /api/tareas-programadas/` | (no existía) | (ruta nueva) | `tareas_programadas.view` |
+| cambiarModulo | `PATCH /api/tareas-programadas/modulos/:clave` | (no existía) | (ruta nueva) | `tareas_programadas.edit` |
+| cambiar | `PATCH /api/tareas-programadas/:nombre` | (no existía) | (ruta nueva) | `tareas_programadas.edit` |
+
 ## tasks
 
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
@@ -1227,10 +1238,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | miCampus | `GET /api/tutores/mi-campus` | (no existía) | (ruta nueva) | `tutores.mis_cursos` o `tutores.campus_administracion` |
 | campusAdministracion | `GET /api/tutores/mi-campus/administracion` | (no existía) | (ruta nueva) | `tutores.campus_administracion` |
 | cursoAdministracion | `GET /api/tutores/mi-campus/administracion/cursos/:projectId/:cursoId` | (no existía) | (ruta nueva) | `tutores.campus_administracion` |
-| miRedaccionMoodle | `GET /api/tutores/mi-campus/redaccion-moodle` | (no existía) | (ruta nueva) | `tutores.mis_cursos` |
 | archivoEntregado | `GET /api/tutores/mi-campus/tareas/:projectId/:cursoId/:tareaId/archivo` | (no existía) | (ruta nueva) | `tutores.mis_cursos` o `tutores.campus_administracion` |
 | verTarea | `GET /api/tutores/mi-campus/tareas/:projectId/:cursoId/:tareaId` | (no existía) | (ruta nueva) | `tutores.mis_cursos` o `tutores.campus_administracion` |
 | verCurso | `GET /api/tutores/mi-campus/cursos/:projectId/:cursoId` | (no existía) | (ruta nueva) | `tutores.mis_cursos` o `tutores.campus_administracion` |
+| miRedaccionMoodle | `GET /api/tutores/mi-campus/redaccion-moodle` | (no existía) | (ruta nueva) | `tutores.mis_cursos` |
 | calificar | `POST /api/tutores/mi-campus/tareas/:projectId/:cursoId/:tareaId/calificar` | (no existía) | (ruta nueva) | `tutores.mis_cursos` o `tutores.campus_administracion` |
 | brochureDelCurso | `GET /api/tutores/curso/:productId/brochure` | sesión · a mano: tutor.controller.js · esTutor \|\| exigirGestion | superadmin, admin, tutor y gestor/soporte/project_manager con «gestor_colaboraciones» | `tutores.mis_cursos` o `tutores.gestionar` |
 | supervisionLista | `GET /api/tutores/supervision` | (no existía) | (ruta nueva) | `tutores.supervisar` |
@@ -1653,7 +1664,7 @@ lo que pide para tener sentido (editar pide ver).
 | Cobros y cuotas | `conversions.cobros` | Apuntar cobros, generar y pagar cuotas. | Admin, Gestora, Soporte, Project manager, Líder de equipo | `conversions.view` |
 | Repartir una venta | `conversions.reparto` | Repartir una venta entre varias gestoras. | Admin, Líder de equipo | `conversions.view` |
 | Devoluciones | `conversions.devoluciones` | Apuntar y quitar devoluciones. | Admin, Soporte | `conversions.view` |
-| Dar de baja al alumno | `conversions.baja_alumno` | Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca cobros ni Moodle. Una gestora, en sus ventas. | Admin, Gestora, Líder de equipo | `conversions.view` |
+| Dar de baja al alumno | `conversions.baja_alumno` | Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca Moodle; con «No pagará más», apaga el cobro automático y cancela la suscripción de Stripe. Una gestora, en sus ventas. | Admin, Gestora, Líder de equipo | `conversions.view` |
 | Venta sin gestora | `conversions.sin_gestora` | Registrar una venta que no es de nadie: no cuenta en el informe de ninguna gestora. | Admin | `conversions.view` |
 
 ### Facturación
@@ -1953,6 +1964,13 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver el estado | `status.view` | Errores, piezas y correos del sistema. | Admin, Soporte, Project manager |  |
 | Apuntar incidencias | `status.edit` | Abrir y cerrar incidencias y cambiar el estado de cada pieza. | Admin, Soporte | `status.view` |
+
+### Módulos y tareas programadas
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Ver los módulos y las tareas programadas | `tareas_programadas.view` | Qué módulos están encendidos y de dónde sale; qué tareas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue. | solo superadmin |  |
+| Cambiar los módulos y las tareas programadas | `tareas_programadas.edit` | Encender o apagar cada módulo (también lo que aún está en pruebas, como el cobro automático) y cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor. | solo superadmin | `tareas_programadas.view` |
 
 ### Claves y variables
 

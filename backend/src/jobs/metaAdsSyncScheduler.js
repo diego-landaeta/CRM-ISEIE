@@ -57,7 +57,6 @@ async function tick() {
 }
 
 export function startMetaAdsSyncScheduler() {
-  setTimeout(tick, 60_000); // primera corrida 1 min después del boot
-  vigilar('meta_ads', 'Sincronización de Meta Ads', tick, TICK_MS);
+  vigilar('meta_ads', 'Sincronización de Meta Ads', tick, TICK_MS, { cadaCon: 'META_SYNC_TICK_MS', alArrancarMs: 60_000 });
   logger.info({ tickMs: TICK_MS }, 'Meta Ads sync scheduler iniciado');
 }
