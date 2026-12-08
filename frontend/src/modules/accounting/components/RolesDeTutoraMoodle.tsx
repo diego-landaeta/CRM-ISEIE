@@ -23,8 +23,15 @@ const FORMA_DE_ROL = /^[A-Za-z0-9_-]{1,100}$/;
 const NO_PUEDEN_SER_TUTORA = ['student', 'guest', 'user', 'frontpage'];
 const SIN_PERMISO = 'Hace falta «Configurar integraciones»';
 
-const mensajeDe = (e: unknown) =>
-  (e as { data?: { error?: string }; message?: string })?.data?.error || (e as Error)?.message || 'Error de red';
+/** Sin respuesta del servidor, el navegador dice «Failed to fetch» (o «Load failed»): se dice en español. */
+const SIN_CONEXION = /failed to fetch|networkerror|load failed|fetch failed/i;
+const mensajeDe = (e: unknown) => {
+  const delServidor = (e as { data?: { error?: string } })?.data?.error;
+  if (delServidor) return delServidor;
+  const m = (e as Error)?.message;
+  if (!m || SIN_CONEXION.test(m)) return 'No hay conexión con el servidor. Comprueba la red y vuelve a intentarlo.';
+  return m;
+};
 
 const SIEMPRE_DE_SERIE: RolDeMoodle[] = [
   { rol: 'editingteacher', nombre: 'Profesor' },

@@ -154,6 +154,14 @@ describe('Integraciones › Moodle: roles que cuentan como tutora', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  it('sin conexión con el servidor no enseña «Failed to fetch», sino qué pasa (QA)', async () => {
+    get.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<RolesDeTutoraMoodle projectId={7} />);
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(/No hay conexión con el servidor/);
+    expect(alerta).not.toHaveTextContent(/Failed to fetch/);
+  });
+
   it('si no se pueden leer, lo dice y deja reintentar', async () => {
     get.mockRejectedValueOnce({ data: { error: 'Error de red' } });
     get.mockResolvedValueOnce({ success: true, data: estado() });
