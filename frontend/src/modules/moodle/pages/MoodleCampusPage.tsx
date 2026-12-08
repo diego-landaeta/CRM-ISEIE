@@ -255,8 +255,6 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
     <div className="space-y-6">
       {cabecera}
 
-      <p className="truncate text-base font-semibold sm:hidden">{campus.nombre}</p>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         {volver ?? <span />}
         <div className="flex items-center gap-2 sm:hidden">{acciones('inline-flex')}</div>
