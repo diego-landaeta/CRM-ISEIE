@@ -64,6 +64,15 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     expect(screen.queryAllByRole('switch')).toHaveLength(0);
   });
 
+  it('dentro de su sección la fila no repite «Hacer» ni «Saber»', async () => {
+    render(<QueAvisosQuiero />);
+    fireEvent.click(await seccion(/Para hacer/));
+    const lista = screen.getByRole('list', { name: 'Para hacer' });
+    expect(within(lista).queryByText('Hacer')).toBeNull();
+    fireEvent.click(await seccion(/Para saber/));
+    expect(within(screen.getByRole('list', { name: 'Para saber' })).queryByText('Saber')).toBeNull();
+  });
+
   it('apagar uno cambia el resumen de su sección y saca «Guardar»', async () => {
     render(<QueAvisosQuiero />);
     const hacer = await seccion(/Para hacer/);
@@ -84,6 +93,30 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     await waitFor(() => expect(api.guardar).toHaveBeenCalledTimes(1));
     expect([...api.guardar.mock.calls[0][0]].sort()).toEqual(['catalogo_revision', 'lead_reminder']);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull());
+  });
+
+  it('si el servidor falla al guardar, no enseña «Error interno»: dice que los cambios siguen ahí', async () => {
+    api.guardar.mockResolvedValue({ ok: false, error: 'Error interno' });
+    render(<QueAvisosQuiero />);
+    fireEvent.click(await seccion(/^Para hacer/));
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(avisos.toast).toHaveBeenCalled());
+    const aviso = avisos.toast.mock.calls[0][0];
+    expect(aviso.title).toBe('No se ha guardado');
+    expect(aviso.description).not.toMatch(/Error interno/);
+    expect(aviso.description).toMatch(/Tus cambios siguen aquí/);
+    expect(screen.getByText('Tienes cambios sin guardar.')).toBeInTheDocument();
+  });
+
+  it('si el servidor da un motivo, se enseña tal cual', async () => {
+    api.guardar.mockResolvedValue({ ok: false, error: 'Ese tipo de aviso ya no existe.' });
+    render(<QueAvisosQuiero />);
+    fireEvent.click(await seccion(/^Para hacer/));
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(avisos.toast).toHaveBeenCalled());
+    expect(avisos.toast.mock.calls[0][0].description).toMatch(/Ese tipo de aviso ya no existe\./);
   });
 
   it('si no se puede guardar, lo dice arriba aunque esté todo plegado', async () => {

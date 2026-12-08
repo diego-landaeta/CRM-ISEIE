@@ -46,10 +46,13 @@ export interface Preferencias {
   aviso: string | null;
 }
 
-export async function listarAvisos(limit = 100): Promise<Aviso[]> {
-  const res = await client.get<Aviso[]>('/notifications', { params: { limit } })
-    .catch(() => ({ success: false, data: [] as Aviso[] }));
-  return res.success && Array.isArray(res.data) ? res.data : [];
+/**
+ * `null` si no se han podido pedir. No es lo mismo que una lista vacía: con
+ * `[]` la pantalla decía «No tienes notificaciones» con el servidor caído.
+ */
+export async function listarAvisos(limit = 100): Promise<Aviso[] | null> {
+  const res = await client.get<Aviso[]>('/notifications', { params: { limit } }).catch(() => null);
+  return res?.success && Array.isArray(res.data) ? res.data : null;
 }
 
 /** Marca leída una fila entera, no solo la última del grupo. */

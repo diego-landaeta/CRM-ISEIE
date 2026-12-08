@@ -94,7 +94,7 @@ export default function NotificacionesPage() {
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Centro de notificaciones"
-        subtitle="Configura cómo quieres recibir alertas del CRM"
+        subtitle="Tus avisos, y cuáles quieres recibir."
         actions={
           <button
             type="button"
@@ -179,8 +179,8 @@ export default function NotificacionesPage() {
             <>
               <h2 className="font-semibold text-base">Activa las notificaciones</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Recibe alertas en tiempo real cuando se asigne un lead, venza un recordatorio, o llegue un pago.
-                Solo se envían los tipos que actives en las preferencias de abajo.
+                El navegador te avisa cuando te asignan un prospecto, vence un recordatorio o llega un pago,
+                aunque tengas el CRM en otra pestaña. Solo de los tipos que tengas encendidos abajo.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">
                 <button
@@ -209,24 +209,25 @@ export default function NotificacionesPage() {
         <div className="flex items-start gap-3">
           <ShieldCheck size={18} weight="regular" className="text-muted-foreground flex-shrink-0 mt-0.5" />
           <div className="text-sm text-muted-foreground space-y-2">
-            <p className="font-semibold text-foreground">Estado de la integración</p>
+            <p className="font-semibold text-foreground">Por dónde te llegan los avisos</p>
             <ul className="text-xs space-y-1 list-disc ml-4">
               <li>
-                <strong>In-app:</strong> activo. Lo repetido va en una sola fila con su
+                <strong>En el CRM:</strong> funcionan. Lo repetido va en una sola fila con su
                 «×N», y lo que pide hacer algo va separado de lo que solo hay que saber.
-                La campana del header (
-                <Bell size={11} weight="bold" className="inline mx-0.5" />) muestra recordatorios vencidos,
-                cobros atrasados y leads recientes desde los datos del CRM.
+                La campana de arriba (
+                <Bell size={11} weight="bold" className="inline mx-0.5" />) enseña además los recordatorios
+                vencidos, los cobros atrasados y los prospectos recientes.
               </li>
               <li>
-                <strong>Push del navegador:</strong> {permission === 'granted'
-                  ? 'el browser está listo. Falta el endpoint /api/push-subscriptions del backend para enviar push reales desde el servidor.'
-                  : 'pendiente de tu permiso. Cuando lo actives, el navegador recibirá alertas aunque la pestaña esté cerrada.'}
+                <strong>En el navegador:</strong> {permission === 'granted'
+                  ? 'tienes el permiso dado. Todavía no llegan con el CRM cerrado: esa parte está por hacer.'
+                  : 'falta tu permiso. Lo das arriba, en «Activa las notificaciones».'}
               </li>
               <li>
-                <strong>Email:</strong> pendiente. El backend tiene Brevo configurado (
-                <Link to="/secuencias-email" className="text-primary font-medium hover:underline">secuencias</Link>) pero
-                aún no hay templates para notificaciones por evento.
+                <strong>Por correo:</strong> todavía no hay un correo por cada aviso. Los correos de
+                seguimiento a prospectos (
+                <Link to="/secuencias-email" className="text-primary font-medium hover:underline">secuencias</Link>) sí
+                funcionan.
               </li>
             </ul>
             {/* Decia «se guardan en este navegador. Cuando exista

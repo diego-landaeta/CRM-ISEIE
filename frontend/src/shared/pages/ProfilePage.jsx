@@ -25,6 +25,17 @@ import { inputClass } from '@/shared/lib/ui';
 import Field from '@/shared/components/ui/Field';
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
+// Lo que se le dice a quien ha pulsado cuando la petición falla. Si el servidor
+// da un motivo («La contraseña actual no es correcta»), ese. Un «Error interno
+// del servidor», un «Network Error» o un «status code 502» no le dicen nada:
+// lo que le sirve es saber que no ha sido cosa suya y que puede repetirlo.
+const SIN_MOTIVO = /^(error interno( del servidor)?|internal server error|network error|error)\.?$|status code \d+|timeout/i;
+function motivoDe(err) {
+  const motivo = String(err?.data?.error || err?.message || '').trim();
+  const caido = !motivo || SIN_MOTIVO.test(motivo) || Number(err?.status) >= 500;
+  return caido ? 'Ha fallado el servidor. Prueba otra vez en un momento.' : motivo;
+}
+
 // El correo no se cambia desde aqui: es con lo que se entra, y el servidor
 // solo acepta el nombre.
 const profileSchema = z.object({
@@ -75,6 +86,7 @@ export default function ProfilePage() {
   const puedeCambiarCorreo = can('cuenta.cambiar_correo');
   const [correoNuevo, setCorreoNuevo] = useState('');
   const [claveActual, setClaveActual] = useState('');
+  const [errCorreoNuevo, setErrCorreoNuevo] = useState('');
   const [codigo, setCodigo] = useState('');
   // null hasta que se manda el código; luego, a qué dirección fue.
   const [codigoEnviadoA, setCodigoEnviadoA] = useState(null);
@@ -89,15 +101,18 @@ export default function ProfilePage() {
     e.preventDefault();
     const nuevo = correoNuevo.trim().toLowerCase();
     if (!nuevo || mismoCorreo || !claveActual) return;
+    // Lo decimos nosotros: el aviso del navegador sale en el idioma del navegador.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) { setErrCorreoNuevo('Escribe un correo válido, con su @.'); return; }
     setCambiandoCorreo(true);
     try {
       const r = await client.post('/auth/me/email/codigo', { email: nuevo, password: claveActual });
       setClaveActual('');
       if (r?.data?.frenado) { setFrenado(r.data.motivo); return; }
       setCodigoEnviadoA(nuevo);
-      toast({ title: 'Te hemos mandado un código', description: `Míralo en ${nuevo}. Caduca en ${r?.data?.minutos || 15} minutos.` });
+      // Sin la dirección: ya sale en la pantalla, y una larga se salía del aviso.
+      toast({ title: 'Te hemos mandado un código', description: `Míralo en tu correo nuevo. Caduca en ${r?.data?.minutos || 15} minutos.` });
     } catch (err) {
-      toast({ title: 'No se pudo mandar el código', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo mandar el código', description: motivoDe(err), variant: 'destructive' });
     } finally { setCambiandoCorreo(false); }
   }
   async function onConfirmarCodigo(e) {
@@ -110,7 +125,10 @@ export default function ProfilePage() {
       toast({ title: 'Correo cambiado', description: `Vuelve a entrar con ${codigoEnviadoA}.` });
       setTimeout(() => { logout?.(); }, 2500);
     } catch (err) {
-      toast({ title: 'No se pudo cambiar', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo cambiar', description: motivoDe(err), variant: 'destructive' });
+      // Ese código ya no vale: fuera, para escribir otro sin borrarlo a mano.
+      setCodigo('');
+      document.getElementById('correo-codigo')?.focus();
     } finally { setCambiandoCorreo(false); }
   }
   const { projects: allProjects } = useProjectContext();
@@ -134,8 +152,17 @@ export default function ProfilePage() {
   async function handleAvatarUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    // Se rechaza aquí lo que el servidor va a rechazar, diciendo por qué. Y se
+    // vacía el campo: si no, elegir otra vez el mismo archivo no hace nada.
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      e.target.value = '';
+      toast({ title: 'Ese archivo no es una foto', description: 'Sube un PNG, un JPG o un WebP.', variant: 'destructive' });
+      return;
+    }
     if (file.size > 2 * 1024 * 1024) {
-      toast({ title: 'Imagen muy grande', description: 'Máximo 2 MB', variant: 'destructive' });
+      e.target.value = '';
+      const mb = (file.size / (1024 * 1024)).toFixed(1).replace('.', ',');
+      toast({ title: 'La foto pesa demasiado', description: `Pesa ${mb} MB y el máximo son 2 MB.`, variant: 'destructive' });
       return;
     }
     setUploadingAvatar(true);
@@ -145,7 +172,7 @@ export default function ProfilePage() {
       setAvatarVersion(Date.now());
       refreshUser?.();
     } catch (err) {
-      toast({ title: 'Error', description: err?.data?.error || err.message, variant: 'destructive' });
+      toast({ title: 'No se pudo subir la foto', description: motivoDe(err), variant: 'destructive' });
     } finally {
       setUploadingAvatar(false);
       e.target.value = '';
@@ -161,7 +188,7 @@ export default function ProfilePage() {
       await refreshUser?.();
       setAvatarVersion(Date.now());
     } catch (err) {
-      toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' });
+      toast({ title: 'No se pudo quitar la foto', description: motivoDe(err), variant: 'destructive' });
     } finally { setConfirmDeleteAvatar(false); }
   }
 
@@ -194,7 +221,7 @@ export default function ProfilePage() {
       toast({ title: 'Perfil actualizado', description: 'Tu nombre se ha guardado.' });
       refreshUser?.();
     } catch (err) {
-      toast({ title: 'No se pudo guardar', description: err?.data?.error || err?.message, variant: 'destructive' });
+      toast({ title: 'No se pudo guardar', description: motivoDe(err), variant: 'destructive' });
     }
   }
 
@@ -208,7 +235,7 @@ export default function ProfilePage() {
       resetPass();
       toast({ title: 'Contraseña actualizada', description: 'La próxima vez entra con la nueva.' });
     } catch (err) {
-      toast({ title: 'No se pudo cambiar', description: err?.data?.error || err?.message || 'Revisa la contraseña actual.', variant: 'destructive' });
+      toast({ title: 'No se pudo cambiar', description: motivoDe(err), variant: 'destructive' });
     }
   }
 
@@ -216,7 +243,7 @@ export default function ProfilePage() {
     <div className="space-y-5 max-w-5xl mx-auto">
       <PageHeader
         title="Mi cuenta"
-        subtitle="Tu información personal, tu contraseña y el aspecto del CRM."
+        subtitle="Tus datos, tu contraseña y el aspecto."
       />
 
       <div role="tablist" aria-label="Mi cuenta" className="flex items-center gap-1 border-b border-border">
@@ -228,6 +255,18 @@ export default function ProfilePage() {
             id={`cuenta-pestana-${t.id}`}
             aria-selected={pestana === t.id}
             aria-controls={`cuenta-panel-${t.id}`}
+            // Como unas pestañas: el tabulador entra en la elegida y las flechas
+            // pasan de una a otra (Inicio y Fin, a los extremos).
+            tabIndex={pestana === t.id ? 0 : -1}
+            onKeyDown={(e) => {
+              const i = PESTANAS.findIndex((x) => x.id === t.id);
+              const n = PESTANAS.length;
+              const a = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+              if (a === undefined) return;
+              e.preventDefault();
+              setPestana(PESTANAS[a].id);
+              document.getElementById(`cuenta-pestana-${PESTANAS[a].id}`)?.focus();
+            }}
             onClick={() => setPestana(t.id)}
             className={`-mb-px px-4 py-2.5 text-sm font-medium border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-t ${
               pestana === t.id
@@ -242,9 +281,11 @@ export default function ProfilePage() {
 
       {pestana === 'perfil' && (
         <div role="tabpanel" id="cuenta-panel-perfil" aria-labelledby="cuenta-pestana-perfil" className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
-          <div className="space-y-4">
+          {/* En el móvil la columna se deshace (`contents`) para que el orden sea
+              foto, datos y aspecto: el tema no va antes que el nombre. */}
+          <div className="contents lg:block lg:space-y-4">
             {/* La foto, y quién eres */}
-            <section aria-label="Tu foto y tu rol" className="bg-card p-5 rounded-lg border border-border flex flex-col items-center text-center">
+            <section aria-label="Tu foto y tu rol" className="order-1 bg-card p-5 rounded-lg border border-border flex flex-col items-center text-center">
               <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary text-3xl font-semibold overflow-hidden">
                 {avatarSrc ? (
                   <img src={avatarSrc} alt="" width={96} height={96} loading="lazy" decoding="async" className="w-full h-full object-cover" />
@@ -286,7 +327,7 @@ export default function ProfilePage() {
                     aria-expanded={verCampus}
                     aria-controls="cuenta-campus"
                     onClick={() => setVerCampus((v) => !v)}
-                    className="w-full flex items-center justify-between gap-2 text-sm font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="w-full min-h-9 flex items-center justify-between gap-2 text-sm font-medium rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
                     <span>{userProjects.length} campus</span>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
@@ -306,7 +347,7 @@ export default function ProfilePage() {
             </section>
 
             {/* El aspecto */}
-            <section aria-label="Aspecto" className="bg-card p-5 rounded-lg border border-border">
+            <section aria-label="Aspecto" className="order-3 bg-card p-5 rounded-lg border border-border">
               <div className="flex items-center gap-2 mb-3">
                 {theme === 'dark' ? <Moon size={18} weight="regular" className="text-primary" /> : <Sun size={18} weight="regular" className="text-primary" />}
                 <h3 className="text-base font-semibold">Aspecto</h3>
@@ -325,7 +366,7 @@ export default function ProfilePage() {
           </div>
 
           {/* Los datos y el correo */}
-          <section className="lg:col-span-2 bg-card p-5 rounded-lg border border-border">
+          <section className="order-2 lg:order-none lg:col-span-2 bg-card p-5 rounded-lg border border-border">
             <div className="flex items-center gap-2 mb-4">
               <User size={18} weight="regular" className="text-primary" />
               <h3 className="text-base font-semibold">Información básica</h3>
@@ -353,11 +394,11 @@ export default function ProfilePage() {
               </p>
             )}
             {puedeCambiarCorreo && !frenado && !codigoEnviadoA && (
-              <form onSubmit={onPedirCodigo} aria-label="Cambiar mi correo" className="mt-5 pt-4 border-t border-border space-y-3">
+              <form onSubmit={onPedirCodigo} noValidate aria-label="Cambiar mi correo" className="mt-5 pt-4 border-t border-border space-y-3">
                 <h4 className="text-sm font-semibold">Cambiar mi correo</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Mi correo nuevo" htmlFor="correo-nuevo">
-                    <input id="correo-nuevo" value={correoNuevo} onChange={(e) => setCorreoNuevo(e.target.value)} type="email" maxLength={255}
+                  <Field label="Mi correo nuevo" htmlFor="correo-nuevo" error={errCorreoNuevo}>
+                    <input id="correo-nuevo" value={correoNuevo} onChange={(e) => { setCorreoNuevo(e.target.value); setErrCorreoNuevo(''); }} type="email" maxLength={255}
                       placeholder="tu.correo.nuevo@ejemplo.com" autoComplete="email" className={inputClass} />
                   </Field>
                   <Field label="Mi contraseña actual" htmlFor="correo-clave">
@@ -379,8 +420,13 @@ export default function ProfilePage() {
             {puedeCambiarCorreo && !frenado && codigoEnviadoA && (
               <form onSubmit={onConfirmarCodigo} aria-label="Confirmar mi correo nuevo" className="mt-5 pt-4 border-t border-border space-y-3">
                 <h4 className="text-sm font-semibold">Cambiar mi correo</h4>
+                {/* El correo va en su renglón y puede partirse: dentro de la
+                    etiqueta, uno largo se salía de la tarjeta en el móvil. */}
+                <p className="text-sm text-muted-foreground">
+                  Te lo hemos mandado a <strong className="font-medium text-foreground break-all">{codigoEnviadoA}</strong>
+                </p>
                 <div className="max-w-xs">
-                  <Field label={`El código que te ha llegado a ${codigoEnviadoA}`} htmlFor="correo-codigo">
+                  <Field label="El código de 6 cifras" htmlFor="correo-codigo">
                     <input id="correo-codigo" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6))}
                       inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6}
                       className={inputClass + ' tracking-[0.3em] font-mono'} />

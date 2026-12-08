@@ -69,7 +69,9 @@ describe('«Mi cuenta» · el correo con código (#197)', () => {
     fireEvent.submit(form);
     await esperar();
     const paso2 = screen.getByRole('form', { name: 'Confirmar mi correo nuevo' });
-    const campo = within(paso2).getByLabelText(/El código que te ha llegado a ana@nuevo.com/);
+    // El correo va en su renglón (#1420): en la etiqueta, uno largo se salía en el móvil.
+    expect(within(paso2).getByText('ana@nuevo.com')).toBeInTheDocument();
+    const campo = within(paso2).getByLabelText('El código de 6 cifras');
     // Solo cifras, y como mucho seis.
     fireEvent.change(campo, { target: { value: '12a34567' } });
     expect(campo.value).toBe('123456');
