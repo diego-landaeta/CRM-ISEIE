@@ -21,6 +21,8 @@ import { ordenModulosApi, type FueraDeOrden, type OrdenHecho } from '../api/orde
  */
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+/** «1…n» de una pieza: el navegador partía la línea tras los puntos («1…» y, debajo, «n»). */
+const UnoAN = ({ pre = '' }: { pre?: string }) => <span className="whitespace-nowrap">{pre}1…n</span>;
 
 export default function ModulosFueraDeOrden() {
   const { can } = usePermission();
@@ -68,7 +70,7 @@ export default function ModulosFueraDeOrden() {
           <CheckCircle size={16} weight="fill" aria-hidden="true" className="mt-0.5 shrink-0" />
           <p className="min-w-0 flex-1">
             {hecho.formaciones
-              ? <>Ordenadas 1…n: {plural(hecho.formaciones, 'formación', 'formaciones')} ({plural(hecho.modulos, 'módulo renumerado', 'módulos renumerados')}). Queda en el Registro.</>
+              ? <>Ordenadas <UnoAN />: {plural(hecho.formaciones, 'formación', 'formaciones')} ({plural(hecho.modulos, 'módulo renumerado', 'módulos renumerados')}). Queda en el Registro.</>
               : <>No quedaba ninguna formación con los módulos fuera de sitio.</>}
           </p>
           <button type="button" onClick={() => setHecho(null)} aria-label="Cerrar aviso"
@@ -87,8 +89,8 @@ export default function ModulosFueraDeOrden() {
                 {plural(datos.total, 'formación', 'formaciones')} con el orden de los módulos fuera de sitio
               </h2>
               <p className="mt-0.5 text-xs">
-                Se guardaron antes de que el orden fuera 1…n. Se ven y van a Moodle bien, pero el número no es el de su sección.
-                «Ordenar 1…n» las renumera sin cambiar qué módulo va antes de cuál, ni títulos, horas o días de desbloqueo.
+                Se guardaron antes de que el orden fuera <UnoAN />. Se ven y van a Moodle bien, pero el número no es el de su sección.
+                {' '}<UnoAN pre="«Ordenar " />» las renumera sin cambiar qué módulo va antes de cuál, ni títulos, horas o días de desbloqueo.
               </p>
             </div>
             <button type="button" onClick={() => { setError(null); setConfirmar(true); }} disabled={ordenando}
@@ -139,7 +141,7 @@ export default function ModulosFueraDeOrden() {
         title="Ordenar 1…n los módulos"
         message={datos ? (
           <>
-            Se renumeran 1…n los módulos de {plural(datos.total, 'formación', 'formaciones')}
+            Se renumeran <UnoAN /> los módulos de {plural(datos.total, 'formación', 'formaciones')}
             {' '}({plural(datos.modulos, 'módulo', 'módulos')} fuera de sitio) de tus campus.
             Cada formación conserva el orden que tiene: no cambia qué módulo va antes de cuál,
             ni títulos, horas o días de desbloqueo. Queda en el Registro.
