@@ -354,7 +354,14 @@ export const invoicesApi = {
   devolverACola: (id: number, motivo: string) =>
     client.post<{ id: number; codigo: string | null; numero: number | null; payment_id: number | null; conversion_id: number | null; factura_automatica_en_pausa: boolean }>(
       `/invoices/${id}/devolver-a-cola`, { motivo }),
-  rectificar: (id: number, body: { motivo: string; parcial?: number | null; issuerId?: number }) => client.post<Invoice>(`/invoices/${id}/rectificar`, body),
+  rectificar: (id: number, body: { motivo: string; parcial?: number | null; issuerId?: number }) =>
+    client.post<Invoice & { anulada_automaticamente?: boolean }>(`/invoices/${id}/rectificar`, body),
+  // Facturas con abono por el total pero sin marcar anuladas (CRM-ISEIE#1025): para
+  // revisarlas en la pantalla de Facturas y marcarlas a mano.
+  pendientesDeAnular: (projectId: number) =>
+    client.get<Array<Pick<Invoice, 'id' | 'codigo' | 'total' | 'fecha_emision' | 'cliente_nombre'> & { abonado: number | string }>>(
+      `/invoices/pendientes-de-anular?projectId=${projectId}`),
+  marcarAnuladaPorAbono: (id: number) => client.post<Invoice>(`/invoices/${id}/marcar-anulada-por-abono`, {}),
   // Corregir una factura ya emitida/pagada (IVA, datos, concepto) — admin only.
   corregir: (id: number, body: {
     // El numero se puede cambiar desde la pantalla de edicion: el servidor
