@@ -95,8 +95,11 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull());
   });
 
-  it('si el servidor falla al guardar, no enseña «Error interno»: dice que los cambios siguen ahí', async () => {
-    api.guardar.mockResolvedValue({ ok: false, error: 'Error interno' });
+  // «Error interno del servidor» es lo que contesta el servidor de verdad; con
+  // la expresión de antes solo se tapaba «Error interno» a secas.
+  it.each(['Error interno', 'Error interno del servidor', 'Request failed with status code 500'])(
+    'si el servidor falla al guardar (%s), no lo enseña: dice que los cambios siguen ahí', async (error) => {
+    api.guardar.mockResolvedValue({ ok: false, error });
     render(<QueAvisosQuiero />);
     fireEvent.click(await seccion(/^Para hacer/));
     fireEvent.click(screen.getAllByRole('switch')[0]);
@@ -104,7 +107,7 @@ describe('«Qué avisos quiero» · plegado (#1420)', () => {
     await waitFor(() => expect(avisos.toast).toHaveBeenCalled());
     const aviso = avisos.toast.mock.calls[0][0];
     expect(aviso.title).toBe('No se ha guardado');
-    expect(aviso.description).not.toMatch(/Error interno/);
+    expect(aviso.description).not.toMatch(/Error interno|status code/);
     expect(aviso.description).toMatch(/Tus cambios siguen aquí/);
     expect(screen.getByText('Tienes cambios sin guardar.')).toBeInTheDocument();
   });

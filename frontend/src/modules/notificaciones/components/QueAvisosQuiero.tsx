@@ -168,7 +168,9 @@ export default function QueAvisosQuiero() {
       // no le dicen nada a quien guarda: lo que necesita saber es que lo que
       // ha cambiado sigue en pantalla y que puede volver a intentarlo.
       const motivo = (r.error || '').trim();
-      const sinMotivo = !motivo || /^(error interno|internal server error|network error|no se pudo guardar\.?)$/i.test(motivo)
+      // «Error interno del servidor» es lo que manda el servidor de verdad: con
+      // solo «error interno» se colaba entero (QA de la gemela en ISEIE).
+      const sinMotivo = !motivo || /^(error interno( del servidor)?|internal server error|network error|error|no se pudo guardar)\.?$/i.test(motivo)
         || /status code \d+|timeout/i.test(motivo);
       toast({
         title: 'No se ha guardado',
