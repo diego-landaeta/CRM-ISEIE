@@ -120,6 +120,20 @@ export async function rolesEnElCurso(conexion, cursoId, moodleUserId, opciones) 
   return { activa: true, roles: (yo.roles || []).filter((r) => r?.shortname) };
 }
 
+/**
+ * Lo que se le dice a quien mira la ficha cuando el campus falla: qué pasa y qué hacer
+ * (QA de #1426: «error HTTP 503» a secas no le dice nada a una gestora).
+ */
+export function explicarError(err) {
+  if (!(err instanceof MoodleError)) return null;
+  const que = String(err.message || '').replace(/[.\s]+$/, '');
+  if (['HTTP', 'TIEMPO', 'SIN_RED'].includes(err.codigo)) {
+    return `${que}. Puede estar caído o saturado un momento: pulsa «Reintentar» en unos minutos.`;
+  }
+  if (['TOKEN', 'SIN_URL', 'SIN_TOKEN'].includes(err.codigo)) return `${que}. Se arregla en Integraciones › Moodle de este campus.`;
+  return err.message;
+}
+
 const fresco = (at, ahora) => at && ahora - at <= cacheMs();
 
 /**
@@ -192,7 +206,7 @@ export async function cursosEnElCampus(tutorId, projectId, { pagina = 1, actuali
     }
   } catch (err) {
     if (!(err instanceof MoodleError)) logger.warn({ tutorId, projectId: Number(projectId), err: err.message }, 'tutores/cursos-moodle: fallo al leer sus cursos');
-    return { ...base, error: err instanceof MoodleError ? err.message : 'No se han podido leer sus cursos en el campus.' };
+    return { ...base, error: explicarError(err) || 'No se han podido leer sus cursos en el campus.' };
   }
 
   const pp = porPagina();
@@ -210,7 +224,7 @@ export async function cursosEnElCampus(tutorId, projectId, { pagina = 1, actuali
         if (!peticionCerrada()) guardado.roles.set(c.id, leido);
       } catch (err) {
         if (!(err instanceof MoodleError)) logger.warn({ tutorId, projectId: Number(projectId), curso: c.id, err: err.message }, 'tutores/cursos-moodle: fallo al leer su rol');
-        leido = { error: err instanceof MoodleError ? err.message : 'No se ha podido leer su rol en este curso.' };
+        leido = { error: explicarError(err) || 'No se ha podido leer su rol en este curso.' };
       }
     }
     const roles = leido.error ? null : leido.roles.map((r) => rolParaMostrar(r, conexion));

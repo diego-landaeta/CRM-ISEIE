@@ -46,6 +46,7 @@ let llamadas = [];
 let cursosDeMarta = [];
 let rolesPorCurso = {};
 let respuestaRara = false;
+let campusCaido = false;
 let cursoQueFalla = null;
 
 function moodleDeMentira() {
@@ -62,6 +63,7 @@ function moodleDeMentira() {
     14: [{ id: 801, roles: [{ shortname: 'student' }] }],
   };
   respuestaRara = false;
+  campusCaido = false;
   cursoQueFalla = null;
   llamadas = [];
 }
@@ -69,6 +71,7 @@ function moodleDeMentira() {
 vi.stubGlobal('fetch', vi.fn(async (url, { body } = {}) => {
   const p = Object.fromEntries(new URLSearchParams(body));
   llamadas.push({ url: String(url), f: p.wsfunction, curso: p.courseid ? Number(p.courseid) : null });
+  if (campusCaido) return { ok: false, status: 503, json: async () => ({}), text: async () => '<h1>503</h1>' };
   let r = [];
   if (p.wsfunction === 'core_enrol_get_users_courses') r = respuestaRara ? { hola: 'proxy' } : cursosDeMarta;
   if (p.wsfunction === 'core_enrol_get_enrolled_users') {
@@ -250,6 +253,21 @@ describe('CRM-ISEIE#1018 · sus cursos en un campus', () => {
     const otra = await cursos(e.conGestor);
     expect(llamadas.map((l) => l.curso)).toEqual([12]);
     expect(porId(otra.body.data.cursos)[12]).toMatchObject({ cuenta_como_tutora: true });
+  });
+
+  it('QA: un campus caído (503) dice qué hacer, no solo el código', async () => {
+    campusCaido = true;
+    const antes = process.env.MOODLE_REINTENTOS_BD;
+    process.env.MOODLE_REINTENTOS_BD = '0';
+    try {
+      const r = await cursos(e.conGestor);
+      expect(r.status).toBe(200);
+      expect(r.body.data.error).toMatch(/error HTTP 503/);
+      expect(r.body.data.error).toMatch(/pulsa «Reintentar» en unos minutos/);
+      expect(r.body.data.cursos).toEqual([]);
+    } finally {
+      if (antes === undefined) delete process.env.MOODLE_REINTENTOS_BD; else process.env.MOODLE_REINTENTOS_BD = antes;
+    }
   });
 
   it('un campus que no contesta como Moodle es un error, no «sin cursos»', async () => {

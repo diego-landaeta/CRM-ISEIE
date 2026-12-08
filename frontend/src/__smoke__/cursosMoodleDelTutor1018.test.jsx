@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react';
 
 /**
  * CRM-ISEIE#1018 (gemela de CRM#1426) · En la ficha del tutor, sus cursos de Moodle campus a campus,
@@ -12,7 +12,8 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-li
  *   · «Actualizar» vuelve a pedir con actualizar=1;
  *   · sin cuenta vinculada, el aviso; sin cursos, qué hacer; campus caído, «Reintentar»;
  *   · sin campus o sin permiso (la petición falla), la sección no sale;
- *   · QA: mientras vuelve a leer, «Actualizar» y «Reintentar» lo dicen y no se pulsan dos veces.
+ *   · QA: mientras vuelve a leer, «Actualizar» y «Reintentar» lo dicen y no se pulsan dos veces;
+ *   · QA: si el campus tarda, se dice que seguimos intentándolo.
  *
  *   npx vitest run src/__smoke__/cursosMoodleDelTutor1018.test.jsx
  */
@@ -162,6 +163,20 @@ describe('Ficha del tutor › Cursos en Moodle', () => {
     expect(get.mock.calls.filter(([u]) => /actualizar=1/.test(u))).toHaveLength(2);
     soltar({ success: true, data: pagina() });
     await waitFor(() => expect(screen.getByRole('button', { name: /Actualizar/ })).toBeEnabled());
+  });
+
+  it('si el campus tarda en contestar, lo dice', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      responder([[/\/cursos-moodle$/, { success: true, data: { campus: CAMPUS } }], [/campus\/3\//, () => new Promise(() => {})]]);
+      render(<CursosMoodleDelTutor tutorId={9} />);
+      const leyendo = await screen.findByText(/Leyendo sus cursos en Moodle…/);
+      expect(leyendo).not.toHaveTextContent('tarda en contestar');
+      await act(async () => { vi.advanceTimersByTime(4100); });
+      expect(screen.getByText(/Leyendo sus cursos en Moodle…/)).toHaveTextContent('El campus tarda en contestar; seguimos intentándolo.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('sin campus, o si la petición falla (sin permiso, no es tutora), no sale', async () => {

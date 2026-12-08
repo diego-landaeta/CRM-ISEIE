@@ -118,6 +118,15 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
 
   // «Actualizar» se queda quieto mientras algún campus lee (QA de #1426: no se veía que hacía algo).
   const ocupado = l.cargando || masCargando;
+
+  // Un campus lento o caído tarda (el cliente reintenta los 5xx, unos 10 s): pasado un rato, se dice.
+  const [tarda, setTarda] = useState(false);
+  useEffect(() => {
+    if (!l.cargando) { setTarda(false); return undefined; }
+    const t = setTimeout(() => setTarda(true), 4000);
+    return () => clearTimeout(t);
+  }, [l.cargando]);
+  const aviso = tarda ? ' El campus tarda en contestar; seguimos intentándolo.' : '';
   useEffect(() => { onLeyendo(campus.project_id, ocupado); }, [onLeyendo, campus.project_id, ocupado]);
   useEffect(() => () => onLeyendo(campus.project_id, false), [onLeyendo, campus.project_id]);
 
@@ -155,7 +164,7 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
       </div>
 
       {l.cargando && !d && (
-        <p className="mt-2 text-xs text-muted-foreground" role="status">Leyendo sus cursos en Moodle…</p>
+        <p className="mt-2 text-xs text-muted-foreground" role="status">Leyendo sus cursos en Moodle…{aviso}</p>
       )}
       {l.error && (
         <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-destructive">
@@ -189,7 +198,7 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
         </div>
       )}
       {d && l.cargando ? (
-        <p className="mt-2 text-xs text-muted-foreground" role="status">Volviendo a leer de Moodle…</p>
+        <p className="mt-2 text-xs text-muted-foreground" role="status">Volviendo a leer de Moodle…{aviso}</p>
       ) : d?.leido_at && (
         <p className="mt-2 text-xs text-muted-foreground">Leído de Moodle el {formatDateTime(d.leido_at)}.</p>
       )}
