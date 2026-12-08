@@ -47,7 +47,6 @@ export default function AtajosDeFicha({
         <Eye size={15} weight="regular" />
       </button>
       <Link
-        // En ISEIE la ficha completa vive en /leads/:id (en MultiCRM, /prospectos/:id).
         to={`/leads/${leadId}`}
         className={BOTON}
         title="Abrir la ficha completa"

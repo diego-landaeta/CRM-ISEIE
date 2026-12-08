@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { WarningCircle, X } from '@phosphor-icons/react';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 interface Props {
   sectionKey: string;       // 'finanzas', 'soporte', etc — usado para localStorage
@@ -16,7 +17,7 @@ export default function BetaDisclaimer({
   description,
   showOncePerSession = true,
 }: Props) {
-  const storageKey = `beta-seen-${sectionKey}-${new Date().toISOString().slice(0, 10)}`;
+  const storageKey = `beta-seen-${sectionKey}-${hoyEnMadrid()}`;
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
 /*
   El tablero, al día con las issues de GitHub (CRM-ISEIE#435, gemela CRM#737).
@@ -11,7 +12,8 @@ import crypto from 'crypto';
 
 /** El interruptor del `.env`. Apagado de serie: sin él no se monta el webhook ni se importa. */
 export function githubTableroActivo(env = process.env) {
-  return ['1', 'true', 'si', 'sí'].includes(String(env.GITHUB_TABLERO_ACTIVO || '').trim().toLowerCase());
+  return conPantalla('GITHUB_TABLERO_ACTIVO',
+    () => ['1', 'true', 'si', 'sí'].includes(String(env.GITHUB_TABLERO_ACTIVO || '').trim().toLowerCase()));
 }
 
 /** La etiqueta de la tarjeta cuando el asignado de GitHub no tiene usuario en el CRM (o no hay). */

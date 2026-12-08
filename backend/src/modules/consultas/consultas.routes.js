@@ -5,6 +5,7 @@ import { puede } from '../../shared/middleware/permissions.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import * as ctrl from './consultas.controller.js';
+import { soloConModulo } from '../../shared/middleware/soloConModulo.js';
 
 // Los adjuntos de la respuesta: PDF, imágenes y los documentos de siempre, hasta
 // 10 MB cada uno y 5 por respuesta (#188: «tamaño máximo y tipos permitidos»).
@@ -70,15 +71,14 @@ router.get('/metricas', suyasOTodas, ctrl.verMetricas);
   Su estado, el código de conexión y apagarlo. Dar un código es dar la conexión
   entera del campus (token incluido), y con el plugin conectado el CRM escribe en
   el Moodle: con NODE_ENV=production no se montan —responden 404— salvo en
-  /staging o con PLUGIN_MOODLE_EN_PRODUCCION=1. Se decide al cargar, como en
+  /staging (o /testeo) o con PLUGIN_MOODLE_EN_PRODUCCION=1. Se mira en cada petición (CRM#1276), como en
   `app.js` y en ia.routes.js.
 */
-if (pluginMoodleActivo()) {
-  router.get('/campus/:projectId/plugin', gestion, ctrl.estadoDelPlugin);
-  // El código da la conexión entera del campus (token incluido): lo genera quien edita integraciones.
-  router.post('/campus/:projectId/plugin/codigo', gestion, puede('integrations.edit'), ctrl.codigoDeConexion);
-  router.delete('/campus/:projectId/plugin', gestion, ctrl.desactivarPlugin);
-}
+// Siempre montadas; con pluginMoodleActivo() apagado, 404 en cada petición (CRM#1276).
+router.get('/campus/:projectId/plugin', soloConModulo(pluginMoodleActivo), gestion, ctrl.estadoDelPlugin);
+// El código da la conexión entera del campus (token incluido): lo genera quien edita integraciones.
+router.post('/campus/:projectId/plugin/codigo', soloConModulo(pluginMoodleActivo), gestion, puede('integrations.edit'), ctrl.codigoDeConexion);
+router.delete('/campus/:projectId/plugin', soloConModulo(pluginMoodleActivo), gestion, ctrl.desactivarPlugin);
 
 // Un :id que no es un número no es ninguna consulta: 404, no el 500 de Postgres
 // (22P02) que daba, por ejemplo, /api/consultas/tutores (#188).

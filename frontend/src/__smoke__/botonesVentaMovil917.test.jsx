@@ -13,8 +13,13 @@ import { MemoryRouter } from 'react-router-dom';
 
   jsdom no maqueta, así que aquí se defiende la regla que lo arregla: en
   pantallas estrechas la fila baja debajo del programa y salta de línea, y en
-  el PC (`sm:`) vuelve a la derecha en una sola línea. Las medidas reales se
-  tomaron con Playwright (ver la PR).
+  el PC (`sm:`) vuelve a la derecha. Las medidas reales se tomaron con
+  Playwright (ver la PR).
+
+  CRM-ISEIE#1066 (07/12): con el botón «Dar de baja», en el PC la fila ya no
+  cabía en una línea y aplastaba el nombre del curso (una palabra por línea).
+  Ahora, en el PC, el nombre guarda un ancho mínimo y los botones, a la
+  derecha, bajan de línea si no caben.
 */
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), put: vi.fn(), delete: vi.fn() }));
@@ -82,18 +87,18 @@ afterEach(cleanup);
 const clases = (el) => el.className.split(/\s+/);
 
 describe('Ficha del prospecto: la fila de botones de cada venta cabe en el móvil', () => {
-  it('en el móvil baja debajo del programa y salta de línea; en el PC, a la derecha en una línea', async () => {
+  it('en el móvil baja debajo del programa y salta de línea; en el PC, a la derecha sin aplastar el programa', async () => {
     render(<MemoryRouter><ConversionsTab lead={{ id: 3617 }} projectId={4} canManage /></MemoryRouter>);
     const botones = await screen.findAllByRole('button', { name: /Abonar/ });
     expect(botones).toHaveLength(2);
     for (const abonar of botones) {
       const fila = abonar.parentElement;
-      expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'sm:flex-nowrap', 'sm:flex-shrink-0']));
+      expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'sm:justify-end']));
       const cabecera = fila.parentElement;
       expect(clases(cabecera)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'sm:flex-row', 'sm:justify-between']));
       // El bloque del programa puede encogerse y su línea de etiquetas salta.
       const programa = cabecera.firstElementChild;
-      expect(clases(programa)).toContain('min-w-0');
+      expect(clases(programa)).toEqual(expect.arrayContaining(['min-w-0', 'sm:flex-1', 'sm:min-w-[12rem]']));
       expect(clases(programa.firstElementChild)).toContain('flex-wrap');
     }
   });
