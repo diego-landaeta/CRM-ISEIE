@@ -93,7 +93,46 @@ function aLaCola({ porque, puedeEmitir, numero, importe }) {
  * Qué documento saldrá al registrar un cobro de `importe` el día `fecha` en la
  * venta. Solo lee. `puedeEmitir`: si quien pregunta tiene «Emitir desde la cola».
  */
-export async function documentoAlCobrar(conversionId, { importe, fecha = hoy(), puedeEmitir = false } = {}) {
+/**
+ * Los números que faltan en la serie del campus (CRM#1454), con su código:
+ * «2026/0339». Vacío si no hay o no se puede saber.
+ */
+async function huecosDeLaSerie(projectId) {
+  try {
+    const { siguienteLibre } = await import('../invoices/invoices.model.js');
+    const s = await siguienteLibre({ projectId });
+    return (s?.huecos || []).map((n) => `${s.ano}/${String(n).padStart(4, '0')}`);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Si la factura de este cobro iría después de un número que falta en la serie
+ * (CRM#1454, Diego 07/12/2026): se dice ANTES de guardar. Una vez emitida, una
+ * factura no se renumera; con el hueco a la vista se puede emitir con el número
+ * que falta (si es el suyo) o avisar.
+ */
+export function avisoDeHueco(huecos) {
+  if (!huecos?.length) return null;
+  const lista = huecos.length === 1 ? `falta la ${huecos[0]}` : `faltan las ${huecos.slice(0, -1).join(', ')} y ${huecos[huecos.length - 1]}`;
+  return {
+    numeros: huecos,
+    texto: `En la serie ${lista}: la factura de este cobro saldría después del hueco. `
+      + 'Si ese número es el de este cobro, emítela con él desde la cola; si no, avisa a administración antes.',
+  };
+}
+
+export async function documentoAlCobrar(conversionId, opciones = {}) {
+  const doc = await documentoSinMirarHuecos(conversionId, opciones);
+  // Sin número nuevo (va con la proforma, o la venta ya está facturada por el total), no hay hueco que saltar.
+  if (!doc || doc.documento === 'proforma' || doc.cuando === 'ya_facturada') return doc;
+  const { rows: [v] } = await query('SELECT project_id FROM conversions WHERE id = $1', [conversionId]);
+  const hueco = v ? avisoDeHueco(await huecosDeLaSerie(v.project_id)) : null;
+  return hueco ? { ...doc, hueco_antes: hueco } : doc;
+}
+
+async function documentoSinMirarHuecos(conversionId, { importe, fecha = hoy(), puedeEmitir = false } = {}) {
   const docs = await documentosDeLaVenta(conversionId);
   if (!docs) return null;
   const { venta, proforma, porElTotal } = docs;

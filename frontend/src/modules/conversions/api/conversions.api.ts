@@ -9,6 +9,8 @@ export interface DocumentoAlCobrar {
   porque: string | null;
   que_hacer: string | null;
   numero_previsto: string | null;
+  /** CRM#1454: la factura iría después de un número que falta en la serie. */
+  hueco_antes?: { numeros: string[]; texto: string } | null;
   proforma?: { id: number; codigo: string } | null;
   factura?: { id: number; codigo: string } | null;
 }
