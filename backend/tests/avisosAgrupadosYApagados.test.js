@@ -42,6 +42,12 @@ import { claseDe, seAgrupa, ACCION, AVISO } from '../src/modules/notifications/t
 
 const MARCA = 'test-111-';
 const EMAIL = 'avisos-111@test.com';
+// El admin y la otra gestora también son de la prueba: la base de la CI de ISEIE
+// no siembra usuarios, y buscando «el primer admin activo» no había ninguno. La
+// gestora, además, podía salir la propia usuaria (también es gestora activa).
+const EMAIL_ADMIN = 'avisos-111-admin@test.com';
+const EMAIL_GESTORA = 'avisos-111-gestora@test.com';
+const EMAILS = [EMAIL, EMAIL_ADMIN, EMAIL_GESTORA];
 let admin;
 let gestora;
 // Una usuaria solo para esto. La base de desarrollo ya tiene avisos dentro
@@ -70,18 +76,19 @@ beforeAll(async () => {
   const u = await query(`SELECT id, role FROM users WHERE email = $1`, [EMAIL]);
   usuaria = u.rows[0];
 
-  const { rows } = await query(
-    `SELECT id, role FROM users WHERE role IN ('admin','superadmin') AND active = true LIMIT 1`);
-  admin = rows[0];
-  const g = await query(
-    `SELECT id, role FROM users WHERE role = 'gestor' AND active = true LIMIT 1`);
-  gestora = g.rows[0];
+  const crear = async (nombre, email, role) => (await query(
+    `INSERT INTO users (nombre, email, password_hash, role, active) VALUES ($1, $2, 'x', $3, true)
+     ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role, active = true
+     RETURNING id, role`, [nombre, email, role])).rows[0];
+  admin = await crear('Avisos 111 admin', EMAIL_ADMIN, 'admin');
+  gestora = await crear('Avisos 111 gestora', EMAIL_GESTORA, 'gestor');
   await limpiar();
 });
 
 afterAll(async () => {
   await limpiar();
-  await query(`DELETE FROM users WHERE email = $1`, [EMAIL]);
+  await query(`DELETE FROM avisos_apagados WHERE user_id IN (SELECT id FROM users WHERE email = ANY($1))`, [EMAILS]);
+  await query(`DELETE FROM users WHERE email = ANY($1)`, [EMAILS]);
   await pool.end();
 });
 
