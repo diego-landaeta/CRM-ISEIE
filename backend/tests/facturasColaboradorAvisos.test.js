@@ -347,21 +347,16 @@ describe('resumen diario «Faltan facturas por pagar» (Diego 04/11)', () => {
     expect(htmlContent).toContain('1 día');
   });
 
+  // #1276: los dos se programan siempre; su *_DISABLED es el interruptor de
+  // vigilar(), que también se toca desde «Módulos y tareas programadas».
   it('cada trabajo se apaga con su interruptor *_DISABLED', () => {
     vigilar.mockClear();
-    process.env.FACTURAS_COLABORADOR_LLEGADAS_DISABLED = '1';
-    process.env.FACTURAS_COLABORADOR_POR_PAGAR_DISABLED = '1';
-    process.env.FACTURAS_COLABORADOR_RECIBIDAS_DISABLED = '1';
     startFacturasColaboradorAvisosScheduler();
-    expect(vigilar).not.toHaveBeenCalled();
-    delete process.env.FACTURAS_COLABORADOR_POR_PAGAR_DISABLED;
-    startFacturasColaboradorAvisosScheduler();
-    expect(vigilar.mock.calls.map((c) => c[0])).toEqual(['facturas_colaborador_por_pagar']);
-    delete process.env.FACTURAS_COLABORADOR_RECIBIDAS_DISABLED;
-    delete process.env.FACTURAS_COLABORADOR_LLEGADAS_DISABLED;
-    vigilar.mockClear();
-    startFacturasColaboradorAvisosScheduler();
-    expect(vigilar.mock.calls.map((c) => c[0])).toEqual(['facturas_colaborador_llegadas', 'facturas_colaborador_por_pagar', 'facturas_colaborador_recibidas']);
+    expect(vigilar.mock.calls.map((c) => [c[0], c[4]?.apagadaCon])).toEqual([
+      ['facturas_colaborador_llegadas', 'FACTURAS_COLABORADOR_LLEGADAS_DISABLED'],
+      ['facturas_colaborador_por_pagar', 'FACTURAS_COLABORADOR_POR_PAGAR_DISABLED'],
+      ['facturas_colaborador_recibidas', 'FACTURAS_COLABORADOR_RECIBIDAS_DISABLED'],
+    ]);
   });
 
   // Diego, 01/12: «a las 8am hora España debe llegar a los correos de facturación "has recibido X facturas"».

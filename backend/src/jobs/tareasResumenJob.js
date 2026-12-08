@@ -5,6 +5,8 @@ import * as resumenModel from '../modules/tasks/tasks.resumen.model.js';
 import { armarCorreoResumen, despacharCorreo, AVISO_TAREAS_RESUMEN } from '../modules/tasks/tasks.emails.js';
 import { procesarCambiosDeEstado } from '../modules/tasks/tasks.avisos-estado.js';
 import { marcaDeLaPersona } from '../shared/services/marca.service.js';
+import { conPantalla } from '../shared/config/modulosPantalla.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * El resumen de la tarde del tablero (Diego, 26/10/2026: «todos los días de lunes
@@ -31,8 +33,10 @@ const MARGEN_MIN = 120;
 export const zonaResumen = () => process.env.TAREAS_RESUMEN_ZONA || 'America/Caracas';
 
 export function resumenActivo(env = process.env) {
-  const v = String(env.TAREAS_RESUMEN_ACTIVO ?? 'true').toLowerCase().trim();
-  return !['false', '0', 'no', 'off'].includes(v);
+  return conPantalla('TAREAS_RESUMEN_ACTIVO', () => {
+    const v = String(env.TAREAS_RESUMEN_ACTIVO ?? 'true').toLowerCase().trim();
+    return !['false', '0', 'no', 'off'].includes(v);
+  });
 }
 
 /** "18" → 1080, "18:30" → 1110 (minutos desde medianoche). */
@@ -135,12 +139,14 @@ export function startTareasResumenScheduler() {
   // Los correos de cambio de estado que esperan su ventana: cada vuelta recoge los
   // que dejó un reinicio a medias (lo normal es que salgan con su propio temporizador).
   vigilar('tareas_cambio_estado', 'Tareas: correos de cambio de estado', () => procesarCambiosDeEstado(),
-    5 * 60 * 1000, { alArrancarMs: 60 * 1000 });
+    5 * 60 * 1000, { alArrancarMs: 60 * 1000, modulo: deModulo('TAREAS_EN_PRODUCCION') });
 
-  if (!resumenActivo()) {
-    logger.info('Resumen de tareas desactivado (TAREAS_RESUMEN_ACTIVO)');
-    return;
-  }
-  vigilar('tareas_resumen', 'Tareas: resumen de la tarde (lunes a viernes)', () => runTareasResumen(), TICK_MS,
-    { alArrancarMs: 2 * 60 * 1000 });
+  // Siempre programado; con TAREAS_RESUMEN_ACTIVO apagado no da la vuelta (CRM#1276).
+  vigilar('tareas_resumen', 'Tareas: resumen de la tarde (lunes a viernes)', () => runTareasResumen(), TICK_MS, {
+    cadaCon: 'TAREAS_RESUMEN_TICK_MS', alArrancarMs: 2 * 60 * 1000,
+    // Sale a su hora (TAREAS_RESUMEN_HORA): como mucho, cada hora (CRM#1288).
+    conHora: true,
+    // Con el tablero (TAREAS_EN_PRODUCCION) y su propio interruptor encendidos.
+    modulo: { clave: 'TAREAS_RESUMEN_ACTIVO', encendido: () => deModulo('TAREAS_EN_PRODUCCION').encendido() && resumenActivo() },
+  });
 }

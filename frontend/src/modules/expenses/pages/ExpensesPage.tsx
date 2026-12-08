@@ -25,6 +25,7 @@ import { lista } from '@/shared/lib/lista';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 import { ATAJOS, atajoDe } from '@/shared/lib/rangosDeFecha';
 import { inputClass, EXPENSE_CATEGORY_COLORS } from '@/shared/lib/ui';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -222,7 +223,7 @@ export default function ExpensesPage() {
         toast({ title: 'Sin datos para exportar' });
         return;
       }
-      downloadBlob(buildCSV(all), `egresos-${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadBlob(buildCSV(all), `egresos-${hoyEnMadrid()}.csv`);
       toast({ title: 'CSV descargado', description: `${all.length} registros` });
     } catch (err) {
       const e = err as { data?: { error?: string }; message?: string };

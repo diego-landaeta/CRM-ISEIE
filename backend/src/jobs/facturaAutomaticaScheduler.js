@@ -31,6 +31,6 @@ export function startFacturaAutomaticaScheduler() {
     logger.info('Factura automática apagada (FACTURA_AUTOMATICA_ACTIVA)');
     return;
   }
-  vigilar('factura_automatica', 'Factura automática (plazo de 7 días)', tick, TICK_MS);
+  vigilar('factura_automatica', 'Factura automática (plazo de 7 días)', tick, TICK_MS, { cadaCon: 'FACTURA_AUTOMATICA_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Factura automática iniciada');
 }
