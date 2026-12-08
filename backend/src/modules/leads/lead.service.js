@@ -750,7 +750,8 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
 export async function listDuplicateGroups({ projectId }) {
   if (!projectId) throw new AppError('project_id requerido', 400, 'MISSING_PROJECT');
   const filas = await leadModel.findDuplicateKeys(projectId);
-  if (!filas.length) return { groups: [], total: 0 };
+  const paresNombreCurso = await leadModel.findDuplicadosPorNombreYProducto(projectId);
+  if (!filas.length && !paresNombreCurso.length) return { groups: [], total: 0 };
 
   // Conjuntos disjuntos: cada clave compartida une a todas las fichas que la tienen.
   const padre = new Map();
@@ -760,6 +761,10 @@ export async function listDuplicateGroups({ projectId }) {
   };
   const unir = (a, b) => { const ra = raiz(a), rb = raiz(b); if (ra !== rb) padre.set(ra, rb); };
   for (const f of filas) if (!padre.has(f.id)) padre.set(f.id, f.id);
+  for (const { id_a, id_b } of paresNombreCurso) {
+    if (!padre.has(id_a)) padre.set(id_a, id_a);
+    if (!padre.has(id_b)) padre.set(id_b, id_b);
+  }
 
   const porClave = new Map();
   const motivosDe = new Map();
@@ -772,6 +777,15 @@ export async function listDuplicateGroups({ projectId }) {
   }
   for (const ids of porClave.values()) {
     for (let i = 1; i < ids.length; i++) unir(ids[0], ids[i]);
+  }
+
+  // #1006 - Mismo nombre de pila + mismo producto + menos de 48h.
+  for (const { id_a, id_b } of paresNombreCurso) {
+    unir(id_a, id_b);
+    for (const id of [id_a, id_b]) {
+      if (!motivosDe.has(id)) motivosDe.set(id, new Set());
+      motivosDe.get(id).add('nombre_curso');
+    }
   }
 
   const componentes = new Map();
