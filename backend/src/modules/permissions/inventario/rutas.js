@@ -21,6 +21,8 @@ export const TECNICOS = new Set([
   'multerMiddleware', 'validatePdfMagicBytes', 'rateLimit', 'limite', 'recibir',
   'codigoConFormato', 'pagoConFormato', 'urlPersonal', 'metodoNoPermitido', 'jsonParser', 'urlencodedParser', 'textParser',
   'comprobarInterruptor', 'verificarTokenMcp', 'metadatosServidor', 'rawParser',
+  // El interruptor de un módulo (soloConModulo, CRM#1276): apagado, 404 para todos; no decide quién entra.
+  'comprobarModulo',
   'recibirArchivoSubido', 'guardarCuerpoCrudo',
   // Guardas de ALCANCE POR CAMPUS de facturas (IDOR): no deciden quien tiene el permiso (lo dice el
   // `puede(...)` de la misma ruta), solo recortan a SUS campus lo que ya tenia permiso para tocar.

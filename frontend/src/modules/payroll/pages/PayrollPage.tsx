@@ -12,6 +12,7 @@ import { Coins, Plus, X, FloppyDisk, Calendar, Clock } from '@phosphor-icons/rea
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import type { Project, User } from '@/shared/types';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 type TabId = 'plans' | 'periods' | 'hours';
 
@@ -311,7 +312,7 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
     load();
   }
   async function close(p: PayrollPeriod): Promise<void> { await client.post(`/payroll/periods/${p.id}/close`); load(); }
-  async function pay(p: PayrollPeriod): Promise<void> { await client.post(`/payroll/periods/${p.id}/pay`, { fecha_pago: new Date().toISOString().slice(0, 10) }); load(); }
+  async function pay(p: PayrollPeriod): Promise<void> { await client.post(`/payroll/periods/${p.id}/pay`, { fecha_pago: hoyEnMadrid() }); load(); }
 
   return (
     <div className="space-y-3">
@@ -398,7 +399,7 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
   const [hours, setHours] = useState<PayrollHour[]>([]);
   const [users, setUsers] = useState<PayrollPlan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState<HoursForm>({ user_id: '', fecha: new Date().toISOString().slice(0, 10), horas: '', notas: '' });
+  const [form, setForm] = useState<HoursForm>({ user_id: '', fecha: hoyEnMadrid(), horas: '', notas: '' });
 
   const load = useCallback(async () => {
     if (!project?.id) return;
@@ -421,7 +422,7 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
     try {
       await client.post('/payroll/hours', { project_id: project.id, user_id: parseInt(form.user_id), fecha: form.fecha, horas: parseFloat(form.horas), notas: form.notas });
       toast({ title: 'Registrado' });
-      setForm({ user_id: '', fecha: new Date().toISOString().slice(0, 10), horas: '', notas: '' });
+      setForm({ user_id: '', fecha: hoyEnMadrid(), horas: '', notas: '' });
       load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
   }

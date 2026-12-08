@@ -42,8 +42,11 @@ export default function ShortcutsFAB() {
     else if (a.to) navigate(a.to);
   }
 
+  // A la izquierda del botón de tickets, como en el 360: en Soporte y en el Manual
+  // los dos estaban en la misma esquina y este tapaba al de tickets (QA, 07/12).
+  // z-40: por debajo de fichas y ventanas (z-50/60); con z-70 tapaba «Ver ficha completa» (QA, 07/12).
   return (
-    <div ref={rootRef} className="fixed bottom-4 right-4 z-[70] lg:bottom-6 lg:right-6">
+    <div ref={rootRef} className="fixed bottom-4 right-20 z-40 lg:bottom-6 lg:right-20">
       {open && (
         <div className="absolute bottom-14 right-0 flex flex-col items-end gap-2 mb-1">
           {ACTIONS.map((a) => (

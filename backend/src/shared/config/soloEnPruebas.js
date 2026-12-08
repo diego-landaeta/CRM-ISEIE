@@ -1,3 +1,5 @@
+import { valorEnPantalla } from './modulosPantalla.js';
+
 /**
  * Espejo en el servidor de `SOLO_EN_PRUEBAS` (frontend/src/shared/lib/enPruebas.js).
  *
@@ -17,10 +19,47 @@
  * Es una función y no una constante para que las pruebas puedan pasarle el
  * entorno que quieran.
  */
-export function enPruebasOAprobado(interruptor, env = process.env) {
-  if (env[interruptor] === '1') return true;
+/** ¿Es un servidor de pruebas (local, tests, /staging o /testeo)? */
+export function esServidorDePruebas(env = process.env) {
   if (env.NODE_ENV !== 'production') return true;
   return /\/(staging|testeo)(\/|$)/.test(env.CRM_BASE_URL || '');
+}
+
+/**
+ * ¿Está encendido lo que aún no está aprobado? En producción si se aprobó con
+ * su interruptor (`INTERRUPTOR=1`), y siempre fuera de producción y en /staging (o /testeo).
+ *
+ * LA PANTALLA SOLO LO PUEDE APAGAR (CRM#1299, revisión de Diego): «a
+ * producción, solo lo que él revisó». Si la pantalla pudiera encenderlo, un
+ * superadmin pondría en marcha en producción, sin desplegar, el cobro
+ * automático (mueve dinero), el seguimiento de links (escribe a alumnos) o el
+ * plugin de Moodle (escribe en los campus). Así que un «encendido» puesto en la
+ * pantalla no cuenta: enciende el `.env` (lo despliega Diego) o ser servidor de
+ * pruebas, que ya lo tiene encendido.
+ */
+export function enPruebasOAprobado(interruptor, env = process.env) {
+  if (valorEnPantalla(interruptor) === false) return false;
+  if (env[interruptor] === '1') return true;
+  return esServidorDePruebas(env);
+}
+
+/** ¿Se puede encender desde la pantalla? Solo si ya lo enciende el servidor (pruebas o `=1`). */
+export function encendibleDesdePantalla(interruptor, env = process.env) {
+  return env[interruptor] === '1' || esServidorDePruebas(env);
+}
+
+/**
+ * De dónde sale el encendido de un `*_EN_PRODUCCION`, para la pantalla:
+ * 'pantalla', 'servidor' (la variable a 1), 'pruebas' (encendido por ser un
+ * servidor de pruebas) o 'serie' (apagado en producción hasta aprobarlo).
+ */
+export function origenEnProduccion(interruptor, env = process.env) {
+  const p = valorEnPantalla(interruptor);
+  // La pantalla solo manda cuando apaga (CRM#1299); un «encendido» suyo no cambia nada.
+  if (p === false) return 'pantalla';
+  if (env[interruptor] === '1') return 'servidor';
+  if (esServidorDePruebas(env)) return p === true ? 'pantalla' : 'pruebas';
+  return 'serie';
 }
 
 /** El tablero de tareas (#210). Se aprueba con TAREAS_EN_PRODUCCION=1. */
@@ -115,7 +154,9 @@ export function seguimientoLinksActivo(env = process.env) {
  * prospecto, con los topes de ritmo de siempre; si no hay conversación, no sale.
  */
 export function recordatorioWhatsappActivo(env = process.env) {
-  return seguimientoLinksActivo(env) && env.LINKS_PAGO_RECORDATORIO_WHATSAPP === '1';
+  if (!seguimientoLinksActivo(env)) return false;
+  const p = valorEnPantalla('LINKS_PAGO_RECORDATORIO_WHATSAPP');
+  return p !== undefined ? p : env.LINKS_PAGO_RECORDATORIO_WHATSAPP === '1';
 }
 
 /**
@@ -144,3 +185,44 @@ export function redactorasMoodleActivo(env = process.env) {
 export function suspensionesMoodleActivas(env = process.env) {
   return pluginMoodleActivo(env) && enPruebasOAprobado('SUSPENSIONES_MOODLE_EN_PRODUCCION', env);
 }
+
+/**
+ * Cada `*_EN_PRODUCCION` con la función que dice si está encendido. Las tareas
+ * programadas de un módulo lo miran en cada vuelta (`vigilar(..., { modulo })`)
+ * y las rutas, en cada petición (`soloConModulo`). CRM#1276.
+ */
+export const MODULOS_EN_PRODUCCION = {
+  TAREAS_EN_PRODUCCION: tareasActivas,
+  FACTURAS_COLABORADOR_EN_PRODUCCION: facturasColaboradorActivas,
+  LINKS_PAGO_EN_PRODUCCION: linksPagoActivos,
+  PLUGIN_MOODLE_EN_PRODUCCION: pluginMoodleActivo,
+  FORMACIONES_MOODLE_EN_PRODUCCION: formacionesMoodleActivas,
+  COBRO_AUTOMATICO_EN_PRODUCCION: cobroAutomaticoActivo,
+  LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION: seguimientoLinksActivo,
+  REDACTORAS_MOODLE_EN_PRODUCCION: redactorasMoodleActivo,
+  // Solo en ISEIE (CRM-ISEIE#890): las suspensiones de Moodle en la ficha del alumno.
+  SUSPENSIONES_MOODLE_EN_PRODUCCION: suspensionesMoodleActivas,
+};
+
+/** ¿Está encendido ese módulo? Una clave desconocida, encendido (no esconde nada por un error). */
+export function moduloEncendido(clave, env = process.env) {
+  const fn = MODULOS_EN_PRODUCCION[clave];
+  return fn ? fn(env) : true;
+}
+
+/**
+ * Los módulos que MUEVEN DINERO (CRM#1299, revisión de Diego): si su interruptor
+ * falla al preguntarlo, lo seguro es darlos por APAGADOS. El resto, encendido
+ * (no esconder pantallas por un error).
+ */
+export const MUEVEN_DINERO = new Set([
+  'LINKS_PAGO_EN_PRODUCCION',
+  'COBRO_AUTOMATICO_EN_PRODUCCION',
+  'LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION',
+]);
+
+/** Qué se supone si el interruptor de ese módulo falla: false (apagado) si mueve dinero. */
+export const siFallaDe = (clave) => !MUEVEN_DINERO.has(clave);
+
+/** Para `vigilar(..., { modulo: deModulo('LINKS_PAGO_EN_PRODUCCION') })`: la tarea corre solo con su módulo encendido. */
+export const deModulo = (clave) => ({ clave, encendido: () => moduloEncendido(clave), siFalla: siFallaDe(clave) });

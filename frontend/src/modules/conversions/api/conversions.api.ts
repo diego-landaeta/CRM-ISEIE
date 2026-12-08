@@ -9,6 +9,8 @@ export interface DocumentoAlCobrar {
   porque: string | null;
   que_hacer: string | null;
   numero_previsto: string | null;
+  /** CRM#1454: la factura iría después de un número que falta en la serie. */
+  hueco_antes?: { numeros: string[]; texto: string } | null;
   proforma?: { id: number; codigo: string } | null;
   factura?: { id: number; codigo: string } | null;
 }
@@ -61,6 +63,8 @@ export interface Conversion {
   project_id?: number;
   producto_contratado: string;
   producto_contratado_id?: number | null;
+  /** La baja del alumno en esta venta (CRM#1113 / #1455), si la tiene. */
+  baja_fecha?: string | null;
   importe_total: number | string;
   importe_pagado: number | string;
   metodo_pago?: MetodoPago | null;
