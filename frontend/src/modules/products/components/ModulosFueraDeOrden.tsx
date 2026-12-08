@@ -114,8 +114,10 @@ export default function ModulosFueraDeOrden() {
                     {c.formaciones.map((f) => (
                       <li key={f.id}>
                         <Link to={rutaDeFormacion(f.id, c.project_id)}
-                          className="flex flex-wrap items-center gap-x-2 px-2 py-1.5 text-xs hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
-                          <span className="min-w-0 flex-1 truncate font-medium">{f.nombre}</span>
+                          className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 px-2 py-1.5 text-xs hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
+                          {/* El nombre entero, partido si no cabe: en el móvil, cortado se quedaba en «T.»
+                              o «Diplomado en…» y no se sabía cuál era. Con poco ancho, las cifras bajan. */}
+                          <span className="min-w-0 flex-1 basis-48 break-words font-medium">{f.nombre}</span>
                           {!f.activa && <span className="shrink-0 rounded bg-muted px-1.5 text-muted-foreground">desactivada</span>}
                           <span className="shrink-0 tabular-nums text-muted-foreground">
                             {plural(f.modulos, 'módulo', 'módulos')}: {f.desde}–{f.hasta}, deben ir 1–{f.modulos}
