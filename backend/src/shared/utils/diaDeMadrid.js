@@ -38,3 +38,14 @@ export const hoyEnMadrid = (ahora = new Date()) => diaDeMadrid(ahora);
 
 /** El año de hoy en hora de España: el de la serie de una factura que se emite ahora. */
 export const anoEnMadrid = (ahora = new Date()) => Number(diaDeMadrid(ahora).slice(0, 4));
+
+/**
+ * La hora ('HH:MM') en hora de España de un instante (CRM#1450): la de un cargo
+ * de Stripe en la cola de facturación. Sin valor → null.
+ */
+export function horaDeMadrid(valor) {
+  if (valor == null || valor === '') return null;
+  const d = valor instanceof Date ? valor : new Date(valor);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleTimeString('es-ES', { timeZone: ZONA(), hour: '2-digit', minute: '2-digit', hour12: false });
+}
