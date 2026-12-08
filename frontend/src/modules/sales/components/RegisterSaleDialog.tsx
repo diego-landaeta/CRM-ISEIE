@@ -153,7 +153,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   // Ficha parecida que ya tiene venta o cobro (#1021/#1430): no frena la
   // venta, solo avisa después de crearla.
   const [fichasParecidas, setFichasParecidas] = useState<FichaParecida[]>([]);
-  const [ventaCreada, setVentaCreada] = useState<{ saleId: number; leadId: number; pagado: boolean } | null>(null);
+  const [ventaCreada, setVentaCreada] = useState<{ saleId: number; leadId: number; pagado: boolean; retroactiva: boolean } | null>(null);
   const [fusionarCon, setFusionarCon] = useState<FichaParecida | null>(null);
   useEffect(() => { if (!open) { setVentaExistente(null); setVentaConCobro(null); setFichasParecidas([]); setVentaCreada(null); setFusionarCon(null); } }, [open]);
 
@@ -399,12 +399,12 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
       ? `Venta añadida al cliente existente${data.retroactiva ? ' (histórica)' : ''}`
       : (data.retroactiva ? `Venta histórica registrada (${fecha})${data.duplicado ? ' — sobre cliente existente' : ''}` : `Venta registrada${data.duplicado ? ' — sobre cliente existente' : ''}`);
     toast({ title: 'Venta creada', description: desc });
-    onSaved?.(data);
     if (Array.isArray(data.fichas_parecidas) && data.fichas_parecidas.length > 0) {
       setFichasParecidas(data.fichas_parecidas);
-      setVentaCreada({ saleId: data.sale_id, leadId: data.lead_id, pagado: Number(body.importe_pagado) > 0 });
+      setVentaCreada({ saleId: data.sale_id, leadId: data.lead_id, retroactiva: data.retroactiva, pagado: Number(body.importe_pagado) > 0 });
       return;
     }
+    onSaved?.(data);
     if (Number(body.importe_pagado) > 0 && data?.sale_id) setVentaConCobro(data.sale_id);
     else onClose();
   }
@@ -413,6 +413,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
     const creada = ventaCreada;
     setFichasParecidas([]); setVentaCreada(null);
     if (!creada) { onClose(); return; }
+    onSaved?.({ sale_id: creada.saleId, lead_id: creada.leadId, retroactiva: creada.retroactiva });
     if (creada.pagado) setVentaConCobro(creada.saleId);
     else onClose();
   }
