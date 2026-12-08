@@ -42,7 +42,9 @@ afterAll(async () => {
   await query('DELETE FROM stripe_disputes WHERE project_id = ANY($1::int[])', [[pid, otro]]);
   await query('DELETE FROM user_projects WHERE project_id = ANY($1::int[])', [[pid, otro]]);
   await query('DELETE FROM users WHERE email LIKE $1', [`%${marca}%`]);
-  await query('DELETE FROM projects WHERE id = ANY($1::int[])', [[pid, otro]]);
+  // El campus NO se borra, se apaga: otras pruebas toman «el primer campus activo» en
+  // paralelo (ttclid1246) y borrárselo a media prueba les rompe el alta (FK de project_id).
+  await query('UPDATE projects SET active = false WHERE id = ANY($1::int[])', [[pid, otro]]);
   if (antes?.updated_at) await query('UPDATE disputas_ajustes SET correos = $1 WHERE id = 1', [antes.correos]);
   else await query('DELETE FROM disputas_ajustes WHERE id = 1');
 });
