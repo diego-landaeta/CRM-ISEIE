@@ -172,6 +172,9 @@ describe('CRM-ISEIE#1018 · el rol de Moodle tal como sale en la ficha', () => {
     expect(cursosMoodle.rolParaMostrar({ shortname: 'tutorx', name: 'Tutora &amp; guía' }, { url: 'u', rolesTutora: ['tutorx'] }))
       .toMatchObject({ nombre: 'Tutora & guía', cuenta: true, anadido: true });
     expect(cursosMoodle.rolParaMostrar({ shortname: 'student' }, conGestor)).toMatchObject({ cuenta: false });
+    // QA: el de alumno sale en español, como «Profesor» o «Gestor», no con su nombre corto.
+    expect(cursosMoodle.rolParaMostrar({ shortname: 'student', name: '' }, sinNada)).toMatchObject({ nombre: 'Estudiante', cuenta: false });
+    expect(cursosMoodle.rolParaMostrar({ shortname: 'guest' }, sinNada)).toMatchObject({ nombre: 'Invitado' });
   });
 
   it('páginas y caché: valores de serie y con el .env', () => {

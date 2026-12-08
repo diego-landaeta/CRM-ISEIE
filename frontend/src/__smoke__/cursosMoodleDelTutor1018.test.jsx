@@ -11,7 +11,8 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-li
  *   · con muchos cursos, «Ver N más» pide la página siguiente y la añade;
  *   · «Actualizar» vuelve a pedir con actualizar=1;
  *   · sin cuenta vinculada, el aviso; sin cursos, qué hacer; campus caído, «Reintentar»;
- *   · sin campus o sin permiso (la petición falla), la sección no sale.
+ *   · sin campus o sin permiso (la petición falla), la sección no sale;
+ *   · QA: mientras vuelve a leer, «Actualizar» y «Reintentar» lo dicen y no se pulsan dos veces.
  *
  *   npx vitest run src/__smoke__/cursosMoodleDelTutor1018.test.jsx
  */
@@ -22,7 +23,7 @@ const { default: CursosMoodleDelTutor } = await import('@/modules/tutores/compon
 
 const PROFESOR = { rol: 'editingteacher', nombre: 'Profesor', cuenta: true, anadido: false };
 const GESTOR_SI = { rol: 'manager', nombre: 'Gestor', cuenta: true, anadido: true };
-const ALUMNA = { rol: 'student', nombre: 'student', cuenta: false, anadido: false };
+const ALUMNA = { rol: 'student', nombre: 'Estudiante', cuenta: false, anadido: false };
 const curso = (id, nombre, o = {}) => ({
   id, nombre, nombre_corto: null, visible: true, enlace: `https://campus.test/user/index.php?id=${id}`,
   activa: true, roles: [PROFESOR], cuenta_como_tutora: true, error: null, ...o,
@@ -106,6 +107,7 @@ describe('Ficha del tutor › Cursos en Moodle', () => {
     responder([[/\/cursos-moodle$/, { success: true, data: { campus: CAMPUS } }], [/campus\/3\/cursos-moodle/, { success: true, data: pagina() }]]);
     render(<CursosMoodleDelTutor tutorId={9} />);
     await screen.findByTestId('curso-moodle-11');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Actualizar/ })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: /Actualizar/ }));
     await waitFor(() => expect(get).toHaveBeenCalledWith('/tutores/9/campus/3/cursos-moodle?pagina=1&actualizar=1'));
   });
@@ -127,8 +129,39 @@ describe('Ficha del tutor › Cursos en Moodle', () => {
     expect(await within(screen.getByTestId('cursos-campus-2')).findByText(/No está matriculada en ningún curso/)).toBeInTheDocument();
     const caido = screen.getByTestId('cursos-campus-3');
     expect(await within(caido).findByRole('alert')).toHaveTextContent('no ha contestado');
+    await waitFor(() => expect(within(caido).getByRole('button', { name: 'Reintentar' })).toBeEnabled());
     fireEvent.click(within(caido).getByRole('button', { name: 'Reintentar' }));
     await waitFor(() => expect(get).toHaveBeenCalledWith('/tutores/9/campus/3/cursos-moodle?pagina=1&actualizar=1'));
+  });
+
+  it('mientras vuelve a leer, «Actualizar» y «Reintentar» lo dicen y no se pulsan dos veces', async () => {
+    let soltar = () => {};
+    const lento = new Promise((ok) => { soltar = ok; });
+    const dos = [{ ...CAMPUS[0] }, { ...CAMPUS[0], project_id: 4, campus: 'Caído' }];
+    responder([
+      [/\/cursos-moodle$/, { success: true, data: { campus: dos } }],
+      [/campus\/3\/.*actualizar=1/, () => lento],
+      [/campus\/3\//, { success: true, data: pagina() }],
+      [/campus\/4\/.*actualizar=1/, () => lento],
+      [/campus\/4\//, { success: true, data: pagina({ project_id: 4, total: 0, cursos: [], leido_at: null, error: 'El campus ha contestado con un error HTTP 503.' }) }],
+    ]);
+    render(<CursosMoodleDelTutor tutorId={9} />);
+    await screen.findByTestId('curso-moodle-11');
+    const actualizar = screen.getByRole('button', { name: /Actualizar/ });
+    await waitFor(() => expect(actualizar).toBeEnabled());
+    fireEvent.click(actualizar);
+    // Mientras lee: el botón lo dice y no se pulsa otra vez; cada campus dice que vuelve a leer.
+    const bloque = screen.getByTestId('cursos-moodle-del-tutor');
+    await waitFor(() => expect(bloque.querySelector('button')).toHaveTextContent('Leyendo…'));
+    const leyendo = bloque.querySelector('button');
+    expect(leyendo).toBeDisabled();
+    expect(within(screen.getByTestId('cursos-campus-3')).getByRole('status')).toHaveTextContent('Volviendo a leer de Moodle');
+    const caido = screen.getByTestId('cursos-campus-4');
+    expect(within(caido).getByRole('button', { name: 'Leyendo…' })).toBeDisabled();
+    fireEvent.click(leyendo);
+    expect(get.mock.calls.filter(([u]) => /actualizar=1/.test(u))).toHaveLength(2);
+    soltar({ success: true, data: pagina() });
+    await waitFor(() => expect(screen.getByRole('button', { name: /Actualizar/ })).toBeEnabled());
   });
 
   it('sin campus, o si la petición falla (sin permiso, no es tutora), no sale', async () => {

@@ -56,6 +56,19 @@ const cache = new Map();
 /** Para las pruebas. */
 export const olvidarLoLeido = () => cache.clear();
 
+/**
+ * Los roles de serie de Moodle, como se leen en su traducción al español. Los que deciden si
+ * cuenta como tutora vienen de Integraciones (`NOMBRES_DE_ROL`); aquí, además, los que salen
+ * en la ficha y no cuentan: que diga «Estudiante» y no «student».
+ */
+const NOMBRES_EN_LA_FICHA = {
+  student: 'Estudiante',
+  guest: 'Invitado',
+  user: 'Usuario identificado',
+  frontpage: 'Usuario identificado en la página principal',
+  ...NOMBRES_DE_ROL,
+};
+
 const NO_CONTESTA_COMO_MOODLE = 'El campus no ha contestado como un Moodle: vuelve a intentarlo en un rato.';
 
 /**
@@ -67,7 +80,7 @@ export function rolParaMostrar(r, conexion) {
   const propio = textoDeMoodle(r?.name || '').trim();
   return {
     rol,
-    nombre: NOMBRES_DE_ROL[rol] || propio || rol,
+    nombre: NOMBRES_EN_LA_FICHA[rol] || propio || rol,
     cuenta: esRolDeTutora(rol, conexion),
     // Cuenta porque el campus lo añadió (Integraciones › Moodle), no por ser «Profesor».
     anadido: esRolExtraDeTutora(rol, conexion),

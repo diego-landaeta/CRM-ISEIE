@@ -60,7 +60,7 @@ function Curso({ c }: { c: CursoMoodleDelTutor }) {
   return (
     <li className="space-y-1 py-2" data-testid={`curso-moodle-${c.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <span className="min-w-0 flex-1 break-words text-sm font-medium">
+        <span className="min-w-0 grow basis-48 break-words text-sm font-medium">
           {c.nombre || `Curso ${c.id}`}
           {!c.visible && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(oculto a los alumnos)</span>}
         </span>
@@ -97,7 +97,9 @@ function Curso({ c }: { c: CursoMoodleDelTutor }) {
 
 type Lectura = { datos: CursosMoodleDelCampus | null; cargando: boolean; error: string | null };
 
-function Campus({ tutorId, campus, vuelta }: { tutorId: number; campus: CampusConCursos; vuelta: number }) {
+function Campus({ tutorId, campus, vuelta, onLeyendo }: {
+  tutorId: number; campus: CampusConCursos; vuelta: number; onLeyendo: (id: number, leyendo: boolean) => void;
+}) {
   const [l, setL] = useState<Lectura>({ datos: null, cargando: true, error: null });
   const [masCargando, setMasCargando] = useState(false);
 
@@ -113,6 +115,11 @@ function Campus({ tutorId, campus, vuelta }: { tutorId: number; campus: CampusCo
 
   // La primera vez, lo que tenga guardado el servidor; con «Actualizar» (vuelta > 0), de nuevo.
   useEffect(() => { void leer(vuelta > 0); }, [leer, vuelta]);
+
+  // «Actualizar» se queda quieto mientras algún campus lee (QA de #1426: no se veía que hacía algo).
+  const ocupado = l.cargando || masCargando;
+  useEffect(() => { onLeyendo(campus.project_id, ocupado); }, [onLeyendo, campus.project_id, ocupado]);
+  useEffect(() => () => onLeyendo(campus.project_id, false), [onLeyendo, campus.project_id]);
 
   async function verMas() {
     const d = l.datos;
@@ -153,14 +160,14 @@ function Campus({ tutorId, campus, vuelta }: { tutorId: number; campus: CampusCo
       {l.error && (
         <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-destructive">
           <span>{l.error}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void leer(true)}>Reintentar</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void leer(true)} disabled={l.cargando}>{l.cargando ? 'Leyendo…' : 'Reintentar'}</Button>
         </div>
       )}
       {d?.aviso && <p className="mt-2 text-xs text-muted-foreground">{d.aviso}</p>}
       {d?.error && (
         <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-destructive">
           <span>{d.error}</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void leer(true)}>Reintentar</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => void leer(true)} disabled={l.cargando}>{l.cargando ? 'Leyendo…' : 'Reintentar'}</Button>
         </div>
       )}
       {d && !d.aviso && !d.error && d.total === 0 && (
@@ -181,7 +188,9 @@ function Campus({ tutorId, campus, vuelta }: { tutorId: number; campus: CampusCo
           <span className="text-xs text-muted-foreground">{d.cursos.length} de {d.total}</span>
         </div>
       )}
-      {d?.leido_at && (
+      {d && l.cargando ? (
+        <p className="mt-2 text-xs text-muted-foreground" role="status">Volviendo a leer de Moodle…</p>
+      ) : d?.leido_at && (
         <p className="mt-2 text-xs text-muted-foreground">Leído de Moodle el {formatDateTime(d.leido_at)}.</p>
       )}
     </section>
@@ -191,6 +200,10 @@ function Campus({ tutorId, campus, vuelta }: { tutorId: number; campus: CampusCo
 export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border-t border-border pt-4' }: { tutorId: number; className?: string }) {
   const [campus, setCampus] = useState<CampusConCursos[] | null>(null);
   const [vuelta, setVuelta] = useState(0);
+  const [leyendo, setLeyendo] = useState<number[]>([]);
+  const onLeyendo = useCallback((id: number, si: boolean) => {
+    setLeyendo((xs) => (si ? (xs.includes(id) ? xs : [...xs, id]) : (xs.includes(id) ? xs.filter((x) => x !== id) : xs)));
+  }, []);
 
   useEffect(() => {
     let vivo = true;
@@ -204,7 +217,7 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
   if (!campus || campus.length === 0) return null;
   const titulo = `cursos-moodle-${tutorId}`;
   return (
-    <section className={`${className} space-y-3`} aria-labelledby={titulo} data-testid="cursos-moodle-del-tutor">
+    <section className={`${className} space-y-3 scroll-mt-20 max-sm:scroll-mt-56`} aria-labelledby={titulo} data-testid="cursos-moodle-del-tutor">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-bold">
@@ -214,11 +227,13 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
             Campus a campus, dónde está matriculada y con qué rol. Qué roles cuentan como tutora se elige en Integraciones › Moodle de cada campus.
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => setVuelta((v) => v + 1)}>
-          <ArrowsClockwise size={14} weight="bold" aria-hidden /> Actualizar
+        <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setVuelta((v) => v + 1)}
+          disabled={leyendo.length > 0}>
+          <ArrowsClockwise size={14} weight="bold" aria-hidden className={leyendo.length > 0 ? 'motion-safe:animate-spin' : undefined} />
+          {leyendo.length > 0 ? 'Leyendo…' : 'Actualizar'}
         </Button>
       </div>
-      {campus.map((c) => <Campus key={c.project_id} tutorId={tutorId} campus={c} vuelta={vuelta} />)}
+      {campus.map((c) => <Campus key={c.project_id} tutorId={tutorId} campus={c} vuelta={vuelta} onLeyendo={onLeyendo} />)}
     </section>
   );
 }
