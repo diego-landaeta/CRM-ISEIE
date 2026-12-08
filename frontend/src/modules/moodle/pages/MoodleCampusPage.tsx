@@ -101,6 +101,7 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
   const [lista, setLista] = useState<ListaCursos | null>(null);
   const [cargando, setCargando] = useState(false);
   const [errorMoodle, setErrorMoodle] = useState<string | null>(null);
+  const [errorCampus, setErrorCampus] = useState<string | null>(null);
   const [curso, setCurso] = useState<CursoMoodle | null>(null);
   const [funciones, setFunciones] = useState<string[]>([]);
   const [ajustes, setAjustes] = useState(false);
@@ -116,11 +117,14 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
       setFunciones(d.funciones ?? []);
     } catch (e) {
       // 403: el campus no es suyo (o no existe). No se distingue: no se le dice cuáles hay.
+      // Cualquier otro motivo (falta un permiso, la red) se dice en la propia pantalla, no en un
+      // aviso aparte que contradecía a «no existe o no tienes acceso» (QA de CRM#1393).
       setCampus(null);
-      if (!/acceso/i.test((e as Error).message)) toast({ title: 'No se pudo cargar el campus', description: (e as Error).message, variant: 'destructive' });
+      const msg = (e as Error).message;
+      setErrorCampus(msg && !/acceso/i.test(msg) ? msg : null);
     }
   }, [id]);
-  useEffect(() => { setCampus(undefined); cargarCampus(); }, [cargarCampus]);
+  useEffect(() => { setCampus(undefined); setErrorCampus(null); cargarCampus(); }, [cargarCampus]);
 
   // Medio segundo después de dejar de escribir, la búsqueda pasa a la dirección.
   useEffect(() => {
@@ -216,7 +220,11 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
       <div className="space-y-6">
         {cabecera}
         {volver}
-        <Card><EmptyState icon={GraduationCap} title="Este campus no existe o no tienes acceso" description={conVolver ? 'Elige uno de la lista de campus.' : 'Elige otro campus arriba, o «Todos» para ver la lista.'} /></Card>
+        <Card>
+          {errorCampus
+            ? <EmptyState icon={GraduationCap} title="No se ha podido abrir el campus" description={errorCampus} />
+            : <EmptyState icon={GraduationCap} title="Este campus no existe o no tienes acceso" description={conVolver ? 'Elige uno de la lista de campus.' : 'Elige otro campus arriba, o «Todos» para ver la lista.'} />}
+        </Card>
       </div>
     );
   }
