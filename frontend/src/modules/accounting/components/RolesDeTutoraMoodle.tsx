@@ -151,11 +151,12 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
             <p className="text-[11px] font-semibold text-muted-foreground">Siempre</p>
             <ul className="space-y-1.5" data-testid="moodle-roles-siempre">
               {datos.siempre.map((r) => (
-                <li key={r.rol} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                  <Lock size={14} weight="bold" className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
-                  <span>{r.nombre || r.rol}</span>
-                  <code className="px-1 rounded bg-muted text-[11px]">{r.rol}</code>
-                  <span className="text-xs text-muted-foreground">· cuenta siempre</span>
+                <li key={r.rol} className="flex items-start gap-2 text-sm">
+                  {/* El candado y «Siempre» ya lo dicen: en el móvil, «· cuenta siempre» se quedaba sola en una línea. */}
+                  <Lock size={14} weight="bold" className="mt-[3px] text-muted-foreground flex-shrink-0" role="img" aria-label="Cuenta siempre, no se puede quitar" />
+                  <span className="min-w-0">
+                    {r.nombre || r.rol} <code className="px-1 rounded bg-muted text-[11px] whitespace-nowrap">{r.rol}</code>
+                  </span>
                 </li>
               ))}
             </ul>
