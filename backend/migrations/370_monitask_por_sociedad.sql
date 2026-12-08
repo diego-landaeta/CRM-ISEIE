@@ -27,8 +27,19 @@ BEGIN
   END LOOP;
 END $$;
 
--- Las nuevas toman número solas; la 1 se queda como estaba.
-CREATE SEQUENCE IF NOT EXISTS monitask_conexion_id_seq AS SMALLINT START 2 OWNED BY monitask_conexion.id;
+-- Las nuevas toman número solas; la 1 se queda como estaba. La secuencia tiene
+-- que ser del mismo dueño que la tabla para ir unida a ella (OWNED BY): en los
+-- servidores la tabla es de crm_user y la migración la pasa postgres.
+CREATE SEQUENCE IF NOT EXISTS monitask_conexion_id_seq AS SMALLINT START 2;
+DO $$
+DECLARE dueno text;
+BEGIN
+  SELECT pg_get_userbyid(c.relowner) INTO dueno
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE c.relname = 'monitask_conexion' AND c.relkind = 'r' AND n.nspname = current_schema();
+  EXECUTE format('ALTER SEQUENCE monitask_conexion_id_seq OWNER TO %I', dueno);
+END $$;
+ALTER SEQUENCE monitask_conexion_id_seq OWNED BY monitask_conexion.id;
 SELECT setval('monitask_conexion_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM monitask_conexion), 1));
 ALTER TABLE monitask_conexion ALTER COLUMN id SET DEFAULT nextval('monitask_conexion_id_seq');
 
