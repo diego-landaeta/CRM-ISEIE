@@ -30,6 +30,7 @@ import {
   campusDelRechazo, formacionesConCampus, type CampusDeLaFormacion, type FormacionConCampus,
 } from '../lib/colaboraciones';
 import usePermission from '@/shared/hooks/usePermission';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 // Tutores y sus colaboraciones.
 //
@@ -43,7 +44,7 @@ interface Formacion { id: number; nombre: string; precio: string }
 // detalle: un tutor puede llevar Logopedia desde marzo y haber cogido Disfagia
 // en septiembre, y cobrar de los dos desde el mismo dia le regala meses.
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => hoyEnMadrid();
 const soloFecha = (f: string | null) => (f ? String(f).slice(0, 10) : null);
 
 const enCastellano = (f: string) => {

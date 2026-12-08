@@ -293,6 +293,11 @@ describe('el país por la sede del correo (358: la entrada de Make no trae la we
     const r = await entrar('sede-francia', null, { original: correoDe('ISEIE Francia') });
     expect(r.body.data).toMatchObject({ escenario: 2, pais_destino: null, gestora: { id: U.bea.id } });
     expect((await one('SELECT pais_origen FROM leads WHERE id = $1', [r.body.data.lead_id])).pais_origen).toBe('FR');
+    // Su correo al escenario 2 sale en segundo plano: que salga aquí. Si no, en la CI
+    // (más lenta) llega después del mockClear de la prueba siguiente y cuenta allí
+    // como un correo a MAIL2 que no debía salir (L319). Como en `web-manda` (#908).
+    await esperar();
+    expect(correosA(MAIL2)).toHaveLength(1);
   });
 });
 

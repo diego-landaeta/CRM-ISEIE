@@ -1,3 +1,4 @@
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 /*
   Confirmación de datos del diploma (#768) · el interruptor.
 
@@ -30,7 +31,7 @@
 
 const si = (v) => ['1', 'true', 'si', 'sí', 'yes'].includes(String(v || '').trim().toLowerCase());
 
-export const activa = () => si(process.env.DIPLOMA_CONFIRMACION_ACTIVA);
+export const activa = () => conPantalla('DIPLOMA_CONFIRMACION_ACTIVA', () => si(process.env.DIPLOMA_CONFIRMACION_ACTIVA));
 
 /** ¿Se pide sola cuando Moodle avisa de que terminó? Además hace falta `activa()`. */
 export const automatica = () => activa() && si(process.env.DIPLOMA_CONFIRMACION_AUTO);

@@ -310,11 +310,15 @@ function enCristiano(action, details) {
     'credencial.probar': `Probó la credencial de ${d.servicio || '—'}`,
     // #248: el super admin, sobre otro usuario. La contraseña nunca se guarda.
     'usuario.cambiar_correo': `Cambió el correo de ${d.nombre || `usuario ${d.usuario_id}`}: ${d.de || '—'} → ${d.a || '—'}`,
+    // #833 (gemela de CRM#1199): desde la ficha de Usuarios. La dirección es la que había pedido.
+    'usuario.anular_cambio_correo': `Anuló el cambio de correo pendiente de ${d.nombre || `usuario ${d.usuario_id}`} (a ${d.a || '—'})`,
     'usuario.cambiar_contrasena': `Cambió la contraseña de ${d.nombre || `usuario ${d.usuario_id}`}`,
     // La suya, desde «Mi perfil» (POST /auth/change-password). `change_password`
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
+    // CRM#1276: Configuración › Módulos y tareas programadas.
+    'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
     // CRM-ISEIE#882: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.

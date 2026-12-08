@@ -2,7 +2,7 @@ import { logger } from '../shared/utils/logger.js';
 import { query } from '../shared/config/db.js';
 import { ROLES_DE_GESTORA } from '../shared/utils/roles.js';
 import { sendEmail } from '../shared/services/brevo.service.js';
-import { vigilar } from './latido.js';
+import { vigilar, horaDe } from './latido.js';
 // Por el espacio de nombres: el repaso mensual de la base (#132) solo existe en
 // MultiCRM. En ISEIE estas funciones no estan y el repaso no se manda.
 import * as leadModel from '../modules/leads/lead.model.js';
@@ -30,8 +30,9 @@ import { CRM_CORREOS } from '../shared/config/crm.js';
  * se quiere.
  */
 
-const HORA_RESUMEN = parseInt(process.env.RESUMEN_HORA || '19', 10);
-const HORA_PLAN = parseInt(process.env.PLAN_HORA || '21', 10);
+// Las horas, de la pantalla (#1276), de RESUMEN_HORA / PLAN_HORA o las de siempre.
+const horaResumen = () => horaDe('resumen_diario', 'RESUMEN_HORA', 19);
+const horaPlan = () => horaDe('resumen_diario', 'PLAN_HORA', 21);
 const DIA_VALIDACION = parseInt(process.env.VALIDACION_DIA || '25', 10);
 const TICK_MS = parseInt(process.env.RESUMEN_TICK_MS || String(30 * 60 * 1000), 10);
 const AL_ARRANCAR_MS = parseInt(process.env.AVISOS_AL_ARRANCAR_MS || String(60 * 1000), 10);
@@ -208,7 +209,7 @@ async function vuelta() {
     // Se comprueba la hora en cada vuelta en vez de programar a una hora exacta:
     // asi un reinicio a las 19:05 no se salta el aviso del dia. La clave impide
     // que se mande dos veces.
-    if (hora === HORA_RESUMEN) {
+    if (hora === horaResumen()) {
       const r = await mandar(
         'resumen_del_dia',
         ['admin', 'superadmin'],
@@ -220,7 +221,7 @@ async function vuelta() {
 
     // El repaso mensual. `DIA_VALIDACION` por defecto el 25: con margen para
     // que dé tiempo antes de fin de mes, que es cuando toca el quinto paso.
-    if (hora === HORA_PLAN && new Date().getDate() === DIA_VALIDACION) {
+    if (hora === horaPlan() && new Date().getDate() === DIA_VALIDACION) {
       // Si la migracion 155 no esta, NO se manda. Un correo que dice «valida tu
       // base» y lleva a una pantalla donde no se puede marcar es peor que no
       // mandarlo: se abre, no se puede hacer nada, y el mes siguiente ya no se
@@ -239,7 +240,7 @@ async function vuelta() {
       }
     }
 
-    if (hora === HORA_PLAN) {
+    if (hora === horaPlan()) {
       const r = await mandar(
         'plan_de_manana',
         destinatariosDelPlan,
@@ -256,14 +257,14 @@ async function vuelta() {
 }
 
 export function startResumenDiarioScheduler() {
-  if (process.env.RESUMEN_DISABLED === '1') {
-    logger.info('Avisos diarios desactivados (RESUMEN_DISABLED=1)');
-    return;
-  }
   // Y una vuelta al minuto de arrancar: un reinicio a las 21:40 ya no se salta
   // el resumen de ese día (la clave del día impide que salga dos veces).
-  vigilar('resumen_diario', 'Resumen del día y plan de mañana', vuelta, TICK_MS, { alArrancarMs: AL_ARRANCAR_MS });
-  logger.info({ tickMs: TICK_MS, horaResumen: HORA_RESUMEN, horaPlan: HORA_PLAN },
+  vigilar('resumen_diario', 'Resumen del día y plan de mañana', vuelta, TICK_MS, { apagadaCon: 'RESUMEN_DISABLED', cadaCon: 'RESUMEN_TICK_MS',
+    horas: [
+      { con: 'RESUMEN_HORA', defecto: 19, etiqueta: 'Hora del resumen del día' },
+      { con: 'PLAN_HORA', defecto: 21, etiqueta: 'Hora del plan de mañana' },
+    ], alArrancarMs: AL_ARRANCAR_MS });
+  logger.info({ tickMs: TICK_MS, horaResumen: horaResumen(), horaPlan: horaPlan() },
     'Avisos diarios iniciados');
 }
 

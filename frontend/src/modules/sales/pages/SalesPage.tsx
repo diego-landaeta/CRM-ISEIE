@@ -20,6 +20,7 @@ const PosiblesRepetidasCard = lazy(() => import('../components/PosiblesRepetidas
 import FiltroPeriodo, { CLAVES_PERIODO, mesDe, useRango } from '../components/FiltroPeriodo';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
 import { enteroDeUrl, fechaDeUrl, repartoDeUrl } from '../lib/filtrosEnUrl';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 // Los filtros de la pantalla, en la dirección (#830, gemela de CRM#1194):
 // recargar, volver atrás desde una venta o pasar el enlace los conserva. Lo que
@@ -115,18 +116,18 @@ export default function SalesPage() {
     // El margen de scroll, como en Ventas (#619): la barra fija de arriba no
     // tapa lo que señala el recorrido (#611).
     <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-            Ventas {allProjects && <span className="text-sm font-normal text-muted-foreground">· Todos los proyectos</span>}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {allProjects
+      <PageHeader
+        title={(
+          <>
+          Ventas {allProjects && <span className="text-sm font-normal text-muted-foreground">· Todos los proyectos</span>}
+          </>
+        )}
+        subtitle={allProjects
               ? 'Vista agregada de todos los proyectos. Para registrar una venta entra en un proyecto concreto.'
               : 'Registra ventas — del día o históricas. Crea cliente + conversión + pago en un solo paso.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+        actions={(
+          <>
+          <div className="flex flex-wrap items-center gap-2">
           {/* El recorrido de las ventas repetidas (#611): solo con el botón (#681). */}
           <VerRecorrido id="ventas-repetidas" />
           {veGestoras && !allProjects && (
@@ -158,18 +159,21 @@ export default function SalesPage() {
               </select>
             </div>
           )}
+          {/* La etiqueta, a la vista (UX 28/11, #1266): solo con el icono, «Todas
+              las ventas» no decía que esto filtra las compartidas. */}
           <div className="flex items-center gap-1.5 h-9 px-2.5 rounded-md border border-border bg-card text-sm">
-            <Handshake size={14} className="text-muted-foreground" />
+            <Handshake size={14} className="text-muted-foreground" aria-hidden="true" />
+            <label htmlFor="ventas-reparto" className="text-xs font-semibold text-muted-foreground">Reparto</label>
             <select
+              id="ventas-reparto"
               value={repartoVentas}
               onChange={(e) => setFiltros({ reparto: e.target.value })}
               className="bg-transparent focus:outline-none max-w-[160px]"
               title="Ventas atendidas entre dos gestoras"
-              aria-label="Reparto"
             >
-              <option value="todas">Todas las ventas</option>
+              <option value="todas">Todas</option>
               <option value="solo">Solo compartidas</option>
-              <option value="enteras">Solo enteras</option>
+              <option value="enteras">Solo de una gestora</option>
             </select>
           </div>
           {hayFiltros && (
@@ -258,7 +262,9 @@ export default function SalesPage() {
             </button>
           )}
         </div>
-      </header>
+          </>
+        )}
+      />
 
       {hasActiveCtx && !allProjects && (
         <FiltroPeriodo

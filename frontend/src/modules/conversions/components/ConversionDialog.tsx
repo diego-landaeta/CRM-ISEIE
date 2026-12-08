@@ -272,32 +272,46 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
   // Del catálogo o escrito a mano: si el nombre es el de un producto, se enlaza
   // y se trae su precio (antes lo hacía la lista del navegador, #106).
   const elegirProducto = (idx: number, v: string) => {
-    const matched = products.find((p: any) => p.nombre === v);
+    const matched = formaciones.find((p: any) => p.nombre === v);
     setItems(items.map((x, i) => i === idx ? { ...x, descripcion: v, product_id: matched?.id || null, precio_unitario: matched?.precio ? String(matched.precio) : x.precio_unitario } : x));
   };
   const useMultiItem = items.length > 0;
+
+  // ADICIONALES (CRM#1298, Diego 30/11): la Apostilla de La Haya, si el campus
+  // la tiene en su catálogo. Es otro ítem de la venta: suma al total, sin el
+  // descuento de la formación, y sale como línea aparte en la factura. Su
+  // precio por defecto es el del catálogo (Productos) y aquí se puede cambiar.
+  // No es una formación: no sale en los desplegables del curso.
+  const productoApostilla = useMemo(() => products.find((p: any) => p.servicio === 'apostilla') as any, [products]);
+  const formaciones = useMemo(() => products.filter((p: any) => !p.servicio), [products]);
+  const [apostilla, setApostilla] = useState<{ on: boolean; precio: string }>({ on: false, precio: '' });
+  const importeApostilla = apostilla.on && productoApostilla ? Number(apostilla.precio || 0) : 0;
 
   // Desglose central: subtotal bruto → descuento → base → IVA → total.
   // En modo simple el bruto es form.importe_total (lo que ingresa el usuario);
   // en multi-item es la suma de los items.
   const calc = useMemo(() => {
-    const bruto = useMultiItem
+    const brutoFormacion = useMultiItem
       ? items.reduce((s, it) => s + Number(it.cantidad || 1) * Number(it.precio_unitario || 0), 0)
       : Number(form.importe_total || 0);
+    // El descuento, solo sobre la formación; el adicional va entero (como el servidor).
     let desc = 0;
-    if (form.descuento_tipo === 'pct') desc = bruto * Number(form.descuento_valor || 0) / 100;
-    else if (form.descuento_tipo === 'monto') desc = Math.min(Number(form.descuento_valor || 0), bruto);
-    const neto = Math.max(0, bruto - desc);
+    if (form.descuento_tipo === 'pct') desc = brutoFormacion * Number(form.descuento_valor || 0) / 100;
+    else if (form.descuento_tipo === 'monto') desc = Math.min(Number(form.descuento_valor || 0), brutoFormacion);
+    const bruto = brutoFormacion + importeApostilla;
+    const neto = Math.max(0, brutoFormacion - desc) + importeApostilla;
     const ivaPct = Number(form.iva_pct || 0);
     let base: number, iva: number, total: number;
     if (form.iva_exento) { base = neto; iva = 0; total = neto; }
     else if (form.iva_incluido) { total = neto; base = neto / (1 + ivaPct / 100); iva = total - base; }
     else { base = neto; iva = base * ivaPct / 100; total = base + iva; }
     return {
-      bruto: Number(bruto.toFixed(2)), desc: Number(desc.toFixed(2)), neto: Number(neto.toFixed(2)),
+      bruto: Number(bruto.toFixed(2)), brutoFormacion: Number(brutoFormacion.toFixed(2)),
+      adicional: Number(importeApostilla.toFixed(2)),
+      desc: Number(desc.toFixed(2)), neto: Number(neto.toFixed(2)),
       base: Number(base.toFixed(2)), iva: Number(iva.toFixed(2)), total: Number(total.toFixed(2)),
     };
-  }, [useMultiItem, items, form.importe_total, form.descuento_tipo, form.descuento_valor, form.iva_pct, form.iva_incluido, form.iva_exento]);
+  }, [useMultiItem, items, form.importe_total, form.descuento_tipo, form.descuento_valor, form.iva_pct, form.iva_incluido, form.iva_exento, importeApostilla]);
 
   // Producto seleccionado por nombre exacto (CRM-140) — para mostrar sus enlaces de pago
   const selectedProduct = useMemo(
@@ -536,6 +550,10 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
       }
       const d = dinero(form.importe_total, 'Precio base (EUR)'); if (d) return d;
     }
+    if (apostilla.on && productoApostilla) {
+      if (!(num(apostilla.precio) > 0)) return { title: 'Falta el precio de la apostilla', description: 'Pon su precio en «Adicionales» o quita la casilla.' };
+      const d = dinero(apostilla.precio, 'Precio de la apostilla'); if (d) return d;
+    }
     for (const [i, it] of items.entries()) {
       if (num(it.cantidad) < 1) return { title: 'Cantidad no válida', description: `En el producto ${i + 1}, la cantidad tiene que ser 1 o más.` };
       if (num(it.precio_unitario) < 0) return { title: 'Precio no válido', description: `En el producto ${i + 1}, el precio no puede ser negativo.` };
@@ -661,6 +679,9 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
       toast({ title: 'Falta decir si ha pagado', description: 'Elige «Sin pago», «Parcial» o «Pagó TODO». La forma de pago sola no registra el cobro.', variant: 'destructive' });
       return;
     }
+    const lineaApostilla = apostilla.on && productoApostilla
+      ? [{ product_id: productoApostilla.id, descripcion: productoApostilla.nombre, cantidad: 1, precio_unitario: importeApostilla }]
+      : [];
     const payload = {
       lead_id: lead.id,
       project_id: projectId,
@@ -681,12 +702,19 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
       fecha_conversion: form.fecha_conversion,
       fecha_inicio: form.fecha_inicio || null,
       notas_pago: form.notas_pago || null,
-      items: useMultiItem ? items.map(it => ({
+      // Con la apostilla (CRM#1298) la venta va por líneas: la formación y la
+      // apostilla, cada una con su precio.
+      items: useMultiItem ? [...items.map(it => ({
         product_id: it.product_id,
         descripcion: it.descripcion,
         cantidad: it.cantidad,
         precio_unitario: Number(it.precio_unitario || 0),
-      })) : undefined,
+      })), ...lineaApostilla] : (lineaApostilla.length ? [{
+        product_id: selectedProduct?.id ?? null,
+        descripcion: form.producto_contratado,
+        cantidad: 1,
+        precio_unitario: Number(form.importe_total || 0),
+      }, ...lineaApostilla] : undefined),
       iva_pct: form.iva_exento ? 0 : Number(form.iva_pct || 21),
       iva_incluido: form.iva_incluido && !form.iva_exento,
       iva_exento: form.iva_exento,
@@ -883,11 +911,11 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       <Select<string>
                         // Un nombre escrito a mano no está en el catálogo: el
                         // desplegable vuelve a «Seleccionar…» en vez de quedarse en blanco.
-                        value={products.some(p => p.nombre === form.producto_contratado) ? form.producto_contratado : ''}
+                        value={formaciones.some((p: any) => p.nombre === form.producto_contratado) ? form.producto_contratado : ''}
                         onChange={(v) => update('producto_contratado', v)}
                         options={[
                           { value: '', label: 'Seleccionar o escribir abajo' },
-                          ...products.map(p => ({ value: p.nombre, label: p.nombre })),
+                          ...formaciones.map((p: any) => ({ value: p.nombre, label: p.nombre })),
                         ]}
                         ariaLabel="Producto contratado"
                       />
@@ -924,11 +952,11 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   <div key={idx} className="space-y-1.5">
                     {products.length > 0 && (
                       <Select<string>
-                        value={products.some((p: any) => p.nombre === it.descripcion) ? it.descripcion : ''}
+                        value={formaciones.some((p: any) => p.nombre === it.descripcion) ? it.descripcion : ''}
                         onChange={(v) => elegirProducto(idx, v)}
                         options={[
                           { value: '', label: 'Seleccionar o escribir abajo' },
-                          ...products.map((p: any) => ({ value: p.nombre, label: p.nombre })),
+                          ...formaciones.map((p: any) => ({ value: p.nombre, label: p.nombre })),
                         ]}
                         ariaLabel={`Producto ${idx + 1} del catálogo`}
                       />
@@ -961,6 +989,37 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 <div className="px-1 text-xs text-muted-foreground">
                   Subtotal: {items.reduce((s, it) => s + Number(it.cantidad || 1) * Number(it.precio_unitario || 0), 0).toFixed(2)} €
                 </div>
+              </div>
+            )}
+
+            {/* ADICIONALES (CRM#1298): la apostilla, con su precio editable. */}
+            {productoApostilla && (
+              <div className="border border-border rounded-md p-3 space-y-2 bg-muted/20" data-recorrido="venta-adicionales">
+                <p className="px-1 text-tabla uppercase text-muted-foreground">Adicionales</p>
+                <label className="flex items-start gap-2 text-sm cursor-pointer">
+                  <input type="checkbox" className="mt-1"
+                    checked={apostilla.on}
+                    onChange={(e) => setApostilla({
+                      on: e.target.checked,
+                      precio: apostilla.precio || String(Number(productoApostilla.precio) || ''),
+                    })} />
+                  <span>
+                    <span className="font-semibold">{productoApostilla.nombre}</span>
+                    <span className="block text-secundario text-muted-foreground">
+                      Se suma al total de la venta, sin descuento, y sale como línea aparte en la factura.
+                      Al guardar la venta se abre su ficha en «Apostillas».
+                    </span>
+                  </span>
+                </label>
+                {apostilla.on && (
+                  <div className="flex items-center gap-2 pl-6">
+                    <label htmlFor="venta-apostilla-precio" className="text-secundario text-muted-foreground">Precio (€)</label>
+                    <input id="venta-apostilla-precio" autoComplete="off" type="number" step="0.01" min="0"
+                      value={apostilla.precio}
+                      onChange={(e) => setApostilla({ ...apostilla, precio: e.target.value })}
+                      className={`${inputClass} w-32`} />
+                  </div>
+                )}
               </div>
             )}
 
@@ -1033,7 +1092,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 <input autoComplete="off"
                   id="venta-precio-base"
                   type="number" step="0.01" min="0"
-                  value={useMultiItem ? calc.bruto.toFixed(2) : form.importe_total}
+                  value={useMultiItem ? calc.brutoFormacion.toFixed(2) : form.importe_total}
                   onChange={e => update('importe_total', e.target.value)}
                   readOnly={useMultiItem}
                   className={inputClass + (useMultiItem ? ' bg-muted text-muted-foreground cursor-not-allowed' : '')}
@@ -1157,6 +1216,12 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Subtotal</span><span className="tabular-nums">{calc.bruto.toFixed(2)} €</span>
               </div>
+              {calc.adicional > 0 && (
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>Incluye {productoApostilla?.nombre || 'adicional'} (sin descuento)</span>
+                  <span className="tabular-nums">{calc.adicional.toFixed(2)} €</span>
+                </div>
+              )}
               {calc.desc > 0 && (
                 <div className="flex justify-between text-xs text-emerald-600">
                   <span>Descuento {form.descuento_tipo === 'pct' ? `(${form.descuento_valor}%)` : ''}</span>

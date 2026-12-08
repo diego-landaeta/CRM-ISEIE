@@ -1,5 +1,6 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
+import { hoyEnMadrid } from '../../shared/utils/diaDeMadrid.js';
 
 /*
   QUÉ DOCUMENTO SALE AL COBRAR UNA CUOTA, Y QUÉ DOCUMENTO TIENE CADA UNA (CRM#1338).
@@ -38,7 +39,7 @@ const fechaCorta = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso instanceof Date ? iso.toISOString() : iso || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 };
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => hoyEnMadrid();
 
 /** Las facturas de la venta que deciden qué sale: la proforma y la del total. */
 async function documentosDeLaVenta(conversionId) {

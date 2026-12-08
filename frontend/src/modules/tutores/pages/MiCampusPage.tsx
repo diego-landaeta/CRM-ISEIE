@@ -34,6 +34,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import CampusAdministracion from '../components/CampusAdministracion';
 // Supervisión de tutores (la dirección, 26/11/2026): con `tutores.supervisar`, lo de los demás tutores, solo lectura.
 import SupervisionTutores from '../components/SupervisionTutores';
+import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 
 /*
   «Mi campus» (#408, gemela de CRM#681): lo que la tutora tiene que hacer hoy en Moodle.
@@ -450,8 +451,10 @@ export default function MiCampusPage() {
       : (puedeSupervisar && puedeMios ? [PESTANA_MIA] : [])),
     ...(puedeSupervisar ? [PESTANA_SUPERVISION] : []),
   ];
+  // Quien solo supervisa abre en su pestaña: la misma regla con la que el menú le dice
+  // «Supervisar tutores» (UX 28/11, CRM-ISEIE#885).
   const porDefecto: Vista = puedeAdministracion && !puedeMios ? 'administracion'
-    : (puedeSupervisar && !puedeMios ? 'supervision' : 'campus');
+    : (soloSupervisaTutores(can) ? 'supervision' : 'campus');
   const pedida = params.get('vista') as Vista | null;
   const vista: Vista = pedida && pestanas.some((t) => t.id === pedida) ? pedida : porDefecto;
   const irA = (v: Vista) => setParams(v === porDefecto ? {} : { vista: v }, { replace: true });
@@ -572,8 +575,11 @@ export default function MiCampusPage() {
         subtitle={subtitulo}
         actions={(
           <>
-            {/* El recorrido (#611): solo con el botón (#681). */}
-            <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />
+            {/* El recorrido (#611): solo con el botón (#681). En la pestaña de
+                supervisión, el suyo (#885): el de «Mi campus» no la explica. */}
+            {vista === 'supervision'
+              ? <VerRecorrido id="supervision-tutores" compacto />
+              : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
             {/* En ISEIE «Mis cursos y comisiones» es un enlace, no una pestaña como
                 en el 360: el paso del recorrido lo señala a él. */}
             {!soloRedactora && (!puedeAdministracion || puedeMios) && (

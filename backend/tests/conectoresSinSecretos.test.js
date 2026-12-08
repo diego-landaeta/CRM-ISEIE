@@ -26,7 +26,6 @@ let token;
 let projectId;
 let conectorId;
 let saId;
-let proyectoNuevo = false;
 
 const SECRETO = 'cs_secreto_de_prueba_123456';
 
@@ -40,12 +39,15 @@ beforeAll(async () => {
   saId = u.rows[0].id;
   token = jwt.sign({ userId: saId, email: u.rows[0].email, role: 'superadmin', roles_extra: [] }, process.env.JWT_SECRET, { expiresIn: '10m' });
 
+  // La base local de ISEIE (y la de la CI) no trae datos de ejemplo: si no hay ningún
+  // campus, se crea uno y NO se borra al acabar. Otras pruebas toman «el primer campus»
+  // en paralelo (ttclid1246, utm48...), y borrárselo les rompe el alta por FK en cascada
+  // (CRM-ISEIE#967).
   const p = await query('SELECT id FROM projects ORDER BY id LIMIT 1');
   projectId = p.rows[0]?.id;
   if (!projectId) {
     projectId = (await query(`INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ('Prueba conectores', $1, $1) RETURNING id`,
       [`prueba-conectores-${Date.now()}`])).rows[0].id;
-    proyectoNuevo = true;
   }
 
   const creado = await request(app).post('/api/connectors')
@@ -67,7 +69,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (conectorId) await query('DELETE FROM project_connectors WHERE id = $1', [conectorId]);
-  if (proyectoNuevo) await query('DELETE FROM projects WHERE id = $1', [projectId]);
   if (saId) await query('DELETE FROM users WHERE id = $1', [saId]);
 });
 

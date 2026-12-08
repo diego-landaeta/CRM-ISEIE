@@ -6,6 +6,7 @@ import {
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 function initials(name) {
   return (name || '?').split(' ').map((s) => s[0]).slice(0, 2).join('').toUpperCase();
@@ -133,12 +134,10 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Mi cuenta</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Información personal y contraseña.
-        </p>
-      </header>
+      <PageHeader
+        title="Mi cuenta"
+        subtitle="Información personal y contraseña."
+      />
 
       {/* Tabs */}
       <div className="flex items-center gap-1 border-b border-border -mt-2">
@@ -211,7 +210,7 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label className="block text-[13px] font-medium mb-1.5">Email</label>
+                <label className="block text-[13px] font-medium mb-1.5">Correo</label>
                 <div className="relative">
                   <EnvelopeSimple size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                   <input
