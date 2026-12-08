@@ -27,6 +27,9 @@ vi.mock('@/contexts/AuthContext', () => ({
     permissions: sesion.permisos, alcanceComercial: null, refreshUser: vi.fn(), logout: vi.fn(),
   }),
 }));
+// Desde CRM#1420 la pantalla enseña también los campus y el tema, como en el 360.
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ projects: [] }) }));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }) }));
 const FRENADO = 'Ahora mismo el CRM no manda correos a los tutores, así que no te podemos mandar el código. Pide el cambio a administración: el superadmin te lo cambia al momento.';
 
 const { default: ProfilePage } = await import('@/shared/pages/ProfilePage');
