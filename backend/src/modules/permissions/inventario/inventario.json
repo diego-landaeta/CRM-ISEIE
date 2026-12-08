@@ -12294,6 +12294,50 @@
   "puertas": []
  },
  {
+  "id": "POST /api/monitask/conexiones",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "POST",
+  "ruta": "/api/monitask/conexiones",
+  "relativa": "POST /conexiones",
+  "controlador": "crearConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/monitask/conexiones/:id",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "PATCH",
+  "ruta": "/api/monitask/conexiones/:id",
+  "relativa": "PATCH /conexiones/:id",
+  "controlador": "renombrarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "PUT /api/monitask/conexion",
   "tipo": "ruta",
   "modulo": "monitask",
