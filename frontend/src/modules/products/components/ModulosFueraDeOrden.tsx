@@ -21,6 +21,10 @@ import { ordenModulosApi, type FueraDeOrden, type OrdenHecho } from '../api/orde
  */
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+/** «6 módulos: 0–5, deben ir 1–6»; con uno solo, «1 módulo: 0, debe ir 1» (no «0–0, deben ir 1–1»). */
+const comoVan = (f: { modulos: number; desde: number; hasta: number }) => (f.modulos === 1
+  ? `1 módulo: ${f.desde}, debe ir 1`
+  : `${f.modulos} módulos: ${f.desde}–${f.hasta}, deben ir 1–${f.modulos}`);
 /** «1…n» de una pieza: el navegador partía la línea tras los puntos («1…» y, debajo, «n»). */
 const UnoAN = ({ pre = '' }: { pre?: string }) => <span className="whitespace-nowrap">{pre}1…n</span>;
 
@@ -121,9 +125,7 @@ export default function ModulosFueraDeOrden() {
                               o «Diplomado en…» y no se sabía cuál era. Con poco ancho, las cifras bajan. */}
                           <span className="min-w-0 flex-1 basis-48 break-words font-medium">{f.nombre}</span>
                           {!f.activa && <span className="shrink-0 rounded bg-muted px-1.5 text-muted-foreground">desactivada</span>}
-                          <span className="shrink-0 tabular-nums text-muted-foreground">
-                            {plural(f.modulos, 'módulo', 'módulos')}: {f.desde}–{f.hasta}, deben ir 1–{f.modulos}
-                          </span>
+                          <span className="shrink-0 tabular-nums text-muted-foreground">{comoVan(f)}</span>
                         </Link>
                       </li>
                     ))}

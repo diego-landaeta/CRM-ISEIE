@@ -55,6 +55,15 @@ describe('ModulosFueraDeOrden', () => {
     expect(enlace).toHaveTextContent('6 módulos: 0–5, deben ir 1–6');
   });
 
+  it('con un solo módulo lo dice en singular, sin «0–0, deben ir 1–1»', async () => {
+    get.mockResolvedValue({ success: true, data: { total: 1, modulos: 1, campus: [{ project_id: 3, campus: 'Campus Demo',
+      formaciones: [{ id: 42, nombre: 'Taller de prueba', activa: false, modulos: 1, fuera: 1, desde: 0, hasta: 0 }] }] } });
+    pintar();
+    const enlace = await screen.findByRole('link', { name: /Taller de prueba/ });
+    expect(enlace).toHaveTextContent('1 módulo: 0, debe ir 1');
+    expect(enlace).toHaveTextContent('desactivada');
+  });
+
   it('«Ordenar 1…n» pide confirmación; cancelar no toca nada', async () => {
     pintar();
     fireEvent.click(await screen.findByRole('button', { name: 'Ordenar 1…n' }));
