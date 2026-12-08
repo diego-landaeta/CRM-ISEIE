@@ -249,11 +249,13 @@ export default function FormacionEditorPage() {
             <ol className="space-y-3">
               {form.modulos.map((m, i) => (
                 <li key={m.clave} className="space-y-2 rounded-md border border-border p-3">
-                  <div className="flex items-center gap-2">
+                  {/* En el móvil no caben título, horas y flechas en una línea: el título se
+                      encogía hasta una cajita de 20 px. Ahora las horas y los botones bajan. */}
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
                     <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => { tocado(m.clave); cambiarModulo(i, { titulo: e.target.value }); }}
                       onBlur={() => tocado(m.clave)}
-                      placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={inputClass} autoComplete="off" />
+                      placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={`${inputClass} min-w-0 flex-1 basis-40`} autoComplete="off" />
                     <input type="number" min={0} max={2000} inputMode="numeric" value={m.horas} disabled={!puedeEditar}
                       onChange={(e) => cambiarModulo(i, { horas: e.target.value })} placeholder="Horas" aria-label={`Horas del módulo ${i + 1}`}
                       className={`${inputClass} !w-24 shrink-0`} />
