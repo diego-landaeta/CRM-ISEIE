@@ -134,14 +134,19 @@ export async function documentoAlCobrar(conversionId, { importe, fecha = hoy(), 
   const fila = await fa.deLaVenta(conversionId);
   const v = await fa.venta(conversionId);
   if (!fila) {
-    if (await fa.yaTieneFacturas(conversionId)) {
+    const { problemas, deLaFicha, conRespaldo } = await import('../factura-automatica/datos-fiscales.js');
+    const yaFacturada = await fa.yaTieneFacturas(conversionId);
+    if (yaFacturada && v?.factura_no_requerida) {
       return aLaCola({
-        porque: 'Esta venta ya tenía facturas hechas a mano, así que sus cobros se siguen facturando a mano.',
+        porque: 'La venta está marcada «no requiere factura»: sus cobros no se facturan solos.',
         puedeEmitir, numero, importe,
       });
     }
+    // Una venta que ya tenía facturas (CRM#1451): el cobro sale solo, sin pedir nada
+    // al alumno, con su ficha y, lo que falte, con su última factura.
+    const respaldo = yaFacturada ? await fa.datosDeLaUltimaFactura(conversionId) : null;
     const { enviaElCrm } = await import('../factura-automatica/factura-automatica.envio.js');
-    if (enviaElCrm(v)) {
+    if (!yaFacturada && enviaElCrm(v)) {
       return {
         documento: 'ninguno', cuando: 'mas_tarde',
         titulo: 'La factura sale sola cuando el alumno dé sus datos fiscales',
@@ -150,8 +155,7 @@ export async function documentoAlCobrar(conversionId, { importe, fecha = hoy(), 
         numero_previsto: null,
       };
     }
-    const { problemas, deLaFicha } = await import('../factura-automatica/datos-fiscales.js');
-    const faltan = problemas(deLaFicha(v || {}));
+    const faltan = problemas(conRespaldo(deLaFicha(v || {}), respaldo));
     if (faltan.length) {
       return {
         documento: 'ninguno', cuando: 'mas_tarde',
