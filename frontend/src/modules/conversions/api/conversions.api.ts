@@ -61,6 +61,8 @@ export interface Conversion {
   project_id?: number;
   producto_contratado: string;
   producto_contratado_id?: number | null;
+  /** La baja del alumno en esta venta (CRM#1113 / #1455), si la tiene. */
+  baja_fecha?: string | null;
   importe_total: number | string;
   importe_pagado: number | string;
   metodo_pago?: MetodoPago | null;
