@@ -155,6 +155,56 @@ export async function findConvertedByEmail(email, projectId) {
   return rows[0] || null;
 }
 
+// #1021 - Venta: ficha parecida que ya tiene venta o cobro (gemela de CRM#1430).
+// Mismo campus y mismo primer nombre + mismo curso, o mismo correo, o mismo
+// teléfono (normalizado con claveTelefono, igual que findDuplicateByEmailOrPhone).
+// No importa cuándo se creó la otra ficha: lo que avisa es que YA tiene una
+// venta (conversions) o un cobro de Stripe colgando, como en el caso de ICTESS
+// (venta en una ficha, cobro de Stripe en la otra).
+export async function findFichasParecidasConVentaOCobro({ projectId, leadId, nombre, email, telefono, productoInteresId }) {
+  const primerNombre = (nombre && String(nombre).trim().split(/\s+/)[0]) || null;
+  const cleanEmail = (email && String(email).trim().toLowerCase()) || null;
+  const cleanTel = (telefono && String(telefono).trim()) || null;
+  if (!primerNombre && !cleanEmail && !cleanTel) return [];
+
+  const claveEntrante = claveTelefono('$5::text');
+  const claveFicha = claveTelefono('l.telefono');
+  const porNombreCurso = `($4::int IS NOT NULL AND $6::text IS NOT NULL
+       AND l.producto_interes_id = $4::int
+       AND lower(unaccent(split_part(trim(l.nombre), ' ', 1))) = lower(unaccent($6::text)))`;
+  const porCorreo = `($3::text IS NOT NULL AND lower(l.email) = $3)`;
+  const porTelefono = `($5::text IS NOT NULL AND ${claveFicha} IS NOT NULL AND ${claveFicha} = ${claveEntrante})`;
+
+  const { rows } = await query(
+    `SELECT l.id, l.nombre, l.email, l.telefono,
+            EXISTS (SELECT 1 FROM conversions c WHERE c.lead_id = l.id) AS tiene_venta,
+            EXISTS (SELECT 1 FROM stripe_payments sp WHERE sp.lead_id = l.id AND sp.status = 'succeeded') AS tiene_cobro,
+            CASE
+              WHEN ${porCorreo} THEN 'correo'
+              WHEN ${porTelefono} THEN 'telefono'
+              ELSE 'nombre_curso'
+            END AS motivo
+       FROM leads l
+      WHERE l.project_id = $1
+        AND ($2::int IS NULL OR l.id <> $2::int)
+        AND l.deleted_at IS NULL
+        AND (${porNombreCurso} OR ${porCorreo} OR ${porTelefono})`,
+    [projectId, leadId || null, cleanEmail, productoInteresId || null, cleanTel, primerNombre]
+  );
+
+  return rows
+    .map((r) => ({
+      id: r.id,
+      nombre: r.nombre,
+      email: r.email,
+      telefono: r.telefono,
+      tiene_venta: r.tiene_venta,
+      tiene_cobro: r.tiene_cobro,
+      motivo: r.motivo,
+    }))
+    .filter((r) => r.tiene_venta || r.tiene_cobro);
+}
+
 // Devuelve todas las conversiones de un email en el proyecto (historial de compra).
 export async function findPurchaseHistory(email, projectId) {
   if (!email) return [];

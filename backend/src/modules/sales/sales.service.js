@@ -13,6 +13,7 @@ import { sqlPaisDeLaVenta, sqlPaisDelLead } from '../leads/pais.js';
 // Lo facturado tiene UNA definición y vive en los informes (#224).
 import { IMPORTE_FACTURADO, FACTURA_QUE_CUENTA } from '../reports/report.model.js';
 import { buscarVentaRepetida, errorVentaYaExiste } from '../conversions/venta-repetida.js';
+import { findFichasParecidasConVentaOCobro } from '../leads/lead.model.js';
 
 /**
  * Registra una venta — flujo orquestado:
@@ -259,6 +260,27 @@ export async function createSale(data, requestUser, { comprobarRepetida: mirarRe
     }
   }
 
+  // 5) FICHA PARECIDA CON VENTA O COBRO (#1021/#1430) — no frena la venta,
+  // solo avisa. Se mira con los datos REALES de la ficha usada (leadId), no
+  // con lo que llegó en el body: con "cliente existente" el body no trae
+  // email/teléfono.
+  let fichasParecidas = [];
+  try {
+    const { rows: [fichaUsada] } = await query(`SELECT nombre, email, telefono FROM leads WHERE id = $1`, [leadId]);
+    if (fichaUsada) {
+      fichasParecidas = await findFichasParecidasConVentaOCobro({
+        projectId: data.project_id,
+        leadId,
+        nombre: fichaUsada.nombre,
+        email: fichaUsada.email,
+        telefono: fichaUsada.telefono,
+        productoInteresId: data.producto_interes_id,
+      });
+    }
+  } catch (err) {
+    logger.error({ err: err.message, leadId }, 'createSale: no se pudo comprobar fichas parecidas (no bloqueante)');
+  }
+
   return {
     sale_id: conversion.id,
     lead_id: leadId,
@@ -270,6 +292,7 @@ export async function createSale(data, requestUser, { comprobarRepetida: mirarRe
     importe_total: data.importe_total,
     importe_pagado: importePagado,
     installments_created: installmentsCreated,
+    fichas_parecidas: fichasParecidas,
   };
 }
 
