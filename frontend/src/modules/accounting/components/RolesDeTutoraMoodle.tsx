@@ -179,7 +179,7 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
             <div className="flex gap-2 max-w-sm">
               <input id={`moodle-rol-nuevo-${projectId}`} value={nuevo} disabled={bloqueado} autoComplete="off"
                 onChange={(e) => { setNuevo(e.target.value); setErrorNuevo(null); }}
-                placeholder="por ejemplo, tutora_redactora" className={`${inputClass} min-w-0 flex-1 font-mono disabled:opacity-60 disabled:cursor-not-allowed`}
+                placeholder="p. ej. redactora" className={`${inputClass} min-w-0 flex-1 font-mono disabled:opacity-60 disabled:cursor-not-allowed`}
                 aria-invalid={errorNuevo ? true : undefined}
                 aria-describedby={errorNuevo ? `moodle-rol-nuevo-error-${projectId}` : undefined} />
               <button type="submit" disabled={bloqueado || !nuevo.trim()}
