@@ -394,8 +394,9 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
       )}
 
       {/* Seis en fila solo desde 1536 px: a 1280, con el menú abierto, las cifras
-          («14.005,00 €») se cortaban (Diego, 03/12). */}
-      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
+          («14.005,00 €») se cortaban (Diego, 03/12). Y en el móvil, una por fila:
+          a 375 px, en dos columnas, «87.600,00 €» se salía de la tarjeta. */}
+      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
         <KpiCard
           icon={Receipt}
           iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400"
@@ -761,14 +762,14 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-t border-border text-sm">
-              <span className="text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border text-sm">
+              <span className="text-muted-foreground whitespace-nowrap">
                 {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, totalLista)} de {totalLista}
               </span>
               <div className="flex items-center gap-2">
                 <button type="button" disabled={page <= 1} onClick={() => setPage((v) => Math.max(1, v - 1))}
                   className="h-8 px-3 rounded-md border border-border disabled:opacity-40 hover:bg-muted">Anterior</button>
-                <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
+                <span className="text-muted-foreground tabular-nums whitespace-nowrap">{page} / {totalPages}</span>
                 <button type="button" disabled={page >= totalPages} onClick={() => setPage((v) => Math.min(totalPages, v + 1))}
                   className="h-8 px-3 rounded-md border border-border disabled:opacity-40 hover:bg-muted">Siguiente</button>
               </div>
