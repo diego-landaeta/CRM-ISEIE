@@ -25,6 +25,7 @@ import { toast } from '@/shared/hooks/useToast';
 import type { Client } from '@/shared/types';
 import ClientsFiltersBar from '../components/ClientsFiltersBar';
 import { useSuspensionesMoodleEncendidas } from '@/shared/lib/suspensionesMoodle';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const SoftDeleteDialog = lazy(() => import('@/modules/leads/components/SoftDeleteDialog'));
 
@@ -446,7 +447,7 @@ export default function ClientsPage() {
             type="button"
             onClick={() => exportCSV(
               sortedClients,
-              `clientes-${activeProject?.nombre || 'crm'}-${new Date().toISOString().slice(0, 10)}.csv`,
+              `clientes-${activeProject?.nombre || 'crm'}-${hoyEnMadrid()}.csv`,
             )}
             title="Exportar CSV"
             aria-label="Exportar clientes a CSV"

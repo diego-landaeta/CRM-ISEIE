@@ -4,6 +4,7 @@ import { sincronizarCampus } from '../modules/consultas/consultas.plugin.js';
 import { procesarAviso } from '../modules/consultas/consultas.avisos.js';
 import { campusConConsultas } from '../modules/consultas/consultas.service.js';
 import { vigilar } from './latido.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * El repaso de los campus con el plugin del CRM, cada 15 minutos (#679).
@@ -38,9 +39,5 @@ async function vuelta() {
 }
 
 export function startMoodleSincronizacionScheduler() {
-  if (process.env.MOODLE_SINCRONIZACION_DISABLED === '1') {
-    logger.info('Repaso de los campus desactivado (MOODLE_SINCRONIZACION_DISABLED=1)');
-    return;
-  }
-  vigilar('moodle_sincronizacion', 'Repaso de los campus con el plugin del CRM', vuelta, CADA_MS, { alArrancarMs: 2 * 60 * 1000 });
+  vigilar('moodle_sincronizacion', 'Repaso de los campus con el plugin del CRM', vuelta, CADA_MS, { apagadaCon: 'MOODLE_SINCRONIZACION_DISABLED', cadaCon: 'MOODLE_SINCRONIZACION_TICK_MS', alArrancarMs: 2 * 60 * 1000, modulo: deModulo('PLUGIN_MOODLE_EN_PRODUCCION') });
 }

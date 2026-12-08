@@ -7,6 +7,7 @@ import Select from '@/shared/components/ui/Select';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import EmitirFacturaCobro from '@/modules/invoices/components/EmitirFacturaCobro';
 import DocumentoAlCobrar from './DocumentoAlCobrar';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 interface Installment extends CamposBloqueoCobro {
   id?: number;
@@ -45,7 +46,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   const [mode, setMode] = useState<'view' | 'create'>('view');
   const [numCuotas, setNumCuotas] = useState(3);
   const [concepto, setConcepto] = useState(''); // concepto de las cuotas (predefinidos + otros)
-  const [fechaInicio, setFechaInicio] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [fechaInicio, setFechaInicio] = useState<string>(() => hoyEnMadrid());
   const [draftInstallments, setDraftInstallments] = useState<Installment[]>([]);
   // Editor de importe_total para aplicar descuentos/becas antes de fraccionar.
   const [totalDraft, setTotalDraft] = useState<string>('');
@@ -234,7 +235,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
     setPayingInst(inst);
     setPayMode('new');
     setPayImporte(String(inst.importe_previsto));
-    setPayFecha(new Date().toISOString().slice(0, 10));
+    setPayFecha(hoyEnMadrid());
     setPayMetodo(inst.metodo || 'transferencia');
     setPayMetodoInicial('');
     setPayReferencia('');

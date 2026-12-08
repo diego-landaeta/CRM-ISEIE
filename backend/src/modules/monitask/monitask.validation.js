@@ -20,6 +20,17 @@ export const desconectarSchema = z.object({
   todo: z.enum(['0', '1', 'true', 'false']).optional(),
 });
 
+/** De qué conexión (una por sociedad, CRM-ISEIE#1064). Sin ella, la 1, como siempre. */
+export const conexionIdSchema = z.object({
+  conexion_id: z.coerce.number().int().positive('Conexión no válida').max(32767).optional().nullable(),
+});
+
+/** Una conexión nueva, o el nombre y la sociedad de una que ya existe. */
+export const conexionSchema = z.object({
+  nombre: z.string().trim().min(1, 'Ponle un nombre (por ejemplo, el de la sociedad)').max(120),
+  issuer_id: z.coerce.number().int().positive().optional().nullable(),
+});
+
 const rango = (obligatorio) => z.object({
   desde: obligatorio ? dia : dia.optional(),
   hasta: obligatorio ? dia : dia.optional(),

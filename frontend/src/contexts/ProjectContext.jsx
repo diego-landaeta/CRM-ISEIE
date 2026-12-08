@@ -23,7 +23,10 @@ const DEFAULT_FAVICON = `${APP_BASE_URL}/iseie-icon-192.png`;
 // repone cuando no hay logo o cuando el del proyecto no carga: viene con su
 // ruta ya resuelta por el navegador, asi que funciona en /crm, en /testeo y en
 // /staging sin tener que adivinar la base.
-const ICONO_ORIGINAL = document.querySelector("link[rel='icon']")?.href || null;
+// Sin `document` (pruebas sin navegador que importan el menú) no hay icono que leer.
+const ICONO_ORIGINAL = typeof document !== 'undefined'
+  ? document.querySelector("link[rel='icon']")?.href || null
+  : null;
 
 function ponerFavicon(href) {
   for (const sel of ["link[rel='icon']", "link[rel='apple-touch-icon']"]) {

@@ -280,19 +280,22 @@ async function tareas() {
   const caidas = lista.filter((t) => t.estado === 'caida').length;
   const fallando = lista.filter((t) => t.estado === 'fallando').length;
   const esperando = lista.filter((t) => t.estado === 'esperando').length;
+  // Apagadas a propósito (#1276): no cuentan como caídas ni como esperando.
+  const apagadas = lista.filter((t) => t.estado === 'apagada').length;
+  const enMarcha = lista.length - apagadas;
 
   let estado = 'bien';
-  let resumen = `Las ${lista.length} dando vueltas`;
+  let resumen = `Las ${enMarcha} dando vueltas${apagadas ? ` (${apagadas} apagadas)` : ''}`;
   if (caidas) { estado = 'caida'; resumen = `${caidas} de ${lista.length} sin dar señales`; }
   else if (fallando) { estado = 'atencion'; resumen = `${fallando} de ${lista.length} fallando`; }
-  else if (esperando === lista.length) {
+  else if (enMarcha > 0 && esperando === enMarcha) {
     // Ninguna ha dado todavia una vuelta. Verde aqui seria verde por no haber
     // fallado, no por haber demostrado nada — y justo despues de un despliegue
     // es cuando hace falta que la pantalla no mienta.
     estado = 'sin_datos';
     resumen = `Arrancadas hace poco, ninguna ha dado su primera vuelta`;
   } else if (esperando) {
-    resumen = `${lista.length - esperando} dando vueltas, ${esperando} aún sin tocarles`;
+    resumen = `${enMarcha - esperando} dando vueltas, ${esperando} aún sin tocarles${apagadas ? `, ${apagadas} apagadas` : ''}`;
   }
 
   return { estado, resumen, datos: { tareas: lista } };

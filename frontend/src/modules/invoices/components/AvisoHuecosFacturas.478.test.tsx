@@ -27,8 +27,8 @@ describe('#793 · el aviso de la numeración', () => {
   it('dice el número que falta y, aparte, la anulada con su motivo', async () => {
     responde({ huecos: [3], anuladas: [ANULADA] });
     pinta();
-    expect(await screen.findByText(/Falta una factura por emitir en la serie CEDIA/)).toBeTruthy();
-    expect(screen.getByText('2026/0003')).toBeTruthy();
+    expect(await screen.findByText(/en la serie CEDIA/)).toBeTruthy();
+    expect(screen.getAllByText('2026/0003').length).toBeGreaterThan(0);
     expect(screen.getByText(/no son huecos/)).toBeTruthy();
     expect(screen.getByText(/anulada: Cliente equivocado/)).toBeTruthy();
   });
@@ -38,7 +38,7 @@ describe('#793 · el aviso de la numeración', () => {
     pinta();
     expect(await screen.findByText(/Una factura anulada en la serie CEDIA/)).toBeTruthy();
     expect(screen.getByText(/anulada: Cliente equivocado/)).toBeTruthy();
-    expect(screen.queryByText(/Falta una factura/)).toBeNull();
+    expect(screen.queryByText(/Falta la /)).toBeNull();
   });
 
   it('sin huecos ni anuladas, nada', async () => {

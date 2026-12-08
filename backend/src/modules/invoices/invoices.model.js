@@ -11,6 +11,7 @@ import { recalcularCobrado } from '../conversions/cobrado.js';
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import { frenarSiPosibleDuplicada, vieneConfirmada, normalizarNif } from './posible-duplicada.js';
 import { logger } from '../../shared/utils/logger.js';
+import { hoyEnMadrid, anoEnMadrid, DIA_DE_HOY_SQL } from '../../shared/utils/diaDeMadrid.js';
 // Los datos fiscales que dio el alumno (#452): la fuente de toda factura de su venta.
 import { datosParaFacturar } from '../factura-automatica/factura-automatica.model.js';
 // La pausa de la auditoria de facturacion (#765). Apagada, no hace nada.
@@ -193,7 +194,7 @@ export async function create(data, userId) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    const ano = data.ano || new Date().getFullYear();
+    const ano = data.ano || anoEnMadrid();
 
     // Resolver emisor (multi-empresa) ANTES de la serie: cada empresa lleva su
     // propia serie/correlativo. Si no se eligió, usa el default del proyecto.
@@ -382,7 +383,7 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     // Una anulada ya tiene su abono: otro la dejaría en negativo.
     if (orig.anulada_at) throw new AppError(`La factura ${orig.codigo || ''} está anulada y ya tiene su abono.`, 409, 'YA_ANULADA');
 
-    const ano = new Date().getFullYear();
+    const ano = anoEnMadrid();
     // La serie del abono se CONTINUA, no se estrena.
     //
     // Antes se derivaba de la original: serie 'A' -> abonos 'RA'. En ISEIE ya
@@ -459,7 +460,7 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
          -- La moneda viaja con el abono. Sin esto, el de una factura en dolares
          -- salia como si fuera en euros y la linea no cuadraba con el total.
          moneda, total_divisa, tipo_cambio
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,CURRENT_DATE,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,${DIA_DE_HOY_SQL},$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
          'emitida',$22,$23,$24,$25,$26,'rectificativa',$27,$28,$29,
          $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44) RETURNING *`,
       [
@@ -776,7 +777,7 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
 export async function markPaid(id, fechaPago) {
   await query(
     `UPDATE invoices SET estado = 'pagada', fecha_pago = $2, updated_at = NOW() WHERE id = $1`,
-    [id, fechaPago || new Date().toISOString().slice(0, 10)]
+    [id, fechaPago || hoyEnMadrid()]
   );
 }
 
@@ -1229,13 +1230,13 @@ async function numerarBorrador(invoiceId) {
     const inv = sel[0];
     if (!inv || inv.estado !== 'borrador') { await client.query('COMMIT'); return inv || null; }
     await exigirFacturacionActiva({ paymentId: inv.payment_id || null });
-    const ano = new Date().getFullYear();
+    const ano = anoEnMadrid();
     const serie = (inv.serie && inv.serie.trim()) || 'A';
     const numero = await nextNumero(client, inv.project_id, inv.issuer_id || null, ano, serie);
     const codigo = `${ano}/${String(numero).padStart(4, '0')}`;
     const { rows } = await client.query(
       `UPDATE invoices SET ano = $2, numero = $3, codigo = $4,
-         fecha_emision = CURRENT_DATE, estado = 'emitida', updated_at = NOW()
+         fecha_emision = ${DIA_DE_HOY_SQL}, estado = 'emitida', updated_at = NOW()
        WHERE id = $1 RETURNING *`,
       [invoiceId, ano, numero, codigo]
     );
@@ -1450,7 +1451,7 @@ export async function motivoParaNoCobrarProforma(prof, { importe, fecha }) {
          AND f.tipo <> 'proforma' AND f.numero IS NOT NULL
       WHERE pr.id = $1
       GROUP BY pr.id
-     HAVING COALESCE($2::date, CURRENT_DATE) < MIN(f.fecha_emision)`,
+     HAVING COALESCE($2::date, ${DIA_DE_HOY_SQL}) < MIN(f.fecha_emision)`,
     [prof.project_id, fecha || null]);
   if (antes[0]) {
     return { code: 'ANTES_DEL_ARRANQUE',
@@ -1867,7 +1868,7 @@ export async function emitirBorrador(id, patch = {}) {
     // Numeración fiscal AHORA (el borrador nunca consumió número).
     // Respeta un número YA reservado (borrador con hueco reservado, p.ej. 0612);
     // si no tenía, asigna el siguiente de la secuencia.
-    const ano = inv.numero != null ? inv.ano : new Date().getFullYear();
+    const ano = inv.numero != null ? inv.ano : anoEnMadrid();
     const serie = (inv.serie && inv.serie.trim()) || 'A';
     const numero = inv.numero != null ? inv.numero : await nextNumero(client, inv.project_id, inv.issuer_id || null, ano, serie);
     const codigo = inv.codigo || `${ano}/${String(numero).padStart(4, '0')}`;
@@ -2479,6 +2480,23 @@ export async function listProformasPendientes(projectId, { personas = null } = {
   return rows;
 }
 
+/*
+  EL MOMENTO DE UN COBRO (CRM#1450 / CRM-ISEIE#1061, 07/12/2026).
+
+  La cola ordenaba los cobros de un mismo día por su id, es decir, por cuándo se
+  apuntaron en el CRM. Un cargo de Stripe que no se asoció solo (ficha sin
+  correo, tarjeta de otra persona) entraba más tarde, con un id mayor, y se
+  quedaba detrás de cobros que en Stripe fueron posteriores: el de las 7 detrás
+  del de las 11, y el CRM obligaba a facturar primero el de las 11. En
+  producción, el 05/12: el cargo de las 12:17 llevó la 340 y el de las 18:14 la 339.
+
+  El momento es la hora del cargo en Stripe y, si el cobro no viene de Stripe,
+  la hora en que se apuntó. A igual día manda el momento; el id solo desempata.
+*/
+export const MOMENTO_DEL_COBRO = (cp) => `COALESCE(
+      (SELECT MIN(sp.stripe_created_at) FROM stripe_payments sp WHERE sp.conversion_payment_id = ${cp}.id),
+      ${cp}.created_at)`;
+
 // Cobros que estan esperando factura. Si se pasa hasta, solo los que ya entran
 // dentro del corte; sin hasta, todos los que no tienen factura.
 /*
@@ -2575,15 +2593,18 @@ export async function listPagosSinFactura(projectId, hasta = null) {
   // Los cobros anteriores al ejercicio que se esta facturando no entran en la
   // cola: son de la facturacion anterior y aqui no van a llevar factura nunca.
   const desdeEjercicio = `AND cp.fecha >= make_date(
-      (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM CURRENT_DATE)::int)
+      (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM ${DIA_DE_HOY_SQL})::int)
          FROM invoice_sequences sq WHERE sq.project_id = $1), 1, 1)`;
   // Y tampoco los que ya estan facturados fuera del CRM: al_dia_hasta marca
   // hasta donde esta hecho el trabajo.
   const yaHecho = `AND cp.fecha > COALESCE(
       (SELECT st.al_dia_hasta FROM invoicing_status st WHERE st.project_id = $1),
       DATE '1900-01-01')`;
+  // La cola se calcula primero, igual que antes (MATERIALIZED), y el momento
+  // después, solo sobre sus cobros.
   const { rows } = await query(
-    `SELECT cp.id AS payment_id, cp.conversion_id, cp.importe, cp.fecha,
+    `WITH cola AS MATERIALIZED (
+     SELECT cp.id AS payment_id, cp.conversion_id, cp.importe, cp.fecha,
             cp.notas,
             l.nombre AS cliente, c.producto_contratado,
             COALESCE(uv.nombre, u.nombre) AS gestora,
@@ -2591,7 +2612,8 @@ export async function listPagosSinFactura(projectId, hasta = null) {
             -- la cola a una líder de equipo comercial.
             COALESCE(c.vendedora_id, l.responsable_id) AS gestora_id,
             EXISTS (SELECT 1 FROM stripe_payments sp
-                     WHERE sp.conversion_payment_id = cp.id) AS de_stripe
+                     WHERE sp.conversion_payment_id = cp.id) AS de_stripe,
+            cp.created_at AS apuntado_at
        FROM conversion_payments cp
        JOIN conversions c ON c.id = cp.conversion_id
        LEFT JOIN leads l ON l.id = c.lead_id
@@ -2605,10 +2627,57 @@ export async function listPagosSinFactura(projectId, hasta = null) {
                          WHERE i.payment_id = cp.id AND i.estado <> 'cancelada')
         ${FACTURA_HUERFANA_LO_CUBRE}
         ${VENTA_YA_FACTURADA_LO_CUBRE}
-      ORDER BY cp.fecha ASC, cp.id ASC`,
+      -- Este orden se queda aunque el final sea otro: sin él, Postgres elige un
+      -- plan diez veces más lento (12 → 120 ms en producción).
+      ORDER BY cp.fecha ASC, cp.id ASC
+     ),
+     con_momento AS (
+       SELECT cola.*,
+              COALESCE((SELECT MIN(sp.stripe_created_at) FROM stripe_payments sp
+                         WHERE sp.conversion_payment_id = cola.payment_id),
+                       cola.apuntado_at) AS momento
+         FROM cola
+     )
+     SELECT * FROM con_momento
+      ORDER BY fecha ASC, momento ASC, payment_id ASC`,
     params
   );
-  return rows;
+  if (!rows.length) return rows;
+  // «Llegó tarde» aparte, en una consulta pequeña: dentro de la cola subía el
+  // coste estimado por encima del umbral del JIT de Postgres, y la cola pasaba
+  // de 9 a 160 ms en producción solo por compilarla.
+  const desde = rows.reduce((m, r) => (String(r.fecha) < m ? String(r.fecha) : m), String(rows[0].fecha));
+  const { rows: facturas } = await query(
+    `SELECT COALESCE(i.codigo, i.numero::text) AS numero, i.created_at, cp.fecha,
+            ${MOMENTO_DEL_COBRO('cp')} AS momento
+       FROM invoices i
+       JOIN conversion_payments cp ON cp.id = i.payment_id
+       JOIN conversions c ON c.id = cp.conversion_id
+      WHERE c.project_id = $1
+        AND i.tipo = 'normal' AND i.estado <> 'cancelada'
+        AND cp.fecha >= $2::date`,
+    [projectId, desde]
+  );
+  return rows.map((r) => ({ ...r, factura_posterior: facturaPosterior(r, facturas) }));
+}
+
+/**
+ * «Llegó tarde» (CRM#1450): la primera factura emitida de un cobro POSTERIOR a
+ * `cobro` que ya existía cuando `cobro` se apuntó en el CRM. Esa factura no se
+ * renumera; este cobro sale con el número siguiente y la cola lo avisa. Null si
+ * no la hay.
+ */
+export function facturaPosterior(cobro, facturas) {
+  const ms = (x) => new Date(x).getTime();
+  const dia = String(cobro.fecha).slice(0, 10);
+  const candidatas = (facturas || []).filter((f) => {
+    if (!(ms(f.created_at) < ms(cobro.apuntado_at))) return false;
+    const d = String(f.fecha).slice(0, 10);
+    return d > dia || (d === dia && ms(f.momento) > ms(cobro.momento));
+  });
+  if (!candidatas.length) return null;
+  candidatas.sort((a, b) => ms(a.created_at) - ms(b.created_at));
+  return candidatas[0].numero;
 }
 
 // ¿Queda algun cobro pendiente de facturar ANTERIOR a este? Si lo hay, este no
@@ -2634,12 +2703,16 @@ export async function hayPendientesAnteriores(projectId, fecha, paymentId, { sal
          JOIN conversions c ON c.id = cp.conversion_id
         WHERE c.project_id = $1
           AND cp.id <> $3
-          AND (cp.fecha < $2::date OR (cp.fecha = $2::date AND cp.id < $3))
+          -- A igual día, por el momento del cobro (CRM#1450); el id solo desempata.
+          AND (cp.fecha < $2::date
+               OR (cp.fecha = $2::date
+                   AND (${MOMENTO_DEL_COBRO('cp')}, cp.id)
+                     < (SELECT ${MOMENTO_DEL_COBRO('yo')}, yo.id FROM conversion_payments yo WHERE yo.id = $3)))
           AND cp.fecha > COALESCE(
                 (SELECT st.al_dia_hasta FROM invoicing_status st WHERE st.project_id = $1),
                 DATE '1900-01-01')
           AND cp.fecha >= make_date(
-                (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM CURRENT_DATE)::int)
+                (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM ${DIA_DE_HOY_SQL})::int)
                    FROM invoice_sequences sq WHERE sq.project_id = $1), 1, 1)
           AND NOT EXISTS (SELECT 1 FROM invoices i
                            WHERE i.payment_id = cp.id AND i.estado <> 'cancelada')
@@ -2663,7 +2736,7 @@ export async function hayPendientesAnteriores(projectId, fecha, paymentId, { sal
  * comprobacion de verdad vive en `reservarNumero`, no aqui--.
  */
 export async function siguienteLibre({ projectId, issuerId = null, ano = null }) {
-  const y = ano || new Date().getFullYear();
+  const y = ano || anoEnMadrid();
   const { rows: [cfg] } = await query(
     // La columna es `factura_serie_default`, NO `serie_factura`. Con el nombre
     // mal la consulta fallaba, el catch se lo tragaba y devolvia 'FAC': la
