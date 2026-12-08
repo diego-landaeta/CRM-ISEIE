@@ -8,6 +8,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import KpiCard from '@/shared/components/ui/KpiCard';
 import { toast } from '@/shared/hooks/useToast';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
+import { MOTIVOS_DISPUTA, ESTADOS_DISPUTA } from '@/shared/lib/disputasStripe';
 
 /*
   DISPUTAS DE STRIPE (#396).
@@ -57,32 +58,8 @@ interface Respuesta {
   sondeo: { project_id: number; proyecto: string; disputes_synced_at: string | null; disputes_last_error: string | null; tiene_webhook: boolean }[];
 }
 
-const MOTIVOS: Record<string, string> = {
-  fraudulent: 'Fraude (no reconoce haberlo autorizado)',
-  duplicate: 'Cargo duplicado',
-  product_not_received: 'Producto no recibido',
-  product_unacceptable: 'Producto no aceptable',
-  subscription_canceled: 'Suscripción cancelada',
-  unrecognized: 'No reconoce el cargo',
-  credit_not_processed: 'Reembolso no procesado',
-  general: 'General',
-  incorrect_account_details: 'Datos de cuenta incorrectos',
-  insufficient_funds: 'Fondos insuficientes',
-  bank_cannot_process: 'El banco no puede procesarlo',
-  debit_not_authorized: 'Débito no autorizado',
-  customer_initiated: 'Iniciada por el cliente',
-};
-const ESTADOS: Record<string, { texto: string; tono: string }> = {
-  needs_response: { texto: 'Necesita respuesta', tono: 'bg-destructive-soft text-destructive-soft-foreground' },
-  warning_needs_response: { texto: 'Consulta: necesita respuesta', tono: 'bg-destructive-soft text-destructive-soft-foreground' },
-  under_review: { texto: 'En revisión', tono: 'bg-info-soft text-info-soft-foreground' },
-  warning_under_review: { texto: 'Consulta en revisión', tono: 'bg-info-soft text-info-soft-foreground' },
-  warning_closed: { texto: 'Consulta cerrada', tono: 'bg-muted text-muted-foreground' },
-  won: { texto: 'Ganada', tono: 'bg-success-soft text-success-soft-foreground' },
-  lost: { texto: 'Perdida', tono: 'bg-muted text-muted-foreground' },
-  prevented: { texto: 'Evitada', tono: 'bg-muted text-muted-foreground' },
-  charge_refunded: { texto: 'Reembolsada', tono: 'bg-muted text-muted-foreground' },
-};
+const MOTIVOS = MOTIVOS_DISPUTA;
+const ESTADOS = ESTADOS_DISPUTA;
 
 const dinero = (n: number | string, moneda: string) => {
   try { return Number(n).toLocaleString('es-ES', { style: 'currency', currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }

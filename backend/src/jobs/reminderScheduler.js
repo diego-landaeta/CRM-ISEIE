@@ -68,11 +68,6 @@ async function tick() {
 }
 
 export function startReminderScheduler() {
-  if (process.env.REMINDER_DISABLED === '1') {
-    logger.info('Reminder scheduler desactivado (REMINDER_DISABLED=1)');
-    return;
-  }
-  tick();
-  vigilar('recordatorios', 'Recordatorios de seguimiento', tick, TICK_MS);
+  vigilar('recordatorios', 'Recordatorios de seguimiento', tick, TICK_MS, { apagadaCon: 'REMINDER_DISABLED', cadaCon: 'REMINDER_TICK_MS', alArrancarMs: 0 });
   logger.info({ tickMs: TICK_MS }, 'Reminder scheduler iniciado');
 }

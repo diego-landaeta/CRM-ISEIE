@@ -10,7 +10,10 @@ import {
   Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Bank, Shuffle, Clock, GitMerge, CopySimple,
   UsersThree, CloudArrowDown,
   GraduationCap, Warning, Certificate, ClipboardText, ChatsCircle, Kanban, ClockCounterClockwise, SlidersHorizontal, Key, Timer, WarningDiamond, ArrowsLeftRight,
-  CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple } from '@phosphor-icons/react';
+  CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
+  Books, ChalkboardTeacher, ChartBar, ChartPieSlice, Code, CurrencyEur, Funnel, HandCoins, House, ListChecks, Megaphone, QrCode, Student, Tree, TrendDown, TrendUp,
+  MoneyWavy,
+} from '@phosphor-icons/react';
 import { linksPagoEncendidos } from '@/shared/lib/linksPago';
 import { funcionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { abrirPedirAcceso } from '@/modules/soporte/lib/accesos';
@@ -21,7 +24,6 @@ import ContadorConsultas from './ContadorConsultas';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/shared/lib/utils';
 import client from '@/shared/api/client';
-import NotificationsBell from './NotificationsBell';
 import { isBetaAllowed, BETA_MODE } from '@/shared/config/betaConfig';
 import { VERSION_APP, ETIQUETA_VERSION } from '@/shared/config/version';
 import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
@@ -30,6 +32,8 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
+import { MARCA } from '@/shared/config/marca';
+
 
 const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
 
@@ -65,6 +69,7 @@ export const PERMISOS_WEBHOOKS = ['webhooks.view', 'make.view', 'webhooks_salien
 export const SECCIONES_DE_ANTES = [
   {
     label: 'Principal',
+    icon: House,
     items: [
       { to: '/dashboard',  label: 'Dashboard',  icon: SquaresFour, end: true },
       // Prospectos cuelga de si mismo, como WhatsApp: la lista, la cola del dia
@@ -74,17 +79,17 @@ export const SECCIONES_DE_ANTES = [
         icon: Users,
         defaultOpen: true,
         children: [
-          { to: '/leads', label: 'Lista', end: true, sectionPrefixes: ['/leads'], permiso: 'leads.view' },
+          { to: '/leads', label: 'Lista de prospectos', end: true, sectionPrefixes: ['/leads'], permiso: 'leads.view' },
           // La cola y el seguimiento salen del grupo, a «Hoy» (gemela de CRM#900):
           // llevan su icono porque ahí se pintan sueltos.
           { to: '/leads/cola', label: 'La cola del día', icon: CalendarCheck, permiso: 'proceso.view' },
           // El quinto paso no cabe en la cola: es toda la base que no compro.
           // Solo en pruebas hasta que se apruebe: ver shared/lib/enPruebas.js.
           ...(PROCESO_EN_PRUEBAS ? [{ to: '/leads/seguimiento', label: 'Seguimiento de fin de mes', icon: ArrowCounterClockwise, permiso: 'proceso.view' }] : []),
-          { to: '/leads/proceso', label: 'Proceso comercial', permiso: 'proceso.view' },
+          { to: '/leads/proceso', label: 'Proceso comercial', icon: ListChecks, permiso: 'proceso.view' },
           // Las becas y su embudo (#86): a quién se le ofrecieron y en qué acabaron.
           // Sin aprobar para producción (07/10): solo en /staging.
-          { to: '/leads/convocatorias', label: 'Convocatorias', permiso: 'convocatorias.view' },
+          { to: '/leads/convocatorias', label: 'Convocatorias', icon: GraduationCap, permiso: 'convocatorias.view' },
         ],
       },
       // WhatsApp cuelga de su propia entrada, con lo suyo escalonado debajo: son
@@ -99,16 +104,16 @@ export const SECCIONES_DE_ANTES = [
           // vez es lo que confunde: dos pantallas que parecen lo mismo y no lo son.
           // Abierto a todo el equipo por decision del owner. El aviso previo —lo
           // que puede pasarle a su numero -- sigue pendiente en la tarea #45.
-          { to: '/whatsapp/chat', label: 'Chat', permiso: 'whatsapp.usar' },
+          { to: '/whatsapp/chat', label: 'Chat', icon: ChatText, permiso: 'whatsapp.usar' },
           // Sin recorte por rol: cada gestora enlaza SU numero, y el servidor solo
           // la deja tocar el suyo.
-          { to: '/whatsapp/conexion', label: 'Conexión', permiso: 'whatsapp.usar' },
-          { to: '/whatsapp/plantillas', label: 'Plantillas', permiso: 'whatsapp.plantillas' },
+          { to: '/whatsapp/conexion', label: 'Conexión', icon: QrCode, permiso: 'whatsapp.usar' },
+          { to: '/whatsapp/plantillas', label: 'Plantillas', icon: ChatText, permiso: 'whatsapp.plantillas' },
           // El servidor pide usarlo, supervisarlo o verlo (#631; `whatsapp.banco`, el project
           // manager, Diego 04/11: «el project manager ve todo», con las líneas de sus campus).
-          { to: '/whatsapp/banco', label: 'Banco de mensajes', permiso: ['whatsapp.usar', 'whatsapp.supervisar', 'whatsapp.banco'] },
+          { to: '/whatsapp/banco', label: 'Banco de mensajes', icon: ChatText, permiso: ['whatsapp.usar', 'whatsapp.supervisar', 'whatsapp.banco'] },
           // Si cada gestora responde y lo que apunta (Diego, 30/10). Para quien ve Reportes.
-          { to: '/whatsapp/actividad', label: 'Actividad', permiso: 'reports.view' },
+          { to: '/whatsapp/actividad', label: 'Actividad', icon: ChartBar, permiso: 'reports.view' },
           { to: '/whatsapp/ayuda', label: 'Cómo se usa' },
           // Solo para quien manda: entrar en el WhatsApp de cada gestora.
           // Fuera del menu: usaba el navegador remoto, que se ha retirado.
@@ -132,6 +137,7 @@ export const SECCIONES_DE_ANTES = [
   // mismo y nadie tiene una bandeja de «por aprobar» (tampoco Carlos).
   {
     label: 'Equipo de Desarrollo',
+    icon: Code,
     // Para quien es solo tutora redactora, «Mis tareas»: funciona igual (Diego, 24/11/2026).
     labelRedactora: 'Mis tareas',
     items: [
@@ -150,11 +156,12 @@ export const SECCIONES_DE_ANTES = [
       // Sale cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
       // `funciones.monitask`), también en producción (gemela de CRM#236). Antes iba
       // detrás de SOLO_EN_PRUEBAS y en producción no salía nunca, aunque se encendiera.
-      { to: '/equipo/actividad', label: 'Actividad', icon: Timer, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'monitask.view', funcion: 'monitask' },
+      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'monitask.view', funcion: 'monitask' },
     ],
   },
   {
     label: 'Captación',
+    icon: Funnel,
     items: [
       { to: '/secuencias-email', label: 'Email', seguirPorRol: true,     icon: Envelope, roles: ['admin', 'superadmin'], sectionPrefixes: ['/secuencias-email', '/email-templates'], permiso: 'email_sequences.view' },
       { to: '/forms',           label: 'Formularios', seguirPorRol: true, icon: Globe,  roles: ['admin', 'superadmin'], sectionPrefixes: ['/forms'], permiso: 'forms.view' },
@@ -168,10 +175,11 @@ export const SECCIONES_DE_ANTES = [
   },
   {
     label: 'Publicidad',
+    icon: Megaphone,
     items: [
       // Meta Ads: administración por su rol; y en solo lectura a quien se le da
       // `meta_ads.view` (26/10/2026: Jonathan, Gustavo, Ruth, Julián, Jesús), también si es solo colaborador.
-      { to: '/meta-ads',   label: 'Meta Ads',   icon: ChartLineUp, roles: ['admin', 'superadmin'], permiso: 'meta_ads.view', oPermiso: 'meta_ads.view', colaboradorConPermiso: 'meta_ads.view' },
+      { to: '/meta-ads',   label: 'Meta Ads',   icon: ChartBar, roles: ['admin', 'superadmin'], permiso: 'meta_ads.view', oPermiso: 'meta_ads.view', colaboradorConPermiso: 'meta_ads.view' },
       // Google Analytics (CRM-ISEIE#899, gemela de CRM#55): visitas → prospectos → ventas, por canal y por página.
       { to: '/google-analytics', label: 'Google Analytics', icon: ChartLineUp, roles: ['admin', 'superadmin'], permiso: 'google_analytics.view', oPermiso: 'google_analytics.view' },
       // Tráfico orgánico (CRM-ISEIE#899, gemela de CRM#36): Search Console, búsquedas, páginas e indexación.
@@ -182,6 +190,7 @@ export const SECCIONES_DE_ANTES = [
   },
   {
     label: 'Catálogo',
+    icon: Books,
     items: [
       { to: '/products',   label: 'Productos',  icon: Package, sectionPrefixes: ['/products'], permiso: 'products.view' },
       // Por campus, con tutora y fecha (#336): también gestoras y tutoras, como en MultiCRM.
@@ -191,7 +200,7 @@ export const SECCIONES_DE_ANTES = [
       // porque la entrada sigue pidiendo `products.view` para salir.
       { to: '/products/pending', label: 'Cursos pendientes', icon: Clock, roles: ['admin', 'superadmin', ...ROLES_DE_GESTORA, 'tutor'], permiso: 'products.view', oPermiso: 'tutores.mis_cursos' },
       { to: '/woocommerce', label: 'WooCommerce', icon: ShoppingBag, roles: ['admin', 'superadmin'], permiso: 'woocommerce.view' },
-      { to: '/configuracion/categorias-arbol', label: 'Árbol de categorías', icon: Sliders, roles: ['admin', 'superadmin'], permiso: 'products.categorias' },
+      { to: '/configuracion/categorias-arbol', label: 'Árbol de categorías', icon: Tree, roles: ['admin', 'superadmin'], permiso: 'products.categorias' },
       // Gemela de CRM#976 (CRM#957): qué curso de Moodle es cada producto; sin él, la
       // matrícula automática no sabe dónde matricular. Admin y soporte de serie
       // (`moodle.cursos_producto`). En MultiCRM es /productos/cursos-moodle.
@@ -202,6 +211,7 @@ export const SECCIONES_DE_ANTES = [
   },
   {
     label: 'Tutores',
+    icon: ChalkboardTeacher,
     items: [
       { to: '/tutores', label: 'Tutores', icon: GraduationCap, roles: ['admin', 'superadmin'], sectionPrefixes: ['/tutores'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
       // #408 (gemela de CRM#681): sus cursos en Moodle, con lo que tiene por corregir y contestar.
@@ -220,21 +230,22 @@ export const SECCIONES_DE_ANTES = [
   },
   {
     label: 'Finanzas',
+    icon: Bank,
     items: [
       // El dashboard de finanzas, el mismo que MultiCRM abre en /finanzas. Llevaba
       // a /ventas, igual que la entrada de debajo: dos entradas para una sola
       // pantalla (#234). `end` para que no se encienda en /accounting/income.
-      { to: '/accounting',            label: 'Dashboard',          icon: Calculator, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', end: true, permiso: 'accounting.view' },
+      { to: '/accounting',            label: 'Dashboard',          icon: ChartBar, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', end: true, permiso: 'accounting.view' },
       { to: '/ventas',                label: 'Ventas',             icon: Receipt, statusTag: 'Pruebas', permiso: 'ventas.view' },
-      { to: '/accounting/income',    label: 'Ingresos', seguirPorRol: true,           icon: Coins,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
-      { to: '/revenue',              label: 'Conversiones', seguirPorRol: true,       icon: ChartLineUp, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
-      { to: '/expenses',             label: 'Egresos',            icon: Receipt,    roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'expenses.view' },
+      { to: '/accounting/income',    label: 'Ingresos', seguirPorRol: true,           icon: TrendUp,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
+      { to: '/revenue',              label: 'Conversiones', seguirPorRol: true,       icon: CurrencyEur, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
+      { to: '/expenses',             label: 'Egresos',            icon: TrendDown,    roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'expenses.view' },
       { to: '/accounting/receivable', label: 'Cuentas por cobrar', icon: Wallet,    roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'accounting.por_cobrar' },
-      { to: '/accounting/payable',   label: 'Cuentas por pagar',  icon: Wallet,     roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'accounts_payable.view' },
-      { to: '/commissions',          label: 'Comisiones',         icon: Bank,  roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'commissions.view' },
-      { to: '/payroll',              label: 'Nóminas',            icon: Coins,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'payroll.view' },
+      { to: '/accounting/payable',   label: 'Cuentas por pagar',  icon: MoneyWavy,     roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'accounts_payable.view' },
+      { to: '/commissions',          label: 'Comisiones',         icon: HandCoins,  roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'commissions.view' },
+      { to: '/payroll',              label: 'Nóminas',            icon: Calculator,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'payroll.view' },
       { to: '/accounting/pendiente-facturar', label: 'Pendientes de facturar', seguirPorRol: true, icon: WarningCircle, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'facturas.view' },
-      { to: '/accounting/pagos-stripe', label: 'Pagos Stripe', seguirPorRol: true,    icon: PlugsConnected, roles: ['admin', 'superadmin'], permiso: 'stripe.view' },
+      { to: '/accounting/pagos-stripe', label: 'Pagos Stripe', seguirPorRol: true,    icon: CreditCard, roles: ['admin', 'superadmin'], permiso: 'stripe.view' },
       // Disputas de Stripe (#396, gemela de CRM#839): solo admin y super admin, cada uno las de sus campus.
       { to: '/accounting/disputas', label: 'Disputas de Stripe', icon: Warning, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'stripe.edit' },
       // Conciliación (gemela de CRM#949 / CRM#905): facturas sin cobro y cobros sin
@@ -245,7 +256,7 @@ export const SECCIONES_DE_ANTES = [
       // Registro automático de cobros (#766): solo en /staging y en local hasta que
       // Diego lo apruebe. Además, cada parte va con su interruptor del servidor.
       ...(SOLO_EN_PRUEBAS ? [{ to: '/accounting/cobros-externos', label: 'PayPal y banco', icon: Wallet, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'cobros_externos.view' }] : []),
-      { to: '/accounting/facturas', label: 'Facturación', icon: FilePdf, roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], sectionPrefixes: ['/accounting/facturas'], permiso: ['facturas.emitir', 'facturas.configurar'], oPermiso: 'facturas.emitir' },
+      { to: '/accounting/facturas', label: 'Facturación', icon: Receipt, roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], sectionPrefixes: ['/accounting/facturas'], permiso: ['facturas.emitir', 'facturas.configurar'], oPermiso: 'facturas.emitir' },
       // Facturas de colaboradores (#202): en evaluación, solo en /staging y en local.
       { to: '/accounting/facturas-colaboradores', label: 'Facturas de colaboradores', icon: Receipt, roles: ['admin', 'superadmin'], permiso: 'facturas_colaborador.ver_todas' },
       { to: '/accounting/integrations', label: 'Integraciones',   icon: PlugsConnected, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'integrations.view' },
@@ -253,6 +264,7 @@ export const SECCIONES_DE_ANTES = [
   },
   {
     label: 'Análisis',
+    icon: ChartPieSlice,
     items: [
       { to: '/informes',     label: 'Reportes',      icon: ChartLineUp, sectionPrefixes: ['/informes', '/activity'] },
       // Por que no compran (#170). Fuera de produccion hasta aprobarlo.
@@ -275,11 +287,12 @@ export const SECCIONES_DE_ANTES = [
   {
     // Clientes = consulta de datos de clientes (no ventas). Va al final.
     label: 'Clientes',
+    icon: UsersThree,
     items: [
       { to: '/clients',    label: 'Clientes',   icon: UserCheck, sectionPrefixes: ['/clients'], permiso: 'clients.view' },
       { to: '/leads/revision-duplicados', label: 'Revisión duplicados', icon: GitMerge, roles: ['admin', 'superadmin'], permiso: 'leads.duplicados' },
       { to: '/leads/duplicados', label: 'Buscar duplicados', icon: CopySimple, roles: ['admin', 'superadmin'], permiso: 'leads.duplicados' },
-      { to: '/matriculas', label: 'Solicitud de admisión', icon: UserCheck, permiso: 'matriculas.view' },
+      { to: '/matriculas', label: 'Solicitud de admisión', icon: GraduationCap, permiso: 'matriculas.view' },
       // Apostilla de La Haya (gemela de CRM#1130): el trámite de cada apostilla vendida. La ven
       // todos los que entran al CRM salvo tutores, colaboradores y redactoras (`apostillas.view`).
       { to: '/clients/apostillas', label: 'Apostillas', icon: Stamp, permiso: 'apostillas.view' },
@@ -298,6 +311,7 @@ export const SECCIONES_DE_ANTES = [
     // `accesoMcp` y no `roles`: soporte se salta los roles, y aquí no puede. Es la
     // misma regla que el servidor (`puedeUsarMcp` en mcp.acceso.js).
     label: 'Conexión',
+    icon: PlugsConnected,
     items: [
       { to: '/conexion/mcp', label: 'MCP', icon: Robot, accesoMcp: true },
       // #335, como en MultiCRM: los cursos, alumnos y recursos de los Moodle de cada campus.
@@ -324,12 +338,14 @@ export const SECCIONES_DE_ANTES = [
   // Moodle de Integraciones, con el mismo permiso que «Integraciones».
   {
     label: 'Moodle',
+    icon: Student,
     items: [
       { to: '/moodle/conexion', label: 'Conexión del campus', icon: PlugsConnected, roles: ['admin', 'superadmin'], permiso: 'integrations.view' },
     ],
   },
   {
     label: 'Sistema',
+    icon: Gear,
     items: [
       // Lo que trae cada versión (Diego, 28/09). La 2.0.0 cuenta lo que aún está
       // en pruebas: sale con ello.
@@ -346,6 +362,8 @@ export const SECCIONES_DE_ANTES = [
       { to: '/incidencias',    label: 'Incidencias',      icon: WarningDiamond, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'soporte'], permiso: 'incidencias.view' },
       { to: '/manual',         label: 'Manual del CRM',   icon: BookOpen },
       { to: '/status',         label: 'Status',           icon: Pulse },
+      // Módulos y tareas programadas (gemela de CRM#1276): encender, apagar y la hora de cada tarea. Solo super admin.
+      { to: '/configuracion/tareas-programadas', label: 'Módulos y tareas programadas', icon: Clock, roles: ['superadmin'], permiso: 'tareas_programadas.view' },
       // El registro (#111), como en MultiCRM: quién hizo qué y, en «todos», los sucesos
       // del sistema. Los mismos roles que exige el servidor.
       { to: '/registro',       label: 'Registro',         icon: ClipboardText, roles: ['superadmin', 'admin'], permiso: 'registro.view' },
@@ -358,7 +376,13 @@ export const SECCIONES_DE_ANTES = [
 
 // El menú por bloques de uso (gemela de CRM#900 y #903). Las secciones del menú
 // de ISEIE no llevan icono: solo el nombre.
-export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES);
+export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, {
+  Hoy: { icon: House },
+  Comercial: { icon: UsersThree },
+  'Captación y publicidad': { icon: Funnel },
+  Académico: { icon: ChalkboardTeacher },
+  Configuración: { icon: SlidersHorizontal },
+});
 
 /**
  * El `data-recorrido` de cada bloque del menú: «menu-» y su nombre sin tildes
@@ -612,36 +636,41 @@ export function entradasDeSeccion(section, { user, can, soloColab }) {
  *
  * El mismo aspecto que en MultiCRM: entrada atenuada y la etiqueta a la derecha.
  */
-export function EntradaProximamente({ label, icon: Icon, collapsed = false }) {
+export function EntradaProximamente({ label, icon: Icon, collapsed = false, compacta = false }) {
+  // Como en el 360 (03/12/2026): `compacta` es la de dentro de un grupo, sin icono.
   return (
     <div
       aria-disabled="true"
       data-proximamente=""
       title={`${label} — Próximamente`}
+      aria-label={`${label} — Próximamente`}
       className={cn(
-        'relative flex items-center rounded-md text-[13px] text-muted-foreground/45 cursor-not-allowed select-none',
-        collapsed ? 'justify-center h-10' : 'gap-3 px-3 py-1.5'
+        'relative flex items-center text-muted-foreground/50 cursor-not-allowed select-none',
+        compacta ? 'gap-2 px-3 py-1.5 rounded-lg text-[12px]' : 'rounded-md text-[13px]',
+        !compacta && (collapsed ? 'justify-center h-9' : 'gap-2.5 px-3 py-1.5'),
       )}
     >
-      {Icon && <Icon size={18} weight="regular" />}
-      {!collapsed && <span className="truncate">{label}</span>}
+      {!compacta && Icon && <Icon size={18} weight="regular" />}
       {!collapsed && (
-        <span className="ml-auto text-[9px] uppercase tracking-wider bg-muted/60 text-muted-foreground/70 px-1.5 py-0.5 rounded">
-          Próximamente
-        </span>
+        <>
+          <span className="truncate">{label}</span>
+          <span className="ml-auto text-[9px] uppercase tracking-wider bg-muted/60 text-muted-foreground/70 px-1.5 py-0.5 rounded">Próximamente</span>
+        </>
       )}
     </div>
   );
 }
 
-// Exportada para la prueba del menú (#226): una entrada marcada no puede ser un enlace.
+/*
+  Una entrada del menú. El dibujo es el del 360 (03/12/2026, «que sean iguales»):
+  encendida, fondo del color de la marca, letra en negrita y la barrita a la
+  izquierda. La lógica es la de ISEIE: `end`, los prefijos de la sección y el
+  contador de Consultas.
+*/
 export function NavItem({ to, label, icon: Icon, end, comingSoon, collapsed, onClick, sectionPrefixes }) {
   const location = useLocation();
   if (comingSoon) return <EntradaProximamente label={label} icon={Icon} collapsed={collapsed} />;
 
-  // Para items con `sectionPrefixes`, NavLink no detecta como activo cuando
-  // el usuario está en una ruta hermana (ej. /leads/pipeline cuando to=/leads).
-  // Calculamos manualmente con prefix match.
   const isPrefixActive = sectionPrefixes
     ? sectionPrefixes.some((p) => location.pathname === p || location.pathname.startsWith(p + '/'))
     : false;
@@ -652,13 +681,14 @@ export function NavItem({ to, label, icon: Icon, end, comingSoon, collapsed, onC
       end={end}
       onClick={onClick}
       title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       className={({ isActive }) => {
         const active = isActive || isPrefixActive;
         return cn(
-          'relative flex items-center rounded-md text-[13px] transition-colors',
-          collapsed ? 'justify-center h-10' : 'gap-3 px-3 py-1.5',
+          'relative flex items-center rounded-md text-[13px] transition-all',
+          collapsed ? 'justify-center h-9' : 'gap-2.5 px-3 py-1.5',
           active
-            ? 'bg-primary/10 text-primary font-semibold'
+            ? 'bg-primary/10 text-primary font-bold shadow-sm'
             : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
         );
       }}
@@ -668,10 +698,16 @@ export function NavItem({ to, label, icon: Icon, end, comingSoon, collapsed, onC
         return (
           <>
             {active && !collapsed && (
-              <span aria-hidden="true" className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-primary" />
+              <span aria-hidden="true" className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-primary" />
             )}
-            <Icon size={18} weight={active ? 'duotone' : 'regular'} />
-            {!collapsed && <span className="truncate">{label}</span>}
+            <span className="relative">
+              <Icon size={18} weight={active ? 'duotone' : 'regular'} />
+            </span>
+            {!collapsed && (
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{label}</span>
+              </span>
+            )}
             {to === '/consultas' && <ContadorConsultas collapsed={collapsed} />}
           </>
         );
@@ -680,10 +716,11 @@ export function NavItem({ to, label, icon: Icon, end, comingSoon, collapsed, onC
   );
 }
 
-
-// Una entrada con lo suyo escalonado debajo. Se abre y se cierra, y lo de
-// dentro se sangra con una guia a la izquierda para que se vea de un vistazo
-// que pertenece a ella.
+/*
+  Un grupo (Prospectos, WhatsApp…). Como en el 360: las entradas de dentro van
+  sin icono, más pequeñas y colgando de una raya, para que se vea que son del
+  grupo y no otra entrada más.
+*/
 function NavGroup({ label, icon: Icon, items, defaultOpen, role, soloColab, permisos, can, collapsed, onNavigate, onExpandSidebar }) {
   const location = useLocation();
   const visible = items
@@ -693,13 +730,9 @@ function NavGroup({ label, icon: Icon, items, defaultOpen, role, soloColab, perm
     (c) => !c.comingSoon && (location.pathname === c.to || location.pathname.startsWith(c.to + '/'))
   );
   const [open, setOpen] = useState(hasActiveChild || !!defaultOpen);
-  // Si se llega desde fuera a una pantalla de dentro, el grupo se abre solo:
-  // si no, el apartado marcado como activo quedaria escondido.
   useEffect(() => { if (hasActiveChild) setOpen(true); }, [hasActiveChild]);
   if (!visible.length) return null;
 
-  // Colapsado (sidebar mini) solo cabe el icono: al pulsarlo se despliega la
-  // barra y se abre el grupo, en vez de dejar al usuario sin salida.
   if (collapsed) {
     return (
       <button
@@ -708,7 +741,7 @@ function NavGroup({ label, icon: Icon, items, defaultOpen, role, soloColab, perm
         title={label}
         aria-label={label}
         className={cn(
-          'w-full flex items-center justify-center h-10 rounded-md transition-colors',
+          'w-full flex items-center justify-center h-9 rounded-md transition-colors',
           hasActiveChild ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
         )}
       >
@@ -724,27 +757,38 @@ function NavGroup({ label, icon: Icon, items, defaultOpen, role, soloColab, perm
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         className={cn(
-          'w-full flex items-center gap-3 px-3 py-1.5 rounded-md text-[13px] transition-colors',
-          hasActiveChild ? 'text-foreground font-semibold' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+          'w-full flex items-center gap-2.5 px-3 py-1.5 rounded-md text-[13px] transition-all',
+          hasActiveChild ? 'text-foreground font-bold' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
         )}
       >
         <Icon size={18} weight={hasActiveChild ? 'duotone' : 'regular'} />
-        <span className="truncate">{label}</span>
+        {label}
         <CaretRight size={12} weight="bold" className={cn('ml-auto transition-transform', open && 'rotate-90')} />
       </button>
       {open && (
-        <div className="ml-4 mt-0.5 pl-3 border-l border-border/60 space-y-0.5">
+        <div className="ml-4 mt-0.5 pl-4 border-l border-border space-y-0.5">
           {visible.map((child) => (
-            <NavItem
-              key={child.to}
-              to={child.to}
-              label={child.label}
-              icon={child.icon || Icon}
-              end={child.end}
-              comingSoon={child.comingSoon}
-              statusTag={child.statusTag}
-              onClick={onNavigate}
-            />
+            child.comingSoon ? (
+              <EntradaProximamente key={child.to} label={child.label} compacta />
+            ) : (
+              <NavLink
+                key={child.to}
+                to={child.to}
+                end={child.end}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    'flex items-center px-3 py-1.5 rounded-lg text-[12px] transition-all',
+                    isActive
+                      ? 'bg-primary/10 text-primary font-semibold'
+                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                  )
+                }
+              >
+                <span className="min-w-0 flex-1 truncate">{child.label}</span>
+                {child.to === '/consultas' && <ContadorConsultas />}
+              </NavLink>
+            )
           ))}
         </div>
       )}
@@ -752,8 +796,6 @@ function NavGroup({ label, icon: Icon, items, defaultOpen, role, soloColab, perm
   );
 }
 
-// Decide qué sección debe estar abierta por defecto: Hoy y Comercial (siempre) +
-// la que contenga la ruta actual. Devuelve un map { [section.label]: boolean }.
 function defaultOpenSections(sections, pathname) {
   const out = {};
   for (const s of sections) {
@@ -807,8 +849,11 @@ function CollapsibleNav({ sections, role, soloColab, permisos, can, collapsed, o
   }
 
   return (
-    <nav className="flex-1 overflow-y-auto -mx-2 px-2 space-y-2">
-      {sections.map((section) => {
+    <nav className={cn(
+      'flex-1 overflow-y-auto min-h-0 sidebar-scroll',
+      collapsed ? 'space-y-1.5 -mr-1 pr-1' : 'space-y-3 -mr-2 pr-2'
+    )}>
+      {sections.map((section, sIdx) => {
         const items = entradasDeSeccion(section, { user: permisos, can, soloColab })
           // Una entrada con hijos no tiene ruta que mirar: lo de BETA lo decide
           // cada hijo por su cuenta, dentro de NavGroup.
@@ -847,11 +892,19 @@ function CollapsibleNav({ sections, role, soloColab, permisos, can, collapsed, o
 
         // En modo colapsado (sidebar mini) no mostramos headers ni colapso —
         // todos los items se ven como iconos en línea.
+        const SectionIcon = section.icon;
         if (collapsed) {
           return (
             // Plegado también lleva su anclaje: el recorrido general (#681) lo señala.
             // Solo hay menú plegado en el PC (el del cajón nunca lo está).
-            <div key={section.label} className="space-y-0.5" data-recorrido={anclaDelBloque(section.label)}>
+            // Como en el 360: una raya y el icono de la sección (no pulsable).
+            <div key={section.label} className="space-y-1" data-recorrido={anclaDelBloque(section.label)}>
+              {sIdx > 0 && <div className="mx-2 mt-2 border-t border-border" aria-hidden="true" />}
+              {SectionIcon && (
+                <div className="flex h-6 items-center justify-center text-muted-foreground/50" title={nombreDeSeccion(section, permisos)}>
+                  <SectionIcon size={18} weight="regular" />
+                </div>
+              )}
               {items.map(pintar)}
             </div>
           );
@@ -861,6 +914,7 @@ function CollapsibleNav({ sections, role, soloColab, permisos, can, collapsed, o
         return (
           <div
             key={section.label}
+            className="space-y-0.5"
             // Los bloques que señala el recorrido del menú (#611). Un bloque
             // que esa persona no tiene no se pinta, y su paso se salta.
             // Solo en el menú que se ve (`anclas`): el otro también está montado
@@ -877,9 +931,12 @@ function CollapsibleNav({ sections, role, soloColab, permisos, can, collapsed, o
               type="button"
               onClick={() => toggle(section.label)}
               aria-expanded={open}
-              className="w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 hover:text-foreground hover:bg-secondary/40 transition-colors select-none"
+              className="w-full flex items-center justify-between px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wider text-muted-foreground/60 hover:text-foreground hover:bg-secondary/40 transition-colors select-none"
             >
-              <span>{nombreDeSeccion(section, permisos)}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                {SectionIcon && <SectionIcon size={18} weight="regular" className="shrink-0" />}
+                <span className="truncate">{nombreDeSeccion(section, permisos)}</span>
+              </span>
               <CaretDown
                 size={10}
                 weight="bold"
@@ -965,44 +1022,54 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         collapsed ? 'w-16 p-2' : 'w-60 lg:w-64 p-4'
       )}
     >
-      {/* Logo + versión + toggle */}
-      <div className={cn('flex items-center mb-4', collapsed ? 'flex-col gap-2' : 'gap-2 px-2')}>
-        {collapsed ? (
-          <img src="/iseie-icon-192.png" alt="ISEIE" className="w-8 h-8 object-contain flex-shrink-0" />
-        ) : (
-          <>
-            <div className="flex-1 min-w-0 flex items-center gap-1.5">
-              <img src="/iseie-logo-color.png" alt="ISEIE" className="h-7 w-auto object-contain object-left dark:hidden" />
-              <img src="/iseie-logo.png"       alt="ISEIE" className="h-7 w-auto object-contain object-left hidden dark:block" />
-              {/* La versión, como en MultiCRM: la de Novedades (25/11). Antes «Beta 1.0.0». */}
+      {/* La cabecera, como en el 360 (03/12/2026): el logo en su recuadro arriba,
+          y debajo el nombre con la versión. Con el menú plegado, solo el logo. */}
+      <div className={cn('mb-6', collapsed ? 'flex flex-col items-center gap-2' : 'px-2')}>
+        <div className={cn('flex', collapsed ? 'flex-col items-center gap-2' : 'items-start justify-between gap-2')}>
+          <span className={cn(
+            'rounded-lg bg-white ring-1 ring-black/5 dark:ring-white/10 flex items-center justify-center overflow-hidden flex-shrink-0',
+            collapsed ? 'w-8 h-8' : 'w-12 h-12',
+          )}>
+            <img src="/iseie-icon-192.png" alt="ISEIE" width={48} height={48} className="w-full h-full object-contain p-[3px]" />
+          </span>
+          {onToggleCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label={collapsed ? 'Expandir barra lateral' : 'Contraer barra lateral'}
+              title={collapsed ? 'Expandir (Ctrl+B)' : 'Contraer (Ctrl+B)'}
+              className="hidden lg:flex w-7 h-7 rounded-md items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors flex-shrink-0"
+            >
+              {collapsed ? <CaretRight size={14} weight="bold" /> : <CaretLeft size={14} weight="bold" />}
+            </button>
+          )}
+        </div>
+        {!collapsed && (
+          <div className="mt-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-semibold text-sm text-foreground truncate">{MARCA}</span>
+              {/* La versión, la de Novedades (25/11). */}
               {ETIQUETA_VERSION && (
                 <span
                   title={`Versión ${VERSION_APP}`}
-                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-mono font-semibold tabular-nums self-start"
+                  className="text-[10px] font-mono font-semibold tabular-nums bg-muted text-muted-foreground px-1.5 py-0.5 rounded flex-shrink-0"
                 >
                   {ETIQUETA_VERSION}
                 </span>
               )}
             </div>
-          </>
-        )}
-        {onToggleCollapsed && (
-          <button
-            onClick={onToggleCollapsed}
-            title={collapsed ? 'Expandir' : 'Colapsar'}
-            aria-label={collapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
-            className="hidden lg:flex p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors flex-shrink-0"
-          >
-            {collapsed ? <CaretRight size={14} weight="bold" /> : <CaretLeft size={14} weight="bold" />}
-          </button>
+          </div>
         )}
       </div>
 
+      {/* El 360 pone aquí «Configurar esta marca» (logo y color de cada campus).
+          ISEIE es una sola empresa con la marca fija (shared/config/marca), así
+          que no hay nada que configurar: como el selector de campus, no va. */}
 
-      {/* Trigger del CommandPalette (atajo Ctrl/Cmd + K). El render del modal
-          vive en AppLayout; aquí solo disparamos el evento keydown sintético. */}
+      {/* El buscador (Ctrl/Cmd + K), como en el 360. El modal vive en AppLayout;
+          aquí se dispara el atajo. */}
       {!collapsed && (
-        <div className="mb-3 space-y-2">
+        <div className="mb-4 space-y-2">
           <button
             type="button"
             data-recorrido={conRecorrido ? 'menu-buscar' : undefined}
@@ -1010,13 +1077,13 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
               const ev = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true });
               window.dispatchEvent(ev);
             }}
-            className="relative w-full h-8 pl-8 pr-12 rounded-md bg-secondary/40 border border-border text-[12px] text-left text-muted-foreground/80 hover:bg-secondary/60 hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 transition-colors"
-            aria-label="Abrir búsqueda global"
+            className="w-full h-9 px-3 rounded-lg border border-border bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground transition-colors group flex items-center gap-2"
+            aria-label="Abrir buscador (Cmd+K)"
           >
-            <MagnifyingGlass size={13} weight="bold" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground/60 pointer-events-none" />
-            Buscar…
-            <kbd className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded border border-border bg-card text-muted-foreground">
-              Ctrl K
+            <MagnifyingGlass size={14} weight="bold" className="flex-shrink-0" />
+            <span className="text-sm flex-1 text-left truncate">Buscar…</span>
+            <kbd className="flex-shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded border border-border bg-card text-muted-foreground/70 group-hover:text-foreground transition-colors">
+              {typeof navigator !== 'undefined' && /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'} K
             </kbd>
           </button>
           {/* El recorrido del menú por bloques (#611): solo con el botón (#681). */}
@@ -1040,92 +1107,88 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         anclas={conRecorrido}
       />
 
-      {/* User menu + notification bell */}
-      <div className="mt-4 pt-4 border-t border-border relative" ref={userMenuRef}>
-        <div className={cn('flex items-center', collapsed ? 'flex-col gap-1' : 'gap-1')}>
+      {/* El pie, como en el 360: quién eres y su menú. La campana va arriba, en la barra. */}
+      <div className="mt-auto pt-3 border-t border-border relative" ref={userMenuRef}>
+        <div className={cn(collapsed ? 'flex flex-col items-center gap-1.5' : 'flex items-center gap-2')}>
           <button
+            type="button"
             onClick={() => setUserMenuOpen((v) => !v)}
+            aria-haspopup="menu"
+            aria-expanded={userMenuOpen}
+            aria-label="Menu de usuario"
+            title={collapsed ? `${user?.nombre || ''} · ${rolLabel}` : undefined}
             className={cn(
-              'flex items-center rounded-md transition-colors hover:bg-secondary/60 flex-1 min-w-0',
-              collapsed ? 'justify-center p-1.5 w-full' : 'gap-2.5 p-2'
+              'rounded-lg transition-colors flex items-center',
+              collapsed ? 'w-10 h-10 justify-center' : 'flex-1 min-w-0 gap-3 p-2',
+              userMenuOpen ? 'bg-secondary' : 'hover:bg-secondary/60'
             )}
           >
-            <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-semibold flex-shrink-0">
-              {initials}
+            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xs flex-shrink-0 overflow-hidden">
+              {user?.avatar_url ? (
+                <img src={`/api/users/${user.id}/avatar`} alt="" width={36} height={36} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+              ) : initials}
             </div>
             {!collapsed && (
               <>
-                <div className="min-w-0 flex-1 text-left">
-                  <div className="text-[13px] font-semibold truncate">{user?.nombre || 'Sin sesión'}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">{rolLabel}</div>
+                <div className="flex-1 min-w-0 text-left">
+                  <p className="text-xs font-bold text-foreground truncate">{user?.nombre || 'Sin sesión'}</p>
+                  <p className="text-[10px] text-muted-foreground">{rolLabel}</p>
                 </div>
-                {userMenuOpen ? <CaretDown size={12} weight="bold" className="text-muted-foreground flex-shrink-0" /> : <CaretUp size={12} weight="bold" className="text-muted-foreground flex-shrink-0" />}
+                <CaretUp size={12} weight="bold" className={cn('text-muted-foreground transition-transform flex-shrink-0', !userMenuOpen && 'rotate-180')} />
               </>
             )}
           </button>
-          <NotificationsBell collapsed={collapsed} />
         </div>
 
+        {/* El menú de usuario: el mismo en los dos CRM (03/12/2026), con lo que tenía cada uno. */}
         {userMenuOpen && (
-          <div className={cn(
-            'absolute bottom-full mb-2 bg-card border border-border rounded-lg shadow-xl py-1 z-50',
-            collapsed ? 'left-full ml-2 w-48' : 'left-0 right-0'
-          )}>
-            <button
-              onClick={() => { setUserMenuOpen(false); navigate('/perfil'); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              <UserCircle size={15} />
-              Mi cuenta
-            </button>
-            <button
-              onClick={() => { setUserMenuOpen(false); navigate('/configuracion'); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              <Gear size={15} />
-              Configuración
-            </button>
-            <button
-              onClick={() => { setUserMenuOpen(false); navigate('/manual'); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              <BookOpen size={15} />
-              Manual del CRM
-            </button>
-            <button
-              onClick={() => { setUserMenuOpen(false); navigate('/soporte'); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              <Headset size={15} />
-              Soporte
-            </button>
-            {/* Gemela de CRM#820: un alta, un permiso, un campus o Claude, a soporte como ticket. Para todos. */}
-            <button
-              onClick={() => { setUserMenuOpen(false); abrirPedirAcceso(); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              <Key size={15} />
-              Pedir acceso o permiso
-            </button>
-            <div className="my-1 border-t border-border" />
-            <button
-              onClick={() => { setUserMenuOpen(false); toggleTheme(); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-              {theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
-            </button>
-            <div className="my-1 border-t border-border" />
-            <button
-              onClick={handleLogout}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] hover:bg-secondary/60 text-foreground"
-            >
-              <SignOut size={15} />
-              Cerrar sesión
-            </button>
+          <div
+            role="menu"
+            aria-label="Acciones de usuario"
+            className={cn(
+              'absolute bottom-full mb-2 w-max max-w-[90vw] bg-card border border-border rounded-lg shadow-dialog ring-1 ring-black/5 dark:ring-white/5 z-[60] overflow-hidden animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150',
+              collapsed ? 'left-full ml-2 min-w-48' : 'left-0 min-w-full'
+            )}
+          >
+            <div className="py-1.5">
+              <UserMenuItem icon={UserCircle} label="Mi cuenta" onClick={() => { setUserMenuOpen(false); navigate('/perfil'); onNavigate?.(); }} />
+              <UserMenuItem icon={Gear} label="Configuración del CRM" onClick={() => { setUserMenuOpen(false); navigate('/configuracion'); onNavigate?.(); }} />
+              <UserMenuItem icon={BookOpen} label="Manual del CRM" onClick={() => { setUserMenuOpen(false); navigate('/manual'); onNavigate?.(); }} />
+              <UserMenuItem icon={Headset} label="Soporte" onClick={() => { setUserMenuOpen(false); navigate('/soporte'); onNavigate?.(); }} />
+              {/* Gemela de CRM#820: un alta, un permiso, un campus o Claude, a soporte como ticket. Para todos. */}
+              <UserMenuItem icon={Key} label="Pedir acceso o permiso" onClick={() => { setUserMenuOpen(false); abrirPedirAcceso(); onNavigate?.(); }} />
+              <UserMenuItem
+                icon={theme === 'dark' ? Sun : Moon}
+                label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+                onClick={() => { toggleTheme(); }}
+              />
+              <div className="mx-2 my-1 border-t border-border" />
+              <UserMenuItem icon={SignOut} label="Cerrar sesión" tone="danger" onClick={() => { setUserMenuOpen(false); handleLogout(); }} />
+            </div>
           </div>
         )}
       </div>
     </aside>
+  );
+}
+
+function UserMenuItem({ icon: Icon, label, onClick, tone = 'default' }) {
+  const toneClasses = tone === 'danger'
+    ? 'text-destructive hover:bg-destructive-soft'
+    : 'text-foreground hover:bg-muted';
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={cn(
+        'w-full flex items-center gap-2.5 px-2.5 mx-1 rounded-md py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap',
+        toneClasses
+      )}
+      style={{ width: 'calc(100% - 8px)' }}
+    >
+      <Icon size={15} weight="regular" className="flex-shrink-0 text-muted-foreground" />
+      <span>{label}</span>
+    </button>
   );
 }

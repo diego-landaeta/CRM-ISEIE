@@ -17,6 +17,12 @@ import { COBRADO_DE } from '../conversions/cobrado.js';
       el mismo nombre sin tildes, o uno que empieza por el otro palabra a palabra;
     · un cobro que ya tiene otro cargo cobrado no se ofrece (`enlazarConCobro` lo
       rechazaría con 409 COBRO_YA_TIENE_CARGO).
+  Y uno más (CRM#1452, 08/12/2026): el cobro apuntado a mano EL MISMO DÍA y por
+  EL MISMO IMPORTE (al céntimo), aunque el nombre o el correo no casen. Es lo que
+  pasaba con los diez cargos de noviembre que hubo que enlazar a mano: la tarjeta
+  a nombre de otro, o sin correo, y el cobro ya apuntado por la gestora. Sale
+  como candidato «por el importe y el día», NUNCA como seguro: lo comprueba una
+  persona antes de enlazar.
   Enlazar lo hace `enlazarConCobro` (CRM#888/#892); apuntar el cobro en una venta,
   `manualLink`. Aquí solo se busca.
 */
@@ -78,7 +84,8 @@ async function parejasConCobro(ids) {
             f.id AS factura_id, f.codigo AS factura_codigo,
             CASE WHEN k.conversion_id = c.id THEN 'venta'
                  WHEN k.email IS NOT NULL AND lower(btrim(l.email)) = k.email THEN 'correo'
-                 ELSE 'nombre' END AS por
+                 WHEN ${MISMO_NOMBRE(NORMALIZADO('l.nombre'), 'k.nombre')} THEN 'nombre'
+                 ELSE 'importe' END AS por
        FROM k
        JOIN conversions c ON c.project_id = k.project_id
        JOIN conversion_payments cp ON cp.conversion_id = c.id
@@ -96,7 +103,9 @@ async function parejasConCobro(ids) {
                          WHERE s2.conversion_payment_id = cp.id AND s2.status = 'succeeded')
         AND (k.conversion_id = c.id
              OR (k.email IS NOT NULL AND lower(btrim(l.email)) = k.email)
-             OR ${MISMO_NOMBRE(NORMALIZADO('l.nombre'), 'k.nombre')})
+             OR ${MISMO_NOMBRE(NORMALIZADO('l.nombre'), 'k.nombre')}
+             -- Otra persona en la tarjeta: solo el mismo importe al céntimo y el mismo día.
+             OR (ABS(cp.importe - k.amount) < 0.005 AND cp.fecha = k.fecha))
       ORDER BY k.id, ABS(cp.importe - k.amount), ABS(cp.fecha - k.fecha), cp.id`,
     [ids],
   );
@@ -203,6 +212,12 @@ export async function conciliar(projectIds, mes) {
   const porCargo = agrupar(parejas);
   const cargosDelCobro = new Map();
   for (const p of parejas) cargosDelCobro.set(p.id, (cargosDelCobro.get(p.id) || 0) + 1);
+  // Para «seguro» solo cuentan las parejas por la persona (venta, correo o
+  // nombre). Las de «el importe y el día» las mira una persona: ni son seguras
+  // ni quitan el seguro a la pareja buena de otro cargo.
+  const porLaPersona = (p) => p.por !== 'importe';
+  const cargosDelCobroPorPersona = new Map();
+  for (const p of parejas.filter(porLaPersona)) cargosDelCobroPorPersona.set(p.id, (cargosDelCobroPorPersona.get(p.id) || 0) + 1);
 
   const delMes = vistos.filter(enElMes);
   const ids = delMes.map((c) => c.id);
@@ -210,8 +225,13 @@ export async function conciliar(projectIds, mes) {
   const fichas = new Map((await fichasPorCorreo(ids)).map(({ cargo_id, ...f }) => [cargo_id, f]));
 
   const filas = delMes.map((c) => {
-    const cobros = (porCargo.get(c.id) || []).map((cp) => ({ ...cp, otrosCargos: (cargosDelCobro.get(cp.id) || 1) - 1 }));
-    const seguro = cobros.length === 1 && cobros[0].otrosCargos === 0;
+    // Primero los que casan por la persona; los del importe y el día, detrás.
+    const cobros = (porCargo.get(c.id) || [])
+      .map((cp) => ({ ...cp, otrosCargos: (cargosDelCobro.get(cp.id) || 1) - 1 }))
+      .sort((a, b) => Number(!porLaPersona(a)) - Number(!porLaPersona(b)));
+    const deLaPersona = cobros.filter(porLaPersona);
+    const seguro = cobros.length === 1 && deLaPersona.length === 1
+      && (cargosDelCobroPorPersona.get(deLaPersona[0].id) || 1) === 1;
     const susVentas = ventas.get(c.id) || [];
     const { stripe_created_at, ...resto } = c; // eslint-disable-line no-unused-vars
     return {

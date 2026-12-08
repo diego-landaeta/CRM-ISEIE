@@ -1,7 +1,11 @@
 // Lo que devuelve GET /api/stripe-payments/conciliacion (CRM#906).
 
-/** Por qué casa: la venta que el cargo ya tenía, el mismo correo o el mismo nombre. */
-export type Por = 'venta' | 'correo' | 'nombre';
+/**
+ * Por qué casa: la venta que el cargo ya tenía, el mismo correo o el mismo
+ * nombre. O, solo en los cobros, el mismo importe al céntimo y el mismo día con
+ * otro nombre en la tarjeta (CRM#1452): nunca es seguro, lo comprueba una persona.
+ */
+export type Por = 'venta' | 'correo' | 'nombre' | 'importe';
 
 export interface CobroCandidato {
   id: number;

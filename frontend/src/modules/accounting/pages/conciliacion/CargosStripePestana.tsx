@@ -32,7 +32,11 @@ import type { CargoSinEnlazar, CobroCandidato, Conciliacion, Por, VentaDelAlumno
 
 type Filtro = 'todos' | 'seguros' | 'enlazar' | 'apuntar' | 'crear';
 
-const POR: Record<Por, string> = { venta: 'su venta', correo: 'el correo', nombre: 'el nombre' };
+const POR: Record<Por, string> = {
+  venta: 'su venta', correo: 'el correo', nombre: 'el nombre',
+  // CRM#1452: la tarjeta es de otra persona o no trae correo.
+  importe: 'el importe y el día (otro nombre en la tarjeta: compruébalo)',
+};
 const nombreMes = (m: string) => {
   const [a, n] = m.split('-').map(Number);
   const t = new Date(a, n - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
@@ -235,7 +239,8 @@ export default function CargosStripePestana() {
                         <span className="tabular-nums font-medium">{formatCurrency(cp.importe)}</span> del {formatDate(cp.fecha)}
                         {' · '}<Link to={`/ventas/${cp.conversion_id}`} className="text-primary hover:underline">{cp.alumno || `Venta ${cp.conversion_id}`}</Link>
                         {cp.programa && <span className="text-muted-foreground"> · {cp.programa}</span>}
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className={`block text-[11px] ${cp.por === 'importe' ? 'text-warning-soft-foreground font-medium' : 'text-muted-foreground'}`}
+                          data-testid={cp.por === 'importe' ? 'casa-por-importe' : undefined}>
                           Casa por {POR[cp.por]}{cp.factura_codigo ? ` · factura ${cp.factura_codigo}` : ' · sin factura'}
                           {cp.otrosCargos === 1 ? ' · otro cargo también casa con él' : cp.otrosCargos > 1 ? ` · otros ${cp.otrosCargos} cargos también casan con él` : ''}
                         </span>
