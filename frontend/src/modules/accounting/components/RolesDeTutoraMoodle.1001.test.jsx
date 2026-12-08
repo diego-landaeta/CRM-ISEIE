@@ -122,7 +122,7 @@ describe('Integraciones › Moodle: roles que cuentan como tutora', () => {
   it('«Del servidor» si sale del .env, sin botón de volver; con lo elegido aquí, «Volver al valor de serie» manda null', async () => {
     get.mockResolvedValueOnce({ success: true, data: estado({ anadidos: ['manager'], origen: 'servidor', servidor: ['manager'] }) });
     const { unmount } = render(<RolesDeTutoraMoodle projectId={7} />);
-    expect(await screen.findByTestId('moodle-roles-origen')).toHaveTextContent(/del servidor \(Gestor \(manager\)\)/);
+    expect(await screen.findByTestId('moodle-roles-origen')).toHaveTextContent(/del servidor, el valor de serie: Gestor \(manager\)\./);
     expect(screen.getByRole('checkbox', { name: /Gestor/ })).toBeChecked();
     expect(screen.queryByRole('button', { name: /Volver al valor de serie/ })).not.toBeInTheDocument();
     unmount();

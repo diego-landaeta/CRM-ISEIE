@@ -195,7 +195,7 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
               <>Lo de hoy: <strong>elegido en esta pantalla</strong>. {delServidor ? <>El valor de serie del servidor es {delServidor}.</> : 'De serie, el servidor no añade ninguno.'}</>
             )}
             {datos.origen === 'servidor' && (
-              <>Lo de hoy: <strong>del servidor</strong> ({delServidor}), el valor de serie. Si guardas aquí, manda lo que marques.</>
+              <>Lo de hoy: <strong>del servidor</strong>, el valor de serie: {delServidor}. Si guardas aquí, manda lo que marques.</>
             )}
             {datos.origen === 'serie' && (
               <>Lo de hoy: <strong>de serie</strong>, solo «Profesor» y «Profesor sin permiso de edición».</>
