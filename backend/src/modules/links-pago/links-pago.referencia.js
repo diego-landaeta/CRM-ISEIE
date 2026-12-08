@@ -3,6 +3,7 @@ import { claveObligatoria } from './links-pago.service.js';
 import { duenoDeLaCuenta, quienesLaUsan } from '../stripe-payments/stripe-prestado.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
+import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 
 /*
   «LINK DE PAGO USADO» EN LA VENTA (CRM-ISEIE#762, gemela de CRM#1107; Diego, 24/11/2026).
@@ -156,7 +157,7 @@ async function filasDe(projectId, familia, cargos) {
 }
 
 const euros = (n) => `${Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-const fechaDe = (f) => (f ? new Date(f).toISOString().slice(0, 10).split('-').reverse().join('/') : '');
+const fechaDe = (f) => (f ? diaDeMadrid(f).split('-').reverse().join('/') : '');
 const GUARDADA = 'Se guarda como referencia del pago inicial, como hasta ahora.';
 
 function resumenDelCargo(c) {

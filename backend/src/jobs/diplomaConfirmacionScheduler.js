@@ -32,10 +32,10 @@ async function tick() {
 }
 
 export function startDiplomaConfirmacionScheduler() {
-  if (!activa()) {
-    logger.info('Confirmación de datos del diploma apagada (DIPLOMA_CONFIRMACION_ACTIVA)');
-    return;
-  }
-  vigilar('diploma_confirmacion', 'Confirmación de datos del diploma (plazo de 7 días)', tick, TICK_MS);
-  logger.info({ tickMs: TICK_MS }, 'Confirmación de datos del diploma iniciada');
+  // Siempre programada; con DIPLOMA_CONFIRMACION_ACTIVA apagada no da la vuelta (CRM#1276).
+  vigilar('diploma_confirmacion', 'Confirmación de datos del diploma (plazo de 7 días)', tick, TICK_MS, {
+    cadaCon: 'DIPLOMA_CONFIRMACION_TICK_MS',
+    modulo: { clave: 'DIPLOMA_CONFIRMACION_ACTIVA', encendido: () => activa() },
+  });
+  logger.info({ tickMs: TICK_MS, encendida: activa() }, 'Confirmación de datos del diploma programada');
 }

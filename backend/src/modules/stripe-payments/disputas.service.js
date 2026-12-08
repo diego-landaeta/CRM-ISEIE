@@ -7,6 +7,7 @@ import * as model from './disputas.model.js';
 import * as pagosModel from './stripe-payments.model.js';
 import { getStripeKey, stripeGet } from './stripe-payments.service.js';
 import { duenoDeLaCuenta, quienesLaUsan, elegirCampus, campusDeLaMarca, campusDelCliente } from './stripe-prestado.js';
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
 /*
   DISPUTAS DE STRIPE, ABIERTAS Y CON AVISO (#396).
@@ -85,10 +86,14 @@ export function disputaDeStripe(obj, projectId, { origen = 'sondeo', cargoCrm = 
  * Correo de los avisos: apagado por defecto. Apagado, el CRM arma el correo y lo
  * anota en el log, pero no llama a Brevo. La campana sale siempre.
  */
-export const correoActivo = () => {
+export const correoActivo = () => conPantalla('DISPUTAS_CORREO_ACTIVO', () => {
   const v = String(process.env.DISPUTAS_CORREO_ACTIVO || '').toLowerCase();
   return v === 'true' || v === '1';
-};
+});
+
+/** El sondeo de disputas (el módulo, STRIPE_DISPUTAS_ACTIVO): apagado de serie. */
+export const disputasActivas = (env = process.env) => conPantalla('STRIPE_DISPUTAS_ACTIVO',
+  () => ['1', 'true'].includes(String(env.STRIPE_DISPUTAS_ACTIVO || '').trim().toLowerCase()));
 
 /** Cuantos dias antes de la fecha limite sale el segundo aviso. */
 export const diasDelSegundoAviso = () => {

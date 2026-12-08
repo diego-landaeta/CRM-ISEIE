@@ -149,14 +149,20 @@ describe('#452 · interruptor', () => {
     expect(await filaDe(v)).toBeUndefined();
   });
 
-  it('una venta que ya se facturaba a mano sigue a mano', async () => {
+  // CRM#1451 (07/12/2026): antes «sigue a mano»; ahora el cobro sale solo con la
+  // ficha, sin formulario al alumno (detalle en facturaAutoVentaYaFacturada1451).
+  it('una venta que ya se facturaba a mano: el cobro nuevo sale solo, sin formulario', async () => {
     const v = await venta();
     await q(`INSERT INTO invoices (project_id, conversion_id, serie, ano, numero, codigo, cliente_nombre, cliente_nif,
                                cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais, items, base_imponible,
                                total, estado, tipo)
              VALUES ($1, $2, $3, 2026, 9001, $4, 'x', 'x', 'x', 'x', 'x', 'x', '[]', 10, 10, 'emitida', 'normal')`, [proyecto.id, v.id, SERIE, `${SERIE}-9001`]);
-    expect(await fa.alCobrar({ conversionId: v.id, paymentId: await pagar(v) })).toBe(false);
-    expect(await filaDe(v)).toBeUndefined();
+    // Otro importe que el de las demás pruebas: con 100 € la siguiente vería una «posible duplicada».
+    const pago = await pagar(v, 77);
+    expect(await fa.alCobrar({ conversionId: v.id, paymentId: pago })).toBe(true);
+    expect((await filaDe(v)).estado).toBe('ficha');
+    expect((await facturasDe(v)).map((f) => f.payment_id)).toContain(pago);
+    expect(correos.some((c) => /datos-fiscales\//.test(c.htmlContent || ''))).toBe(false);
   });
 });
 
