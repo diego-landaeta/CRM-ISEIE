@@ -52,6 +52,14 @@ describe('ConversionsTab · dar de baja desde la ficha (CRM-ISEIE#1066)', () => 
     expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
   });
 
+  it('Escape cierra el diálogo', async () => {
+    ventas = [venta()];
+    render(<ConversionsTab lead={{ id: 5 }} projectId={2} canManage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Dar de baja/ }));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('tarjeta-baja')).not.toBeInTheDocument();
+  });
+
   it('una compra con baja lo enseña y el botón dice «Baja»', async () => {
     ventas = [venta({ baja_fecha: '2026-11-01' })];
     render(<ConversionsTab lead={{ id: 5 }} projectId={2} canManage />);

@@ -46,6 +46,13 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   const [editDialogConv, setEditDialogConv] = useState<Conversion | null>(null);
   // CRM-ISEIE#1066: «Dar de baja» desde la ficha del cliente, en cada compra.
   const [bajaConv, setBajaConv] = useState<Conversion | null>(null);
+  // Escape cierra el diálogo de la baja, como el resto de capas.
+  useEffect(() => {
+    if (!bajaConv) return undefined;
+    const alPulsar = (e: KeyboardEvent) => { if (e.key === 'Escape') setBajaConv(null); };
+    window.addEventListener('keydown', alPulsar);
+    return () => window.removeEventListener('keydown', alPulsar);
+  }, [bajaConv]);
   const [pendingPayment, setPendingPayment] = useState<number | null>(null);
   const [pendingConversion, setPendingConversion] = useState<number | null>(null);
   const [deleteReason, setDeleteReason] = useState<string>('duplicada');
@@ -231,7 +238,10 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                     estrechas baja debajo y salta de línea; en el PC sigue a la
                     derecha, en una línea. */}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between mb-3">
-                  <div className="min-w-0">
+                  {/* CRM-ISEIE#1066: con «Dar de baja» la fila de botones aplastaba el nombre
+                      del curso (una palabra por línea). El título guarda un ancho mínimo y los
+                      botones bajan de línea cuando no caben. */}
+                  <div className="min-w-0 sm:flex-1 sm:min-w-[12rem]">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <h3 className="font-semibold">{c.producto_contratado}</h3>
                       {pagado && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"><CheckCircle size={10} weight="fill" /> Pagado</span>}
@@ -251,7 +261,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                     </div>
                   </div>
                   {canManage && (
-                    <div className="flex flex-wrap gap-1 sm:flex-nowrap sm:flex-shrink-0">
+                    <div className="flex flex-wrap gap-1 sm:justify-end sm:max-w-[65%]">
                       {!pagado && (
                         <button
                           onClick={() => setPaymentDialogConv(c)}
@@ -328,7 +338,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   )}
                   {/* Sin poder gestionarla: no se esconde, sale apagado y dice por qué (gemela de CRM#1341). */}
                   {!canManage && porQueNo && (
-                    <div className="flex flex-wrap gap-1 sm:flex-nowrap sm:flex-shrink-0" data-testid="venta-acciones-no-permitidas">
+                    <div className="flex flex-wrap gap-1 sm:justify-end sm:max-w-[65%]" data-testid="venta-acciones-no-permitidas">
                       <AccionNoPermitida porque={porQueNo} testId="editar-venta-no-permitido"
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 text-xs font-semibold">
                         <PencilSimple size={14} weight="bold" />
@@ -552,8 +562,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
               className="absolute right-2 top-2 z-10 p-1.5 rounded-md text-muted-foreground hover:bg-muted">
               <X size={16} weight="bold" />
             </button>
-            <p className="sr-only">{bajaConv.producto_contratado}</p>
-            <BajaAlumnoCard conversionId={bajaConv.id} onCambio={() => load()} />
+            <BajaAlumnoCard conversionId={bajaConv.id} producto={bajaConv.producto_contratado} onCambio={() => load()} />
           </div>
         </div>
       )}

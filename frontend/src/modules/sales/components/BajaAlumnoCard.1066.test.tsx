@@ -56,6 +56,12 @@ describe('BajaAlumnoCard · CRM#1455', () => {
     expect(screen.getByRole('link', { name: 'Ver en Disputas' })).toHaveAttribute('href', '/accounting/disputas');
   });
 
+  it('desde la ficha del cliente dice de qué compra es', async () => {
+    get.mockResolvedValue({ success: true, data: base });
+    pintar({ producto: 'Máster de prueba' });
+    expect(await screen.findByText('Máster de prueba')).toBeInTheDocument();
+  });
+
   it('sin disputas no hay panel', async () => {
     get.mockResolvedValue({ success: true, data: base });
     pintar();

@@ -81,7 +81,12 @@ export function PanelDisputas({ disputas, idBase }: { disputas: DisputaAbierta[]
   );
 }
 
-export default function BajaAlumnoCard({ conversionId, onCambio }: { conversionId: number; onCambio?: () => void }) {
+export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
+  conversionId: number;
+  onCambio?: () => void;
+  /** Desde la ficha del cliente (CRM#1455): de qué compra es la baja, que un cliente puede tener varias. */
+  producto?: string | null;
+}) {
   const { can } = usePermission();
   const puede = can('conversions.baja_alumno');
   const [datos, setDatos] = useState<BajaDeLaVenta | null>(null);
@@ -164,6 +169,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio }: { conversionI
       <h3 id={`${idBase}-titulo`} className="font-semibold flex items-center gap-1.5">
         <UserMinus size={15} weight="bold" /> Baja del alumno
       </h3>
+      {producto && <p className="-mt-2 text-[12px] text-muted-foreground">{producto}</p>}
 
       <PanelDisputas disputas={disputas} idBase={idBase} />
 
