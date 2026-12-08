@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { X, Download, FileCsv, FileXls } from '@phosphor-icons/react';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 export interface ExportColumn {
   key: string;
@@ -70,7 +71,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
   if (!open) return null;
 
   function download() {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = hoyEnMadrid();
     if (format === 'json') {
       const blob = new Blob([toJson(rows, cols)], { type: 'application/json' });
       trigger(blob, `${filename}_${today}.json`);

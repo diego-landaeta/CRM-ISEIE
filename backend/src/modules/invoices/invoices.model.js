@@ -11,6 +11,7 @@ import { recalcularCobrado } from '../conversions/cobrado.js';
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import { frenarSiPosibleDuplicada, vieneConfirmada, normalizarNif } from './posible-duplicada.js';
 import { logger } from '../../shared/utils/logger.js';
+import { hoyEnMadrid, anoEnMadrid, DIA_DE_HOY_SQL } from '../../shared/utils/diaDeMadrid.js';
 // Los datos fiscales que dio el alumno (#452): la fuente de toda factura de su venta.
 import { datosParaFacturar } from '../factura-automatica/factura-automatica.model.js';
 // La pausa de la auditoria de facturacion (#765). Apagada, no hace nada.
@@ -193,7 +194,7 @@ export async function create(data, userId) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    const ano = data.ano || new Date().getFullYear();
+    const ano = data.ano || anoEnMadrid();
 
     // Resolver emisor (multi-empresa) ANTES de la serie: cada empresa lleva su
     // propia serie/correlativo. Si no se eligió, usa el default del proyecto.
@@ -382,7 +383,7 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     // Una anulada ya tiene su abono: otro la dejaría en negativo.
     if (orig.anulada_at) throw new AppError(`La factura ${orig.codigo || ''} está anulada y ya tiene su abono.`, 409, 'YA_ANULADA');
 
-    const ano = new Date().getFullYear();
+    const ano = anoEnMadrid();
     // La serie del abono se CONTINUA, no se estrena.
     //
     // Antes se derivaba de la original: serie 'A' -> abonos 'RA'. En ISEIE ya
@@ -459,7 +460,7 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
          -- La moneda viaja con el abono. Sin esto, el de una factura en dolares
          -- salia como si fuera en euros y la linea no cuadraba con el total.
          moneda, total_divisa, tipo_cambio
-       ) VALUES ($1,$2,$3,$4,$5,$6,$7,CURRENT_DATE,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,${DIA_DE_HOY_SQL},$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,
          'emitida',$22,$23,$24,$25,$26,'rectificativa',$27,$28,$29,
          $30,$31,$32,$33,$34,$35,$36,$37,$38,$39,$40,$41,$42,$43,$44) RETURNING *`,
       [
@@ -776,7 +777,7 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
 export async function markPaid(id, fechaPago) {
   await query(
     `UPDATE invoices SET estado = 'pagada', fecha_pago = $2, updated_at = NOW() WHERE id = $1`,
-    [id, fechaPago || new Date().toISOString().slice(0, 10)]
+    [id, fechaPago || hoyEnMadrid()]
   );
 }
 
@@ -1229,13 +1230,13 @@ async function numerarBorrador(invoiceId) {
     const inv = sel[0];
     if (!inv || inv.estado !== 'borrador') { await client.query('COMMIT'); return inv || null; }
     await exigirFacturacionActiva({ paymentId: inv.payment_id || null });
-    const ano = new Date().getFullYear();
+    const ano = anoEnMadrid();
     const serie = (inv.serie && inv.serie.trim()) || 'A';
     const numero = await nextNumero(client, inv.project_id, inv.issuer_id || null, ano, serie);
     const codigo = `${ano}/${String(numero).padStart(4, '0')}`;
     const { rows } = await client.query(
       `UPDATE invoices SET ano = $2, numero = $3, codigo = $4,
-         fecha_emision = CURRENT_DATE, estado = 'emitida', updated_at = NOW()
+         fecha_emision = ${DIA_DE_HOY_SQL}, estado = 'emitida', updated_at = NOW()
        WHERE id = $1 RETURNING *`,
       [invoiceId, ano, numero, codigo]
     );
@@ -1450,7 +1451,7 @@ export async function motivoParaNoCobrarProforma(prof, { importe, fecha }) {
          AND f.tipo <> 'proforma' AND f.numero IS NOT NULL
       WHERE pr.id = $1
       GROUP BY pr.id
-     HAVING COALESCE($2::date, CURRENT_DATE) < MIN(f.fecha_emision)`,
+     HAVING COALESCE($2::date, ${DIA_DE_HOY_SQL}) < MIN(f.fecha_emision)`,
     [prof.project_id, fecha || null]);
   if (antes[0]) {
     return { code: 'ANTES_DEL_ARRANQUE',
@@ -1855,7 +1856,7 @@ export async function emitirBorrador(id, patch = {}) {
     // Numeración fiscal AHORA (el borrador nunca consumió número).
     // Respeta un número YA reservado (borrador con hueco reservado, p.ej. 0612);
     // si no tenía, asigna el siguiente de la secuencia.
-    const ano = inv.numero != null ? inv.ano : new Date().getFullYear();
+    const ano = inv.numero != null ? inv.ano : anoEnMadrid();
     const serie = (inv.serie && inv.serie.trim()) || 'A';
     const numero = inv.numero != null ? inv.numero : await nextNumero(client, inv.project_id, inv.issuer_id || null, ano, serie);
     const codigo = inv.codigo || `${ano}/${String(numero).padStart(4, '0')}`;
@@ -2557,7 +2558,7 @@ export async function listPagosSinFactura(projectId, hasta = null) {
   // Los cobros anteriores al ejercicio que se esta facturando no entran en la
   // cola: son de la facturacion anterior y aqui no van a llevar factura nunca.
   const desdeEjercicio = `AND cp.fecha >= make_date(
-      (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM CURRENT_DATE)::int)
+      (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM ${DIA_DE_HOY_SQL})::int)
          FROM invoice_sequences sq WHERE sq.project_id = $1), 1, 1)`;
   // Y tampoco los que ya estan facturados fuera del CRM: al_dia_hasta marca
   // hasta donde esta hecho el trabajo.
@@ -2621,7 +2622,7 @@ export async function hayPendientesAnteriores(projectId, fecha, paymentId, { sal
                 (SELECT st.al_dia_hasta FROM invoicing_status st WHERE st.project_id = $1),
                 DATE '1900-01-01')
           AND cp.fecha >= make_date(
-                (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM CURRENT_DATE)::int)
+                (SELECT COALESCE(MAX(sq.ano), EXTRACT(YEAR FROM ${DIA_DE_HOY_SQL})::int)
                    FROM invoice_sequences sq WHERE sq.project_id = $1), 1, 1)
           AND NOT EXISTS (SELECT 1 FROM invoices i
                            WHERE i.payment_id = cp.id AND i.estado <> 'cancelada')
@@ -2645,7 +2646,7 @@ export async function hayPendientesAnteriores(projectId, fecha, paymentId, { sal
  * comprobacion de verdad vive en `reservarNumero`, no aqui--.
  */
 export async function siguienteLibre({ projectId, issuerId = null, ano = null }) {
-  const y = ano || new Date().getFullYear();
+  const y = ano || anoEnMadrid();
   const { rows: [cfg] } = await query(
     // La columna es `factura_serie_default`, NO `serie_factura`. Con el nombre
     // mal la consulta fallaba, el catch se lo tragaba y devolvia 'FAC': la

@@ -31,6 +31,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { guardarPedido, mapearPedido } from '../woocommerce/wc.orders.js';
 import { conPantalla } from '../../shared/config/modulosPantalla.js';
+import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 
 const numeroEntero = (v, siFalta) => {
   const n = Number.parseInt(v, 10);
@@ -179,7 +180,7 @@ export async function formacionDelPedido(projectId, orderId, opciones = {}) {
  */
 export async function crearVentaDeCompraDirecta({ projectId, payment, lead, formacion, orderId }) {
   if (!formacion?.id) return null;
-  const fecha = new Date(Number(payment.stripe_created_at) * 1000).toISOString().slice(0, 10);
+  const fecha = diaDeMadrid(payment.stripe_created_at, { segundos: true });
   const importe = Number(payment.amount);
   if (!(importe > 0)) return null;
 
