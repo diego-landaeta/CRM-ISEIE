@@ -57,7 +57,11 @@ export default function ModulosFueraDeOrden() {
       setDatos(r.data?.quedan ?? null);
       setConfirmar(false);
     } catch (e) {
-      setError((e as Error).message || 'No se pudo ordenar');
+      // Sin red, fetch falla con un TypeError («Failed to fetch»): eso no se le enseña a nadie.
+      const red = e instanceof TypeError;
+      const status = (e as { status?: number }).status ?? 0;
+      const motivo = red ? 'no hay conexión con el servidor' : ((e as Error).message || 'error desconocido').replace(/\.$/, '');
+      setError(`No se pudo ordenar: ${motivo}.${red || status >= 500 ? ' Vuelve a intentarlo.' : ''}`);
       setConfirmar(false);
     } finally {
       setOrdenando(false);

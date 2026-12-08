@@ -93,6 +93,17 @@ describe('ModulosFueraDeOrden', () => {
     expect(screen.getByRole('heading', { name: /fuera de sitio/ })).toBeInTheDocument();
   });
 
+  it('sin red, lo dice en cristiano (no «Failed to fetch») y el aviso sigue', async () => {
+    post.mockRejectedValue(new TypeError('Failed to fetch'));
+    pintar();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ordenar 1…n' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Ordenar 1…n' }));
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent('No se pudo ordenar: no hay conexión con el servidor. Vuelve a intentarlo.');
+    expect(alerta).not.toHaveTextContent('Failed to fetch');
+    expect(screen.getByRole('heading', { name: /fuera de sitio/ })).toBeInTheDocument();
+  });
+
   it('sin nada fuera de sitio no sale nada', async () => {
     get.mockResolvedValue({ success: true, data: NADA });
     const { container } = pintar();
