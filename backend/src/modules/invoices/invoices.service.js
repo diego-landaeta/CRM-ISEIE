@@ -835,8 +835,9 @@ export async function getFacturacionAlDia(projectId, { personas = null } = {}) {
   // Solo con la factura automática encendida: apagada, nada sale solo.
   const { activa: facturaAutoActiva, activaEn: facturaAutoEn } = await import('../factura-automatica/factura-automatica.config.js');
   // Con la automática encendida en el campus, el cobro de una venta que no tiene
-  // formulario de datos fiscales es de los que NO toma (la venta ya se facturaba
-  // a mano, o tenía proforma; o el cobro es de antes de encenderla): se dice,
+  // formulario de datos fiscales es de los que NO toma (tenía proforma, o el cobro
+  // es de antes de encenderla; desde CRM#1451 la venta que ya se facturaba a mano
+  // SÍ la toma): se dice,
   // para que nadie espere a que salga sola (25/11, la venta 540 de Ana).
   const aManoEnCola = facturaAutoEn({ id: projectId }) ? A_MANO_EN_COLA : null;
   let envios = new Map();

@@ -22,6 +22,7 @@ import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { invoicesApi } from '../api/invoices.api';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
+import { NUMERO_LO_DA_EL_CRM } from '../lib/numeroLoDaElCrm';
 
 type CobroEnCola = {
   payment_id: number;
@@ -218,9 +219,9 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       <input id={`numero-cobro-${cobro.payment_id}`} value={numero} inputMode="numeric" autoComplete="off"
         onChange={(e) => setNumero(e.target.value.replace(/[^0-9]/g, ''))}
         className="mt-1 h-9 w-full rounded-md border border-border bg-background px-3 text-sm tabular-nums" />
-      {sugerido && <p className="mt-1 text-[11px] text-muted-foreground">El siguiente disponible es el {sugerido}. Puedes dejarlo o poner otro.</p>}
+      {sugerido && <p className="mt-1 text-[11px] text-muted-foreground">El siguiente disponible es el {sugerido}.</p>}
       <p className="mt-1.5 text-[11px] text-warning-soft-foreground">
-        ⚠ Comprueba la numeración en el Excel de facturación primero.
+        ⚠ {NUMERO_LO_DA_EL_CRM}
       </p>
       {cobro.es_el_siguiente === false && (
         <p className="mt-1 text-[11px] text-muted-foreground">
