@@ -9059,6 +9059,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/invoices/by-conversion/:conversionId/igualar-iva",
+  "tipo": "ruta",
+  "modulo": "invoices",
+  "metodo": "POST",
+  "ruta": "/api/invoices/by-conversion/:conversionId/igualar-iva",
+  "relativa": "POST /by-conversion/:conversionId/igualar-iva",
+  "controlador": "igualarIva",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/invoices/:id",
   "tipo": "ruta",
   "modulo": "invoices",
