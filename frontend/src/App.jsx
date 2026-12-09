@@ -45,6 +45,8 @@ const CobrosExternosPage = lazy(() => import('./modules/accounting/pages/CobrosE
 // Equipo › Actividad (#236): lo que registra Monitask y el cotejo con las facturas.
 const MonitaskActividadPage = lazy(() => import('./modules/monitask/pages/MonitaskActividadPage'));
 const DisputasStripePage = lazy(() => import('./modules/accounting/pages/DisputasStripePage'));
+// Impagos y suspensiones (#1028, gemela de CRM#1439): aviso del vencimiento, suspensión en Moodle y reactivación.
+const ImpagosPage = lazy(() => import('./modules/impagos/pages/ImpagosPage'));
 // Finanzas › Conciliación (gemela de CRM#949 / CRM#905): el contenedor con sus pestañas y «Facturas y cobros».
 const ConciliacionLayout = lazy(() => import('./modules/accounting/pages/ConciliacionLayout'));
 const ConciliacionInicio = lazy(() => import('./modules/accounting/pages/ConciliacionLayout').then((m) => ({ default: m.ConciliacionInicio })));
@@ -288,6 +290,7 @@ function App() {
           <Route path="/accounting" element={<AccountingDashboardPage />} />
           <Route path="/accounting/income" element={<IncomePage />} />
           <Route path="/accounting/receivable" element={<ReceivablePage />} />
+          <Route path="/accounting/impagos" element={<ImpagosPage />} />
           <Route path="/accounting/payable" element={<AccountsPayablePage />} />
           <Route path="/accounting/integrations" element={<IntegrationsPage />} />
           <Route path="/accounting/pendiente-facturar" element={<PendienteFacturarPage />} />

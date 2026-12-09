@@ -152,9 +152,9 @@ describe('#793 · una emitida no se borra ni se cambia', () => {
     expect(r.status).toBe(409);
     expect((await factura(EMITIDA_SIN_NIF)).cliente_nombre).toBe(`${MARCA} Cliente`);
     r = await request.post(`/api/invoices/${EMITIDA_SIN_NIF}/completar-datos`).set(como(ADMIN))
-      .send({ clienteNif: '12345678Z', clienteNombre: `${MARCA} Cliente` });
+      .send({ clienteNif: '48392017V', clienteNombre: `${MARCA} Cliente` });
     expect(r.status).toBe(200);
-    expect((await factura(EMITIDA_SIN_NIF)).cliente_nif).toBe('12345678Z');
+    expect((await factura(EMITIDA_SIN_NIF)).cliente_nif).toBe('48392017V');
   });
 
   it('cancelarla por la vía de los borradores: 409, se anula con su motivo', async () => {

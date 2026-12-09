@@ -64,6 +64,7 @@ export const ROUTE_TITLES = {
   '/matriculas/diplomas':            'Diplomas',
   '/forms':                           'Formularios',
   '/accounting':                      'Dashboard de finanzas',
+  '/accounting/impagos':              'Impagos y suspensiones',
   '/woocommerce':                     'WooCommerce',
   '/secuencias-email':                 'Secuencias de email',
   '/email-templates':                 'Plantillas de email',

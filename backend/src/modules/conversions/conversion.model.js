@@ -1,6 +1,6 @@
 import { query, getClient } from '../../shared/config/db.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
-import { saldarCuotas, cargosStripeSueltos } from './saldar-cuotas.js';
+import { saldarCuotas, cargosStripeSueltos, notaDeDiferencia } from './saldar-cuotas.js';
 import { activa as matriculaMoodleActiva } from '../matricula-moodle/matricula-moodle.config.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { condicionDeCompartidas } from './compartidas.js';
@@ -287,7 +287,9 @@ export async function findById(id) {
   const { rows: installments } = await query(
     `SELECT ci.id, ci.numero, ci.importe_previsto, ci.fecha_vencimiento,
             ci.fecha_cobro, ci.importe_cobrado, ci.metodo, ci.payment_id,
-            ci.cobro_auto_cancelado_el, ci.cobro_auto_cancelado_motivo,
+            ci.cobro_auto_cancelado_el, ci.cobro_auto_cancelado_motivo, ci.notas,
+            -- CRM#1438: devuelta, en disputa o disputa perdida/ganada (migración 374).
+            ci.incidencia, ci.incidencia_at, ci.incidencia_nota,
             (ci.metodo = 'tarjeta_stripe' OR EXISTS (
               SELECT 1 FROM stripe_payments sp
                WHERE sp.conversion_payment_id = ci.payment_id AND sp.status = 'succeeded'
@@ -949,12 +951,22 @@ export async function addPayment(conversionId, { importe, fecha, notas, metodo, 
     // suelto hacía que el cobro de septiembre saldara la cuota 1.
     // Con `cuotaId` (el link de pago de UNA cuota, plan de pago del 19/11/2026),
     // el cobro salda esa cuota y no la primera pendiente.
-    if (opts.cuotaId) {
+    // Si Stripe dice qué cuota es (la factura del cobro automático), manda Stripe
+    // aunque haya otra antes pendiente (CRM#309): esa tiene su propio reintento.
+    // CRM#1438: la diferencia con lo previsto queda anotada en la cuota.
+    const cuotaPedida = opts.cuotaId ? Number(opts.cuotaId) : null;
+    if (cuotaPedida) {
+      const { rows: [prev] } = await client.query(
+        'SELECT importe_previsto FROM conversion_installments WHERE id = $1 AND conversion_id = $2',
+        [cuotaPedida, conversionId]);
+      const nota = prev ? notaDeDiferencia(importe, prev.importe_previsto) : null;
       await client.query(
         `UPDATE conversion_installments
-            SET fecha_cobro = $1::date, importe_cobrado = $2, payment_id = $3, metodo = $4, updated_at = NOW()
+            SET fecha_cobro = $1::date, importe_cobrado = $2, payment_id = $3, metodo = $4,
+                notas = CASE WHEN $7::text IS NULL THEN notas ELSE concat_ws(' · ', NULLIF(notas, ''), $7::text) END,
+                updated_at = NOW()
           WHERE id = $5 AND conversion_id = $6 AND fecha_cobro IS NULL`,
-        [payRows[0].fecha, importe, payRows[0].id, metodo || null, Number(opts.cuotaId), conversionId]);
+        [payRows[0].fecha, importe, payRows[0].id, metodo || null, cuotaPedida, conversionId, nota]);
     }
     await saldarCuotas(client, conversionId);
 
