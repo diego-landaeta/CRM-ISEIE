@@ -208,6 +208,19 @@ export async function evento({ projectId, leadId = null, conversionId = null, in
 
 /* ─── Ajustes ─────────────────────────────────────────────────────────────── */
 
+/** El campus tal como lo ve el correo al alumno (marca y correo de facturación), para la vista previa. */
+export async function campusParaCorreo(projectId) {
+  const { rows } = await query(
+    `SELECT p.id AS project_id, p.nombre, p.slug, p.logo_url, p.emoji,
+            COALESCE(NULLIF(btrim(a.correo_facturacion), ''), ii.email) AS correo_facturacion,
+            COALESCE(a.dias_gracia, 2)::int AS dias_gracia, COALESCE(a.modo, 'apagado') AS modo
+       FROM projects p
+       LEFT JOIN impago_ajustes a ON a.project_id = p.id
+       LEFT JOIN invoice_issuers ii ON ii.id = p.sociedad_emisora_id
+      WHERE p.id = $1 AND p.active`, [projectId]);
+  return rows[0] || null;
+}
+
 export async function ajustes(projectIds) {
   const { rows } = await query(
     `SELECT p.id AS project_id, p.nombre AS campus,

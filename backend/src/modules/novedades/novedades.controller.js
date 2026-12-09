@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { AppError } from '../../shared/utils/AppError.js';
 import * as service from './novedades.service.js';
+import { PARA, rolesDePara } from './novedades.para.js';
+import { rolesDe } from '../../shared/utils/roles.js';
 
 // GET /api/novedades — todas las versiones, la actual primero. Cualquiera con sesión.
 export async function listar(_req, res, next) {
@@ -10,7 +12,10 @@ export async function listar(_req, res, next) {
 // GET /api/novedades/:version/pdf
 export async function pdf(req, res, next) {
   try {
-    const { nombre, buffer } = await service.pdf(req.params.version);
+    // «PDF para…»: un rol, `todo` (la versión entera) o, sin nada, los roles de quien lo baja.
+    const para = String(req.query.para || '').trim();
+    if (para && para !== 'todo' && !PARA[para]) throw new AppError('Ese destinatario no existe', 400, 'VALIDATION_ERROR');
+    const { nombre, buffer } = await service.pdf(req.params.version, para ? rolesDePara(para) : rolesDe(req.user));
     res.set('Content-Type', 'application/pdf');
     res.set('Content-Disposition', `attachment; filename="${nombre}"`);
     res.send(buffer);
@@ -25,6 +30,7 @@ export async function envios(req, res, next) {
 const enviarSchema = z.object({
   alcance: z.enum(['prueba', 'equipo']),
   correo: z.string().email().max(255).optional().nullable(),
+  para: z.enum(Object.keys(PARA)).optional().nullable(),
 });
 
 // POST /api/novedades/:version/enviar — «mándamelo a mí» o «al equipo».

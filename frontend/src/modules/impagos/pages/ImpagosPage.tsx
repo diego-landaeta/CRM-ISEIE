@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowClockwise, CalendarX, Prohibit, ArrowCounterClockwise, WarningCircle, Clock, GearSix } from '@phosphor-icons/react';
+import { ArrowClockwise, CalendarX, Prohibit, ArrowCounterClockwise, WarningCircle, Clock, GearSix, EnvelopeSimple } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import CorreoAlumnoDialog from '../components/CorreoAlumnoDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import {
   impagosApi, resumenCompleto, errorDe, type Resumen, type AjusteCampus, type Modo, type CuotaImpago, type Suspension,
@@ -23,12 +25,15 @@ const MODO_TEXTO: Record<Modo, string> = { apagado: 'Apagado', avisos: 'Solo avi
 const MODO_CORTO: Record<Modo, string> = { apagado: 'apagado', avisos: 'solo avisos', suspender: 'suspende en Moodle' };
 const FORMA_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function Seccion({ titulo, icono, n, vacio, children, id }: { titulo: string; icono: React.ReactNode; n: number; vacio: string; children: React.ReactNode; id: string }) {
+function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: string; icono: React.ReactNode; n: number; vacio: string; ayuda: string; children: React.ReactNode; id: string }) {
   return (
-    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`}>
-      <h2 id={id} className="px-4 py-3 border-b border-border font-semibold text-sm flex items-center gap-2">
-        {icono} {titulo} <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
-      </h2>
+    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
+      <div className="px-4 py-3 border-b border-border">
+        <h2 id={id} className="font-semibold text-sm flex items-center gap-2">
+          {icono} {titulo} <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
+        </h2>
+        <p className="text-xs text-muted-foreground mt-0.5">{ayuda}</p>
+      </div>
       {n === 0 ? <p className="px-4 py-3 text-sm text-muted-foreground">{vacio}</p> : <ul className="divide-y divide-border">{children}</ul>}
     </section>
   );
@@ -65,6 +70,46 @@ function FilaSuspension({ s, reactivado }: { s: Suspension; reactivado?: boolean
   );
 }
 
+/** Los tres momentos, en una línea cada uno (Diego, 09/12: «no se entiende del todo»). */
+const PASOS_COMO = [
+  { n: 1, titulo: 'Vence una cuota sin pagar', texto: 'Ese día le llega un aviso a su comercial para que hable con el alumno.' },
+  { n: 2, titulo: 'Pasan los días de margen', texto: 'Sin pago ni acuerdo, se suspende su cuenta del campus: no puede entrar, pero no se desmatricula ni se borra nada. Ese día le llega un correo al alumno (en «Campus», «Ver el correo»).' },
+  { n: 3, titulo: 'Paga o se acuerda otra fecha', texto: 'Vuelve a entrar solo, en menos de una hora. No hay que tocar nada en Moodle.' },
+];
+
+function ComoFunciona() {
+  return (
+    <section className="bg-card border border-border rounded-lg p-4" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
+      <h2 id="impagos-como-t" className="font-semibold text-sm mb-3">Cómo funciona</h2>
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {PASOS_COMO.map((p) => (
+          <li key={p.n} className="flex gap-2.5">
+            <span className="shrink-0 h-6 w-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center" aria-hidden="true">{p.n}</span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{p.titulo}</p>
+              <p className="text-xs text-muted-foreground">{p.texto}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-border">
+        ¿El alumno pide más tiempo? En su ficha, en «Pagos y acceso al campus», pulsa «Acordar otra fecha»: hasta ese día no hay aviso ni suspensión.
+        Nada de esto pasa en un campus <strong>apagado</strong>; cada campus se enciende aparte, en «Campus».
+      </p>
+    </section>
+  );
+}
+
+/** Qué es cada opción y cada casilla del ajuste. */
+function LeyendaAjustes() {
+  return (
+    <li className="px-4 py-3 text-xs text-muted-foreground bg-muted/30" data-testid="leyenda-ajustes">
+      <p><strong className="text-foreground">Apagado:</strong> no avisa ni suspende. <strong className="text-foreground">Solo avisos:</strong> avisa a la comercial el día que vence, pero nunca suspende. <strong className="text-foreground">Suspender en Moodle:</strong> avisa y, pasados los días de margen, suspende.</p>
+      <p className="mt-1"><strong className="text-foreground">Días hasta suspender:</strong> el margen desde que vence la cuota. <strong className="text-foreground">Máximo al día:</strong> cuántas suspensiones como mucho en un día, por si algo fallara. <strong className="text-foreground">Correo de facturación:</strong> el que sale en el correo que recibe el alumno, para que escriba ahí. <strong className="text-foreground">Ver el correo:</strong> cómo le llega al alumno el día que se le suspende y el día que vuelve a entrar.</p>
+    </li>
+  );
+}
+
 function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCambiar: boolean; onGuardado: (x: AjusteCampus) => void }) {
   const [modo, setModo] = useState<Modo>(a.modo);
   const [diasG, setDiasG] = useState(String(a.dias_gracia));
@@ -72,6 +117,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
   const [correo, setCorreo] = useState(a.correo_facturacion || '');
   const [guardando, setGuardando] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
+  const [viendoCorreo, setViendoCorreo] = useState(false);
   const base = `aj-${a.project_id}`;
   const nDias = Number(diasG); const nTope = Number(tope);
   const diasMal = !Number.isInteger(nDias) || nDias < 1 || nDias > 30;
@@ -79,6 +125,15 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
   const correoMal = !!correo.trim() && !FORMA_CORREO.test(correo.trim());
   const cambiado = modo !== a.modo || nDias !== a.dias_gracia || nTope !== a.tope_diario || correo.trim() !== (a.correo_facturacion || '');
   const sinCorreo = modo === 'suspender' && !correo.trim() && !a.correo_sociedad;
+  const botonCorreo = (
+    <button type="button" onClick={() => setViendoCorreo(true)} data-testid="ver-correo-alumno"
+      className="h-9 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted inline-flex items-center gap-1.5">
+      <EnvelopeSimple size={14} /> Ver el correo
+    </button>
+  );
+  const dialogoCorreo = viendoCorreo && (
+    <CorreoAlumnoDialog projectId={a.project_id} campus={a.campus} correo={correoMal ? undefined : correo} onCerrar={() => setViendoCorreo(false)} />
+  );
 
   async function guardar() {
     setGuardando(true);
@@ -95,9 +150,11 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
 
   if (!puedeCambiar) {
     return (
-      <li className="px-4 py-2.5 text-sm flex flex-wrap gap-x-3">
+      <li className="px-4 py-2.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold">{a.campus}</span>
-        <span className="text-muted-foreground">{MODO_TEXTO[a.modo]}{a.modo !== 'apagado' ? ` · suspende a los ${a.dias_gracia} días` : ''}</span>
+        <span className="text-muted-foreground flex-1">{MODO_TEXTO[a.modo]}{a.modo !== 'apagado' ? ` · suspende a los ${a.dias_gracia} días` : ''}</span>
+        {botonCorreo}
+        {dialogoCorreo}
       </li>
     );
   }
@@ -139,7 +196,9 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
           className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
+        {botonCorreo}
       </form>
+      {dialogoCorreo}
       {(diasMal || topeMal || correoMal) && (
         <p role="alert" className="text-xs text-destructive font-medium mt-1">
           {diasMal ? 'Los días, de 1 a 30. ' : ''}{topeMal ? 'El máximo al día, de 1 a 500. ' : ''}{correoMal ? 'Ese correo no es válido.' : ''}
@@ -198,16 +257,21 @@ export default function ImpagosPage() {
         <div className="flex-1 min-w-[16rem]">
           <h1 className="text-xl font-semibold">Impagos y suspensiones</h1>
           <p className="text-sm text-muted-foreground">
-            El día que vence una cuota sin pagar se avisa a la comercial. Sin pago ni acuerdo, a los días de margen se suspende la cuenta del alumno en el campus, y se reactiva sola al pagar.
+            Las cuotas sin pagar de tus campus: a quién se avisa, a quién se suspende el acceso y a quién se le devuelve.
           </p>
         </div>
-        <button type="button" onClick={cargar} className="h-9 px-3 rounded-md border border-border text-sm font-medium inline-flex items-center gap-1.5 hover:bg-muted">
-          <ArrowClockwise size={14} /> Recargar
-        </button>
+        <div className="flex items-center gap-2">
+          <VerRecorrido id="impagos" />
+          <button type="button" onClick={cargar} className="h-9 px-3 rounded-md border border-border text-sm font-medium inline-flex items-center gap-1.5 hover:bg-muted">
+            <ArrowClockwise size={14} /> Recargar
+          </button>
+        </div>
       </div>
 
+      <ComoFunciona />
+
       {ajustes && (
-        <section className="bg-card border border-border rounded-lg" aria-labelledby="impagos-ajustes">
+        <section className="bg-card border border-border rounded-lg" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
           <div className="px-4 py-3 flex flex-wrap items-center gap-2">
             <h2 id="impagos-ajustes" className="font-semibold text-sm flex items-center gap-2"><GearSix size={16} /> Campus</h2>
             <span className="text-xs text-muted-foreground">
@@ -222,6 +286,7 @@ export default function ImpagosPage() {
           </div>
           {verAjustes && (
             <ul className="divide-y divide-border border-t border-border">
+              <LeyendaAjustes />
               {ajustes.map((a) => (
                 <AjusteFila key={`${a.project_id}-${a.updated_at || ''}`} a={a} puedeCambiar={puedeAjustar}
                   onGuardado={(x) => setAjustes((l) => (l || []).map((y) => (y.project_id === x.project_id ? x : y)))} />
@@ -242,27 +307,32 @@ export default function ImpagosPage() {
       {datos && (
         <div className="grid gap-4 lg:grid-cols-2">
           <Seccion id="vencen-hoy" titulo="Vencen hoy sin pagar" icono={<Clock size={16} className="text-warning" />} n={datos.vencenHoy.length}
-            vacio="Hoy no vence ninguna cuota sin pagar.">
+            vacio="Hoy no vence ninguna cuota sin pagar."
+            ayuda="Cuotas que vencen hoy y no están pagadas. Su comercial ya tiene el aviso.">
             {datos.vencenHoy.map((c) => <FilaCuota key={c.cuota_id} c={c} />)}
           </Seccion>
           <Seccion id="manana" titulo="Se suspenden mañana" icono={<CalendarX size={16} className="text-destructive" />} n={datos.mananaSuspende.length}
-            vacio="Mañana no se suspende a nadie.">
+            vacio="Mañana no se suspende a nadie."
+            ayuda="Se acaba el margen: si hoy no pagan ni se acuerda otra fecha, mañana se quedan sin acceso. Llama hoy.">
             {datos.mananaSuspende.map((c) => (
               <FilaCuota key={c.cuota_id} c={c}
                 extra={c.modo !== 'suspender' ? <span className="text-xs text-muted-foreground">{c.modo === 'avisos' ? 'Solo aviso' : 'Campus apagado'}</span> : null} />
             ))}
           </Seccion>
           <Seccion id="suspendidos" titulo="Suspendidos por impago" icono={<Prohibit size={16} className="text-destructive" />} n={datos.suspendidos.length}
-            vacio="Nadie está suspendido por impago.">
+            vacio="Nadie está suspendido por impago."
+            ayuda="Sin acceso al campus por impago. Vuelven a entrar solos al pagar.">
             {datos.suspendidos.map((s) => <FilaSuspension key={s.id} s={s} />)}
           </Seccion>
           <Seccion id="reactivados" titulo="Reactivados (30 días)" icono={<ArrowCounterClockwise size={16} className="text-success" />} n={datos.reactivados.length}
-            vacio="Nadie reactivado en los últimos 30 días.">
+            vacio="Nadie reactivado en los últimos 30 días."
+            ayuda="Pagaron (o se acordó otra fecha) y ya vuelven a entrar al campus.">
             {datos.reactivados.map((s) => <FilaSuspension key={s.id} s={s} reactivado />)}
           </Seccion>
           <div className="lg:col-span-2">
             <Seccion id="sin-suspender" titulo="Sin suspender: míralo tú" icono={<WarningCircle size={16} className="text-warning" />} n={datos.sinSuspender.length}
-              vacio="Nada pendiente de revisar.">
+              vacio="Nada pendiente de revisar."
+              ayuda="El CRM no los suspendió porque algo no cuadra (un pago de Stripe sin asociar que puede ser suyo, un error del campus, el máximo del día…). Míralo; si está bien, «Volver a revisar».">
               {datos.sinSuspender.map((c) => (
                 <FilaCuota key={c.cuota_id} c={c}
                   extra={can('impagos.gestionar') ? (
