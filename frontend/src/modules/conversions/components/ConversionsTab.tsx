@@ -166,6 +166,9 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
     }
     try {
       await conversionsApi.remove(pendingConversion, { reason: deleteReason, motivo: deleteMotivo.trim() || null });
+      // El diálogo se cierra en cuanto contesta el servidor, no al acabar de
+      // recargar: con la lista lenta se quedaba abierto encima del aviso.
+      setPendingConversion(null);
       toast({ title: 'Conversión eliminada', description: 'Queda registro en el historial del lead' });
       await load();
     } catch (err: any) {
@@ -173,6 +176,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
         // Con facturas sin anular o comisiones pagadas no se borra (CRM-ISEIE#862): el
         // servidor dice cuáles; se enseña tal cual y se recarga por si cambió.
         // Dice qué facturas anular, con su número: se deja 10 s para poder leerlo.
+        setPendingConversion(null);
         toast({ title: 'No se puede eliminar esta compra', description: err.data.error, variant: 'destructive', duration: 10000 });
         await load();
         return;
