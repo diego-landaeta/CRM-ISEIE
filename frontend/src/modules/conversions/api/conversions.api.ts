@@ -104,6 +104,9 @@ export interface Installment {
   metodo?: string | null;
   pagado_por_stripe?: boolean;
   concepto?: string | null;
+  /** CRM#1438: devuelta, en disputa o disputa perdida/ganada, con su nota. */
+  incidencia?: string | null;
+  incidencia_nota?: string | null;
   payment_id?: number | null;
   factura_id?: number | null;
   factura_codigo?: string | null;

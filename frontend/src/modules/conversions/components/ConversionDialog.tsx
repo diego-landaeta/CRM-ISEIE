@@ -29,7 +29,7 @@ import EmitirFacturaCobro, { AvisoCobroEnCola, QueEsCadaUna } from '@/modules/in
 // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
 import EnvioFacturaCampos from '@/modules/factura-automatica/components/EnvioFacturaCampos';
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
-import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
+import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 import { useFacturaAutomaticaActiva } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 
@@ -670,6 +670,13 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
     const faltaEnvio = envioFactura.falta();
     if (faltaEnvio) { toast({ ...faltaEnvio, variant: 'destructive' }); return; }
     // «Por enviar» (ISEIE): con cobro, la factura sale con estos datos y administración la verifica.
+    // Un NIF de relleno o con la letra mal no se guarda (CRM#1396). Solo si van
+    // los datos de la persona (con la factura automática encendida).
+    const nifMal = facturaAuto === true ? errorDelNif(fiscales) : null;
+    if (nifMal) {
+      toast({ title: 'Revisa el documento de la persona', description: nifMal, variant: 'destructive' });
+      return;
+    }
     const faltanFiscales = porEnviar === true && hayPago ? faltanDatosFiscales(fiscales) : [];
     if (faltanFiscales.length) {
       toast({ title: 'Faltan datos de la persona para la factura', description: `Completa ${faltanFiscales.join(', ')}.`, variant: 'destructive' });

@@ -7,7 +7,7 @@ import {
   FilePdf, ShieldCheck, MagnifyingGlass, Headset, BookOpen, Sliders,
   Robot, Sparkle, PlugsConnected, WebhooksLogo, CreditCard, WarningCircle, WhatsappLogo,
   ChatText,
-  Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Bank, Shuffle, Clock, GitMerge, CopySimple,
+  Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Prohibit, Bank, Shuffle, Clock, GitMerge, CopySimple,
   UsersThree, CloudArrowDown,
   GraduationCap, Warning, Certificate, ClipboardText, ChatsCircle, Kanban, ClockCounterClockwise, SlidersHorizontal, Key, Timer, WarningDiamond, ArrowsLeftRight,
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
@@ -220,8 +220,9 @@ export const SECCIONES_DE_ANTES = [
       // en «Mi campus»: la entrada dice dónde está lo que busca (UX 28/11, #885). Aquí el menú
       // no lleva subtítulo como en el 360, así que cambia el nombre.
       { to: '/mis-cursos/campus', label: 'Mi campus', labelSoloSupervisa: 'Supervisar tutores', icon: ClipboardText, roles: ['superadmin', 'admin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', permiso: ['tutores.mis_cursos', 'tutores.campus_administracion', 'tutores.supervisar'] },
-      // Lo unico que ve un tutor: sus cursos y lo que le corresponde. `end`: no se marca en «Mi campus».
-      { to: '/mis-cursos', label: 'Mis cursos', icon: GraduationCap, roles: ['tutor', 'tutor_redactor'], end: true, permiso: 'tutores.mis_cursos' },
+      // «Mis cursos» (sus cursos y su parte) ya no va en el menú: desde la #1392 es una
+      // pestaña de «Mi campus», como en el 360 (Diego, 08/12). /mis-cursos sigue
+      // abriéndola, porque los correos enlazan ahí.
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
       { to: '/consultas', label: 'Consultas', icon: ChatCircleText, roles: ['admin', 'superadmin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', sectionPrefixes: ['/consultas'], permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { to: '/tutores/sin-tutor', label: 'Sin tutor', icon: Warning, roles: ['admin', 'superadmin'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -241,6 +242,8 @@ export const SECCIONES_DE_ANTES = [
       { to: '/revenue',              label: 'Conversiones', seguirPorRol: true,       icon: CurrencyEur, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
       { to: '/expenses',             label: 'Egresos',            icon: TrendDown,    roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'expenses.view' },
       { to: '/accounting/receivable', label: 'Cuentas por cobrar', icon: Wallet,    roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'accounting.por_cobrar' },
+      // #1028 (gemela de CRM#1439): vencen hoy, se suspenden mañana, suspendidos por impago y reactivados.
+      { to: '/accounting/impagos', label: 'Impagos y suspensiones', icon: Prohibit, roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'impagos.view' },
       { to: '/accounting/payable',   label: 'Cuentas por pagar',  icon: MoneyWavy,     roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'accounts_payable.view' },
       { to: '/commissions',          label: 'Comisiones',         icon: HandCoins,  roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'commissions.view' },
       { to: '/payroll',              label: 'Nóminas',            icon: Calculator,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'payroll.view' },

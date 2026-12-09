@@ -144,13 +144,13 @@ describe('Mi campus · administración', () => {
     expect(screen.getByRole('tab', { name: /Todo el campus \(administración\)/ })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('la tutora sin el permiso: como siempre, sin pestañas ni administración', async () => {
+  it('la tutora sin el permiso: sus dos pestañas (#1392, como en el 360) y nada de administración', async () => {
     permisos.lista = new Set(['tutores.mis_cursos']);
     pintar();
     await waitFor(() => expect(api.miCampus).toHaveBeenCalled());
     expect(api.miCampusAdministracion).not.toHaveBeenCalled();
-    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Mis cursos y comisiones/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent.trim())).toEqual(['Por hacer en Moodle', 'Mis cursos y comisiones']);
+    expect(screen.queryByRole('link', { name: /Mis cursos y comisiones/ })).not.toBeInTheDocument();
   });
 });
 

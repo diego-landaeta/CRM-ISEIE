@@ -411,6 +411,10 @@ export const SECCIONES = [
         clave: 'stripe', nombre: 'Pagos de Stripe', acciones: [
           a('view', 'Ver pagos de Stripe', 'Los cobros por Stripe, y traer los nuevos.', TODOS),
           a('edit', 'Asociar pagos de Stripe', 'Enlazar un pago con su venta y llevar las disputas.', ADMIN_SOPORTE),
+          // CRM#1437: dirección elige a qué correos más va el aviso de cada disputa, de todas las empresas.
+          a('avisos_disputas', 'Avisos de disputas a dirección', 'Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas.', [], { requiere: ['stripe.edit'] }),
+          // CRM#1438: la comercial apunta en SU venta el pago que el CRM le avisa que parece suyo.
+          a('apuntar_sugerido', 'Apuntar un pago que parece de su venta', 'Cuando el CRM avisa de un pago de Stripe sin asociar que parece de una venta suya, apuntarlo en ella con un clic o decir que no es suyo.', COMERCIAL),
         ],
       },
       {
@@ -418,6 +422,15 @@ export const SECCIONES = [
         clave: 'cobros_externos', nombre: 'Cobros de PayPal y del banco', acciones: [
           a('view', 'Ver cobros de PayPal y del banco', 'Los cobros que entran por PayPal y los abonos de los extractos del banco.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Registrar cobros de PayPal y del banco', 'Sincronizar PayPal, subir extractos y decidir a qué venta va cada abono dudoso.', ADMIN_SOPORTE),
+        ],
+      },
+      {
+        // Impagos (#1028, gemela de CRM#1439): aviso el día que vence una cuota, suspensión en Moodle por impago y reactivación al pagar.
+        clave: 'impagos', nombre: 'Impagos y suspensiones', acciones: [
+          a('view', 'Ver impagos y suspensiones', 'Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos.', yPM(COMERCIAL)),
+          a('acuerdo', 'Acordar otra fecha de pago', 'En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó.', COMERCIAL),
+          a('gestionar', 'Volver a revisar una cuota', 'Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta.', ADMIN_SOPORTE),
+          a('ajustes', 'Encender la suspensión por impago', 'Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno.', NADIE, { requiere: ['impagos.view'] }),
         ],
       },
       {

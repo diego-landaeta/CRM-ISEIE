@@ -86,7 +86,8 @@ describe('#906 · cargos de Stripe sin enlazar', () => {
     pintar();
     expect(await screen.findByText('Ana M.')).toBeInTheDocument();
     // QA del 21/11/2026: se abre en el mes actual, no en «Todos los meses».
-    expect(red.get.mock.calls[0][0]).toBe(`/stripe-payments/conciliacion?mes=${MES_ACTUAL}&projectId=3`);
+    // CRM#1438: la tolerancia de la cuota se pide aparte; la lista es la primera de conciliación.
+    expect(red.get.mock.calls.map((c) => c[0]).find((u) => u.startsWith('/stripe-payments/conciliacion'))).toBe(`/stripe-payments/conciliacion?mes=${MES_ACTUAL}&projectId=3`);
     expect(screen.getByText('Seguro')).toBeInTheDocument();
     expect(screen.getByText(/factura F-2026-0005/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Apuntar el cobro en esa venta/ })).toBeInTheDocument();
