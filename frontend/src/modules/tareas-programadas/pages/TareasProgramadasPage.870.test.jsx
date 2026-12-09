@@ -1,8 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+
+// En ISEIE no hay limpieza global entre pruebas: cada fichero la pide.
+afterEach(() => cleanup());
 
 /**
- * #1252 · El freno de correos a tutores en Configuración › Módulos y tareas
+ * #870 (gemela de CRM#1252) · El freno de correos a tutores en Configuración › Módulos y tareas
  * programadas: «Correos a los tutores». Se ve si está puesto, qué deja de
  * salir, quién lo cambió y cuándo; se quita o se pone con confirmación y solo
  * con su permiso propio (`correos_tutores.edit`), no con el general.
@@ -39,7 +43,7 @@ beforeEach(() => {
   }));
 });
 
-describe('#1252 · el freno de correos a tutores, en la pantalla', () => {
+describe('#870 (CRM#1252) · el freno de correos a tutores, en la pantalla', () => {
   it('dice si está puesto y qué deja de salir', async () => {
     render(<TareasProgramadasPage />);
     const sw = await screen.findByRole('switch', { name: 'Correos a los tutores: encendido' });
