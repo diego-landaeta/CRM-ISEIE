@@ -283,6 +283,28 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
         }
       }
 
+      // CRM#1438: los «otros pagadores» pasan a la que se queda, sin repetir
+      // correo; y el correo de la que se cierra, si es otro, queda como uno más:
+      // así el próximo pago con ese correo encuentra la ficha que sigue viva.
+      const { rows: [pag] } = await c.query(`SELECT to_regclass('lead_pagadores') IS NOT NULL AS hay`);
+      if (pag?.hay) {
+        await c.query(
+          `DELETE FROM lead_pagadores p WHERE p.lead_id = $2
+              AND EXISTS (SELECT 1 FROM lead_pagadores w WHERE w.lead_id = $1 AND LOWER(w.email) = LOWER(p.email))`,
+          [winnerId, id]);
+        const mp = await c.query('UPDATE lead_pagadores SET lead_id = $1 WHERE lead_id = $2', [winnerId, id]);
+        suma('lead_pagadores', mp.rowCount);
+        await c.query(
+          `INSERT INTO lead_pagadores (lead_id, email, nota, created_by)
+           SELECT $1, lower(btrim(p.email)), 'Correo de una ficha fusionada', $3
+             FROM leads p, leads w
+            WHERE p.id = $2 AND w.id = $1
+              AND NULLIF(btrim(p.email), '') IS NOT NULL
+              AND lower(btrim(p.email)) IS DISTINCT FROM lower(btrim(w.email))
+           ON CONFLICT (lead_id, LOWER(email)) DO NOTHING`,
+          [winnerId, id, userId || null]);
+      }
+
       // La que se cierra apunta a la que se queda...
       await c.query(`UPDATE leads SET lead_duplicado_de = $1 WHERE id = $2`, [winnerId, id]);
       // ...y las que apuntaban a ella pasan a apuntar a la que se queda, para

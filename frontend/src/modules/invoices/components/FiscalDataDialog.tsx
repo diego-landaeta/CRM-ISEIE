@@ -14,6 +14,7 @@ import Select from '@/shared/components/ui/Select';
 // vacia y se dice. (#113, el arreglo de las once pantallas en blanco.)
 import { lista } from '@/shared/lib/lista';
 import { paisDelCliente } from '../lib/paisDelCliente';
+import { errorNifEscrito } from '@/shared/lib/nifCliente';
 
 interface Props {
   projectId: number;
@@ -110,10 +111,13 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
     return ivaPct;
   }
 
+  // Un NIF de relleno («0000», «00000000T») o con la letra mal no se guarda,
+  // tampoco en un borrador ni en un presupuesto (CRM#1396). Vacío sí, si se puede.
+  const errorNif = errorNifEscrito(nif, pais);
   // El presupuesto (proforma) NO es fiscal: solo exige nombre. La factura exige datos fiscales completos.
-  const required = isProforma
+  const required = !errorNif && (isProforma
     ? (nombre.trim() && metodoPago)
-    : (nombre.trim() && nif.trim() && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && metodoPago);
+    : (nombre.trim() && nif.trim() && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && metodoPago));
 
   // Que diga QUÉ falta, con el nombre de cada campo, y no la lista entera.
   function loQueFalta(asDraft: boolean): string[] {
@@ -126,6 +130,10 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
   // asDraft=true → guarda la factura como BORRADOR (sin número fiscal) aunque
   // falten datos; solo exige el nombre. Se completa y emite desde Facturación.
   async function save(asDraft = false) {
+    if (errorNif) {
+      toast({ title: 'Revisa el NIF', description: errorNif, variant: 'destructive' });
+      return;
+    }
     const draftOk = nombre.trim() && metodoPago;
     if (asDraft ? !draftOk : !required) {
       toast({ title: 'Faltan datos', description: `En «Cliente»: ${loQueFalta(asDraft).join(' · ')}.`, variant: 'destructive' });
@@ -201,7 +209,7 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
             <Section title="Cliente">
               <CampoTexto label="Nombre" value={nombre} onChange={setNombre} required />
               <FilaCampos>
-                <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} required={!isProforma} />
+                <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} required={!isProforma} error={errorNif} />
                 <CampoTexto label="Código postal" value={cp} onChange={setCp} required={!isProforma} />
               </FilaCampos>
               <CampoTexto label="Dirección fiscal" value={direccion} onChange={setDireccion} required={!isProforma} />
@@ -317,17 +325,17 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function CampoTexto({ label, value, onChange, required }: { label: string; value: string; onChange: (v: string) => void; required?: boolean }) {
+function CampoTexto({ label, value, onChange, required, error }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; error?: string | null }) {
   // Un id propio para que la etiqueta enfoque su campo (#106).
   const id = useId();
   return (
-    <Field label={label} required={required} htmlFor={id}>
+    <Field label={label} required={required} htmlFor={id} error={error || undefined}>
       <input autoComplete="off"
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-invalid={required && !value ? true : undefined}
-        className={cn(inputClass, required && !value && 'border-destructive/50')}
+        aria-invalid={(required && !value) || error ? true : undefined}
+        className={cn(inputClass, ((required && !value) || error) && 'border-destructive/50')}
       />
     </Field>
   );

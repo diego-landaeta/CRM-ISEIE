@@ -14,6 +14,7 @@ import {
 } from './conversion.validation.js';
 import { METODOS_QUE_DISPARAN } from '../webhooks-salientes/webhooks-salientes.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
+import { exigirNifEscrito } from '../../shared/utils/nifCliente.js';
 import { z } from 'zod';
 import { documentoAlCobrar, documentosDeLasCuotas } from './documento-del-cobro.js';
 import { alcanceComercial, personasDentro, dentroDelAlcance } from '../../shared/utils/roles.js';
@@ -31,6 +32,8 @@ export async function create(req, res, next) {
     await quitarSiNoPuede(req, parsed.data);
     // Con curso de Moodle, sin fecha de inicio no se cierra la venta (#455, gemela de CRM#1036).
     await exigirFechaSiTieneCurso(parsed.data);
+    // El NIF que escribe la gestora en «Datos de la persona» (gemela de CRM#1396).
+    exigirNifEscrito(parsed.data.datos_fiscales?.nif, undefined, parsed.data.datos_fiscales?.pais);
     const conversion = await conversionService.create(parsed.data, req.user.userId);
     const cargo_inicial = await unirLaInicialDeStripe(req, parsed.data, conversion);
     res.status(201).json({ success: true, data: cargo_inicial ? { ...conversion, cargo_inicial } : conversion });

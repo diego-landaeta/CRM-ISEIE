@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import { dniValido } from './helpers/dniValido.js';
 
 /**
  * 25/11 · Ana (gestora con «Emitir desde la cola») y la venta 540.
@@ -74,7 +75,7 @@ async function venta(P, nombre, { total = 900, cobros = [] } = {}) {
 
 const factura = (P, V, total, extra = {}) => request.post('/api/invoices').set(como(SUPER)).send({
   projectId: P, conversionId: V.venta, leadId: V.lead,
-  clienteNombre: `${MARCA} cliente`, clienteNif: `T${MARCA.slice(-6).toUpperCase()}${total}`,
+  clienteNombre: `${MARCA} cliente`, clienteNif: dniValido(),
   clienteDireccion: 'Calle 1', clienteCiudad: 'Madrid', clienteCp: '28001', clientePais: 'España',
   items: [{ descripcion: 'Curso', cantidad: 1, precio_unitario: total }], ivaPct: 0,
   metodoPago: 'tarjeta', confirmar_duplicada: true, ...extra,

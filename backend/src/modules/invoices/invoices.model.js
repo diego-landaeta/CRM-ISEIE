@@ -2,6 +2,7 @@ import { query, getClient } from '../../shared/config/db.js';
 import { lineasDeLaFactura, lineasDeLaVentaEntera } from '../conversions/adicionales.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { issuerFiscalStatus } from '../../shared/utils/spanishTaxId.js';
+import { motivoNifNoValido, nifEstrictoPara, NIF_ESTRICTO_DESDE, exigirNifEscrito } from '../../shared/utils/nifCliente.js';
 import { resolveRegimenClave } from './fiscal-engine.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { gestorasACargo } from '../../shared/utils/roles.js';
@@ -640,7 +641,7 @@ export const FACTURA_DE = (param) => `(i.created_by = ANY(${param}::int[])
         AND EXISTS (SELECT 1 FROM user_projects up
                      WHERE up.user_id = ANY(${param}::int[]) AND up.project_id = i.project_id AND up.active)))`;
 
-export async function list({ projectId, projectIds, issuerId, estado, search, from, to, tipo, responsableId, miAlcance = null, page = 1, limit = 50 }) {
+export async function list({ projectId, projectIds, issuerId, estado, search, from, to, tipo, responsableId, miAlcance = null, faltanDatos = false, page = 1, limit = 50 }) {
   const conds = [];
   const params = [];
   let idx = 1;
@@ -659,6 +660,7 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
   else if (tipo === 'normal') conds.push(`i.tipo IN ('normal', 'proforma')`);  // pestaña Facturas
   else conds.push(`i.tipo <> 'rectificativa'`);                                // compat
   if (estado) { conds.push(`i.estado = $${idx++}`); params.push(estado); }
+  if (faltanDatos) { conds.push(SQL_FALTAN_DATOS(`$${idx++}`)); params.push(NIF_ESTRICTO_DESDE); }
   // Busca por nombre, NIF, codigo y tambien por NUMERO de factura (escribir "641").
   // Recortado: un espacio pegado al nombre dejaba el buscador a cero.
   const termino = typeof search === 'string' ? search.trim() : '';
@@ -683,6 +685,8 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
     `SELECT i.id, i.codigo, i.ano, i.numero, i.fecha_emision, i.fecha_pago,
             i.cliente_nombre, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad, i.cliente_cp, i.cliente_pais,
             i.cliente_email, i.total, i.iva_pct, i.estado, i.sent_at, i.tipo,
+            -- Para saber si es «nueva» y su NIF tiene que valer (CRM#1396).
+            i.created_at,
             i.lead_id, i.conversion_id,
             -- «No se envía automáticamente: la envía la gestora» (#764, 24/11).
             i.envio_nota, i.datos_fiscales_id,
@@ -1204,11 +1208,33 @@ export async function proformaActivaDeConversion(conversionId) {
 // Qué le falta a una factura (borrador) para poder emitirse. Los campos
 // cliente_* NOT NULL usan '—' como placeholder → cuenta como "falta".
 const vacio = (v) => !v || String(v).trim() === '' || String(v).trim() === '—';
-export function invoiceFaltantes(inv) {
+
+/*
+  Lo mismo que `invoiceFaltantes`, en SQL, para el filtro «Faltan datos» de
+  Facturas (CRM#1396): emitidas (no borrador, no anulada, no proforma) a las que
+  les falta algo, o, si son nuevas (`corte` = NIF_ESTRICTO_DESDE), con un NIF que
+  no vale (`nif_cliente_valido`, migración 372).
+*/
+const SQL_VACIO = (c) => `COALESCE(btrim(${c}), '') IN ('', '—')`;
+export const SQL_FALTAN_DATOS = (corte) => `(i.tipo <> 'proforma' AND i.estado NOT IN ('borrador', 'cancelada') AND (
+    ${SQL_VACIO('i.cliente_nombre')} OR ${SQL_VACIO('i.cliente_nif')} OR ${SQL_VACIO('i.cliente_direccion')}
+    OR ${SQL_VACIO('i.cliente_ciudad')} OR ${SQL_VACIO('i.cliente_pais')}
+    OR (btrim(COALESCE(i.cliente_pais, '')) ~* '(españa|espana|spain|^es$)' AND ${SQL_VACIO('i.cliente_cp')})
+    OR jsonb_array_length(COALESCE(i.items, '[]'::jsonb)) = 0
+    OR (i.created_at >= ${corte} AND NOT nif_cliente_valido(i.cliente_nif, i.cliente_pais))))`;
+
+// `estricto`: el NIF tiene que valer, no basta con que no esté vacío (CRM#1396).
+// Por defecto, solo en las facturas nuevas (Diego, 08/12: «para las nuevas, no
+// las viejas»); al emitir un borrador se pide siempre, porque sale una nueva.
+export function invoiceFaltantes(inv, { estricto = nifEstrictoPara(inv) } = {}) {
   const faltan = [];
   const esEspana = /españa|espana|spain|^es$/i.test(String(inv.cliente_pais || '').trim());
   if (vacio(inv.cliente_nombre)) faltan.push('nombre del cliente');
   if (vacio(inv.cliente_nif)) faltan.push('NIF/DNI del cliente');
+  else if (estricto) {
+    const motivo = motivoNifNoValido(inv.cliente_nif, inv.cliente_pais);
+    if (motivo) faltan.push(`NIF/DNI del cliente válido (el que tiene ${motivo})`);
+  }
   if (vacio(inv.cliente_direccion)) faltan.push('dirección fiscal');
   if (vacio(inv.cliente_ciudad)) faltan.push('ciudad');
   // El código postal solo se exige a clientes de España (los extranjeros no usan
@@ -1750,6 +1776,7 @@ export async function completarDatosCliente(id, patch = {}) {
   const inv = await findById(id);
   if (!inv) throw new AppError('Factura no encontrada', 404, 'INVOICE_NOT_FOUND');
   if (inv.estado === 'cancelada') throw new AppError('La factura está cancelada', 400, 'INVOICE_CANCELLED');
+  exigirNifEscrito(patch.clienteNif, inv.cliente_nif, patch.clientePais ?? inv.cliente_pais);
   // Emitida (CRM#793): se rellena lo que le falta —la auto-emitida al cobrar sale
   // sin NIF ni dirección—, pero lo que ya tiene no se cambia.
   if (esFacturaEmitida(inv)) {
@@ -1758,8 +1785,12 @@ export async function completarDatosCliente(id, patch = {}) {
       clienteCiudad: 'cliente_ciudad', clienteCp: 'cliente_cp', clientePais: 'cliente_pais',
       clienteEmail: 'cliente_email', clienteTelefono: 'cliente_telefono',
     };
+    // Un NIF de relleno («0000», «00000000T») o que no vale cuenta como que
+    // falta (CRM#1396): si no, la factura no se podría ni enviar ni arreglar.
+    const leFalta = (col) => vacio(inv[col])
+      || (col === 'cliente_nif' && motivoNifNoValido(inv.cliente_nif, inv.cliente_pais) !== null);
     const cambia = Object.entries(COLS).filter(([k, col]) => patch[k] !== undefined
-      && !vacio(inv[col]) && String(patch[k] ?? '').trim() !== String(inv[col]).trim());
+      && !leFalta(col) && String(patch[k] ?? '').trim() !== String(inv[col]).trim());
     if (cambia.length) {
       throw new AppError(
         `La factura ${inv.codigo || ''} ya está emitida: se pueden rellenar los datos que le faltan, `
@@ -1823,7 +1854,7 @@ export async function emitirBorrador(id, patch = {}) {
       cliente_email: patch.clienteEmail ?? inv.cliente_email,
       cliente_telefono: patch.clienteTelefono ?? inv.cliente_telefono,
     };
-    const faltan = invoiceFaltantes({ ...inv, ...merged });
+    const faltan = invoiceFaltantes({ ...inv, ...merged }, { estricto: true });
     if (faltan.length > 0) {
       throw new AppError(`No se puede emitir. Falta: ${faltan.join(', ')}.`, 400, 'DRAFT_INCOMPLETE');
     }
@@ -1955,6 +1986,7 @@ export async function updateBorrador(id, data, { soloBorrador = true } = {}) {
     const { rows: sel } = await client.query(`SELECT * FROM invoices WHERE id = $1 FOR UPDATE`, [id]);
     const inv = sel[0];
     if (!inv) throw new AppError('Factura no encontrada', 404, 'INVOICE_NOT_FOUND');
+    exigirNifEscrito(data.clienteNif, inv.cliente_nif, data.clientePais ?? inv.cliente_pais);
     // Ni el importe, ni el número, ni el cliente, ni la fecha de una emitida
     // (CRM#793, Diego 18/11/2026). Borradores y proformas, como siempre.
     // Diego, 19/11/2026: «editar las facturas en general» para admin y superadmin.

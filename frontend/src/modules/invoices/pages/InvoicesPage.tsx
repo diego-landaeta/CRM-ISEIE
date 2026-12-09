@@ -25,6 +25,20 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
+import { nifEstrictoPara } from '@/shared/lib/nifCliente';
+
+/** Valor del desplegable de estado para el filtro «Faltan datos» (CRM#1396). */
+const FALTAN_DATOS = 'faltan_datos';
+
+/**
+ * Una factura NUEVA a la que le falta un dato o con un NIF que no vale: no se
+ * descarga ni se envía hasta completarla (Diego, 08/12). Las de antes del 09/12,
+ * como siempre (se descargan aunque falte algo).
+ */
+function sinDatosParaSalir(inv: Invoice) {
+  return inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma'
+    && nifEstrictoPara(inv) && invoiceFaltantes(inv).length > 0;
+}
 
 const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 // Usa el formateador compartido: parsea 'YYYY-MM-DD' como fecha LOCAL. Con
@@ -112,6 +126,8 @@ export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  // Fallo al cargar la lista (no es lo mismo que no tener facturas).
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [filters, setFilters] = useState({ search: '', estado: '', from: '', to: '' });
   // Paginacion: con cientos de facturas ya no cabian todas de una tacada.
   const PER_PAGE = 50;
@@ -198,16 +214,21 @@ export default function InvoicesPage() {
 
   const load = useCallback(async () => {
     if (!pid) return;
-    const periodo = { from: filters.from, to: filters.to, estado: filters.estado };
+    setErrorCarga(null);
+    // «Faltan datos» (gemela de CRM#1396) no es un estado: va aparte y las
+    // tarjetas siguen con todos los estados.
+    const faltanDatos = filters.estado === FALTAN_DATOS;
+    const filtros = faltanDatos ? { ...filters, estado: '', faltanDatos: 1 as const } : filters;
+    const periodo = { from: filters.from, to: filters.to, estado: filtros.estado };
     setLoading(true);
     try {
       // Modo sociedad (admin): facturas globales de esa empresa emisora; el resto
       // (stats, emisores, ventas sin factura) sigue por proyecto activo.
       const listParams = porSociedad
-        ? { issuerId: Number(filterIssuer), ...(filterProject ? { projectId: Number(filterProject) } : {}), ...filters, tipo: tipoTab, page, limit: PER_PAGE }
+        ? { issuerId: Number(filterIssuer), ...(filterProject ? { projectId: Number(filterProject) } : {}), ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
         : todos
-          ? { ...filters, tipo: tipoTab, page, limit: PER_PAGE }
-          : { projectId: pid, ...filters, tipo: tipoTab, page, limit: PER_PAGE };
+          ? { ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
+          : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
       const [r1, r2, r3, r4] = await Promise.all([
         invoicesApi.list(listParams),
         porSociedad
@@ -237,6 +258,11 @@ export default function InvoicesPage() {
       client.get<typeof stripeSinAsociar>(`/stripe-payments?projectId=${pid}&linked=no&status=succeeded&facturables=1&sinEquivalente=1&limit=50`)
         .then((r) => { if (r.success) setStripeSinAsociar(r.data || []); })
         .catch(() => setStripeSinAsociar([]));
+    } catch {
+      // Sin esto, con el servidor caído la lista se quedaba vacía, como si no
+      // hubiera facturas, y el error se escapaba (QA de la gemela de CRM#1396).
+      setInvoices([]);
+      setErrorCarga('El servidor no ha respondido.');
     } finally { setLoading(false); }
   }, [pid, filters, tipoTab, porSociedad, filterIssuer, filterProject, page]);
   useEffect(() => { load(); }, [load]);
@@ -465,6 +491,8 @@ export default function InvoicesPage() {
           <option value="enviada">Enviada</option>
           <option value="pagada">Pagada</option>
           <option value="cancelada">Cancelada</option>
+          {/* CRM#1396: las que piden «Completar datos» y no se pueden enviar ni descargar. */}
+          <option value={FALTAN_DATOS}>Faltan datos del cliente</option>
         </select>
         {/* En el móvil las dos fechas no caben en una línea: cada una va con su
             etiqueta y, si no caben, «Hasta» baja a la siguiente. Antes la fila
@@ -600,6 +628,18 @@ export default function InvoicesPage() {
       <div className="bg-card border border-border rounded-lg overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Cargando…</div>
+        ) : errorCarga ? (
+          <div role="alert" className="p-10 text-center space-y-2">
+            <p className="font-semibold text-sm">No se han podido cargar las facturas</p>
+            <p className="text-xs text-muted-foreground">{errorCarga} No es que no haya facturas: vuelve a intentarlo en un momento.</p>
+            <button type="button" onClick={() => load()} className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">Reintentar</button>
+          </div>
+        ) : invoices.length === 0 && filters.estado === FALTAN_DATOS ? (
+          <div className="p-12 text-center space-y-2">
+            <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
+            <p className="font-semibold text-sm">Ninguna factura con datos por completar</p>
+            <p className="text-xs text-muted-foreground">Todas las de este filtro se pueden descargar y enviar.</p>
+          </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
@@ -796,6 +836,7 @@ export default function InvoicesPage() {
                         </button>
                       )}
                       <button onClick={() => {
+                          if (sinDatosParaSalir(inv)) return;
                           // Cobro por Stripe: hay dos versiones (alumno=bruto / gestión=neto),
                           // así que se pregunta cuál. En el resto se descarga directamente.
                           if (inv.tipo === 'normal' && inv.metodo_pago === 'tarjeta_stripe' && inv.estado !== 'borrador' && canManage) {
@@ -804,8 +845,12 @@ export default function InvoicesPage() {
                           }
                           descargar(inv);
                         }}
-                        title="Descargar factura (PDF definitivo)"
-                        className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1">
+                        disabled={sinDatosParaSalir(inv)}
+                        aria-label="Descargar factura"
+                        title={sinDatosParaSalir(inv)
+                          ? `No se descarga hasta completar: ${invoiceFaltantes(inv).join(', ')}`
+                          : 'Descargar factura (PDF definitivo)'}
+                        className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
                         <DownloadSimple size={11} />
                       </button>
                       {inv.estado === 'borrador' && can('facturas.edit') && (
