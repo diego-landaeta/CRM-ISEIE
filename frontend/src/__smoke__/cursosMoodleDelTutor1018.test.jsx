@@ -179,6 +179,17 @@ describe('Ficha del tutor › Cursos en Moodle', () => {
     }
   });
 
+  it('QA: sin conexión con el servidor, lo dice en español y no «Failed to fetch»', async () => {
+    responder([
+      [/\/cursos-moodle$/, { success: true, data: { campus: CAMPUS } }],
+      [/campus\/3\//, () => { throw new TypeError('Failed to fetch'); }],
+    ]);
+    render(<CursosMoodleDelTutor tutorId={9} />);
+    const alerta = await within(await screen.findByTestId('cursos-campus-3')).findByRole('alert');
+    expect(alerta).toHaveTextContent('No hay conexión con el servidor');
+    expect(alerta).not.toHaveTextContent(/failed to fetch/i);
+  });
+
   it('sin campus, o si la petición falla (sin permiso, no es tutora), no sale', async () => {
     responder([[/\/cursos-moodle$/, { success: true, data: { campus: [] } }]]);
     const { container } = render(<CursosMoodleDelTutor tutorId={9} />);

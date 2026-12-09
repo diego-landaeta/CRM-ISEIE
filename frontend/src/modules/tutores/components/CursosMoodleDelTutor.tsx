@@ -23,9 +23,13 @@ const VERDE = 'bg-success-soft text-success-soft-foreground';
 const AMBAR = 'bg-warning-soft text-warning-soft-foreground';
 const GRIS = 'bg-muted text-muted-foreground';
 
+/** Sin respuesta del servidor, el navegador dice «Failed to fetch» (o «Load failed»): se dice en español. */
+const SIN_CONEXION = /failed to fetch|networkerror|load failed|fetch failed/i;
 const mensajeDe = (err: unknown, porDefecto: string) => {
   const x = err as { data?: { error?: string }; message?: string };
-  return x?.data?.error || x?.message || porDefecto;
+  if (x?.data?.error) return x.data.error;
+  if (x?.message && SIN_CONEXION.test(x.message)) return 'No hay conexión con el servidor. Comprueba la red y pulsa «Reintentar».';
+  return x?.message || porDefecto;
 };
 
 /** Lo que se dice de un curso, en texto y no solo en color. */
