@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import crypto from 'crypto';
 import * as model from './invoices.model.js';
-import { margenDeFecha } from './fecha-en-orden.js';
+import { margenDeFecha, huecosDeLaSerie } from './fecha-en-orden.js';
 import { query as consultar } from '../../shared/config/db.js';
 import { alcanceDeFacturas } from './invoices.alcance.js';
 import { puedeConLaFactura } from './invoices.acceso.js';
@@ -115,10 +115,17 @@ export async function getOne(req, res, next) {
     // Borrador: informar qué falta para poder emitir ("Falta: ...").
     const faltantes = inv.estado === 'borrador' ? model.invoiceFaltantes(inv) : [];
     // Entre qué fechas puede ir (la serie va en orden): el frontal lo avisa antes de guardar.
+    // Con ?numero=N, el margen de ese otro número: quien cambia número y fecha
+    // en la misma pantalla ve el aviso del número nuevo (Diego, 09/12/2026).
+    const otroNumero = Number(req.query?.numero);
+    const numeroMargen = inv.numero != null && Number.isInteger(otroNumero) && otroNumero > 0 ? otroNumero : inv.numero;
     const margen_fecha = inv.numero != null
-      ? await margenDeFecha({ query: consultar }, { ano: inv.ano, serie: inv.serie, numero: inv.numero, excluirId: inv.id })
+      ? await margenDeFecha({ query: consultar }, { ano: inv.ano, serie: inv.serie, numero: numeroMargen, excluirId: inv.id })
       : null;
-    res.json({ success: true, data: { ...inv, faltantes, margen_fecha } });
+    const huecos_serie = inv.numero != null
+      ? await huecosDeLaSerie({ query: consultar }, { ano: inv.ano, serie: inv.serie, excluirId: inv.id })
+      : [];
+    res.json({ success: true, data: { ...inv, faltantes, margen_fecha, huecos_serie } });
   } catch (e) { next(e); }
 }
 
