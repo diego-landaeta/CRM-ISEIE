@@ -396,9 +396,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                 {installments.map(inst => {
                   const pagada = !!inst.fecha_cobro;
                   return (
-                    <div key={inst.id} className="p-3 flex items-center gap-3 text-sm">
-                      <span className="font-bold text-muted-foreground w-8">#{inst.numero}</span>
-                      <div className="flex-1 min-w-0">
+                    <div key={inst.id} className="p-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+                      <span className="font-bold text-muted-foreground w-8 flex-shrink-0">#{inst.numero}</span>
+                      <div className="flex-1 min-w-[11rem]">
                         {pagada ? (
                           <>
                             <p className="font-semibold tabular-nums">{formatCurrency(inst.importe_previsto)}</p>
@@ -448,7 +448,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                       </div>
                       {pagada ? (
                         <>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700 dark:text-green-400">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700 dark:text-green-400 whitespace-nowrap">
                             <CheckCircle size={14} weight="fill" /> {inst.fecha_cobro ? formatDate(inst.fecha_cobro) : 'Pagada'} · {formatCurrency(Number(inst.importe_cobrado || 0))}
                           </span>
                           <button onClick={() => handleEditPaid(inst)}
