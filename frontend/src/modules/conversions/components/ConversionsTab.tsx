@@ -644,7 +644,7 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
                 Pagado por Stripe
               </span>
             )}
-            {p.cuota_numero && <span className="text-muted-foreground ml-2">· Cuota {p.cuota_numero}</span>}
+            {p.cuota_numero && <span className="text-muted-foreground ml-2 whitespace-nowrap">· Cuota {p.cuota_numero}</span>}
             {p.notas && <span className="text-muted-foreground ml-2">• {p.notas}</span>}
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
@@ -780,16 +780,16 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
           const vence = q.fecha_vencimiento ? new Date(q.fecha_vencimiento) : null;
           const vencida = !pagada && vence !== null && vence < hoy;
           return (
-            <li key={q.id} className="flex items-center justify-between gap-2 rounded px-2 py-1.5 text-xs bg-muted/30">
+            <li key={q.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded px-2 py-1.5 text-xs bg-muted/30">
               <div className="min-w-0 flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1 rounded bg-primary/10 text-primary font-bold text-[10px]">#{q.numero}</span>
                 <span className="font-semibold tabular-nums">{formatCurrency(Number(pagada ? (q.importe_cobrado ?? q.importe_previsto) : q.importe_previsto))}</span>
                 {pagada ? (
-                  <span className="text-green-600 dark:text-green-400 inline-flex items-center gap-1">
+                  <span className="text-green-600 dark:text-green-400 inline-flex items-center gap-1 whitespace-nowrap">
                     <CheckCircle size={11} weight="fill" /> Pagada {formatDate(q.fecha_cobro!)}
                   </span>
                 ) : (
-                  <span className={vencida ? 'text-red-600 dark:text-red-400 font-medium' : 'text-muted-foreground'}>
+                  <span className={`whitespace-nowrap ${vencida ? "text-red-600 dark:text-red-400 font-medium" : "text-muted-foreground"}`}>
                     Vence {formatDate(q.fecha_vencimiento)}{vencida ? ' · vencida' : ''}
                   </span>
                 )}
@@ -799,7 +799,7 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
                 {pagada ? (
                   <PaymentInvoiceCell src={q} onChanged={reload} />
                 ) : canManage && (
