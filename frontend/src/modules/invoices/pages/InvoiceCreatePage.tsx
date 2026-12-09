@@ -23,6 +23,7 @@ import Select from '@/shared/components/ui/Select';
 import { lista } from '@/shared/lib/lista';
 import usePermission from '@/shared/hooks/usePermission';
 import { paisDelCliente } from '../lib/paisDelCliente';
+import { errorNifEscrito, limpiarNif } from '@/shared/lib/nifCliente';
 
 type Tipo = 'persona' | 'empresa' | 'contado';
 interface LeadHit { id: number; nombre: string; email?: string | null; telefono?: string | null }
@@ -113,6 +114,9 @@ export default function InvoiceCreatePage() {
   // Datos cliente
   const [nombre, setNombre] = useState('');
   const [nif, setNif] = useState('');
+  // El NIF con el que llegó la factura al editarla: si no se toca, no se vuelve
+  // a mirar (CRM#1396; corregir el concepto de una vieja con «0000» sigue igual).
+  const [nifOriginal, setNifOriginal] = useState<string | null>(null);
   const [direccion, setDireccion] = useState('');
   const [ciudad, setCiudad] = useState('');
   const [cp, setCp] = useState('');
@@ -279,7 +283,16 @@ export default function InvoiceCreatePage() {
   const simboloMoneda = (CURRENCIES.find((x) => x.code === moneda)?.symbol) || moneda;
   const totalConceptos = items.reduce((sum, it) => sum + (Number(it.cantidad) || 0) * (Number(it.precio_unitario) || 0), 0);
 
+  // Un NIF de relleno o con la letra mal no se guarda (CRM#1396, punto 2).
+  const errorNif = editId && nifOriginal !== null && limpiarNif(nif) === limpiarNif(nifOriginal)
+    ? null
+    : errorNifEscrito(nif, pais);
+
   async function generar(saltarAvisoVenta = false) {
+    if (errorNif) {
+      toast({ title: 'Revisa el NIF', description: errorNif, variant: 'destructive' });
+      return;
+    }
     // Documento nuevo para un cliente pero sin venta elegida -> se avisa primero.
     if (!saltarAvisoVenta && !editId && leadId && !assocConvId) { setAvisoVenta(true); return; }
     // Todo lo que falta, de una vez (#106): el total en euros va en la misma lista.
@@ -403,6 +416,7 @@ export default function InvoiceCreatePage() {
       setTipo(f.cliente_tipo === 'empresa' ? 'empresa' : 'persona');
       setNombre(f.cliente_nombre === '(por completar)' ? '' : (f.cliente_nombre || ''));
       setNif(noVal(f.cliente_nif) ? '' : (f.cliente_nif || ''));
+      setNifOriginal(noVal(f.cliente_nif) ? '' : (f.cliente_nif || ''));
       setDireccion(noVal(f.cliente_direccion) ? '' : (f.cliente_direccion || ''));
       setCiudad(noVal(f.cliente_ciudad) ? '' : (f.cliente_ciudad || ''));
       setCp(noVal(f.cliente_cp) ? '' : (f.cliente_cp || ''));
@@ -683,7 +697,7 @@ export default function InvoiceCreatePage() {
 
           <FilaCampos>
             <CampoTexto label={tipo === 'empresa' ? 'Razón social' : 'Nombre y apellido'} value={nombre} onChange={(v) => { setNombre(v); if (v !== search) setSearch(v); }} required />
-            <CampoTexto label={tipo === 'empresa' ? 'NIF / CIF' : 'DNI / NIF'} value={nif} onChange={setNif} required />
+            <CampoTexto label={tipo === 'empresa' ? 'NIF / CIF' : 'DNI / NIF'} value={nif} onChange={setNif} required error={errorNif} />
             <CampoTexto label="Dirección" value={direccion} onChange={setDireccion} full />
             <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} />
             <CampoTexto label="Código postal" value={cp} onChange={setCp} />
@@ -928,17 +942,17 @@ export default function InvoiceCreatePage() {
   );
 }
 
-function CampoTexto({ label, value, onChange, required, full }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; full?: boolean }) {
+function CampoTexto({ label, value, onChange, required, full, error }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; full?: boolean; error?: string | null }) {
   // Un id propio para que la etiqueta enfoque su campo (#106).
   const id = useId();
   return (
-    <Field label={label} required={required} className={full ? 'sm:col-span-2' : undefined} htmlFor={id}>
+    <Field label={label} required={required} className={full ? 'sm:col-span-2' : undefined} htmlFor={id} error={error || undefined}>
       <input autoComplete="off"
         id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-invalid={required && !value ? true : undefined}
-        className={cn(inputClass, required && !value && 'border-destructive/50')}
+        aria-invalid={(required && !value) || error ? true : undefined}
+        className={cn(inputClass, ((required && !value) || error) && 'border-destructive/50')}
       />
     </Field>
   );

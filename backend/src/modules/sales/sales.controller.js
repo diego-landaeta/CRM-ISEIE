@@ -6,6 +6,7 @@ import { exigirFechaSiTieneCurso } from '../conversions/fecha-inicio.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { proyectosDelAmbito } from '../../shared/utils/ambito.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
+import { exigirNifEscrito } from '../../shared/utils/nifCliente.js';
 import { alcanceComercial, alcanceDeLider, personasDentro } from '../../shared/utils/roles.js';
 import { leerFiltroPais } from '../leads/pais.js';
 import { leerCompartidas } from '../conversions/compartidas.js';
@@ -39,6 +40,10 @@ export async function create(req, res, next) {
         throw new AppError('No tienes permiso para registrar una venta sin gestora', 403, 'FORBIDDEN');
       }
     }
+    // El NIF que escribe la gestora al registrar la venta (CRM#1396): ni de
+    // relleno ni con la letra mal. Vacío sí: la factura pedirá «Completar datos».
+    exigirNifEscrito(parsed.data.identificacion_fiscal, undefined, parsed.data.datos_fiscales?.pais);
+    exigirNifEscrito(parsed.data.datos_fiscales?.nif, undefined, parsed.data.datos_fiscales?.pais);
     const result = await salesService.createSale(parsed.data, req.user);
     res.status(201).json({ success: true, data: result });
   } catch (err) { next(err); }

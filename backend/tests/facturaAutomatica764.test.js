@@ -42,11 +42,11 @@ let emisor;
 
 const FICHA_BUENA = {
   nombre: 'Ana Pérez López', email: 'ana.764@example.com',
-  identificacion_fiscal: '12345678Z', direccion_fiscal: 'Calle Mayor 1, 2.º B',
+  identificacion_fiscal: '48392017V', direccion_fiscal: 'Calle Mayor 1, 2.º B',
   ciudad_fiscal: 'Madrid', codigo_postal_fiscal: '28013', pais_fiscal: 'España',
 };
 const FORMULARIO = {
-  tipo: 'particular', nombre: 'Ana Pérez López', nif: '00000000T',
+  tipo: 'particular', nombre: 'Ana Pérez López', nif: '51739206Q',
   direccion: 'Avenida del Puerto 22', codigo_postal: '46021', ciudad: 'Valencia',
   pais: 'España', email: 'facturas.ana@example.com',
 };
@@ -116,7 +116,7 @@ afterAll(async () => {
 
 describe('#452 · el NIF y los datos de una factura', () => {
   it('DNI, NIE y CIF con su control; fuera de España, forma de identificador', () => {
-    expect(df.esNifEspanolValido('12345678Z')).toBe(true);
+    expect(df.esNifEspanolValido('48392017V')).toBe(true);
     expect(df.esNifEspanolValido('12345678A')).toBe(false);
     expect(df.esNifEspanolValido('X1234567L')).toBe(true);
     expect(df.esNifEspanolValido('B12345674')).toBe(true);
@@ -189,7 +189,7 @@ describe('#452 · del pago a la factura', () => {
     // La página no enseña datos de nadie: la marca y el nombre de pila.
     const vista = await fa.verFormulario(token);
     expect(vista).toMatchObject({ marca: MARCA, nombre: 'Ana' });
-    expect(JSON.stringify(vista)).not.toMatch(/12345678Z|Calle Mayor|example\.com/);
+    expect(JSON.stringify(vista)).not.toMatch(/48392017V|Calle Mayor|example\.com/);
   });
 
   it('formulario → factura con SUS datos, sin autor; el enlace se quema; cuota 2 reutiliza', async () => {
@@ -207,7 +207,7 @@ describe('#452 · del pago a la factura', () => {
     expect(r).toMatchObject({ guardado: true, facturas: 1 });
     const [f1] = await facturasDe(v);
     expect(f1).toMatchObject({
-      payment_id: pago1, cliente_nombre: 'Ana Pérez López', cliente_nif: '00000000T',
+      payment_id: pago1, cliente_nombre: 'Ana Pérez López', cliente_nif: '51739206Q',
       cliente_ciudad: 'Valencia', cliente_email: FORMULARIO.email, created_by: null,
       estado: 'pagada', sent_to_email: FORMULARIO.email, // cobrada y mandada
     });
@@ -219,7 +219,7 @@ describe('#452 · del pago a la factura', () => {
 
     // Ya en su ficha.
     const [lead] = await q('SELECT identificacion_fiscal, ciudad_fiscal FROM leads WHERE id = $1', [v.lead_id]);
-    expect(lead).toEqual({ identificacion_fiscal: '00000000T', ciudad_fiscal: 'Valencia' });
+    expect(lead).toEqual({ identificacion_fiscal: '51739206Q', ciudad_fiscal: 'Valencia' });
 
     // Un solo uso.
     await expect(fa.verFormulario(token)).rejects.toMatchObject({ code: 'ENLACE_NO_VALE' });
@@ -232,7 +232,7 @@ describe('#452 · del pago a la factura', () => {
     await fa.alCobrar({ conversionId: v.id, paymentId: pago2 });
     const facturas = await facturasDe(v);
     expect(facturas).toHaveLength(2);
-    expect(facturas[1]).toMatchObject({ payment_id: pago2, cliente_nif: '00000000T' });
+    expect(facturas[1]).toMatchObject({ payment_id: pago2, cliente_nif: '51739206Q' });
     expect(correos.some((c) => /datos-fiscales\//.test(c.htmlContent))).toBe(false);
     expect(await q('SELECT 1 FROM factura_datos_fiscales WHERE conversion_id = $1', [v.id])).toHaveLength(1);
   });
@@ -252,7 +252,7 @@ describe('#452 · del pago a la factura', () => {
     await fa.vuelta();
     expect((await filaDe(v)).estado).toBe('ficha');
     const [f] = await facturasDe(v);
-    expect(f).toMatchObject({ payment_id: pago, cliente_nif: '12345678Z', cliente_ciudad: 'Madrid' });
+    expect(f).toMatchObject({ payment_id: pago, cliente_nif: '48392017V', cliente_ciudad: 'Madrid' });
   });
 
   it('día 7 con la ficha incompleta → a revisión: el cobro se queda en la cola', async () => {

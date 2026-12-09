@@ -19,7 +19,7 @@ const REDACTOR = ['tasks.view_own', 'tasks.create', 'tasks.edit', 'facturas_cola
 describe('menú · tutor redactor (CRM-ISEIE#420)', () => {
   it('ve su tablero, «Mi factura», Consultas, Mis cursos y sus preferencias', () => {
     const ve = loQueVe(['tutor_redactor'], REDACTOR);
-    expect(ve).toEqual(expect.arrayContaining(['/tareas', '/tareas/historial', '/mi-factura', '/consultas', '/mis-cursos', '/preferencias']));
+    expect(ve).toEqual(expect.arrayContaining(['/tareas', '/tareas/historial', '/mi-factura', '/consultas', '/mis-cursos/campus', '/preferencias']));
   });
 
   it('nada de prospectos, ventas, finanzas ni administración de tutores', () => {
