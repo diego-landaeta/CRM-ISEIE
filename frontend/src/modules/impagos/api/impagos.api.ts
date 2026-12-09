@@ -10,6 +10,12 @@ export interface AjusteCampus {
   con_moodle: boolean; updated_at: string | null; cambiado_por: string | null;
 }
 
+/** Vista previa del correo que recibe el alumno al suspender o al reactivar. */
+export interface CorreoAlumno {
+  tipo: 'suspendido' | 'reactivado'; asunto: string; html: string; texto: string;
+  de: string; responderA: string | null; sinCorreoFacturacion: boolean; diasGracia: number; modo: Modo;
+}
+
 export interface CuotaImpago {
   cuota_id: number; numero: number; importe: number; fecha_vencimiento: string; acuerdo_fecha: string | null;
   acuerdo_nota: string | null; efectivo: string; se_suspende: string; impago_omitida_motivo: string | null;
@@ -68,6 +74,11 @@ export const impagosApi = {
   ajustes: () => client.get<AjusteCampus[]>('/impagos/ajustes'),
   guardarAjustes: (projectId: number, body: { modo: Modo; diasGracia: number; topeDiario: number; correoFacturacion: string }) =>
     client.put<AjusteCampus>(`/impagos/ajustes/${projectId}`, body),
+  correo: (projectId: number, tipo: 'suspendido' | 'reactivado', correo?: string) => {
+    const q = new URLSearchParams({ tipo });
+    if (correo && correo.trim()) q.set('correo', correo.trim());
+    return client.get<CorreoAlumno>(`/impagos/ajustes/${projectId}/correo?${q.toString()}`);
+  },
   ficha: (leadId: number) => client.get<FichaImpago>(`/impagos/ficha/${leadId}`),
   acordar: (cuotaId: number, body: { fecha: string; nota: string }) => client.post<FichaImpago>(`/impagos/cuotas/${cuotaId}/acuerdo`, body),
   quitarAcuerdo: (cuotaId: number) => client.delete<FichaImpago>(`/impagos/cuotas/${cuotaId}/acuerdo`),
