@@ -175,11 +175,11 @@ describe('«Por enviar»: venta en «No», que desde el 01/12 es lo de serie', (
     expect(await facturasDe(v)).toHaveLength(0);
 
     const r = await fa.datosDeLaGestora(v.id, {
-      nif: '00000007F', direccion: 'Calle del Olmo 3', codigo_postal: '28005', ciudad: 'Madrid', pais: 'España',
+      nif: '51739206Q', direccion: 'Calle del Olmo 3', codigo_postal: '28005', ciudad: 'Madrid', pais: 'España',
     });
     expect(r).toMatchObject({ guardado: true, faltan: [] });
     const [lead] = await q('SELECT identificacion_fiscal, ciudad_fiscal FROM leads WHERE id = $1', [v.lead_id]);
-    expect(lead).toMatchObject({ identificacion_fiscal: '00000007F', ciudad_fiscal: 'Madrid' });
+    expect(lead).toMatchObject({ identificacion_fiscal: '51739206Q', ciudad_fiscal: 'Madrid' });
     const [inv] = await facturasDe(v);
     expect(Number(inv.total)).toBe(250);
     expect(inv.envio_nota).toBe(envio.NOTA_POR_ENVIAR);

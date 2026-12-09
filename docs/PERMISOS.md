@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1019 rutas en 73 módulos, y 31 acciones con condición dentro de una ruta.
+1038 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -551,6 +551,18 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | preguntarCtrl | `POST /api/ia-analisis/preguntar` | (no existía) | (ruta nueva) | `reports_ia.generar` |
+
+## impagos
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| resumen | `GET /api/impagos/resumen` | (no existía) | (ruta nueva) | `impagos.view` |
+| verAjustes | `GET /api/impagos/ajustes` | (no existía) | (ruta nueva) | `impagos.view` |
+| guardarAjustes | `PUT /api/impagos/ajustes/:projectId` | (no existía) | (ruta nueva) | `impagos.ajustes` |
+| verFicha | `GET /api/impagos/ficha/:leadId` | (no existía) | (ruta nueva) | `leads.view` |
+| acordar | `POST /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
+| quitarAcuerdo | `DELETE /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
+| revisarOtraVez | `POST /api/impagos/cuotas/:id/revisar` | (no existía) | (ruta nueva) | `impagos.gestionar` |
 
 ## incidencias
 
@@ -1137,9 +1149,21 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | sync | `POST /api/stripe-payments/sync` | sesión | superadmin, admin, gestor, soporte, project_manager | `stripe.view` |
 | listar | `GET /api/stripe-payments/disputas` | (no existía) | (ruta nueva) | `stripe.edit` |
 | sincronizar | `POST /api/stripe-payments/disputas/sincronizar` | (no existía) | (ruta nueva) | `stripe.edit` |
+| verAjustes | `GET /api/stripe-payments/disputas/ajustes` | (no existía) | (ruta nueva) | `stripe.edit` |
+| guardarAjustes | `PUT /api/stripe-payments/disputas/ajustes` | (no existía) | (ruta nueva) | `stripe.avisos_disputas` |
+| detalle | `GET /api/stripe-payments/disputas/:id` | (no existía) | (ruta nueva) | `stripe.edit` |
+| gestionar | `PATCH /api/stripe-payments/disputas/:id` | (no existía) | (ruta nueva) | `stripe.edit` |
+| anotar | `POST /api/stripe-payments/disputas/:id/notas` | (no existía) | (ruta nueva) | `stripe.edit` |
 | listar | `GET /api/stripe-payments/conciliacion` | (no existía) | (ruta nueva) | `stripe.edit` |
 | opciones | `GET /api/stripe-payments/conciliacion/opciones` | (no existía) | (ruta nueva) | `stripe.edit` |
 | enlazarSeguros | `POST /api/stripe-payments/conciliacion/enlazar-seguros` | (no existía) | (ruta nueva) | `stripe.edit` |
+| verAjustes | `GET /api/stripe-payments/cobros-ajustes` | (no existía) | (ruta nueva) | `stripe.view` |
+| guardarAjustes | `PUT /api/stripe-payments/cobros-ajustes` | (no existía) | (ruta nueva) | `stripe.edit` |
+| verPagadores | `GET /api/stripe-payments/ficha/:id/pagadores` | (no existía) | (ruta nueva) | `leads.view` |
+| anadirPagador | `POST /api/stripe-payments/ficha/:id/pagadores` | (no existía) | (ruta nueva) | `leads.edit` |
+| quitarPagador | `DELETE /api/stripe-payments/ficha/:id/pagadores/:pagadorId` | (no existía) | (ruta nueva) | `leads.edit` |
+| apuntarSugerido | `POST /api/stripe-payments/:id/apuntar-sugerido` | (no existía) | (ruta nueva) | `stripe.apuntar_sugerido` |
+| noEsSuyo | `POST /api/stripe-payments/:id/no-es-suyo` | (no existía) | (ruta nueva) | `stripe.apuntar_sugerido` |
 | deLaVenta | `GET /api/stripe-payments/de-la-venta/:conversionId` | (no existía) | (ruta nueva) | `stripe.edit` |
 | getOne | `GET /api/stripe-payments/:id` | sesión | superadmin, admin, gestor, soporte, project_manager | `stripe.view` |
 | link | `POST /api/stripe-payments/:id/link` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `stripe.edit` |
@@ -1735,6 +1759,8 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver pagos de Stripe | `stripe.view` | Los cobros por Stripe, y traer los nuevos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Asociar pagos de Stripe | `stripe.edit` | Enlazar un pago con su venta y llevar las disputas. | Admin, Soporte | `stripe.view` |
+| Avisos de disputas a dirección | `stripe.avisos_disputas` | Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas. | solo superadmin | `stripe.edit`, `stripe.view` |
+| Apuntar un pago que parece de su venta | `stripe.apuntar_sugerido` | Cuando el CRM avisa de un pago de Stripe sin asociar que parece de una venta suya, apuntarlo en ella con un clic o decir que no es suyo. | Admin, Gestora, Soporte, Líder de equipo | `stripe.view` |
 
 ### Cobros de PayPal y del banco
 
@@ -1742,6 +1768,15 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver cobros de PayPal y del banco | `cobros_externos.view` | Los cobros que entran por PayPal y los abonos de los extractos del banco. | Admin, Soporte, Project manager |  |
 | Registrar cobros de PayPal y del banco | `cobros_externos.edit` | Sincronizar PayPal, subir extractos y decidir a qué venta va cada abono dudoso. | Admin, Soporte | `cobros_externos.view` |
+
+### Impagos y suspensiones
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Ver impagos y suspensiones | `impagos.view` | Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
+| Acordar otra fecha de pago | `impagos.acuerdo` | En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó. | Admin, Gestora, Soporte, Líder de equipo | `impagos.view` |
+| Volver a revisar una cuota | `impagos.gestionar` | Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta. | Admin, Soporte | `impagos.view` |
+| Encender la suspensión por impago | `impagos.ajustes` | Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno. | solo superadmin | `impagos.view` |
 
 ### Links de pago
 

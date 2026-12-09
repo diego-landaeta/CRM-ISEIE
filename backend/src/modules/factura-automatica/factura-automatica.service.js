@@ -4,6 +4,7 @@ import { logger } from '../../shared/utils/logger.js';
 import * as model from './factura-automatica.model.js';
 import * as cfg from './factura-automatica.config.js';
 import { problemas, normalizar, deLaFicha, conRespaldo } from './datos-fiscales.js';
+import { exigirNifEscrito } from '../../shared/utils/nifCliente.js';
 import { armarPeticion, armarFactura } from './factura-automatica.emails.js';
 import { correoDeEnvio, enviaElCrm, NOTA_POR_ENVIAR, anotarEnLaFactura } from './factura-automatica.envio.js';
 
@@ -189,6 +190,8 @@ export async function datosDeLaGestora(conversionId, datos) {
   const v = await model.venta(conversionId);
   if (!v || !v.lead_id) return { guardado: false };
   const d = normalizar({ ...deLaFicha(v), ...Object.fromEntries(Object.entries(datos || {}).filter(([, x]) => x != null && String(x).trim() !== '')) });
+  // Un NIF de relleno o con la letra mal no se guarda (CRM#1396, punto 2).
+  exigirNifEscrito(datos?.nif, undefined, d.pais);
   await model.guardarFichaFiscal(v.lead_id, d);
   const fuera = problemas(d);
   const fila = await model.deLaVenta(conversionId);
@@ -424,6 +427,19 @@ async function mandarFactura(inv, v, f) {
     return;
   }
   if (!cfg.enviarPdf()) return;
+  // Una factura nueva con un NIF de relleno o sin un dato no sale al alumno
+  // (CRM#1396, Diego 08/12): queda «Por enviar» y pide «Completar datos».
+  {
+    const invModel = await import('../invoices/invoices.model.js');
+    const faltan = invModel.invoiceFaltantes(inv);
+    if (faltan.length > 0) {
+      logger.info({ invoiceId: inv.id, faltan }, 'factura automática: no se envía hasta completar los datos');
+      try { await anotarEnLaFactura(inv.id, NOTA_POR_ENVIAR); } catch (err) {
+        logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo dejar «Por enviar»');
+      }
+      return;
+    }
+  }
   const email = String(v.factura_envio_email || '').trim() || f.email || v.email;
   if (!email) return;
   try {

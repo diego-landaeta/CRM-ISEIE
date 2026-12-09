@@ -97,6 +97,12 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   }
 
   useEffect(() => { load(); }, [lead?.id]);
+  // CRM#1438: un pago apuntado desde «Otros pagadores» (o asociado al añadir uno) cambia las ventas.
+  useEffect(() => {
+    const alCambiar = () => { load(); setInstallmentsReload((n) => n + 1); };
+    window.addEventListener('ventas:cambiadas', alCambiar);
+    return () => window.removeEventListener('ventas:cambiadas', alCambiar);
+  }, [lead?.id]);
 
   // Tras cargar conversiones, traemos las devoluciones de cada una (suelen ser pocas).
   useEffect(() => {

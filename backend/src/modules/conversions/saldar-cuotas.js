@@ -36,7 +36,31 @@
 /** Margen de redondeo: el mismo euro que usa «Asociar» con Stripe. */
 export const MARGEN = 1.0;
 
-const r2 = (n) => Math.round(Number(n) * 100) / 100;
+/**
+ * La tolerancia con la que un cobro salda su cuota (CRM#1438): la de Cobros ›
+ * Ajustes (`cobros_ajustes`), o el euro de siempre si no hay o falta la 374.
+ * `q` es `client.query` dentro de una transacción, o `query` fuera.
+ */
+export async function margenDeCuota(q) {
+  try {
+    const { rows } = await q('SELECT margen_cuota FROM cobros_ajustes WHERE id = 1');
+    const n = Number(rows[0]?.margen_cuota);
+    return Number.isFinite(n) && n >= 0 ? n : MARGEN;
+  } catch (err) {
+    if (err?.code === '42P01') return MARGEN;
+    throw err;
+  }
+}
+
+/** La nota que deja en la cuota un cobro que no es exactamente lo previsto (CRM#1438). */
+export function notaDeDiferencia(cobrado, previsto) {
+  const d = r2(Number(cobrado) - Number(previsto));
+  if (Math.abs(d) < 0.005) return null;
+  const e = (n) => Number(n).toFixed(2).replace('.', ',');
+  return `Cobrada con ${d > 0 ? '+' : ''}${e(d)} € de diferencia (prevista ${e(previsto)} €, cobrada ${e(cobrado)} €)`;
+}
+
+function r2(n) { return Math.round(Number(n) * 100) / 100; }
 
 /**
  * Qué hacer con los cobros sueltos de una venta.
@@ -48,10 +72,12 @@ const r2 = (n) => Math.round(Number(n) * 100) / 100;
  * @returns {{ fuera: number[], acciones: Array }} ids de cobros fuera del plan y
  *   acciones `{ tipo: 'saldar' | 'partir', cuotaId, numero, paymentId, fecha, metodo, cobrado, resto? }`
  */
-export function planificar({ total, cuotas, sueltos }) {
+export function planificar({ total, cuotas, sueltos, margen = MARGEN }) {
+  const MARGEN_C = Number.isFinite(Number(margen)) && Number(margen) >= 0 ? Number(margen) : MARGEN;
   const todas = [...(cuotas || [])].sort((a, b) => a.numero - b.numero);
   const sumaPlan = r2(todas.reduce((s, c) => s + Number(c.importe_previsto), 0));
   let fueraRestante = r2(Number(total) - sumaPlan);
+  // Lo de fuera del plan sigue con el euro de redondeo: la tolerancia es de la cuota, no de la matrícula.
   if (fueraRestante <= MARGEN) fueraRestante = 0;
 
   const orden = [...(sueltos || [])]
@@ -84,19 +110,19 @@ export function planificar({ total, cuotas, sueltos }) {
       // Los céntimos que sobran de un cobro que pagó varias cuotas (redondeos
       // del plan: 478 € por dos cuotas de 238,33) se quedan en su última cuota,
       // no parten la siguiente.
-      if (deEste > 0 && restante <= MARGEN * deEste && restante < c.prev - MARGEN) {
+      if (deEste > 0 && restante <= MARGEN_C * deEste && restante < c.prev - MARGEN_C) {
         const ult = acciones[acciones.length - 1];
         ult.cobrado = r2(ult.cobrado + restante);
         restante = 0;
         break;
       }
       deEste += 1;
-      if (restante >= c.prev - MARGEN) {
+      if (restante >= c.prev - MARGEN_C) {
         // Llega para la cuota. Si es lo último del cobro y está dentro del
         // margen, la cuota se queda con lo que entró de verdad.
-        const ultimo = restante <= c.prev + MARGEN;
+        const ultimo = restante <= c.prev + MARGEN_C;
         const cobrado = ultimo ? restante : c.prev;
-        acciones.push({ tipo: 'saldar', ...base, cobrado });
+        acciones.push({ tipo: 'saldar', ...base, cobrado, previsto: c.prev });
         restante = ultimo ? 0 : r2(restante - c.prev);
         i += 1;
       } else {
@@ -140,7 +166,8 @@ export async function saldarCuotas(client, conversionId) {
   );
   if (!sueltos.length) return [];
 
-  const { acciones } = planificar({ total: conv[0].importe_total, cuotas, sueltos });
+  const margen = await margenDeCuota(client.query.bind(client));
+  const { acciones } = planificar({ total: conv[0].importe_total, cuotas, sueltos, margen });
   // La cuota «resto» de una partición aún no tiene id: se crea al partir y la
   // siguiente acción sobre ella (si la hay) la recibe por número.
   for (const a of acciones) {
@@ -154,11 +181,15 @@ export async function saldarCuotas(client, conversionId) {
       if (!cuotaId) throw new Error(`saldarCuotas: no está la cuota ${a.numero} de la venta ${conversionId}`);
     }
     if (a.tipo === 'saldar') {
+      // La diferencia con lo previsto, si la hay, queda anotada en la cuota (CRM#1438).
+      const nota = a.previsto != null ? notaDeDiferencia(a.cobrado, a.previsto) : null;
       await client.query(
         `UPDATE conversion_installments
-            SET fecha_cobro = $1, importe_cobrado = $2, payment_id = $3, metodo = $4, updated_at = NOW()
+            SET fecha_cobro = $1, importe_cobrado = $2, payment_id = $3, metodo = $4,
+                notas = CASE WHEN $6::text IS NULL THEN notas ELSE concat_ws(' · ', NULLIF(notas, ''), $6::text) END,
+                updated_at = NOW()
           WHERE id = $5 AND fecha_cobro IS NULL`,
-        [a.fecha, a.cobrado, a.paymentId, a.metodo, cuotaId],
+        [a.fecha, a.cobrado, a.paymentId, a.metodo, cuotaId, nota],
       );
       continue;
     }
