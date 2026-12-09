@@ -559,6 +559,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | resumen | `GET /api/impagos/resumen` | (no existía) | (ruta nueva) | `impagos.view` |
 | verAjustes | `GET /api/impagos/ajustes` | (no existía) | (ruta nueva) | `impagos.view` |
 | guardarAjustes | `PUT /api/impagos/ajustes/:projectId` | (no existía) | (ruta nueva) | `impagos.ajustes` |
+| verCorreo | `GET /api/impagos/ajustes/:projectId/correo` | (no existía) | (ruta nueva) | `impagos.view` |
 | verFicha | `GET /api/impagos/ficha/:leadId` | (no existía) | (ruta nueva) | `leads.view` |
 | acordar | `POST /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |
 | quitarAcuerdo | `DELETE /api/impagos/cuotas/:id/acuerdo` | (no existía) | (ruta nueva) | `impagos.acuerdo` |

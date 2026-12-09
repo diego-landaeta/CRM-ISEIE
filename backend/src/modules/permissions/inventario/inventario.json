@@ -7555,6 +7555,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/impagos/ajustes/:projectId/correo",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/ajustes/:projectId/correo",
+  "relativa": "GET /ajustes/:projectId/correo",
+  "controlador": "verCorreo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/impagos/ficha/:leadId",
   "tipo": "ruta",
   "modulo": "impagos",

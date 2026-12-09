@@ -19,6 +19,7 @@ vi.mock('@/shared/api/client', () => ({
   },
 }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k: string) => permisos.mapa[k] === true }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, role: 'admin' } }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 3 } }) }));
 
 import ImpagoFichaCard from '@/modules/impagos/components/ImpagoFichaCard';
@@ -129,8 +130,20 @@ const FILA = {
   alumno: 'Alumna Inventada', project_id: 3, campus: 'Campus Inventado', modo: 'suspender', comercial: 'Gestora Inventada',
 };
 
+const CORREO = (url: string) => {
+  const reactivado = url.includes('tipo=reactivado');
+  return {
+    tipo: reactivado ? 'reactivado' : 'suspendido',
+    asunto: reactivado ? 'Tu acceso al campus vuelve a estar activo' : 'Tu acceso al campus está suspendido temporalmente',
+    html: '<p>Hola, Laura:</p>', texto: 'Hola, Laura:', de: 'Campus Inventado',
+    responderA: 'facturacion@ejemplo.test', sinCorreoFacturacion: false, diasGracia: 2, modo: 'apagado',
+  };
+};
+
 function respuestas(resumen: Record<string, unknown>, ajustes = [AJUSTE]) {
-  red.get.mockImplementation((url: string) => Promise.resolve(url.startsWith('/impagos/ajustes')
+  red.get.mockImplementation((url: string) => Promise.resolve(url.includes('/correo?')
+    ? { success: true, data: CORREO(url) }
+    : url.startsWith('/impagos/ajustes')
     ? { success: true, data: ajustes }
     : { success: true, data: { hoy: HOY, vencenHoy: [], mananaSuspende: [], suspendidos: [], reactivados: [], sinSuspender: [], ...resumen } }));
 }
@@ -203,4 +216,73 @@ describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () =
     expect(await screen.findByText('El servidor no ha respondido.')).toBeInTheDocument();
   });
 });
+/* Diego, 09/12: «no se entiende del todo, tampoco hay tutorial». */
+describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM#1439)', () => {
+  it('la pantalla explica los tres momentos y qué es cada lista, y trae su recorrido', async () => {
+    respuestas({});
+    pagina();
+    const como = await screen.findByTestId('impagos-como');
+    expect(como).toHaveTextContent('Vence una cuota sin pagar');
+    expect(como).toHaveTextContent('Pasan los días de margen');
+    expect(como).toHaveTextContent('Paga o se acuerda otra fecha');
+    expect(como).toHaveTextContent('Acordar otra fecha');
+    expect(screen.getByTestId('seccion-manana')).toHaveTextContent('Llama hoy');
+    expect(screen.getByTestId('seccion-sin-suspender')).toHaveTextContent('Volver a revisar');
+    expect(screen.getByRole('button', { name: 'Ver recorrido: Impagos y suspensiones' })).toBeInTheDocument();
+  });
+
+  it('al abrir «Cambiar», una leyenda dice qué es cada opción y cada casilla', async () => {
+    respuestas({});
+    pagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
+    const leyenda = screen.getByTestId('leyenda-ajustes');
+    for (const t of ['Apagado:', 'Solo avisos:', 'Suspender en Moodle:', 'Días hasta suspender:', 'Máximo al día:', 'Correo de facturación:']) {
+      expect(leyenda).toHaveTextContent(t);
+    }
+  });
+
+  it('el recorrido de la pantalla se abre al pulsar y empieza por para qué sirve', async () => {
+    respuestas({});
+    pagina();
+    const boton = await screen.findByRole('button', { name: 'Ver recorrido: Impagos y suspensiones' });
+    expect(document.getElementById('recorrido-titulo')).toBeNull();
+    fireEvent.click(boton);
+    expect(document.getElementById('recorrido-titulo')).toHaveTextContent('Para qué sirve');
+  });
+
+  it('la tarjeta de la ficha trae su recorrido y los anclajes de sus pasos', async () => {
+    red.get.mockResolvedValue({ success: true, data: { ...FICHA, suspensiones: [] } });
+    render(<ImpagoFichaCard leadId={7} />);
+    expect(await screen.findByRole('button', { name: 'Ver recorrido: Pagos y acceso al campus' })).toBeInTheDocument();
+    for (const n of ['impago-cuota', 'impago-acordar', 'impago-historial']) {
+      expect(document.querySelector(`[data-recorrido="${n}"]`), n).not.toBeNull();
+    }
+  });
+  /* Diego, 09/12: «un aviso de mail al estudiante, como llegaría». */
+  it('«Ver el correo» enseña el correo al alumno al suspender y al reactivar, con lo que se está escribiendo', async () => {
+    respuestas({});
+    pagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
+    fireEvent.change(screen.getByLabelText('Correo de facturación que ve el alumno'), { target: { value: 'cobros@ejemplo.test' } });
+    await act(async () => { fireEvent.click(screen.getByTestId('ver-correo-alumno')); });
+    const d = screen.getByTestId('correo-alumno');
+    expect(red.get).toHaveBeenCalledWith('/impagos/ajustes/3/correo?tipo=suspendido&correo=cobros%40ejemplo.test');
+    expect(await within(d).findByText('Tu acceso al campus está suspendido temporalmente')).toBeInTheDocument();
+    expect(within(d).getByTestId('correo-cabecera')).toHaveTextContent('a los 2 días de vencer');
+    expect(d.querySelector('iframe')?.getAttribute('sandbox')).toBe('');
+    await act(async () => { fireEvent.click(within(d).getByRole('tab', { name: 'Al reactivar' })); });
+    expect(await within(d).findByText('Tu acceso al campus vuelve a estar activo')).toBeInTheDocument();
+    fireEvent.click(within(d).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByTestId('correo-alumno')).toBeNull();
+  });
+
+  it('quien solo mira los campus también puede ver el correo', async () => {
+    permisos.mapa = { 'impagos.view': true };
+    respuestas({});
+    pagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver cada campus' }));
+    expect(screen.getByTestId('ver-correo-alumno')).toBeInTheDocument();
+  });
+});
+
 afterEach(cleanup);
