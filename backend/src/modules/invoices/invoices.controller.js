@@ -8,6 +8,7 @@ import * as service from './invoices.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
+import { exigirNifEscrito, nifEstrictoPara } from '../../shared/utils/nifCliente.js';
 import { createInvoiceSchema, setSequenceSchema, updateConfigSchema, issuerSchema, cobrarProformaSchema, anularSchema, eliminarPorErrorSchema, devolverAColaSchema } from './invoices.validation.js';
 import { proyectosDelAmbito, veTodoElCrm, campusDeLaPersona, campusDeTodos } from '../../shared/utils/ambito.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
@@ -72,6 +73,8 @@ export async function list(req, res, next) {
     const responsableId = await alcanceDeFacturas(req.user);
     const data = await model.list({ projectId: pid, projectIds, issuerId: issuerId && isAdmin ? issuerId : null,
       estado, search, from, to, tipo, responsableId,
+      // «Faltan datos» (CRM#1396): las que piden «Completar datos» y no se pueden enviar.
+      faltanDatos: req.query.faltanDatos === '1' || req.query.faltanDatos === 'true',
       // CRM#1301: para «Devolver a la cola», qué facturas son de SUS ventas.
       miAlcance: await alcanceComercial(req.user),
       page: Number(page) || 1, limit: Math.min(Number(limit) || 50, 200) });
@@ -240,6 +243,9 @@ export async function create(req, res, next) {
       if (motivo) throw new AppError(motivo, 409, 'MAS_QUE_LO_COBRADO');
     }
 
+    // Lo que escribe una persona en «Nueva factura» (CRM#1396). La cola y la
+    // automática crean con los datos de la ficha y no pasan por aquí.
+    exigirNifEscrito(d.clienteNif, undefined, d.clientePais);
     const inv = await model.create({
       ...d,
       ivaPct, leyendaIva, moneda,
@@ -396,7 +402,10 @@ export async function pdf(req, res, next) {
     const forzar = req.query.forzar === '1' || req.query.forzar === 'true';
     // Factura EMITIDA con datos incompletos (auto-emitida al pagar): tiene su
     // número. Por defecto exige datos, pero con ?forzar=1 se descarga igual.
-    if (!preliminar && !forzar && inv.tipo !== 'proforma' && inv.estado !== 'borrador') {
+    // Una factura NUEVA no se descarga ni «igualmente» (CRM#1396, Diego 08/12:
+    // «que no deje enviar factura ni descargar hasta que se llenen los datos,
+    // para las nuevas»). El «forzar» queda para las de antes.
+    if (!preliminar && (!forzar || nifEstrictoPara(inv)) && inv.tipo !== 'proforma' && inv.estado !== 'borrador') {
       const faltan = model.invoiceFaltantes(inv);
       if (faltan.length > 0) {
         throw new AppError(`Para descargar la factura ${inv.codigo || ''} debes rellenar: ${faltan.join(', ')}.`, 400, 'INVOICE_INCOMPLETE');
