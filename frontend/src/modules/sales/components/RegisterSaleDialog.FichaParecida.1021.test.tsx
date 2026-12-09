@@ -38,6 +38,7 @@ vi.mock('@/modules/factura-automatica/components/DatosFiscalesVenta', () => ({
   aDatosFiscales: () => null,
   deLaFicha: () => ({ nif: '', direccion: '' }),
   faltanDatosFiscales: () => [],
+  errorDelNif: () => null,
 }));
 vi.mock('@/modules/invoices/components/EmitirFacturaCobro', () => ({ default: () => null, QueEsCadaUna: () => null }));
 vi.mock('@/modules/conversions/components/VentaYaExisteAviso', () => ({
