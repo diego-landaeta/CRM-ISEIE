@@ -1,5 +1,5 @@
 import { query } from '../../shared/config/db.js';
-import { MARGEN } from '../conversions/saldar-cuotas.js';
+import { MARGEN, margenDeCuota } from '../conversions/saldar-cuotas.js';
 import { NORMALIZADO, MISMO_NOMBRE } from '../conversions/venta-repetida.js';
 import { COBRADO_DE } from '../conversions/cobrado.js';
 
@@ -28,6 +28,15 @@ import { COBRADO_DE } from '../conversions/cobrado.js';
 */
 
 const DIAS = 3;
+/** Días entre el cargo y el vencimiento de la cuota para «la venta probable» (CRM#1438). */
+export const DIAS_CUOTA = 15;
+
+/**
+ * El correo del cargo es de «otro pagador» de esa ficha (CRM#1438). `lead` y
+ * `email` son expresiones SQL; `email` ya en minúsculas y sin espacios.
+ */
+export const DE_UN_PAGADOR = (lead, email) => `(${email} IS NOT NULL AND EXISTS (
+          SELECT 1 FROM lead_pagadores lp WHERE lp.lead_id = ${lead} AND lower(btrim(lp.email)) = ${email}))`;
 const SIN_ENLAZAR = `sp.status = 'succeeded'
         AND sp.conversion_payment_id IS NULL
         AND COALESCE(sp.refunded, false) = false`;
@@ -84,6 +93,7 @@ async function parejasConCobro(ids) {
             f.id AS factura_id, f.codigo AS factura_codigo,
             CASE WHEN k.conversion_id = c.id THEN 'venta'
                  WHEN k.email IS NOT NULL AND lower(btrim(l.email)) = k.email THEN 'correo'
+                 WHEN ${DE_UN_PAGADOR('l.id', 'k.email')} THEN 'pagador'
                  WHEN ${MISMO_NOMBRE(NORMALIZADO('l.nombre'), 'k.nombre')} THEN 'nombre'
                  ELSE 'importe' END AS por
        FROM k
@@ -103,6 +113,7 @@ async function parejasConCobro(ids) {
                          WHERE s2.conversion_payment_id = cp.id AND s2.status = 'succeeded')
         AND (k.conversion_id = c.id
              OR (k.email IS NOT NULL AND lower(btrim(l.email)) = k.email)
+             OR ${DE_UN_PAGADOR('l.id', 'k.email')}
              OR ${MISMO_NOMBRE(NORMALIZADO('l.nombre'), 'k.nombre')}
              -- Otra persona en la tarjeta: solo el mismo importe al céntimo y el mismo día.
              OR (ABS(cp.importe - k.amount) < 0.005 AND cp.fecha = k.fecha))
@@ -121,7 +132,7 @@ async function ventasDelAlumno(ids) {
   if (!ids.length) return [];
   const { rows } = await query(
     `WITH k AS (
-       SELECT sp.id, sp.project_id, sp.conversion_id,
+       SELECT sp.id, sp.project_id, sp.conversion_id, sp.amount, sp.stripe_created_at::date AS dia,
               NULLIF(lower(btrim(sp.customer_email)), '') AS email,
               ${NORMALIZADO('sp.customer_name')} AS nombre
          FROM stripe_payments sp WHERE sp.id = ANY($1::int[])
@@ -145,23 +156,32 @@ async function ventasDelAlumno(ids) {
               cl.importe_total::float8 AS total, ${COBRADO_DE('cl')}::float8 AS cobrado,
               CASE WHEN k.conversion_id = cl.id THEN 'venta'
                    WHEN k.email IS NOT NULL AND cl.email_n = k.email THEN 'correo'
-                   ELSE 'nombre' END AS por
+                   WHEN ${DE_UN_PAGADOR('cl.lead_id', 'k.email')} THEN 'pagador'
+                   WHEN ${MISMO_NOMBRE('cl.nombre_n', 'k.nombre')} THEN 'nombre'
+                   ELSE 'cuota' END AS por
          FROM k
          JOIN cl ON cl.project_id = k.project_id
         WHERE k.conversion_id = cl.id
            OR (k.email IS NOT NULL AND cl.email_n = k.email)
+           OR ${DE_UN_PAGADOR('cl.lead_id', 'k.email')}
            OR ${MISMO_NOMBRE('cl.nombre_n', 'k.nombre')}
+           -- CRM#1438: la venta más probable sin la persona: mismo campus y una
+           -- cuota PENDIENTE del mismo importe que vence cerca del cargo.
+           OR EXISTS (SELECT 1 FROM conversion_installments ci
+                       WHERE ci.conversion_id = cl.id AND ci.fecha_cobro IS NULL
+                         AND ABS(ci.importe_previsto - k.amount) <= $2::numeric
+                         AND ABS(ci.fecha_vencimiento - k.dia) <= ${DIAS_CUOTA})
      )
      SELECT * FROM (
        SELECT v.*, GREATEST(v.total - v.cobrado, 0)::float8 AS pendiente,
               ROW_NUMBER() OVER (PARTITION BY v.cargo_id
-                                 ORDER BY (v.por = 'venta') DESC, (v.total - v.cobrado > 0.005) DESC,
+                                 ORDER BY (v.por = 'venta') DESC, (v.por = 'cuota') ASC, (v.total - v.cobrado > 0.005) DESC,
                                           v.fecha DESC NULLS LAST, v.id DESC) AS n
          FROM v
      ) x
      WHERE n <= 5
      ORDER BY cargo_id, n`,
-    [ids],
+    [ids, await margenDeCuota(query)],
   );
   return rows.map(({ n, ...r }) => r); // eslint-disable-line no-unused-vars
 }
@@ -174,7 +194,8 @@ async function fichasPorCorreo(ids) {
        FROM stripe_payments sp
        JOIN leads l ON l.project_id = sp.project_id AND l.deleted_at IS NULL
                    AND NULLIF(btrim(sp.customer_email), '') IS NOT NULL
-                   AND lower(btrim(l.email)) = lower(btrim(sp.customer_email))
+                   AND (lower(btrim(l.email)) = lower(btrim(sp.customer_email))
+                        OR ${DE_UN_PAGADOR('l.id', 'lower(btrim(sp.customer_email))')})
       WHERE sp.id = ANY($1::int[])
       ORDER BY sp.id, l.id DESC`,
     [ids],
