@@ -76,7 +76,10 @@ describe('los textos (CRM#1439)', () => {
     const c = correoAlAlumno({ nombre: 'Campus Y', correo_facturacion: 'facturacion@ejemplo.test' }, { alumno: 'Alumna Inventada' });
     expect(c.asunto).toBe('Tu acceso al campus está suspendido temporalmente');
     expect(c.htmlContent).toContain('mailto:facturacion@ejemplo.test');
-    expect(c.htmlContent).toContain('Hola, Alumna:');
+    expect(c.htmlContent).toContain('Hola Alumna,');
+    expect(c.htmlContent).not.toContain('Hola Hola');
+    expect(c.htmlContent).toContain('El equipo de Campus Y');
+    expect(c.htmlContent).not.toContain('CRM');
     const r = correoAlAlumno({ nombre: 'Campus Y', correo_facturacion: 'f@ejemplo.test' }, { alumno: 'A', reactivado: true });
     expect(r.asunto).toContain('vuelve a estar activo');
   });
