@@ -15,6 +15,7 @@ import { acuerdoValido, MODOS, fechaLarga } from './impagos.reglas.js';
     · GET  /impagos/resumen            Finanzas › Impagos y suspensiones (una gestora, lo suyo)
     · GET  /impagos/ajustes            cómo va cada campus
     · PUT  /impagos/ajustes/:projectId encenderlo, días, tope y correo de facturación
+    · GET  /impagos/ajustes/:projectId/correo  vista previa del correo al alumno (suspendido o reactivado)
     · GET  /impagos/ficha/:leadId      en la ficha: suspendido o no, cuotas e historial
     · POST /impagos/cuotas/:id/acuerdo acordar otra fecha (aplaza aviso y suspensión)
     · DELETE /impagos/cuotas/:id/acuerdo
@@ -56,6 +57,36 @@ export async function verAjustes(req, res, next) {
   try {
     const data = await model.ajustes(await campusDeTodos(req));
     res.json({ success: true, data });
+  } catch (err) { next(err); }
+}
+
+// Vista previa del correo que recibe el alumno (Diego, 09/12: «un aviso de mail al estudiante como llegaría»).
+// El mismo `correoAlAlumno` que se manda de verdad, con un nombre de ejemplo. `correo`: el que se está
+// escribiendo en el ajuste y aún no se ha guardado.
+const VISTA_CORREO = z.object({
+  tipo: z.enum(['suspendido', 'reactivado']).default('suspendido'),
+  correo: z.union([z.literal(''), z.string().trim().max(255).email('Ese correo no es válido')]).optional(),
+});
+
+export async function verCorreo(req, res, next) {
+  try {
+    const projectId = id(req.params.projectId);
+    if (!(await campusDeTodos(req)).map(Number).includes(projectId)) throw new AppError('Campus no encontrado', 404, 'NOT_FOUND');
+    const q = VISTA_CORREO.safeParse(req.query);
+    if (!q.success) throw new AppError(q.error.issues[0].message, 400, 'VALIDATION_ERROR');
+    const campus = await model.campusParaCorreo(projectId);
+    if (!campus) throw new AppError('Campus no encontrado', 404, 'NOT_FOUND');
+    const facturacion = q.data.correo || campus.correo_facturacion || null;
+    const reactivado = q.data.tipo === 'reactivado';
+    const c = service.correoAlAlumno({ ...campus, correo_facturacion: facturacion || 'facturacion@…' }, { alumno: 'Laura Ejemplo', reactivado });
+    res.json({
+      success: true,
+      data: {
+        tipo: q.data.tipo, asunto: c.asunto, html: c.htmlContent, texto: c.textContent,
+        de: campus.nombre, responderA: facturacion, sinCorreoFacturacion: !facturacion,
+        diasGracia: campus.dias_gracia, modo: campus.modo,
+      },
+    });
   } catch (err) { next(err); }
 }
 
