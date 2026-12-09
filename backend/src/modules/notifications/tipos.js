@@ -369,6 +369,11 @@ export const TIPOS = {
     clase: AVISO, etiqueta: 'Venta automática', agrupa: false,
     descripcion: 'Un cobro de Stripe crea o cierra una venta solo',
   },
+  // CRM#1438: un cargo de Stripe sin asociar que parece de una venta suya.
+  pago_sin_asociar: {
+    clase: ACCION, etiqueta: 'Pago que parece tuyo', agrupa: false,
+    descripcion: 'Un pago de Stripe sin asociar parece de una venta tuya: apúntalo con un clic',
+  },
   catalogo_revision: {
     clase: AVISO, etiqueta: 'Revisión diaria', agrupa: true,
     descripcion: 'El repaso diario de catálogo y cobros sin atar',
