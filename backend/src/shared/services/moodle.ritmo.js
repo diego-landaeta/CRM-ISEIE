@@ -4,7 +4,7 @@
   Integraciones › Moodle › «Ritmo de llamadas». Cada ajuste es una variable que antes solo
   se ponía en el `.env`, con el MISMO nombre y en sus unidades (ms):
 
-    · si está puesto en la pantalla (tabla `moodle_ajustes`, migración 376), ese;
+    · si está puesto en la pantalla (tabla `moodle_ajustes`, migración 377), ese;
     · si no, el del `.env` del servidor, que queda como valor de serie;
     · y si tampoco, el de siempre.
 
@@ -195,7 +195,7 @@ export async function refrescar() {
     ponerDeLaPantalla(Object.fromEntries(rows.map((r) => [r.clave, r.valor])));
     return rows.length;
   } catch (err) {
-    // 42P01: la migración 376 aún no está. Se sigue con el servidor, como antes.
+    // 42P01: la migración 377 aún no está. Se sigue con el servidor, como antes.
     if (err?.code !== '42P01') logger.warn({ err: err.message }, 'Moodle: no se pudo leer el ritmo de llamadas');
     return 0;
   }
