@@ -24,6 +24,12 @@ export const devolverAColaSchema = z.object({
     .max(500, 'El motivo no puede pasar de 500 caracteres'),
 });
 
+// Igualar el IVA de las facturas de una venta (CRM-ISEIE#1023): el tratamiento destino.
+export const igualarIvaSchema = z.object({
+  ivaPct: z.number().min(0).max(100),
+  ivaIncluido: z.boolean(),
+});
+
 const itemSchema = z.object({
   descripcion: z.string().min(1),
   cantidad: z.number().positive().default(1),

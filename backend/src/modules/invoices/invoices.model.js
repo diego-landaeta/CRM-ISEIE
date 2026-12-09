@@ -564,7 +564,8 @@ export async function anularEmitida(id, { motivo, userId }) {
  */
 export async function findAllByConversion(conversionId) {
   const { rows } = await query(
-    `SELECT id, codigo, tipo, estado, fecha_emision, total, moneda, total_divisa
+    `SELECT id, codigo, tipo, estado, fecha_emision, total, moneda, total_divisa,
+            iva_pct, iva_incluido, base_imponible, sent_at
        FROM invoices
       WHERE conversion_id = $1
       ORDER BY fecha_emision, id`,
@@ -1018,6 +1019,53 @@ export async function eliminarEmitidaPorError(id, { motivo, userId, ip = null, d
       [userId, devolverACola ? 'factura.devolver_a_cola' : 'factura.eliminar_por_error', JSON.stringify(detalles), ip]);
     await client.query('COMMIT');
     return devolverACola ? { ...inv, factura_automatica_en_pausa: enPausa } : inv;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+// Igualar el IVA de las facturas de una venta (CRM-ISEIE#1023): la base imponible
+// de cada factura no cambia (es el importe de los conceptos); solo se recalcula
+// iva_importe/total con el tratamiento nuevo. Las que ya se enviaron al cliente
+// (mismo guardia que motivoParaNoEliminarPorError, línea 911) no se tocan.
+export async function igualarIvaFacturas({ conversionId, ivaPct, ivaIncluido, userId, ip = null }) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const { rows: facturas } = await client.query(
+      `SELECT * FROM invoices WHERE conversion_id = $1 AND estado <> 'cancelada' AND anulada_at IS NULL FOR UPDATE`,
+      [conversionId]);
+    const actualizadas = [];
+    const noActualizables = [];
+    for (const f of facturas) {
+      if (f.sent_at || f.estado === 'enviada') {
+        noActualizables.push({ id: f.id, codigo: f.codigo, motivo: 'Ya se envió al cliente.' });
+        continue;
+      }
+      const base = Number(f.base_imponible) || 0;
+      const ivaImporte = ivaPct > 0 ? Number((base * ivaPct / 100).toFixed(2)) : 0;
+      const total = Number((base + ivaImporte).toFixed(2));
+      const leyendaIva = ivaPct === 0 ? 'Operación exenta de IVA conforme a la normativa aplicable.' : null;
+      const { rows } = await client.query(
+        `UPDATE invoices SET iva_pct = $2, iva_incluido = $3, iva_importe = $4, total = $5, leyenda_iva = $6, updated_at = NOW()
+          WHERE id = $1 RETURNING id, codigo`,
+        [f.id, ivaPct, ivaIncluido, ivaImporte, total, leyendaIva]);
+      actualizadas.push(rows[0]);
+    }
+    if (actualizadas.length) {
+      await client.query(
+        `INSERT INTO user_activity_log (user_id, action, details, ip_address)
+         VALUES ($1, $2, $3::jsonb, $4)`,
+        [userId, 'factura.igualar_iva', JSON.stringify({
+          conversion_id: conversionId, iva_pct_nuevo: ivaPct, iva_incluido_nuevo: ivaIncluido,
+          facturas_actualizadas: actualizadas, facturas_no_actualizables: noActualizables,
+        }), ip]);
+    }
+    await client.query('COMMIT');
+    return { actualizadas, noActualizables };
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -1654,10 +1702,14 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     }
   }
 
-  // Servicios académicos: exentos de IVA. La factura sale sin IVA (base = monto).
-  const ivaPct = 0;
-  const base = monto;
-  const ivaImporte = 0;
+  // El IVA lo decide la venta (CRM-ISEIE#1023): antes esto forzaba siempre exenta,
+  // ignorando iva_exento/iva_pct de la venta — a diferencia de
+  // _convertirProformaEnFactura (línea ~1396) y autoEmitirPorPago, que ya lo
+  // leían bien. Eso hacía que la primera factura de una venta saliera con un
+  // IVA y la siguiente cuota con otro.
+  const ivaPct = conv.iva_exento ? 0 : Number(conv.iva_pct ?? 21);
+  const base = ivaPct > 0 ? Number((monto / (1 + ivaPct / 100)).toFixed(2)) : monto;
+  const ivaImporte = Number((monto - base).toFixed(2));
   // Concepto FIJO: "Producto/servicio: servicio académico, <programa>". Si el pago
   // es una cuota (notas "Cuota N") → "...mensualidad N de <programa>".
   const prog = nombrePrograma(conv);
@@ -1686,12 +1738,12 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     baseImponible: base,
     ivaPct,
     ivaImporte,
-    ivaIncluido: false,
+    ivaIncluido: true,
     total: monto,
     notas: foreignStripePayment
       ? `Cobro internacional: ${originalAmount.toFixed(2)} ${originalCurrency}. Importe neto liquidado por Stripe: ${monto.toFixed(2)} EUR.`
       : null,
-    leyendaIva: 'Operación exenta de IVA conforme a la normativa aplicable.',
+    leyendaIva: ivaPct === 0 ? 'Operación exenta de IVA conforme a la normativa aplicable.' : null,
     // Método REAL del pago (el que eligió el usuario al cobrar). 'fraccionado' es
     // el PLAN de la venta, no un método: si el pago no trae método, cae a Tarjeta.
     metodoPago: (metodoPago && METODOS_PAGO_VALIDOS.includes(metodoPago)) ? metodoPago
