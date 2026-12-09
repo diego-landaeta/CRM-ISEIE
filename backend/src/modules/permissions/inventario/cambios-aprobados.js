@@ -669,7 +669,7 @@ export const CAMBIOS_DE_MENU = [
       'gestora con tasks.close': ENTRADA_IMPAGOS,
     },
     rutas: { 'Finanzas › Impagos y suspensiones': 'GET /api/impagos/resumen' },
-    aprobadoPor: null,
+    aprobadoPor: 'Diego, 08/12',
   },
 ];
 
