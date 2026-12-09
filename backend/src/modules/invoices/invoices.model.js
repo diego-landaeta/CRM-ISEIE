@@ -191,6 +191,20 @@ export async function cobroQueFactura(db, { conversionId, total, fecha = null })
   return rows[0]?.id || null;
 }
 
+/**
+ * El aviso cuando la factura de un cobro no puede llevar la fecha del pago
+ * (09/12/2026). `fecha` es la que lleva: la de la última de la serie, o null
+ * (no cabía ninguna: la de hoy). null si lleva la del pago.
+ */
+export function avisoDeFechaMovida(fechaPago, fecha) {
+  const dm = (f) => { const [, m, d] = String(f).slice(0, 10).split('-'); return `${d}/${m}`; };
+  const pago = String(fechaPago || '').slice(0, 10);
+  if (!pago || (fecha && String(fecha).slice(0, 10) === pago)) return null;
+  return fecha
+    ? `El pago es del ${dm(pago)}, pero la última factura de la serie es del ${dm(fecha)}: sale con fecha ${dm(fecha)}.`
+    : `El pago es del ${dm(pago)}, pero esa fecha no cabe en el orden de la serie: sale con la fecha de hoy.`;
+}
+
 export async function create(data, userId) {
   const client = await getClient();
   try {
@@ -288,9 +302,14 @@ export async function create(data, userId) {
 
     // La factura de un cobro lleva la fecha del cobro si cabe en la serie
     // (09/12/2026, `fechaQueCabe`); si no cabe, la de hoy, como siempre.
+    // Si la serie obliga a otra fecha, se dice sin bloquear (Diego, 09/12/2026):
+    // «El pago es del 06/12, pero la última factura de la serie es del 07/12:
+    // sale con fecha 07/12».
+    let avisoFecha = null;
     if (!isBorrador && !data.fechaEmision && data.fechaSiCabe) {
       const fecha = await fechaQueCabe(client, { ano, serie, numero, fecha: data.fechaSiCabe });
       if (fecha) data = { ...data, fechaEmision: fecha };
+      avisoFecha = avisoDeFechaMovida(data.fechaSiCabe, fecha);
     }
 
     // Y su fecha, en el orden del número (CRM#764): ni por detrás de la anterior
@@ -353,7 +372,7 @@ export async function create(data, userId) {
     }
 
     await client.query('COMMIT');
-    return rows[0];
+    return avisoFecha ? { ...rows[0], aviso_fecha: avisoFecha } : rows[0];
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -1609,7 +1628,7 @@ export async function esProformaDe(userId, invoiceId) {
 // con la que sale sola la factura automatica. Con ella, los datos del cliente son
 // los que dio el alumno (o los de su ficha ya validados) y la factura queda
 // marcada con `datos_fiscales_id`. Sin ella, todo como siempre.
-export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = false }, userId = null) {
+export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = true }, userId = null) {
   if (!conversionId || !paymentId) return null;
   const monto = Number(importe) || 0;
   if (monto <= 0) return null;
@@ -1777,10 +1796,11 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     // asi que no emite y el cobro se queda en la cola con ese motivo.
     confirmarDuplicada,
     leadId: conv.lead_id,
-    // La que sale sola al entrar el cobro (factura automática, auto-factura al
-    // registrar el pago, la cola de la pausa) lleva la fecha del COBRO, si cabe
-    // en el orden de la serie; si no, la de hoy (09/12/2026). La que emite una
-    // persona desde la cola sigue saliendo con la de hoy.
+    // Fecha de emisión = la del COBRO (Diego, 09/12/2026), salga sola (Stripe,
+    // factura automática, cola de la pausa) o la emita una persona desde la
+    // cola, aunque el pago se registre días después. Si es anterior a la última
+    // de la serie, la de esa última, y se avisa (`aviso_fecha`). La proforma no
+    // pasa por aquí: lleva la fecha del día en que se hace.
     fechaSiCabe: fechaDelCobro ? fechaPago : null,
     ...clienteDeLaFactura(conv, datosCliente),
     clienteTelefono: telefonoClienteFactura(conv),

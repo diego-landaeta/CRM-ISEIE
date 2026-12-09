@@ -7,6 +7,11 @@ import jwt from 'jsonwebtoken';
 /**
  * 09/12/2026 · La fecha de la factura de un cobro, y poder corregirla.
  *
+ *   0. FECHA DE EMISIÓN = FECHA DEL PAGO, salvo la proforma. También el cobro
+ *      manual que se registra días después y se emite desde la cola (los del
+ *      fin de semana, registrados el lunes). Si la serie ya tiene una factura
+ *      posterior, la fecha de esa última, con aviso y sin bloquear.
+ *
  *   1. LA FACTURA AUTOMÁTICA, CON LA FECHA DEL COBRO. Salía con la del día en
  *      que se generaba: un cobro del 8 facturado el 9 salía «del 9». Ahora lleva
  *      la del cobro si cabe en el orden de la serie; si no, la de hoy.
@@ -51,11 +56,12 @@ const SERIE_A = serieNueva('C');
 const SERIE_F = serieNueva('D');
 const SERIE_N = serieNueva('E');
 const SERIE_S = serieNueva('S');
+const SERIE_M = serieNueva('M');
 const q = (sql, params) => pool.query(sql, params).then((r) => r.rows);
 const one = async (sql, params) => (await q(sql, params))[0];
 const ids = { users: [], projects: [], issuers: [] };
 let HOY; let AYER; let HACE3; let HACE5; let MISMO_ANO; let ANO;
-let PA; let P1; let P2; let PN; let PS; let ADMIN; let GESTORA; let SIN_PERMISO;
+let PA; let P1; let P2; let PN; let PS; let PM; let SUPER; let ADMIN; let GESTORA; let SIN_PERMISO;
 
 const LETRAS = 'TRWAGMYFPDXBNJZSQVHLCKE';
 let semilla = 10000000 + (Date.now() % 80000000);
@@ -131,7 +137,11 @@ beforeAll(async () => {
     `INSERT INTO invoice_issuers (razon_social, nif, direccion, ciudad, cp, serie, activo)
      VALUES ($1, 'B12345674', 'Calle 1', 'Madrid', '28001', $2, true) RETURNING id`,
     [`${MARCA} Stripe S.L.`, SERIE_S]);
-  ids.issuers.push(emisorA.id, emisorF.id, emisorN.id, emisorS.id);
+  const emisorM = await one(
+    `INSERT INTO invoice_issuers (razon_social, nif, direccion, ciudad, cp, serie, activo)
+     VALUES ($1, 'B12345674', 'Calle 1', 'Madrid', '28001', $2, true) RETURNING id`,
+    [`${MARCA} Manual S.L.`, SERIE_M]);
+  ids.issuers.push(emisorA.id, emisorF.id, emisorN.id, emisorS.id, emisorM.id);
   const campus = async (sufijo, emisor) => {
     const p = await one(
       `INSERT INTO projects (nombre, slug, webhook_api_key, sociedad_emisora_id) VALUES ($1, $2, $3, $4) RETURNING id`,
@@ -145,6 +155,7 @@ beforeAll(async () => {
   P2 = await campus('dos', emisorF.id);
   PN = await campus('nif', emisorN.id);
   PS = await campus('stripe', emisorS.id);
+  PM = await campus('manual', emisorM.id);
 
   const persona = async (n, role, campusDe) => {
     const u = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', $3) RETURNING id, role`,
@@ -153,7 +164,9 @@ beforeAll(async () => {
     for (const p of campusDe) await q('INSERT INTO user_projects (user_id, project_id) VALUES ($1, $2)', [u.id, p]);
     return u;
   };
-  ADMIN = await persona('admin', 'admin', [P1, P2, PN, PS]);
+  ADMIN = await persona('admin', 'admin', [P1, P2, PN, PS, PM]);
+  // «Emitir desde la cola» (facturas.cola) no lo trae ningún rol: el superadmin.
+  SUPER = await persona('super', 'superadmin', [PM]);
   GESTORA = await persona('gestora', 'gestor', [P1, PN]);
   SIN_PERMISO = await persona('sinpermiso', 'gestor', [P1]);
   await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed)
@@ -188,7 +201,7 @@ afterAll(async () => {
 });
 
 describe('09/12 · la factura automática lleva la fecha del cobro', () => {
-  it('si cabe en la serie, la del cobro; si no, la de hoy', async () => {
+  it('si cabe en la serie, la del cobro; si no, la de la última de la serie (aquí, hoy)', async () => {
     // En los primeros días de enero la fecha de hace 5 días es de otra serie.
     if (!MISMO_ANO) return;
     process.env.FACTURA_AUTOMATICA_ACTIVA = '1';
@@ -416,5 +429,70 @@ describe('09/12 · el cobro de Stripe se factura de una vez, con su fecha y aunq
     await q('UPDATE conversions SET factura_no_requerida = true WHERE id = $1', [v.id]);
     expect(await facturarCobroDeStripe(v.id, paymentId)).toBeNull();
     expect(await one('SELECT id FROM invoices WHERE payment_id = $1', [paymentId])).toBeUndefined();
+  });
+});
+
+describe('09/12 · fecha de emisión = fecha del pago (cobro manual desde la cola), salvo la proforma', () => {
+  /** Venta con DNI en el campus PM y un cobro MANUAL con su fecha, apuntado hoy. */
+  async function cobroManual(fecha, importe) {
+    const lead = await one(
+      `INSERT INTO leads (nombre, email, project_id, identificacion_fiscal, direccion_fiscal,
+                          ciudad_fiscal, codigo_postal_fiscal, pais_fiscal)
+       VALUES ($1, $2, $3, $4, 'Calle Mayor 1', 'Madrid', '28013', 'España') RETURNING id`,
+      [`Alumna Manual ${crypto.randomBytes(2).toString('hex')}`, `manual.${crypto.randomBytes(3).toString('hex')}@example.com`, PM, dni()]);
+    const v = await conversionModel.create({
+      lead_id: lead.id, project_id: PM, producto_contratado: `${MARCA} curso manual`,
+      importe_total: importe, importe_pagado: 0, metodo_pago: 'transferencia', fecha_conversion: HOY,
+    });
+    if (!fecha) return { v, paymentId: null };
+    const r = await conversionModel.addPayment(v.id, { importe, fecha, metodo: 'transferencia' }, { allowDuplicate: true });
+    return { v, paymentId: r.payment.id };
+  }
+  const desdeLaCola = (paymentId) => request.post('/api/invoices/cola/generar').set(como(SUPER))
+    .send({ projectId: PM, paymentId, forzar: true });
+  const dm = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
+
+  it('un cobro manual de hace 3 días, registrado hoy: la factura sale con la fecha del pago, no con la de hoy', async () => {
+    if (!MISMO_ANO) return;
+    const { paymentId } = await cobroManual(HACE3, 210.5);
+    const r = await desdeLaCola(paymentId);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.payment_id).toBe(paymentId);
+    expect(r.body.data.fecha_emision).toBe(HACE3);
+    expect(r.body.data.fecha_pago).toBe(HACE3);
+    // Cupo en la serie: no hay nada que avisar.
+    expect(r.body.data.aviso_fecha).toBeUndefined();
+  });
+
+  it('pago anterior a la última factura de la serie: sale con la fecha de esa última y se avisa, sin bloquear', async () => {
+    if (!MISMO_ANO) return;
+    // El cobro de Stripe del domingo ya salió (AYER); la transferencia del sábado (HACE3) se registra hoy.
+    const stripe = await cobroManual(AYER, 99.9);
+    expect((await desdeLaCola(stripe.paymentId)).body.data.fecha_emision).toBe(AYER);
+    const { paymentId } = await cobroManual(HACE3, 120.25);
+    const r = await desdeLaCola(paymentId);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.fecha_emision).toBe(AYER);
+    expect(r.body.data.fecha_pago).toBe(HACE3);
+    expect(r.body.data.aviso_fecha).toBe(
+      `El pago es del ${dm(HACE3)}, pero la última factura de la serie es del ${dm(AYER)}: sale con fecha ${dm(AYER)}.`);
+    // El orden de la serie se respeta: número mayor, fecha igual o posterior.
+    const serie = await q(`SELECT numero, fecha_emision::text AS f FROM invoices
+                            WHERE project_id = $1 AND numero IS NOT NULL ORDER BY numero`, [PM]);
+    for (let i = 1; i < serie.length; i++) expect(serie[i].f >= serie[i - 1].f).toBe(true);
+  });
+
+  it('la proforma sigue con la fecha del día en que se hace', async () => {
+    // Sin cobro: una venta con cobros ya no admite proforma (PROFORMA_WITH_PAYMENT).
+    const { v } = await cobroManual(null, 75);
+    const r = await request.post('/api/invoices').set(como(SUPER)).send({
+      projectId: PM, conversionId: v.id, tipo: 'proforma',
+      clienteNombre: `${MARCA} Cliente proforma`, clienteNif: dni(), clienteDireccion: 'Calle 2', clienteCiudad: 'Madrid',
+      clienteCp: '28002', clientePais: 'España',
+      items: [{ descripcion: 'Curso', cantidad: 1, precio_unitario: 75 }], ivaPct: 0, metodoPago: 'transferencia',
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.tipo).toBe('proforma');
+    expect(r.body.data.fecha_emision).toBe(HOY);
   });
 });
