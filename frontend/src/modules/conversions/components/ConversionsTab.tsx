@@ -630,10 +630,10 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
   return (
     <ul className="mt-2 space-y-1">
       {payments.map(p => (
-        <li key={p.id} className="flex items-center justify-between gap-2 bg-muted/30 rounded px-2 py-1.5">
+        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/30 rounded px-2 py-1.5">
           <div className="min-w-0">
-            <span className="font-semibold tabular-nums">{formatCurrency(p.importe)}</span>
-            <span className="text-muted-foreground ml-2">{formatDate(p.fecha)}</span>
+            <span className="font-semibold tabular-nums whitespace-nowrap">{formatCurrency(p.importe)}</span>
+            <span className="text-muted-foreground ml-2 whitespace-nowrap">{formatDate(p.fecha)}</span>
             {p.id === initialId && (
               <span className="ml-2 inline-flex items-center rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
                 Inicial pagada
@@ -647,7 +647,7 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
             {p.cuota_numero && <span className="text-muted-foreground ml-2">· Cuota {p.cuota_numero}</span>}
             {p.notas && <span className="text-muted-foreground ml-2">• {p.notas}</span>}
           </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
             {/* Factura de ESTE pago */}
             <PaymentInvoiceCell src={p} onChanged={reload} />
             {canManage && (
