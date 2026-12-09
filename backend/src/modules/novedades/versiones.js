@@ -16,7 +16,7 @@ const LISTA = [
     "version": "3.1.0",
     "fecha": "2026-12-09",
     "titulo": "Versión 3.1.0",
-    "intro": "Impagos con suspensión en Moodle (de serie apagada), cada cobro a su cuota, disputas con quién las lleva y facturas con NIF válido y sin huecos en la numeración.",
+    "intro": "Impagos con suspensión en Moodle (de serie apagada), cada cobro a su cuota, disputas con quién las lleva y facturas con la fecha del pago, sin esperar al DNI y sin huecos en la numeración.",
     "grupos": [
       {
         "titulo": "Cobros e impagos",
@@ -97,8 +97,8 @@ const LISTA = [
         "titulo": "Facturas",
         "items": [
           {
-            "titulo": "NIF obligatorio y válido",
-            "texto": "Las facturas nuevas piden un NIF de verdad: nada de «0000» ni valores de relleno. Las que lo llevan pasan a «Completar datos» para corregirlas antes de emitir.",
+            "titulo": "Sin DNI se factura; sin DNI no sale",
+            "texto": "Sin el DNI/NIF del cliente ya puedes registrar el cobro, convertir la venta, emitir la factura, editarla y cambiarle la fecha. Lo único que se bloquea es que la factura salga: para descargarla o enviarla al cliente, «Completar datos» con un NIF de verdad (nada de «0000» ni valores de relleno).",
             "captura": "nif.jpg",
             "roles": [
               "gestor",
@@ -110,10 +110,12 @@ const LISTA = [
             "boton": "Ir a Facturas"
           },
           {
-            "titulo": "Sin huecos en la numeración",
-            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. El número de la factura automática lo da siempre el CRM.",
+            "titulo": "Sin huecos y con las fechas en orden",
+            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. ¿Una fecha mal? «Cambiar fecha» en la fila de la factura, sin pedir el DNI: si choca con la factura anterior de la serie, te ofrece moverla también.",
             "captura": "numeracion.jpg",
             "roles": [
+              "gestor",
+              "lider_equipo",
               "admin",
               "superadmin"
             ],
@@ -121,10 +123,12 @@ const LISTA = [
             "boton": "Ir a Facturas"
           },
           {
-            "titulo": "La factura automática, también en ventas con facturas",
-            "texto": "Factura los cobros de ventas que ya tenían alguna factura, y la cola va por la hora del cargo en Stripe, con aviso si algo no cuadra.",
+            "titulo": "Cada factura, con la fecha de su pago",
+            "texto": "La fecha de la factura es la del pago, salvo en la proforma. El cobro de Stripe se factura solo al momento y sin enviarse; a la cola solo va si algo lo impide. El manual sale de la cola con su fecha aunque lo registres días después (los del fin de semana, el lunes). Si la serie ya va por un día posterior, sale con la fecha de la última y te lo dice.",
             "captura": "automatica.jpg",
             "roles": [
+              "gestor",
+              "lider_equipo",
               "admin",
               "superadmin"
             ],
