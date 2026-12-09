@@ -1970,8 +1970,10 @@ export async function emitirBorrador(id, patch = {}) {
     // la factura salga hacia el cliente (nif-para-salir.js). Uno mal escrito
     // ahora sí se rechaza, como en cualquier formulario (CRM#1396, punto 2).
     exigirNifEscrito(patch.clienteNif, inv.cliente_nif, merged.cliente_pais);
+    // Ni el DNI ni la dirección paran la emisión (Diego, 09/12/2026): solo el
+    // nombre y los conceptos. Lo demás bloquea descargarla o enviarla.
     const faltan = invoiceFaltantes({ ...inv, ...merged }, { estricto: true })
-      .filter((f) => !/^NIF\/DNI/.test(f));
+      .filter((f) => f === 'nombre del cliente' || f === 'conceptos');
     if (faltan.length > 0) {
       throw new AppError(`No se puede emitir. Falta: ${faltan.join(', ')}.`, 400, 'DRAFT_INCOMPLETE');
     }
