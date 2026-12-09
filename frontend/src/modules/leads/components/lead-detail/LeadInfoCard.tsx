@@ -173,7 +173,8 @@ export default function LeadInfoCard({ lead, onUpdate, onLlamada, onWhatsapp }: 
       {!editMode ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5">
           <InfoField label="Nombre">{lead.nombre}</InfoField>
-          <InfoField label="Email">{lead.email}</InfoField>
+          {/* Sin correo, lo dice: antes el campo quedaba en blanco (QA, 07/12). */}
+          <InfoField label="Email">{lead.email || <span className="text-muted-foreground">Sin correo</span>}</InfoField>
           <InfoField label="Teléfono">
             {lead.telefono ? (
               // Gemela de CRM#917: a 320 px «WhatsApp» se salía por la derecha.

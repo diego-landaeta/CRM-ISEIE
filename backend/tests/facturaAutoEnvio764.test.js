@@ -133,7 +133,7 @@ describe('#764 · «Enviar factura automáticamente» y «Enviar a este correo»
     expect(peticiones()).toHaveLength(1);
     expect(peticiones()[0].to[0].email).toBe('confirmado.si.764@example.com');
 
-    await fa.responder(enlaceDe(peticiones()[0]), formulario('00000003A', 'otro.del.formulario@example.com', 'Alumna Si Martín Soler'));
+    await fa.responder(enlaceDe(peticiones()[0]), formulario('73915824B', 'otro.del.formulario@example.com', 'Alumna Si Martín Soler'));
     const [inv] = await facturasDe(v);
     expect(inv.sent_to_email).toBe('confirmado.si.764@example.com');
     expect(inv.envio_nota).toBeNull();

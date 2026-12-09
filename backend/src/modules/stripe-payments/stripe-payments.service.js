@@ -7,6 +7,7 @@ import * as integrationsModel from '../integrations/integrations.model.js';
 import { query } from '../../shared/config/db.js';
 import * as model from './stripe-payments.model.js';
 import * as tutores from '../tutores/tutor.model.js';
+import { diaDeMadrid, hoyEnMadrid } from '../../shared/utils/diaDeMadrid.js';
 // Ventas a plazos: al asociar un cargo, su suscripción se apunta y se cierra al completar el pago (#747).
 import { trasAsociarCargo, claveDeStripe, suscripcionDelCargo } from './suscripciones.service.js';
 // Cada pago a su venta y la compra directa crea la suya (puerta 6, #487; gemela de CRM#848).
@@ -145,8 +146,8 @@ export async function reengancharCobro(payment, dbRow) {
   if (dbRow.conversion_payment_id || payment.status !== 'succeeded') return;
   const segundos = Number(payment.stripe_created_at ?? 0);
   const fecha = segundos > 0
-    ? new Date(segundos * 1000).toISOString().slice(0, 10)
-    : new Date(dbRow.stripe_created_at).toISOString().slice(0, 10);
+    ? diaDeMadrid(segundos, { segundos: true })
+    : diaDeMadrid(dbRow.stripe_created_at);
   const dup = await model.findPagoDuplicado(dbRow.conversion_id, payment.amount ?? dbRow.amount, fecha, payment.stripe_id ?? dbRow.stripe_id);
   if (!dup) return;
   await model.linkPayment(dbRow.id, {
@@ -180,6 +181,40 @@ const RESERVA_MINUTOS = 2;
  * La reserva pisa link_method y linked_at, así que la sentencia devuelve también los
  * valores de antes: son los que ve el enlace y los que vuelven a la fila si no se enlaza.
  */
+/** Un cargo guardado (`listPendientesDeAsociar`) con la forma de `chargeToPayment`. */
+function filaComoPago(row) {
+  return {
+    status: row.status,
+    amount: Number(row.amount),
+    customer_email: row.customer_email,
+    customer_name: row.customer_name,
+    customer_stripe_id: row.customer_stripe_id,
+    metadata: row.metadata,
+    currency: row.currency,
+    stripe_created_at: Number(row.stripe_created_at),
+    stripe_id: row.stripe_id,
+  };
+}
+
+/**
+ * Los cargos sin asociar de ese correo, otra vez por el enlace automático
+ * (CRM#1438): al apuntar un «otro pagador» en la ficha, sus pagos de antes se
+ * asocian ya, sin esperar a que alguien pulse Sincronizar. Devuelve cuántos.
+ */
+export async function asociarCargosDelCorreo(projectId, email) {
+  if (!projectId || !email) return 0;
+  let asociados = 0;
+  for (const row of await model.listPendientesDeAsociar(projectId, 200, { email })) {
+    try {
+      await autoLinkIfPossible(projectId, filaComoPago(row), row);
+      if ((await model.getById(row.id))?.conversion_payment_id) asociados++;
+    } catch (e) {
+      logger.warn({ stripeId: row.stripe_id, err: e.message }, 'otro pagador: no se pudo asociar el cargo');
+    }
+  }
+  return asociados;
+}
+
 async function autoLinkIfPossible(projectId, payment, dbRow, opciones = {}) {
   return conElCargoReservado(dbRow, (reservada) => enlazarSiSePuede(projectId, payment, reservada, opciones), { projectId });
 }
@@ -254,14 +289,20 @@ export async function suscripcionDelCargoSuelto(projectId, payment, dbRow, {
  * Devuelve { conv, ficha, metodoAuto } o null si no se asocia.
  */
 async function ventaComoSiempre(projectId, payment, dbRow) {
-  const lead = await model.findLeadByEmail(projectId, payment.customer_email);
+  let lead = await model.findLeadByEmail(projectId, payment.customer_email);
+  // CRM#1438: el correo de otro pagador de la ficha (un familiar, la empresa).
+  let metodoAuto = 'auto_email';
+  if (!lead) {
+    lead = await model.findLeadByPagador(projectId, payment.customer_email);
+    metodoAuto = 'auto_pagador';
+  }
   if (!lead) return null;
   const conv = lead.status === 'convertido' ? await model.findConversionByLeadId(lead.id) : null;
   if (!conv) {
     await model.linkPayment(dbRow.id, { leadId: lead.id, conversionId: null, conversionPaymentId: null, userId: null, method: 'auto_pending' });
     return null;
   }
-  return { conv, ficha: lead, metodoAuto: 'auto_email' };
+  return { conv, ficha: lead, metodoAuto };
 }
 
 /**
@@ -295,13 +336,18 @@ async function ventaConLasReglasNuevas(projectId, payment, dbRow, { compraDirect
     formacion = await formacionDelPedido(projectId, pedido, { soloGuardado: sinEsperarALaTienda });
     if (formacion === PEDIDO_SIN_LEER) return { aplazado: true };
   }
-  const lead = email ? await model.findLeadByEmail(projectId, email) : null;
+  let lead = email ? await model.findLeadByEmail(projectId, email) : null;
+  let metodoAuto = 'auto_email';
+  // CRM#1438: el correo de otro pagador de la ficha (un familiar, la empresa).
+  if (!lead && email) {
+    lead = await model.findLeadByPagador(projectId, email);
+    if (lead) metodoAuto = 'auto_pagador';
+  }
   let conv = lead ? await model.findConversionByLeadId(lead.id) : null;
   let ficha = lead;
-  let metodoAuto = 'auto_email';
 
   if (lead && (!conv || formacion)) {
-    const elegida = elegirVenta(await model.ventasPorCorreo(projectId, email), formacion?.id);
+    const elegida = elegirVenta(await model.ventasPorCorreo(projectId, email, { pagador: metodoAuto === 'auto_pagador' }), formacion?.id);
     conv = elegida;
     if (elegida) ficha = { id: elegida.lead_id };
   }
@@ -387,7 +433,7 @@ async function enlazarSiSePuede(projectId, payment, dbRow, { compraDirecta = fal
   if (destino?.aplazado) return { aplazado: true };
   if (!destino || destino.porVincular) return;
   const { conv, ficha, metodoAuto } = destino;
-  const fecha = new Date(payment.stripe_created_at * 1000).toISOString().slice(0, 10);
+  const fecha = diaDeMadrid(payment.stripe_created_at, { segundos: true });
   // ¿Es realmente un duplicado? Lo es cuando la asesora ya registró ESE MISMO cobro a mano:
   // mismo importe y fecha muy próxima en la misma venta. No basta con que la venta esté
   // saldada — hay ventas cuyo importe_total quedó corto y siguen recibiendo mensualidades
@@ -542,17 +588,7 @@ export async function syncStripePayments(projectId, { fullHistory = false, retry
     for (const row of pendientes) {
       try {
         const antes = row.conversion_payment_id;
-        await autoLinkIfPossible(pid, {
-          status: row.status,
-          amount: Number(row.amount),
-          customer_email: row.customer_email,
-          customer_name: row.customer_name,
-          customer_stripe_id: row.customer_stripe_id,
-          metadata: row.metadata,
-          currency: row.currency,
-          stripe_created_at: Number(row.stripe_created_at),
-          stripe_id: row.stripe_id,
-        }, row);
+        await autoLinkIfPossible(pid, filaComoPago(row), row);
         const despues = await model.getById(row.id);
         if (!antes && despues?.conversion_payment_id) reasociados++;
       } catch (e) {
@@ -598,6 +634,14 @@ export async function syncStripePayments(projectId, { fullHistory = false, retry
     last_error: null,
   });
 
+  // CRM#1438: los reembolsos que entraron por aquí, también en su cuota; y el aviso a la
+  // comercial de los cargos sin asociar que parecen de una venta suya.
+  {
+    const { ponerAlDiaDevoluciones } = await import('../conversions/incidencias-cuota.js');
+    await ponerAlDiaDevoluciones([projectId, ...prestados]);
+    const { avisarCargosSinAsociar } = await import('./aviso-comercial.js');
+    await avisarCargosSinAsociar([projectId, ...prestados]);
+  }
   logger.info({ projectId, imported, disputesFound, pages, reasociados, ventasCreadas }, 'Stripe sync OK');
   return { imported, disputes: disputesFound, pages, reasociados, ventasCreadas };
 }
@@ -740,8 +784,8 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
     // Fecha REAL del cobro en Stripe (antes se guardaba la de hoy y la factura salía con
     // fecha equivocada). Si faltara, se cae a hoy.
     const fecha = rows[0]?.stripe_created_at
-      ? new Date(rows[0].stripe_created_at).toISOString().slice(0, 10)
-      : new Date().toISOString().slice(0, 10);
+      ? diaDeMadrid(rows[0].stripe_created_at)
+      : hoyEnMadrid();
     if (amount > 0) {
       importe = amount;
       // Si la asesora ya registró ese mismo cobro a mano, se engancha al pago existente
@@ -864,7 +908,7 @@ async function propagarReembolso(charge, projectId) {
       conversionId: enlace.conversion_id,
       paymentId: enlace.conversion_payment_id || null,
       importe,
-      fecha: r.created ? new Date(r.created * 1000).toISOString().slice(0, 10) : null,
+      fecha: r.created ? diaDeMadrid(r.created, { segundos: true }) : null,
       motivo: r.reason || 'Reembolso de Stripe',
       stripeRefundId: r.id,
       origen: 'stripe',
@@ -876,6 +920,12 @@ async function propagarReembolso(charge, projectId) {
       comisionesRevertidas: resultado.comisionesRevertidas,
       sinCobroConcreto: resultado.sinCobroConcreto,
     }, 'reembolso registrado');
+  }
+  // CRM#1438: la cuota que saldó este cobro queda marcada como devuelta (entera o en parte).
+  if (enlace.conversion_payment_id) {
+    const { incidenciaDelReembolso, marcarIncidencia } = await import('../conversions/incidencias-cuota.js');
+    const inc = incidenciaDelReembolso(Number(charge.amount_refunded || 0) / 100, Number(charge.amount || 0) / 100);
+    if (inc) await marcarIncidencia(enlace.conversion_payment_id, inc.incidencia, inc.nota);
   }
 }
 

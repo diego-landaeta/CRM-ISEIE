@@ -11,8 +11,8 @@ import path from 'path';
   tutorial guiado de la app, como el del tablero»): «Ver recorrido» en las
   novedades del 18/11 que no son de la primera tanda: «Mi factura» y validar,
   «Mi campus», Incidencias y Prospectos con sus filtros. La misma prueba que en
-  el 360, con lo que en ISEIE es distinto: «Mis cursos y comisiones» es un enlace
-  de la cabecera de Mi campus (no una pestaña), y Prospectos no tiene filtro de
+  el 360, con lo que en ISEIE es distinto («Mis cursos y comisiones» ya es una
+  pestaña de Mi campus, como allí, desde la #1392): Prospectos no tiene filtro de
   campus dentro de «Filtros» (no hay empresas; el campus se elige en el menú).
 
   Se comprueba que están los cinco, que cada pantalla ofrece el suyo, y se pintan

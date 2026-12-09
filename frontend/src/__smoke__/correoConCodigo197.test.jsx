@@ -27,6 +27,9 @@ vi.mock('@/contexts/AuthContext', () => ({
     permissions: sesion.permisos, alcanceComercial: null, refreshUser: vi.fn(), logout: vi.fn(),
   }),
 }));
+// Desde CRM#1420 la pantalla enseña también los campus y el tema, como en el 360.
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ projects: [] }) }));
+vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({ theme: 'light', toggleTheme: vi.fn() }) }));
 const FRENADO = 'Ahora mismo el CRM no manda correos a los tutores, así que no te podemos mandar el código. Pide el cambio a administración: el superadmin te lo cambia al momento.';
 
 const { default: ProfilePage } = await import('@/shared/pages/ProfilePage');
@@ -66,7 +69,9 @@ describe('«Mi cuenta» · el correo con código (#197)', () => {
     fireEvent.submit(form);
     await esperar();
     const paso2 = screen.getByRole('form', { name: 'Confirmar mi correo nuevo' });
-    const campo = within(paso2).getByLabelText(/El código que te ha llegado a ana@nuevo.com/);
+    // El correo va en su renglón (#1420): en la etiqueta, uno largo se salía en el móvil.
+    expect(within(paso2).getByText('ana@nuevo.com')).toBeInTheDocument();
+    const campo = within(paso2).getByLabelText('El código de 6 cifras');
     // Solo cifras, y como mucho seis.
     fireEvent.change(campo, { target: { value: '12a34567' } });
     expect(campo.value).toBe('123456');

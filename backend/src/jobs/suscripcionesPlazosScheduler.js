@@ -16,13 +16,9 @@ import { vuelta } from '../modules/stripe-payments/suscripciones.service.js';
 const TICK_MS = 3 * 60 * 60 * 1000;
 
 export function startSuscripcionesPlazosScheduler() {
-  if (process.env.SUSCRIPCIONES_PLAZOS_DISABLED === '1') {
-    logger.info('Ventas a plazos: revisión de suscripciones desactivada (SUSCRIPCIONES_PLAZOS_DISABLED=1)');
-    return;
-  }
   // La primera vuelta a los 10 minutos del arranque, no al arrancar: la base
   // puede no estar lista todavía.
   vigilar('suscripciones_plazos', 'Ventas a plazos: cerrar suscripciones pagadas', () => vuelta(), TICK_MS,
-    { alArrancarMs: 10 * 60 * 1000 });
+    { apagadaCon: 'SUSCRIPCIONES_PLAZOS_DISABLED', alArrancarMs: 10 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Ventas a plazos: revisión de suscripciones iniciada');
 }

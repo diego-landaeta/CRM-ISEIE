@@ -28,6 +28,7 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 type SourceFilter = 'all' | 'manual' | 'wc' | 'wp_menu';
 
@@ -369,17 +370,12 @@ export default function CategoriesTreePage() {
 
   return (
     <div className="container mx-auto py-6 max-w-5xl">
-      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
-        <div className="flex items-center gap-3">
-          <Tree size={28} className="text-primary" />
-          <div>
-            <h1 className="text-2xl font-semibold">Arbol de categorias</h1>
-            <p className="text-sm text-muted-foreground">
-              Jerarquia N niveles. Pasa el raton sobre un nodo para ver acciones.
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Arbol de categorias"
+        subtitle="Jerarquia N niveles. Pasa el raton sobre un nodo para ver acciones."
+        actions={(
+          <>
+          <div className="flex items-center gap-2">
           <button
             onClick={handleStartSync}
             disabled={syncStarting || sync?.status === 'running'}
@@ -395,7 +391,9 @@ export default function CategoriesTreePage() {
             <Plus size={16} /> Categoria raiz
           </button>
         </div>
-      </div>
+          </>
+        )}
+      />
 
       {/* Banner de progreso del sync */}
       {sync && (

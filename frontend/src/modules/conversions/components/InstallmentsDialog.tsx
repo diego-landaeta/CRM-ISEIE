@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { incidenciaDe } from '../lib/incidenciaCuota';
 import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins } from '@phosphor-icons/react';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
@@ -6,6 +7,7 @@ import Select from '@/shared/components/ui/Select';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import EmitirFacturaCobro from '@/modules/invoices/components/EmitirFacturaCobro';
 import DocumentoAlCobrar from './DocumentoAlCobrar';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 interface Installment {
   id?: number;
@@ -24,6 +26,9 @@ interface Installment {
   factura_id?: number | null;
   factura_codigo?: string | null;
   factura_estado?: string | null;
+  /** CRM#1438: devuelta, en disputa o disputa perdida/ganada, con su nota. */
+  incidencia?: string | null;
+  incidencia_nota?: string | null;
 }
 
 interface Props {
@@ -44,7 +49,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   const [mode, setMode] = useState<'view' | 'create'>('view');
   const [numCuotas, setNumCuotas] = useState(3);
   const [concepto, setConcepto] = useState(''); // concepto de las cuotas (predefinidos + otros)
-  const [fechaInicio, setFechaInicio] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [fechaInicio, setFechaInicio] = useState<string>(() => hoyEnMadrid());
   const [draftInstallments, setDraftInstallments] = useState<Installment[]>([]);
   // Editor de importe_total para aplicar descuentos/becas antes de fraccionar.
   const [totalDraft, setTotalDraft] = useState<string>('');
@@ -233,7 +238,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
     setPayingInst(inst);
     setPayMode('new');
     setPayImporte(String(inst.importe_previsto));
-    setPayFecha(new Date().toISOString().slice(0, 10));
+    setPayFecha(hoyEnMadrid());
     setPayMetodo(inst.metodo || 'transferencia');
     setPayMetodoInicial('');
     setPayReferencia('');
@@ -425,6 +430,12 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700 dark:text-green-400">
                             <CheckCircle size={14} weight="fill" /> {inst.fecha_cobro ? formatDate(inst.fecha_cobro) : 'Pagada'} · {formatCurrency(Number(inst.importe_cobrado || 0))}
                           </span>
+                          {incidenciaDe(inst.incidencia) && (
+                            <span title={inst.incidencia_nota || undefined} data-testid="incidencia-cuota"
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${incidenciaDe(inst.incidencia)!.tono === 'bad' ? 'bg-destructive-soft text-destructive-soft-foreground' : incidenciaDe(inst.incidencia)!.tono === 'warn' ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-success-soft text-success-soft-foreground'}`}>
+                              {incidenciaDe(inst.incidencia)!.texto}
+                            </span>
+                          )}
                           <button onClick={() => handleEditPaid(inst)}
                             title="Editar pago (fecha o importe)"
                             className="px-2 py-1 rounded-md text-[11px] font-semibold text-sky-700 hover:bg-sky-100 dark:hover:bg-sky-950/40">
