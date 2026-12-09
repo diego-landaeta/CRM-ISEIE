@@ -91,7 +91,7 @@ describe('CRM-ISEIE#1023 · emitirFacturaDePago ya respeta el IVA de la venta', 
       [convId]);
     const inv = await model.emitirFacturaDePago(convId, { paymentId: pago.id, importe: 121 }, ADMIN.id);
     expect(Number(inv.iva_pct)).toBe(21);
-    expect(inv.iva_incluido).toBe(true);
+    expect(inv.iva_incluido).toBe(false);
     expect(Number(inv.total)).toBeCloseTo(121, 2);
     expect(Number(inv.base_imponible)).toBeCloseTo(100, 2);
   });

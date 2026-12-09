@@ -1036,7 +1036,7 @@ export async function igualarIvaFacturas({ conversionId, ivaPct, ivaIncluido, us
   try {
     await client.query('BEGIN');
     const { rows: facturas } = await client.query(
-      `SELECT * FROM invoices WHERE conversion_id = $1 AND estado <> 'cancelada' AND anulada_at IS NULL FOR UPDATE`,
+      `SELECT * FROM invoices WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada' AND anulada_at IS NULL FOR UPDATE`,
       [conversionId]);
     const actualizadas = [];
     const noActualizables = [];
@@ -1738,7 +1738,7 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     baseImponible: base,
     ivaPct,
     ivaImporte,
-    ivaIncluido: true,
+    ivaIncluido: !!conv.iva_incluido,
     total: monto,
     notas: foreignStripePayment
       ? `Cobro internacional: ${originalAmount.toFixed(2)} ${originalCurrency}. Importe neto liquidado por Stripe: ${monto.toFixed(2)} EUR.`

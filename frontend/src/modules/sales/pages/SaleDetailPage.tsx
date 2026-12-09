@@ -160,7 +160,7 @@ export default function SaleDetailPage() {
   const guardado = venta.importe_pagado_guardado;
   const noCuadra = guardado != null && Math.abs(Number(guardado) - Number(venta.importe_pagado || 0)) > 0.005;
   // CRM-ISEIE#1023: facturas vivas (sin anular ni cancelar) con tratamientos de IVA distintos.
-  const facturasVivasIva = facturasIva.filter((f) => !f.anulada_at && f.estado !== 'cancelada');
+   const facturasVivasIva = facturasIva.filter((f) => !f.anulada_at && f.estado !== 'cancelada' && (f.tipo ?? 'normal') === 'normal');
   const tratamientosDistintos = new Set(facturasVivasIva.map(tratamientoDeFactura));
   const ivaDistinto = facturasVivasIva.length > 1 && tratamientosDistintos.size > 1;
   const tratamientoVenta: 'exenta' | 'incluido' | 'sumado' = venta.iva_exento ? 'exenta' : (venta.iva_incluido ? 'incluido' : 'sumado');

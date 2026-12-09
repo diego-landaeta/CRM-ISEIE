@@ -38,7 +38,7 @@ export default function IgualarIvaDialog({ conversionId, facturas, tratamientoVe
   useModalAccesible(ref, { onClose, bloqueado: guardando });
 
   const vivas = useMemo(
-    () => facturas.filter((f) => !f.anulada_at && f.estado !== 'cancelada'),
+    () => facturas.filter((f) => !f.anulada_at && f.estado !== 'cancelada' && (f.tipo ?? 'normal') === 'normal'),
     [facturas]);
 
   const nuevoPct = tratamiento === 'exenta' ? 0 : pct;
