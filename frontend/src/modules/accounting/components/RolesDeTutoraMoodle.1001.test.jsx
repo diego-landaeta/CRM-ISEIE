@@ -89,12 +89,31 @@ describe('Integraciones › Moodle: roles que cuentan como tutora', () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith('/integrations/moodle/roles-tutora', { projectId: 7, roles: ['tutora_redactora'] }));
   });
 
+  it('sin cambios no se puede guardar; con un cambio, lo avisa hasta guardarlo o deshacerlo (QA)', async () => {
+    get.mockResolvedValue({ success: true, data: estado() });
+    render(<RolesDeTutoraMoodle projectId={7} />);
+
+    const guardar = await screen.findByRole('button', { name: /Guardar roles/ });
+    expect(guardar).toBeDisabled();
+    expect(screen.queryByTestId('moodle-roles-sin-guardar')).not.toBeInTheDocument();
+
+    const gestor = screen.getByRole('checkbox', { name: /Gestor/ });
+    fireEvent.click(gestor);
+    expect(guardar).toBeEnabled();
+    expect(screen.getByTestId('moodle-roles-sin-guardar')).toHaveTextContent(/cambios sin guardar/);
+
+    fireEvent.click(gestor);
+    expect(guardar).toBeDisabled();
+    expect(screen.queryByTestId('moodle-roles-sin-guardar')).not.toBeInTheDocument();
+  });
+
   it('si falla el guardado, avisa con el error del servidor', async () => {
     get.mockResolvedValue({ success: true, data: estado() });
     put.mockRejectedValue({ data: { error: 'Este campus no tiene su Moodle conectado.' } });
     render(<RolesDeTutoraMoodle projectId={7} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar roles/ }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Gestor/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar roles/ }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({
       title: 'No se han podido guardar los roles', description: 'Este campus no tiene su Moodle conectado.', variant: 'destructive',
     })));
@@ -103,7 +122,7 @@ describe('Integraciones › Moodle: roles que cuentan como tutora', () => {
   it('«Del servidor» si sale del .env, sin botón de volver; con lo elegido aquí, «Volver al valor de serie» manda null', async () => {
     get.mockResolvedValueOnce({ success: true, data: estado({ anadidos: ['manager'], origen: 'servidor', servidor: ['manager'] }) });
     const { unmount } = render(<RolesDeTutoraMoodle projectId={7} />);
-    expect(await screen.findByTestId('moodle-roles-origen')).toHaveTextContent(/del servidor \(Gestor \(manager\)\)/);
+    expect(await screen.findByTestId('moodle-roles-origen')).toHaveTextContent(/del servidor, el valor de serie: Gestor \(manager\)\./);
     expect(screen.getByRole('checkbox', { name: /Gestor/ })).toBeChecked();
     expect(screen.queryByRole('button', { name: /Volver al valor de serie/ })).not.toBeInTheDocument();
     unmount();
@@ -133,6 +152,14 @@ describe('Integraciones › Moodle: roles que cuentan como tutora', () => {
     expect(screen.getByText(/Solo lo cambia quien tiene «Configurar integraciones»/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Guardar roles/ }));
     expect(put).not.toHaveBeenCalled();
+  });
+
+  it('sin conexión con el servidor no enseña «Failed to fetch», sino qué pasa (QA)', async () => {
+    get.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<RolesDeTutoraMoodle projectId={7} />);
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent(/No hay conexión con el servidor/);
+    expect(alerta).not.toHaveTextContent(/Failed to fetch/);
   });
 
   it('si no se pueden leer, lo dice y deja reintentar', async () => {

@@ -23,8 +23,15 @@ const FORMA_DE_ROL = /^[A-Za-z0-9_-]{1,100}$/;
 const NO_PUEDEN_SER_TUTORA = ['student', 'guest', 'user', 'frontpage'];
 const SIN_PERMISO = 'Hace falta «Configurar integraciones»';
 
-const mensajeDe = (e: unknown) =>
-  (e as { data?: { error?: string }; message?: string })?.data?.error || (e as Error)?.message || 'Error de red';
+/** Sin respuesta del servidor, el navegador dice «Failed to fetch» (o «Load failed»): se dice en español. */
+const SIN_CONEXION = /failed to fetch|networkerror|load failed|fetch failed/i;
+const mensajeDe = (e: unknown) => {
+  const delServidor = (e as { data?: { error?: string } })?.data?.error;
+  if (delServidor) return delServidor;
+  const m = (e as Error)?.message;
+  if (!m || SIN_CONEXION.test(m)) return 'No hay conexión con el servidor. Comprueba la red y vuelve a intentarlo.';
+  return m;
+};
 
 const SIEMPRE_DE_SERIE: RolDeMoodle[] = [
   { rol: 'editingteacher', nombre: 'Profesor' },
@@ -112,6 +119,9 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
   }
 
   const bloqueado = !puedeEditar || guardando;
+  // Lo marcado frente a lo que cuenta hoy: sin diferencia, no hay nada que guardar. El «Guardar»
+  // de la tarjeta del Moodle no guarda los roles, así que un cambio a medias se dice.
+  const sinGuardar = !!datos && [...marcados].sort().join(',') !== [...datos.anadidos].sort().join(',');
   const opciones: RolDeMoodle[] = [...(datos?.disponibles ?? []), ...propios.map((rol) => ({ rol, nombre: null }))];
   const nombreCorto = (rol: string) => {
     const r = opciones.find((o) => o.rol === rol);
@@ -148,11 +158,12 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
             <p className="text-[11px] font-semibold text-muted-foreground">Siempre</p>
             <ul className="space-y-1.5" data-testid="moodle-roles-siempre">
               {datos.siempre.map((r) => (
-                <li key={r.rol} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
-                  <Lock size={14} weight="bold" className="text-muted-foreground flex-shrink-0" aria-hidden="true" />
-                  <span>{r.nombre || r.rol}</span>
-                  <code className="px-1 rounded bg-muted text-[11px]">{r.rol}</code>
-                  <span className="text-xs text-muted-foreground">· cuenta siempre</span>
+                <li key={r.rol} className="flex items-start gap-2 text-sm">
+                  {/* El candado y «Siempre» ya lo dicen: en el móvil, «· cuenta siempre» se quedaba sola en una línea. */}
+                  <Lock size={14} weight="bold" className="mt-[3px] text-muted-foreground flex-shrink-0" role="img" aria-label="Cuenta siempre, no se puede quitar" />
+                  <span className="min-w-0">
+                    {r.nombre || r.rol} <code className="px-1 rounded bg-muted text-[11px] whitespace-nowrap">{r.rol}</code>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -172,14 +183,14 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
             <label htmlFor={`moodle-rol-nuevo-${projectId}`} className="text-[11px] font-semibold text-muted-foreground block">
               Otro rol (su nombre corto en Moodle)
             </label>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2 max-w-sm">
               <input id={`moodle-rol-nuevo-${projectId}`} value={nuevo} disabled={bloqueado} autoComplete="off"
                 onChange={(e) => { setNuevo(e.target.value); setErrorNuevo(null); }}
-                placeholder="por ejemplo, tutora_redactora" className={`${inputClass} max-w-xs font-mono disabled:opacity-60 disabled:cursor-not-allowed`}
+                placeholder="p. ej. redactora" className={`${inputClass} min-w-0 flex-1 font-mono disabled:opacity-60 disabled:cursor-not-allowed`}
                 aria-invalid={errorNuevo ? true : undefined}
                 aria-describedby={errorNuevo ? `moodle-rol-nuevo-error-${projectId}` : undefined} />
               <button type="submit" disabled={bloqueado || !nuevo.trim()}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
+                className="inline-flex flex-shrink-0 items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
                 <Plus size={12} weight="bold" aria-hidden="true" /> Añadir
               </button>
             </div>
@@ -191,16 +202,22 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
               <>Lo de hoy: <strong>elegido en esta pantalla</strong>. {delServidor ? <>El valor de serie del servidor es {delServidor}.</> : 'De serie, el servidor no añade ninguno.'}</>
             )}
             {datos.origen === 'servidor' && (
-              <>Lo de hoy: <strong>del servidor</strong> ({delServidor}), el valor de serie. Si guardas aquí, manda lo que marques.</>
+              <>Lo de hoy: <strong>del servidor</strong>, el valor de serie: {delServidor}. Si guardas aquí, manda lo que marques.</>
             )}
             {datos.origen === 'serie' && (
               <>Lo de hoy: <strong>de serie</strong>, solo «Profesor» y «Profesor sin permiso de edición».</>
             )}
           </p>
 
+          {sinGuardar && (
+            <p className="text-xs font-medium text-warning-soft-foreground" data-testid="moodle-roles-sin-guardar" aria-live="polite">
+              Hay cambios sin guardar: pulsa «Guardar roles». El «Guardar» del campus no los guarda.
+            </p>
+          )}
+
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => guardar(marcados)} disabled={bloqueado}
-              title={puedeEditar ? undefined : SIN_PERMISO}
+            <button type="button" onClick={() => guardar(marcados)} disabled={bloqueado || !sinGuardar}
+              title={puedeEditar ? (sinGuardar ? undefined : 'No hay cambios que guardar') : SIN_PERMISO}
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
               <FloppyDisk size={12} weight="bold" aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar roles'}
             </button>

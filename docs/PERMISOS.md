@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1020 rutas en 73 módulos, y 31 acciones con condición dentro de una ruta.
+1023 rutas en 73 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -876,6 +876,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 |---|---|---|---|---|
 | list | `GET /api/notifications/` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor, colaborador | lo de cada uno |
 | unreadCount | `GET /api/notifications/unread-count` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor, colaborador | lo de cada uno |
+| getPreferences | `GET /api/notifications/preferences` | (no existía) | (ruta nueva) | lo de cada uno |
+| putPreferences | `PUT /api/notifications/preferences` | (no existía) | (ruta nueva) | lo de cada uno |
+| markReadGroup | `PATCH /api/notifications/read-group` | (no existía) | (ruta nueva) | lo de cada uno |
 | markRead | `PATCH /api/notifications/:id/read` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor, colaborador | lo de cada uno |
 | markAllRead | `PATCH /api/notifications/mark-all-read` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor, colaborador | lo de cada uno |
 
