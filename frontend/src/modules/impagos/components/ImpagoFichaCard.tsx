@@ -3,6 +3,7 @@ import { Prohibit, CalendarCheck, ClockCounterClockwise } from '@phosphor-icons/
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import AcuerdoDialog from './AcuerdoDialog';
 import {
   impagosApi, fichaCompleta, errorDe, sumarDias, TEXTO_EVENTO, type FichaImpago, type CuotaFicha,
@@ -93,9 +94,12 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
 
   return (
     <div className="bg-card p-5 rounded-lg border border-border" data-recorrido="ficha-impago" data-testid="ficha-impago">
-      <h3 className="font-semibold mb-1 flex items-center gap-2">
-        <CalendarCheck size={18} weight="duotone" className="text-primary" /> Pagos y acceso al campus
-      </h3>
+      <div className="flex items-start gap-2 mb-1">
+        <h3 className="font-semibold flex items-center gap-2 flex-1">
+          <CalendarCheck size={18} weight="duotone" className="text-primary" /> Pagos y acceso al campus
+        </h3>
+        <VerRecorrido id="impago-ficha" compacto />
+      </div>
       <p className="text-xs text-muted-foreground mb-3">
         Las cuotas vencidas o que vencen esta semana. Sin pago ni acuerdo, la cuenta del campus se suspende y se reactiva sola al pagar.
       </p>
@@ -124,12 +128,12 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
 
       {datos && datos.cuotas.length > 0 && (
         <ul className="divide-y divide-border border border-border rounded-md">
-          {datos.cuotas.map((c) => {
+          {datos.cuotas.map((c, i) => {
             const v = cuandoVence(c, hoy);
             const efectivo = c.acuerdo_fecha || c.fecha_vencimiento;
             const seSuspende = sumarDias(efectivo, c.dias_gracia);
             return (
-              <li key={c.id} className="p-3 text-sm flex flex-wrap items-start gap-x-3 gap-y-1.5" data-testid="cuota-impago">
+              <li key={c.id} className="p-3 text-sm flex flex-wrap items-start gap-x-3 gap-y-1.5" data-testid="cuota-impago" data-recorrido={i === 0 ? 'impago-cuota' : undefined}>
                 <div className="min-w-0 flex-1">
                   <p>
                     <span className="font-semibold">Cuota {c.numero}</span>
@@ -156,7 +160,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
                 </div>
                 {puedeAcordar && (
                   <div className="flex gap-1.5">
-                    <button type="button" onClick={() => { setErrorDialogo(null); setAcordando(c); }}
+                    <button type="button" onClick={() => { setErrorDialogo(null); setAcordando(c); }} data-recorrido={i === 0 ? 'impago-acordar' : undefined}
                       className="h-8 px-2.5 rounded-md border border-border text-xs font-semibold hover:bg-muted">
                       {c.acuerdo_fecha ? 'Cambiar el acuerdo' : 'Acordar otra fecha'}
                     </button>
@@ -173,7 +177,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       )}
 
       {datos && datos.eventos.length > 0 && (
-        <div className="mt-3">
+        <div className="mt-3" data-recorrido="impago-historial">
           <button type="button" onClick={() => setVerHistorial((v) => !v)} aria-expanded={verHistorial}
             className="text-xs font-semibold text-primary inline-flex items-center gap-1 hover:underline">
             <ClockCounterClockwise size={13} /> {verHistorial ? 'Ocultar el historial' : `Ver el historial (${datos.eventos.length})`}
