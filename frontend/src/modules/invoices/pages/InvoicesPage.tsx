@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info } from '@phosphor-icons/react';
+import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info, CalendarBlank } from '@phosphor-icons/react';
 import { Link, useLocation } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,11 +11,12 @@ import KpiCard from '@/shared/components/ui/KpiCard';
 import client from '@/shared/api/client';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { fmtMoneda } from '../currencies';
-import { invoicesApi, invoiceFaltantes, esFacturaEmitida } from '../api/invoices.api';
+import { invoicesApi, invoiceFaltantes, esFacturaEmitida, faltaNifCliente, AVISO_FALTAN_DATOS_FISCALES } from '../api/invoices.api';
 import type { Invoice, Issuer, VentaSinFactura } from '../api/invoices.api';
 import InvoiceButton from '../components/InvoiceButton';
 import EmitirBorradorDialog from '../components/EmitirBorradorDialog';
 import AsociarVentaDialog from '../components/AsociarVentaDialog';
+import EditarFechasDialog from '../components/EditarFechasDialog';
 import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
@@ -37,7 +38,8 @@ const FALTAN_DATOS = 'faltan_datos';
  */
 function sinDatosParaSalir(inv: Invoice) {
   return inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma'
-    && nifEstrictoPara(inv) && invoiceFaltantes(inv).length > 0;
+    // Sin DNI/NIF no sale ninguna, nueva o vieja (Diego, 09/12/2026).
+    && (faltaNifCliente(inv) || (nifEstrictoPara(inv) && invoiceFaltantes(inv).length > 0));
 }
 
 const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
@@ -184,6 +186,9 @@ export default function InvoicesPage() {
   const [emittingInv, setEmittingInv] = useState<Invoice | null>(null);
   const [deletingInv, setDeletingInv] = useState<Invoice | null>(null);
   const [asociarInv, setAsociarInv] = useState<Invoice | null>(null);
+  // «Cambiar fecha» (09/12/2026): solo las fechas, sin pedir el DNI ni nada más.
+  const [fechasInv, setFechasInv] = useState<Invoice | null>(null);
+  const puedeCambiarFechas = can('facturas.editar_fechas');
   // Proforma que se está marcando cobrada (apunta el cobro y la pasa a factura).
   const [cobrarInv, setCobrarInv] = useState<Invoice | null>(null);
   // Anular una emitida con su motivo (CRM#793).
@@ -848,7 +853,7 @@ export default function InvoicesPage() {
                         disabled={sinDatosParaSalir(inv)}
                         aria-label="Descargar factura"
                         title={sinDatosParaSalir(inv)
-                          ? `No se descarga hasta completar: ${invoiceFaltantes(inv).join(', ')}`
+                          ? (faltaNifCliente(inv) ? AVISO_FALTAN_DATOS_FISCALES : `No se descarga hasta completar: ${invoiceFaltantes(inv).join(', ')}`)
                           : 'Descargar factura (PDF definitivo)'}
                         className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
                         <DownloadSimple size={11} />
@@ -876,9 +881,24 @@ export default function InvoicesPage() {
                           <Gear size={11} weight="bold" /> Editar
                         </Link>
                       )}
+                      {/* «Cambiar fecha» (09/12/2026): estaba escondido dentro de «Editar», que pide el
+                          DNI. Aquí cambia solo la fecha; si choca con la anterior, ofrece moverla también. */}
+                      {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && puedeCambiarFechas && (
+                        <button onClick={() => setFechasInv(inv)} data-recorrido="factura-cambiar-fecha"
+                          title="Cambiar solo la fecha de emisión o de pago: no pide el DNI ni ningún otro dato"
+                          className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1">
+                          <CalendarBlank size={11} /> Cambiar fecha
+                        </button>
+                      )}
+                      {/* Sin DNI/NIF (Diego, 09/12/2026): emitida y editable, pero no sale. Se dice aquí. */}
+                      {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma' && faltaNifCliente(inv) && (
+                        <span role="note" className="w-full text-right text-[11px] text-warning-soft-foreground">
+                          {AVISO_FALTAN_DATOS_FISCALES}
+                        </span>
+                      )}
                       {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma' && invoiceFaltantes(inv).length > 0 && (
                         <button onClick={() => setEmittingInv(inv)}
-                          title={`Para descargar/enviar debes rellenar: ${invoiceFaltantes(inv).join(', ')}`}
+                          title={faltaNifCliente(inv) ? AVISO_FALTAN_DATOS_FISCALES : `Para descargar/enviar debes rellenar: ${invoiceFaltantes(inv).join(', ')}`}
                           className="h-7 px-2 rounded bg-amber-500 text-white text-[11px] font-semibold hover:bg-amber-600 inline-flex items-center gap-1">
                           <CheckCircle size={11} weight="bold" /> Completar datos
                         </button>
@@ -1045,6 +1065,10 @@ export default function InvoicesPage() {
             </div>
           </div>
         </div>
+      )}
+      {fechasInv && (
+        <EditarFechasDialog invoice={fechasInv} onClose={() => setFechasInv(null)}
+          onSaved={() => { setFechasInv(null); load(); }} />
       )}
       {asociarInv && (
         <AsociarVentaDialog invoice={asociarInv} onClose={() => setAsociarInv(null)}

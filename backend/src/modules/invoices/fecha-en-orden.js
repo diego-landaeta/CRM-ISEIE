@@ -89,14 +89,14 @@ export async function exigirFechaEnOrden(exec, { ano, serie, numero, fecha = nul
       `La factura ${esta} de la serie ${serie} no puede llevar fecha ${ddmmaaaa(r.fecha)}: `
       + `la ${r.antes.codigo}, anterior en la serie, es del ${ddmmaaaa(r.antes.fecha)}. `
       + 'En una serie fiscal la fecha nunca va por detrás de la de la factura anterior.',
-      409, CODIGO, { otra: r.antes, fecha: r.fecha });
+      409, CODIGO, { otra: r.antes, fecha: r.fecha, lado: 'anterior' });
   }
   if (r.despues) {
     throw new AppError(
       `La factura ${esta} de la serie ${serie} no puede llevar fecha ${ddmmaaaa(r.fecha)}: `
       + `la ${r.despues.codigo}, posterior en la serie, es del ${ddmmaaaa(r.despues.fecha)}. `
       + 'Para rellenar un hueco, la fecha tiene que caber entre la de la anterior y la de la siguiente.',
-      409, CODIGO, { otra: r.despues, fecha: r.fecha });
+      409, CODIGO, { otra: r.despues, fecha: r.fecha, lado: 'posterior' });
   }
 }
 
@@ -114,4 +114,48 @@ export async function fechaParaNumeroNuevo(exec, { ano, serie, fechaBorrador = n
                   THEN ${DIA_DE_HOY_SQL} ELSE $3::date END)::text AS d`,
     [ano, serie, fechaBorrador || null]);
   return r?.d || null;
+}
+
+/**
+ * LA FACTURA DE UN COBRO, CON LA FECHA DEL COBRO (09/12/2026).
+ *
+ * La factura que sale sola al entrar un cobro llevaba la fecha del día en que
+ * se generaba: un cobro del 8 facturado el 9 salía «del 9». Y como la fecha va
+ * en el orden del número, la gestora tampoco podía corregirla si la anterior de
+ * la serie también había salido con la fecha del día.
+ *
+ * Ahora la factura lleva la fecha del cobro SI CABE en su sitio de la serie
+ * (la misma regla de `exigirFechaEnOrden`) y es del mismo año que el número. Si
+ * el cobro es anterior a la última factura de la serie, la fecha de esa última.
+ * Si nada de eso vale, null: la de hoy, como hasta ahora. Nunca se salta el orden.
+ *
+ * Se llama dentro de la transacción que da el número, con el número ya puesto.
+ */
+export async function fechaQueCabe(exec, { ano, serie, numero, fecha }) {
+  if (!fecha || numero == null || !serie || !ano) return null;
+  const { rows: [r] } = await exec.query(
+    `SELECT d::text AS d, EXTRACT(YEAR FROM d)::int AS ano, d <= ${DIA_DE_HOY_SQL} AS pasada
+       FROM (SELECT $1::date AS d) x`,
+    [fecha]);
+  // Otro año es otra serie (la 2027/0001 no puede ser del 31/12/2026); una
+  // fecha que aún no ha llegado tampoco vale.
+  if (!r?.d || Number(r.ano) !== Number(ano) || !r.pasada) return null;
+  try {
+    await exigirFechaEnOrden(exec, { ano, serie, numero, fecha: r.d });
+    return r.d;
+  } catch (err) {
+    if (err?.code !== CODIGO) throw err;
+    // El cobro es anterior a la última factura de la serie: la fecha de esa
+    // última, la más cercana al cobro que cabe (Diego, 09/12/2026). Si ni esa
+    // cabe (un hueco entre vecinas), null: la de hoy, como siempre.
+    const minima = err.data?.lado === 'anterior' ? err.data?.otra?.fecha : null;
+    if (!minima) return null;
+    try {
+      await exigirFechaEnOrden(exec, { ano, serie, numero, fecha: minima });
+      return minima;
+    } catch (err2) {
+      if (err2?.code === CODIGO) return null;
+      throw err2;
+    }
+  }
 }

@@ -20,7 +20,7 @@ import { exigirFacturacionActiva } from '../facturacion-auditoria/facturacion-au
 // Lo emitido no se borra ni se cambia (CRM#793): se anula con su motivo.
 import { esFacturaEmitida, exigirNoEmitida } from './invoices.inmutable.js';
 // La fecha va en el orden del número dentro de la serie (CRM#764 / ISEIE#452, 24/11).
-import { exigirFechaEnOrden, fechaParaNumeroNuevo } from './fecha-en-orden.js';
+import { exigirFechaEnOrden, fechaParaNumeroNuevo, fechaQueCabe } from './fecha-en-orden.js';
 import { phoneToCountryName } from '../../shared/utils/countryPrefix.js';
 
 // Sociedad emisora de un proyecto (null si no tiene). Helper para numeración.
@@ -285,6 +285,13 @@ export async function create(data, userId) {
     // Borrador: NO consume correlativo. numero/codigo quedan NULL hasta emitir.
     const numero = isBorrador ? null : await nextNumero(client, data.projectId, iss?.id || null, ano, serie);
     const codigo = isBorrador ? null : `${ano}/${String(numero).padStart(4, '0')}`;
+
+    // La factura de un cobro lleva la fecha del cobro si cabe en la serie
+    // (09/12/2026, `fechaQueCabe`); si no cabe, la de hoy, como siempre.
+    if (!isBorrador && !data.fechaEmision && data.fechaSiCabe) {
+      const fecha = await fechaQueCabe(client, { ano, serie, numero, fecha: data.fechaSiCabe });
+      if (fecha) data = { ...data, fechaEmision: fecha };
+    }
 
     // Y su fecha, en el orden del número (CRM#764): ni por detrás de la anterior
     // de la serie ni por delante de la siguiente, si se rellena un hueco.
@@ -1148,8 +1155,100 @@ export async function esFacturaQueGestiona(userId, role, invoiceId) {
   return rows.length > 0;
 }
 
+/**
+ * Las facturas ANTERIORES de la serie de `id` (con número) cuya fecha de emisión
+ * es posterior a `fechaEmision`: las que impiden ponerle esa fecha y que «Cambiar
+ * fecha» puede mover con ella (09/12/2026). De la más cercana a la más lejana,
+ * con quién lleva cada una, para decir quién puede cambiarla si no es tuya.
+ */
+export async function anterioresQueArrastra(id, fechaEmision, exec = { query }) {
+  const { rows } = await exec.query(
+    `SELECT a.id, a.codigo, a.numero, a.project_id, a.fecha_emision::date::text AS fecha,
+            u.nombre AS gestora
+       FROM invoices i
+       JOIN invoices a ON a.ano = i.ano AND a.serie = i.serie AND a.numero IS NOT NULL
+                      AND a.numero < i.numero AND a.fecha_emision::date > $2::date
+       LEFT JOIN conversions cv ON cv.id = a.conversion_id
+       LEFT JOIN leads l ON l.id = COALESCE(a.lead_id, cv.lead_id)
+       LEFT JOIN users u ON u.id = COALESCE(cv.vendedora_id, l.responsable_id, a.created_by)
+      WHERE i.id = $1 AND i.numero IS NOT NULL
+      ORDER BY a.numero DESC`,
+    [id, fechaEmision]);
+  return rows;
+}
+
+/**
+ * «Cambiar fecha» arrastrando las anteriores (09/12/2026). La gestora no podía
+ * corregir la fecha de su factura porque la anterior de la serie también había
+ * salido con la fecha del día, y esa no era suya. Ahora, si quien la cambia
+ * puede con todas (lo mira el controlador), en UNA transacción:
+ *   1. las anteriores con fecha posterior a la nueva pasan a la nueva;
+ *   2. cada una se comprueba en su sitio de la serie;
+ *   3. y después la suya, con la misma regla de siempre.
+ * El orden de la serie no se salta nunca: si algo no cabe, no cambia nada.
+ *
+ * `permitidas`: los ids que el controlador comprobó. Si entre tanto apareció
+ * otra, 409 y se vuelve a intentar.
+ */
+async function updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas }) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const { rows: [inv] } = await client.query(
+      'SELECT id, ano, serie, numero FROM invoices WHERE id = $1 FOR UPDATE', [id]);
+    if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
+    let arrastradas = [];
+    if (inv.numero != null) {
+      // Se bloquean las anteriores de la serie mientras se mueven.
+      await client.query(
+        `SELECT id FROM invoices WHERE ano = $1 AND serie = $2 AND numero IS NOT NULL AND numero < $3
+          ORDER BY numero FOR UPDATE`, [inv.ano, inv.serie, inv.numero]);
+      arrastradas = await anterioresQueArrastra(id, fechaEmision, client);
+      if (Array.isArray(permitidas)
+          && arrastradas.some((a) => !permitidas.map(Number).includes(Number(a.id)))) {
+        throw new AppError('Mientras tanto ha cambiado la serie: vuelve a intentarlo.', 409, 'SERIE_CAMBIADA');
+      }
+      // Primero las anteriores…
+      if (arrastradas.length) {
+        await client.query(
+          `UPDATE invoices SET fecha_emision = $2::date, pdf_path = NULL, updated_at = NOW()
+            WHERE id = ANY($1::int[])`,
+          [arrastradas.map((a) => a.id), fechaEmision]);
+      }
+    }
+    // …después la suya…
+    const { rows: [row] } = await client.query(
+      `UPDATE invoices
+          SET fecha_emision = COALESCE($2::date, fecha_emision),
+              fecha_pago    = COALESCE($3::date, fecha_pago),
+              pdf_path = NULL, updated_at = NOW()
+        WHERE id = $1
+        RETURNING *`,
+      [id, fechaEmision || null, fechaPago || null]);
+    // …y todas, cada una en su sitio de la serie, ya con las fechas nuevas. Una
+    // serie que ya venía descolocada no se tapa: si algo no cabe, no cambia nada.
+    if (inv.numero != null) {
+      for (const f of [...arrastradas, inv]) {
+        await exigirFechaEnOrden(client, {
+          ano: inv.ano, serie: inv.serie, numero: f.numero, fecha: fechaEmision, excluirId: f.id,
+        });
+      }
+    }
+    await client.query('COMMIT');
+    return { ...row, arrastradas: arrastradas.map((a) => ({ id: a.id, codigo: a.codigo, fechaAntes: a.fecha })) };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 // Actualiza SOLO fecha_emision y/o fecha_pago. Regenera el PDF (pdf_path=NULL).
-export async function updateFechas(id, { fechaEmision, fechaPago }) {
+export async function updateFechas(id, { fechaEmision, fechaPago, arrastrarAnteriores = false, permitidas = null }) {
+  if (arrastrarAnteriores && fechaEmision) {
+    return updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas });
+  }
   // La de emisión, en el orden del número (CRM#764, 24/11): una corrección no
   // puede dejar la 0040 con fecha anterior a la de la 0039.
   if (fechaEmision) {
@@ -1510,7 +1609,7 @@ export async function esProformaDe(userId, invoiceId) {
 // con la que sale sola la factura automatica. Con ella, los datos del cliente son
 // los que dio el alumno (o los de su ficha ya validados) y la factura queda
 // marcada con `datos_fiscales_id`. Sin ella, todo como siempre.
-export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false }, userId = null) {
+export async function emitirFacturaDePago(conversionId, { paymentId, importe, saltarTotal = false, datosFiscales = null, confirmarDuplicada = false, fechaDelCobro = false }, userId = null) {
   if (!conversionId || !paymentId) return null;
   const monto = Number(importe) || 0;
   if (monto <= 0) return null;
@@ -1678,6 +1777,11 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     // asi que no emite y el cobro se queda en la cola con ese motivo.
     confirmarDuplicada,
     leadId: conv.lead_id,
+    // La que sale sola al entrar el cobro (factura automática, auto-factura al
+    // registrar el pago, la cola de la pausa) lleva la fecha del COBRO, si cabe
+    // en el orden de la serie; si no, la de hoy (09/12/2026). La que emite una
+    // persona desde la cola sigue saliendo con la de hoy.
+    fechaSiCabe: fechaDelCobro ? fechaPago : null,
     ...clienteDeLaFactura(conv, datosCliente),
     clienteTelefono: telefonoClienteFactura(conv),
     // Con adicionales (la apostilla, CRM#1298) el cobro sale desglosado en sus
@@ -1842,7 +1946,12 @@ export async function emitirBorrador(id, patch = {}) {
       cliente_email: patch.clienteEmail ?? inv.cliente_email,
       cliente_telefono: patch.clienteTelefono ?? inv.cliente_telefono,
     };
-    const faltan = invoiceFaltantes({ ...inv, ...merged }, { estricto: true });
+    // Sin DNI/NIF se emite (Diego, 09/12/2026): no bloquea el trabajo, solo que
+    // la factura salga hacia el cliente (nif-para-salir.js). Uno mal escrito
+    // ahora sí se rechaza, como en cualquier formulario (CRM#1396, punto 2).
+    exigirNifEscrito(patch.clienteNif, inv.cliente_nif, merged.cliente_pais);
+    const faltan = invoiceFaltantes({ ...inv, ...merged }, { estricto: true })
+      .filter((f) => !/^NIF\/DNI/.test(f));
     if (faltan.length > 0) {
       throw new AppError(`No se puede emitir. Falta: ${faltan.join(', ')}.`, 400, 'DRAFT_INCOMPLETE');
     }
