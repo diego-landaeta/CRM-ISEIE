@@ -21,6 +21,8 @@ import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import DocumentoCuota from '../components/DocumentoCuota';
 import { conversionsApi, type DocumentoDeCuota } from '@/modules/conversions/api/conversions.api';
+import { invoicesApi, type Invoice } from '@/modules/invoices/api/invoices.api';
+import IgualarIvaDialog, { tratamientoDeFactura } from '@/modules/invoices/components/IgualarIvaDialog';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
 import BotonCrearLink from '@/modules/links-pago/components/BotonCrearLink';
@@ -77,6 +79,7 @@ type Venta = {
   fecha_inicio?: string | null;
   notas_pago: string | null; lead_nombre: string; lead_email: string; proyecto_nombre: string;
   payments?: Pago[]; installments?: Cuota[]; items?: Array<{ id: number; descripcion: string; cantidad: number; precio_unitario: string | number }>;
+  iva_exento?: boolean; iva_pct?: number | string | null; iva_incluido?: boolean;
 };
 
 function Chip({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'mute'; children: React.ReactNode }) {
@@ -99,6 +102,9 @@ export default function SaleDetailPage() {
   const [recarga, setRecarga] = useState(0);
   // El documento de cada cuota (CRM#1338): factura, la de toda la venta, proforma o qué falta.
   const [documentos, setDocumentos] = useState<Map<number, DocumentoDeCuota>>(new Map());
+  // CRM-ISEIE#1023: todas las facturas de la venta, para avisar si no llevan el mismo IVA.
+  const [facturasIva, setFacturasIva] = useState<Invoice[]>([]);
+  const [mostrarIgualarIva, setMostrarIgualarIva] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -121,6 +127,13 @@ export default function SaleDetailPage() {
     conversionsApi.documentosCuotas(Number(id))
       .then((r) => setDocumentos(new Map((r?.success ? r.data : []).map((d) => [d.cuota_id, d]))))
       .catch(() => setDocumentos(new Map()));
+  }, [id, recarga]);
+
+  useEffect(() => {
+    if (!id) return;
+    invoicesApi.byConversionTodas(Number(id))
+      .then((r) => setFacturasIva(r?.success && Array.isArray(r.data) ? r.data : []))
+      .catch(() => setFacturasIva([]));
   }, [id, recarga]);
 
   if (loading) {
@@ -146,6 +159,11 @@ export default function SaleDetailPage() {
   const cobradoDeMas = Number(venta.cobrado_de_mas || 0);
   const guardado = venta.importe_pagado_guardado;
   const noCuadra = guardado != null && Math.abs(Number(guardado) - Number(venta.importe_pagado || 0)) > 0.005;
+  // CRM-ISEIE#1023: facturas vivas (sin anular ni cancelar) con tratamientos de IVA distintos.
+  const facturasVivasIva = facturasIva.filter((f) => !f.anulada_at && f.estado !== 'cancelada');
+  const tratamientosDistintos = new Set(facturasVivasIva.map(tratamientoDeFactura));
+  const ivaDistinto = facturasVivasIva.length > 1 && tratamientosDistintos.size > 1;
+  const tratamientoVenta: 'exenta' | 'incluido' | 'sumado' = venta.iva_exento ? 'exenta' : (venta.iva_incluido ? 'incluido' : 'sumado');
 
   return (
     // El margen de scroll, como en Ventas (#619): la barra fija de arriba no
@@ -208,9 +226,19 @@ export default function SaleDetailPage() {
           ({fmt(venta.importe_pagado)}). Aquí se cuenta lo de los pagos. Hay que revisarla: o falta apuntar un pago o sobra el importe.
         </p>
       )}
-      {cobradoDeMas > 0.005 && (
+        {cobradoDeMas > 0.005 && (
         <p role="note" data-recorrido="venta-cobrado-de-mas" className="text-xs rounded-md border border-warning/40 bg-warning-soft text-warning-soft-foreground px-3 py-2">
           Sus pagos suman {fmt(cobradoDeMas)} más que el importe de la venta. Suele ser un cobro repetido o un importe mal puesto.
+        </p>
+      )}
+      {ivaDistinto && (
+        <p role="alert" className="text-xs rounded-md border border-warning/40 bg-warning-soft text-warning-soft-foreground px-3 py-2 flex flex-wrap items-center gap-2">
+          <span>Las facturas de esta venta no llevan el mismo IVA: revísalas antes de que el alumno lo note.</span>
+          {can('facturas.gestionar') && (
+            <button type="button" onClick={() => setMostrarIgualarIva(true)} className="underline font-semibold">
+              Igualar IVA
+            </button>
+          )}
         </p>
       )}
 
@@ -412,6 +440,17 @@ export default function SaleDetailPage() {
           </div>
         )}
       </div>
+
+      {mostrarIgualarIva && (
+        <IgualarIvaDialog
+          conversionId={venta.id}
+          facturas={facturasIva}
+          tratamientoVenta={tratamientoVenta}
+          pctVenta={Number(venta.iva_pct ?? 21)}
+          onClose={() => setMostrarIgualarIva(false)}
+          onIgualado={() => setRecarga((n) => n + 1)}
+        />
+      )}
     </div>
   );
 }

@@ -273,7 +273,13 @@ export const invoicesApi = {
   ventasSinFactura: (projectId: number, periodo: { from?: string; to?: string } = {}) => client.get<VentaSinFactura[]>(
     `/invoices/ventas-sin-factura?${new URLSearchParams({ projectId: String(projectId), ...(periodo.from ? { from: periodo.from } : {}), ...(periodo.to ? { to: periodo.to } : {}) })}`),
   get: (id: number) => client.get<Invoice>(`/invoices/${id}`),
-  byConversion: (conversionId: number) => client.get<Invoice | null>(`/invoices/by-conversion/${conversionId}`),
+    byConversion: (conversionId: number) => client.get<Invoice | null>(`/invoices/by-conversion/${conversionId}`),
+  /** Todas las facturas de la venta (CRM-ISEIE#1023), con sus campos de IVA — para la ficha de la venta. */
+  byConversionTodas: (conversionId: number) => client.get<Invoice[]>(`/invoices/by-conversion/${conversionId}?todas=1`),
+  /** Igualar el IVA de las facturas de la venta que aún no se enviaron (CRM-ISEIE#1023). */
+  igualarIva: (conversionId: number, body: { ivaPct: number; ivaIncluido: boolean }) =>
+    client.post<{ actualizadas: { id: number; codigo: string | null }[]; noActualizables: { id: number; codigo: string | null; motivo: string }[] }>(
+      `/invoices/by-conversion/${conversionId}/igualar-iva`, body),
   /** Con `conversionId`, la factura de esa venta: si el alumno dio sus datos fiscales (#452), vienen esos. */
   leadFiscalData: (leadId: number, conversionId?: number | null) =>
     client.get<LeadFiscalData>(`/invoices/lead-fiscal/${leadId}${conversionId ? `?conversionId=${conversionId}` : ''}`),
