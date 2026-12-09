@@ -335,7 +335,7 @@ function autoInvoiceDeSiempre(conversionId, userId = null, paymentInfo = null) {
     }
 
     const inv = paymentInfo?.paymentId
-      ? await m.emitirFacturaDePago(conversionId, paymentInfo, userId)
+      ? await m.emitirFacturaDePago(conversionId, { ...paymentInfo, fechaDelCobro: true }, userId)
       : await m.autoEmitirPorPago(conversionId, userId);
     if (inv?.codigo) {
       logger.info({ conversionId, paymentId: paymentInfo?.paymentId, invoiceId: inv.id, codigo: inv.codigo },

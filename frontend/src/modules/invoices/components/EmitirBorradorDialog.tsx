@@ -56,7 +56,10 @@ export default function EmitirBorradorDialog({ invoice, onClose, onEmitted }: { 
   const nifNoVale = motivoNifNoValido(nifOriginal, invoice.cliente_pais) !== null;
   const mirarNif = esBorrador || nifEstrictoPara(invoice) || limpiarNif(nif) !== limpiarNif(nifOriginal);
   const errorNif = mirarNif ? errorNifEscrito(nif, pais) : null;
-  const completo = nombre.trim() && nif.trim() && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && !errorNif;
+  // Para EMITIR un borrador el NIF ya no hace falta (Diego, 09/12/2026): sale
+  // con su número y pide «Completar datos» antes de descargarse o enviarse.
+  // Para «Completar datos» de una emitida, sí: es justo lo que se completa.
+  const completo = nombre.trim() && (esBorrador || nif.trim()) && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && !errorNif;
 
   async function emitir() {
     if (!completo) {
