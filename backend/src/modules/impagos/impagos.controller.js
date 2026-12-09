@@ -109,8 +109,9 @@ export async function acordar(req, res, next) {
       projectId: c.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id,
       tipo: 'acuerdo', detalle: `Nueva fecha: ${fechaLarga(p.data.fecha)}${p.data.nota ? ` · ${p.data.nota}` : ''}`, userId: req.user.userId,
     });
-    // Si estaba suspendido por esta cuota, que no espere a la vuelta de la hora.
-    service.revisarAlumno(c.project_id, c.lead_id).catch((err) => logger.warn({ err: err.message }, 'Impago: revisar tras el acuerdo'));
+    // Si estaba suspendido por esta cuota, se reactiva ya (sin esperar a la vuelta de la
+    // hora) y la ficha que se devuelve lo cuenta. Si Moodle falla, lo reintenta la vuelta.
+    await service.revisarAlumno(c.project_id, c.lead_id).catch((err) => logger.warn({ err: err.message }, 'Impago: revisar tras el acuerdo'));
     res.json({ success: true, data: await model.ficha(c.lead_id) });
   } catch (err) { next(err); }
 }
@@ -132,7 +133,7 @@ export async function revisarOtraVez(req, res, next) {
   try {
     const c = await cuotaSuya(req);
     await query(
-      `UPDATE conversion_installments SET impago_omitida_at = NULL, impago_omitida_motivo = NULL WHERE id = $1`, [c.id]);
+      `UPDATE conversion_installments SET impago_omitida_at = NULL, impago_omitida_motivo = NULL, impago_omitida_reintentar = false WHERE id = $1`, [c.id]);
     await model.evento({
       projectId: c.project_id, leadId: c.lead_id, conversionId: c.conversion_id, installmentId: c.id,
       tipo: 'revisar', detalle: 'Se vuelve a revisar en la siguiente vuelta', userId: req.user.userId,

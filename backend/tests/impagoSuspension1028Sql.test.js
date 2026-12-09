@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
 import { query } from '../src/shared/config/db.js';
+import { MoodleError } from '../src/shared/services/moodle.client.js';
 import { hoyEnMadrid } from '../src/shared/utils/diaDeMadrid.js';
 import { vuelta } from '../src/modules/impagos/impagos.service.js';
 import { sumarDias } from '../src/modules/impagos/impagos.reglas.js';
@@ -117,7 +118,7 @@ afterAll(async () => {
   await query('UPDATE projects SET active = false WHERE id = $1', [pid]);
 });
 
-describe('impago: aviso, suspensión y reactivación, contra la base (CRM#1439)', () => {
+describe('impago: aviso, suspensión y reactivación, contra la base (#1028, gemela de CRM#1439)', () => {
   it('apagado de serie: sin fila de ajustes, la vuelta no toca nada', async () => {
     await alumno('Alumna Apagada', [[1, -5]]);
     const m = moodleFalso(); const c = captura();
@@ -281,5 +282,55 @@ describe('impago: aviso, suspensión y reactivación, contra la base (CRM#1439)'
     expect(r.vencenHoy.map((x) => x.alumno)).toEqual(['Alumna Vence']);
     expect(r.mananaSuspende.map((x) => x.alumno)).toEqual(['Alumna Manana']);
     expect((await model.resumen([pid], HOY, null)).vencenHoy).toHaveLength(2);
+  });
+
+  it('lo que se arregla solo se vuelve a mirar al día siguiente, sin repetir el aviso (revisión)', async () => {
+    await ajustes({});
+    const a = await alumno('Alumno Sin Plugin', [[1, -5]]);
+    const sinPlugin = { ...moodleFalso({ [a.email]: { id: 71, suspendido: false } }),
+      suspender: async () => { throw new MoodleError('no existe', 'SIN_FUNCION'); } };
+    const c = captura();
+    await vuelta({ projectIds: [pid], moodleImpl: sinPlugin, ...c });
+    await vuelta({ projectIds: [pid], moodleImpl: sinPlugin, ...c });
+    // Una vez, aunque la vuelta sea cada hora.
+    expect(c.avisos.filter((x) => x.type === 'impago_sin_suspender')).toHaveLength(1);
+    const fila = await uno('SELECT impago_omitida_reintentar AS r, impago_omitida_motivo AS m FROM conversion_installments WHERE id = $1', [a.cuotas[0]]);
+    expect(fila.r).toBe(true);
+    expect(fila.m).toMatch(/1\.18\.1/);
+    // Al día siguiente, con el plugin ya instalado, se suspende sin pulsar nada.
+    const m = moodleFalso({ [a.email]: { id: 71, suspendido: false } });
+    await vuelta({ projectIds: [pid], moodleImpl: m, hoy: dia(1), ...c });
+    expect(m.llamadas).toEqual([[71, true]]);
+    expect((await model.suspensionesActivas(pid)).map((x) => x.lead_id)).toEqual([a.leadId]);
+  });
+
+  it('lo que decide una persona (ya suspendida a mano) no se reintenta', async () => {
+    await ajustes({});
+    const a = await alumno('Alumna Ya Suspendida', [[1, -5]]);
+    const c = captura();
+    const m = moodleFalso({ [a.email]: { id: 72, suspendido: true } });
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...c });
+    await vuelta({ projectIds: [pid], moodleImpl: m, hoy: dia(1), ...c });
+    expect(m.llamadas).toEqual([]);
+    expect(c.avisos.filter((x) => x.type === 'impago_sin_suspender')).toHaveLength(1);
+    expect((await uno('SELECT impago_omitida_reintentar AS r FROM conversion_installments WHERE id = $1', [a.cuotas[0]])).r).toBe(false);
+  });
+
+  it('con el campus apagado después, el suspendido se reactiva al pagar, y la deuda de antes de «desde» no cuenta (revisión)', async () => {
+    await ajustes({ desde: dia(-10) });
+    // Una cuota vieja sin pagar de antes de encender y la que le suspende.
+    const a = await alumno('Alumno Apagado Luego', [[1, -40], [2, -5]]);
+    const m = moodleFalso({ [a.email]: { id: 73, suspendido: false } });
+    await vuelta({ projectIds: [pid], moodleImpl: m, ...captura() });
+    expect(m.llamadas).toEqual([[73, true]]);
+    // Se apaga el campus (su «desde» se borra) y paga la cuota 2.
+    await ajustes({ modo: 'apagado', desde: null });
+    await query('UPDATE conversion_installments SET fecha_cobro = $2::date, importe_cobrado = 100 WHERE id = $1', [a.cuotas[1], HOY]);
+    const c = captura();
+    const r = await vuelta({ projectIds: [pid], moodleImpl: m, ...c });
+    expect(r.reactivadas).toBe(1);
+    expect(m.llamadas).toEqual([[73, true], [73, false]]);
+    // Apagado: ni avisos del día ni suspensiones nuevas.
+    expect(c.avisos.map((x) => x.type)).toEqual(['alumno_reactivado']);
   });
 });

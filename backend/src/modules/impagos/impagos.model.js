@@ -42,6 +42,8 @@ export async function campusEncendidos() {
          JOIN projects p ON p.id = a.project_id AND p.active
          LEFT JOIN invoice_issuers ii ON ii.id = p.sociedad_emisora_id
         WHERE a.modo <> 'apagado'
+           -- Apagado, pero con alumnos suspendidos por el CRM: se siguen reactivando al pagar.
+           OR EXISTS (SELECT 1 FROM impago_suspensiones s WHERE s.project_id = a.project_id AND s.estado = 'activa')
         ORDER BY a.project_id`);
     return rows;
   } catch (err) {
@@ -76,7 +78,9 @@ export async function reservarAvisoVence(id) {
 export async function cuotasParaSuspender(projectId, hoy, dias, desde) {
   const { rows } = await query(
     `SELECT DISTINCT ON (c.lead_id) ${COLUMNAS} ${DESDE}
-      WHERE c.project_id = $1 AND ${CUENTA} AND ci.impago_omitida_at IS NULL
+      WHERE c.project_id = $1 AND ${CUENTA}
+        AND (ci.impago_omitida_at IS NULL
+             OR (ci.impago_omitida_reintentar AND (ci.impago_omitida_at AT TIME ZONE 'Europe/Madrid')::date < $2::date))
         AND ${EFECTIVO} + $3::int <= $2::date
         AND ($4::date IS NULL OR ${EFECTIVO} >= $4::date)
         AND NOT EXISTS (SELECT 1 FROM impago_suspensiones s
@@ -86,11 +90,21 @@ export async function cuotasParaSuspender(projectId, hoy, dias, desde) {
   return rows;
 }
 
-/** Apunta por qué no se suspendió por esta cuota (una vez por cuota). */
-export async function omitir(id, motivo) {
-  await query(
-    `UPDATE conversion_installments SET impago_omitida_at = NOW(), impago_omitida_motivo = $2
-      WHERE id = $1 AND impago_omitida_at IS NULL`, [id, String(motivo).slice(0, 300)]);
+/**
+ * Apunta por qué no se suspendió por esta cuota. Con `reintentar`, se vuelve a mirar
+ * al día siguiente. Devuelve true si es nuevo (primera vez o motivo distinto): solo
+ * entonces se avisa a la comercial y se apunta en el historial.
+ */
+export async function omitir(id, motivo, { reintentar = false } = {}) {
+  const texto = String(motivo).slice(0, 300);
+  const { rows: [r] } = await query(
+    `WITH antes AS (
+       SELECT impago_omitida_motivo AS motivo FROM conversion_installments WHERE id = $1 FOR UPDATE)
+     UPDATE conversion_installments
+        SET impago_omitida_at = NOW(), impago_omitida_motivo = $2, impago_omitida_reintentar = $3
+      WHERE id = $1 AND (impago_omitida_at IS NULL OR impago_omitida_reintentar)
+     RETURNING (SELECT motivo FROM antes) AS motivo_antes`, [id, texto, !!reintentar]);
+  return !!r && r.motivo_antes !== texto;
 }
 
 /** Cobros de Stripe sin asociar del alumno o de un «otro pagador» suyo (CRM#1438). */
@@ -136,20 +150,20 @@ export async function suspendidasHoy(projectId, hoy) {
   return r?.n || 0;
 }
 
-export async function guardarSuspension({ projectId, leadId, conversionId, installmentId, moodleUserId, cursos }) {
+export async function guardarSuspension({ projectId, leadId, conversionId, installmentId, moodleUserId, cursos, desde = null }) {
   const { rows: [r] } = await query(
-    `INSERT INTO impago_suspensiones (project_id, lead_id, conversion_id, installment_id, moodle_user_id, cursos)
-     VALUES ($1, $2, $3, $4, $5, $6)
+    `INSERT INTO impago_suspensiones (project_id, lead_id, conversion_id, installment_id, moodle_user_id, cursos, desde)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      ON CONFLICT (lead_id, project_id) WHERE estado = 'activa' DO NOTHING
      RETURNING id`,
-    [projectId, leadId, conversionId, installmentId, moodleUserId, cursos]);
+    [projectId, leadId, conversionId, installmentId, moodleUserId, cursos, desde]);
   return r?.id || null;
 }
 
 /** Las suspensiones activas del CRM en el campus. */
 export async function suspensionesActivas(projectId) {
   const { rows } = await query(
-    `SELECT s.id, s.lead_id, s.moodle_user_id, s.conversion_id, s.installment_id, s.suspendida_at,
+    `SELECT s.id, s.lead_id, s.moodle_user_id, s.conversion_id, s.installment_id, s.suspendida_at, s.desde::text AS desde,
             l.nombre AS alumno, l.email AS alumno_email, p.nombre AS campus,
             COALESCE(c.vendedora_id, l.responsable_id) AS comercial_id, u.email AS comercial_email
        FROM impago_suspensiones s
@@ -332,7 +346,7 @@ export async function guardarAcuerdo(id, { fecha, nota }, userId) {
   await query(
     `UPDATE conversion_installments
         SET acuerdo_fecha = $2, acuerdo_nota = $3, acuerdo_por = $4, acuerdo_at = NOW(),
-            aviso_vence_at = NULL, impago_omitida_at = NULL, impago_omitida_motivo = NULL, updated_at = NOW()
+            aviso_vence_at = NULL, impago_omitida_at = NULL, impago_omitida_motivo = NULL, impago_omitida_reintentar = false, updated_at = NOW()
       WHERE id = $1`, [id, fecha, nota || null, userId]);
 }
 
@@ -340,6 +354,6 @@ export async function quitarAcuerdo(id) {
   await query(
     `UPDATE conversion_installments
         SET acuerdo_fecha = NULL, acuerdo_nota = NULL, acuerdo_por = NULL, acuerdo_at = NULL,
-            impago_omitida_at = NULL, impago_omitida_motivo = NULL, updated_at = NOW()
+            impago_omitida_at = NULL, impago_omitida_motivo = NULL, impago_omitida_reintentar = false, updated_at = NOW()
       WHERE id = $1`, [id]);
 }

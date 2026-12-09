@@ -102,6 +102,13 @@ describe('la ficha: pagos y acceso al campus (#1028, gemela de CRM#1439)', () =>
     expect(screen.queryByRole('button', { name: /Acordar/ })).not.toBeInTheDocument();
   });
 
+  it('ficha de otra gestora (403): la tarjeta no sale, sin error rojo', async () => {
+    red.get.mockRejectedValue({ status: 403, data: { error: 'Ese contacto es de otra gestora' } });
+    const { container } = render(<ImpagoFichaCard leadId={7} />);
+    await act(async () => {});
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('si el servidor no responde, lo dice y deja reintentar', async () => {
     red.get.mockRejectedValueOnce({ status: 502 });
     render(<ImpagoFichaCard leadId={7} />);

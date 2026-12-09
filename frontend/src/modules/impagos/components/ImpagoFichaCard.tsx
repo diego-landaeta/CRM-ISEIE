@@ -49,7 +49,12 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       const r = await impagosApi.ficha(leadId);
       if (r?.success) setDatos(fichaCompleta(r.data as Partial<FichaImpago>));
       else setError((r as { error?: string } | undefined)?.error || 'No se pudo cargar');
-    } catch (e) { setError(errorDe(e, 'No se pudo cargar')); }
+    } catch (e) {
+      // Ficha de otra gestora (403) o que ya no existe (404): la tarjeta no sale.
+      const status = (e as { status?: number })?.status;
+      if (status === 403 || status === 404) setDatos(fichaCompleta({}));
+      else setError(errorDe(e, 'No se pudo cargar'));
+    }
   }, [leadId]);
   useEffect(() => { if (puedeVer) cargar(); }, [cargar, puedeVer]);
 

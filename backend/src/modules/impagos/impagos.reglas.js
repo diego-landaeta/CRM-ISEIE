@@ -82,6 +82,19 @@ export function motivoParaNoSuspender({ cuota, cobrosSinAsociar = 0, cuenta, con
 }
 
 /**
+ * Si lo que impidió suspender se arregla solo y la cuota se vuelve a mirar al día
+ * siguiente. No: la fecha anterior a la venta y la cuenta ya suspendida por una
+ * persona, que decide alguien. Sí: lo demás (cobro sin asociar, Moodle sin conectar
+ * o caído, cuenta que aún no existe).
+ */
+export function seReintenta({ cuota, cobrosSinAsociar = 0, cuenta }) {
+  if (cobrosSinAsociar > 0) return true;
+  const venta = dia(cuota.fecha_venta);
+  if (venta && dia(cuota.fecha_vencimiento) < venta) return false;
+  return !cuenta?.suspendido;
+}
+
+/**
  * Qué se hace con una suspensión que hizo el CRM, según lo que contesta el plugin al
  * pedir reactivarla. Devuelve el estado nuevo de la fila y si hay que avisar «a mano».
  */

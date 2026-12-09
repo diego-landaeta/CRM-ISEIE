@@ -1,5 +1,5 @@
 -- 375 · Impago: aviso a la comercial el día que vence una cuota y suspensión
--- automática en Moodle a los 2 días, con reactivación al pagar (CRM#1439,
+-- automática en Moodle a los 2 días, con reactivación al pagar (CRM-ISEIE#1028, gemela de CRM#1439,
 -- encargo de Carlos del 07/12, tablero #1394).
 --
 -- Solo añade. Se puede pasar dos veces. Nada se enciende solo: cada campus
@@ -38,7 +38,12 @@ ALTER TABLE conversion_installments
   ADD COLUMN IF NOT EXISTS acuerdo_por INTEGER REFERENCES users(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS acuerdo_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS impago_omitida_at TIMESTAMPTZ,
-  ADD COLUMN IF NOT EXISTS impago_omitida_motivo VARCHAR(300);
+  ADD COLUMN IF NOT EXISTS impago_omitida_motivo VARCHAR(300),
+  -- Lo que se arregla solo (Moodle sin conectar o caído, plugin sin la 1.18.1,
+  -- cuenta que aún no existe, tope del día, cobro sin asociar) se vuelve a mirar
+  -- al día siguiente; lo que decide una persona (fecha rara, ya suspendida por
+  -- otra cosa, modo «avisos»), no.
+  ADD COLUMN IF NOT EXISTS impago_omitida_reintentar BOOLEAN NOT NULL DEFAULT false;
 
 -- Las suspensiones que hizo el CRM. Solo estas se reactivan solas.
 --   estado: 'activa' · 'reactivada' (la reactivó el CRM al pagar) ·
@@ -52,6 +57,9 @@ CREATE TABLE IF NOT EXISTS impago_suspensiones (
   installment_id   INTEGER REFERENCES conversion_installments(id) ON DELETE SET NULL,
   moodle_user_id   INTEGER NOT NULL,
   cursos           SMALLINT,
+  -- El «desde» del campus al suspender: al reactivar solo cuentan las cuotas desde
+  -- ese día, aunque después se apague el campus (y su «desde» se borre).
+  desde            DATE,
   estado           VARCHAR(12) NOT NULL DEFAULT 'activa'
                      CHECK (estado IN ('activa', 'reactivada', 'a_mano')),
   suspendida_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
