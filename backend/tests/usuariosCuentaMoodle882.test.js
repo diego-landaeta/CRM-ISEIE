@@ -282,6 +282,25 @@ describe('#882 · cuenta de Moodle por campus, en la ficha de Usuarios', () => {
     expect((await comoActor().post(`${base(e.barbara, e.campus)}/vincular`, { moodleUserId: 20, excepcionAdminDelSitio: true })).status).toBe(409);
   });
 
+  it('#1002 (gemela de CRM#1394): de un campus que no puede gestionar, solo el estado: ni sus cursos ni «Sin cursos» (QA ronda 1)', async () => {
+    if (!hayBase) return;
+    // Bárbara también en el campus de la otra empresa, con cuenta, 0 cursos como tutora y 2 como alumna
+    // (ahí le saldría «Sin cursos»), contados hace un momento para que abrir la ficha no vuelva a contar.
+    await campus.asignarCampus(e.barbara, e.otro);
+    await query(
+      `UPDATE tutor_campus SET estado = 'activa', moodle_user_id = 77, cursos_tutora = 0, cursos_matriculada = 2,
+              cursos_contados_at = NOW(), comprobado_at = NOW()
+        WHERE tutor_id = $1 AND project_id = $2`, [e.barbara, e.otro]);
+    try {
+      const r = await comoActor().get(base(e.barbara));
+      expect(r.status).toBe(200);
+      const ajeno = r.body.data.campus.find((c) => c.project_id === e.otro);
+      expect(ajeno).toMatchObject({ gestionable: false, moodle_user_id: null, cursos_tutora: null, cursos_matriculada: null, sin_cursos: false });
+    } finally {
+      await query('DELETE FROM tutor_campus WHERE tutor_id = $1 AND project_id = $2', [e.barbara, e.otro]);
+    }
+  });
+
   it('una persona que no es de la empresa de quien pide: 404 (no se ve su ficha)', async () => {
     if (!hayBase) return;
     const r = await comoActor().get(base(999999999));

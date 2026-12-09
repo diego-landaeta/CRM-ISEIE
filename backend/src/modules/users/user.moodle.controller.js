@@ -129,10 +129,12 @@ async function panel(req, persona) {
       admin_sitio_excepcion: Boolean(f?.admin_sitio_excepcion_at),
       admin_sitio_excepcion_at: f?.admin_sitio_excepcion_at || null,
       admin_sitio_excepcion_por: f?.excepcion_por || null,
-      // #1394: en cuántos cursos da clase y si la cuenta está, pero sin ninguno.
-      cursos_tutora: moodleUserId ? c.cursos_tutora : null,
-      cursos_matriculada: moodleUserId ? c.cursos_matriculada : null,
-      sin_cursos: esTutora && Boolean(moodleUserId) && c.sin_cursos,
+      // #1394: en cuántos cursos da clase y si la cuenta está, pero sin ninguno. Solo de los
+      // campus que puede gestionar quien mira, como la cuenta y el error: de los demás, «solo
+      // se ve el estado» (QA ronda 1: la gestora de Norte veía los cursos de Sur).
+      cursos_tutora: gestionable && moodleUserId ? c.cursos_tutora : null,
+      cursos_matriculada: gestionable && moodleUserId ? c.cursos_matriculada : null,
+      sin_cursos: gestionable && esTutora && Boolean(moodleUserId) && c.sin_cursos,
     });
   }
   return { aplica: true, campus };
