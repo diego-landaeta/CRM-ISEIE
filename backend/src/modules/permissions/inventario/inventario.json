@@ -7489,6 +7489,160 @@
   "puertas": []
  },
  {
+  "id": "GET /api/impagos/resumen",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/resumen",
+  "relativa": "GET /resumen",
+  "controlador": "resumen",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/impagos/ajustes",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/ajustes",
+  "relativa": "GET /ajustes",
+  "controlador": "verAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/impagos/ajustes/:projectId",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "PUT",
+  "ruta": "/api/impagos/ajustes/:projectId",
+  "relativa": "PUT /ajustes/:projectId",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/impagos/ficha/:leadId",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/ficha/:leadId",
+  "relativa": "GET /ficha/:leadId",
+  "controlador": "verFicha",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/impagos/cuotas/:id/acuerdo",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/acuerdo",
+  "relativa": "POST /cuotas/:id/acuerdo",
+  "controlador": "acordar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.acuerdo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/impagos/cuotas/:id/acuerdo",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "DELETE",
+  "ruta": "/api/impagos/cuotas/:id/acuerdo",
+  "relativa": "DELETE /cuotas/:id/acuerdo",
+  "controlador": "quitarAcuerdo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.acuerdo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/impagos/cuotas/:id/revisar",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/revisar",
+  "relativa": "POST /cuotas/:id/revisar",
+  "controlador": "revisarOtraVez",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/incidencias/",
   "tipo": "ruta",
   "modulo": "incidencias",
@@ -12294,6 +12448,50 @@
   "puertas": []
  },
  {
+  "id": "POST /api/monitask/conexiones",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "POST",
+  "ruta": "/api/monitask/conexiones",
+  "relativa": "POST /conexiones",
+  "controlador": "crearConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/monitask/conexiones/:id",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "PATCH",
+  "ruta": "/api/monitask/conexiones/:id",
+  "relativa": "PATCH /conexiones/:id",
+  "controlador": "renombrarConexion",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "PUT /api/monitask/conexion",
   "tipo": "ruta",
   "modulo": "monitask",
@@ -12813,6 +13011,54 @@
   "ruta": "/api/notifications/unread-count",
   "relativa": "GET /unread-count",
   "controlador": "unreadCount",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/notifications/preferences",
+  "tipo": "ruta",
+  "modulo": "notifications",
+  "metodo": "GET",
+  "ruta": "/api/notifications/preferences",
+  "relativa": "GET /preferences",
+  "controlador": "getPreferences",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/notifications/preferences",
+  "tipo": "ruta",
+  "modulo": "notifications",
+  "metodo": "PUT",
+  "ruta": "/api/notifications/preferences",
+  "relativa": "PUT /preferences",
+  "controlador": "putPreferences",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/notifications/read-group",
+  "tipo": "ruta",
+  "modulo": "notifications",
+  "metodo": "PATCH",
+  "ruta": "/api/notifications/read-group",
+  "relativa": "PATCH /read-group",
+  "controlador": "markReadGroup",
   "publica": false,
   "guardias": [
    {
@@ -16826,6 +17072,116 @@
   "puertas": []
  },
  {
+  "id": "GET /api/stripe-payments/disputas/ajustes",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "GET",
+  "ruta": "/api/stripe-payments/disputas/ajustes",
+  "relativa": "GET /disputas/ajustes",
+  "controlador": "verAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/stripe-payments/disputas/ajustes",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "PUT",
+  "ruta": "/api/stripe-payments/disputas/ajustes",
+  "relativa": "PUT /disputas/ajustes",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.avisos_disputas"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/stripe-payments/disputas/:id",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "GET",
+  "ruta": "/api/stripe-payments/disputas/:id",
+  "relativa": "GET /disputas/:id",
+  "controlador": "detalle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/stripe-payments/disputas/:id",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "PATCH",
+  "ruta": "/api/stripe-payments/disputas/:id",
+  "relativa": "PATCH /disputas/:id",
+  "controlador": "gestionar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/disputas/:id/notas",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/disputas/:id/notas",
+  "relativa": "POST /disputas/:id/notas",
+  "controlador": "anotar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/stripe-payments/conciliacion",
   "tipo": "ruta",
   "modulo": "stripe-payments",
@@ -16895,6 +17251,160 @@
    {
     "tipo": "alcance",
     "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/stripe-payments/cobros-ajustes",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "GET",
+  "ruta": "/api/stripe-payments/cobros-ajustes",
+  "relativa": "GET /cobros-ajustes",
+  "controlador": "verAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/stripe-payments/cobros-ajustes",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "PUT",
+  "ruta": "/api/stripe-payments/cobros-ajustes",
+  "relativa": "PUT /cobros-ajustes",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/stripe-payments/ficha/:id/pagadores",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "GET",
+  "ruta": "/api/stripe-payments/ficha/:id/pagadores",
+  "relativa": "GET /ficha/:id/pagadores",
+  "controlador": "verPagadores",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/ficha/:id/pagadores",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/ficha/:id/pagadores",
+  "relativa": "POST /ficha/:id/pagadores",
+  "controlador": "anadirPagador",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/stripe-payments/ficha/:id/pagadores/:pagadorId",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "DELETE",
+  "ruta": "/api/stripe-payments/ficha/:id/pagadores/:pagadorId",
+  "relativa": "DELETE /ficha/:id/pagadores/:pagadorId",
+  "controlador": "quitarPagador",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/:id/apuntar-sugerido",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/:id/apuntar-sugerido",
+  "relativa": "POST /:id/apuntar-sugerido",
+  "controlador": "apuntarSugerido",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.apuntar_sugerido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/stripe-payments/:id/no-es-suyo",
+  "tipo": "ruta",
+  "modulo": "stripe-payments",
+  "metodo": "POST",
+  "ruta": "/api/stripe-payments/:id/no-es-suyo",
+  "relativa": "POST /:id/no-es-suyo",
+  "controlador": "noEsSuyo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "stripe.apuntar_sugerido"
+    ]
    }
   ],
   "puertas": []
@@ -17041,6 +17551,72 @@
   "controlador": "webhook",
   "publica": true,
   "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tareas-programadas/",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "GET",
+  "ruta": "/api/tareas-programadas/",
+  "relativa": "GET /",
+  "controlador": "listar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/tareas-programadas/modulos/:clave",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/modulos/:clave",
+  "relativa": "PATCH /modulos/:clave",
+  "controlador": "cambiarModulo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/tareas-programadas/:nombre",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/:nombre",
+  "relativa": "PATCH /:nombre",
+  "controlador": "cambiar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tareas_programadas.edit"
+    ]
+   }
+  ],
   "puertas": []
  },
  {
@@ -18806,28 +19382,6 @@
   "puertas": []
  },
  {
-  "id": "GET /api/tutores/mi-campus/redaccion-moodle",
-  "tipo": "ruta",
-  "modulo": "tutores",
-  "metodo": "GET",
-  "ruta": "/api/tutores/mi-campus/redaccion-moodle",
-  "relativa": "GET /mi-campus/redaccion-moodle",
-  "controlador": "miRedaccionMoodle",
-  "publica": false,
-  "guardias": [
-   {
-    "tipo": "token"
-   },
-   {
-    "tipo": "puede",
-    "claves": [
-     "tutores.mis_cursos"
-    ]
-   }
-  ],
-  "puertas": []
- },
- {
   "id": "GET /api/tutores/mi-campus/tareas/:projectId/:cursoId/:tareaId/archivo",
   "tipo": "ruta",
   "modulo": "tutores",
@@ -18891,6 +19445,28 @@
     "claves": [
      "tutores.mis_cursos",
      "tutores.campus_administracion"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/mi-campus/redaccion-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/mi-campus/redaccion-moodle",
+  "relativa": "GET /mi-campus/redaccion-moodle",
+  "controlador": "miRedaccionMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.mis_cursos"
     ]
    }
   ],

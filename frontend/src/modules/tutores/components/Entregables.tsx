@@ -99,7 +99,9 @@ export default function Entregables({
       disabled={ocupado}
       aria-pressed={activo}
       onClick={alPulsar}
-      className={caja(activo, 'hover:border-foreground/40 disabled:opacity-50')}
+      // Aquí se tocan: con alto para el dedo (QA ronda 5, CRM#1436). Donde solo
+      // se leen se quedan en su alto de etiqueta.
+      className={caja(activo, 'min-h-7 hover:border-foreground/40 disabled:opacity-50')}
     >
       {activo ? <Check size={11} weight="bold" /> : (Icono ? <Icono size={11} /> : <span className="w-[11px]" />)}
       {nombre}

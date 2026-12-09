@@ -111,10 +111,6 @@ async function tick() {
 export const _internos = { resolveStepContent, processOne };
 
 export function startEmailSequenceScheduler() {
-  if (process.env.EMAIL_SEQ_DISABLED === '1') {
-    logger.warn('Email sequence scheduler deshabilitado por EMAIL_SEQ_DISABLED=1');
-    return;
-  }
-  vigilar('secuencias_de_correo', 'Secuencias de correo', tick, TICK_MS);
+  vigilar('secuencias_de_correo', 'Secuencias de correo', tick, TICK_MS, { apagadaCon: 'EMAIL_SEQ_DISABLED', cadaCon: 'EMAIL_SEQ_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Email sequence scheduler iniciado');
 }

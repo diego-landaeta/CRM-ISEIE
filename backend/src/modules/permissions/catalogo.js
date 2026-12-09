@@ -337,7 +337,7 @@ export const SECCIONES = [
           // Diego, 25/11/2026 (sobre CRM#1113): la baja o el desistimiento del alumno en la venta.
           // Como editar o cobrar la venta, la gestora la da en LAS SUYAS (ventaPorId) y la líder
           // de equipo en las de su equipo: es quien habla con el alumno. No toca dinero.
-          a('baja_alumno', 'Dar de baja al alumno', 'Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca cobros ni Moodle. Una gestora, en sus ventas.', [...ADMIN, 'gestor']),
+          a('baja_alumno', 'Dar de baja al alumno', 'Apuntar en la venta la baja o el desistimiento del alumno (fecha, motivo y nota) y deshacerla. Deja de contar como activo en Formaciones › Alumnos; no anula facturas ni toca Moodle; con «No pagará más», apaga el cobro automático y cancela la suscripción de Stripe. Una gestora, en sus ventas.', [...ADMIN, 'gestor']),
           a('sin_gestora', 'Venta sin gestora', 'Registrar una venta que no es de nadie: no cuenta en el informe de ninguna gestora.', ADMIN),
         ],
       },
@@ -408,6 +408,10 @@ export const SECCIONES = [
         clave: 'stripe', nombre: 'Pagos de Stripe', acciones: [
           a('view', 'Ver pagos de Stripe', 'Los cobros por Stripe, y traer los nuevos.', TODOS),
           a('edit', 'Asociar pagos de Stripe', 'Enlazar un pago con su venta y llevar las disputas.', ADMIN_SOPORTE),
+          // CRM#1437: dirección elige a qué correos más va el aviso de cada disputa, de todas las empresas.
+          a('avisos_disputas', 'Avisos de disputas a dirección', 'Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas.', [], { requiere: ['stripe.edit'] }),
+          // CRM#1438: la comercial apunta en SU venta el pago que el CRM le avisa que parece suyo.
+          a('apuntar_sugerido', 'Apuntar un pago que parece de su venta', 'Cuando el CRM avisa de un pago de Stripe sin asociar que parece de una venta suya, apuntarlo en ella con un clic o decir que no es suyo.', COMERCIAL),
         ],
       },
       {
@@ -415,6 +419,15 @@ export const SECCIONES = [
         clave: 'cobros_externos', nombre: 'Cobros de PayPal y del banco', acciones: [
           a('view', 'Ver cobros de PayPal y del banco', 'Los cobros que entran por PayPal y los abonos de los extractos del banco.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Registrar cobros de PayPal y del banco', 'Sincronizar PayPal, subir extractos y decidir a qué venta va cada abono dudoso.', ADMIN_SOPORTE),
+        ],
+      },
+      {
+        // Impagos (#1028, gemela de CRM#1439): aviso el día que vence una cuota, suspensión en Moodle por impago y reactivación al pagar.
+        clave: 'impagos', nombre: 'Impagos y suspensiones', acciones: [
+          a('view', 'Ver impagos y suspensiones', 'Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos.', yPM(COMERCIAL)),
+          a('acuerdo', 'Acordar otra fecha de pago', 'En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó.', COMERCIAL),
+          a('gestionar', 'Volver a revisar una cuota', 'Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta.', ADMIN_SOPORTE),
+          a('ajustes', 'Encender la suspensión por impago', 'Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno.', NADIE, { requiere: ['impagos.view'] }),
         ],
       },
       {
@@ -683,6 +696,15 @@ export const SECCIONES = [
         clave: 'status', nombre: 'Estado del sistema', acciones: [
           a('view', 'Ver el estado', 'Errores, piezas y correos del sistema.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Apuntar incidencias', 'Abrir y cerrar incidencias y cambiar el estado de cada pieza.', ADMIN_SOPORTE),
+        ],
+      },
+      {
+        // CRM#1276: lo que antes solo se ponía en el .env de cada tarea programada
+        // (*_DISABLED, *_TICK_MS, *_HORA) y de cada módulo (*_EN_PRODUCCION, *_ACTIVO).
+        // De todo el CRM: solo el super admin.
+        clave: 'tareas_programadas', nombre: 'Módulos y tareas programadas', acciones: [
+          a('view', 'Ver los módulos y las tareas programadas', 'Qué módulos están encendidos y de dónde sale; qué tareas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue.', NADIE),
+          a('edit', 'Cambiar los módulos y las tareas programadas', 'Encender o apagar cada módulo (también lo que aún está en pruebas, como el cobro automático) y cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor.', NADIE, { requiere: ['tareas_programadas.view'] }),
         ],
       },
       {
