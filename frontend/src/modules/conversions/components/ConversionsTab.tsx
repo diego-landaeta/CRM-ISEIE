@@ -645,7 +645,10 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
               </span>
             )}
             {p.cuota_numero && <span className="text-muted-foreground ml-2 whitespace-nowrap">· Cuota {p.cuota_numero}</span>}
-            {p.notas && <span className="text-muted-foreground ml-2">• {p.notas}</span>}
+            {/* La nota que pone el CRM al cobrar una cuota es «Cuota N»: ya sale arriba. */}
+            {p.notas && !(p.cuota_numero && p.notas.trim() === `Cuota ${p.cuota_numero}`) && (
+              <span className="text-muted-foreground ml-2">• {p.notas}</span>
+            )}
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
             {/* Factura de ESTE pago */}
