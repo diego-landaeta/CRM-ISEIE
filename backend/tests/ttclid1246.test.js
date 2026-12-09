@@ -30,14 +30,12 @@ beforeAll(async () => {
   // La base de ISEIE (y la de la CI) no trae datos de ejemplo: si no hay ningún
   // campus, se crea uno y NO se borra al acabar. Otras pruebas toman «el primer
   // campus» en paralelo, y borrárselo les rompe el alta (FK de project_id).
-  let { rows: [p] } = await pool.query(
-    'SELECT id, slug, webhook_api_key FROM projects WHERE active = true AND webhook_api_key IS NOT NULL ORDER BY id LIMIT 1');
-  if (!p) {
-    const slug = `ttclid-${Date.now().toString(36)}`;
-    ({ rows: [p] } = await pool.query(
-      'INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $1, $2) RETURNING id, slug, webhook_api_key',
-      [slug, `${slug}-key`]));
-  }
+  // Siempre uno PROPIO (09/12): tomar «el primero activo» cogía a veces el campus
+  // que otra prueba crea y borra en paralelo, y el alta fallaba con 404 o por la FK.
+  const slug = `ttclid-${Date.now().toString(36)}`;
+  const { rows: [p] } = await pool.query(
+    'INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $1, $2) RETURNING id, slug, webhook_api_key',
+    [slug, `${slug}-key`]);
   proyecto = p;
   clave = p.webhook_api_key;
   const { rows: [f1] } = await pool.query(
