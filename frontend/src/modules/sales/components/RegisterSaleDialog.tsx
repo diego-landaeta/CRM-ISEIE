@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { hoyEnMadrid, sumarMeses } from '@/shared/lib/fechas';
 import { Receipt, X, MagnifyingGlass, UserCheck, UserPlus, UserMinus, Warning, GitMerge } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
@@ -461,7 +462,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                     {f.tiene_cobro && ' · ya tiene un cobro'}
                   </p>
                   <div className="flex items-center gap-3 mt-1.5">
-                    <a href={`/leads/${f.id}`} target="_blank" rel="noreferrer" className="text-xs text-primary font-semibold hover:underline">Ver ficha</a>
+                                      <Link to={`/leads/${f.id}`} target="_blank" rel="noreferrer" className="text-xs text-primary font-semibold hover:underline">Ver ficha</Link>
                     <button type="button" onClick={() => setFusionarCon(f)}
                       className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
                       <GitMerge size={12} weight="bold" /> Fusionar fichas
