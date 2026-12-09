@@ -19,6 +19,7 @@ vi.mock('@/shared/api/client', () => ({
   },
 }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k: string) => permisos.mapa[k] === true }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 7, role: 'admin' } }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 3 } }) }));
 
 import ImpagoFichaCard from '@/modules/impagos/components/ImpagoFichaCard';
@@ -203,4 +204,48 @@ describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () =
     expect(await screen.findByText('El servidor no ha respondido.')).toBeInTheDocument();
   });
 });
+/* Diego, 09/12: «no se entiende del todo, tampoco hay tutorial». */
+describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM#1439)', () => {
+  it('la pantalla explica los tres momentos y qué es cada lista, y trae su recorrido', async () => {
+    respuestas({});
+    pagina();
+    const como = await screen.findByTestId('impagos-como');
+    expect(como).toHaveTextContent('Vence una cuota sin pagar');
+    expect(como).toHaveTextContent('Pasan los días de margen');
+    expect(como).toHaveTextContent('Paga o se acuerda otra fecha');
+    expect(como).toHaveTextContent('Acordar otra fecha');
+    expect(screen.getByTestId('seccion-manana')).toHaveTextContent('Llama hoy');
+    expect(screen.getByTestId('seccion-sin-suspender')).toHaveTextContent('Volver a revisar');
+    expect(screen.getByRole('button', { name: 'Ver recorrido: Impagos y suspensiones' })).toBeInTheDocument();
+  });
+
+  it('al abrir «Cambiar», una leyenda dice qué es cada opción y cada casilla', async () => {
+    respuestas({});
+    pagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
+    const leyenda = screen.getByTestId('leyenda-ajustes');
+    for (const t of ['Apagado:', 'Solo avisos:', 'Suspender en Moodle:', 'Días hasta suspender:', 'Máximo al día:', 'Correo de facturación:']) {
+      expect(leyenda).toHaveTextContent(t);
+    }
+  });
+
+  it('el recorrido de la pantalla se abre al pulsar y empieza por para qué sirve', async () => {
+    respuestas({});
+    pagina();
+    const boton = await screen.findByRole('button', { name: 'Ver recorrido: Impagos y suspensiones' });
+    expect(document.getElementById('recorrido-titulo')).toBeNull();
+    fireEvent.click(boton);
+    expect(document.getElementById('recorrido-titulo')).toHaveTextContent('Para qué sirve');
+  });
+
+  it('la tarjeta de la ficha trae su recorrido y los anclajes de sus pasos', async () => {
+    red.get.mockResolvedValue({ success: true, data: { ...FICHA, suspensiones: [] } });
+    render(<ImpagoFichaCard leadId={7} />);
+    expect(await screen.findByRole('button', { name: 'Ver recorrido: Pagos y acceso al campus' })).toBeInTheDocument();
+    for (const n of ['impago-cuota', 'impago-acordar', 'impago-historial']) {
+      expect(document.querySelector(`[data-recorrido="${n}"]`), n).not.toBeNull();
+    }
+  });
+});
+
 afterEach(cleanup);
