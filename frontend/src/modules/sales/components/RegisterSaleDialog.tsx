@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { hoyEnMadrid, sumarMeses } from '@/shared/lib/fechas';
-import { Receipt, X, MagnifyingGlass, UserCheck, UserPlus, UserMinus } from '@phosphor-icons/react';
+import { Receipt, X, MagnifyingGlass, UserCheck, UserPlus, UserMinus, Warning, GitMerge } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
 import EmitirFacturaCobro, { QueEsCadaUna } from '@/modules/invoices/components/EmitirFacturaCobro';
@@ -9,6 +10,7 @@ import { avisoDeLoQueFalta, type Falta } from '@/shared/lib/loQueFalta';
 import FechaInicioCurso, { faltaFechaInicio } from '@/modules/conversions/components/FechaInicioCurso';
 import { useProductosConCurso, algunoConCurso } from '@/modules/conversions/hooks/useProductosConCurso';
 import Portal from '@/shared/components/ui/portal';
+import MergeLeadDialog from '@/modules/leads/components/MergeLeadDialog';
 
 import FilaCampos from '@/shared/components/ui/FilaCampos';
 import Field from '@/shared/components/ui/Field';
@@ -30,6 +32,11 @@ interface LeadLite {
   id: number; nombre?: string; email?: string; telefono?: string; status?: string;
   /** Quien lleva el prospecto: es de quien sera la venta en «de otra gestora». */
   responsable_id?: number | null; responsable_nombre?: string | null;
+}
+interface FichaParecida {
+  id: number; nombre?: string; email?: string; telefono?: string;
+  tiene_venta: boolean; tiene_cobro: boolean;
+  motivo: 'correo' | 'telefono' | 'nombre_curso';
 }
 interface Props {
   open: boolean;
@@ -144,7 +151,12 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   // Venta registrada con algo cobrado: se dice qué pasa con la factura de ese
   // cobro y, con «Emitir desde la cola», se emite ya (CRM#1043).
   const [ventaConCobro, setVentaConCobro] = useState<number | null>(null);
-  useEffect(() => { if (!open) { setVentaExistente(null); setVentaConCobro(null); } }, [open]);
+  // Ficha parecida que ya tiene venta o cobro (#1021/#1430): no frena la
+  // venta, solo avisa después de crearla.
+  const [fichasParecidas, setFichasParecidas] = useState<FichaParecida[]>([]);
+  const [ventaCreada, setVentaCreada] = useState<{ saleId: number; leadId: number; pagado: boolean; retroactiva: boolean } | null>(null);
+  const [fusionarCon, setFusionarCon] = useState<FichaParecida | null>(null);
+  useEffect(() => { if (!open) { setVentaExistente(null); setVentaConCobro(null); setFichasParecidas([]); setVentaCreada(null); setFusionarCon(null); } }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -385,14 +397,28 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   }
 
   async function registrar(body: Record<string, unknown>) {
-    const res = await client.post<{ sale_id: number; lead_id: number; retroactiva: boolean; duplicado: boolean }>('/ventas', body);
+    const res = await client.post<{ sale_id: number; lead_id: number; retroactiva: boolean; duplicado: boolean; fichas_parecidas?: FichaParecida[] }>('/ventas', body);
     const data = res.data;
     const desc = mode === 'existing'
       ? `Venta añadida al cliente existente${data.retroactiva ? ' (histórica)' : ''}`
       : (data.retroactiva ? `Venta histórica registrada (${fecha})${data.duplicado ? ' — sobre cliente existente' : ''}` : `Venta registrada${data.duplicado ? ' — sobre cliente existente' : ''}`);
     toast({ title: 'Venta creada', description: desc });
+    if (Array.isArray(data.fichas_parecidas) && data.fichas_parecidas.length > 0) {
+      setFichasParecidas(data.fichas_parecidas);
+      setVentaCreada({ saleId: data.sale_id, leadId: data.lead_id, retroactiva: data.retroactiva, pagado: Number(body.importe_pagado) > 0 });
+      return;
+    }
     onSaved?.(data);
     if (Number(body.importe_pagado) > 0 && data?.sale_id) setVentaConCobro(data.sale_id);
+    else onClose();
+  }
+
+  function cerrarAvisoFichaParecida() {
+    const creada = ventaCreada;
+    setFichasParecidas([]); setVentaCreada(null);
+    if (!creada) { onClose(); return; }
+    onSaved?.({ sale_id: creada.saleId, lead_id: creada.leadId, retroactiva: creada.retroactiva });
+    if (creada.pagado) setVentaConCobro(creada.saleId);
     else onClose();
   }
 
@@ -406,6 +432,70 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
       const e = err as { data?: { error?: string }; message?: string };
       toast({ title: 'No se pudo registrar la venta', description: e?.data?.error || e?.message, variant: 'destructive' });
     }
+  }
+
+    if (fichasParecidas.length > 0) {
+    const ETIQUETA_MOTIVO: Record<FichaParecida['motivo'], string> = {
+      correo: 'mismo correo', telefono: 'mismo teléfono', nombre_curso: 'mismo nombre y curso',
+    };
+    return (
+      <Portal>
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
+          <div role="alertdialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-md p-5 space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-md bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
+                <Warning size={18} weight="regular" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-base">Venta creada — pero hay una ficha parecida</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Esta ficha coincide con otra que ya tiene venta o cobro. No se ha frenado la venta: solo es un aviso.
+                </p>
+              </div>
+            </div>
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {fichasParecidas.map((f) => (
+                <div key={f.id} className="rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm dark:border-amber-800/50 dark:bg-amber-950/30">
+                  <p className="font-medium truncate">{f.nombre || '— sin nombre —'}</p>
+                  <p className="text-xs text-muted-foreground truncate">{f.email || '—'} {f.telefono ? `· ${f.telefono}` : ''}</p>
+                  <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
+                    Coincide por {ETIQUETA_MOTIVO[f.motivo]}
+                    {f.tiene_venta && ' · ya tiene una venta'}
+                    {f.tiene_cobro && ' · ya tiene un cobro'}
+                  </p>
+                  <div className="flex items-center gap-3 mt-1.5">
+                                      <Link to={`/leads/${f.id}`} target="_blank" rel="noreferrer" className="text-xs text-primary font-semibold hover:underline">Ver ficha</Link>
+                    <button type="button" onClick={() => setFusionarCon(f)}
+                      className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
+                      <GitMerge size={12} weight="bold" /> Fusionar fichas
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-end">
+              <button type="button" onClick={cerrarAvisoFichaParecida}
+                className="h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+        <MergeLeadDialog
+          open={!!fusionarCon}
+          winner={ventaCreada ? { id: ventaCreada.leadId, nombre: selectedClient?.nombre || nombre || '—' } : null}
+          projectId={pid ?? null}
+          initialLoserId={fusionarCon?.id ?? null}
+          onClose={() => setFusionarCon(null)}
+          onMerged={() => {
+            const id = fusionarCon?.id;
+            setFusionarCon(null);
+            setFichasParecidas((prev) => prev.filter((f) => f.id !== id));
+          }}
+        />
+      </Portal>
+    );
   }
 
   if (ventaConCobro) {
