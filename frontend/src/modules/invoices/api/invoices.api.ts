@@ -91,6 +91,7 @@ export interface Invoice {
   fecha_pago: string | null;
   /** Entre qué fechas puede ir la de emisión (la serie va en orden). Solo en GET /invoices/:id. */
   margen_fecha?: import('../components/AvisoFechaEnOrden').MargenFecha;
+  huecos_serie?: import('../components/AvisoFechaEnOrden').HuecoSerie[];
   cliente_nombre: string;
   /** 'empresa' o 'particular'. Decide el rótulo del cliente en el PDF. */
   cliente_tipo?: string | null;
@@ -378,7 +379,8 @@ export const invoicesApi = {
   asociarVenta: (id: number, conversionId: number) => client.patch<Invoice>(`/invoices/${id}/asociar`, { conversionId }),
   /** Validar y emitir un borrador (opcionalmente completando datos del cliente). */
   emitir: (id: number, patch?: Partial<{ clienteNombre: string; clienteNif: string; clienteDireccion: string; clienteCiudad: string; clienteCp: string; clientePais: string; clienteEmail: string | null; clienteTelefono: string | null; permitirMasDeLoCobrado: boolean; confirmar_duplicada: boolean }>) => client.post<Invoice>(`/invoices/${id}/emitir`, patch || {}),
-  getOne: (id: number) => client.get<Invoice>(`/invoices/${id}`),
+  // `numero`: el margen de fechas de ese otro número (al cambiarlo en la edición).
+  getOne: (id: number, numero?: number) => client.get<Invoice>(`/invoices/${id}${numero ? `?numero=${numero}` : ''}`),
   /** Completar datos fiscales del cliente en una factura YA emitida (auto-emitida al pagar). */
   completarDatos: (id: number, patch: Partial<{ clienteNombre: string; clienteNif: string; clienteDireccion: string; clienteCiudad: string; clienteCp: string; clientePais: string; clienteEmail: string | null; clienteTelefono: string | null }>) => client.post<Invoice>(`/invoices/${id}/completar-datos`, patch),
   listIssuers: (projectId?: number) => client.get<Issuer[]>(`/invoices/issuers${projectId ? `?projectId=${projectId}` : ''}`),

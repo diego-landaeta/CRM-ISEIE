@@ -2174,6 +2174,17 @@ export async function updateBorrador(id, data, { soloBorrador = true } = {}) {
        g('projectId', inv.project_id),
        g('totalDivisa', inv.total_divisa),
        g('clienteTipo', inv.cliente_tipo), numeroFinal, codigoFinal]);
+    // Movida a otro número (un hueco): si era la última, el contador vuelve al
+    // más alto que queda, o la siguiente se saltaba su número (09/12/2026: la
+    // 0351 pasó a la 0348 y el contador se quedó en 351).
+    if (numeroFinal !== inv.numero) {
+      const { rows: mx } = await client.query(
+        `SELECT COALESCE(MAX(numero), 0) AS m FROM invoices WHERE ano = $1 AND serie = $2`, [inv.ano, inv.serie]);
+      await client.query(
+        `UPDATE invoice_sequences SET ultimo_numero = $1
+          WHERE ano = $2 AND serie = $3 AND ultimo_numero > $1`,
+        [mx[0].m, inv.ano, inv.serie]);
+    }
     // Corrección de una emitida: invalida el PDF cacheado para que se regenere
     // con los datos nuevos la próxima vez que se descargue.
     if (!soloBorrador) {

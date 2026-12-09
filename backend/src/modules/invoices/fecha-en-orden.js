@@ -49,6 +49,29 @@ export async function margenDeFecha(exec, { ano, serie, numero, excluirId = null
   return r ? { desde: r.desde || null, hasta: r.hasta || null } : null;
 }
 
+/**
+ * Los huecos de la serie (números que faltan por debajo del último), con entre
+ * qué fechas cabe cada uno. Para cambiar número y fecha de una vez (Diego,
+ * 09/12/2026): «tuve que cambiar primero a la 348 y luego la fecha a la del 8».
+ * Si la fecha que se quiere no cabe en su número, el frontal ofrece el hueco
+ * donde sí cabe. Solo mira los 300 últimos números y da los 10 más altos.
+ */
+export async function huecosDeLaSerie(exec, { ano, serie, excluirId = null }) {
+  if (!serie || !ano) return [];
+  const { rows } = await exec.query(
+    `WITH s AS (SELECT numero, fecha_emision::date AS f FROM invoices
+                 WHERE ano = $1 AND serie = $2 AND numero IS NOT NULL AND id <> COALESCE($3::int, 0)),
+          m AS (SELECT MAX(numero) AS mx FROM s),
+          g AS (SELECT n FROM m, generate_series(GREATEST(1, m.mx - 300), m.mx) AS n
+                 WHERE m.mx IS NOT NULL AND NOT EXISTS (SELECT 1 FROM s WHERE s.numero = n))
+     SELECT n AS numero,
+            (SELECT MAX(f) FROM s WHERE s.numero < n)::text AS desde,
+            (SELECT MIN(f) FROM s WHERE s.numero > n)::text AS hasta
+       FROM g ORDER BY n DESC LIMIT 10`,
+    [ano, serie, excluirId || null]);
+  return rows.map((r) => ({ numero: Number(r.numero), codigo: codigoDe(ano, r.numero), desde: r.desde, hasta: r.hasta }));
+}
+
 const ddmmaaaa = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
