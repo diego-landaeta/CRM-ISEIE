@@ -115,7 +115,7 @@ describe('#858 · la factura automática no manda una anulada', () => {
     await fa.alCobrar({ conversionId: v.id, paymentId: m.id });
     expect(peticiones()).toHaveLength(1);
     await fa.responder(enlaceDe(peticiones()[0]), {
-      tipo: 'particular', nombre: 'Alumna Anulada Pérez Gil', nif: '00000004G', direccion: 'Calle del Olmo 3',
+      tipo: 'particular', nombre: 'Alumna Anulada Pérez Gil', nif: '48291637D', direccion: 'Calle del Olmo 3', // NIF válido: desde CRM#1396 (08/12) uno de relleno no sale al alumno
       codigo_postal: '28005', ciudad: 'Madrid', pais: 'España', email,
     });
     const [f] = await q('SELECT * FROM invoices WHERE payment_id = $1 AND estado <> \'cancelada\'', [m.id]);
