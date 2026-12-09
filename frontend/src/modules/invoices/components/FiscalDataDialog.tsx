@@ -117,17 +117,19 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
   // El presupuesto (proforma) NO es fiscal: solo exige nombre. La factura exige datos fiscales completos.
   const required = !errorNif && (isProforma
     ? (nombre.trim() && metodoPago)
-    // Sin el NIF/DNI la factura se emite igual (Diego, 09/12/2026): no se
-    // descarga ni se envía hasta completarlo («Completar datos»).
-    : (nombre.trim() && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && metodoPago));
+    // Sin el DNI ni la dirección la factura se emite igual (Diego, 09/12/2026):
+    // las gestoras registran la venta sin la solicitud de admisión. Lo que
+    // falte no deja descargarla ni enviarla hasta «Completar datos».
+    : (nombre.trim() && metodoPago));
 
   // Que diga QUÉ falta, con el nombre de cada campo, y no la lista entera.
-  function loQueFalta(asDraft: boolean): string[] {
-    if (isProforma || asDraft) return nombre.trim() ? [] : ['Nombre'];
-    return ([['Nombre', nombre], ['Código postal', cp], ['Dirección fiscal', direccion], ['Ciudad', ciudad], ['País', pais]] as const)
-      .filter(([, v]) => !v.trim()).map(([k]) => k);
+  function loQueFalta(_asDraft: boolean): string[] {
+    return nombre.trim() ? [] : ['Nombre'];
   }
   const faltanParaEmitir = loQueFalta(false);
+  // No impide emitir: solo descargarla o enviarla hasta completarlo.
+  const faltanParaSalir = isProforma ? [] : ([['NIF / DNI', nif], ['Dirección fiscal', direccion], ['Código postal', cp], ['Ciudad', ciudad], ['País', pais]] as const)
+    .filter(([, v]) => !v.trim()).map(([k]) => k);
 
   // asDraft=true → guarda la factura como BORRADOR (sin número fiscal) aunque
   // falten datos; solo exige el nombre. Se completa y emite desde Facturación.
@@ -212,12 +214,12 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
               <CampoTexto label="Nombre" value={nombre} onChange={setNombre} required />
               <FilaCampos>
                 <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} error={errorNif} />
-                <CampoTexto label="Código postal" value={cp} onChange={setCp} required={!isProforma} />
+                <CampoTexto label="Código postal" value={cp} onChange={setCp} />
               </FilaCampos>
-              <CampoTexto label="Dirección fiscal" value={direccion} onChange={setDireccion} required={!isProforma} />
+              <CampoTexto label="Dirección fiscal" value={direccion} onChange={setDireccion} />
               <FilaCampos>
-                <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} required={!isProforma} />
-                <CampoTexto label="País" value={pais} onChange={(v) => { setPais(v); setLlevaIva(!!v.toLowerCase().match(/españa|espana|spain|^es$/)); }} required={!isProforma} />
+                <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} />
+                <CampoTexto label="País" value={pais} onChange={(v) => { setPais(v); setLlevaIva(!!v.toLowerCase().match(/españa|espana|spain|^es$/)); }} />
               </FilaCampos>
               {/* Email y teléfono SOLO si el lead los tiene */}
               {lead?.email && <CampoTexto label="Email (opcional)" value={email} onChange={setEmail} />}
@@ -298,6 +300,11 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
           {!loading && faltanParaEmitir.length > 0 && (
             <p role="status" className="mr-auto px-1 text-xs text-muted-foreground">
               Para {isProforma ? 'generarlo' : 'emitirla'}, falta en «Cliente»: {faltanParaEmitir.join(' · ')}.
+            </p>
+          )}
+          {!loading && faltanParaEmitir.length === 0 && faltanParaSalir.length > 0 && (
+            <p role="status" data-testid="falta-para-salir" className="mr-auto px-1 text-secundario text-muted-foreground">
+              Se emite igual. Falta {faltanParaSalir.join(' · ')}: hasta completarlo no se podrá descargar ni enviar («Completar datos» en Facturación).
             </p>
           )}
           <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>

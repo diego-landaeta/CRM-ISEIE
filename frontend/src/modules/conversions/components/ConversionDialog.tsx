@@ -654,7 +654,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
       return;
     }
     if (preguntaStripe && inicialStripe === 'si' && !(Number(form.importe_pagado) > 0)) {
-      toast({ title: 'Falta lo que pagó de inicial', description: 'Escríbelo en «Pago recibido hoy»: la inicial que ya pagó con Stripe.', variant: 'destructive' });
+      toast({ title: 'Falta lo que pagó por Stripe', description: 'Escríbelo en «¿Cuánto pagó ya por Stripe?» o pulsa «Lo pagó todo».', variant: 'destructive' });
+      document.getElementById('venta-stripe-inicial-importe')?.focus();
       return;
     }
     if (preguntaLink && usarLink === null) {
@@ -1284,7 +1285,21 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 )}
                 {inicialStripe === 'si' && (
                   <>
-                    <p className="text-[11px] text-muted-foreground">Escribe en «Pago recibido hoy» cuánto pagó; no se le vuelve a cobrar.</p>
+                    {/* El importe, aquí mismo: arriba quedaba fuera de la vista y la
+                        venta no se guardaba («Falta lo que pagó de inicial», 09/12). */}
+                    <label htmlFor="venta-stripe-inicial-importe" className="block text-[11px] text-muted-foreground">¿Cuánto pagó ya por Stripe? No se le vuelve a cobrar.</label>
+                    <div className="flex gap-2">
+                      <input id="venta-stripe-inicial-importe" autoComplete="off" type="number" step="0.01" min="0"
+                        value={Number(form.importe_pagado) > 0 ? form.importe_pagado : ''} onChange={e => update('importe_pagado', e.target.value)}
+                        placeholder="Importe pagado (€)" className={inputClass + ' flex-1'} />
+                      {calc.total > 0 && (
+                        <button type="button" data-testid="stripe-pago-todo"
+                          onClick={() => { setPagoMode('total'); setInicialStripe(null); update('metodo_pago', 'tarjeta_stripe'); setInstallments([]); setInstallmentsDirty(false); }}
+                          className="h-9 px-3 rounded-md border border-success/40 bg-success-soft text-success-soft-foreground text-xs font-semibold whitespace-nowrap">
+                          Lo pagó todo ({calc.total.toFixed(2)} €)
+                        </button>
+                      )}
+                    </div>
                     <p className="text-xs font-semibold text-foreground pt-1" id="venta-stripe-cuotas-titulo">¿Necesitas enlace de las cuotas?</p>
                     <div className="flex rounded-lg border border-border overflow-hidden text-xs font-semibold" role="group" aria-labelledby="venta-stripe-cuotas-titulo">
                       <button type="button" aria-pressed={usarLink === 'si'} onClick={() => { setUsarLink('si'); setInstallmentsDirty(false); }}

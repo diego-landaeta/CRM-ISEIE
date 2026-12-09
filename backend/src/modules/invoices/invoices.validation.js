@@ -107,18 +107,10 @@ export const createInvoiceSchema = z.object({
   }
   if (d.tipo === 'proforma') return; // presupuesto: datos fiscales opcionales
   if (d.borrador === true) return;   // borrador: se completa antes de emitir
-  // El NIF/DNI ya no es obligatorio para emitir (Diego, 09/12/2026): sin él la
-  // factura se emite, pero no se descarga ni se envía (nif-para-salir.js).
-  for (const [field, msg] of [
-    ['clienteDireccion', 'Dirección requerida'],
-    ['clienteCiudad', 'Ciudad requerida'],
-    ['clienteCp', 'Código postal requerido'],
-    ['clientePais', 'País requerido'],
-  ]) {
-    if (!d[field] || !String(d[field]).trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: msg });
-    }
-  }
+  // Ni el NIF/DNI ni la dirección son obligatorios para emitir (Diego,
+  // 09/12/2026): las gestoras registran la venta sin la solicitud de admisión.
+  // Sin ellos la factura se emite, pero no se descarga ni se envía hasta
+  // completarlos (nif-para-salir.js y INVOICE_INCOMPLETE en el controlador).
 });
 
 export const issuerSchema = z.object({
