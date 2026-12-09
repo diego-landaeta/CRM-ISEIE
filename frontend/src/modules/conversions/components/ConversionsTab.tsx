@@ -172,7 +172,8 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
       if (VENTA_NO_SE_BORRA.includes(err?.data?.code)) {
         // Con facturas sin anular o comisiones pagadas no se borra (CRM-ISEIE#862): el
         // servidor dice cuáles; se enseña tal cual y se recarga por si cambió.
-        toast({ title: 'No se puede eliminar esta compra', description: err.data.error, variant: 'destructive' });
+        // Dice qué facturas anular, con su número: se deja 10 s para poder leerlo.
+        toast({ title: 'No se puede eliminar esta compra', description: err.data.error, variant: 'destructive', duration: 10000 });
         await load();
         return;
       }
