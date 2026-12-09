@@ -125,7 +125,7 @@ beforeAll(async () => {
   try {
     const r = await query(`SELECT column_name FROM information_schema.columns
                             WHERE table_name = 'tutor_campus' AND column_name = 'cursos_tutora'`);
-    if (!r.rows.length) throw new Error('Falta la migración 369 (tutor_campus.cursos_*).');
+    if (!r.rows.length) throw new Error('Falta la migración 376 (tutor_campus.cursos_*).');
   } catch (err) {
     hayBase = false;
     porQueNo = err.message;
