@@ -7,7 +7,7 @@ import {
   FilePdf, ShieldCheck, MagnifyingGlass, Headset, BookOpen, Sliders,
   Robot, Sparkle, PlugsConnected, WebhooksLogo, CreditCard, WarningCircle, WhatsappLogo,
   ChatText,
-  Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Bank, Shuffle, Clock, GitMerge, CopySimple,
+  Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Prohibit, Bank, Shuffle, Clock, GitMerge, CopySimple,
   UsersThree, CloudArrowDown,
   GraduationCap, Warning, Certificate, ClipboardText, ChatsCircle, Kanban, ClockCounterClockwise, SlidersHorizontal, Key, Timer, WarningDiamond, ArrowsLeftRight,
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
@@ -242,6 +242,8 @@ export const SECCIONES_DE_ANTES = [
       { to: '/revenue',              label: 'Conversiones', seguirPorRol: true,       icon: CurrencyEur, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
       { to: '/expenses',             label: 'Egresos',            icon: TrendDown,    roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'expenses.view' },
       { to: '/accounting/receivable', label: 'Cuentas por cobrar', icon: Wallet,    roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'accounting.por_cobrar' },
+      // #1028 (gemela de CRM#1439): vencen hoy, se suspenden mañana, suspendidos por impago y reactivados.
+      { to: '/accounting/impagos', label: 'Impagos y suspensiones', icon: Prohibit, roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'impagos.view' },
       { to: '/accounting/payable',   label: 'Cuentas por pagar',  icon: MoneyWavy,     roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'accounts_payable.view' },
       { to: '/commissions',          label: 'Comisiones',         icon: HandCoins,  roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'commissions.view' },
       { to: '/payroll',              label: 'Nóminas',            icon: Calculator,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'payroll.view' },

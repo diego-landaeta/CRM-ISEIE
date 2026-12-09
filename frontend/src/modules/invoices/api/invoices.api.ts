@@ -1,4 +1,5 @@
 import client, { getAccessToken } from '@/shared/api/client';
+import { motivoNifNoValido, nifEstrictoPara } from '@/shared/lib/nifCliente';
 
 export interface InvoiceItem {
   descripcion: string;
@@ -94,6 +95,8 @@ export interface Invoice {
   /** 'empresa' o 'particular'. Decide el rótulo del cliente en el PDF. */
   cliente_tipo?: string | null;
   cliente_nif: string;
+  /** Para saber si es «nueva» y su NIF tiene que valer (CRM#1396). */
+  created_at?: string | null;
   cliente_direccion?: string;
   cliente_ciudad?: string;
   cliente_cp?: string;
@@ -251,7 +254,8 @@ export interface VentaSinFactura {
 }
 
 export const invoicesApi = {
-  list: (params: { projectId?: number; issuerId?: number; estado?: string; search?: string; from?: string; to?: string; tipo?: string; page?: number; limit?: number }) => {
+  /** `faltanDatos`: solo las que piden «Completar datos» (CRM#1396). */
+  list: (params: { projectId?: number; issuerId?: number; estado?: string; search?: string; from?: string; to?: string; tipo?: string; faltanDatos?: 1; page?: number; limit?: number }) => {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => v != null && v !== '' && qs.set(k, String(v)));
     return client.get<Invoice[]>(`/invoices?${qs}`);
@@ -411,12 +415,17 @@ export const invoicesApi = {
 };
 
 // Helper (frontend): campos fiscales del cliente que faltan en una factura.
-// Espeja invoiceFaltantes del backend ('—' = placeholder de vacio).
+// Espeja invoiceFaltantes del backend ('—' = placeholder de vacio). En las
+// facturas nuevas el NIF, además, tiene que valer (CRM#1396, Diego 08/12).
 export function invoiceFaltantes(inv: Partial<Invoice>): string[] {
   const vacio = (v?: string | null) => !v || String(v).trim() === '' || String(v).trim() === '—';
   const faltan: string[] = [];
   if (vacio(inv.cliente_nombre)) faltan.push('nombre');
   if (vacio(inv.cliente_nif)) faltan.push('NIF/DNI');
+  else if (nifEstrictoPara(inv)) {
+    const motivo = motivoNifNoValido(inv.cliente_nif, inv.cliente_pais);
+    if (motivo) faltan.push(`NIF/DNI válido (el que tiene ${motivo})`);
+  }
   if (vacio(inv.cliente_direccion)) faltan.push('dirección');
   if (vacio(inv.cliente_ciudad)) faltan.push('ciudad');
   if (vacio(inv.cliente_cp)) faltan.push('código postal');

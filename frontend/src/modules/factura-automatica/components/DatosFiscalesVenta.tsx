@@ -1,6 +1,7 @@
 import Field from '@/shared/components/ui/Field';
 import FilaCampos from '@/shared/components/ui/FilaCampos';
 import { inputClass } from '@/shared/lib/ui';
+import { errorNifEscrito } from '@/shared/lib/nifCliente';
 
 /*
   LOS DATOS FISCALES DE LA PERSONA, EN LA VENTA (Diego, 25/11).
@@ -46,6 +47,14 @@ export function faltanDatosFiscales(d: DatosFiscalesEnVenta): string[] {
   return f;
 }
 
+/**
+ * Un NIF de relleno («0000», «00000000T») o con la letra mal: el campo da
+ * error y la venta no se guarda (CRM#1396). Vacío no es error aquí.
+ */
+export function errorDelNif(d: DatosFiscalesEnVenta): string | null {
+  return errorNifEscrito(d.nif, d.pais);
+}
+
 /** Lo que va al servidor: solo lo escrito (lo vacío no pisa la ficha). */
 export function aDatosFiscales(d: DatosFiscalesEnVenta): Partial<DatosFiscalesEnVenta> | undefined {
   const o = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
@@ -64,6 +73,7 @@ export default function DatosFiscalesVenta({ value, onChange, idBase, obligatori
   const set = (k: keyof DatosFiscalesEnVenta) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   const faltan = obligatorios ? faltanDatosFiscales(value) : [];
   const etiqueta = (t: string) => (obligatorios ? `${t} *` : t);
+  const errorNif = errorDelNif(value);
   return (
     <fieldset className="space-y-2 rounded-md border border-border p-3" aria-describedby={`${idBase}-ayuda`}>
       <legend className="px-1 text-sm font-semibold">Datos de la persona para la factura</legend>
@@ -71,8 +81,10 @@ export default function DatosFiscalesVenta({ value, onChange, idBase, obligatori
         Si llegaron por la solicitud de admisión ya salen rellenos. Si no, cárgalos: con ellos
         administración verifica y envía la factura desde Facturación.
       </p>
-      <Field label={etiqueta('Documento (NIF / DNI / pasaporte)')} htmlFor={`${idBase}-nif`}>
-        <input id={`${idBase}-nif`} autoComplete="off" maxLength={50} className={inputClass}
+      <Field label={etiqueta('Documento (NIF / DNI / pasaporte)')} htmlFor={`${idBase}-nif`} error={errorNif || undefined}>
+        <input id={`${idBase}-nif`} autoComplete="off" maxLength={50}
+          className={errorNif ? `${inputClass} border-destructive/50` : inputClass}
+          aria-invalid={errorNif ? true : undefined}
           value={value.nif} onChange={set('nif')} />
       </Field>
       <Field label={etiqueta('Dirección')} htmlFor={`${idBase}-direccion`}>

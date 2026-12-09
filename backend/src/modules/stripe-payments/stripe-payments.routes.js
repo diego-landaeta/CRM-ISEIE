@@ -4,6 +4,7 @@ import { puede } from '../../shared/middleware/permissions.js';
 import * as ctrl from './stripe-payments.controller.js';
 import * as disputas from './disputas.controller.js';
 import * as conciliacion from './conciliacion.controller.js';
+import * as cuotaDelCobro from './cuota-del-cobro.controller.js';
 import { projectAccess } from '../../shared/middleware/projectAccess.js';
 
 // Router autenticado (montado en /api/stripe-payments)
@@ -22,12 +23,28 @@ router.post('/sync', puede('stripe.view'), projectAccess, ctrl.sync);
 // como el cargo con id «disputas».
 router.get('/disputas', puede('stripe.edit'), disputas.listar);
 router.post('/disputas/sincronizar', puede('stripe.edit'), projectAccess, disputas.sincronizar);
+// CRM#1437 / ISEIE#1026: a quién más va el correo (dirección) y, en cada disputa, responsable, notas y «respondida».
+router.get('/disputas/ajustes', puede('stripe.edit'), disputas.verAjustes);
+router.put('/disputas/ajustes', puede('stripe.avisos_disputas'), disputas.guardarAjustes);
+router.get('/disputas/:id', puede('stripe.edit'), disputas.detalle);
+router.patch('/disputas/:id', puede('stripe.edit'), disputas.gestionar);
+router.post('/disputas/:id/notas', puede('stripe.edit'), disputas.anotar);
 // Finanzas › Conciliación › Cargos de Stripe (CRM#906): los cobrados sin cobro en el
 // CRM, con su cobro candidato. Misma clave que «Asociar», cada uno en sus campus.
 // También antes de `/:id`.
 router.get('/conciliacion', puede('stripe.edit'), conciliacion.listar);
 router.get('/conciliacion/opciones', puede('stripe.edit'), projectAccess, conciliacion.opciones);
 router.post('/conciliacion/enlazar-seguros', puede('stripe.edit'), projectAccess, conciliacion.enlazarSeguros);
+// CRM#1438: la tolerancia con la que un cobro salda su cuota (ver: quien ve
+// Stripe; cambiar: quien asocia pagos), los «otros pagadores» de una ficha y los
+// pagos que parecen de ella (el aviso a la comercial). También antes de `/:id`.
+router.get('/cobros-ajustes', puede('stripe.view'), cuotaDelCobro.verAjustes);
+router.put('/cobros-ajustes', puede('stripe.edit'), cuotaDelCobro.guardarAjustes);
+router.get('/ficha/:id/pagadores', puede('leads.view'), cuotaDelCobro.verPagadores);
+router.post('/ficha/:id/pagadores', puede('leads.edit'), cuotaDelCobro.anadirPagador);
+router.delete('/ficha/:id/pagadores/:pagadorId', puede('leads.edit'), cuotaDelCobro.quitarPagador);
+router.post('/:id/apuntar-sugerido', puede('stripe.apuntar_sugerido'), cuotaDelCobro.apuntarSugerido);
+router.post('/:id/no-es-suyo', puede('stripe.apuntar_sugerido'), cuotaDelCobro.noEsSuyo);
 // Cargos sueltos y cobros sin cargo de una venta, para enlazarlos (CRM#888).
 router.get('/de-la-venta/:conversionId', puede('stripe.edit'), ctrl.deLaVenta);
 router.get('/:id', puede('stripe.view'), ctrl.getOne);
