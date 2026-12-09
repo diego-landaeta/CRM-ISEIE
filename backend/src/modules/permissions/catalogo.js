@@ -422,6 +422,15 @@ export const SECCIONES = [
         ],
       },
       {
+        // Impagos (#1028, gemela de CRM#1439): aviso el día que vence una cuota, suspensión en Moodle por impago y reactivación al pagar.
+        clave: 'impagos', nombre: 'Impagos y suspensiones', acciones: [
+          a('view', 'Ver impagos y suspensiones', 'Las cuotas que vencen hoy, las que se suspenden mañana, los alumnos suspendidos por impago y los reactivados. Una gestora, los suyos.', yPM(COMERCIAL)),
+          a('acuerdo', 'Acordar otra fecha de pago', 'En la ficha, apuntar un acuerdo con el alumno con una fecha nueva para una cuota: aplaza el aviso y la suspensión y queda quién lo acordó.', COMERCIAL),
+          a('gestionar', 'Volver a revisar una cuota', 'Que una cuota que se dejó sin suspender (cobro sin asociar, fecha rara…) se vuelva a mirar en la siguiente vuelta.', ADMIN_SOPORTE),
+          a('ajustes', 'Encender la suspensión por impago', 'Por campus: apagado, solo avisos o suspender en Moodle; los días de margen, el tope diario y el correo de facturación que ve el alumno.', NADIE, { requiere: ['impagos.view'] }),
+        ],
+      },
+      {
         // Links de pago (#407, gemela de CRM#680). Sin `view`: cada una ve los que creó con `crear`,
         // y los de las demás de sus campus con `ver_todos`. Siempre en SUS campus.
         clave: 'links_pago', nombre: 'Links de pago', acciones: [

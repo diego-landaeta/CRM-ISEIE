@@ -7489,6 +7489,160 @@
   "puertas": []
  },
  {
+  "id": "GET /api/impagos/resumen",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/resumen",
+  "relativa": "GET /resumen",
+  "controlador": "resumen",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/impagos/ajustes",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/ajustes",
+  "relativa": "GET /ajustes",
+  "controlador": "verAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/impagos/ajustes/:projectId",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "PUT",
+  "ruta": "/api/impagos/ajustes/:projectId",
+  "relativa": "PUT /ajustes/:projectId",
+  "controlador": "guardarAjustes",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/impagos/ficha/:leadId",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "GET",
+  "ruta": "/api/impagos/ficha/:leadId",
+  "relativa": "GET /ficha/:leadId",
+  "controlador": "verFicha",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/impagos/cuotas/:id/acuerdo",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/acuerdo",
+  "relativa": "POST /cuotas/:id/acuerdo",
+  "controlador": "acordar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.acuerdo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/impagos/cuotas/:id/acuerdo",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "DELETE",
+  "ruta": "/api/impagos/cuotas/:id/acuerdo",
+  "relativa": "DELETE /cuotas/:id/acuerdo",
+  "controlador": "quitarAcuerdo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.acuerdo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/impagos/cuotas/:id/revisar",
+  "tipo": "ruta",
+  "modulo": "impagos",
+  "metodo": "POST",
+  "ruta": "/api/impagos/cuotas/:id/revisar",
+  "relativa": "POST /cuotas/:id/revisar",
+  "controlador": "revisarOtraVez",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "impagos.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/incidencias/",
   "tipo": "ruta",
   "modulo": "incidencias",

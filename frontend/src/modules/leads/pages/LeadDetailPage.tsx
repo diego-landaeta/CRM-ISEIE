@@ -31,6 +31,7 @@ import EnrollSequenceModal from '../components/EnrollSequenceModal';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
 import OtrosPagadoresCard from '../components/OtrosPagadoresCard';
+import ImpagoFichaCard from '@/modules/impagos/components/ImpagoFichaCard';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 
 function LoadingSkeleton() {
@@ -329,6 +330,7 @@ export default function LeadDetailPage() {
           />
           <LinksDePagoCard projectId={lead.project_id} leadId={lead.id} productoId={lead.producto_interes_id} />
           <OtrosPagadoresCard leadId={lead.id} emailDeLaFicha={lead.email} />
+          <ImpagoFichaCard leadId={lead.id} />
           <div data-section="compras" data-recorrido="ficha-ventas" className="bg-card p-5 rounded-lg border border-border">
             <h3 className="font-semibold mb-3 flex items-center gap-2">
               <CurrencyEur size={16} weight="regular" /> Historial de compras
