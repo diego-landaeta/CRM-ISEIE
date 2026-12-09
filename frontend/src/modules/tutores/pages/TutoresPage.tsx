@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, PencilSimple, MagnifyingGlass, Bank } from '@phosphor-icons/react';
-import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import { toast } from '@/shared/hooks/useToast';
@@ -113,7 +112,6 @@ function motivoDe(err: unknown): string {
 }
 
 export default function TutoresPage() {
-  const { user } = useAuth() as { user: { role?: string; gestor_colaboraciones?: boolean } | null };
   const { activeProject, projects } = useProjectContext() as {
     activeProject: { id: number } | null;
     projects: Array<{ id: number; nombre: string }>;
@@ -126,7 +124,8 @@ export default function TutoresPage() {
   // Basta el permiso (el superadmin lo tiene siempre): se le da a quien administración diga
   // desde su ficha de permisos. Antes pedía además ser superadmin y la excepción no servía.
   const puedeCambiarCorreo = can('tutores.cambiar_correo');
-  const puedeContrasena = (user?.role === 'superadmin' || user?.role === 'admin') && can('tutores.contrasena');
+  // Lo decide el permiso (#423), no el rol: así también un admin con roles extra.
+  const puedeContrasena = can('tutores.contrasena');
   const projectId = activeProject?.id && activeProject.id !== -1 ? activeProject.id : null;
   // Dar de alta no obliga a tener un campus arriba (#219): sin él, el
   // formulario pide el campus, entre los suyos, y de su catálogo salen los cursos.

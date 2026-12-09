@@ -11,6 +11,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
+import { esCuentaDeTutor } from '@/shared/lib/cuentaDeTutor';
 import Select from '@/shared/components/ui/Select';
 import MarcaSection from './MarcaSection';
 import PaisesPorCampus from '@/modules/settings/components/PaisesPorCampus';
@@ -663,7 +664,8 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
           </button>
         </div>
 
-        {isSuperadmin && (
+        {/* El superadmin, a cualquiera; el admin, a los tutores de sus campus (#246; Diego, 09/12). */}
+        {can('users.contrasena') && (isSuperadmin || esCuentaDeTutor(user)) && (
           <div className="border-t border-border pt-4 space-y-2">
             <label className="text-xs font-semibold flex items-center gap-1.5"><Key size={12} weight="bold" /> Cambiar contraseña</label>
             <div className="flex flex-col gap-2 sm:flex-row">
