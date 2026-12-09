@@ -117,12 +117,14 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
   // El presupuesto (proforma) NO es fiscal: solo exige nombre. La factura exige datos fiscales completos.
   const required = !errorNif && (isProforma
     ? (nombre.trim() && metodoPago)
-    : (nombre.trim() && nif.trim() && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && metodoPago));
+    // Sin el NIF/DNI la factura se emite igual (Diego, 09/12/2026): no se
+    // descarga ni se envía hasta completarlo («Completar datos»).
+    : (nombre.trim() && direccion.trim() && ciudad.trim() && cp.trim() && pais.trim() && metodoPago));
 
   // Que diga QUÉ falta, con el nombre de cada campo, y no la lista entera.
   function loQueFalta(asDraft: boolean): string[] {
     if (isProforma || asDraft) return nombre.trim() ? [] : ['Nombre'];
-    return ([['Nombre', nombre], ['NIF / DNI / CIF', nif], ['Código postal', cp], ['Dirección fiscal', direccion], ['Ciudad', ciudad], ['País', pais]] as const)
+    return ([['Nombre', nombre], ['Código postal', cp], ['Dirección fiscal', direccion], ['Ciudad', ciudad], ['País', pais]] as const)
       .filter(([, v]) => !v.trim()).map(([k]) => k);
   }
   const faltanParaEmitir = loQueFalta(false);
@@ -209,7 +211,7 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
             <Section title="Cliente">
               <CampoTexto label="Nombre" value={nombre} onChange={setNombre} required />
               <FilaCampos>
-                <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} required={!isProforma} error={errorNif} />
+                <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} error={errorNif} />
                 <CampoTexto label="Código postal" value={cp} onChange={setCp} required={!isProforma} />
               </FilaCampos>
               <CampoTexto label="Dirección fiscal" value={direccion} onChange={setDireccion} required={!isProforma} />

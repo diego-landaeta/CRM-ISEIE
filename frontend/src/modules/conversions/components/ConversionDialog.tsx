@@ -29,7 +29,7 @@ import EmitirFacturaCobro, { AvisoCobroEnCola, QueEsCadaUna } from '@/modules/in
 // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
 import EnvioFacturaCampos from '@/modules/factura-automatica/components/EnvioFacturaCampos';
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
-import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
+import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 import { useFacturaAutomaticaActiva } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 
@@ -677,11 +677,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
       toast({ title: 'Revisa el documento de la persona', description: nifMal, variant: 'destructive' });
       return;
     }
-    const faltanFiscales = porEnviar === true && hayPago ? faltanDatosFiscales(fiscales) : [];
-    if (faltanFiscales.length) {
-      toast({ title: 'Faltan datos de la persona para la factura', description: `Completa ${faltanFiscales.join(', ')}.`, variant: 'destructive' });
-      return;
-    }
+    // Sin los datos fiscales (DNI, dirección…) el cobro se carga igual (Diego,
+    // 09/12/2026): la factura se emite y pide «Completar datos» antes de salir.
     if (!pagoMode) {
       toast({ title: 'Falta decir si ha pagado', description: 'Elige «Sin pago», «Parcial» o «Pagó TODO». La forma de pago sola no registra el cobro.', variant: 'destructive' });
       return;

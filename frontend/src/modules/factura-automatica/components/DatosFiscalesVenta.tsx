@@ -65,14 +65,18 @@ interface Props {
   value: DatosFiscalesEnVenta;
   onChange: (v: DatosFiscalesEnVenta) => void;
   idBase: string;
-  /** En «Por enviar» con cobro: son obligatorios (se marca lo que falta). */
+  /**
+   * En «Por enviar» con cobro: se dice lo que falta. Ya NO bloquea (Diego,
+   * 09/12/2026): sin ellos el cobro se carga y la factura se emite, pero no se
+   * descarga ni se envía hasta completarlos.
+   */
   obligatorios?: boolean;
 }
 
 export default function DatosFiscalesVenta({ value, onChange, idBase, obligatorios = false }: Props) {
   const set = (k: keyof DatosFiscalesEnVenta) => (e: { target: { value: string } }) => onChange({ ...value, [k]: e.target.value });
   const faltan = obligatorios ? faltanDatosFiscales(value) : [];
-  const etiqueta = (t: string) => (obligatorios ? `${t} *` : t);
+  const etiqueta = (t: string) => t;
   const errorNif = errorDelNif(value);
   return (
     <fieldset className="space-y-2 rounded-md border border-border p-3" aria-describedby={`${idBase}-ayuda`}>
@@ -106,7 +110,10 @@ export default function DatosFiscalesVenta({ value, onChange, idBase, obligatori
         </Field>
       </FilaCampos>
       {faltan.length > 0 && (
-        <p role="status" className="text-xs text-warning-soft-foreground">Falta {faltan.join(', ')}.</p>
+        <p role="status" className="text-xs text-warning-soft-foreground">
+          Falta {faltan.join(', ')}. Puedes guardar igual: la factura se emite, pero no se podrá descargar
+          ni enviar hasta completarlos.
+        </p>
       )}
     </fieldset>
   );

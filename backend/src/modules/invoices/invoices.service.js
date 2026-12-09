@@ -1143,7 +1143,7 @@ export async function emitirColaHasta(projectId, hasta, userId) {
       const inv = await model.emitirFacturaDePago(
         pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe) }, userId
       );
-      if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente });
+      if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente, ...(inv.aviso_fecha ? { aviso_fecha: inv.aviso_fecha } : {}) });
     } catch (err) {
       fallidas.push({ payment_id: pg.payment_id, cliente: pg.cliente, error: err.message });
       logger.warn({ paymentId: pg.payment_id, err: err.message }, 'no se pudo emitir la factura de la cola');

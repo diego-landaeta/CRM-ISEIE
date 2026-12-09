@@ -272,8 +272,9 @@ export default function InvoiceCreatePage() {
   const missing: string[] = [];
   if (tipo !== 'contado') {
     if (!nombre.trim()) missing.push(tipo === 'empresa' ? 'Razón social' : 'Nombre');
-    // En proforma (presupuesto) el NIF/DNI no es obligatorio.
-    if (!esProforma && !nif.trim()) missing.push(tipo === 'empresa' ? 'NIF/CIF' : 'DNI/NIF');
+    // El NIF/DNI no es obligatorio para emitir ni para editar (Diego, 09/12/2026):
+    // sin él la factura se guarda y pide «Completar datos» antes de descargarse
+    // o enviarse. Uno mal escrito sí se rechaza (`errorNif`, CRM#1396).
   }
   if (!items.some((it) => it.descripcion.trim() && Number(it.precio_unitario) > 0)) missing.push('Al menos un concepto con precio');
 
@@ -697,7 +698,7 @@ export default function InvoiceCreatePage() {
 
           <FilaCampos>
             <CampoTexto label={tipo === 'empresa' ? 'Razón social' : 'Nombre y apellido'} value={nombre} onChange={(v) => { setNombre(v); if (v !== search) setSearch(v); }} required />
-            <CampoTexto label={tipo === 'empresa' ? 'NIF / CIF' : 'DNI / NIF'} value={nif} onChange={setNif} required error={errorNif} />
+            <CampoTexto label={tipo === 'empresa' ? 'NIF / CIF' : 'DNI / NIF'} value={nif} onChange={setNif} error={errorNif} />
             <CampoTexto label="Dirección" value={direccion} onChange={setDireccion} full />
             <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} />
             <CampoTexto label="Código postal" value={cp} onChange={setCp} />
