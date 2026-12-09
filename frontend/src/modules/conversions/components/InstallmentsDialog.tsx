@@ -378,7 +378,11 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-semibold text-base">Cuotas de pago</h3>
-            <p className="text-xs text-muted-foreground truncate">{conversion.producto_contratado} · Pendiente {formatCurrency(pendiente)}</p>
+            {/* En el móvil se corta el nombre de la formación, no lo pendiente. */}
+            <p className="text-xs text-muted-foreground flex min-w-0 gap-1">
+              <span className="truncate">{conversion.producto_contratado}</span>
+              <span className="flex-shrink-0 whitespace-nowrap">· Pendiente {formatCurrency(pendiente)}</span>
+            </p>
           </div>
           <button onClick={onClose} className="p-1 text-muted-foreground hover:text-foreground"><X size={18} /></button>
         </div>
