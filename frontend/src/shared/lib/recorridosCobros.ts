@@ -368,7 +368,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('disputas-controles'),
         titulo: 'Por empresa o por campus',
-        texto: 'Agrupa las disputas por empresa o por campus, mira las abiertas, las cerradas o todas, y elige cuántos días son «pronto».',
+        texto: 'Agrupa las disputas por empresa o por campus, mira las abiertas, las cerradas o todas, y elige cuántos días son «pronto». También puedes quedarte con una empresa, un campus o las que entraron entre dos fechas.',
       },
       {
         donde: anclaje('disputas-traer'),
@@ -379,6 +379,16 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
         donde: anclaje('disputas-responder'),
         titulo: 'Qué hacer con una disputa',
         texto: 'Se responde en Stripe: pulsa «Stripe» en su fila y sube las pruebas (la factura, los correos o mensajes con el alumno, su acceso al campus) antes de la fecha de «Responder antes de». Al lado tienes su venta y su ficha.',
+      },
+      {
+        donde: anclaje('disputas-gestionar'),
+        titulo: 'Quién la lleva',
+        texto: 'En «Gestionar» pones quién se encarga, dejas notas para el equipo y la marcas como respondida cuando ya está contestada en Stripe; así no llega el aviso de que vence. Todo queda en su historial, con quién lo hizo.',
+      },
+      {
+        donde: anclaje('disputas-avisos'),
+        titulo: 'A quién avisa',
+        texto: 'Los admins de cada empresa reciben el aviso de sus disputas: al entrar, a pocos días de vencer y al resolverse. Aquí dirección añade los correos que las reciben todas.',
       },
       {
         titulo: 'Y listo',

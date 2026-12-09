@@ -408,6 +408,8 @@ export const SECCIONES = [
         clave: 'stripe', nombre: 'Pagos de Stripe', acciones: [
           a('view', 'Ver pagos de Stripe', 'Los cobros por Stripe, y traer los nuevos.', TODOS),
           a('edit', 'Asociar pagos de Stripe', 'Enlazar un pago con su venta y llevar las disputas.', ADMIN_SOPORTE),
+          // CRM#1437: dirección elige a qué correos más va el aviso de cada disputa, de todas las empresas.
+          a('avisos_disputas', 'Avisos de disputas a dirección', 'Elegir qué correos de dirección reciben el aviso de cada disputa nueva, a punto de vencer o resuelta, de todas las empresas.', [], { requiere: ['stripe.edit'] }),
         ],
       },
       {

@@ -22,6 +22,12 @@ router.post('/sync', puede('stripe.view'), projectAccess, ctrl.sync);
 // como el cargo con id «disputas».
 router.get('/disputas', puede('stripe.edit'), disputas.listar);
 router.post('/disputas/sincronizar', puede('stripe.edit'), projectAccess, disputas.sincronizar);
+// CRM#1437 / ISEIE#1026: a quién más va el correo (dirección) y, en cada disputa, responsable, notas y «respondida».
+router.get('/disputas/ajustes', puede('stripe.edit'), disputas.verAjustes);
+router.put('/disputas/ajustes', puede('stripe.avisos_disputas'), disputas.guardarAjustes);
+router.get('/disputas/:id', puede('stripe.edit'), disputas.detalle);
+router.patch('/disputas/:id', puede('stripe.edit'), disputas.gestionar);
+router.post('/disputas/:id/notas', puede('stripe.edit'), disputas.anotar);
 // Finanzas › Conciliación › Cargos de Stripe (CRM#906): los cobrados sin cobro en el
 // CRM, con su cobro candidato. Misma clave que «Asociar», cada uno en sus campus.
 // También antes de `/:id`.
