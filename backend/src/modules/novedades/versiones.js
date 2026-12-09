@@ -24,6 +24,7 @@ const LISTA = [
           {
             "titulo": "Impagos y suspensiones",
             "texto": "El día que vence una cuota sin pagar le llega un aviso a su comercial. Si pasan los días de margen (2 de serie) sin pago ni acuerdo, se suspende su cuenta del campus: no puede entrar, pero no se desmatricula ni se borra nada. Al pagar, vuelve a entrar solo. Cada campus se enciende aparte y todos empiezan apagados; arriba, «Cómo funciona» lo explica en tres pasos.",
+            "captura": "impagos.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -35,6 +36,7 @@ const LISTA = [
           {
             "titulo": "El correo que recibe el alumno",
             "texto": "En Impagos › Campus, «Ver el correo» enseña el correo que le llega al alumno el día que se le suspende y el día que vuelve a entrar, con la marca del campus y el correo de facturación al que tiene que escribir.",
+            "captura": "correo-alumno.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -45,6 +47,7 @@ const LISTA = [
           {
             "titulo": "Acordar otra fecha de pago desde la ficha",
             "texto": "En la ficha del alumno, la tarjeta «Pagos y acceso al campus» dice si está suspendido, qué cuotas debe y su historial. «Acordar otra fecha» aplaza el aviso y la suspensión hasta ese día y, si ya estaba suspendido, le devuelve el acceso.",
+            "captura": "acordar-fecha.jpg",
             "roles": [
               "gestor",
               "lider_equipo",
@@ -56,6 +59,7 @@ const LISTA = [
           {
             "titulo": "Cada cobro a su cuota",
             "texto": "Cada pago de Stripe se enlaza solo a su venta y a la cuota pendiente más antigua. Admite que pague otra persona (un familiar, una empresa) y una pequeña diferencia de importe, y si un pago parece de una de tus ventas te llega un aviso. Los reembolsos y las disputas se marcan en su cuota.",
+            "captura": "cobro-cuota.jpg",
             "roles": [
               "gestor",
               "lider_equipo",
@@ -67,6 +71,7 @@ const LISTA = [
           {
             "titulo": "Disputas, con quién la lleva",
             "texto": "El panel de disputas de todos los campus, con filtros, quién la lleva, notas y «respondida». A dirección le llega un aviso por correo de cada disputa nueva.",
+            "captura": "disputas.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -77,6 +82,7 @@ const LISTA = [
           {
             "titulo": "Dar de baja al alumno desde su ficha",
             "texto": "Con «No pagará más» se cierran sus cuotas pendientes, y si hay una disputa abierta se ve ahí mismo.",
+            "captura": "baja.jpg",
             "roles": [
               "gestor",
               "lider_equipo",
@@ -93,6 +99,7 @@ const LISTA = [
           {
             "titulo": "NIF obligatorio y válido",
             "texto": "Las facturas nuevas piden un NIF de verdad: nada de «0000» ni valores de relleno. Las que lo llevan pasan a «Completar datos» para corregirlas antes de emitir.",
+            "captura": "nif.jpg",
             "roles": [
               "gestor",
               "lider_equipo",
@@ -105,6 +112,7 @@ const LISTA = [
           {
             "titulo": "Sin huecos en la numeración",
             "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. El número de la factura automática lo da siempre el CRM.",
+            "captura": "numeracion.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -115,6 +123,7 @@ const LISTA = [
           {
             "titulo": "La factura automática, también en ventas con facturas",
             "texto": "Factura los cobros de ventas que ya tenían alguna factura, y la cola va por la hora del cargo en Stripe, con aviso si algo no cuadra.",
+            "captura": "automatica.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -125,6 +134,7 @@ const LISTA = [
           {
             "titulo": "Conciliación más lista",
             "texto": "Propone el cobro del mismo importe y el mismo día, y al fusionar dos fichas sus cargos se mueven con ellas.",
+            "captura": "conciliacion.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -140,6 +150,7 @@ const LISTA = [
           {
             "titulo": "Monitask, una conexión por sociedad",
             "texto": "Cada sociedad conecta su propia cuenta de Monitask en Integraciones, con los pasos explicados en la misma tarjeta.",
+            "captura": "monitask.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -150,6 +161,7 @@ const LISTA = [
           {
             "titulo": "Integraciones, más clara",
             "texto": "Un panel con todas las conexiones a la vista y en qué estado está cada una.",
+            "captura": "integraciones.jpg",
             "roles": [
               "admin",
               "superadmin"
@@ -160,6 +172,7 @@ const LISTA = [
           {
             "titulo": "Las mismas pantallas en los dos CRM",
             "texto": "Mi cuenta, Notificaciones, Tutores, la Cola del día, el Proceso y el menú de usuario se ven y funcionan igual en los dos CRM.",
+            "captura": "pantallas.jpg",
             "roles": [
               "gestor",
               "lider_equipo",
