@@ -58,7 +58,7 @@ const LISTA = [
           },
           {
             "titulo": "Cada cobro a su cuota",
-            "texto": "Cada pago de Stripe se enlaza solo a su venta y a la cuota pendiente más antigua. Admite que pague otra persona (un familiar, una empresa) y una pequeña diferencia de importe, y si un pago parece de una de tus ventas te llega un aviso. Los reembolsos y las disputas se marcan en su cuota.",
+            "texto": "Cada pago de Stripe se enlaza solo a su venta y a la cuota pendiente más antigua. Admite que pague otra persona (un familiar, una empresa) y una pequeña diferencia de importe, y si un pago parece de una de tus ventas te llega un aviso. Los reembolsos y las disputas se marcan en su cuota. Si al registrar la venta ya pagó por Stripe, escribe lo pagado en la misma pregunta o pulsa «Lo pagó todo»: no se le vuelve a cobrar.",
             "captura": "cobro-cuota.jpg",
             "roles": [
               "gestor",
@@ -97,8 +97,8 @@ const LISTA = [
         "titulo": "Facturas",
         "items": [
           {
-            "titulo": "Sin DNI se factura; sin DNI no sale",
-            "texto": "Sin el DNI/NIF del cliente ya puedes registrar el cobro, convertir la venta, emitir la factura, editarla y cambiarle la fecha. Lo único que se bloquea es que la factura salga: para descargarla o enviarla al cliente, «Completar datos» con un NIF de verdad (nada de «0000» ni valores de relleno).",
+            "titulo": "Sin DNI ni dirección se factura; sin ellos no sale",
+            "texto": "Sin el DNI/NIF ni la dirección del cliente ya puedes registrar la venta y el cobro, emitir la factura (basta el nombre), editarla y cambiarle la fecha. Lo único que se bloquea es que la factura salga: para descargarla o enviarla al cliente, «Completar datos» con un NIF de verdad (nada de «0000» ni valores de relleno).",
             "captura": "nif.jpg",
             "roles": [
               "gestor",
