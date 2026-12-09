@@ -167,7 +167,7 @@ export async function vencidas(limite = 100) {
 // Si cuando pasa la vuelta ya toca el 2 y el 1 no salió (el proceso estuvo
 // parado), sale solo el 2: no dos correos seguidos. Solo las pendientes con
 // enlace vivo, con correo del alumno y con la semilla del enlace (las de antes de
-// la migración 365 no la tienen).
+// la migración 378 no la tienen).
 
 /** Las que tienen un recordatorio por mandar, y cuál (1 o 2). */
 export async function porRecordar(diasDePlazo, limite = 100) {
