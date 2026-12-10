@@ -72,7 +72,7 @@ export default function BloquePlegable({
           aria-controls={idContenido}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-md px-2 py-1 -ml-2',
-            'text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground',
+            'text-xs font-medium text-muted-foreground',
             'transition-colors hover:bg-muted hover:text-foreground',
             'focus:outline-none focus:ring-2 focus:ring-ring/40',
           )}
