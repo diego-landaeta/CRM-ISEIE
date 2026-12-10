@@ -65,6 +65,13 @@ async function exigirGestion(req) {
 // tutor, una formación, una colaboración, unas comisiones. `exigirGestion` dice QUIÉN gestiona;
 // ellas dicen DE QUÉ CAMPUS.
 
+// Una fecha de la base, como «AAAA-MM-DD». Llegan como texto, pero un `Date`
+// no puede acabar comparado como «Thu Oct 01…».
+function diaDe(v) {
+  if (!v) return null;
+  return v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+}
+
 function valida(schema, datos) {
   const r = schema.safeParse(datos);
   if (!r.success) throw new AppError(r.error.issues[0]?.message || 'Datos invalidos', 400, 'VALIDATION_ERROR');
@@ -289,6 +296,21 @@ export async function editarColaboracion(req, res, next) {
     const d = valida(editarColaboracionSchema, req.body);
 
     const actual = await exigirColaboracionMia(req, id);
+
+    // «Hasta» anterior a «Desde». Al crear lo para el esquema; aquí no puede,
+    // porque suele llegar una sola fecha y la otra es la guardada. Sin esto la
+    // actualización llegaba a la base, saltaba la restricción de la tabla
+    // (migración 124) y la gestora recibía un 500 con el texto de PostgreSQL.
+    if (d.desde || d.hasta !== undefined) {
+      const desde = d.desde || diaDe(actual.vigente_desde);
+      const hasta = d.hasta !== undefined ? d.hasta : diaDe(actual.vigente_hasta);
+      if (hasta && desde && hasta < desde) {
+        throw new AppError(
+          '«Hasta» no puede ser anterior a «Desde». Déjalo en blanco si sigue en adelante.',
+          400, 'FECHAS_AL_REVES',
+        );
+      }
+    }
 
     // Si se mueven las fechas, hay que volver a comprobar el solape con las
     // demas de ese tutor en esa formacion —excluyendo esta, que si no choca
