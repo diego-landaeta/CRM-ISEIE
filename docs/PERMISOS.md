@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1039 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
+1040 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -269,6 +269,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | update | `PATCH /api/conversions/:id` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.edit` |
 | addPayment | `POST /api/conversions/:id/payments` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.cobros` |
 | removePayment | `DELETE /api/conversions/payments/:paymentId` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.cobros` |
+| movePayment | `PATCH /api/conversions/payments/:paymentId/mover/:destinoId` | (no existía) | (ruta nueva) | `conversions.cobros` |
 | listInstallments | `GET /api/conversions/:id/installments` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.view` |
 | documentoAlCobrarVenta | `GET /api/conversions/:id/documento-al-cobrar` | (no existía) | (ruta nueva) | `conversions.cobros` |
 | documentosCuotasVenta | `GET /api/conversions/:id/documentos-cuotas` | (no existía) | (ruta nueva) | `conversions.view` |

@@ -344,7 +344,7 @@ export async function findByLead(leadId) {
   return rows;
 }
 
-export async function findAll({ projectId, projectIds = null, leadId, responsableId, pendiente, vencido, pendingBilling, producto, compartidas = null, from, to, page, limit }) {
+export async function findAll({ projectId, projectIds = null, leadId, responsableId, pendiente, vencido, pendingBilling, producto, compartidas = null, cobradoDeMas, from, to, page, limit }) {
   const conditions = [];
   const params = [];
   let idx = 1;
@@ -358,6 +358,8 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
   // Pagada o no, por lo que suman sus pagos (#692), no por el campo guardado.
   if (pendiente === 'true') { conditions.push(`${COBRADO_DE('c')} < c.importe_total`); }
   if (pendiente === 'false') { conditions.push(`${COBRADO_DE('c')} >= c.importe_total`); }
+  // CRM-ISEIE#1024: ventas con más cobrado que su importe total.
+  if (cobradoDeMas === 'true') { conditions.push(`${COBRADO_DE('c')} > c.importe_total + 0.005`); }
   if (vencido === 'true') {
     conditions.push(`c.fecha_compromiso_pago IS NOT NULL AND c.fecha_compromiso_pago < CURRENT_DATE AND ${COBRADO_DE('c')} < c.importe_total`);
   }
@@ -734,7 +736,7 @@ export async function cuotasDelPeriodo({
  * que ya se ve, y esconderlas volveria a descuadrar el recuento de facturas.
  */
 export async function filasDelPeriodo({
-  projectId = null, projectIds = null, from, to, responsableId = null, producto = null, compartidas = null, page = 1, limit = 50,
+  projectId = null, projectIds = null, from, to, responsableId = null, producto = null, compartidas = null, cobradoDeMas = null, page = 1, limit = 50,
 } = {}) {
   if (!from || !to) return { filas: [], total: 0 };
   const args = [from, to];
@@ -757,6 +759,11 @@ export async function filasDelPeriodo({
   // Solo compartidas o solo enteras (#163): de la venta, también para sus cuotas.
   const deCompartidas = condicionDeCompartidas(compartidas, 'c');
   const porCompartidas = deCompartidas ? `AND ${deCompartidas}` : '';
+  // CRM-ISEIE#1024: es un dato de la venta, no de cada cuota facturada por
+  // separado; con el filtro puesto, las filas de factura (cuota/parte) se
+  // quedan fuera.
+  const soloCobradoDeMas = cobradoDeMas === 'true';
+  const porCobradoDeMas = soloCobradoDeMas ? `AND ${COBRADO_DE('c')} > c.importe_total + 0.005` : '';
   args.push(limit, (Math.max(1, page) - 1) * limit);
 
   const { rows } = await query(
@@ -775,7 +782,7 @@ export async function filasDelPeriodo({
          FROM conversions c
          LEFT JOIN leads l ON l.id = c.lead_id
         WHERE c.fecha_conversion >= $1 AND c.fecha_conversion <= $2
-          AND ${alcanceC} ${porGestora} ${porProducto} ${porCompartidas}
+          AND ${alcanceC} ${porGestora} ${porProducto} ${porCompartidas} ${porCobradoDeMas}
      ),
      facturas AS (
        SELECT (${CLASE_FACTURA})::text AS tipo, c.id AS venta_id, i.id AS clave_id, i.id AS factura_id,
@@ -798,7 +805,7 @@ export async function filasDelPeriodo({
      filas AS (
        SELECT * FROM ventas
        UNION ALL
-       SELECT * FROM facturas WHERE tipo IN ('cuota', 'parte')
+       SELECT * FROM facturas WHERE tipo IN ('cuota', 'parte')${soloCobradoDeMas ? ' AND false' : ''}
      )
      SELECT *, COUNT(*) OVER () AS total_filas
        FROM filas
@@ -1055,6 +1062,52 @@ export async function deletePayment(paymentId) {
 
     await client.query('COMMIT');
     return rows[0];
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Mover un cobro de una venta a otra (CRM#1433/CRM-ISEIE#1024): para cuando
+ * se apuntó en la venta equivocada. Mismo tope del pendiente que un cobro
+ * nuevo, pero mirado en la venta DESTINO. No se mueve un cobro con factura
+ * emitida (mismo motivo que `deletePayment`), y la cuota que tuviera en la
+ * venta de origen vuelve a pendiente: ese cobro ya no es suyo.
+ */
+export async function movePayment(paymentId, destinoConversionId) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const { rows: [pago] } = await client.query(
+      `SELECT id, conversion_id, importe FROM conversion_payments WHERE id = $1 FOR UPDATE`,
+      [paymentId]
+    );
+    if (!pago) { await client.query('ROLLBACK'); return { error: 'NOT_FOUND' }; }
+    if (pago.conversion_id === Number(destinoConversionId)) { await client.query('ROLLBACK'); return { error: 'SAME_CONVERSION' }; }
+    const { rows: fact } = await client.query(
+      `SELECT codigo FROM invoices WHERE payment_id = $1 AND tipo <> 'proforma' AND estado <> 'cancelada' LIMIT 1`,
+      [paymentId]
+    );
+    if (fact[0]) { await client.query('ROLLBACK'); return { error: 'PAYMENT_HAS_INVOICE', factura: fact[0].codigo }; }
+    const { rows: [destino] } = await client.query(
+      `SELECT c.id, c.importe_total, ${COBRADO_DE('c')} AS cobrado FROM conversions c WHERE c.id = $1 FOR UPDATE`,
+      [destinoConversionId]
+    );
+    if (!destino) { await client.query('ROLLBACK'); return { error: 'DESTINO_NOT_FOUND' }; }
+    const nuevoTotalDestino = Number(destino.cobrado) + Number(pago.importe);
+    if (nuevoTotalDestino > Number(destino.importe_total)) { await client.query('ROLLBACK'); return { error: 'OVERPAY' }; }
+    await client.query(
+      `UPDATE conversion_installments SET fecha_cobro = NULL, importe_cobrado = NULL, metodo = NULL, payment_id = NULL, updated_at = NOW() WHERE payment_id = $1`,
+      [paymentId]
+    );
+    await client.query(`UPDATE conversion_payments SET conversion_id = $2 WHERE id = $1`, [paymentId, destinoConversionId]);
+    await recalcularCobrado(client, pago.conversion_id);
+    await recalcularCobrado(client, destinoConversionId);
+    await client.query('COMMIT');
+    return { origenId: pago.conversion_id, destinoId: Number(destinoConversionId) };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

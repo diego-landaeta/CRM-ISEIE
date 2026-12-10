@@ -194,6 +194,9 @@ export const conversionsApi = {
     client.post(`/conversions/${id}/payments`, data),
   removePayment: (paymentId: number): Promise<ApiResponse<void>> =>
     client.delete(`/conversions/payments/${paymentId}`),
+  // CRM#1433/CRM-ISEIE#1024: mover un cobro a otra venta (se apuntó en la equivocada).
+  movePayment: (paymentId: number, destinoConversionId: number): Promise<ApiResponse<{ origenId: number; destinoId: number }>> =>
+    client.patch(`/conversions/payments/${paymentId}/mover/${destinoConversionId}`, {}),
   generateInstallments: (
     id: number,
     data: {
