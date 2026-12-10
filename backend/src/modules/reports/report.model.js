@@ -2268,6 +2268,13 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
 
   // El rango puede coger mas de un mes: se suma por asesora y se recalcula la
   // tasa, porque la media de dos porcentajes no es el porcentaje del total.
+  // Quien ya no trabaja aquí no compite en el ranking aunque tenga ventas
+  // del periodo (CRM#1431/CRM-ISEIE#1022): a diferencia de getGestoresStats
+  // (que arranca de users), esta tabla arranca de las ventas/leads, así que
+  // hay que excluirla a mano.
+  const { rows: bajas } = await query('SELECT id FROM users WHERE ya_no_trabaja_aqui = true');
+  const idsBaja = new Set(bajas.map((b) => b.id));
+
   const porAsesora = new Map();
   // «Sin asesora» no compite, pero SI cuenta: va en su fila y en el total.
   const sinGestora = vacia(null, 'Sin gestora');
@@ -2275,6 +2282,7 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
   for (const f of filas) {
     sumar(total, f);
     if (f.asesora_id == null) { sumar(sinGestora, f); continue; }
+    if (idsBaja.has(f.asesora_id)) continue;
     const a = porAsesora.get(f.asesora_id) || vacia(f.asesora_id, f.asesora);
     sumar(a, f);
     porAsesora.set(f.asesora_id, a);

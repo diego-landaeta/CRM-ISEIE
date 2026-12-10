@@ -47,6 +47,7 @@ async function destinatarios(aviso, roles) {
     `SELECT u.id, u.nombre, u.email, u.role
        FROM users u
       WHERE u.active
+        AND NOT u.ya_no_trabaja_aqui
         AND u.email IS NOT NULL
         AND u.role = ANY($1)
         AND NOT COALESCE(u.gestor_colaboraciones, false)
@@ -71,6 +72,7 @@ async function destinatariosDelPlan(aviso) {
     `SELECT u.id, u.nombre, u.email, u.role
        FROM users u
       WHERE u.active
+        AND NOT u.ya_no_trabaja_aqui
         AND u.email IS NOT NULL
         AND NOT COALESCE(u.gestor_colaboraciones, false)
         AND NOT EXISTS (
@@ -268,4 +270,4 @@ export function startResumenDiarioScheduler() {
     'Avisos diarios iniciados');
 }
 
-export const _internos = { destinatarios, loDeLaBase, textoValidacion, mandar, vuelta };
+export const _internos = { destinatarios, destinatariosDelPlan, loDeLaBase, textoValidacion, mandar, vuelta };

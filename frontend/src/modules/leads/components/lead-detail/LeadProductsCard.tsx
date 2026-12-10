@@ -5,6 +5,7 @@ import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { useEsCampusMio } from '@/shared/hooks/useCampusMio';
 import { nombreConCatalogo } from '@/shared/lib/catalogoPorPais';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 interface ProductItem {
   id: number | null; // null = principal (no es row de lead_products)
@@ -147,7 +148,7 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
                       <span className="truncate" title={it.product_nombre}>{nombreConCatalogo(it.product_nombre, it.product_pais)}</span>
                     </p>
                     <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Gestor: {it.responsable_nombre || 'sin asignar'}
+                      Gestor: {it.responsable_id ? <NombreGestora id={it.responsable_id} nombre={it.responsable_nombre || 'sin asignar'} /> : 'sin asignar'}
                       {it.status && ` · ${it.status}`}
                       {!it.is_principal && it.added_via !== 'manual' && (
                         <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-muted">

@@ -20318,6 +20318,22 @@
   "puertas": []
  },
  {
+  "id": "GET /api/users/ya-no-trabajan",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "GET",
+  "ruta": "/api/users/ya-no-trabajan",
+  "relativa": "GET /ya-no-trabajan",
+  "controlador": "listYaNoTrabajan",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/users/:id",
   "tipo": "ruta",
   "modulo": "users",
@@ -20547,6 +20563,28 @@
   "ruta": "/api/users/:id/availability",
   "relativa": "PATCH /:id/availability",
   "controlador": "setAvailability",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/users/:id/ya-no-trabaja",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "PATCH",
+  "ruta": "/api/users/:id/ya-no-trabaja",
+  "relativa": "PATCH /:id/ya-no-trabaja",
+  "controlador": "setYaNoTrabaja",
   "publica": false,
   "guardias": [
    {

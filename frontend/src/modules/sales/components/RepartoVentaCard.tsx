@@ -4,6 +4,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import DialogoRepartoVenta, { eur, type Reparto } from './DialogoRepartoVenta';
 import usePermission from '@/shared/hooks/usePermission';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 /**
  * «Esta venta la atendimos entre dos», en la ficha de la venta.
@@ -81,7 +82,9 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
           <>
             <div className="flex justify-between gap-3">
               <span className="text-muted-foreground">Vendedora</span>
-              <span className="font-medium">{data.titular?.nombre || '—'}</span>
+              <span className="font-medium">
+                {data.titular ? <NombreGestora id={data.titular.user_id} nombre={data.titular.nombre} /> : '—'}
+              </span>
             </div>
             <p className="mt-2 text-[11px] text-muted-foreground">
               La venta cuenta entera para {data.titular?.nombre || 'su vendedora'}.
@@ -92,7 +95,9 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
             <ul className="space-y-2">
               {data.partes.map((p) => (
                 <li key={p.user_id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate font-medium">{p.nombre}</span>
+                  <span className="min-w-0 truncate font-medium">
+                    <NombreGestora id={p.user_id} nombre={p.nombre} />
+                  </span>
                   <span className="flex items-center gap-2 tabular-nums whitespace-nowrap">
                     <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
                       {p.porcentaje}%

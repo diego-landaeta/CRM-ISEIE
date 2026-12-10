@@ -893,6 +893,26 @@ function AvailabilitySection() {
     }
   }
 
+  async function toggleDeparture(user) {
+    const marcando = !user.ya_no_trabaja_aqui;
+    const ok = await confirm({
+      title: marcando ? 'Ya no trabaja aquí' : 'Deshacer baja',
+      message: marcando
+        ? `${user.nombre} deja de recibir prospectos, sale de rankings/"Cómo voy" y de los filtros de gestora. Su cuenta sigue activa (puede iniciar sesión) y sus ventas/prospectos ya asignados no se reasignan.`
+        : `${user.nombre} vuelve a aparecer en rankings y filtros. No recibirá prospectos nuevos hasta que también lo actives en "Activo/Pausado".`,
+      tone: marcando ? 'destructive' : 'default',
+      confirmLabel: marcando ? 'Marcar' : 'Deshacer',
+    });
+    if (!ok) return;
+    try {
+      await client.patch(`/users/${user.id}/ya-no-trabaja`, { ya_no_trabaja_aqui: marcando });
+      toast({ title: marcando ? 'Marcado: ya no trabaja aquí' : 'Baja deshecha', description: user.nombre });
+      await load();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    }
+  }
+
   async function loadBlocks(userId) {
     try {
       const res = await client.get(`/users/${userId}/availability-blocks`);
@@ -961,7 +981,7 @@ function AvailabilitySection() {
             return (
               <div key={u.id}>
                 <div className="flex items-center gap-3 px-4 py-3">
-                  <div className={`w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${u.is_available && !u.bloque_activo ? 'bg-emerald-500' : 'bg-amber-500'}`}>
+                  <div className={`w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${u.ya_no_trabaja_aqui ? 'bg-slate-400' : u.is_available && !u.bloque_activo ? 'bg-emerald-500' : 'bg-amber-500'}`}>
                     {u.nombre?.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -970,26 +990,35 @@ function AvailabilitySection() {
                       {!u.active && <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-muted text-muted-foreground">inactivo</span>}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
-                      {u.bloque_activo
-                        ? <span className="text-amber-700 dark:text-amber-300">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
-                        : u.is_available
-                          ? <span className="text-emerald-700 dark:text-emerald-300">Disponible · recibe leads</span>
-                          : <span className="text-rose-700 dark:text-rose-300">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
+                      {u.ya_no_trabaja_aqui
+                        ? <span className="text-slate-500 dark:text-slate-400">Ya no trabaja aquí{u.ya_no_trabaja_aqui_desde ? ` · desde ${fmtDate(u.ya_no_trabaja_aqui_desde.slice(0, 10))}` : ''}</span>
+                        : u.bloque_activo
+                          ? <span className="text-amber-700 dark:text-amber-300">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
+                          : u.is_available
+                            ? <span className="text-emerald-700 dark:text-emerald-300">Disponible · recibe leads</span>
+                            : <span className="text-rose-700 dark:text-rose-300">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {u.bloques_futuros > 0 && (
                       <span className="text-[10px] text-muted-foreground tabular-nums">{u.bloques_futuros} bloque{u.bloques_futuros === 1 ? '' : 's'}</span>
                     )}
-                    <label className="inline-flex items-center cursor-pointer gap-2">
+                      <label className="inline-flex items-center cursor-pointer gap-2">
                       <input
                         type="checkbox"
                         checked={u.is_available}
                         onChange={(e) => toggle(u, e.target.checked)}
+                        disabled={u.ya_no_trabaja_aqui}
                         className="w-4 h-4"
                       />
                       <span className="text-xs">{u.is_available ? 'Activo' : 'Pausado'}</span>
                     </label>
+                    <button
+                      onClick={() => toggleDeparture(u)}
+                      className={`h-7 px-2 rounded-md text-xs transition-colors ${u.ya_no_trabaja_aqui ? 'text-slate-600 bg-slate-100 hover:bg-slate-200 dark:text-slate-300 dark:bg-slate-800' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                    >
+                      {u.ya_no_trabaja_aqui ? 'Ya no trabaja aquí' : 'Marcar como baja'}
+                    </button>
                     <button
                       onClick={() => toggleExpand(u.id)}
                       className="h-7 px-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
