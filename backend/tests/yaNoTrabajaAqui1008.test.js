@@ -20,6 +20,7 @@ const { gestoresDelReparto } = await import('../src/modules/leads/reparto.js');
 const { getGestoresStats } = await import('../src/modules/sales/sales.goals.js');
 const { _internos } = await import('../src/jobs/resumenDiarioScheduler.js');
 const { findAll } = await import('../src/modules/users/user.model.js');
+const { miPuesto } = await import('../src/modules/reports/report.model.js');
 
 const app = express();
 app.use(express.json());
@@ -32,7 +33,7 @@ const q = (sql, p) => pool.query(sql, p).then((r) => r.rows);
 const one = async (sql, p) => (await q(sql, p))[0];
 const como = (u) => ({ Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u.role }, process.env.JWT_SECRET, { expiresIn: '10m' })}` });
 
-const ids = { users: [], projects: [] };
+const ids = { users: [], projects: [], leads: [], ventas: [] };
 let P; let ADMIN; let GESTORA_NORMAL; let GESTORA_BAJA;
 
 beforeAll(async () => {
@@ -56,14 +57,32 @@ beforeAll(async () => {
   ADMIN = await persona('admin', 'admin');
   GESTORA_NORMAL = await persona('normal', 'gestor');
   GESTORA_BAJA = await persona('baja', 'gestor');
-
   // Se marca a mano, como lo deja el endpoint real (fuerza is_available=false
   // en la misma operación): si no, reparto seguiría viéndola disponible.
   await q('UPDATE users SET ya_no_trabaja_aqui = true, ya_no_trabaja_aqui_desde = NOW(), is_available = false WHERE id = $1', [GESTORA_BAJA.id]);
+
+  // Una venta real suya dentro del periodo, para probar que "Cómo voy" la
+  // deja fuera del ranking aunque haya vendido (miPuesto, ver más abajo).
+  const leadBaja = await one(
+    `INSERT INTO leads (project_id, nombre, email, telefono, responsable_id, status, fecha_solicitud)
+     VALUES ($1, $2, $3, '+34600000000', $4, 'convertido', CURRENT_DATE) RETURNING id`,
+    [P, `${MARCA} lead baja`, `lead-baja@${MARCA.toLowerCase()}.test`, GESTORA_BAJA.id]
+  );
+  ids.leads.push(leadBaja.id);
+  const ventaBaja = await one(
+    `INSERT INTO conversions (lead_id, project_id, producto_contratado, importe_total, importe_pagado, fecha_conversion, vendedora_id)
+     VALUES ($1, $2, 'Curso', 1000, 1000, CURRENT_DATE, $3) RETURNING id`,
+    [leadBaja.id, P, GESTORA_BAJA.id]
+  );
+  ids.ventas.push(ventaBaja.id);
+  await q(`INSERT INTO conversion_payments (conversion_id, importe, fecha, metodo) VALUES ($1, 1000, CURRENT_DATE, 'tarjeta')`, [ventaBaja.id]);
 }, 60000);
 
 afterAll(async () => {
   for (const [sql, v] of [
+    ['DELETE FROM conversion_payments WHERE conversion_id = ANY($1::int[])', ids.ventas],
+    ['DELETE FROM conversions WHERE id = ANY($1::int[])', ids.ventas],
+    ['DELETE FROM leads WHERE id = ANY($1::int[])', ids.leads],
     ['DELETE FROM user_projects WHERE project_id = ANY($1::int[])', ids.projects],
     ['DELETE FROM users WHERE id = ANY($1::int[])', ids.users],
     ['DELETE FROM projects WHERE id = ANY($1::int[])', ids.projects],
@@ -87,6 +106,17 @@ describe('rankings / "Cómo voy" (getGestoresStats)', () => {
     const idsTabla = gestores.map((s) => s.user_id);
     expect(idsTabla).toContain(GESTORA_NORMAL.id);
     expect(idsTabla).not.toContain(GESTORA_BAJA.id);
+  });
+});
+
+describe('"Cómo voy" del equipo (miPuesto, ruta separada de getGestoresStats)', () => {
+  it('ya no trabaja aquí no compite en el ranking aunque tenga una venta del periodo', async () => {
+    const hoy = new Date().toISOString().slice(0, 10);
+    const hace30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    const r = await miPuesto({ userId: GESTORA_NORMAL.id, projectIds: [P], from: hace30, to: hoy, esJefe: true });
+    const idsTabla = r.tabla.map((f) => f.user_id);
+    expect(idsTabla).not.toContain(GESTORA_BAJA.id);
+    expect(r.total.cobrado).toBeGreaterThanOrEqual(1000);
   });
 });
 
@@ -147,6 +177,28 @@ describe('PATCH /:id/ya-no-trabaja', () => {
       .set(como(GESTORA_NORMAL))
       .send({ ya_no_trabaja_aqui: true });
     expect(res.status).toBe(403);
+  });
+});
+
+describe('GET /availability trae el campo (lo necesita el diálogo del frontend)', () => {
+  it('incluye ya_no_trabaja_aqui y su fecha en la lista', async () => {
+    const res = await request.get('/api/users/availability').set(como(ADMIN));
+    expect(res.status).toBe(200);
+    const fila = res.body.data.find((u) => u.id === GESTORA_BAJA.id);
+    expect(fila.ya_no_trabaja_aqui).toBe(true);
+    expect(fila.ya_no_trabaja_aqui_desde).toBeTruthy();
+  });
+});
+
+describe('PATCH /:id/availability no puede reactivar a quien está de baja', () => {
+  it('rechaza is_available=true mientras ya_no_trabaja_aqui sea true', async () => {
+    const res = await request.patch(`/api/users/${GESTORA_BAJA.id}/availability`)
+      .set(como(ADMIN))
+      .send({ is_available: true });
+    expect(res.status).toBe(409);
+
+    const u = await one('SELECT is_available FROM users WHERE id = $1', [GESTORA_BAJA.id]);
+    expect(u.is_available).toBe(false);
   });
 });
 
