@@ -261,6 +261,10 @@ export async function upsert(req, res, next) {
       // guardar la tarjeta no puede borrarlo ni inventarlo. Con un token nuevo se borra aquí abajo.
       if (anterior?.config_public?.token_rechazado) config.token_rechazado = anterior.config_public.token_rechazado;
       else delete config.token_rechazado;
+      // Los roles que cuentan como tutora (CRM-ISEIE#1001) se cambian en su apartado, que lo anota en el
+      // Registro: guardar la tarjeta los deja como estaban, mande lo que mande el navegador.
+      if (Array.isArray(anterior?.config_public?.roles_tutora)) config.roles_tutora = anterior.config_public.roles_tutora;
+      else delete config.roles_tutora;
     }
     if (webhook_secret && webhook_secret.trim()) {
       const w = encrypt(webhook_secret.trim());

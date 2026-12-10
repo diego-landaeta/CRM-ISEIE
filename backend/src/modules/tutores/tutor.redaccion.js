@@ -14,9 +14,10 @@
        suyos, sin roles de categoría. «Profesor sin permiso de edición» (`teacher`) es
        el de los docentes que solo corrigen: «Mi campus» y el chat ya lo cuentan, pero
        con él no puede redactar el curso, así que aquí no vale como «listo».
-       También valen los roles que el campus da a sus tutoras y que se añaden con
-       `MOODLE_ROLES_TUTORA` (`esRolExtraDeTutora`): en ISEIE las redactoras son «Gestor»
-       (`manager`), y así lo decide el .env de cada CRM y no este fichero (Diego, 24/11).
+       También valen los roles que el campus da a sus tutoras y que se añaden en
+       Integraciones › Moodle o, de serie, con `MOODLE_ROLES_TUTORA` (`esRolExtraDeTutora`,
+       CRM-ISEIE#1001): en ISEIE las redactoras son «Gestor» (`manager`), y así lo decide cada
+       campus y no este fichero (Diego, 24/11).
 
   Aquí se COMPRUEBA, campus a campus y curso a curso, sin escribir nada en Moodle ni en
   el CRM. «Los cursos que redacta» son sus productos (colaboración activa, curso
@@ -48,11 +49,12 @@ const ROL_SIN_EDICION = 'teacher';
 
 /**
  * El estado de un curso en el que ya está matriculada, según sus roles en él. Cuenta como
- * profesora con «Profesor» o con uno de los roles de `MOODLE_ROLES_TUTORA` (ISEIE:
- * `manager`, «Gestor»), los mismos que «Mi campus» ya cuenta como tutora.
+ * profesora con «Profesor» o con uno de los roles añadidos del campus (ISEIE: `manager`,
+ * «Gestor»), los mismos que «Mi campus» ya cuenta como tutora. `fuente`: la conexión del
+ * campus o un entorno (`esRolExtraDeTutora`).
  */
-export const estadoPorRoles = (roles, env = process.env) => {
-  if (roles.includes(ROL_DE_REDACTORA) || roles.some((r) => esRolExtraDeTutora(r, env))) return 'profesora';
+export const estadoPorRoles = (roles, fuente = process.env) => {
+  if (roles.includes(ROL_DE_REDACTORA) || roles.some((r) => esRolExtraDeTutora(r, fuente))) return 'profesora';
   if (roles.includes(ROL_SIN_EDICION)) return 'sin_edicion';
   return 'otro_rol';
 };
@@ -191,7 +193,7 @@ async function comprobarCampus({ tutor, projectId, campus, cursos, tieneCampus, 
         roles.set(c.curso_moodle_id, yo?.roles || []);
       }
       c.roles = roles.get(c.curso_moodle_id);
-      c.estado = estadoPorRoles(c.roles);
+      c.estado = estadoPorRoles(c.roles, conexion);
     }
 
     if (tieneCampus && !entrada.vinculada_en_crm && !cuenta.suspendido && !datos?.esAdministrador) {

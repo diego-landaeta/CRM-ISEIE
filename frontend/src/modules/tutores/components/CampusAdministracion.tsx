@@ -440,7 +440,11 @@ export default function CampusAdministracion({ alLeer }: {
               )}
             </div>
             {cursos.length === 0 ? (
-              <p className="px-4 py-6 text-center text-secundario text-muted-foreground">Ningún curso con ese nombre.</p>
+              <p className="px-4 py-6 text-center text-secundario text-muted-foreground" data-testid="cursos-admin-vacio">
+                {/* Sin buscar nada, «con ese nombre» no tenía sentido: o no hay cursos o no se han podido leer. */}
+                {busqueda.trim() ? 'Ningún curso con ese nombre.' : cursoFiltro ? 'Ese curso no está en la lectura del campus.'
+                  : c.error ? 'No se han podido leer los cursos del campus.' : 'Este campus no tiene cursos en Moodle.'}
+              </p>
             ) : (
               <ul className="divide-y divide-border">
                 {cursos.slice(0, verCursos).map((k) => {
