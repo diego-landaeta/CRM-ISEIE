@@ -1,5 +1,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
+import { fechaEs } from '../../shared/utils/fechaEs.js';
+import { conMoneda } from '../facturas-colaborador/moneda.js';
 
 /**
  * El registro del sistema, con vista «general» y «todos» (#111).
@@ -355,6 +357,9 @@ function enCristiano(action, details) {
     'moodle.desenlazar_cuenta': `Desenlazó la cuenta de Moodle de ${d.nombre || `usuario ${d.usuario_id}`} (campus ${d.project_id})`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
+    // Al borrar un cobro («Eliminar pago» o «Deshacer el pago», CRM-ISEIE#858).
+    cobro_borrado: `Borró un cobro de ${d.importe != null ? conMoneda(d.importe) : '—'} del ${fechaEs(d.fecha)}`
+      + `${Array.isArray(d.facturas) && d.facturas.length ? ` (factura anulada ${d.facturas.join(', ')})` : ''}`,
   };
   return M[action] || action;
 }
