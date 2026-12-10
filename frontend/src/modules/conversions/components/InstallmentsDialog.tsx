@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { incidenciaDe } from '../lib/incidenciaCuota';
-import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins } from '@phosphor-icons/react';
+import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins, Warning } from '@phosphor-icons/react';
+import { Link } from 'react-router-dom';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, type CamposBloqueoCobro } from '../api/cobroBloqueo';
 import { toast } from '@/shared/hooks/useToast';
@@ -30,6 +31,20 @@ interface Installment extends CamposBloqueoCobro {
   /** CRM#1438: devuelta, en disputa o disputa perdida/ganada, con su nota. */
   incidencia?: string | null;
   incidencia_nota?: string | null;
+  /**
+   * CRM-ISEIE#953 (gemela de CRM#1339): un cargo de Stripe de este alumno, de los
+   * últimos días, que aún no se ha enlazado a la venta y casa con lo previsto de la
+   * cuota. Puede que ya esté pagada.
+   */
+  posible_stripe?: { cargo_id: number; importe: number; fecha: string } | null;
+}
+
+/** Donde se enlaza un cargo de Stripe a su venta (Conciliación › Cargos de Stripe). */
+export const RUTA_CARGOS_STRIPE = '/accounting/conciliacion/cargos-stripe';
+
+/** El aviso de la cuota que puede estar ya pagada por Stripe, en palabras de gestora. */
+export function avisoPosibleStripe(p: NonNullable<Installment['posible_stripe']>): string {
+  return `El ${formatDate(p.fecha)} entró por Stripe un cobro de ${formatCurrency(p.importe)} de este alumno que todavía no está enlazado a la venta. Puede que sea esta cuota: revísalo en Conciliación antes de apuntarla a mano, o se cobrará dos veces.`;
 }
 
 interface Props {
@@ -70,6 +85,8 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   const [payMetodoInicial, setPayMetodoInicial] = useState<string>('');
   const [payReferencia, setPayReferencia] = useState<string>('');
   const [payReferenciaInicial, setPayReferenciaInicial] = useState<string>('');
+  // Con un posible cobro de Stripe, apuntarla a mano pide confirmarlo.
+  const [revisadoStripe, setRevisadoStripe] = useState(false);
   const [payingNow, setPayingNow] = useState(false);
   // Edicion de una cuota que aun no se ha cobrado: fecha e importe.
   //
@@ -238,6 +255,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
     if (!inst.id) return;
     setPayingInst(inst);
     setPayMode('new');
+    setRevisadoStripe(false);
     setPayImporte(String(inst.importe_previsto));
     setPayFecha(hoyEnMadrid());
     setPayMetodo(inst.metodo || 'transferencia');
@@ -457,7 +475,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                       {pagada ? (
                         <>
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700 dark:text-green-400 whitespace-nowrap">
-                            <CheckCircle size={14} weight="fill" /> {inst.fecha_cobro ? formatDate(inst.fecha_cobro) : 'Pagada'} · {formatCurrency(Number(inst.importe_cobrado || 0))}
+                            <CheckCircle size={14} weight="fill" /> {inst.pago_metodo === 'tarjeta_stripe' ? 'Pagada por Stripe el ' : ''}{inst.fecha_cobro ? formatDate(inst.fecha_cobro) : 'Pagada'} · {formatCurrency(Number(inst.importe_cobrado || 0))}
                           </span>
                           {incidenciaDe(inst.incidencia) && (
                             <span title={inst.incidencia_nota || undefined} data-testid="incidencia-cuota"
@@ -481,6 +499,12 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                         </>
                       ) : (
                         <>
+                          {inst.posible_stripe && (
+                            <span data-testid="posible-stripe" title={avisoPosibleStripe(inst.posible_stripe)}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold whitespace-nowrap">
+                              <Warning size={12} weight="bold" /> ¿Ya pagada por Stripe?
+                            </span>
+                          )}
                           <button onClick={() => handlePayInstallment(inst)}
                             className="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary/90">
                             Marcar pagada
@@ -704,6 +728,17 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
               )}
               {/* Qué documento sale al guardar, y por qué (CRM#1338). Solo al cobrar:
                   editar un pago ya hecho no saca otro documento. */}
+              {payMode === 'new' && payingInst.posible_stripe && (
+                <div role="alert" data-testid="aviso-posible-stripe" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground space-y-2">
+                  <p className="font-semibold flex items-center gap-1"><Warning size={14} weight="bold" /> Puede que ya esté pagada por Stripe</p>
+                  <p>{avisoPosibleStripe(payingInst.posible_stripe)}</p>
+                  <Link to={RUTA_CARGOS_STRIPE} className="inline-block font-semibold underline">Revisarlo en Conciliación</Link>
+                  <label className="flex items-start gap-2 text-foreground">
+                    <input type="checkbox" checked={revisadoStripe} onChange={(e) => setRevisadoStripe(e.target.checked)} className="mt-0.5" />
+                    <span>Lo he revisado: es otro pago y la apunto igualmente.</span>
+                  </label>
+                </div>
+              )}
               {payMode === 'new' && (
                 <DocumentoAlCobrar conversionId={conversion.id} importe={Number(payImporte)} fecha={payFecha} />
               )}
@@ -713,7 +748,8 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                 className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
                 Cancelar
               </button>
-              <button onClick={confirmPayInstallment} disabled={payingNow}
+              <button onClick={confirmPayInstallment}
+                disabled={payingNow || (payMode === 'new' && !!payingInst.posible_stripe && !revisadoStripe)}
                 className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {payingNow ? 'Guardando…' : (payMode === 'edit' ? 'Guardar cambios' : 'Confirmar cobro')}
               </button>
