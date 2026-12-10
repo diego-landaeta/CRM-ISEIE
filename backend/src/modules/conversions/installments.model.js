@@ -1,4 +1,5 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { conPosibleStripe } from './cuota-ya-cobrada.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { recalcularCobrado } from './cobrado.js';
 import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
@@ -22,7 +23,8 @@ export async function listByConversion(conversionId) {
       WHERE ci.conversion_id = $1 ORDER BY ci.numero ASC`,
     [conversionId]
   );
-  return rows.map(conBloqueoDelCobro);
+  // CRM#1339: a cada cuota pendiente, el cargo de Stripe sin enlazar que puede ser ella.
+  return conPosibleStripe(conversionId, rows.map(conBloqueoDelCobro));
 }
 
 export async function generateInstallments(conversionId, numCuotas, importeTotal, fechaInicio, customInstallments = null, concepto = null) {
