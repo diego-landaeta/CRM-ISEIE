@@ -434,7 +434,7 @@ export default function SaleDetailPage() {
                             ? <DocumentoCuota doc={documentos.get(c.id)!} conversionId={venta.id} primera={i === 0}
                                 onEmitida={() => setRecarga((n) => n + 1)} />
                             : c.factura_codigo
-                              ? <span className="font-mono text-[11px]">{c.factura_codigo}</span>
+                              ? <span className="font-mono text-[11px] whitespace-nowrap">{c.factura_codigo}</span>
                               : <span className="text-muted-foreground text-[11px]">—</span>}
                         </td>
                       </tr>
@@ -484,7 +484,7 @@ export default function SaleDetailPage() {
                     </td>
                     <td className="py-2">
                       {pg.factura_codigo
-                        ? <span className="font-mono text-[11px]">{pg.factura_codigo}</span>
+                        ? <span className="font-mono text-[11px] whitespace-nowrap">{pg.factura_codigo}</span>
                         : <Chip tone="warn">Sin factura</Chip>}
                       {pg.factura_envio_nota && (
                         <span className="block text-[10px] text-warning-soft-foreground">{pg.factura_envio_nota}</span>

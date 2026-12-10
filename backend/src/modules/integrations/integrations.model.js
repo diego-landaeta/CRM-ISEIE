@@ -74,6 +74,16 @@ export async function fundirConfigPublica({ projectId, provider, campos }) {
   );
 }
 
+/** Quita esas claves de `config_public` sin tocar nada más (lo contrario de `fundirConfigPublica`). */
+export async function quitarDeConfigPublica({ projectId, provider, claves }) {
+  await query(
+    `UPDATE project_integrations
+        SET config_public = COALESCE(config_public, '{}'::jsonb) - $3::text[]
+      WHERE project_id = $1 AND provider = $2`,
+    [projectId, provider, claves]
+  );
+}
+
 export async function remove(projectId, provider) {
   await query(`DELETE FROM project_integrations WHERE project_id = $1 AND provider = $2`,
     [projectId, provider]);

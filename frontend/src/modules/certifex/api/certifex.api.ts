@@ -561,6 +561,9 @@ export const diplomasApi = {
     client.post('/certifex/diplomas/revocar', { nexpediente, motivo }) as R<{ ok: true; nexpediente: string }>,
   corregirNombre: (nexpediente: string, valor: string, motivo: string) =>
     client.post('/certifex/diplomas/corregir', { nexpediente, campo: 'alumno_nombre', valor, motivo }) as R<{ ok: true; nexpediente: string }>,
+  /** El título del diploma ya emitido (Diego, 10/12/2026): mismo número y QR, con motivo. */
+  corregirTitulo: (nexpediente: string, valor: string, motivo: string) =>
+    client.post('/certifex/diplomas/corregir', { nexpediente, campo: 'titulacion', valor, motivo }) as R<{ ok: true; nexpediente: string }>,
   /**
    * Revisar antes de aprobar (solo sin diploma): el nombre va a Certifex; el correo del
    * CRM, la formación y el programa se guardan en el CRM. Devuelve la fila actualizada.

@@ -216,6 +216,9 @@ export default function InvoicesPage() {
   // Las tarjetas y «Ventas sin factura» con las mismas fechas y estado que la
   // lista (#233): con septiembre puesto enseñaban el acumulado de siempre.
   const hayFechas = Boolean(filters.from || filters.to);
+  // Con un filtro puesto, la lista vacía no es «todavía no hay»: tras «Cobrada»
+  // la proforma buscada pasa a factura y la pestaña decía «Sin proformas todavía».
+  const hayFiltro = Boolean(filters.search.trim() || filters.estado || hayFechas);
 
   const load = useCallback(async () => {
     if (!pid) return;
@@ -645,6 +648,18 @@ export default function InvoicesPage() {
             <p className="font-semibold text-sm">Ninguna factura con datos por completar</p>
             <p className="text-xs text-muted-foreground">Todas las de este filtro se pueden descargar y enviar.</p>
           </div>
+        ) : invoices.length === 0 && hayFiltro ? (
+          <div className="p-12 text-center space-y-2">
+            <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
+            <p className="font-semibold text-sm">{esAbonos ? 'Ningún abono' : esProformas ? 'Ninguna proforma' : 'Ninguna factura'} con este filtro</p>
+            <p className="text-xs text-muted-foreground">
+              {esProformas ? 'Una proforma cobrada pasa a ser factura: búscala en «Facturas». ' : ''}Prueba con otra búsqueda o quita el filtro.
+            </p>
+            <button type="button" onClick={() => setFilters({ search: '', estado: '', from: '', to: '' })}
+              className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
+              Quitar el filtro
+            </button>
+          </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
@@ -716,7 +731,7 @@ export default function InvoicesPage() {
                           CUOTA
                         </span>
                         {inv.fecha_de_la_venta && (
-                          <span className="ml-1 text-[10px] text-muted-foreground font-normal">
+                          <span className="ml-1 text-[10px] text-muted-foreground font-normal whitespace-nowrap">
                             venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
@@ -745,7 +760,7 @@ export default function InvoicesPage() {
                           MISMA VENTA
                         </span>
                         {inv.fecha_de_la_venta && (
-                          <span className="ml-1 text-[10px] text-muted-foreground font-normal">
+                          <span className="ml-1 text-[10px] text-muted-foreground font-normal whitespace-nowrap">
                             venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
