@@ -5,6 +5,7 @@
 // migración completa de los componentes UI compartidos es follow-up.
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import client from '@/shared/api/client';
@@ -264,7 +265,7 @@ export default function ClientDetailPage() {
             {lead.telefono && <span>{lead.telefono}</span>}
             {lead.responsable_nombre && (
               <span className="flex items-center gap-1">
-                <User size={12} /> {lead.responsable_nombre}
+                <User size={12} /> <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} />
               </span>
             )}
           </div>
