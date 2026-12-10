@@ -54,7 +54,9 @@ beforeAll(async () => {
     return u;
   };
 
-  ADMIN = await persona('admin', 'admin');
+  ADMIN = await persona('admin', 'gestor');
+  await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed) VALUES ($1, 'users', 'edit', true)`, [ADMIN.id]);
+  await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed) VALUES ($1, 'users', 'view', true)`, [ADMIN.id]);
   GESTORA_NORMAL = await persona('normal', 'gestor');
   GESTORA_BAJA = await persona('baja', 'gestor');
   // Se marca a mano, como lo deja el endpoint real (fuerza is_available=false
