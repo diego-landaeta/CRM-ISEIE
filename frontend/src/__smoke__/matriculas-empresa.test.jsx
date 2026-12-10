@@ -12,7 +12,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 
 const { cabecera, get, roles } = vi.hoisted(() => ({ cabecera: { value: {} }, get: vi.fn(), roles: { value: ['superadmin'] } }));
 
-vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => cabecera.value }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => cabecera.value }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k) => k !== 'matriculas.cambiar_estado' || roles.value.some((x) => ['superadmin', 'admin', 'soporte'].includes(x)), tieneRol: (...r) => r.some((x) => roles.value.includes(x)) }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn(), patch: vi.fn() }, API_BASE_URL: '/crm/api' }));
 
