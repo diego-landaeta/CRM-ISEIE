@@ -71,10 +71,10 @@ export async function sincronizarAlumnos(projectId, opciones = {}) {
       }
       // Solo los cursos que imparte (donde es profesor), no en los que está de alumno.
       const yo = gente.find((g) => g.id === tutor.moodleId);
-      if (!yo || !yo.roles.some((r) => esRolDeTutora(r))) continue;
+      if (!yo || !yo.roles.some((r) => esRolDeTutora(r, conexion))) continue;
       // Alumno = cualquier rol que no sea del equipo, como en «Mi campus»: con solo
       // «student», un campus con su propio rol de alumno no salía aquí.
-      for (const a of gente.filter((g) => g.id !== tutor.moodleId && esAlumno(g))) {
+      for (const a of gente.filter((g) => g.id !== tutor.moodleId && esAlumno(g, conexion))) {
         const r = await query(
           `INSERT INTO tutor_alumnos (project_id, tutor_id, alumno_moodle_id, curso_moodle_id, curso_nombre,
                                       alumno_nombre, alumno_email, ultimo_acceso, con_conversacion, activo, visto_at)
