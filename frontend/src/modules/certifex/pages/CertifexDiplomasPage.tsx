@@ -20,6 +20,8 @@ import { cn } from '@/shared/lib/utils';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { runExport, type ExportColumn } from '@/shared/lib/export';
 import client from '@/shared/api/client';
+import { useProjectContextOpcional } from '@/contexts/ProjectContext';
+import { centroDelProyecto } from '../lib/centroDelProyecto';
 import {
   diplomasApi, emisionesApi,
   type CambiosSolicitud, type CampusCertifex, type CatalogoDelCampus, type ConexionCertifex, type CursoCertifex, type Diploma, type FiltroAviso,
@@ -640,6 +642,25 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const [comprobar, setComprobar] = useState(0);
   const [campus, setCampus] = useState<CampusCertifex[] | null>(null);
   const [centro, setCentro] = useState('');
+  // El campus elegido arriba manda al abrir (Diego, 10/12/2026: en Academia IA salía
+  // «todo Psiko Aprende», porque el panel abría con «Todos los campus»). Solo una vez:
+  // después, el filtro es de quien lo usa. Con «Todos» o una empresa, todos.
+  const proyectoCtx = useProjectContextOpcional() as { activeProject?: { id?: number | null } | null; projects?: { id: number; nombre?: string; slug?: string }[]; isAllProjects?: boolean } | null;
+  const centroInicialPuesto = useRef(false);
+  useEffect(() => {
+    if (centroInicialPuesto.current || !campus?.length) return;
+    centroInicialPuesto.current = true;
+    if (!proyectoCtx || proyectoCtx.isAllProjects || !proyectoCtx.activeProject?.id) return;
+    const c = centroDelProyecto(campus, proyectoCtx.activeProject.id, proyectoCtx.projects ?? []);
+    if (c) setCentro(c.codigo);
+  }, [campus, proyectoCtx]);
+  // «Nuevo diploma» (Diego, 10/12/2026: «salen todos los campus»): con un campus elegido
+  // arriba, solo ese. Con «Todos» o una empresa, todos los que ve quien lo crea.
+  const campusDelNuevo = (lista: CampusCertifex[]) => {
+    if (!proyectoCtx || proyectoCtx.isAllProjects || !proyectoCtx.activeProject?.id) return lista;
+    const c = centroDelProyecto(lista, proyectoCtx.activeProject.id, proyectoCtx.projects ?? []);
+    return c ? [c] : lista;
+  };
   const [cursos, setCursos] = useState<CursoCertifex[]>([]);
   const [curso, setCurso] = useState('');
   const [desde, setDesde] = useState('');
@@ -2171,7 +2192,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
       {creandoNuevo && campus && (
         <DialogoNuevoDiploma
-          campus={campus}
+          campus={campusDelNuevo(campus)}
           alCerrar={() => setCreandoNuevo(false)}
           alCrear={(r) => {
             setCreandoNuevo(false);
@@ -2379,7 +2400,10 @@ export async function buscarParaDiploma(proyectoId: number, q: string): Promise<
   return out.slice(0, 10);
 }
 
-interface ClienteLite { id: number; nombre: string | null; email: string | null; telefono?: string | null }
+export interface ClienteLite { id: number; nombre: string | null; email: string | null; telefono?: string | null }
+
+/** El nombre de la ficha, sin lo que no puede ir en un diploma (paréntesis, cifras, símbolos). */
+const nombreParaDiploma = (n: string | null | undefined) => (n ?? '').replace(/[()[\]{}0-9_@#*]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /**
  * «Nuevo diploma» (Diego, 19/10: «Academia IA está sin Moodle, así que tiene que crear el
@@ -2387,19 +2411,24 @@ interface ClienteLite { id: number; nombre: string | null; email: string | null;
  * campus), formación del catálogo y el nombre que se imprimirá. Crea la solicitud en
  * Certifex: queda en «Por decidir» para aprobarla y emitirla como las de Moodle.
  */
-function DialogoNuevoDiploma({ campus, alCerrar, alCrear }: {
-  campus: CampusCertifex[]; alCerrar: () => void;
+/** Lo que llega ya puesto al abrirlo desde la ficha del cliente (10/12/2026). */
+export interface NuevoDiplomaInicial { centro: string; cliente: ClienteLite; productoId?: number | null }
+
+export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null }: {
+  campus: CampusCertifex[]; alCerrar: () => void; inicial?: NuevoDiplomaInicial | null;
   alCrear: (r: { matriculaId: number; yaExistia: boolean; curso: string; nombre: string; vinculadaMoodle?: boolean; avisoDni?: string | null }) => void;
 }) {
-  const [centro, setCentro] = useState(campus.length === 1 ? campus[0]!.codigo : '');
+  const [centro, setCentro] = useState(inicial?.centro ?? (campus.length === 1 ? campus[0]!.codigo : ''));
   const [catalogo, setCatalogo] = useState<CatalogoDelCampus | null>(null);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [resultados, setResultados] = useState<ClienteLite[]>([]);
   const [buscando, setBuscando] = useState(false);
-  const [cliente, setCliente] = useState<ClienteLite | null>(null);
-  const [producto, setProducto] = useState('');
-  const [nombreD, setNombreD] = useState('');
+  const [cliente, setCliente] = useState<ClienteLite | null>(inicial?.cliente ?? null);
+  const [producto, setProducto] = useState(inicial?.productoId ? String(inicial.productoId) : '');
+  const [nombreD, setNombreD] = useState(inicial?.cliente ? nombreParaDiploma(inicial.cliente.nombre) : '');
+  // Lo que vino de la ficha no se borra al cargar el catálogo de su campus (sí si se cambia de campus).
+  const conservarInicial = useRef(!!inicial);
   // El DNI que se imprimirá: obligatorio (Diego, 20/10), como en «Revisar datos».
   const [dniD, setDniD] = useState('');
   const [creando, setCreando] = useState(false);
@@ -2407,7 +2436,9 @@ function DialogoNuevoDiploma({ campus, alCerrar, alCrear }: {
 
   // El catálogo (y el proyecto del CRM) del campus elegido.
   useEffect(() => {
-    setCatalogo(null); setErrorCatalogo(null); setCliente(null); setResultados([]); setProducto('');
+    setCatalogo(null); setErrorCatalogo(null); setResultados([]);
+    if (conservarInicial.current) conservarInicial.current = false;
+    else { setCliente(null); setProducto(''); }
     if (!centro) return;
     let vivo = true;
     diplomasApi.formaciones(centro)
@@ -2437,7 +2468,7 @@ function DialogoNuevoDiploma({ campus, alCerrar, alCrear }: {
     setCliente(c);
     setResultados([]);
     // El nombre impreso arranca con el de la ficha (sin lo que no puede ir en un diploma).
-    setNombreD((c.nombre ?? '').replace(/[()[\]{}0-9_@#*]+/g, ' ').replace(/\s+/g, ' ').trim());
+    setNombreD(nombreParaDiploma(c.nombre));
   };
 
   const errorNombre = !cliente ? null : !nombreD.trim() ? 'Falta el nombre: es el que se imprimirá en el diploma.' : !nombreValido(nombreD) ? MSG_NOMBRE : null;
