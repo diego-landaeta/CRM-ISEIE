@@ -125,7 +125,7 @@ export async function getOne(req, res, next) {
     const huecos_serie = inv.numero != null
       ? await huecosDeLaSerie({ query: consultar }, { ano: inv.ano, serie: inv.serie, excluirId: inv.id })
       : [];
-    res.json({ success: true, data: { ...inv, faltantes, margen_fecha, huecos_serie } });
+      res.json({ success: true, data: { ...inv, faltantes, margen_fecha, huecos_serie, cambios_fecha: await model.cambiosDeFecha(inv.id) } });
   } catch (e) { next(e); }
 }
 
@@ -346,7 +346,7 @@ export async function corregir(req, res, next) {
       }
     }
 
-    const inv = await model.updateBorrador(id, d, { soloBorrador: false });
+    const inv = await model.updateBorrador(id, d, { soloBorrador: false }, req.user.userId);
     res.json({ success: true, data: inv });
   } catch (e) {
     logger.error({ e: e.message }, 'corregir factura failed');
@@ -394,7 +394,7 @@ export async function updateFechas(req, res, next) {
     }
     let inv;
     try {
-      inv = await model.updateFechas(id, { fechaEmision, fechaPago, arrastrarAnteriores: !!permitidas, permitidas });
+      inv = await model.updateFechas(id, { fechaEmision, fechaPago, arrastrarAnteriores: !!permitidas, permitidas }, req.user.userId);
     } catch (err) {
       // Choca con las ANTERIORES de la serie: se dice cuáles habría que mover con
       // ella y si son suyas, para que el diálogo ofrezca «Cambiar también…».

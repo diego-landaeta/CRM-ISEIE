@@ -1196,6 +1196,51 @@ export async function anterioresQueArrastra(id, fechaEmision, exec = { query }) 
   return rows;
 }
 
+
+
+// Opción B: asocia una factura YA existente a una venta (conversión) del mismo
+// proyecto. Reapunta también el lead de la factura al de la venta. Devuelve null
+// si la conversión no existe o es de otro proyecto.
+export async function asociarVenta(id, conversionId) {
+  const { rows } = await query(
+    `UPDATE invoices i
+        SET conversion_id = c.id,
+            lead_id = c.lead_id,
+            updated_at = NOW()
+       FROM conversions c
+      WHERE i.id = $1 AND c.id = $2 AND c.project_id = i.project_id
+      RETURNING i.*`,
+    [id, conversionId]
+  );
+  return rows[0] || null;
+}
+
+// Proforma activa (no cancelada) ya emitida para una conversión. Evita duplicar/** Fecha, comparable como texto AAAA-MM-DD venga como venga del driver (Date o string). */
+const comoFecha = (v) => (v ? new Date(v).toISOString().slice(0, 10) : null);
+
+/**
+ * Un cambio de fecha o de número de una factura (CRM-ISEIE#615), visible en
+ * su ficha. No se borra ni se edita — mismo patrón que `matriculas_eventos` (#199).
+ */
+export async function registrarCambioFecha({ invoiceId, campo, antes, despues, userId = null, db = null }) {
+  const q = db ? db.query.bind(db) : query;
+  await q(
+    `INSERT INTO invoice_cambios_fecha (invoice_id, campo, valor_anterior, valor_nuevo, user_id)
+     VALUES ($1, $2, $3, $4, $5)`,
+    [invoiceId, campo, antes, despues, userId]);
+}
+
+/** El registro de cambios de una factura, del más antiguo al más reciente, con el nombre de quien lo hizo. */
+export async function cambiosDeFecha(invoiceId) {
+  const { rows } = await query(
+    `SELECT c.campo, c.valor_anterior, c.valor_nuevo, c.creado_at, u.nombre AS usuario_nombre
+       FROM invoice_cambios_fecha c
+       LEFT JOIN users u ON u.id = c.user_id
+      WHERE c.invoice_id = $1
+      ORDER BY c.creado_at, c.id`, [invoiceId]);
+  return rows;
+}
+
 /**
  * «Cambiar fecha» arrastrando las anteriores (09/12/2026). La gestora no podía
  * corregir la fecha de su factura porque la anterior de la serie también había
@@ -1209,12 +1254,12 @@ export async function anterioresQueArrastra(id, fechaEmision, exec = { query }) 
  * `permitidas`: los ids que el controlador comprobó. Si entre tanto apareció
  * otra, 409 y se vuelve a intentar.
  */
-async function updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas }) {
+async function updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas }, userId = null) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
     const { rows: [inv] } = await client.query(
-      'SELECT id, ano, serie, numero FROM invoices WHERE id = $1 FOR UPDATE', [id]);
+      'SELECT id, ano, serie, numero, fecha_emision, fecha_pago FROM invoices WHERE id = $1 FOR UPDATE', [id]);
     if (!inv) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
     let arrastradas = [];
     if (inv.numero != null) {
@@ -1233,6 +1278,14 @@ async function updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas
           `UPDATE invoices SET fecha_emision = $2::date, pdf_path = NULL, updated_at = NOW()
             WHERE id = ANY($1::int[])`,
           [arrastradas.map((a) => a.id), fechaEmision]);
+        // CRM-ISEIE#615: registro visible también para cada factura arrastrada.
+        for (const a of arrastradas) {
+          if (comoFecha(a.fecha) !== comoFecha(fechaEmision)) {
+            await registrarCambioFecha({
+              invoiceId: a.id, campo: 'fecha_emision', antes: comoFecha(a.fecha), despues: comoFecha(fechaEmision), userId, db: client,
+            });
+          }
+        }
       }
     }
     // …después la suya…
@@ -1244,6 +1297,17 @@ async function updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas
         WHERE id = $1
         RETURNING *`,
       [id, fechaEmision || null, fechaPago || null]);
+    // CRM-ISEIE#615: registro visible del cambio en la factura principal.
+    if (comoFecha(inv.fecha_emision) !== comoFecha(row.fecha_emision)) {
+      await registrarCambioFecha({
+        invoiceId: id, campo: 'fecha_emision', antes: comoFecha(inv.fecha_emision), despues: comoFecha(row.fecha_emision), userId, db: client,
+      });
+    }
+    if (comoFecha(inv.fecha_pago) !== comoFecha(row.fecha_pago)) {
+      await registrarCambioFecha({
+        invoiceId: id, campo: 'fecha_pago', antes: comoFecha(inv.fecha_pago), despues: comoFecha(row.fecha_pago), userId, db: client,
+      });
+    }
     // …y todas, cada una en su sitio de la serie, ya con las fechas nuevas. Una
     // serie que ya venía descolocada no se tapa: si algo no cabe, no cambia nada.
     if (inv.numero != null) {
@@ -1264,19 +1328,17 @@ async function updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas
 }
 
 // Actualiza SOLO fecha_emision y/o fecha_pago. Regenera el PDF (pdf_path=NULL).
-export async function updateFechas(id, { fechaEmision, fechaPago, arrastrarAnteriores = false, permitidas = null }) {
+export async function updateFechas(id, { fechaEmision, fechaPago, arrastrarAnteriores = false, permitidas = null }, userId = null) {
   if (arrastrarAnteriores && fechaEmision) {
-    return updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas });
+    return updateFechasArrastrando(id, { fechaEmision, fechaPago, permitidas }, userId);
   }
   // La de emisión, en el orden del número (CRM#764, 24/11): una corrección no
   // puede dejar la 0040 con fecha anterior a la de la 0039.
-  if (fechaEmision) {
-    const { rows: [inv] } = await query('SELECT id, ano, serie, numero FROM invoices WHERE id = $1', [id]);
-    if (inv?.numero != null) {
-      await exigirFechaEnOrden({ query }, {
-        ano: inv.ano, serie: inv.serie, numero: inv.numero, fecha: fechaEmision, excluirId: inv.id,
-      });
-    }
+  const { rows: [antes] } = await query('SELECT id, ano, serie, numero, fecha_emision, fecha_pago FROM invoices WHERE id = $1', [id]);
+  if (fechaEmision && antes?.numero != null) {
+    await exigirFechaEnOrden({ query }, {
+      ano: antes.ano, serie: antes.serie, numero: antes.numero, fecha: fechaEmision, excluirId: antes.id,
+    });
   }
   // Diego, 19/11/2026: quien tiene «Cambiar fechas» (admin y superadmin) corrige
   // las fechas también de una emitida. La ruta ya exige el permiso.
@@ -1289,27 +1351,16 @@ export async function updateFechas(id, { fechaEmision, fechaPago, arrastrarAnter
       RETURNING *`,
     [id, fechaEmision || null, fechaPago || null]
   );
-  return rows[0];
+  const despues = rows[0];
+  // CRM-ISEIE#615: registro visible de cada cambio (quién, cuándo, antes y después).
+  if (antes && comoFecha(antes.fecha_emision) !== comoFecha(despues.fecha_emision)) {
+    await registrarCambioFecha({ invoiceId: id, campo: 'fecha_emision', antes: comoFecha(antes.fecha_emision), despues: comoFecha(despues.fecha_emision), userId });
+  }
+  if (antes && comoFecha(antes.fecha_pago) !== comoFecha(despues.fecha_pago)) {
+    await registrarCambioFecha({ invoiceId: id, campo: 'fecha_pago', antes: comoFecha(antes.fecha_pago), despues: comoFecha(despues.fecha_pago), userId });
+  }
+  return despues;
 }
-
-// Opción B: asocia una factura YA existente a una venta (conversión) del mismo
-// proyecto. Reapunta también el lead de la factura al de la venta. Devuelve null
-// si la conversión no existe o es de otro proyecto.
-export async function asociarVenta(id, conversionId) {
-  const { rows } = await query(
-    `UPDATE invoices i
-        SET conversion_id = c.id,
-            lead_id = c.lead_id,
-            updated_at = NOW()
-       FROM conversions c
-      WHERE i.id = $1 AND c.id = $2 AND c.project_id = i.project_id
-      RETURNING i.*`,
-    [id, conversionId]
-  );
-  return rows[0] || null;
-}
-
-// Proforma activa (no cancelada) ya emitida para una conversión. Evita duplicar
 // proformas (y quemar correlativo fiscal) si se pulsa "Emitir proforma" dos veces.
 export async function proformaActivaDeConversion(conversionId) {
   const { rows } = await query(
@@ -2098,7 +2149,7 @@ export async function cobroDeLaFactura(invoiceId) {
 // Permite cambiar cliente, conceptos, importes, fecha, emisor, moneda… Nunca toca
 // una factura ya emitida (fiscalmente inmutable). Los importes llegan ya
 // recalculados server-side desde el controller.
-export async function updateBorrador(id, data, { soloBorrador = true } = {}) {
+export async function updateBorrador(id, data, { soloBorrador = true } = {}, userId = null) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -2173,7 +2224,22 @@ export async function updateBorrador(id, data, { soloBorrador = true } = {}) {
        iss.id, iss.razon_social, iss.nif, iss.direccion, iss.ciudad, iss.cp, iss.pais,
        g('projectId', inv.project_id),
        g('totalDivisa', inv.total_divisa),
-       g('clienteTipo', inv.cliente_tipo), numeroFinal, codigoFinal]);
+              g('clienteTipo', inv.cliente_tipo), numeroFinal, codigoFinal]);
+    // CRM-ISEIE#615: registro visible del cambio de número y, si es una
+    // corrección de una emitida, de la fecha de emisión (mismo userId que hizo el cambio).
+    if (Number(numeroFinal) !== Number(inv.numero)) {
+      await registrarCambioFecha({
+        invoiceId: id, campo: 'numero', antes: inv.codigo, despues: codigoFinal, userId, db: client,
+      });
+    }
+    if (!soloBorrador) {
+      const fechaEmisionNueva = g('fechaEmision', inv.fecha_emision);
+      if (comoFecha(fechaEmisionNueva) !== comoFecha(inv.fecha_emision)) {
+        await registrarCambioFecha({
+          invoiceId: id, campo: 'fecha_emision', antes: comoFecha(inv.fecha_emision), despues: comoFecha(fechaEmisionNueva), userId, db: client,
+        });
+      }
+    }
     // Movida a otro número (un hueco): si era la última, el contador vuelve al
     // más alto que queda, o la siguiente se saltaba su número (09/12/2026: la
     // 0351 pasó a la 0348 y el contador se quedó en 351).
