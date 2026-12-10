@@ -22,7 +22,7 @@ import * as model from './cursos-pendientes.model.js';
  *     que es el permiso que ya tiene quien lleva las subidas, en los campus que ve. Lo pone el
  *     guardia de la ruta; el campus, `cargarVisible` del servicio.
  *   · Avisos: solo en la campana, nunca por correo (y por tanto nunca a un tutor:
- *     el freno NO_ESCRIBIR_A_TUTORES ni entra en juego). Apagados de serie;
+ *     el freno noEscribirATutores() ni entra en juego). Apagados de serie;
  *     CONTROL_SUBIDAS_AVISOS=1 los enciende.
  *
  * PUNTO DE UNIÓN CON LA #770. La lista se abre SOLA cuando el curso pasa a

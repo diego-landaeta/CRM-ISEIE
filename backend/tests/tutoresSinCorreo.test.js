@@ -5,7 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('../src/modules/permissions/permissions.service.js', () => import('./helpers/permisosSinBase.js'));
 const { registrar } = await import('./helpers/permisosSinBase.js');
 const ctrl = await import('../src/modules/tutores/tutor.controller.js');
-const { NO_ESCRIBIR_A_TUTORES } = await import('../src/shared/config/frenoTutores.js');
+const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
 
 /**
  * Con el freno de correos a tutores puesto (15/09), nada del alta puede
@@ -31,7 +31,7 @@ const ADMIN = registrar({ userId: 1, role: 'admin' });
 
 describe('con el freno de correos a tutores', () => {
   it('el freno sigue puesto (si se quita, esta prueba hay que revisarla)', () => {
-    expect(NO_ESCRIBIR_A_TUTORES).toBe(true);
+    expect(noEscribirATutores()).toBe(true);
   });
 
   it('el alta sin contraseña se rechaza antes de crear a nadie', async () => {

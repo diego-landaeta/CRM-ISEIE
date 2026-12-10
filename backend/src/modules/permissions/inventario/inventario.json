@@ -17650,6 +17650,28 @@
   "puertas": []
  },
  {
+  "id": "PATCH /api/tareas-programadas/modulos/:clave(CORREOS_A_TUTORES)",
+  "tipo": "ruta",
+  "modulo": "tareas-programadas",
+  "metodo": "PATCH",
+  "ruta": "/api/tareas-programadas/modulos/:clave(CORREOS_A_TUTORES)",
+  "relativa": "PATCH /modulos/:clave(CORREOS_A_TUTORES)",
+  "controlador": "cambiarModulo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos_tutores.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "PATCH /api/tareas-programadas/modulos/:clave",
   "tipo": "ruta",
   "modulo": "tareas-programadas",

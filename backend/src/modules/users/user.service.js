@@ -27,8 +27,7 @@ import { marcaDeLaPersona, remitenteDe } from '../../shared/services/marca.servi
 //
 // Para que un tutor entre mientras tanto: darle contraseña al crearlo, o desde
 // «Cambiar contraseña» en su ficha. Eso no manda ningun correo.
-// La constante vive en shared/config/frenoTutores.js desde el 01/10.
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { logger } from '../../shared/utils/logger.js';
 import { query } from '../../shared/config/db.js';
 import * as P from '../../shared/services/email-plantilla.service.js';
@@ -120,7 +119,7 @@ export async function cambiarCorreo(id, email, { reenviarEnlace = false, porUser
   // pasa a tutor, el freno tiene que valer igual. `rolAntes` hace falta porque
   // desde Usuarios el correo va al final, con el rol nuevo ya guardado.
   const esTutor = [user.role, rolFinal, rolAntes].includes('tutor');
-  if (NO_ESCRIBIR_A_TUTORES && esTutor) {
+  if (noEscribirATutores() && esTutor) {
     logger.warn({ userId: id }, 'correo de tutor cambiado SIN avisar a la dirección vieja: los avisos a tutores estan cortados (15/09)');
   } else {
     sendCorreoCambiadoEmail({ nombre: user.nombre, de: user.email, a: nuevo })
@@ -128,7 +127,7 @@ export async function cambiarCorreo(id, email, { reenviarEnlace = false, porUser
       .catch((err) => logger.error({ err: err.message, userId: id }, 'Fallo avisando a la direccion vieja'));
   }
 
-  if (rawToken && NO_ESCRIBIR_A_TUTORES && esTutor) {
+  if (rawToken && noEscribirATutores() && esTutor) {
     logger.warn({ userId: id, email: nuevo },
       'correo de tutor cambiado SIN reenviar el enlace: los avisos a tutores estan cortados (15/09)');
   } else if (rawToken) {
@@ -174,7 +173,7 @@ export async function comprobarCambioDeCorreo(id, email, { porUserId = null } = 
  * mandar notificación»). Es el correo al que va la factura de su comisión, así que
  * se avisa a administración: los superadmin y los admin de algún campus del tutor,
  * en la campanita y por correo. Al tutor no se le escribe mientras siga el freno
- * (NO_ESCRIBIR_A_TUTORES); a administración, sí.
+ * (noEscribirATutores()); a administración, sí.
  */
 export async function avisarCorreoDeTutorCambiado({ tutorId, nombre, de, a }) {
   const { rows: gente } = await query(
@@ -286,7 +285,7 @@ export async function create({ nombre, email, role, roles_extra, projectIds, pro
 
   // Envio de email Brevo (async - no bloquea la respuesta)
   const baseUrl = process.env.CRM_BASE_URL || 'http://localhost:5173/crm';
-  if (NO_ESCRIBIR_A_TUTORES && role === 'tutor') {
+  if (noEscribirATutores() && role === 'tutor') {
     logger.warn({ userId: user.id, email: user.email },
       'tutor dado de alta SIN correo de bienvenida: los avisos a tutores estan cortados (15/09)');
   } else {

@@ -2,7 +2,7 @@ import {
   describe, it, expect, beforeAll, afterAll, vi,
 } from 'vitest';
 import { query } from '../src/shared/config/db.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../src/shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../src/shared/config/frenoTutores.js';
 import { revisarPlazos, recordarCargas, PARTE_DEL_PLAZO } from '../src/modules/consultas/consultas.plazos.js';
 import { PLAZO_HORAS } from '../src/modules/consultas/consultas.model.js';
 import { TIPOS } from '../src/modules/notifications/tipos.js';
@@ -125,7 +125,7 @@ describe('#190 · cerca del plazo: recordatorio al tutor', () => {
     expect(await avisos('consulta_cerca_del_plazo', pronto)).toHaveLength(0);
     expect(await avisos('consulta_cerca_del_plazo', respondida)).toHaveLength(0);
     // El correo al tutor respeta el freno (Diego, 15/09).
-    expect(enviar).toHaveBeenCalledTimes(NO_ESCRIBIR_A_TUTORES ? 0 : 1);
+    expect(enviar).toHaveBeenCalledTimes(noEscribirATutores() ? 0 : 1);
 
     // La vuelta siguiente no lo repite.
     expect((await revisarPlazos({ projectIds: [p], enviar })).recordatorios).toBe(0);
@@ -201,7 +201,7 @@ describe('#190 · recordatorio de carga desactualizada', () => {
 
     const r = await recordarCargas({ tutorIds: [...tutorIds, deOtro], enviar });
     expect(r.recordatorios).toBe(2);
-    expect(enviar).toHaveBeenCalledTimes(NO_ESCRIBIR_A_TUTORES ? 0 : 2);
+    expect(enviar).toHaveBeenCalledTimes(noEscribirATutores() ? 0 : 2);
     const { rows } = await query(
       `SELECT target_user_ids FROM admin_notifications WHERE type = 'carga_desactualizada' AND target_user_ids && $1::int[]`, [tutorIds]);
     expect(rows.map((x) => Number(x.target_user_ids[0])).sort()).toEqual([sinIndicar, vieja].sort());

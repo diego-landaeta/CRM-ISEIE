@@ -711,6 +711,15 @@ export const SECCIONES = [
         ],
       },
       {
+        // CRM#1252: el freno de correos a tutores (Diego, 15/09), que solo se
+        // levantaba con CORREOS_A_TUTORES=1 en el .env. Va aparte de
+        // `tareas_programadas.edit` porque levantarlo escribe a los tutores.
+        // De todo el CRM: solo el super admin.
+        clave: 'correos_tutores', nombre: 'Correos a los tutores', acciones: [
+          a('edit', 'Levantar o poner el freno de correos a tutores', 'Quitar el freno para que a los tutores les salgan los correos del CRM (bienvenida, código para cambiar su correo, «Avisar al tutor», avisos de consultas…) o volver a ponerlo. Vale en el siguiente envío, sin reiniciar, y queda en el Registro.', NADIE, { requiere: ['tareas_programadas.view'] }),
+        ],
+      },
+      {
         clave: 'credentials', nombre: 'Claves y variables', acciones: [
           // El admin las ve, de sus campus (CRM#632 / ISEIE#359, Diego 03/11: «el
           // admin debe ver todo de todo»). Guardar sigue siendo de soporte.
