@@ -18,10 +18,12 @@ export async function listRules({ projectId, projectIds = null, userId, productI
             pr.nombre as project_nombre
      FROM commission_rules cr
      JOIN users u ON u.id = cr.user_id
-     JOIN products p ON p.id = cr.product_id
+     -- LEFT: la regla sin producto vale para todas las ventas de la gestora; con
+     -- un JOIN normal no casaba con ningún producto y no salía en el diálogo.
+     LEFT JOIN products p ON p.id = cr.product_id
      JOIN projects pr ON pr.id = cr.project_id
      WHERE ${conds.join(' AND ')}
-     ORDER BY pr.nombre, u.nombre, p.nombre`,
+     ORDER BY pr.nombre, u.nombre, p.nombre NULLS FIRST`,
     params
   );
   return rows;
