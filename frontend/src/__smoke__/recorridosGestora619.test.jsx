@@ -133,6 +133,12 @@ const pintar = (id) => {
 };
 const titulos = (id, fuera = []) => RECORRIDOS_GESTORA[id].pasos.map((p) => p.titulo).filter((t) => !fuera.includes(t));
 const cargada = (id) => screen.findAllByText(PANTALLAS[id].cargada, {}, { timeout: 5000 });
+/** El botón del recorrido. En la ficha va en el menú «⋮» (rediseño, gemela de CRM#1441): se abre el menú primero. */
+function botonDelRecorrido(id) {
+  const menu = screen.queryByRole('button', { name: 'Más acciones' });
+  if (id === 'prospecto-ficha' && menu) fireEvent.click(menu);
+  return screen.getByRole(id === 'prospecto-ficha' ? 'menuitem' : 'button', { name: PANTALLAS[id].boton });
+}
 
 /** Recorre el recorrido abierto pulsando «Siguiente» y devuelve los títulos vistos. */
 function recorrer(n) {
@@ -195,7 +201,7 @@ describe.each(IDS)('%s: la pantalla de verdad, recorrida entera', (id) => {
     await new Promise((r) => setTimeout(r, 1200));
     expect(screen.queryByRole('dialog', { name: titulos(id)[0] })).toBeNull();
     expect(localStorage.getItem(claveRecorrido(id, 41))).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: PANTALLAS[id].boton }));
+    fireEvent.click(botonDelRecorrido(id));
     await screen.findByRole('dialog', { name: titulos(id)[0] }, { timeout: 3000 });
     // Se marca como visto al abrirse (en un efecto: puede llegar justo después del cartel).
     await waitFor(() => expect(localStorage.getItem(claveRecorrido(id, 41))).toBe('1'));
@@ -210,7 +216,7 @@ describe.each(IDS)('%s: la pantalla de verdad, recorrida entera', (id) => {
     await cargada(id);
     await new Promise((r) => setTimeout(r, 1200));
     expect(screen.queryByRole('dialog', { name: titulos(id)[0] })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: PANTALLAS[id].boton }));
+    fireEvent.click(botonDelRecorrido(id));
     expect(screen.getByRole('dialog', { name: titulos(id)[0] })).toBeInTheDocument();
   });
 });
@@ -228,8 +234,9 @@ describe('lo que no está, se salta solo', () => {
   it('la ficha de alguien sin proceso comercial: se salta «El proceso comercial»', async () => {
     api.get.mockImplementation(async (url) => (String(url).startsWith('/proceso/lead/') ? { success: true, data: [] } : responder(url)));
     pintar('prospecto-ficha');
-    await screen.findByText('Información del lead', {}, { timeout: 5000 });
-    fireEvent.click(await screen.findByRole('button', { name: PANTALLAS['prospecto-ficha'].boton }, { timeout: 3000 }));
+    await screen.findByText('Contacto', {}, { timeout: 5000 });
+    await screen.findByRole('button', { name: 'Más acciones' }, { timeout: 3000 });
+    fireEvent.click(botonDelRecorrido('prospecto-ficha'));
     await screen.findByRole('dialog', { name: 'La ficha de una persona' }, { timeout: 3000 });
     expect(recorrer(8)).toEqual(titulos('prospecto-ficha', ['El proceso comercial']));
   });
@@ -237,8 +244,9 @@ describe('lo que no está, se salta solo', () => {
   it('sin el proceso comercial encendido (producción de ISEIE hoy): se salta «El proceso comercial»', async () => {
     enPruebas.proceso = false;
     pintar('prospecto-ficha');
-    await screen.findByText('Información del lead', {}, { timeout: 5000 });
-    fireEvent.click(await screen.findByRole('button', { name: PANTALLAS['prospecto-ficha'].boton }, { timeout: 3000 }));
+    await screen.findByText('Contacto', {}, { timeout: 5000 });
+    await screen.findByRole('button', { name: 'Más acciones' }, { timeout: 3000 });
+    fireEvent.click(botonDelRecorrido('prospecto-ficha'));
     await screen.findByRole('dialog', { name: 'La ficha de una persona' }, { timeout: 3000 });
     expect(document.querySelector('[data-recorrido="ficha-proceso"]')).toBeNull();
     expect(recorrer(8)).toEqual(titulos('prospecto-ficha', ['El proceso comercial']));
