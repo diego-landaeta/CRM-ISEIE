@@ -1,24 +1,24 @@
-import { cssDeEstado } from '../lib/estadoTono';
-// LeadsFiltersBar — v2 UI Prospectos.
-// Reemplaza las 4 franjas (filtros, stats, quick-filters, leyenda) del LeadsPage v1
-// por una sola fila compacta con:
-//   - Botón "Filtros" que abre popover con TODO dentro (search, dropdowns, fechas,
-//     orden, quick filters, duplicados/reincidentes, stats)
-//   - Pildoras de filtros activos (clic en × las quita)
-//   - Botón "Asignar pendientes" cuando aplica
+// LeadsFiltersBar — la barra de filtros de la lista de Prospectos (rediseño #1441).
 //
-// Cualquier modificación de filtros se notifica al padre via los setters; este
-// componente NO mantiene estado propio (salvo `open` del popover).
+// Una fila de chips: Gestor, Estado, Programa y Canal a la vista,
+// cada uno con lo que tiene puesto y su «×» para quitarlo; «Más filtros» con
+// la cuenta de lo que está puesto dentro; y a la derecha el orden y el buscador.
+// Cualquier chip abre el panel lateral con TODOS los filtros, agrupados.
+//
+// Cualquier modificación de filtros se notifica al padre vía los setters; este
+// componente NO mantiene estado propio (salvo el panel abierto o cerrado).
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import {
-  Funnel, X, CaretDown, Lightning, WarningCircle,
+  MagnifyingGlass, X, WarningCircle, Users, Sliders, FunnelSimple, ArrowClockwise, CaretDown,
 } from '@phosphor-icons/react';
 import SearchableSelect from '@/shared/components/ui/SearchableSelect';
 import DateRangeFilter from './DateRangeFilter';
 import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 // ISEIE es single-project: NO usamos MultiProjectPicker (no aplica).
+import Chip from '@/shared/components/ui/Chip';
+import Casilla from '@/shared/components/ui/Casilla';
+import { Button } from '@/shared/components/ui/button';
 import usePermission from '@/shared/hooks/usePermission';
 import { nombreDelPais, opcionesDePais } from '@/shared/lib/paises';
 
@@ -51,28 +51,35 @@ const QUICK_LABELS: Record<string, string> = {
   week: '7 días',
   'no-reminder': 'Sin programar',
   'no-contact': 'Sin contacto',
-  // Las dos alertas del Dashboard llevan aquí (gemela de CRM#884). Las filtra el servidor.
+  // Las dos alertas del Dashboard llevan aquí (#534, parte 5).
   'sin-gestora': 'Sin gestora',
   'sin-actividad': 'Sin actividad',
 };
 
 const SORT_LABELS: Record<string, string> = {
-  recent: '🕒 Fecha — cronológico (default)',
-  recent_value: '📅 Día · más valor dentro del día',
-  urgency: '⚡ Urgencia (valor × frescura)',
-  value: '💰 Más valor primero',
+  recent: 'Fecha de entrada',
+  recent_value: 'Día y, dentro del día, más valor',
+  urgency: 'Urgencia (valor × frescura)',
+  value: 'Más valor primero',
+};
+// Lo que dice el chip «Orden: …», corto.
+const SORT_CORTO: Record<string, string> = {
+  recent: 'fecha de entrada',
+  recent_value: 'día y valor',
+  urgency: 'urgencia',
+  value: 'valor',
 };
 
 interface Props {
   activeProject: { id?: number | null; nombre?: string };
   gestores: Array<{ id: number; nombre: string }>;
   products: Array<{ id: number; nombre: string }>;
-  user: { role?: string } | null;
+  user: { id?: number; role?: string } | null;
   search: string; setSearch: (v: string) => void;
   filterEstado: string; setFilterEstado: (v: string) => void;
   /** En qué paso del proceso comercial va. Vacío = cualquiera. */
   filterPaso: string; setFilterPaso: (v: string) => void;
-  /** Los pasos del proyecto, para poder nombrarlos. */
+  /** Los pasos del proyecto o de la empresa, para poder nombrarlos. */
   pasosDelProceso: Array<{ clave: string; nombre: string; orden: number }>;
   filterOrigen: string; setFilterOrigen: (v: string) => void;
   /** País de entrada (#221): código ISO o `sin_pais`. Vacío = todos. */
@@ -85,13 +92,34 @@ interface Props {
   sortMode: string; setSortMode: (v: 'value' | 'recent' | 'urgency' | 'recent_value') => void;
   sortDir: 'asc' | 'desc'; setSortDir: (d: 'asc' | 'desc') => void;
   quickFilter: string; setQuickFilter: (v: string) => void;
-  quickCounts: { overdue: number; today: number; tomorrow: number; week: number; noReminder: number; noContact: number; urgent: number };
+  quickCounts: { overdue?: number; today?: number; tomorrow?: number; week?: number; noReminder?: number; noContact?: number; urgent?: number };
   filterDup: boolean; setFilterDup: (v: boolean) => void;
   filterReincidente: boolean; setFilterReincidente: (v: boolean) => void;
   stats: Record<string, number> | null | undefined;
   leadsCount: number;
   filteredCount: number;
+  /** Cuántos hay con los filtros puestos (todas las páginas): el «Ver N» del panel. */
+  total?: number;
   onAssignPending: () => Promise<void> | void;
+  /** Cuántos han entrado desde la última vez; con ellos, un chip para traerlos. */
+  nuevos?: number;
+  onActualizar?: () => void;
+  actualizando?: boolean;
+}
+
+// Los campos del panel: 32 px, como los botones, con la flecha propia a la derecha
+// (la del navegador cambia en cada sistema). Sin nada elegido, el texto va apagado.
+const CAMPO = 'h-8 w-full appearance-none rounded-[7px] border border-border bg-card pl-2.5 pr-8 text-[13px] outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60';
+
+function Seleccion({ value, children, ...resto }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <div className="relative">
+      <select value={value} {...resto} className={`${CAMPO} ${value ? 'text-foreground' : 'text-tenue'}`}>
+        {children}
+      </select>
+      <CaretDown size={16} aria-hidden="true" className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-tenue" />
+    </div>
+  );
 }
 
 export default function LeadsFiltersBar(props: Props) {
@@ -101,9 +129,9 @@ export default function LeadsFiltersBar(props: Props) {
     search, setSearch, filterEstado, setFilterEstado,
     filterOrigen, setFilterOrigen, filterPais, setFilterPais, campusDePaises = [], filterResponsable, setFilterResponsable,
     filterProducto, setFilterProducto, dateFrom, dateTo, setDateRange,
-    sortMode, setSortMode, sortDir, setSortDir, quickFilter, setQuickFilter, quickCounts,
+    sortMode, setSortMode, sortDir, setSortDir, quickFilter, setQuickFilter,
     filterDup, setFilterDup, filterReincidente, setFilterReincidente,
-    stats, leadsCount, filteredCount, onAssignPending,
+    stats, total, onAssignPending, nuevos = 0, onActualizar, actualizando = false, quickCounts,
   } = props;
 
   // Los países que se pueden elegir: los de la tabla de los campus que se ven (#221).
@@ -116,74 +144,39 @@ export default function LeadsFiltersBar(props: Props) {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can, veGestoras, llevaEquipo } = usePermission();
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
+
+  const gestorSeleccionado = filterResponsable && filterResponsable !== 'unassigned'
+    ? gestores.find((g) => String(g.id) === filterResponsable)
+    : null;
   const [open, setOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null); // wrapper del botón (ancla de posición)
-  const panelRef = useRef<HTMLDivElement>(null);   // panel renderizado en el portal
-  const [pos, setPos] = useState<{ top: number; left: number; width: number; maxH: number } | null>(null);
 
-  // El panel se renderiza en un Portal (a <body>) con posición fija calculada desde
-  // el botón, para que NINGÚN contenedor con overflow/transform lo recorte (era el bug
-  // de "se parte la pantalla / se oculta abajo").
-  const updatePos = useCallback(() => {
-    const el = popoverRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const width = Math.min(560, window.innerWidth - 32);
-    let left = r.left;
-    if (left + width > window.innerWidth - 16) left = window.innerWidth - 16 - width;
-    if (left < 16) left = 16;
-    const top = r.bottom + 8;
-    // Reserva ~56px para el footer (botón Aplicar) para que NO quede cortado abajo:
-    // el maxH es solo del área scrollable, el footer va aparte.
-    const maxH = Math.max(200, window.innerHeight - top - 16 - 56);
-    setPos({ top, left, width, maxH });
-  }, []);
-
+  // El panel se cierra con Escape, como un diálogo.
   useEffect(() => {
-    if (!open) return;
-    updatePos();
-    const on = () => updatePos();
-    window.addEventListener('scroll', on, true);
-    window.addEventListener('resize', on);
-    return () => {
-      window.removeEventListener('scroll', on, true);
-      window.removeEventListener('resize', on);
-    };
-  }, [open, updatePos]);
-
-  // Click fuera (contando el panel del portal) cierra el popover
-  useEffect(() => {
-    if (!open) return;
-    function onClick(e: MouseEvent) {
-      const t = e.target as Node;
-      if (popoverRef.current?.contains(t)) return;
-      if (panelRef.current?.contains(t)) return;
-      setOpen(false);
-    }
-    document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    if (!open) return undefined;
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
   }, [open]);
 
-  // Conteo de filtros activos para el badge
-  const activePills: Array<{ key: string; label: string; onClear: () => void }> = [];
-  if (search.trim()) activePills.push({ key: 'search', label: `🔎 "${search.slice(0, 20)}${search.length > 20 ? '…' : ''}"`, onClear: () => setSearch('') });
-  if (filterEstado) activePills.push({ key: 'estado', label: STATUS_LABELS[filterEstado] || filterEstado, onClear: () => setFilterEstado('') });
-  if (filterOrigen) activePills.push({ key: 'origen', label: ORIGEN_LABELS[filterOrigen] || filterOrigen, onClear: () => setFilterOrigen('') });
-  if (filterPais) activePills.push({ key: 'pais', label: nombreDelPais(filterPais), onClear: () => setFilterPais('') });
-  if (filterResponsable) {
-    const label = filterResponsable === 'unassigned'
-      ? 'Sin asignar'
-      : gestores.find((g) => String(g.id) === filterResponsable)?.nombre || filterResponsable;
-    activePills.push({ key: 'resp', label, onClear: () => setFilterResponsable('') });
-  }
-  if (filterProducto) {
-    const label = products.find((p) => String(p.id) === filterProducto)?.nombre || filterProducto;
-    activePills.push({ key: 'prod', label: label.length > 20 ? label.slice(0, 20) + '…' : label, onClear: () => setFilterProducto('') });
-  }
-  if (dateFrom || dateTo) activePills.push({ key: 'date', label: `${dateFrom || '...'} → ${dateTo || 'hoy'}`, onClear: () => setDateRange('', '') });
-  if (quickFilter) activePills.push({ key: 'quick', label: QUICK_LABELS[quickFilter] || quickFilter, onClear: () => setQuickFilter('') });
-  if (filterDup) activePills.push({ key: 'dup', label: 'Duplicados', onClear: () => setFilterDup(false) });
-  if (filterReincidente) activePills.push({ key: 'rein', label: 'Reincidentes', onClear: () => setFilterReincidente(false) });
+  // Lo que se ve en cada chip, con su nombre corto.
+  const nombreGestor = filterResponsable === 'unassigned'
+    ? 'Sin asignar'
+    : (String(user?.id ?? '') === filterResponsable ? 'yo' : gestorSeleccionado?.nombre || filterResponsable);
+  const nombrePrograma = filterProducto ? (products.find((p) => String(p.id) === filterProducto)?.nombre || filterProducto) : '';
+  const recorta = (t: string) => (t.length > 24 ? `${t.slice(0, 23)}…` : t);
+
+  // Lo que está puesto DENTRO del panel y no tiene chip propio: es la cuenta de «Más filtros».
+  const ocultos = [
+    !!filterPais,
+    !!(dateFrom || dateTo),
+    !!filterPaso,
+    filterDup,
+    filterReincidente,
+  ].filter(Boolean).length;
+  const activos = [
+    !!search.trim(), !!filterEstado, !!filterOrigen, !!filterResponsable, !!filterProducto,
+    !!quickFilter,
+  ].filter(Boolean).length + ocultos;
 
   function clearAll() {
     setSearch('');
@@ -202,131 +195,186 @@ export default function LeadsFiltersBar(props: Props) {
     && ((stats?.sin_asignar ?? 0) > 0 || filterResponsable === 'unassigned')
     && activeProject?.id && activeProject.id > 0;
 
+  const abrir = () => setOpen(true);
+
+  // En el móvil (rediseño #1441): buscador, «Míos», «Estado» y «Programa». «Estado»
+  // lleva el icono de filtros y abre el panel, que allí trae todo lo demás
+  // (Cuándo toca, Gestor, Canal y Orden): no se pierde ningún filtro.
+  const mios = String(user?.id ?? '');
+  const soloMios = !veGestoras || (!!mios && filterResponsable === mios);
+  const SOLO_PC = 'max-sm:hidden';
+
   return (
-    <div className="flex flex-wrap items-center gap-2 relative">
-      {/* Botón Filtros con popover */}
-      <div className="relative" ref={popoverRef}>
-        <button
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-md border text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
-            activePills.length > 0
-              ? 'border-primary/40 bg-primary/10 text-primary'
-              : 'border-border bg-card hover:bg-muted'
-          }`}
+    <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
+      <Chip
+        className="sm:hidden"
+        activo={soloMios}
+        onClick={veGestoras && mios ? () => setFilterResponsable(soloMios ? '' : mios) : abrir}
+        aria-pressed={soloMios}
+        cuenta={soloMios && typeof total === 'number' ? total : null}
+        title={veGestoras ? 'Solo los que llevas tú' : 'Ves los prospectos que llevas tú'}
+      >
+        Míos
+      </Chip>
+      {/* Quién: con la lista de gestoras, se elige; sin ella (una gestora), lo
+          suyo y nada más, que es lo que trae el servidor. */}
+      {veGestoras ? (
+        <Chip
+          className={SOLO_PC}
+          activo={!!filterResponsable}
+          icono={<Users size={16} aria-hidden="true" />}
+          onClick={abrir}
+          onQuitar={filterResponsable ? () => setFilterResponsable('') : undefined}
+          quitarEtiqueta={`Quitar filtro Gestor: ${nombreGestor}`}
         >
-          <Funnel size={14} weight={activePills.length > 0 ? 'fill' : 'bold'} />
-          Filtros
-          {activePills.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
-              {activePills.length}
+          {filterResponsable ? `Gestor: ${recorta(nombreGestor)}` : 'Gestor'}
+        </Chip>
+      ) : (
+        <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-[13px] text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
+          <Users size={16} aria-hidden="true" />
+          Gestor: yo
+        </span>
+      )}
+      <Chip
+        activo={!!filterEstado}
+        icono={<FunnelSimple size={16} aria-hidden="true" className="sm:hidden" />}
+        aria-haspopup="dialog"
+        onClick={abrir}
+        onQuitar={filterEstado ? () => setFilterEstado('') : undefined}
+        quitarEtiqueta={`Quitar filtro Estado: ${STATUS_LABELS[filterEstado] || filterEstado}`}
+      >
+        {filterEstado ? `Estado: ${STATUS_LABELS[filterEstado] || filterEstado}` : 'Estado'}
+      </Chip>
+      <Chip
+        activo={!!filterProducto}
+        onClick={abrir}
+        onQuitar={filterProducto ? () => setFilterProducto('') : undefined}
+        quitarEtiqueta={`Quitar filtro Programa: ${nombrePrograma}`}
+      >
+        {filterProducto ? `Programa: ${recorta(nombrePrograma)}` : 'Programa'}
+      </Chip>
+      <Chip
+        className={SOLO_PC}
+        activo={!!filterOrigen}
+        onClick={abrir}
+        onQuitar={filterOrigen ? () => setFilterOrigen('') : undefined}
+        quitarEtiqueta={`Quitar filtro Canal: ${ORIGEN_LABELS[filterOrigen] || filterOrigen}`}
+      >
+        {filterOrigen ? `Canal: ${ORIGEN_LABELS[filterOrigen] || filterOrigen}` : 'Canal'}
+      </Chip>
+      <Chip
+        className={SOLO_PC}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        icono={<Sliders size={16} aria-hidden="true" />}
+        cuenta={ocultos > 0 ? ocultos : null}
+        cuentaTenue
+      >
+        Más filtros
+      </Chip>
+
+      {/* Asignar pendientes (cuando aplica) */}
+      {showAssignBtn && (
+        <button
+          type="button"
+          onClick={onAssignPending}
+          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-[13px] font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
+          title="Aplica round-robin a todos los prospectos sin responsable"
+        >
+          <WarningCircle size={14} weight="fill" />
+          Asignar pendientes
+          {(stats?.sin_asignar ?? 0) > 0 && (
+            <span className="tabular-nums font-semibold">
+              {stats?.sin_asignar}
             </span>
           )}
-          <CaretDown size={11} weight="bold" className={open ? 'rotate-180 transition-transform' : 'transition-transform'} />
         </button>
+      )}
 
-        {open && pos && createPortal(
-          <div
-            ref={panelRef}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 1000 }}
-            className="bg-card border border-border rounded-lg shadow-dialog overflow-hidden"
+      <span className="flex-1 max-sm:hidden" />
+
+      {/* Los que han entrado desde la última vez: la lista se refresca sola cada
+          30 s, pero así se ve que hay algo nuevo y se trae sin esperar. */}
+      {onActualizar && nuevos > 0 && (
+        <Chip activo onClick={onActualizar} icono={<ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} aria-hidden="true" />} aria-label={`Actualizar. Han entrado ${nuevos}`}>
+          {nuevos > 9 ? '9+' : nuevos} nuevos
+        </Chip>
+      )}
+      <Chip className={SOLO_PC} onClick={abrir} title="Cambiar el orden">
+        Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
+      </Chip>
+      <label className="relative flex h-8 w-[210px] flex-shrink-0 items-center gap-2 rounded-[7px] border border-border bg-card px-[9px] text-[13px] text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
+        <span className="sr-only">Buscar por nombre, email o teléfono</span>
+        <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
+        {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
+            de quien está usando el CRM. */}
+        <input
+          autoComplete="off"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Buscar en prospectos"
+          title="Por nombre, email o teléfono"
+          className="h-full min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-tenue"
+        />
+        {search && (
+          <button type="button" onClick={() => setSearch('')} aria-label="Borrar la búsqueda" className="grid h-5 w-5 place-items-center rounded hover:bg-muted">
+            <X size={12} aria-hidden="true" />
+          </button>
+        )}
+      </label>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setOpen(false)} aria-hidden="true" />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filtros"
+            className="fixed inset-y-0 right-0 z-50 flex w-[420px] max-w-full flex-col border-l border-border bg-card shadow-dialog"
           >
-            <div style={{ maxHeight: pos.maxH }} className="overflow-y-auto">
-              {/* Búsqueda */}
-              {/* Aquí había otro buscador. Está en la fila de arriba, a la vista,
-                  como en el 360 (#125): tenerlo dos veces obliga a mirar en dos
-                  sitios para saber qué hay puesto. */}
+            <div className="flex h-[52px] flex-shrink-0 items-center gap-2.5 border-b border-border px-[22px]">
+              <h2 className="text-[15px] font-semibold">Filtros</h2>
+              <span className="text-[13px] text-tenue">
+                {activos} {activos === 1 ? 'activo' : 'activos'}
+                {typeof total === 'number' && <> · {total} {total === 1 ? 'resultado' : 'resultados'}</>}
+              </span>
+              <span className="flex-1" />
+              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Cerrar los filtros">
+                <X size={16} aria-hidden="true" />
+              </Button>
+            </div>
 
-              {/* Filtros principales */}
-              <Section title="Filtros principales">
-                <Row label="Estado">
-                  <select
-                    value={filterEstado}
-                    onChange={(e) => setFilterEstado(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
-                  >
-                    <option value="">Todos los estados</option>
-                    {/* "Convertido" NO se filtra aquí: los convertidos se ven en
-                        Clientes/Ventas, no en Prospectos. */}
-                    {Object.entries(STATUS_LABELS).filter(([k]) => k !== 'convertido').map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
+            <div className="flex-1 overflow-y-auto">
+              {/* En el móvil, «Cuándo toca» va aquí: en la lista solo caben el buscador
+                  y tres chips (rediseño #1441). En el PC sigue encima de la lista. */}
+              <div className="border-b border-border/60 sm:hidden">
+                <Grupo titulo="Cuándo toca" columnas={false}>
+                  <div className="flex flex-wrap gap-1.5">
+                    {([
+                      ['', 'Todos', undefined],
+                      ['urgent', 'Acción hoy', quickCounts?.urgent],
+                      ['overdue', 'Vencidos', quickCounts?.overdue],
+                      ['today', 'Hoy', quickCounts?.today],
+                      ['tomorrow', 'Mañana', quickCounts?.tomorrow],
+                      ['week', '7 días', quickCounts?.week],
+                      ['no-reminder', 'Sin programar', quickCounts?.noReminder],
+                      ['no-contact', 'Sin contacto', quickCounts?.noContact],
+                    ] as Array<[string, string, number | undefined]>).map(([valor, texto, cuantos]) => (
+                      <Chip key={valor || 'todos'} activo={quickFilter === valor} aria-pressed={quickFilter === valor}
+                        onClick={() => setQuickFilter(valor)} cuenta={typeof cuantos === 'number' ? cuantos : null}>
+                        {texto}
+                      </Chip>
                     ))}
-                  </select>
-                </Row>
-                {/* EN QUÉ PASO DEL PROCESO VA. Diego, 23/09: «en filtros que
-                    diga proceso de ventas y puedas elegir cuál».
-
-                    Los pasos se leen del proceso de verdad —no una lista fija—
-                    porque se pueden renombrar desde «Proceso comercial», y un
-                    filtro que diga «Día 2» cuando la pantalla de pasos dice
-                    «Prueba social» no se entiende. */}
-                {PROCESO_EN_PRUEBAS && pasosDelProceso.length > 0 && (
-                  <Row label="Proceso de ventas">
-                    <select
-                      value={filterPaso}
-                      onChange={(e) => setFilterPaso(e.target.value)}
-                      className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
-                      aria-label="Paso del proceso comercial"
-                    >
-                      <option value="">Cualquier paso</option>
-                      {pasosDelProceso.map((p) => (
-                        <option key={p.clave} value={p.clave}>
-                          {p.orden}. {p.nombre}
-                        </option>
-                      ))}
-                    </select>
-                  </Row>
-                )}
-                <Row label="Canal">
-                  <select
-                    value={filterOrigen}
-                    onChange={(e) => setFilterOrigen(e.target.value)}
-                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
-                    aria-label="Canal de entrada"
-                  >
-                    <option value="">Todos los orígenes</option>
-                    {Object.entries(ORIGEN_LABELS).map(([v, l]) => (
-                      <option key={v} value={v}>{l}</option>
-                    ))}
-                  </select>
-                </Row>
-                {/* País de entrada (#221): solo si algún campus de la vista
-                    separa por país (o si ya viene puesto en la dirección). */}
-                {(opcionesPais.length > 0 || filterPais) && (
-                  <Row label="País">
-                    <select
-                      value={filterPais}
-                      onChange={(e) => setFilterPais(e.target.value)}
-                      className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
-                      aria-label="País de entrada"
-                    >
-                      <option value="">Todos los países</option>
-                      {opcionesPais.map((o) => (
-                        <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
-                      ))}
-                      {filterPais && !opcionesPais.some((o) => o.valor === filterPais) && (
-                        <option value={filterPais}>{nombreDelPais(filterPais)}</option>
-                      )}
-                    </select>
-                  </Row>
-                )}
-                <Row label="Orden">
-                  <select
-                    value={sortMode}
-                    onChange={(e) => setSortMode(e.target.value as 'value' | 'recent' | 'urgency' | 'recent_value')}
-                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
-                    aria-label="Orden de la lista"
-                  >
-                    {Object.entries(SORT_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
-                  </select>
-                </Row>
-                {/* Por permiso y alcance (Diego, 25/11/2026): también la líder de
-                    equipo, con ella y sus gestoras. «Sin asignar» no es de nadie
-                    de su equipo: el servidor no se lo da. */}
-                {veGestoras && (
-                  <Row label="Gestor">
+                  </div>
+                </Grupo>
+              </div>
+              {/* Por permiso y alcance (Diego, 25/11/2026): también la líder de
+                  equipo, con ella y sus gestoras. «Sin asignar» no es de nadie
+                  de su equipo: el servidor no se lo da. */}
+              {veGestoras && (
+                <Grupo titulo="Quién">
+                  <Fila etiqueta="Gestor">
                     <SearchableSelect
                       value={filterResponsable}
                       onChange={(v) => setFilterResponsable(v)}
@@ -338,10 +386,45 @@ export default function LeadsFiltersBar(props: Props) {
                       allLabel="Todos los gestores"
                       ariaLabel="Gestor"
                       maxWidth="100%"
+                      campo
                     />
-                  </Row>
+                  </Fila>
+                </Grupo>
+              )}
+
+              <Grupo titulo="En qué punto está">
+                <Fila etiqueta="Estado">
+                  <Seleccion value={filterEstado} onChange={(e) => setFilterEstado(e.target.value)} aria-label="Estado">
+                    <option value="">Todos los estados</option>
+                    {/* "Convertido" NO se filtra aquí: los convertidos se ven en
+                        Clientes/Ventas, no en Prospectos. */}
+                    {Object.entries(STATUS_LABELS).filter(([k]) => k !== 'convertido').map(([v, l]) => (
+                      <option key={v} value={v}>{l}</option>
+                    ))}
+                  </Seleccion>
+                </Fila>
+                {/* «Necesitan acción hoy» y «Sin contacto» ya filtran por estado:
+                    con los dos puestos se contradicen. */}
+                {(quickFilter === 'urgent' || quickFilter === 'no-contact') && filterEstado && (
+                  <p className="col-span-2 rounded-[7px] bg-warning-soft px-2.5 py-1.5 text-xs text-warning-soft-foreground">
+                    «{QUICK_LABELS[quickFilter] || quickFilter}» y «Estado» están puestos a la vez y se contradicen: quita uno de los dos.
+                  </p>
                 )}
-                <Row label="Programa">
+                {/* EN QUÉ PASO DEL PROCESO VA. Los pasos se leen del proceso de
+                    verdad —no una lista fija— porque se pueden renombrar desde «Proceso comercial». */}
+                {PROCESO_EN_PRUEBAS && pasosDelProceso.length > 0 && (
+                  <Fila etiqueta="Proceso de ventas">
+                    <Seleccion value={filterPaso} onChange={(e) => setFilterPaso(e.target.value)} aria-label="Paso del proceso comercial">
+                      <option value="">Cualquier paso</option>
+                      {pasosDelProceso.map((p) => (
+                        <option key={p.clave} value={p.clave}>
+                          {p.orden}. {p.nombre}
+                        </option>
+                      ))}
+                    </Seleccion>
+                  </Fila>
+                )}
+                <Fila etiqueta="Programa">
                   <SearchableSelect
                     value={filterProducto}
                     onChange={(v) => setFilterProducto(v)}
@@ -350,205 +433,108 @@ export default function LeadsFiltersBar(props: Props) {
                     allLabel="Todos los programas"
                     ariaLabel="Programa"
                     maxWidth="100%"
+                    campo
                   />
-                </Row>
-                <Row label="Fechas">
-                  <DateRangeFilter from={dateFrom} to={dateTo} onChange={(f, t) => setDateRange(f, t)} />
-                </Row>
-                {/* Dirección del orden cronológico. */}
-                <Row label="Dirección">
-                  <div className="flex rounded-md border border-border overflow-hidden text-xs font-semibold">
-                    <button type="button" onClick={() => setSortDir('desc')}
-                      className={`flex-1 h-9 ${sortDir === 'desc' ? 'bg-primary/10 text-primary' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>
-                      ↓ Más reciente
-                    </button>
-                    <button type="button" onClick={() => setSortDir('asc')}
-                      className={`flex-1 h-9 border-l border-border ${sortDir === 'asc' ? 'bg-primary/10 text-primary' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>
-                      ↑ Más antiguo
-                    </button>
-                  </div>
-                </Row>
-              </Section>
+                </Fila>
+              </Grupo>
 
-              {/* Filtros rápidos */}
-              <Section title="Filtros rápidos">
-                <div className="flex flex-wrap gap-1.5">
-                  <QuickChip active={!quickFilter} onClick={() => setQuickFilter('')} label="Todos" />
-                  <QuickChip active={quickFilter === 'urgent'} onClick={() => setQuickFilter('urgent')}
-                    label="Necesitan acción hoy" count={quickCounts.urgent} tone="danger" />
-                  <QuickChip active={quickFilter === 'overdue'} onClick={() => setQuickFilter('overdue')}
-                    label="Vencidos" count={quickCounts.overdue} tone="danger" />
-                  <QuickChip active={quickFilter === 'today'} onClick={() => setQuickFilter('today')}
-                    label="Hoy" count={quickCounts.today} tone="warning" />
-                  <QuickChip active={quickFilter === 'tomorrow'} onClick={() => setQuickFilter('tomorrow')}
-                    label="Mañana" count={quickCounts.tomorrow} tone="default" />
-                  <QuickChip active={quickFilter === 'week'} onClick={() => setQuickFilter('week')}
-                    label="7 días" count={quickCounts.week} tone="default" />
-                  <QuickChip active={quickFilter === 'no-reminder'} onClick={() => setQuickFilter('no-reminder')}
-                    label="Sin programar" count={quickCounts.noReminder} tone="default" />
-                  <QuickChip active={quickFilter === 'no-contact'} onClick={() => setQuickFilter('no-contact')}
-                    label="Sin contacto" count={quickCounts.noContact} tone="default" />
-                </div>
-                <p className="text-[10px] text-muted-foreground mt-1.5 px-0.5">
-                  Se aplican sobre toda la base, no sobre la página que ves. «Necesitan acción hoy» y «Sin contacto» no se combinan con el filtro «Estado».
-                </p>
-                {(quickFilter === 'urgent' || quickFilter === 'no-contact') && filterEstado && (
-                  <div className="mt-1.5 text-[11px] rounded-md border border-warning/30 bg-warning-soft text-warning px-2.5 py-1.5">
-                    ⚠️ «{QUICK_LABELS[quickFilter] || quickFilter}» y «Estado» están activos a la vez y se contradicen — quita uno de los dos.
-                  </div>
+              <Grupo titulo="De dónde viene">
+                <Fila etiqueta="Canal">
+                  <Seleccion value={filterOrigen} onChange={(e) => setFilterOrigen(e.target.value)} aria-label="Canal de entrada">
+                    <option value="">Todos los orígenes</option>
+                    {Object.entries(ORIGEN_LABELS).map(([v, l]) => (
+                      <option key={v} value={v}>{l}</option>
+                    ))}
+                  </Seleccion>
+                </Fila>
+                {/* País de entrada (#221): solo si algún campus de la vista
+                    separa por país (o si ya viene puesto en la dirección). */}
+                {(opcionesPais.length > 0 || filterPais) && (
+                  <Fila etiqueta="País">
+                    <Seleccion value={filterPais} onChange={(e) => setFilterPais(e.target.value)} aria-label="País de entrada">
+                      <option value="">Todos los países</option>
+                      {opcionesPais.map((o) => (
+                        <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+                      ))}
+                      {filterPais && !opcionesPais.some((o) => o.valor === filterPais) && (
+                        <option value={filterPais}>{nombreDelPais(filterPais)}</option>
+                      )}
+                    </Seleccion>
+                  </Fila>
                 )}
-              </Section>
+              </Grupo>
+
+              <Grupo titulo="Cuándo entró">
+                <Fila etiqueta="Fechas">
+                  <DateRangeFilter campo from={dateFrom} to={dateTo} onChange={(f, t) => setDateRange(f, t)} />
+                </Fila>
+              </Grupo>
 
               {isAdmin && (
-                <Section title="Avanzado (admin)">
-                  <div className="flex flex-wrap gap-1.5">
-                    <QuickChip active={filterDup} onClick={() => setFilterDup(!filterDup)}
-                      label="Duplicados" tone="warning" />
-                    <QuickChip active={filterReincidente} onClick={() => setFilterReincidente(!filterReincidente)}
-                      label="Reincidentes" tone="danger" />
-                  </div>
-                </Section>
+                <Grupo titulo="Revisión" columnas={false}>
+                  <Casilla marcada={filterDup} onCambiar={setFilterDup} etiqueta="Solo duplicados" />
+                  <Casilla marcada={filterReincidente} onCambiar={setFilterReincidente} etiqueta="Solo reincidentes" />
+                </Grupo>
               )}
 
-              {/* Stats compactos */}
-              {stats && (
-                <Section title="Resumen">
-                  <div className="flex flex-wrap gap-1.5">
-                    <StatPill label="Total" value={stats.total || 0} />
-                    <StatPill label="Nuevos" value={stats.nuevo || 0} dot={cssDeEstado('nuevo')} />
-                    <StatPill label="Por contactar" value={stats.por_contactar || 0} dot={cssDeEstado('por_contactar')} />
-                    <StatPill label="Contactados" value={stats.contactado || 0} dot={cssDeEstado('contactado')} />
-                    <StatPill label="En seguimiento" value={stats.en_seguimiento || 0} dot={cssDeEstado('en_seguimiento')} />
-                    <StatPill label="Convertidos" value={stats.convertido || 0} dot={cssDeEstado('convertido')} />
-                    <StatPill label="No interesado" value={stats.no_interesado || 0} dot={cssDeEstado('no_interesado')} />
-                  </div>
-                  {quickFilter && (
-                    <p className="text-[11px] text-muted-foreground mt-2">
-                      <strong className="text-foreground">{filteredCount}</strong> filtrados
-                      de <strong className="text-foreground">{leadsCount}</strong> cargados
-                    </p>
-                  )}
-                </Section>
-              )}
+              <Grupo titulo="Orden">
+                <Fila etiqueta="Ordenar por">
+                  <Seleccion
+                    value={sortMode}
+                    onChange={(e) => setSortMode(e.target.value as 'value' | 'recent' | 'urgency' | 'recent_value')}
+                   
+                    aria-label="Orden de la lista"
+                  >
+                    {Object.entries(SORT_LABELS).map(([v, l]) => (
+                      <option key={v} value={v}>{l}</option>
+                    ))}
+                  </Seleccion>
+                </Fila>
+                <Fila etiqueta="Dirección">
+                  <Seleccion value={sortDir} onChange={(e) => setSortDir(e.target.value as 'asc' | 'desc')} aria-label="Dirección del orden">
+                    <option value="desc">Primero lo más reciente</option>
+                    <option value="asc">Primero lo más antiguo</option>
+                  </Seleccion>
+                </Fila>
+              </Grupo>
             </div>
-            {/* Footer del popover */}
-            <div className="border-t border-border bg-muted/30 px-3 py-2 flex items-center justify-between gap-2">
-              <button
-                onClick={clearAll}
-                disabled={activePills.length === 0}
-                className="h-8 px-2 text-xs font-semibold text-muted-foreground hover:text-foreground disabled:opacity-40"
-              >
-                Limpiar todo
-              </button>
-              <button
-                onClick={() => setOpen(false)}
-                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
-              >
-                Aplicar
-              </button>
+
+            <div className="flex flex-shrink-0 items-center gap-2 border-t border-border px-[22px] py-3">
+              <Button variant="ghost" onClick={clearAll} disabled={activos === 0}>
+                Quitar todos
+              </Button>
+              <span className="flex-1" />
+              <Button onClick={() => setOpen(false)}>
+                {typeof total === 'number' ? `Ver ${total}` : 'Ver resultados'}
+              </Button>
             </div>
-          </div>,
-          document.body,
-        )}
-      </div>
-
-      {/* Pildoras de filtros activos */}
-      {activePills.map((pill) => (
-        <span
-          key={pill.key}
-          className="inline-flex items-center gap-1 h-9 pl-2.5 pr-1.5 rounded-md bg-primary/10 text-primary text-xs font-semibold border border-primary/20"
-        >
-          {pill.label}
-          <button
-            onClick={pill.onClear}
-            aria-label={`Quitar filtro ${pill.label}`}
-            className="ml-0.5 w-5 h-5 inline-flex items-center justify-center rounded hover:bg-primary/20"
-          >
-            <X size={10} weight="bold" />
-          </button>
-        </span>
-      ))}
-
-      {/* Asignar pendientes (cuando aplica) */}
-      {showAssignBtn && (
-        <button
-          onClick={onAssignPending}
-          className="ml-auto h-9 px-3 rounded-md bg-warning hover:bg-warning/90 text-warning-foreground text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-warning/40"
-          title="Aplica round-robin a todos los prospectos sin responsable"
-        >
-          <WarningCircle size={13} weight="fill" />
-          Asignar pendientes
-          {(stats?.sin_asignar ?? 0) > 0 && (
-            <span className="bg-white text-warning text-[10px] font-black px-1.5 py-0.5 rounded">
-              {stats?.sin_asignar}
-            </span>
-          )}
-        </button>
-      )}
-
-      {/* Indicador inline de "filtrados de cargados" cuando hay filtros */}
-      {activePills.length > 0 && (
-        <span className={`inline-flex items-center gap-1 text-[11px] text-muted-foreground ${showAssignBtn ? '' : 'ml-auto'}`}>
-          <Lightning size={11} weight="fill" className="text-primary" />
-          <strong className="text-foreground">{filteredCount}</strong> filtrados
-        </span>
+          </aside>
+        </>
       )}
     </div>
   );
 }
 
 // ─── Subcomponentes ────────────────────────────────────────────────────────
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+// Un grupo del panel: su rótulo y, debajo, etiqueta a la izquierda (120 px) y campo a la derecha.
+function Grupo({ titulo, children, columnas = true }: { titulo: string; children: ReactNode; columnas?: boolean }) {
   return (
-    <div className="px-3 py-2.5 border-b border-border last:border-b-0">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">{title}</p>
-      <div className="space-y-1.5">{children}</div>
-    </div>
+    <section className="border-b border-border/60 last:border-b-0">
+      <h3 className="px-[22px] pb-1.5 pt-3.5 text-xs font-semibold text-tenue">{titulo}</h3>
+      <div className={columnas
+        ? 'grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-[22px] pb-3 text-[13px]'
+        : 'space-y-1.5 px-[22px] pb-3 text-[13px]'}
+      >
+        {children}
+      </div>
+    </section>
   );
 }
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Fila({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[90px_1fr] items-center gap-2">
-      <label className="text-[11px] font-medium text-muted-foreground">{label}</label>
+    <>
+      <span className="text-muted-foreground">{etiqueta}</span>
       <div className="min-w-0">{children}</div>
-    </div>
-  );
-}
-
-// Duplicados de LeadsPage para no acoplarnos a internal helpers. Si LeadsPage v1
-// muere, estos quedan vivos aquí.
-type ChipTone = 'default' | 'danger' | 'warning';
-function QuickChip({ active, onClick, label, count, tone = 'default' }: { active: boolean; onClick: () => void; label: string; count?: number; tone?: ChipTone }) {
-  const toneActive: string = ({
-    default: 'bg-primary text-primary-foreground',
-    danger: 'bg-destructive text-destructive-foreground',
-    warning: 'bg-warning text-warning-foreground',
-  } as Record<ChipTone, string>)[tone];
-  const toneIdleCount: string = ({
-    default: 'bg-primary/15 text-primary',
-    danger: 'bg-destructive-soft text-destructive-soft-foreground',
-    warning: 'bg-warning-soft text-warning-soft-foreground',
-  } as Record<ChipTone, string>)[tone];
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-        active ? toneActive : 'bg-muted text-muted-foreground hover:bg-muted/80'
-      }`}
-    >
-      {label}
-      {typeof count === 'number' && count > 0 && (
-        <span className={`text-[10px] font-bold rounded-full px-1.5 ${active ? 'bg-white/20' : toneIdleCount}`}>{count}</span>
-      )}
-    </button>
-  );
-}
-function StatPill({ label, value, dot }: { label: string; value: number; dot?: string }) {
-  return (
-    <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-muted/40 flex-shrink-0">
-      {dot && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dot }} />}
-      <span className="text-[11px] text-muted-foreground whitespace-nowrap">{label}</span>
-      <span className="text-sm font-semibold tabular-nums">{value}</span>
-    </div>
+    </>
   );
 }

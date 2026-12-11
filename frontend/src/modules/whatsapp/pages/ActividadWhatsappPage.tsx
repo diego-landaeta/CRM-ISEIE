@@ -118,7 +118,7 @@ export default function ActividadWhatsappPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
+                <tr className="text-[11px] text-muted-foreground border-b border-border">
                   <th className="text-left py-1.5 pr-2 font-semibold">Gestora</th>
                   <th className="text-left py-1.5 px-2 font-semibold">Su número</th>
                   <th className="text-right py-1.5 px-2 font-semibold" title="Chats en los que la persona escribió">Le escribieron</th>

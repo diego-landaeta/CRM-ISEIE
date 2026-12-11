@@ -94,7 +94,8 @@ describe('Mi campus · por responder', () => {
     const lista = await screen.findByTestId('por-responder');
     await within(lista).findByText(/¿Cuándo es el examen\?/);
     expect(within(lista).getAllByTestId('consulta-por-responder')).toHaveLength(2);
-    expect(within(lista).getAllByRole('link', { name: 'Abrir' }).map((a) => a.getAttribute('href'))).toEqual(['/consultas/41', '/consultas/42']);
+    // El nombre del alumno abre la conversación entera (rediseño #1441: sin botón «Abrir»).
+    expect(within(lista).getAllByRole('link', { description: 'Abrir la conversación entera' }).map((a) => a.getAttribute('href'))).toEqual(['/consultas/41', '/consultas/42']);
     expect(consultas.mias).toHaveBeenCalledWith({ estado: 'pendientes' });
     await waitFor(() => expect(screen.getByTestId('resumen-mi-campus').textContent).toContain('2 dudas sin contestar'));
   });

@@ -1,4 +1,6 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, useRef, useContext, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
+import { HuecoPestanas } from '../lib/huecoPestanas';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeads } from '../hooks/useLeads';
 import { useWhatsappTemplates } from '../hooks/useWhatsappTemplates';
@@ -16,36 +18,18 @@ import SaludComercial from '../components/SaludComercial';
 import SiguientesAcciones from '../components/SiguientesAcciones';
 import UltimoLeadAsignado from '../components/UltimoLeadAsignado';
 import AccesosClave from '@/shared/components/ui/AccesosClave';
-import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import BloquePlegable from '@/shared/components/ui/BloquePlegable';
 import {
-  MagnifyingGlass,
   Plus,
   Kanban,
   GitMerge,
-  CaretLeft,
-  CaretRight,
   Users,
   WarningCircle,
   Notepad,
   PlugsConnected,
-  CaretDown,
-  Phone,
-  EnvelopeSimple,
   WhatsappLogo,
-  CheckCircle,
-  CalendarPlus,
-  DotsThreeVertical,
-  Lightning,
-  UploadSimple,
   ChatCircleText,
-  PencilSimple,
-  X,
-  DownloadSimple,
-  Trash,
-  Flag,
   ChartLineUp,
-  Receipt,
 } from '@phosphor-icons/react';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
@@ -57,94 +41,52 @@ const SoftDeleteDialog = lazy(() => import('../components/SoftDeleteDialog'));
 const SpamReportDialog = lazy(() => import('../components/SpamReportDialog'));
 const ExportDialog = lazy(() => import('@/shared/components/export/ExportDialog'));
 const WasapiExportDialog = lazy(() => import('../components/WasapiExportDialog'));
-import StatusBadge, { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
+import StatusBadge from '@/shared/components/ui/StatusBadge';
 import QuickStatusChange from '../components/QuickStatusChange';
-import ChannelBadge from '@/shared/components/ui/ChannelBadge';
-import SearchableSelect from '@/shared/components/ui/SearchableSelect';
-import MultiProjectPicker from '@/shared/components/ui/MultiProjectPicker';
-import DateRangeFilter from '../components/DateRangeFilter';
+import { CHANNEL_LABELS } from '@/shared/components/ui/ChannelBadge';
 import LeadFlagBadge from '../components/LeadFlagBadge';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import LeadsFiltersBar from '../components/LeadsFiltersBar';
 import QuickActions from '../components/QuickActions';
-// Las dos formas de abrir a una persona, a la vista y no escondidas.
-import AtajosDeFicha from '../components/AtajosDeFicha';
 import ReminderQuickDialog from '../components/ReminderQuickDialog';
 import BulkActionBar from '../components/BulkActionBar';
 import usePermission from '@/shared/hooks/usePermission';
 import { puedeEliminarLead, type LeadParaEliminar } from '../lib/puedeEliminar';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
-import { etiquetaCampusPais, nombreDelPais } from '@/shared/lib/paises';
+import { etiquetaCampusPais } from '@/shared/lib/paises';
 import { getLeadPriority, getPriorityStyle } from '../lib/leadPriority';
 import { getLeadExportColumns } from '../lib/leadFormat';
-import { yaPaso, hoyEnMadrid } from '@/shared/lib/fechas';
+import { hoyEnMadrid, cuandoEntro, cuandoToca } from '@/shared/lib/fechas';
+import { formatFecha } from '../lib/leadFormat';
+import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import Chip from '@/shared/components/ui/Chip';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import MenuAcciones, { OpcionMenu, SeparadorMenu } from '@/shared/components/ui/MenuAcciones';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import LoQueTocaHoyYManana from '../components/LoQueTocaHoyYManana';
 // El recorrido guiado de la pantalla (#611, gemela de CRM#928): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { qfDelServidor } from '../lib/filtrosRapidos';
-import {
-  getInitials,
-  getAvatarColor,
-  formatDate,
-  formatRelative,
-  formatFecha,
-  cleanPhone,
-} from '../lib/leadFormat';
+import useEsMovil from '@/shared/hooks/useEsMovil';
 import PageHeader from '@/shared/components/ui/PageHeader';
 
 
-function StatPill({ label, value, dot }: { label: string; value: number; dot?: string }) {
-  return (
-    <div className="flex items-center gap-2 px-2.5 py-1 rounded bg-muted/40 flex-shrink-0">
-      {dot && <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: dot }} />}
-      <span className="text-[11px] text-muted-foreground whitespace-nowrap">{label}</span>
-      <span className="text-sm font-semibold tabular-nums">{value}</span>
-    </div>
-  );
-}
-
-type ChipTone = 'default' | 'danger' | 'warning';
-
-function QuickChip({ active, onClick, label, count, tone = 'default' }: { active: boolean; onClick: () => void; label: string; count?: number; tone?: ChipTone }) {
-  const toneActive: string = {
-    default: 'bg-primary text-primary-foreground',
-    danger: 'bg-destructive text-destructive-foreground',
-    warning: 'bg-warning text-warning-foreground',
-  }[tone];
-  const toneIdleCount: string = {
-    default: 'bg-primary/15 text-primary',
-    danger: 'bg-destructive-soft text-destructive-soft-foreground',
-    warning: 'bg-warning-soft text-warning-soft-foreground',
-  }[tone];
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-        active ? toneActive : 'bg-muted text-muted-foreground hover:bg-muted/80'
-      }`}
-    >
-      {label}
-      {typeof count === 'number' && count > 0 && (
-        <span className={`text-[10px] font-bold rounded-full px-1.5 ${active ? 'bg-white/20' : toneIdleCount}`}>{count}</span>
-      )}
-    </button>
-  );
-}
+// La casilla de la tabla: 14 px, en gris hasta que se marca.
+const CASILLA = 'h-3.5 w-3.5 cursor-pointer rounded accent-primary align-middle opacity-60 checked:opacity-100 indeterminate:opacity-100';
 
 function SkeletonRow() {
   return (
-    <tr className="border-b animate-pulse">
-      <td className="px-5 py-3.5"><div className="flex items-center gap-2.5"><div className="w-7 h-7 rounded-full bg-muted" /><div className="w-24 h-4 bg-muted rounded" /></div></td>
-      <td className="px-5 py-3.5"><div className="w-32 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-24 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-24 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-16 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-20 h-5 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-16 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-16 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="w-20 h-4 bg-muted rounded" /></td>
-      <td className="px-5 py-3.5"><div className="ml-auto w-24 h-6 bg-muted rounded" /></td>
+    <tr className="animate-pulse">
+      <Td><div className="h-3.5 w-3.5 rounded bg-muted" /></Td>
+      <Td><div className="flex items-center gap-[9px]"><div className="h-6 w-6 rounded-full bg-muted" /><div className="h-4 w-32 rounded bg-muted" /></div></Td>
+      <Td><div className="h-5 w-20 rounded-[10px] bg-muted" /></Td>
+      <Td><div className="h-4 w-40 rounded bg-muted" /></Td>
+      <Td><div className="h-4 w-24 rounded bg-muted" /></Td>
+      <Td><div className="h-4 w-16 rounded bg-muted" /></Td>
+      <Td><div className="h-4 w-16 rounded bg-muted" /></Td>
+      <Td />
     </tr>
   );
 }
@@ -244,18 +186,8 @@ export default function LeadsPage() {
   }, [leads]);
 
   const [formOpen, setFormOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
-  // El menú «Configurar» se cierra con Escape y pulsando fuera: antes se quedaba
-  // abierto encima de la lista (QA, 07/12).
-  const moreRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!moreOpen) return;
-    const fuera = (e: MouseEvent) => { if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setMoreOpen(false); };
-    document.addEventListener('mousedown', fuera);
-    document.addEventListener('keydown', tecla);
-    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla); };
-  }, [moreOpen]);
+  // Importar y la configuración de la captación, como hasta ahora: solo admin.
+  const esAdmin = user?.role === 'admin' || user?.role === 'superadmin';
   const [gestores, setGestores] = useState([]);
   const [convertingLead, setConvertingLead] = useState(null);
   const [confirmingContact, setConfirmingContact] = useState(null);
@@ -295,9 +227,11 @@ export default function LeadsPage() {
   function setExportScope(scope) { setExpScope(scope); recomputeExport(scope); }
   const [wasapiOpen, setWasapiOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]); // bulk actions
-  const [bulkAction, setBulkAction] = useState(null); // null | 'reassign' | 'status' | 'export'
+  const [, setBulkAction] = useState(null); // null | 'reassign' | 'status' | 'export'
   const [bulkLoading, setBulkLoading] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
+  const huecoPestanas = useContext(HuecoPestanas);
+  const esMovil = useEsMovil();
   const [quickFilter, setQuickFilterState] = useState(searchParams.get('qf') || ''); // '' | 'urgent' | 'overdue' | 'today' | 'no-contact'
 
   // Filtros rápidos que YA filtran por estado internamente → no se combinan
@@ -654,10 +588,70 @@ export default function LeadsPage() {
     return pages;
   }
 
+  // El rango de la página que se ve: «1–20 de 46».
+  const desde = Math.min((page - 1) * 20 + 1, total);
+  const hasta = Math.min(page * 20, total);
+  const todosMarcados = filteredLeads.length > 0 && selectedIds.length === filteredLeads.length;
+  const algunoMarcado = selectedIds.length > 0 && !todosMarcados;
+  // Las columnas de la tabla, para que el estado vacío ocupe la fila entera.
+  // Casilla, seis de datos y «⋮»; las tres de pantalla ancha; campus y gestora si salen.
+  const columnas = 8 + 3 + (showProjectColumn ? 1 : 0) + (veGestoras ? 1 : 0);
+
+  // Rediseño #1441: «Importar» y «Exportar» a la vista, como botones discretos;
+  // Wasapi, la configuración y el recorrido, en el «⋮». Mismos permisos y mismo
+  // comportamiento que cuando eran botones sueltos. En el móvil la cabecera lleva
+  // solo el «+», como la propuesta: estas acciones van al final de la lista.
+  const accionesDeLaLista = vista === 'lista' ? (
+          <>
+            {esAdmin && can('leads.create') && (
+              <Button variant="ghost" onClick={() => setCsvImportOpen(true)} title="Importar prospectos desde un CSV">
+                Importar
+              </Button>
+            )}
+            {filteredLeads.length > 0 && can('leads.export') && (
+              <Button
+                variant="ghost"
+                onClick={abrirExport}
+                disabled={exportLoading}
+                title="Exportar (Excel/CSV/JSON) — todos los resultados filtrados"
+                aria-label="Exportar"
+              >
+                {exportLoading ? 'Preparando…' : 'Exportar'}
+              </Button>
+            )}
+            <MenuAcciones etiqueta="Más acciones de prospectos">
+              {/* Es el recorrido de la lista: en «Equipo» sus partes están escondidas. */}
+              {vista === 'lista' && <VerRecorrido id="prospectos" comoOpcion listo={!loading} />}
+              <OpcionMenu icono={<WhatsappLogo size={16} aria-hidden="true" />} onClick={() => setWasapiOpen(true)} title="Descargar plantilla Wasapi (CSV bulk WhatsApp)" ariaLabel="Wasapi">
+                Plantilla Wasapi (WhatsApp masivo)
+              </OpcionMenu>
+              {esAdmin && (
+                <>
+                  <SeparadorMenu />
+                  <OpcionMenu icono={<Notepad size={16} aria-hidden="true" />} onClick={() => navigate('/configuracion/campos')}>
+                    Campos personalizados de prospectos
+                  </OpcionMenu>
+                  <OpcionMenu icono={<PlugsConnected size={16} aria-hidden="true" />} onClick={() => navigate('/conexion/webhooks/prospectos')}>
+                    Webhook de captura
+                  </OpcionMenu>
+                  <OpcionMenu icono={<ChatCircleText size={16} aria-hidden="true" />} onClick={() => navigate('/whatsapp/plantillas')}>
+                    Plantillas de WhatsApp
+                  </OpcionMenu>
+                </>
+              )}
+            </MenuAcciones>
+          </>
+  ) : null;
+
   return (
-    /* El margen de scroll de lo que señala el recorrido: la barra fija de
+    /* De borde a borde (rediseño #1441): las barras y la tabla llegan a los
+       lados de la pantalla, como las pestañas. Se deshace el relleno del
+       contenido (AppLayout: p-4 lg:p-6) y, debajo de las pestañas, su margen
+       (SubNav: mb-4 lg:mb-5).
+       El margen de scroll de lo que señala el recorrido: la barra fija de
        arriba no le tapa el principio. */
-    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className={'-mx-4 -mb-4 lg:-mx-6 lg:-mb-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64'
+      + (huecoPestanas ? ' -mt-4 lg:-mt-5' : '')}>
       <LeadFormDialog open={formOpen} onClose={() => setFormOpen(false)} onSubmit={handleCreateLead} lead={null} />
 
       {/* Header compacto: titulo + acciones en la misma fila, todo h-9 */}
@@ -666,41 +660,36 @@ export default function LeadsPage() {
         subtitle="Explora y gestiona tus clientes potenciales"
         actions={(
           <>
-          {/* Es el recorrido de la lista: en «Equipo» sus partes están escondidas. */}
-          {vista === 'lista' && <VerRecorrido id="prospectos" listo={!loading} />}
-          {/* Como en el 360: arriba, solo lo que es de la pantalla entera. El
-              «Refrescar» se ha ido al «Actualizar» del buscador (con el aviso de
-              cuántos han entrado) y el «Lista / Pipeline», a las pestañas de
-              encima, que llevan a lo mismo. */}
+          {!esMovil && accionesDeLaLista}
           {can('leads.create') && (
-            <button
-              data-recorrido="prospectos-nuevo"
-              onClick={() => setFormOpen(true)}
-              className="h-9 inline-flex items-center gap-1.5 px-3 rounded-md bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
-            >
-              <Plus size={14} weight="bold" />
-              <span className="hidden sm:inline">Nuevo prospecto</span>
-              <span className="sm:hidden">Nuevo</span>
-            </button>
+          // En el móvil, solo el «+» en un botón cuadrado (rediseño #1441).
+          <Button data-recorrido="prospectos-nuevo" onClick={() => setFormOpen(true)} aria-label="Nuevo prospecto" className="max-sm:w-8 max-sm:px-0">
+            <Plus size={16} aria-hidden="true" />
+            <span className="hidden sm:inline">Nuevo prospecto</span>
+          </Button>
           )}
           </>
         )}
       />
 
-
-      {/* Lista / Equipo (#534, parte 4). La lista, primero y sin nada delante. */}
-      <div className="inline-flex rounded-md border border-border overflow-hidden" role="tablist" aria-label="Vista de prospectos" data-recorrido="prospectos-vistas">
+      {/* Lista / Equipo (#534, parte 4). La lista, primero y sin nada delante.
+          Rediseño #1441: van en la fila de pestañas de arriba (Pipeline,
+          Audiencias); si esa fila no está, aquí debajo, como antes. */}
+      {(() => { const pestanas = (
+      <div className={'flex gap-0.5' + (huecoPestanas ? '' : ' border-b border-border px-4 lg:px-6')} role="tablist" aria-label="Vista de prospectos" data-recorrido="prospectos-vistas">
         {([['lista', 'Lista'], ['equipo', 'Equipo']] as const).map(([v, texto]) => (
           <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-            className={'px-4 py-1.5 text-sm font-medium transition-colors '
-              + (vista === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+            // Las mismas medidas que las pestañas de al lado (SubNav): 14 px, 12×10.
+            className={'-mb-px border-b-2 px-2.5 py-3 text-sm font-medium whitespace-nowrap transition-colors '
+              + (vista === v ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
             {texto}
           </button>
         ))}
       </div>
+      ); return huecoPestanas ? createPortal(pestanas, huecoPestanas) : pestanas; })()}
 
       {vista === 'equipo' && (
-        <div className="space-y-6" role="tabpanel" aria-label="Equipo">
+        <div className="space-y-6 p-4 lg:px-6 lg:py-5" role="tabpanel" aria-label="Equipo">
           {/* Lo que ha recibido cada gestora y quién está activa ahora (#11 del
               360; sombreado: CRM#524 / ISEIE #293). Solo para quien manda: es
               una vista del reparto de todo el equipo, no algo que una gestora
@@ -779,105 +768,50 @@ export default function LeadsPage() {
 
       {/* LA LISTA. Se esconde (no se desmonta) en «Equipo», para no perder la
           página, la selección ni los filtros al volver. */}
-      <div hidden={vista !== 'lista'} className="space-y-6" role="tabpanel" aria-label="Lista">
+      <div id="lista-de-prospectos" hidden={vista !== 'lista'} className="bg-card" role="tabpanel" aria-label="Lista">
 
-      {/* Barra de herramientas de la pantalla, como en el 360. */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {filteredLeads.length > 0 && can('leads.export') && (
-          <button
-            onClick={abrirExport}
-            disabled={exportLoading}
-            title="Exportar (Excel/CSV/JSON) — todos los resultados filtrados"
-            aria-label="Exportar"
-            className="h-9 inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-md border border-border bg-card text-xs sm:text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+      {/* LOS TRAMOS, A LA VISTA. Diego, 24/09: «esto debe funcionar
+          directamente, tuve que tocarlo para verlo [...] sí o sí mostrar todos
+          y atrasados, con filtros hoy, mañana, vencidos». Un filtro que hay que
+          descubrir no lo usa nadie, y este es el que ordena la mañana. Desde el
+          rediseño #1441 están aquí todos, con su cuenta (antes, cuatro aquí y el
+          resto dentro de «Filtros»). Las cuentas son de toda la base (#132). */}
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 max-sm:hidden lg:px-6">
+        <span className="mr-1 text-[12.5px] text-tenue">
+          Cuándo toca
+        </span>
+        {([
+          ['', 'Todos', undefined],
+          ['urgent', 'Acción hoy', quickCounts?.urgent],
+          ['overdue', 'Vencidos', quickCounts?.overdue],
+          ['today', 'Hoy', quickCounts?.today],
+          ['tomorrow', 'Mañana', quickCounts?.tomorrow],
+          ['week', '7 días', quickCounts?.week],
+          ['no-reminder', 'Sin programar', quickCounts?.noReminder],
+          ['no-contact', 'Sin contacto', quickCounts?.noContact],
+        ] as Array<[string, string, number | undefined]>).map(([valor, texto, cuantos]) => (
+          <Chip
+            key={valor || 'todos'}
+            activo={quickFilter === valor}
+            onClick={() => setQuickFilter(valor)}
+            aria-pressed={quickFilter === valor}
+            cuenta={typeof cuantos === 'number' ? cuantos : null}
           >
-            <DownloadSimple size={14} weight="bold" />
-            <span className="hidden md:inline">{exportLoading ? 'Preparando…' : 'Exportar'}</span>
-          </button>
-        )}
-        {/* Y aquí un «Reportes», que llevaba al mismo sitio que el acceso
-            «Reportes» del bloque de abajo. Se queda el del bloque, como en
-            MultiCRM, y para los mismos: admin y superadmin. */}
-        <button
-          onClick={() => setWasapiOpen(true)}
-          title="Descargar plantilla Wasapi (CSV bulk WhatsApp)"
-          aria-label="Wasapi"
-          className="h-9 inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-md border border-border bg-card text-xs sm:text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-        >
-          <WhatsappLogo size={14} weight="bold" />
-          <span className="hidden md:inline">Wasapi</span>
-        </button>
-        {(user?.role === 'admin' || user?.role === 'superadmin') && (
-          <div className="relative" ref={moreRef}>
-            <button
-              onClick={() => setMoreOpen(!moreOpen)}
-              className="h-9 inline-flex items-center gap-1.5 px-2.5 sm:px-3 rounded-md border border-border bg-card text-xs sm:text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
-              aria-expanded={moreOpen}
-            >
-              <span className="hidden md:inline">Configurar</span>
-              <span className="md:hidden">Más</span>
-              <CaretDown size={11} weight="bold" />
-            </button>
-            {moreOpen && (
-              <div className="absolute right-0 top-full mt-1 bg-card border border-border rounded-lg shadow-popover z-30 w-max py-1">
-                <button
-                  onClick={() => { setCsvImportOpen(true); setMoreOpen(false); }}
-                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted flex items-center gap-2 whitespace-nowrap"
-                >
-                  <UploadSimple size={13} weight="regular" className="flex-shrink-0" /> Importar desde CSV
-                </button>
-                <div className="my-1 border-t border-border" />
-                <button
-                  onClick={() => { navigate('/configuracion/campos'); setMoreOpen(false); }}
-                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted flex items-center gap-2 whitespace-nowrap"
-                >
-                  <Notepad size={13} weight="regular" className="flex-shrink-0" /> Campos personalizados de prospectos
-                </button>
-                <button
-                  onClick={() => { navigate('/conexion/webhooks/prospectos'); setMoreOpen(false); }}
-                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted flex items-center gap-2 whitespace-nowrap"
-                >
-                  <PlugsConnected size={13} weight="regular" className="flex-shrink-0" /> Webhook de captura
-                </button>
-                <button
-                  onClick={() => { navigate('/whatsapp/plantillas'); setMoreOpen(false); }}
-                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted flex items-center gap-2 whitespace-nowrap"
-                >
-                  <ChatCircleText size={13} weight="regular" className="flex-shrink-0" /> Plantillas de WhatsApp
-                </button>
-              </div>
-            )}
-          </div>
+            {texto}
+          </Chip>
+        ))}
+        {/* Las dos alertas del Dashboard llegan aquí con su filtro (#534, parte 5):
+            no tienen chip propio, así que se ven puestas y se quitan con la «×». */}
+        {(quickFilter === 'sin-gestora' || quickFilter === 'sin-actividad') && (
+          <Chip activo onQuitar={() => setQuickFilter('')} quitarEtiqueta="Quitar filtro rápido" aria-pressed>
+            {quickFilter === 'sin-gestora' ? 'Sin gestora' : 'Sin actividad'}
+          </Chip>
         )}
       </div>
 
-      {/* Arriba el buscador, con «Actualizar» y el aviso de cuántos han entrado;
-          el resto de filtros, dentro de «Filtros». Como en el 360. Los dos son un
-          solo paso del recorrido. */}
-      <div data-recorrido="prospectos-filtros" className="space-y-6">
-      <BarraFiltros
-        busqueda={search}
-        onBusqueda={setSearch}
-        placeholder="Buscar por nombre, email o teléfono"
-        desplegables={[]}
-        hayFiltros={!!(search || filterEstado || filterOrigen || filterPais || filterResponsable || filterProducto || dateFrom || dateTo || filterDup || filterReincidente || quickFilter)}
-        onLimpiar={() => {
-          setSearch('');
-          setFilterEstado('');
-          setFilterOrigen('');
-          setFilterPais('');
-          setFilterResponsable('');
-          setFilterProducto('');
-          setDateRange('', '');
-          setFilterDup(false);
-          setFilterReincidente(false);
-          setQuickFilter('');
-        }}
-        nuevos={newCount}
-        onActualizar={() => { setNewCount(0); refetch(); }}
-        actualizando={loading}
-      />
-
+      {/* El buscador y el resto de filtros, juntos: son un solo paso del recorrido (#928).
+          Rediseño #1441: chips a la izquierda; el orden y el buscador, a la derecha. */}
+      <div data-recorrido="prospectos-filtros" className="border-b border-border px-4 py-2.5 lg:px-6">
       <LeadsFiltersBar
         activeProject={activeProject}
         gestores={gestores}
@@ -902,6 +836,10 @@ export default function LeadsPage() {
         stats={stats}
         leadsCount={leads.length}
         filteredCount={filteredLeads.length}
+        total={total}
+        nuevos={newCount}
+        onActualizar={() => { setNewCount(0); refetch(); }}
+        actualizando={loading}
         onAssignPending={async () => {
           if (!activeProject?.id || activeProject.id < 0) return;
           try {
@@ -924,66 +862,46 @@ export default function LeadsPage() {
 
       {/* Error state */}
       {error && (
-        <div className="bg-destructive-soft border border-destructive/30 rounded-lg p-6 text-center">
+        <div className="mx-4 my-3 rounded-lg border border-destructive/30 bg-destructive-soft p-6 text-center lg:mx-6">
           <WarningCircle size={32} className="text-destructive mx-auto mb-2" weight="regular" />
           <p className="text-sm text-destructive font-medium">{error}</p>
         </div>
       )}
 
-      {/* LOS TRAMOS, A LA VISTA (como en el 360). Siguen también dentro de
-          «Filtros», con el resto: aquí están los que se pulsan a diario. El id
-          es adonde baja «Ver todos» de Siguientes acciones. */}
-      <div id="lista-de-prospectos" className="flex flex-wrap items-center gap-1.5 scroll-mt-4">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">
-          Cuándo toca
-        </span>
-        {([
-          ['', 'Todos', undefined],
-          ['overdue', 'Vencidos', quickCounts?.overdue],
-          ['today', 'Hoy', quickCounts?.today],
-          ['tomorrow', 'Mañana', quickCounts?.tomorrow],
-        ] as Array<[string, string, number | undefined]>).map(([valor, texto, cuantos]) => (
-          <button
-            key={valor || 'todos'}
-            type="button"
-            onClick={() => setQuickFilter(valor)}
-            aria-pressed={quickFilter === valor}
-            className={'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12px] font-medium transition-colors '
-              + (quickFilter === valor
-                ? 'border-primary bg-primary text-primary-foreground'
-                : 'border-border bg-card hover:bg-muted')}
-          >
-            {texto}
-            {typeof cuantos === 'number' && cuantos > 0 && (
-              <span className={'tabular-nums text-[11px] ' + (quickFilter === valor ? 'opacity-80' : 'text-muted-foreground')}>
-                {cuantos}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* Table */}
-      <div data-recorrido="prospectos-lista" className="bg-card rounded-lg border border-border">
+      {/* La tabla, de borde a borde y sin recuadro (rediseño #1441). */}
+      <div data-recorrido="prospectos-lista">
         {/* Desktop table */}
-        <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead className="bg-muted/80 backdrop-blur supports-[backdrop-filter]:bg-muted/60 border-b sticky top-0 z-10">
+        <div className="relative hidden md:block overflow-x-auto">
+          <Tabla envolver={false}>
+            <thead>
               <tr>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Nombre</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Teléfono</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Programa</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Valor</th>
+                <Th className="w-11">
+                  {/* Marca la página que se ve: las acciones en bloque salen abajo. */}
+                  <input
+                    type="checkbox"
+                    checked={todosMarcados}
+                    ref={(el) => { if (el) el.indeterminate = algunoMarcado; }}
+                    onChange={toggleSelectAll}
+                    aria-label="Seleccionar todos los de esta página"
+                    className={CASILLA}
+                  />
+                </Th>
+                <Th>Nombre</Th>
+                <Th>Estado</Th>
+                <Th>Programa</Th>
+                <Th>Origen</Th>
+                <Th>Entró</Th>
+                <Th>Siguiente paso</Th>
+                <Th className="hidden 2xl:table-cell">Teléfono</Th>
+                <Th className="hidden 2xl:table-cell">Valor</Th>
                 {showProjectColumn && (
-                  <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Proyecto</th>
+                  <Th className="hidden 2xl:table-cell">Proyecto</Th>
                 )}
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Origen</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Estado</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Recibido</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Último contacto</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Próximo</th>
-                <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Gestor</th>
-                <th className="px-5 py-2.5 text-right text-xs text-muted-foreground pr-3">Acciones</th>
+                <Th className="hidden 2xl:table-cell">Último contacto</Th>
+                {/* Quién lo lleva: para quien ve a las gestoras. A una gestora
+                    le sobra, son todos suyos. */}
+                {veGestoras && <Th>Gestor</Th>}
+                <Th className="w-12"><span className="sr-only">Acciones</span></Th>
               </tr>
             </thead>
             <tbody>
@@ -993,25 +911,33 @@ export default function LeadsPage() {
                 </>
               )}
               {filteredLeads.map((lead) => {
-                const priority = getLeadPriority(lead);
-                const pStyle = getPriorityStyle(priority);
-                // Resaltado para leads pendientes de primer contacto (default tras webhook
-                // o cuando un seguimiento se vence sin contactar). Hace que la fila
-                // "salte a la vista" en la tabla sin tapar el color de prioridad.
+                const pStyle = getPriorityStyle(getLeadPriority(lead));
                 const isPorContactar = lead.estado === 'por_contactar' || lead.status === 'por_contactar';
+                const marcado = selectedIds.includes(lead.id);
+                const toca = cuandoToca(lead.next_reminder_at);
                 return (
-                <tr
+                <Fila
                   key={lead.id}
                   onClick={() => setDrawerLeadId(lead.id)}
                   title={isPorContactar ? 'Por contactar — pendiente de primer contacto' : `Prioridad: ${pStyle.label}`}
-                  className={`border-b last:border-0 border-l-4 ${pStyle.borderClass} ${pStyle.rowBgClass} hover:bg-muted/50 transition-colors cursor-pointer ${isPorContactar ? 'bg-warning-soft ring-1 ring-warning/40 dark:ring-warning/40' : ''}`}
+                  // Sin franjas ni fondos de color (rediseño #1441): lo que pide
+                  // acción lo dicen el estado y el «Siguiente paso» en rojo.
+                  className={'cursor-pointer' + (marcado ? ' bg-info-soft/50' : '')}
+                  aria-selected={marcado || undefined}
                 >
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2.5">
-                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${getAvatarColor(lead.id)}`}>
-                        {getInitials(lead.nombre)}
-                      </div>
-                      <span className="font-semibold">{lead.nombre}</span>
+                  <Td onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="checkbox"
+                      checked={marcado}
+                      onChange={() => toggleSelected(lead.id)}
+                      aria-label={`Seleccionar a ${lead.nombre}`}
+                      className={CASILLA}
+                    />
+                  </Td>
+                  <Td>
+                    <div className="flex items-center gap-[9px]">
+                      <Iniciales nombre={lead.nombre} tamano="xs" neutro />
+                      <span className="font-medium">{lead.nombre}</span>
                       {lead.reincidente && <LeadFlagBadge kind="reincidente" />}
                       {lead.es_propuesto && <LeadFlagBadge kind="propuesto" />}
                       {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" />}
@@ -1024,164 +950,136 @@ export default function LeadsPage() {
                         <LeadFlagBadge kind="inactivo" daysInactive={lead.dias_inactivo} />
                       )}
                     </div>
-                  </td>
-                  <td className="px-5 py-3.5 text-muted-foreground whitespace-nowrap">{lead.telefono || <span className="text-muted-foreground/50">—</span>}</td>
-                  <td className="px-5 py-3.5 text-xs">
-                    {lead.producto_interes ? (
-                      <span className="inline-block px-2 py-1 bg-primary/10 text-primary rounded font-medium max-w-[260px] whitespace-normal leading-snug" title={lead.producto_interes}>
-                        {lead.producto_interes.length > 90 ? lead.producto_interes.slice(0, 88) + '…' : lead.producto_interes}
-                      </span>
-                    ) : lead.landing_url ? (
-                      (() => {
-                        // Mostrar el último segmento legible de la URL como "origen"
-                        // ej: https://psikoaprende.com/contacto/ → "página de contacto"
-                        let label = 'origen web';
-                        try {
-                          const path = new URL(lead.landing_url).pathname.replace(/\/$/, '').split('/').filter(Boolean);
-                          const last = path[path.length - 1] || 'home';
-                          // Limpiar: convertir guiones a espacios + capitalizar primera letra
-                          label = `Desde: ${last.replace(/-/g, ' ').replace(/^(.)/, (c) => c.toUpperCase())}`;
-                        } catch { /* mantener fallback */ }
-                        return (
-                          <span className="inline-block px-2 py-0.5 bg-muted text-muted-foreground rounded font-medium italic" title={lead.landing_url}>
-                            {label.length > 40 ? label.slice(0, 38) + '…' : label}
-                          </span>
-                        );
-                      })()
-                    ) : (
-                      <span className="text-muted-foreground italic">Por definir</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3.5 text-xs">
-                    {lead.valor_oportunidad === 'alto' && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-semibold bg-success-soft text-success-soft-foreground" title="Producto de valor alto">
-                        <span className="w-1.5 h-1.5 rounded-full bg-success" />Alto
-                      </span>
-                    )}
-                    {lead.valor_oportunidad === 'medio' && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded font-medium bg-warning-soft text-warning-soft-foreground" title="Producto de valor medio">
-                        <span className="w-1.5 h-1.5 rounded-full bg-warning" />Medio
-                      </span>
-                    )}
-                    {lead.valor_oportunidad === 'bajo' && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-muted-foreground bg-muted" title="Producto de valor bajo">
-                        <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/60" />Bajo
-                      </span>
-                    )}
-                    {!lead.valor_oportunidad && <span className="text-muted-foreground/60">—</span>}
-                  </td>
-                  {showProjectColumn && (
-                    <td className="px-5 py-3.5 text-xs text-muted-foreground">{etiquetaCampusPais(lead.proyecto_nombre, lead.pais_origen) || '—'}</td>
-                  )}
-                  <td className="px-5 py-3.5">
-                    <ChannelBadge channel={lead.origen} />
-                    {/* Con un solo campus no hay columna de campus: el país va aquí (#221). */}
-                    {!showProjectColumn && lead.pais_origen && (
-                      <span className="block mt-0.5 text-secundario text-muted-foreground">{nombreDelPais(lead.pais_origen)}</span>
-                    )}
-                  </td>
-                  <td className="px-5 py-3.5">
+                  </Td>
+                  <Td>
                     <QuickStatusChange
                       leadId={lead.id}
                       currentStatus={lead.estado}
                       responsableId={lead.responsable_id}
                       onChanged={() => refetch?.()}
                     />
-                  </td>
-                  <td className="px-5 py-3.5 text-xs">
-                    {lead.created_at ? (
-                      <div className="flex flex-col leading-tight">
-                        <span className="whitespace-nowrap text-foreground">{new Date(lead.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })}</span>
-                        <span className="text-muted-foreground text-[11px]">{new Date(lead.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
-                      </div>
-                    ) : <span className="text-muted-foreground/60">—</span>}
-                  </td>
-                  <td className="px-5 py-3.5 text-muted-foreground text-xs">
-                    {lead.last_interaction_at ? formatFecha(lead.last_interaction_at) : <span className="text-muted-foreground/60">Sin contacto</span>}
-                  </td>
-                  <td className="px-5 py-3.5 text-xs">
-                    {lead.next_reminder_at ? (
-                      <span className={yaPaso(lead.next_reminder_at) ? 'text-destructive font-medium' : 'text-foreground'}>
-                        {formatRelative(lead.next_reminder_at, { future: true })}
+                  </Td>
+                  <Td className="text-muted-foreground">
+                    {lead.producto_interes ? (
+                      <span className="block max-w-[280px] truncate" title={lead.producto_interes}>
+                        {lead.producto_interes}
                       </span>
-                    ) : <span className="text-muted-foreground/60">—</span>}
-                  </td>
-                  <td className="px-5 py-3.5 text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</td>
-                  <td className="px-5 py-3.5 text-right pr-3">
-                    <div className="flex items-center justify-end gap-1.5">
-                    <AtajosDeFicha leadId={lead.id} nombre={lead.nombre} onFichaRapida={() => setDrawerLeadId(lead.id)} />
-                    <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
-                    </div>
-                  </td>
-                </tr>
+                    ) : lead.landing_url ? (
+                      (() => {
+                        // El último tramo legible de la URL como «origen»:
+                        // https://psikoaprende.com/contacto/ → «Desde: Contacto».
+                        let label = 'origen web';
+                        try {
+                          const path = new URL(lead.landing_url).pathname.replace(/\/$/, '').split('/').filter(Boolean);
+                          const last = path[path.length - 1] || 'home';
+                          label = `Desde: ${last.replace(/-/g, ' ').replace(/^(.)/, (c) => c.toUpperCase())}`;
+                        } catch { /* mantener fallback */ }
+                        return (
+                          <span className="block max-w-[280px] truncate text-tenue" title={lead.landing_url}>
+                            {label}
+                          </span>
+                        );
+                      })()
+                    ) : (
+                      <span className="text-tenue">Por definir</span>
+                    )}
+                  </Td>
+                  <Td className="text-muted-foreground">
+                    {/* Solo el canal (rediseño #1441). El país se filtra en «Más filtros»
+                        y se ve en la ficha; con varios campus, en la columna Proyecto. */}
+                    {CHANNEL_LABELS[lead.origen] || lead.origen || <span className="text-tenue">—</span>}
+                  </Td>
+                  <Td className="tabular-nums text-muted-foreground">
+                    {lead.created_at ? (
+                      // La fecha y la hora exactas, al pasar el ratón.
+                      <span title={new Date(lead.created_at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}>
+                        {cuandoEntro(lead.created_at)}
+                      </span>
+                    ) : <span className="text-tenue">—</span>}
+                  </Td>
+                  <Td className="tabular-nums">
+                    {toca ? (
+                      <span
+                        className={toca.vencido ? 'font-medium text-destructive' : toca.hoy ? 'text-foreground' : 'text-muted-foreground'}
+                        title={toca.vencido ? 'Vencido' : undefined}
+                      >
+                        {toca.texto}
+                      </span>
+                    ) : <span className="text-muted-foreground">—</span>}
+                  </Td>
+                  <Td className="hidden 2xl:table-cell text-muted-foreground">{lead.telefono || <span className="text-tenue">—</span>}</Td>
+                  <Td className="hidden 2xl:table-cell">
+                    {lead.valor_oportunidad === 'alto' && <Badge variant="exito" title="Producto de valor alto">Alto</Badge>}
+                    {lead.valor_oportunidad === 'medio' && <Badge variant="aviso" title="Producto de valor medio">Medio</Badge>}
+                    {lead.valor_oportunidad === 'bajo' && <Badge variant="secondary" title="Producto de valor bajo">Bajo</Badge>}
+                    {!lead.valor_oportunidad && <span className="text-tenue">—</span>}
+                  </Td>
+                  {showProjectColumn && (
+                    <Td className="hidden 2xl:table-cell text-muted-foreground">{etiquetaCampusPais(lead.proyecto_nombre, lead.pais_origen) || '—'}</Td>
+                  )}
+                  <Td className="hidden 2xl:table-cell text-muted-foreground">
+                    {lead.last_interaction_at ? formatFecha(lead.last_interaction_at) : <span className="text-tenue">Sin contacto</span>}
+                  </Td>
+                  {veGestoras && (
+                    <Td className="text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</Td>
+                  )}
+                  <Td className="pr-5 text-right">
+                    <QuickActions comoMenu lead={lead} onFichaRapida={() => setDrawerLeadId(lead.id)} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
+                  </Td>
+                </Fila>
                 );
               })}
               {!loading && filteredLeads.length === 0 && !error && (
                 <tr>
-                  <td colSpan={showProjectColumn ? 13 : 12} className="px-5">
+                  <td colSpan={columnas} className="px-5">
                     <EmptyState
                       icon={Users}
-                      title={
-                        leads.length === 0
-                          ? 'No se encontraron prospectos'
-                          : `Sin resultados en esta página para el filtro "${quickFilter || ''}"`
-                      }
-                      description={
-                        leads.length === 0
-                          ? 'Ajusta los filtros o crea un nuevo prospecto manualmente.'
-                          : `Hay ${leads.length} leads cargados pero ninguno coincide con el filtro. Cambia el filtro o pasa a la siguiente página de resultados.`
-                      }
+                      title="No se encontraron prospectos"
+                      description="Ajusta los filtros o crea un nuevo prospecto manualmente."
                     />
                   </td>
                 </tr>
               )}
             </tbody>
-          </table>
+          </Tabla>
         </div>
 
         {/* Mobile cards */}
-        <div className="md:hidden divide-y">
+        <div className="md:hidden">
           {loading && leads.length === 0 && (
             <div className="p-8 text-center">
               <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto" />
             </div>
           )}
-          {filteredLeads.map((lead) => (
+          {filteredLeads.map((lead) => {
+            const toca = cuandoToca(lead.next_reminder_at);
+            return (
+            /* Rediseño #1441: iniciales, nombre y programa; a la derecha, el estado
+               y el siguiente paso. Pulsar abre el panel; el «⋮», las acciones. */
             <div
               key={lead.id}
               onClick={() => setDrawerLeadId(lead.id)}
-              className="p-4 space-y-2.5 cursor-pointer active:bg-muted/50 transition-colors"
+              className="grid cursor-pointer grid-cols-[36px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-[14px] leading-[1.45] transition-colors active:bg-muted/50"
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${getAvatarColor(lead.id)}`}>
-                    {getInitials(lead.nombre)}
-                  </div>
-                  <span className="text-[13px] font-semibold truncate">{lead.nombre}</span>
+              <Iniciales nombre={lead.nombre} tamano="md" neutro className="text-[11px]" />
+              <div className="min-w-0">
+                <div className="truncate text-sm font-semibold">{lead.nombre}</div>
+                <div className="truncate text-[13px] text-muted-foreground">
+                  {lead.producto_interes || CHANNEL_LABELS[lead.origen] || lead.origen || 'Por definir'}
                 </div>
+              </div>
+              <div className="text-right">
                 <StatusBadge status={lead.estado} />
+                <div className={'mt-[3px] text-[12px] tabular-nums ' + (toca?.vencido ? 'font-medium text-destructive' : 'text-tenue')}>
+                  {toca ? toca.texto : '—'}
+                </div>
               </div>
-              <p className="text-[13px] text-muted-foreground truncate">{lead.email}</p>
-              <div className="flex items-center gap-2 flex-wrap text-[11px]">
-                <ChannelBadge channel={lead.origen} />
-                {lead.last_interaction_at && (
-                  <span className="text-muted-foreground">Último: <span className="text-foreground">{formatFecha(lead.last_interaction_at)}</span></span>
-                )}
-                {lead.next_reminder_at && (
-                  <span className={yaPaso(lead.next_reminder_at) ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
-                    Próximo: <span className="font-medium">{formatRelative(lead.next_reminder_at, { future: true })}</span>
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center justify-between pt-1 border-t border-border/60">
-                <span className="text-[11px] text-muted-foreground">{lead.responsable_nombre || 'Sin asignar'}</span>
-                <span className="flex items-center gap-1.5">
-                <AtajosDeFicha leadId={lead.id} nombre={lead.nombre} onFichaRapida={() => setDrawerLeadId(lead.id)} />
-                <QuickActions lead={lead} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
-                </span>
+              <div className="-my-2 -mr-2" onClick={(e) => e.stopPropagation()}>
+                <QuickActions comoMenu lead={lead} onFichaRapida={() => setDrawerLeadId(lead.id)} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
               </div>
             </div>
-          ))}
+            );
+          })}
           {!loading && leads.length === 0 && filteredLeads.length === 0 && !error && (
             <EmptyState
               icon={Users}
@@ -1191,48 +1089,59 @@ export default function LeadsPage() {
           )}
         </div>
 
-        {/* Pagination */}
+        {/* El pie: el rango a la izquierda, Anterior y Siguiente a la derecha.
+            Entre los dos, las páginas de alrededor para saltar sin ir de una en
+            una (en el móvil, solo las flechas). */}
         {total > 0 && (
-          // En el móvil la fila no cabe (se salía 22 px a 375): salta de línea y
-          // «Anterior»/«Siguiente» se quedan en la flecha.
-          <div className="px-5 py-3 border-t flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
-            <span>
-              Mostrando <strong className="text-foreground">{Math.min((page - 1) * 20 + 1, total)}&ndash;{Math.min(page * 20, total)}</strong> de {total}
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => setPage(Math.max(1, page - 1))}
-                disabled={page === 1}
-                aria-label="Página anterior"
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium hover:bg-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
-              >
-                <CaretLeft size={12} weight="bold" /> <span className="hidden sm:inline">Anterior</span>
-              </button>
-              {getVisiblePages().map((p) => (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-                    p === page
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'border border-border bg-card hover:bg-muted'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
-              <button
-                onClick={() => setPage(Math.min(totalPages, page + 1))}
-                disabled={page === totalPages}
-                aria-label="Página siguiente"
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-card text-xs font-medium hover:bg-muted transition-colors disabled:opacity-40 disabled:pointer-events-none"
-              >
-                <span className="hidden sm:inline">Siguiente</span> <CaretRight size={12} weight="bold" />
-              </button>
-            </div>
-          </div>
+          <nav aria-label="Paginación" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+            <span className="tabular-nums">{desde}–{hasta} de {total}</span>
+            <span className="flex-1" />
+            {totalPages > 1 && (
+              <span className="hidden items-center gap-0.5 md:flex">
+                {getVisiblePages().map((p) => (
+                  <Button
+                    key={p}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setPage(p)}
+                    aria-current={p === page ? 'page' : undefined}
+                    aria-label={`Página ${p}`}
+                    className={'min-w-7 px-2 tabular-nums' + (p === page ? ' text-foreground' : '')}
+                  >
+                    {p}
+                  </Button>
+                ))}
+              </span>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setPage(Math.max(1, page - 1))}
+              disabled={page === 1}
+              aria-label="Página anterior"
+            >
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage(Math.min(totalPages, page + 1))}
+              disabled={page >= totalPages}
+              aria-label="Página siguiente"
+            >
+              Siguiente
+            </Button>
+          </nav>
         )}
       </div>
+
+      {/* En el móvil, lo que en el PC va junto a «Nuevo prospecto» (#1441). */}
+      {esMovil && accionesDeLaLista && (
+        <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
+          <span className="flex-1 text-[13px] text-tenue">Más acciones</span>
+          {accionesDeLaLista}
+        </div>
+      )}
 
       {/* LO QUE TOCA, HOY Y MAÑANA. Diego, 18/11 (PR CRM#883): se queda en
           Prospectos, debajo de la lista, que ahora abre primero; y separado en
@@ -1242,7 +1151,9 @@ export default function LeadsPage() {
           detrás de PROCESO_EN_PRUEBAS, como antes; la cola y el proceso
           comercial siguen en el menú de Prospectos. */}
       {PROCESO_EN_PRUEBAS && (
-        <LoQueTocaHoyYManana projectId={proyectoDeLaCola} projectIds={campusCsv} onAbrir={(id) => setDrawerLeadId(id)} />
+        <div className="border-t border-border bg-background px-4 py-5 lg:px-6">
+          <LoQueTocaHoyYManana projectId={proyectoDeLaCola} projectIds={campusCsv} onAbrir={(id) => setDrawerLeadId(id)} />
+        </div>
       )}
 
       </div>

@@ -51,12 +51,12 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
           </div>
 
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground font-semibold">{n.etiqueta}</span>
+            <span className="text-[10px] text-muted-foreground font-medium">{n.etiqueta}</span>
             {n.veces > 1 && (
               // El «desde» es lo que convierte «×6» en información: seis veces
               // en un día y seis en dos meses no son lo mismo.
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground tabular-nums"
+                className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground tabular-nums"
                 title={`${n.veces} avisos iguales, el primero ${haceCuanto(n.desde)}`}
               >
                 ×{n.veces}
@@ -82,9 +82,9 @@ function Seccion({
   return (
     <section>
       <header className="flex items-center gap-2 px-4 h-10 bg-muted/30 border-b border-border">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">{titulo}</h4>
+        <h4 className="text-xs font-medium text-foreground">{titulo}</h4>
         {sinLeer > 0 && (
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums">
+          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums">
             {sinLeer}
           </span>
         )}
@@ -141,7 +141,7 @@ export default function NotificationsList() {
           <Bell size={16} weight="duotone" className="text-primary flex-shrink-0" />
           <h3 className="text-sm font-bold whitespace-nowrap">Todas las notificaciones</h3>
           {sinLeer > 0 && (
-            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary flex-shrink-0 tabular-nums">
+            <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary flex-shrink-0 tabular-nums">
               {sinLeer} sin leer
             </span>
           )}

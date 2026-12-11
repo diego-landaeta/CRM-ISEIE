@@ -315,11 +315,11 @@ export default function BancoPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left">
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Número</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Quién</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground text-right">Mensajes</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Desde</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Hasta</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Número</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Quién</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground text-right">Mensajes</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Desde</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Hasta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -369,12 +369,12 @@ export default function BancoPage() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border text-left">
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground whitespace-nowrap">Fecha</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Número</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Quién</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Sentido</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Tipo</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Texto</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap">Fecha</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Número</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Quién</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Sentido</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Tipo</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Texto</th>
                     </tr>
                   </thead>
                   <tbody>

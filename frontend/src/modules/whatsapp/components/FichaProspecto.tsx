@@ -297,7 +297,7 @@ export default function FichaProspecto({
                 </div>
 
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                  <p className="text-xs font-medium text-muted-foreground mb-2">
                     Últimas interacciones
                   </p>
                   {datos.interacciones?.length ? (
