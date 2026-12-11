@@ -647,17 +647,31 @@ export async function cursosComoTutora(conexion, moodleUserId, { tope = maxCurso
   if (cursos.length > tope) return { matriculada: cursos.length, comoTutora: null };
   let comoTutora = 0;
   for (const curso of cursos) {
-    const gente = await llamar(conexion, 'core_enrol_get_enrolled_users', {
-      courseid: Number(curso.id),
-      'options[0][name]': 'onlyactive', 'options[0][value]': 1,
-      // Solo lo que hace falta: el curso puede tener cientos de alumnos.
-      'options[1][name]': 'userfields', 'options[1][value]': 'id,roles',
-    }, opciones);
-    if (!Array.isArray(gente)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
-    const yo = gente.find((u) => Number(u.id) === id);
-    if ((yo?.roles || []).some((r) => esRolDeTutora(r?.shortname))) comoTutora += 1;
+    const { roles } = await rolesEnElCurso(conexion, curso.id, id, opciones);
+    // Con la conexión: los roles que el campus añadió en Integraciones › Moodle (CRM#1490)
+    // también cuentan, no solo los del `.env`.
+    if (roles.some((r) => esRolDeTutora(r.shortname, conexion))) comoTutora += 1;
   }
   return { matriculada: cursos.length, comoTutora };
+}
+
+/**
+ * Su rol en UN curso: `{ activa, roles }`. `activa` es false si no sale entre los matriculados
+ * activos (matrícula suspendida o vencida): entonces no tiene rol que valga. La usan el
+ * recuento de sus cursos (`cursosComoTutora`) y la lista de cursos de la ficha del tutor
+ * (`tutor.cursosMoodle.js`, que pone su propio aviso con `siNoEsMoodle`).
+ */
+export async function rolesEnElCurso(conexion, cursoId, moodleUserId, { siNoEsMoodle = NO_CONTESTA_COMO_MOODLE, ...opciones } = {}) {
+  const gente = await llamar(conexion, 'core_enrol_get_enrolled_users', {
+    courseid: Number(cursoId),
+    'options[0][name]': 'onlyactive', 'options[0][value]': 1,
+    // Solo lo que hace falta: el curso puede tener cientos de alumnos.
+    'options[1][name]': 'userfields', 'options[1][value]': 'id,roles',
+  }, opciones);
+  if (!Array.isArray(gente)) throw new MoodleError(siNoEsMoodle, 'NO_ES_MOODLE');
+  const yo = gente.find((u) => Number(u?.id) === Number(moodleUserId));
+  if (!yo) return { activa: false, roles: [] };
+  return { activa: true, roles: (yo.roles || []).filter((r) => r?.shortname) };
 }
 
 /** Lo que necesita el servicio del token para las notas de la ficha del alumno (#532, plugin 1.10.9). */

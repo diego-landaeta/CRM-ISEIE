@@ -172,6 +172,23 @@ describe('#1394 · contar sus cursos en el campus', () => {
     }
   });
 
+  it('un rol que el campus añadió en Integraciones › Moodle (gemela de CRM#1490) cuenta, aunque el `.env` no lo tenga', async () => {
+    const antes = process.env.MOODLE_ROLES_TUTORA;
+    try {
+      delete process.env.MOODLE_ROLES_TUTORA;
+      const f = moodleFalso({ cursos: { 7: [{ id: 1, rol: 'manager' }, { id: 2, rol: 'student' }] } });
+      // El campus que añadió «Gestor» (las redactoras): ese curso es suyo.
+      expect(await cursosComoTutora({ ...conexion, rolesTutora: ['manager'] }, 7, { fetchImpl: f }))
+        .toEqual({ matriculada: 2, comoTutora: 1 });
+      // Y al revés: el `.env` con «manager», pero el campus lo quitó en su pantalla. No cuenta.
+      process.env.MOODLE_ROLES_TUTORA = 'manager';
+      expect(await cursosComoTutora({ ...conexion, rolesTutora: [] }, 7, { fetchImpl: f }))
+        .toEqual({ matriculada: 2, comoTutora: 0 });
+    } finally {
+      if (antes === undefined) delete process.env.MOODLE_ROLES_TUTORA; else process.env.MOODLE_ROLES_TUTORA = antes;
+    }
+  });
+
   it('sin cursos: 0, con una sola llamada', async () => {
     const f = moodleFalso();
     expect(await cursosComoTutora(conexion, 7, { fetchImpl: f })).toEqual({ matriculada: 0, comoTutora: 0 });
