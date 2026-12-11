@@ -603,6 +603,10 @@ export const SECCIONES = [
           // Gemela de CRM#1113, fase 2: desde Productos › Formaciones, crear en el Moodle del campus
           // el curso de una formación, o actualizarlo, con una sección por módulo. Escribe en Moodle.
           a('crear_cursos', 'Crear cursos en Moodle', 'Crear o actualizar en el Moodle de sus campus el curso de una formación, con una sección por módulo.', ADMIN_SOPORTE, { independiente: true }),
+          // Las tutoras redactoras suben lo que hacen a los módulos de un curso (plugin 1.19.0,
+          // gemela de CRM#1514): archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM.
+          // Escribe en Moodle; solo añade.
+          a('subir_contenido', 'Subir contenido a los módulos', 'Subir a los módulos de los cursos del Moodle de sus campus archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM. Solo añade: no borra ni cambia lo que ya hay.', [...ADMIN_SOPORTE, 'tutor_redactor'], { independiente: true }),
         ],
       },
       {
