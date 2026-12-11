@@ -39,7 +39,7 @@ export default function AcuerdoDialog({ cuota, hoy, guardando, error, onGuardar,
 
   return (
     <div className="fixed inset-0 !m-0 z-[80] flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !guardando && onCerrar()} />
+      <div className="fixed inset-0 !m-0 bg-black/40" onClick={() => !guardando && onCerrar()} />
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`}
         className="relative bg-card sm:rounded-lg border border-border w-full max-w-md">
         <form onSubmit={enviar}>

@@ -244,6 +244,8 @@ export async function getReceivable({ projectId = null, projectIds = null, respo
              c.project_id, p.nombre AS proyecto_nombre,
              l.responsable_id, u.nombre AS gestora_nombre,
              ci.numero AS cuota_numero,
+             -- «Cuota 3 de 10» en la cola de Hoy (#1441).
+             (SELECT count(*) FROM conversion_installments x WHERE x.conversion_id = c.id)::int AS cuotas_total,
              ci.importe_previsto::numeric AS importe,
              ci.fecha_vencimiento AS vence,
              -- CRM#1103: Stripe ya no la cobrará sola (sigue pendiente).
@@ -262,6 +264,7 @@ export async function getReceivable({ projectId = null, projectIds = null, respo
              c.project_id, p.nombre AS proyecto_nombre,
              l.responsable_id, u.nombre AS gestora_nombre,
              NULL::int AS cuota_numero,
+             NULL::int AS cuotas_total,
              (c.importe_total - cob.cobrado)::numeric AS importe,
              c.fecha_compromiso_pago AS vence,
              NULL::timestamptz AS cobro_auto_cancelado_el, NULL::text AS cobro_auto_cancelado_motivo
