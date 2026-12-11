@@ -32,6 +32,10 @@ import {
 } from '../components/piezas';
 import EnviosBrevo, { fechaHoraMadrid } from '../components/EnviosBrevo';
 import { contarFuera, errorDeTanda, motivoSinEnviar, TANDA_ENVIO_LOTE, textoFuera, textoMotivos, TOPE_ENVIO_LOTE } from '../components/envioEnLote';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import {
+  CasillaTemarioRevisado, REVISAR_EL_TEMARIO, TemarioQueSeImprime, temarioValidado, textoSinTemario, TITULO_REVISAR_TEMARIO,
+} from '../components/temarioRevisado';
 
 /**
  * Certifex · Diplomas (#272): lo que los alumnos piden desde Moodle y los diplomas ya
@@ -45,7 +49,10 @@ import { contarFuera, errorDeTanda, motivoSinEnviar, TANDA_ENVIO_LOTE, textoFuer
  *  2. El DNI (o NIE o pasaporte) se pone aquí («Sin DNI · Poner») y es OBLIGATORIO (Diego,
  *     20/10): sin él, «Aprobar y emitir» y «Emitir» no se pueden pulsar, y el servidor
  *     tampoco lo aprueba ni lo emite. La firma del alumno no va (FIRMA_EN_DIPLOMA).
- *  3. «Aprobar y emitir»: visto bueno y diploma, en un paso. NO avisa al alumno.
+ *  3. «Aprobar y emitir»: visto bueno y diploma, en un paso. NO avisa al alumno. Antes, el
+ *     temario que se imprimirá tiene que estar revisado (#954): sin elegir la formación ni
+ *     escribir el programa en «Editar», el botón dice «Revisar el temario» y lleva ahí; al
+ *     emitir, se ve la formación con sus módulos y hay que marcar «He revisado el temario».
  *  4. El diploma queda «pendiente de aviso»: se ve el PDF y, si está bien, «Enviar
  *     diploma al alumno». Solo entonces sale el correo, y solo si una persona lo aprueba.
  *  5. Un nombre mal escrito se CORRIGE (mismo número, queda registrado); revocar es para
@@ -145,7 +152,8 @@ const cuantos = (fs: Fallo[]) => fs.reduce((t, f) => t + (f.n ?? 1), 0);
 type Dialogo =
   | null
   // `sinDni`: las que se quedaron fuera por no tener DNI (se dice en la confirmación).
-  | { tipo: 'aprobarEmitir'; ids: number[]; sinDni?: number }
+  // `sinTemario` (#954): las que se quedaron fuera por no tener el temario revisado.
+  | { tipo: 'aprobarEmitir'; ids: number[]; sinDni?: number; sinTemario?: number }
   | { tipo: 'emitir'; ids: number[]; sinDni?: number }
   | { tipo: 'rechazar'; ids: number[] }
   // `lote` (#1201): «Enviar al alumno (n)» de Emitidos; `omitidos`, lo que se quedó fuera y por qué.
@@ -501,8 +509,9 @@ function Casilla({ id, etiqueta, marcada, alCambiar }: { id: string; etiqueta: s
   return <input id={id} type="checkbox" aria-label={etiqueta} checked={marcada} onChange={alCambiar} className="h-4 w-4 accent-[hsl(var(--primary))]" />;
 }
 
-const Th = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-  <th className={cn('px-2 py-2 text-left font-medium', className)}>{children}</th>
+/** Lo demás (`data-recorrido`, #954) pasa tal cual a la celda. */
+const Th = ({ children, className, ...resto }: React.ThHTMLAttributes<HTMLTableCellElement> & { 'data-recorrido'?: string }) => (
+  <th className={cn('px-2 py-2 text-left font-medium', className)} {...resto}>{children}</th>
 );
 
 function Esqueleto() {
@@ -685,6 +694,9 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const [elegidas, setElegidas] = useState<Set<string>>(new Set());
   const [elegidasAviso, setElegidasAviso] = useState<Set<string>>(new Set());
   const [dialogo, setDialogo] = useState<Dialogo>(null);
+  // #954: «He revisado el temario», en el diálogo de emitir. Cada vez que se abre, sin marcar.
+  const [temarioRevisado, setTemarioRevisado] = useState(false);
+  useEffect(() => { setTemarioRevisado(false); }, [dialogo]);
   const [trabajando, setTrabajando] = useState(false);
   const [lote, setLote] = useState<{ hechas: number; total: number } | null>(null);
   const [fallos, setFallos] = useState<Fallo[]>([]);
@@ -946,6 +958,11 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     }
     return { noSeEmitiran, sinTemario };
   };
+  /** #954: las filas de un lote a emitir, para enseñar su temario (Pendientes y Aprobados sin diploma). */
+  const filasDe = (ids: number[]) => {
+    const porId = new Map([...solicitudes, ...despues.sinEmitir].map((c) => [c.matriculaId, c]));
+    return ids.map((id) => porId.get(id)).filter((c): c is Solicitud => !!c);
+  };
   const nombreDe = (exp: string | null) => {
     const d = diplomas.find((x) => x.nexpediente === exp) ?? despues.porAvisar.find((c) => c.nexpediente === exp)?.diploma;
     return d ? `${d.alumno} (${exp})` : exp ?? 'Diploma';
@@ -964,6 +981,9 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const elegidasPendientes = pestana === 'pendientes' ? solicitudes.filter((c) => elegidas.has(String(c.matriculaId))) : [];
   const elegidasConDni = elegidasPendientes.filter(tieneDni).map((c) => c.matriculaId);
   const elegidasSinDni = elegidasPendientes.length - elegidasConDni.length;
+  // #954: con DNI, pero sin el temario revisado, tampoco: se quedan fuera, y se dice.
+  const elegidasListas = elegidasPendientes.filter((c) => tieneDni(c) && temarioValidado(c)).map((c) => c.matriculaId);
+  const elegidasSinTemario = elegidasConDni.length - elegidasListas.length;
   const sinEmitirConDni = despues.sinEmitir.filter(tieneDni);
   const sinEmitirSinDni = despues.sinEmitir.length - sinEmitirConDni.length;
   const conFechas = pestana !== 'terminados';
@@ -1353,7 +1373,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const enviablesDeMas = enviables.length > TOPE_ENVIO_LOTE;
 
   return (
-    <div className="space-y-5 pb-24">
+    <div className="space-y-5 pb-24 [&_[data-recorrido]]:scroll-mt-40">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span className="inline-flex flex-wrap items-center gap-2">
           {conexion?.conectado
@@ -1369,6 +1389,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
           )}
         </span>
         <div className="flex flex-wrap gap-2">
+          {/* #954: el recorrido de Diplomas, con el paso de revisar el temario. */}
+          <VerRecorrido id="diplomas" compacto />
           {!soloLectura && (
             <Button size="sm" onClick={() => setCreandoNuevo(true)} disabled={!conexion?.conectado || !campus?.length}>
               <Plus size={13} weight="bold" className="mr-1.5" /> Nuevo diploma
@@ -1460,7 +1482,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
       <Card padding="none">
         {/* Pestañas y filtros */}
-        <CardSection className="flex flex-wrap items-center gap-2">
+        <CardSection className="flex flex-wrap items-center gap-2" data-recorrido="diplomas-pestanas">
           {PESTANAS.filter((p) => p.clave !== 'revertidos' || !sinRevertidos || pestana === 'revertidos').map((p) => (
             <Pestana key={p.clave} activa={pestana === p.clave} cuenta={contar(p.clave)} onClick={() => irA(p.clave)}>{p.rotulo}</Pestana>
           ))}
@@ -1670,11 +1692,11 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                     <tr className="border-b border-border">
                       {!soloLectura && <th className="w-10 px-4 py-2 text-left"><Casilla id="diplomas-elegir-todas" etiqueta="Elegir toda la página" marcada={todas} alCambiar={() => setElegidas(todas ? new Set() : new Set(filasClave))} /></th>}
                       <Th className={soloLectura ? 'pl-4' : undefined}>Nombre para el diploma</Th>
-                      <Th>Formación · programa a imprimir</Th>
+                      <Th data-recorrido="diplomas-temario">Formación · programa a imprimir</Th>
                       <Th>Solicitado</Th>
                       <Th className="text-right">Nota · avance</Th>
                       <Th className={soloLectura ? 'pr-4' : undefined}>En el CRM</Th>
-                      {!soloLectura && <Th className={cn('pr-4 text-right', ACCIONES_TH)}>Acciones</Th>}
+                      {!soloLectura && <Th data-recorrido="diplomas-aprobar" className={cn('pr-4 text-right', ACCIONES_TH)}>Acciones</Th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -1709,11 +1731,20 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                           {!soloLectura && (
                             <td className={cn('px-2 py-3 pr-4', accionesTd(elegidas.has(k)))}>
                               <div className="flex flex-col items-stretch gap-1.5">
-                                <Button size="sm" disabled={trabajando || !tieneDni(c)} title={tieneDni(c) ? undefined : TITULO_SIN_DNI}
-                                  aria-describedby={tieneDni(c) ? undefined : `diplomas-sin-dni-${k}`}
-                                  onClick={() => setDialogo({ tipo: 'aprobarEmitir', ids: [c.matriculaId] })}>
-                                  <SealCheck size={14} className="mr-1.5" /> Aprobar y emitir
-                                </Button>
+                                {!temarioValidado(c) ? (
+                                  // #954: sin el temario revisado no se aprueba: primero, a «Editar».
+                                  <Button size="sm" variant="secondary" disabled={trabajando} title={TITULO_REVISAR_TEMARIO}
+                                    data-temario="sin-revisar"
+                                    onClick={() => setEditando(c)} aria-label={`${REVISAR_EL_TEMARIO} de ${nombre(c.matriculaId)}`}>
+                                    <BookOpenText size={14} className="mr-1.5" /> {REVISAR_EL_TEMARIO}
+                                  </Button>
+                                ) : (
+                                  <Button size="sm" disabled={trabajando || !tieneDni(c)} title={tieneDni(c) ? undefined : TITULO_SIN_DNI}
+                                    aria-describedby={tieneDni(c) ? undefined : `diplomas-sin-dni-${k}`}
+                                    onClick={() => setDialogo({ tipo: 'aprobarEmitir', ids: [c.matriculaId] })}>
+                                    <SealCheck size={14} className="mr-1.5" /> Aprobar y emitir
+                                  </Button>
+                                )}
                                 {!tieneDni(c) && (
                                   <span id={`diplomas-sin-dni-${k}`} className="text-center text-[11px] font-medium text-destructive" title={TITULO_SIN_DNI}>{PON_EL_DNI}</span>
                                 )}
@@ -1934,10 +1965,17 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                       : `${elegidasSinDni} sin DNI ${elegidasSinDni === 1 ? 'se queda' : 'se quedan'} fuera (es obligatorio)`}
                   </span>
                 )}
-                <Button size="sm" disabled={trabajando || elegidasConDni.length === 0} title={elegidasConDni.length === 0 ? TITULO_SIN_DNI : undefined}
-                  onClick={() => setDialogo({ tipo: 'aprobarEmitir', ids: elegidasConDni, sinDni: elegidasSinDni })}>
+                {/* #954: sin el temario revisado tampoco, y se dice. */}
+                {elegidasSinTemario > 0 && (
+                  <span className="self-center text-xs font-medium text-muted-foreground" role="status" data-fuera="sin-temario">
+                    {textoSinTemario(elegidasSinTemario)}
+                  </span>
+                )}
+                <Button size="sm" disabled={trabajando || elegidasListas.length === 0}
+                  title={elegidasListas.length > 0 ? undefined : elegidasSinTemario > 0 ? TITULO_REVISAR_TEMARIO : TITULO_SIN_DNI}
+                  onClick={() => setDialogo({ tipo: 'aprobarEmitir', ids: elegidasListas, sinDni: elegidasSinDni, sinTemario: elegidasSinTemario })}>
                   <SealCheck size={14} className="mr-1.5" />
-                  {trabajando && lote ? `Emitiendo ${lote.hechas} de ${lote.total}…` : `Aprobar y emitir (${elegidasConDni.length})`}
+                  {trabajando && lote ? `Emitiendo ${lote.hechas} de ${lote.total}…` : `Aprobar y emitir (${elegidasListas.length})`}
                 </Button>
               </>
             )}
@@ -2006,6 +2044,11 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                 {dialogo.sinDni} sin DNI no {dialogo.sinDni === 1 ? 'entra' : 'entran'}: el DNI es obligatorio en el diploma. Pónselo y emítelo después.
               </strong>
             )}
+            {dialogo?.tipo === 'aprobarEmitir' && !!dialogo.sinTemario && (
+              <strong className="mt-2 block text-foreground" data-fuera="sin-temario">
+                {textoSinTemario(dialogo.sinTemario)}. Revísalo y emítelo después.
+              </strong>
+            )}
             {/* #351, prevención: lo que saldría «Con lo de Moodle», dicho antes y con «Editar» a mano. */}
             {(dialogo?.tipo === 'aprobarEmitir' || dialogo?.tipo === 'emitir') && (() => {
               const { noSeEmitiran, sinTemario: moodle } = avisosDeTemario(dialogo.ids);
@@ -2068,11 +2111,19 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                 </>
               );
             })()}
+            {/* #954: lo que se imprimirá, a la vista, y «He revisado el temario» para poder emitir. */}
+            {(dialogo?.tipo === 'aprobarEmitir' || dialogo?.tipo === 'emitir') && (
+              <>
+                <TemarioQueSeImprime filas={filasDe(dialogo.ids)} nombre={nombre} esDeMoodle={esDeMoodle} />
+                <CasillaTemarioRevisado marcada={temarioRevisado} alCambiar={setTemarioRevisado} />
+              </>
+            )}
           </>
         }
         confirmLabel="Emitir"
         tone="warning"
         loading={trabajando}
+        confirmDisabled={!temarioRevisado}
         onCancel={() => setDialogo(null)}
         onConfirm={() => {
           const d = dialogo;
@@ -2216,6 +2267,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
         <DialogoEditar
           c={editando}
           puedeSincronizar={administra}
+          pedirTemario
           alCambiarFirma={() => { firmaCambiada.current = true; }}
           alCerrar={() => {
             setEditando(null);
@@ -2616,8 +2668,13 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
  * prevención), donde puede no haber solicitud: entonces el nombre no se toca aquí (es el de la
  * solicitud, que vive en Certifex; sin ella sale el de Moodle) y no bloquea guardar el resto.
  */
-export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSincronizar = true }: {
+export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSincronizar = true, pedirTemario = false }: {
   c: Solicitud; alCerrar: () => void; alGuardar: (fila: Solicitud) => void;
+  /**
+   * #954 (desde Diplomas): si el temario no está revisado, se dice arriba qué hacer para
+   * poder aprobar, con «Es esta formación» para dar por buena la que el CRM encontró sola.
+   */
+  pedirTemario?: boolean;
   /**
    * «Sincronizar módulos con el producto» escribe en el catálogo: es de administración.
    * Quien solo emite (22/10/2026) revisa y edita el programa, pero no toca el catálogo.
@@ -2829,6 +2886,29 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
               {errorCorreo && <span className="mt-0.5 block text-xs text-destructive">{errorCorreo}</span>}
             </label>
             </>)}
+
+            {/* #954: sin el temario revisado no se puede aprobar. Se dice qué hacer. */}
+            {pedirTemario && !temarioValidado(c) && (
+              <div role="note" data-temario="sin-revisar" className="rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+                <p className="flex items-start gap-1.5 font-semibold">
+                  <BookOpenText size={16} className="mt-0.5 flex-none" aria-hidden="true" /> Revisa el temario antes de aprobar
+                </p>
+                <p className="mt-1 text-xs">
+                  Mira la formación y los módulos de «Programa a imprimir»: es lo que saldrá en el diploma.
+                  {producto || tocado
+                    ? ' Cuando estén bien, pulsa «Guardar»: con eso queda revisado.'
+                    : automatico?.formacion
+                      ? ' Si la formación es la buena, pulsa «Es esta formación»; si no, elige la vendida o escribe los módulos. Después, «Guardar».'
+                      : ' Elige la formación vendida o escribe los módulos. Después, «Guardar».'}
+                </p>
+                {automatico?.formacion && !producto && !tocado && (
+                  <Button type="button" size="sm" variant="outline" className="mt-2" disabled={!catalogo}
+                    onClick={() => elegirFormacion(String(automatico.formacion!.id))}>
+                    <CheckCircle size={14} className="mr-1.5" /> Es esta formación: {automatico.formacion.nombre}
+                  </Button>
+                )}
+              </div>
+            )}
 
             <div className="text-sm">
               <span className="text-xs font-medium text-muted-foreground">Formación vendida</span>
