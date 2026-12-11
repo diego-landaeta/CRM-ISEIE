@@ -31,8 +31,8 @@ import { conMoneda } from '../facturas-colaborador/moneda.js';
  *     CASCADE (migración 124) y se llevaría por delante una liquidación hecha.
  */
 
-/** SQL de las facturas del cobro que cuentan, con lo que les queda tras sus abonos. */
-export const FACTURAS_DEL_COBRO = (pago) => `
+/** Cada factura con lo que le queda tras sus abonos vivos (cobro y venta). */
+const FACTURA_CON_SALDO = `
   SELECT i.id, i.codigo, i.tipo, i.estado, i.numero,
          (i.anulada_at IS NOT NULL
           OR (i.tipo = 'proforma' AND EXISTS (SELECT 1 FROM invoices r
@@ -41,9 +41,19 @@ export const FACTURAS_DEL_COBRO = (pago) => `
          ROUND(i.total + COALESCE((SELECT SUM(r.total) FROM invoices r
                                     WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa'
                                       AND r.estado <> 'cancelada'), 0), 2)::float8 AS saldo
-    FROM invoices i
-   WHERE i.payment_id = ${pago} AND i.estado <> 'cancelada'
-     AND (i.tipo <> 'proforma' OR i.numero IS NOT NULL)`;
+    FROM invoices i`;
+
+/*
+  Qué factura cuenta: no cancelada y, si es proforma, solo con número. Una
+  proforma CON número es una factura de la serie fiscal (revisión de Diego,
+  28/11): vigente hasta que se anule con su abono. Sin número es un borrador y
+  se deja aparte. El mismo criterio para un cobro y para la venta entera.
+*/
+const CUENTA_COMO_FACTURA = `i.estado <> 'cancelada' AND (i.tipo <> 'proforma' OR i.numero IS NOT NULL)`;
+
+/** SQL de las facturas del cobro que cuentan, con lo que les queda tras sus abonos. */
+export const FACTURAS_DEL_COBRO = (pago) => `${FACTURA_CON_SALDO}
+   WHERE i.payment_id = ${pago} AND ${CUENTA_COMO_FACTURA}`;
 
 /** ¿Tiene el cobro una comisión de tutor ya liquidada? */
 export const COMISION_TUTOR_PAGADA = (pago) =>
@@ -60,6 +70,18 @@ export const COLUMNAS_DEL_BLOQUEO = (pago) => `
 /** Anulada y a cero: ya no respalda el cobro. Un abono nunca cuenta como tal. */
 export function anuladaACero(f) {
   return !!f && !!f.anulada && f.tipo !== 'rectificativa' && Math.abs(Number(f.saldo) || 0) < 0.005;
+}
+
+/**
+ * Un interbloqueo (40P01) al borrar un cobro: «Eliminar pago» y «Eliminar venta»
+ * a la vez bloquean venta y cobro en orden contrario y PostgreSQL aborta una de
+ * las dos (revisión de Diego, 01/12). No se ha borrado nada: 409 claro, no un 500.
+ * Devuelve el error a lanzar, o null si no es un interbloqueo.
+ */
+export function cobroOcupado(err) {
+  if (err?.code !== '40P01') return null;
+  return new AppError('Ese cobro se estaba cambiando a la vez desde otro sitio (por ejemplo, borrando su venta) y no se ha borrado. Inténtalo de nuevo.',
+    409, 'COBRO_OCUPADO');
 }
 
 export const MOTIVO_COMISION_TUTOR =
@@ -112,6 +134,11 @@ export function conBloqueoDelCobro(row) {
  * que comprobar su clave ajena contra esa fila, así que o espera a que se borre
  * (y falla) o ya está y se ve aquí. Devuelve las facturas (anuladas a cero)
  * que se quedan sin cobro, para el rastro.
+ *
+ * También bloquea sus comisiones de tutor ANTES de mirar si hay una pagada
+ * (QA de la PR, 30/11): sin eso, una liquidación a medias en otra conexión aún
+ * no se veía, el borrado seguía y la cascada se llevaba la comisión recién
+ * pagada. Con la fila bloqueada, la liquidación termina antes y se ve: 409.
  */
 export async function negarSiTieneFactura(client, paymentId) {
   if (!paymentId) return [];
@@ -225,4 +252,133 @@ export async function antesDeBorrarCobro(client, { paymentId, conversionId, acci
   const comisionPagada = paymentId ? await comisionGestoraPagada(client, conversionId) : null;
   await apuntarCobroBorrado(client, { paymentId, accion, userId, ip, facturas, comisionPagada });
   return { facturas, comisionPagada };
+}
+
+/*
+  BORRAR LA VENTA ENTERA (CRM-ISEIE#862, gemela CRM#1234).
+
+  `conversion_payments.conversion_id` es ON DELETE CASCADE y en `invoices`
+  `payment_id` y `conversion_id` son SET NULL: borrar la venta se llevaba sus
+  cobros sin pasar por la regla de arriba y dejaba la factura emitida sin cobro
+  y sin venta. Misma regla que para un cobro, pero con todas las facturas de la
+  venta (las suyas por `conversion_id` y las de cualquiera de sus cobros):
+
+    · Proformas SIN número, canceladas y anuladas a cero no cuentan: se borra
+      como hoy. Una proforma CON número cuenta como factura (revisión de
+      Diego, 28/11): hay que anularla con su abono antes.
+    · Una vigente, un borrador o una anulada sin llegar a cero → 409 que dice
+      cuáles y qué hacer con cada una.
+    · Los abonos (rectificativas) emitidos no deciden: deciden sus facturas.
+      Un abono en borrador sí: se quedaría sin venta a medio hacer.
+
+  Y las comisiones ya pagadas, que se irían con la venta por cascada: la del
+  tutor (desde el cobro, migración 124) y la de la gestora (desde la venta,
+  migración 011). Las dos → 409. La de la gestora no se puede «dejar como
+  está» como al borrar un cobro (CRM-ISEIE#858): con la venta desaparece la fila.
+*/
+
+/** SQL de las facturas de la venta que cuentan, con lo que les queda tras sus abonos. */
+export const FACTURAS_DE_LA_VENTA = (venta) => `${FACTURA_CON_SALDO}
+   WHERE (i.conversion_id = ${venta}
+          OR i.payment_id IN (SELECT cp.id FROM conversion_payments cp WHERE cp.conversion_id = ${venta}))
+     AND ${CUENTA_COMO_FACTURA}`;
+
+const enBorrador = (f) => f.estado === 'borrador' || f.numero == null;
+const nombreDe = (f) => f.codigo || `en borrador n.º ${f.id}`;
+const yLista = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`);
+
+/** Las facturas que impiden borrar la venta: ni anuladas a cero ni abonos emitidos. */
+export function facturasQueImpidenBorrarLaVenta(facturas) {
+  return (facturas || []).filter((f) => !anuladaACero(f) && !(f.tipo === 'rectificativa' && !enBorrador(f)));
+}
+
+/**
+ * Por qué no se puede borrar la venta con estas facturas, o null si se puede.
+ * Dice qué facturas son y qué hacer con cada una antes.
+ */
+export function motivoParaNoBorrarLaVenta(facturas) {
+  const pegas = facturasQueImpidenBorrarLaVenta(facturas);
+  if (!pegas.length) return null;
+  const borradores = pegas.filter(enBorrador);
+  const sinCero = pegas.filter((f) => !enBorrador(f) && f.anulada);
+  const vigentes = pegas.filter((f) => !enBorrador(f) && !f.anulada);
+  const normales = vigentes.filter((f) => f.tipo !== 'proforma');
+  const proformas = vigentes.filter((f) => f.tipo === 'proforma');
+  const pasos = [];
+  if (normales.length) pasos.push(`anular ${normales.length === 1 ? 'la factura' : 'las facturas'} ${yLista(normales.map(nombreDe))}`);
+  if (proformas.length) {
+    pasos.push(`anular con su abono ${proformas.length === 1 ? 'la proforma' : 'las proformas'} ${yLista(proformas.map(nombreDe))}`);
+  }
+  if (sinCero.length) {
+    pasos.push(`emitir el abono que falta de ${yLista(sinCero.map((f) => `${nombreDe(f)} (quedan ${conMoneda(f.saldo)})`))}`);
+  }
+  if (borradores.length) {
+    pasos.push(`cancelar o emitir ${borradores.length === 1 ? 'el borrador' : 'los borradores'} ${yLista(borradores.map(nombreDe))}`);
+  }
+  const n = pegas.length;
+  return `Esta venta tiene ${n === 1 ? 'una factura' : `${n} facturas`} sin anular. `
+    + `Antes de borrarla hay que ${yLista(pasos)}.`;
+}
+
+/** Comisiones ya pagadas que se irían con la venta, o null. */
+export function motivoComisionesDeLaVenta({ tutor = null, gestora = null } = {}) {
+  const frases = [];
+  if (tutor && tutor.n > 0) {
+    const una = tutor.n === 1;
+    frases.push(`Esta venta tiene ${una ? 'una comisión de tutor ya pagada' : `${tutor.n} comisiones de tutor ya pagadas`} `
+      + `(${conMoneda(tutor.importe)}). ${una ? 'Reviértela' : 'Reviértelas'} en Tutores antes de borrar la venta.`);
+  }
+  if (gestora) {
+    frases.push(`La comisión de la gestora de esta venta ya está pagada (${conMoneda(gestora.importe)}`
+      + `${gestora.fecha_pago ? `, el ${fechaEs(gestora.fecha_pago)}` : ''}) y se borraría con ella: `
+      + 'no se puede borrar una venta con la comisión ya pagada.');
+  }
+  return frases.length ? frases.join(' ') : null;
+}
+
+/**
+ * La regla de la venta. Con `bloquear` (dentro de la transacción del borrado)
+ * bloquea antes la venta y sus cobros: una factura o un cobro que se crean a la
+ * vez tienen que comprobar su clave ajena contra esas filas y esperan.
+ * Sin `bloquear` sirve de comprobación previa, para contestar pronto; la que
+ * manda es la bloqueada, y Stripe y Moodle van después de ella.
+ *
+ * Con `bloquear` también se bloquean TODAS las facturas de la venta y sus
+ * comisiones (la de la gestora y las de tutor de sus cobros) antes de mirarlas
+ * (QA de la PR, 30/11). Un recuento no se bloquea (FOR UPDATE no va con COUNT
+ * ni SUM): primero las filas y después las cuentas. Sin eso, una comisión que
+ * se pagaba a la vez (`payCommission`, `liquidar`) aún no se veía pagada, el
+ * borrado seguía y la cascada se la llevaba. Ahora el pago termina antes y lo
+ * que se mira después (otra instantánea, READ COMMITTED) ya lo ve: 409. Las
+ * facturas, todas y no solo las que cuentan: una que a la vez deja de estar
+ * cancelada o recibe su número también tiene que esperar.
+ */
+export async function negarSiLaVentaNoSeBorra(client, conversionId, { bloquear = false } = {}) {
+  if (bloquear) {
+    await client.query('SELECT 1 FROM conversions WHERE id = $1 FOR UPDATE', [conversionId]);
+    await client.query('SELECT 1 FROM conversion_payments WHERE conversion_id = $1 ORDER BY id FOR UPDATE', [conversionId]);
+    await client.query(
+      `SELECT 1 FROM invoices
+        WHERE conversion_id = $1
+           OR payment_id IN (SELECT cp.id FROM conversion_payments cp WHERE cp.conversion_id = $1)
+        ORDER BY id FOR UPDATE`, [conversionId]);
+    await client.query('SELECT 1 FROM commissions WHERE conversion_id = $1 ORDER BY id FOR UPDATE', [conversionId]);
+    await client.query(
+      `SELECT 1 FROM tutor_commissions
+        WHERE payment_id IN (SELECT cp.id FROM conversion_payments cp WHERE cp.conversion_id = $1)
+        ORDER BY id FOR UPDATE`, [conversionId]);
+  }
+  const { rows: facturas } = await client.query(`${FACTURAS_DE_LA_VENTA('$1')} ORDER BY i.id`, [conversionId]);
+  const motivo = motivoParaNoBorrarLaVenta(facturas);
+  if (motivo) throw new AppError(motivo, 409, 'SALE_HAS_INVOICE');
+
+  const { rows: [tutor] } = await client.query(
+    `SELECT COUNT(*)::int AS n, COALESCE(SUM(tc.importe), 0)::float8 AS importe
+       FROM tutor_commissions tc JOIN conversion_payments cp ON cp.id = tc.payment_id
+      WHERE cp.conversion_id = $1 AND tc.estado = 'pagada'`, [conversionId]);
+  const { rows: [gestora] } = await client.query(
+    `SELECT importe_comision::float8 AS importe, fecha_pago::text AS fecha_pago
+       FROM commissions WHERE conversion_id = $1 AND estado = 'pagado'`, [conversionId]);
+  const motivoComision = motivoComisionesDeLaVenta({ tutor, gestora });
+  if (motivoComision) throw new AppError(motivoComision, 409, 'SALE_HAS_PAID_COMMISSION');
 }
