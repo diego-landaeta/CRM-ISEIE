@@ -26,7 +26,7 @@ export default function PaisesPorCampus() {
   const elegido = campus.find((c) => c.id === id);
 
   return (
-    <div className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <div className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
       {campus.length > 1 && (
         <label className="block space-y-1 max-w-sm">
           <span className="text-[13px] font-medium">Campus</span>

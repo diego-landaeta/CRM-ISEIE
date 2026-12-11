@@ -116,13 +116,13 @@ export default function MarcaSection({ isAdmin }) {
     }
   }
 
-  if (!form) return <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Cargando…</div>;
+  if (!form) return <div className="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground">Cargando…</div>;
 
   const fondo = esHex(form.color_cabecera) ? form.color_cabecera : '#ffffff';
   const acento = esHex(form.theme_color) ? form.theme_color : '#1f4e79';
 
   return (
-    <form onSubmit={guardar} className="space-y-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+    <form onSubmit={guardar} className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
       <div>
         <h2 className="text-lg font-semibold">Marca en correos y formularios</h2>
         <p className="mt-1 text-sm text-muted-foreground">
