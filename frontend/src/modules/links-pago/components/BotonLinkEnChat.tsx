@@ -13,11 +13,13 @@ import CrearLinkAsistente from './CrearLinkAsistente';
   caducidad). El link queda en la ficha y en «Links de pago», como los demás.
   Solo en una conversación con prospecto y para quien crea links.
 */
-export default function BotonLinkEnChat({ leadId, conversacionId, usuarioId, className, onEnviado }: {
+export default function BotonLinkEnChat({ leadId, conversacionId, usuarioId, className, texto = 'Link de pago', onEnviado }: {
   leadId: number | null | undefined;
   conversacionId: number | null | undefined;
   usuarioId?: number | null;
   className?: string;
+  /** En el panel de la persona dice la acción entera: «Enviar link de pago». */
+  texto?: string;
   onEnviado?: () => void;
 }) {
   const { can } = usePermission();
@@ -28,8 +30,8 @@ export default function BotonLinkEnChat({ leadId, conversacionId, usuarioId, cla
     <>
       <button type="button" className={className || 'wa-btn-plantillas'} onClick={() => setAbierto(true)}
         aria-label="Enviar link de pago" title="Crear un link de pago y mandarlo en este chat">
-        <LinkSimple size={15} />
-        <span>Link de pago</span>
+        <LinkSimple size={16} />
+        <span>{texto}</span>
       </button>
       {abierto && (
         <CrearLinkAsistente leadId={leadId} conversacionId={conversacionId} usuarioId={usuarioId}

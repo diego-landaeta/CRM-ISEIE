@@ -710,6 +710,11 @@ export async function fichaDeConversacion(conversacionId) {
             pj.nombre AS proyecto,
             u.nombre  AS responsable,
             p.nombre  AS producto,
+            -- Por donde llego (el canal de su primera atribucion), para el panel
+            -- de la persona del chat (rediseño #1441).
+            (SELECT lu.canal_detectado::text FROM lead_utms lu
+              WHERE lu.lead_id = l.id AND lu.canal_detectado IS NOT NULL
+              ORDER BY lu.created_at, lu.id LIMIT 1) AS origen,
             -- Lo que hace falta para rellenar una plantilla sin salir del chat
             -- (#129). fecha_inicio_texto llego de WordPress como «marzo 2026» y
             -- se manda tal cual: es lo que dice la web.
