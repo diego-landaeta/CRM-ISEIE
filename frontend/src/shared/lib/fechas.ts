@@ -46,6 +46,60 @@ export function diasHasta(iso?: string | null): number | null {
   return Math.round((suyo - hoyALas0()) / 86400000);
 }
 
+/** «3 dic»: día y mes corto, sin el punto que pone a veces el navegador. */
+function diaYMes(d: Date): string {
+  return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace('.', '');
+}
+
+/** Días enteros de `a` a `b`, contando por fechas del calendario y no por horas. */
+function diasEntre(a: Date, b: Date): number {
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  return Math.round((dia(b) - dia(a)) / 86400000);
+}
+
+/**
+ * Cuándo entró alguien, como se lee en una lista: «hace 20 min», «hace 3 h»,
+ * «ayer», «3 dic». Lo reciente con precisión; lo de hace días, con la fecha.
+ */
+export function cuandoEntro(iso?: string | null, ahora: Date = new Date()): string | null {
+  const d = soloFecha(iso);
+  if (!d) return null;
+  const conHora = !/^\d{4}-\d{2}-\d{2}$/.test(String(iso));
+  const dias = diasEntre(d, ahora);
+  if (dias === 0 && conHora) {
+    const min = Math.max(0, Math.floor((ahora.getTime() - d.getTime()) / 60000));
+    if (min < 60) return `hace ${Math.max(1, min)} min`;
+    return `hace ${Math.floor(min / 60)} h`;
+  }
+  if (dias === 0) return 'hoy';
+  if (dias === 1) return 'ayer';
+  return diaYMes(d);
+}
+
+/**
+ * El siguiente paso, como se lee en una lista: «Hoy 12:30», «Mañana», «Jue 11»
+ * (esta semana), «3 dic». La hora solo si la fecha la trae. `hoy` dice si toca
+ * hoy o ya pasó: eso se pinta en el color del texto y el resto en gris.
+ */
+export function cuandoToca(iso?: string | null, ahora: Date = new Date()): { texto: string; hoy: boolean; vencido: boolean } | null {
+  const d = soloFecha(iso);
+  if (!d) return null;
+  const conHora = !/^\d{4}-\d{2}-\d{2}$/.test(String(iso));
+  const dias = diasEntre(ahora, d);
+  const hora = conHora ? ` ${d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}` : '';
+  let texto: string;
+  if (dias === 0) texto = `Hoy${hora}`;
+  else if (dias === 1) texto = 'Mañana';
+  else if (dias === -1) texto = 'Ayer';
+  else if (dias > 1 && dias < 7) {
+    const semana = d.toLocaleDateString('es-ES', { weekday: 'short' }).replace('.', '');
+    texto = `${semana.charAt(0).toUpperCase()}${semana.slice(1)} ${d.getDate()}`;
+  } else texto = diaYMes(d);
+  // Vencido: con hora, si ya pasó el momento; solo con el día, si es de antes de hoy.
+  const vencido = conHora ? d.getTime() < ahora.getTime() : dias < 0;
+  return { texto, hoy: dias <= 0, vencido };
+}
+
 /**
  * Cuándo vence, diciendo además si corre prisa. Lo usan las listas de cosas
  * que vencen —los seguimientos de prospectos—, donde el color depende de si ya

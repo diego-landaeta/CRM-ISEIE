@@ -49,7 +49,7 @@ function usePuede(): (p: string) => boolean {
   }
 }
 
-export default function VerRecorrido({ id, compacto = false, soloIcono = false, comoOpcion = false, dentroDe }: {
+export default function VerRecorrido({ id, compacto = false, soloIcono = false, comoOpcion = false, claseFila, dentroDe }: {
   id: IdRecorridoCobros;
   /**
    * El recorrido explica una ventana (el asistente de crear link, el plan de
@@ -67,6 +67,8 @@ export default function VerRecorrido({ id, compacto = false, soloIcono = false, 
   soloIcono?: boolean;
   /** Como opción de un menú «⋮» (la ficha del prospecto). */
   comoOpcion?: boolean;
+  /** Como una fila de una lista (el «Más» del móvil, #1441): las clases de esa fila. */
+  claseFila?: string;
 }) {
   const user = useQuienMira();
   const can = usePuede();
@@ -90,7 +92,13 @@ export default function VerRecorrido({ id, compacto = false, soloIcono = false, 
 
   return (
     <>
-      {comoOpcion ? (
+      {claseFila ? (
+        <button type="button" onClick={() => setAbierto(true)} aria-label={`Ver recorrido: ${recorrido.titulo}`}
+          data-ver-recorrido={id} className={claseFila + ' w-full text-left'}>
+          <Compass size={16} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">{recorrido.titulo}</span>
+        </button>
+      ) : comoOpcion ? (
         <OpcionMenu icono={<Compass size={16} aria-hidden="true" />} onClick={() => setAbierto(true)}
           title={`Un recorrido paso a paso: ${recorrido.titulo.toLowerCase()}`} ariaLabel={`Ver recorrido: ${recorrido.titulo}`}>
           Ver recorrido
