@@ -122,7 +122,7 @@ export default function SubirContenidoPage() {
     setSeccion(numero);
     setForm(VACIO);
     setErrores({});
-    setTimeout(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    setTimeout(() => formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 50);
   }
 
   function comprobar(): Record<string, string> {
