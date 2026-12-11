@@ -32,6 +32,16 @@ import { bloqueosDeConfirmacion, anotarEmisiones } from '../diploma-confirmacion
  */
 export const FIRMA_EN_DIPLOMA = false;
 
+/**
+ * ¿Se manda a Certifex el título del diploma cambiado a mano antes de emitir (#1124)?
+ * APAGADO DE SERIE: sin CERTIFEX_TITULO_AL_EMITIR=1 no se puede cambiar en «Revisar datos
+ * antes de aprobar», ni se manda, y el diploma lleva el nombre del curso, como hasta hoy.
+ * Se enciende cuando el Certifex de ese servidor ya lo admite (Certifex#153): uno que no lo
+ * conoce lo ignoraría sin decir nada, y el diploma saldría con el título de antes.
+ * Se lee en cada llamada: las pruebas lo cambian y un `pm2 restart --update-env` basta.
+ */
+export const tituloAlEmitir = (env = process.env) => ['1', 'true'].includes(String(env.CERTIFEX_TITULO_AL_EMITIR ?? '').trim().toLowerCase());
+
 /** Lo que dice cada matricula que no se emite por el DNI (y su `codigo`, para el panel). */
 export const FALTA_DNI = 'FALTA_DNI';
 export const DNI_SIN_COMPROBAR = 'DNI_SIN_COMPROBAR';
@@ -88,7 +98,8 @@ export async function datosPara(ids, { conDni = false } = {}) {
       const edicion = tieneEdicion(guardada)
         ? { emailCrm: guardada.emailCrm, productoId: guardada.productoId, programaEditado: guardada.programaEditado }
         : c.edicion;
-      datos.set(c.matriculaId, { ...datosDeCandidato({ ...c, edicion }), ...dni });
+      // El título cambiado a mano (#1124) es del CRM: se queda aunque lo demás venga de Certifex.
+      datos.set(c.matriculaId, { ...datosDeCandidato({ ...c, edicion }), tituloEditado: guardada?.tituloEditado ?? null, ...dni });
     }
     // Lo que ni el CRM ni Certifex saben de que campus es, no se usa: «no encontrada».
     for (const id of buscar) if (!datos.get(id)?.centro) datos.delete(id);
@@ -177,17 +188,23 @@ export async function emitirConPrograma(emitidaPor, ids, { datos = null, program
   // aún no la conoce la ignora, y el diploma sale con el nombre impreso, como antes. Con
   // FIRMA_EN_DIPLOMA apagado no se manda nunca, aunque quien llame traiga `firmas`.
   const firmaDe = (matriculaId) => (FIRMA_EN_DIPLOMA ? firmas.get(matriculaId) ?? null : null);
+  // El título cambiado a mano (#1124) va en el programa (`titulacion`, Certifex#153); sin
+  // programa del catálogo, va solo. Con el interruptor apagado, nunca.
+  const tituloDe = (matriculaId) => (tituloAlEmitir() ? datos?.get(matriculaId)?.tituloEditado ?? null : null);
   const items = aEmitir.map((matriculaId) => {
     const p = programas.get(matriculaId)?.programa;
+    const titulo = tituloDe(matriculaId);
+    const programa = titulo ? { ...(p ?? { modulos: [] }), titulacion: titulo } : p;
     const firma = firmaDe(matriculaId);
-    return { matriculaId, ...(p ? { programa: p } : {}), ...(firma ? { firmaAlumno: firma } : {}) };
+    return { matriculaId, ...(programa ? { programa } : {}), ...(firma ? { firmaAlumno: firma } : {}) };
   });
   // Solo se dice que programa se mando si se emitio de verdad: con `yaExistia` (un doble
   // clic, o ya estaba emitido) el diploma es el de antes, no el de ahora.
   const marca = (r) => {
     if (!r.ok || r.yaExistia) return {};
     const p = programas.get(r.matriculaId);
-    const firma = { firmaAlumno: !!firmaDe(r.matriculaId) };
+    const titulo = tituloDe(r.matriculaId);
+    const firma = { firmaAlumno: !!firmaDe(r.matriculaId), ...(titulo ? { titulo } : {}) };
     return p?.programa
       ? { ...firma, programa: { horas: p.programa.horas ?? null, modulos: p.programa.modulos.length, formacion: p.formacion?.nombre ?? null, ...(p.editado ? { editado: true } : {}) } }
       : { ...firma, sinPrograma: p?.motivo ?? 'No se encontró la matrícula para buscar su venta.' };
@@ -207,6 +224,7 @@ export async function emitirConPrograma(emitidaPor, ids, { datos = null, program
           horas: p?.programa?.horas ?? null,
           formacion: p?.formacion?.nombre ?? null,
           modulos: p?.programa?.modulos?.length ?? null,
+          ...(tituloDe(r.matriculaId) ? { titulo: tituloDe(r.matriculaId) } : {}),
           emitidaPor,
         },
       };

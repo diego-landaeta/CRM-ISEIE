@@ -1121,6 +1121,83 @@ describe('editar: revisar los datos con los que se trabaja antes de aprobar', ()
   });
 });
 
+// ───────────────────────────────────────────────────────────── el título del diploma (#1124)
+
+describe('el título del diploma, cambiado antes de emitir (#1124)', () => {
+  const id = base + 75;
+  const antes = process.env.CERTIFEX_TITULO_AL_EMITIR;
+  const fila = (extra = {}) => candidato(id, '2026-12-10T10:00:00Z', {
+    centro: 'ZTITULO', titular: { nombre: 'Lucía Prueba Gil', email: `titulo.${base}@prueba.test`, dni: DNI },
+    curso: { ref: 9301, nombre: 'Curso de Moodle con nombre viejo' }, ...extra,
+  });
+  const conCandidato = (p) => {
+    if (p.ruta === '/decisiones') return { status: 200, body: { resultados: p.cuerpo.decisiones.map((d) => ({ matriculaId: d.matriculaId, ok: true })) } };
+    if (p.ruta === '/emitir') return { status: 200, body: { resultados: p.cuerpo.items.map((i) => ({ matriculaId: i.matriculaId, ok: true, nexpediente: 'CTF-2026-000075-AAAA' })) } };
+    return { status: 200, body: { filas: [fila()], total: 1, pagina: 1, tam: 200 } };
+  };
+  const editar = (cuerpo) => sa(request.post('/api/certifex/diplomas/editar')).send(cuerpo);
+  const filaCrm = async () => (await pool.query('SELECT * FROM certifex_solicitudes WHERE matricula_id = $1', [id])).rows[0];
+  afterAll(() => { if (antes === undefined) delete process.env.CERTIFEX_TITULO_AL_EMITIR; else process.env.CERTIFEX_TITULO_AL_EMITIR = antes; });
+
+  it('apagado (de serie): no se puede cambiar, y el catálogo lo dice', async () => {
+    delete process.env.CERTIFEX_TITULO_AL_EMITIR;
+    responder = conCandidato;
+    const r = await editar({ matriculaId: id, titulo: 'Máster en Psicología Clínica' });
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('TITULO_APAGADO');
+    expect(await filaCrm()).toBeUndefined();
+    const f = await sa(request.get('/api/certifex/diplomas/formaciones?centro=ZTITULO'));
+    expect(f.body.data.tituloAlEmitir).toBe(false);
+  });
+
+  it('encendido: se guarda limpio, con quién, y sale en lo revisado', async () => {
+    process.env.CERTIFEX_TITULO_AL_EMITIR = '1';
+    responder = conCandidato;
+    const f = await sa(request.get('/api/certifex/diplomas/formaciones?centro=ZTITULO'));
+    expect(f.body.data.tituloAlEmitir).toBe(true);
+    const r = await editar({ matriculaId: id, titulo: '  Máster en   Psicología Clínica ' });
+    expect(r.status).toBe(200);
+    expect(r.body.data.edicion).toMatchObject({ tituloEditado: 'Máster en Psicología Clínica', por: expect.any(String) });
+    expect(await filaCrm()).toMatchObject({ titulo_editado: 'Máster en Psicología Clínica', curso_nombre: 'Curso de Moodle con nombre viejo' });
+  });
+
+  it('un título corto o largo no se guarda', async () => {
+    process.env.CERTIFEX_TITULO_AL_EMITIR = '1';
+    responder = conCandidato;
+    expect((await editar({ matriculaId: id, titulo: 'ab' })).status).toBe(400);
+    expect((await editar({ matriculaId: id, titulo: 'x'.repeat(301) })).status).toBe(400);
+    expect((await filaCrm()).titulo_editado).toBe('Máster en Psicología Clínica');
+  });
+
+  it('al aprobar y emitir va en el programa (titulacion), aunque no haya programa del catálogo', async () => {
+    process.env.CERTIFEX_TITULO_AL_EMITIR = '1';
+    responder = conCandidato;
+    const e = await sa(request.post('/api/certifex/diplomas/aprobar-emitir')).send({ matriculaIds: [id] });
+    expect(e.status).toBe(200);
+    const em = pedidas.find((p) => p.ruta === '/emitir');
+    expect(em.cuerpo.items).toEqual([{ matriculaId: id, programa: { modulos: [], titulacion: 'Máster en Psicología Clínica' } }]);
+    expect(e.body.data.resultados[0]).toMatchObject({ ok: true, titulo: 'Máster en Psicología Clínica' });
+  });
+
+  it('apagado después de guardarlo: no se manda, y el diploma lleva el nombre del curso', async () => {
+    delete process.env.CERTIFEX_TITULO_AL_EMITIR;
+    responder = conCandidato;
+    const e = await sa(request.post('/api/certifex/diplomas/emitir')).send({ matriculaIds: [id] });
+    expect(e.status).toBe(200);
+    const em = pedidas.find((p) => p.ruta === '/emitir');
+    expect(em.cuerpo.items).toEqual([{ matriculaId: id }]);
+  });
+
+  it('null (o vacío) lo quita: vuelve al nombre del curso', async () => {
+    process.env.CERTIFEX_TITULO_AL_EMITIR = '1';
+    responder = conCandidato;
+    const r = await editar({ matriculaId: id, titulo: '' });
+    expect(r.status).toBe(200);
+    expect((await filaCrm()).titulo_editado).toBeNull();
+    expect(r.body.data.edicion).toBeNull();
+  });
+});
+
 // ───────────────────────────────────────────────────────────── campus de cada admin
 
 describe('cada admin, solo sus campus', () => {
