@@ -137,7 +137,7 @@ export default function LeadInfoCard({ lead, onUpdate, campana, detalleOrigen }:
               {verOrigen && <div className="mt-2">{detalleOrigen}</div>}
             </>
           ) : origen || <span className="text-tenue">Sin origen</span>],
-          lead.notas && ['Notas', <span className="whitespace-pre-line">{lead.notas}</span>],
+          lead.notas && ['Notas', <span key="notas" className="whitespace-pre-line">{lead.notas}</span>],
         ]} />
       ) : (
         // Las piezas comunes, como en «Nuevo prospecto» (#106).

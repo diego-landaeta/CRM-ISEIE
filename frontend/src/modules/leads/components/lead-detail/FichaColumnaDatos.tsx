@@ -49,11 +49,11 @@ export default function FichaColumnaDatos({
         <SeccionPlegable titulo="Venta">
           <ListaDatos filas={[
             ['Programa', venta.producto_contratado || 'Sin producto'],
-            ['Importe', <span className="tabular-nums">{euros(venta.importe_total)}{cuotas.length > 1 ? ` en ${cuotas.length} cuotas` : ''}</span>],
+            ['Importe', <span key="importe" className="tabular-nums">{euros(venta.importe_total)}{cuotas.length > 1 ? ` en ${cuotas.length} cuotas` : ''}</span>],
             // Con cuotas, lo cobrado ya se lee en «Cuotas»; sin ellas, aquí.
-            cuotas.length === 0 && ['Cobrado', <span className="tabular-nums">{euros(venta.importe_pagado)}</span>],
+            cuotas.length === 0 && ['Cobrado', <span key="cobrado" className="tabular-nums">{euros(venta.importe_pagado)}</span>],
             factura && ['Factura', `${factura.factura_codigo}${factura.factura_estado ? ` · ${factura.factura_estado}` : ''}`],
-            resumen.ventas.length > 1 && ['Otras', <button type="button" onClick={onVerPagos} className={ENLACE}>{resumen.ventas.length - 1} venta{resumen.ventas.length > 2 ? 's' : ''} más</button>],
+            resumen.ventas.length > 1 && ['Otras', <button key="otras" type="button" onClick={onVerPagos} className={ENLACE}>{resumen.ventas.length - 1} venta{resumen.ventas.length > 2 ? 's' : ''} más</button>],
           ]} />
         </SeccionPlegable>
       ) : (lead.producto_nombre || lead.producto_interes) ? (
