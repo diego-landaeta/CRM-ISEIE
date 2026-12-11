@@ -13,7 +13,7 @@ router.post('/', puede('ventas.registrar'), salesController.create);
 // Estos tres exponen las cifras del proyecto entero y el desglose por asesora:
 // solo admin. Antes bastaba con estar autenticado, asi que una gestora podia
 // pedirlos por API aunque la pantalla se los escondiera.
-router.get('/resumen', puede('ventas.view_equipo'), salesController.resumenVentas);
+router.get('/resumen', puede('ventas.view'), salesController.resumenVentas);
 router.get('/por-asesora', puede('ventas.view_equipo'), salesController.ventasPorAsesora);
 // Las ventas sin formacion del catalogo (#41). Solo el equipo de administracion:
 // es la lista de lo que no cuadra del proyecto entero, con nombre y correo de
@@ -49,3 +49,4 @@ router.post('/goals', puede('ventas.metas'), salesController.setGoal);
 router.delete('/goals/:id', puede('ventas.metas'), salesController.deleteGoal);
 
 export default router;
+
