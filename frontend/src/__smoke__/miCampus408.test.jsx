@@ -98,11 +98,12 @@ describe('Mi campus (#408)', () => {
     expect(enlaces[0]).not.toHaveAttribute('target');
   });
 
-  it('por responder: la consulta con su último mensaje, «Responder» ahí mismo y «Abrir»', async () => {
+  // Rediseño (CRM-ISEIE#1030, gemela de CRM#1441): sin el botón «Abrir»; el nombre lleva a la conversación.
+  it('por responder: la consulta con su último mensaje, «Responder» ahí mismo y el nombre abre la conversación', async () => {
     pintar();
     const lista = await screen.findByTestId('por-responder');
     expect(await within(lista).findByText(/Cuándo se entrega la tarea final/)).toBeInTheDocument();
-    expect(within(lista).getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/consultas/31');
+    expect(within(lista).getByRole('link', { name: 'Ana Prueba' })).toHaveAttribute('href', '/consultas/31');
     expect(within(lista).getByRole('button', { name: 'Responder' })).toBeInTheDocument();
   });
 

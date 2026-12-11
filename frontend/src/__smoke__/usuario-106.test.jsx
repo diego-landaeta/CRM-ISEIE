@@ -18,7 +18,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 const avisos = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: avisos.toast }));
-vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn(), patch: vi.fn() } }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: { get: vi.fn().mockResolvedValue({ data: [] }), post: vi.fn(), patch: vi.fn() } }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'admin' }, projects: [] }) }));
 vi.mock('@/modules/permissions/components/PermisosDePersona', () => ({ default: () => null }));
 vi.mock('@/modules/permissions/components/PermisosDelAlta', () => ({ default: () => null }));

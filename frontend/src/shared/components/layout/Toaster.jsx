@@ -46,7 +46,7 @@ export default function Toaster() {
     <div
       role="region"
       aria-label="Avisos"
-      className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-4 sm:w-[380px] z-[100] flex flex-col gap-2 pointer-events-none"
+      className="fixed bottom-4 max-lg:bottom-20 inset-x-4 sm:inset-x-auto sm:right-4 sm:w-[380px] z-[100] flex flex-col gap-2 pointer-events-none"
     >
       {toasts.map((t, i) => (
         <div

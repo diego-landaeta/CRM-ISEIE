@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowSquareOut, ChatCircleText, CheckCircle, ClipboardText, PaperPlaneRight } from '@phosphor-icons/react';
+import { ArrowSquareOut, CheckCircle, PaperPlaneRight } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { toast } from '@/shared/hooks/useToast';
 import { cn } from '@/shared/lib/utils';
 import { consultasApi, type ConsultaFila } from '@/modules/consultas/api/consultas.api';
@@ -50,7 +51,8 @@ export function alternarCampus(elegidos: number[], id: number, total: number): n
   return siguen.length === 0 || siguen.length >= total ? [] : siguen;
 }
 
-const chip = 'inline-flex h-8 items-center rounded-full border px-3 text-secundario font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+// Rediseño #1441: las medidas de `Chip` (28 px, esquinas de 7, letra de 13).
+const chip = 'inline-flex h-7 items-center rounded-[7px] border px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
 export function SelectorCampus({ todos, elegidos, cambiar, cargando }: {
   todos: Array<{ projectId: number; campus: string }>;
@@ -60,12 +62,12 @@ export function SelectorCampus({ todos, elegidos, cambiar, cargando }: {
 }) {
   const todosActivos = elegidos.length === 0;
   const estilo = (activo: boolean) => cn(chip, activo
-    ? 'border-primary bg-primary/10 text-primary'
-    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground');
+    ? 'border-primary bg-info-soft text-primary'
+    : 'border-border bg-card text-muted-foreground hover:text-foreground');
   return (
     <div role="group" aria-label="Campus que ves" data-recorrido="mi-campus-selector" aria-busy={cargando || undefined}
       className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-secundario text-muted-foreground">Campus:</span>
+      <span className="mr-1 text-[12.5px] text-tenue">Campus:</span>
       <button type="button" aria-pressed={todosActivos} onClick={() => cambiar([])} className={estilo(todosActivos)}>
         Todos <span className="ml-1 tabular-nums opacity-70">{todos.length}</span>
       </button>
@@ -100,7 +102,7 @@ export function campusSoloDesdeMoodle(datos: MiCampus | null): Map<number, strin
     .map((c) => [c.projectId, c.url ? `${c.url}/message/index.php` : null]));
 }
 
-const enlaceMoodle = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-3 text-secundario font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const enlaceMoodle = 'inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Todas las entregas sin nota de lo leído, la más antigua primero (sin fecha, al final). */
 export function entregasPorCorregir(datos: MiCampus | null): EntregaPorCorregir[] {
@@ -124,7 +126,7 @@ export function entregasPorCorregir(datos: MiCampus | null): EntregaPorCorregir[
 
 const corregirEn = (e: EntregaPorCorregir) => `/mis-cursos/campus/tarea/${e.projectId}/${e.cursoId}/${e.tareaId}?alumno=${e.alumnoId}`;
 
-function haceCuanto(iso: string | null) {
+export function haceCuanto(iso: string | null) {
   if (!iso) return null;
   const min = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
   if (min < 60) return `hace ${min} min`;
@@ -135,23 +137,23 @@ function haceCuanto(iso: string | null) {
 
 const VISIBLES = 6;
 
-function Cabecera({ icono, titulo, n, tono }: { icono: React.ReactNode; titulo: string; n: number; tono: 'duda' | 'corregir' }) {
+/**
+ * El título de un bloque de la portada (rediseño #1441): 14 px en seminegrita, 16 arriba y
+ * 24 a los lados. Sin la cuenta: ya está en las cifras de arriba.
+ */
+function Cabecera({ titulo }: { titulo: string }) {
   return (
-    <h3 className="flex items-center gap-2 py-2 text-normal font-semibold text-foreground">
-      <span aria-hidden className={cn('grid h-7 w-7 place-items-center rounded-md',
-        tono === 'corregir' ? 'bg-warning-soft dark:bg-warning/15 text-warning-soft-foreground' : 'bg-info-soft dark:bg-info/15 text-info-soft-foreground')}>
-        {icono}
-      </span>
-      {titulo}
-      <span className="rounded-full bg-muted px-2 py-0.5 text-secundario font-medium tabular-nums text-muted-foreground">{n}</span>
-    </h3>
+    <h2 className="px-4 pb-1.5 pt-4 text-sm font-semibold text-foreground lg:px-6">{titulo}</h2>
   );
 }
+
+/** Una fila de la portada: el avatar de 28 px, quién y qué, y su botón (12 px arriba y abajo, 24 a los lados). */
+const FILA = 'grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 border-b border-border/60 px-4 py-3 text-sm lg:px-6';
 
 function VerMas({ total, todas, alternar }: { total: number; todas: boolean; alternar: () => void }) {
   if (total <= VISIBLES) return null;
   return (
-    <button type="button" onClick={alternar} className="mt-1 text-secundario font-medium text-primary hover:underline">
+    <button type="button" onClick={alternar} className="mx-4 my-2 text-[13px] font-medium text-primary hover:underline lg:mx-6">
       {todas ? 'Ver menos' : `Ver las ${total}`}
     </button>
   );
@@ -162,19 +164,21 @@ export function PorCorregir({ entregas }: { entregas: EntregaPorCorregir[] }) {
   const vistas = todas ? entregas : entregas.slice(0, VISIBLES);
   return (
     <div data-recorrido="mi-campus-corregir" data-testid="por-corregir">
-      <Cabecera tono="corregir" icono={<ClipboardText size={14} weight="bold" />} titulo="Por corregir" n={entregas.length} />
+      <Cabecera titulo="Por corregir" />
       {entregas.length === 0 ? (
-        <p className="flex items-center gap-1.5 pb-2 text-secundario text-muted-foreground">
+        <p className="flex items-center gap-1.5 border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">
           <CheckCircle size={13} weight="fill" className="text-success" aria-hidden /> Ninguna entrega esperando nota.
         </p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul>
           {vistas.map((e) => (
-            <li key={`${e.projectId}-${e.tareaId}-${e.alumnoId}`} className="flex items-center gap-3 py-2">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-normal font-medium text-foreground">{e.alumno || 'Alumno'} <span className="font-normal text-muted-foreground">· {e.tarea || 'Tarea'}</span></p>
-                <p className="truncate text-secundario text-muted-foreground">
-                  {e.campus} · {e.curso || `Curso ${e.cursoId}`}{e.entregadaAt ? ` · entregada ${haceCuanto(e.entregadaAt)}` : ''}
+            <li key={`${e.projectId}-${e.tareaId}-${e.alumnoId}`} className={FILA}>
+              <Iniciales nombre={e.alumno} neutro className="h-7 w-7 text-[11px]" />
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-foreground">{e.alumno || 'Alumno'}</p>
+                <p className="truncate text-[13px] text-muted-foreground">{e.tarea || 'Tarea'}</p>
+                <p className="mt-0.5 truncate text-xs text-tenue" title={e.campus}>
+                  {e.curso || `Curso ${e.cursoId}`}{e.entregadaAt ? ` · entregada ${haceCuanto(e.entregadaAt)}` : ''}
                 </p>
               </div>
               {e.soloDesdeMoodle ? (
@@ -184,10 +188,9 @@ export function PorCorregir({ entregas }: { entregas: EntregaPorCorregir[] }) {
                   Corregir en Moodle <ArrowSquareOut size={12} aria-hidden />
                 </a>
               ) : (
-                <Link to={corregirEn(e)} aria-label={`Corregir la entrega de ${e.alumno || 'el alumno'} en ${e.tarea || 'la tarea'}`}
-                  className="inline-flex h-8 shrink-0 items-center rounded-md border border-border bg-card px-3 text-secundario font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  Corregir
-                </Link>
+                <Button size="sm" variant="outline" asChild>
+                  <Link to={corregirEn(e)} aria-label={`Corregir la entrega de ${e.alumno || 'el alumno'} en ${e.tarea || 'la tarea'}`}>Corregir</Link>
+                </Button>
               )}
             </li>
           ))}
@@ -200,8 +203,10 @@ export function PorCorregir({ entregas }: { entregas: EntregaPorCorregir[] }) {
 
 // ─── Por responder ──────────────────────────────────────────────────────────
 
-function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle }: {
+function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle, destacada = false }: {
   c: ConsultaFila; plazoHoras: number; respondida: (id: number) => void;
+  /** La que más espera: su «Responder» va en el color de la acción principal. */
+  destacada?: boolean;
   /** Con la cuenta de administración del sitio: dónde se responde en Moodle (undefined = aquí). */
   enMoodle?: string | null;
 }) {
@@ -231,36 +236,39 @@ function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle }: {
   }
 
   return (
-    <li className="py-2" data-testid="consulta-por-responder">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-normal font-medium text-foreground">{c.alumno_nombre || 'Alumno'}</p>
-          <p className="truncate text-secundario text-muted-foreground">
-            {c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}
-            {desde && <> · <span className={fueraDePlazo ? 'font-medium text-destructive' : ''}>espera {haceCuanto(desde)}</span></>}
-          </p>
-          {c.ultimo_mensaje && (
-            <p className="mt-1 line-clamp-2 text-secundario text-foreground/80">«{c.ultimo_mensaje}»</p>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          <Link to={`/consultas/${c.id}`} className="inline-flex h-8 items-center rounded-md px-2 text-secundario font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-            Abrir
+    <li className="border-b border-border/60" data-testid="consulta-por-responder">
+      <div className={cn(FILA, 'border-b-0')}>
+        <Iniciales nombre={c.alumno_nombre} neutro className="h-7 w-7 text-[11px]" />
+        <div className="min-w-0">
+          {/* El nombre abre la conversación entera. */}
+          <Link to={`/consultas/${c.id}`} title="Abrir la conversación entera"
+            className="block truncate font-semibold text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {c.alumno_nombre || 'Alumno'}
           </Link>
+          {c.ultimo_mensaje && (
+            <p className="line-clamp-2 text-[13px] text-muted-foreground">«{c.ultimo_mensaje}»</p>
+          )}
+          {/* El curso y cuánto espera; el campus, al pasar por encima (o si no hay curso). */}
+          <p className="mt-0.5 truncate text-xs text-tenue" title={c.campus || undefined}>
+            {c.curso_nombre || c.campus}
+            {desde && <> · <span className={fueraDePlazo ? 'font-medium text-destructive' : ''} title={fueraDePlazo ? `Lleva más de ${plazoHoras} h esperando` : undefined}>{haceCuanto(desde)}</span></>}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
           {enMoodle !== undefined ? (
             <a href={enMoodle || '#'} target="_blank" rel="noopener noreferrer" title={SOLO_DESDE_MOODLE} className={enlaceMoodle}>
               Responder en Moodle <ArrowSquareOut size={12} aria-hidden />
             </a>
           ) : !abierta && (
-            <Button size="sm" variant="outline" className="h-8 text-secundario" onClick={() => setAbierta(true)} aria-controls={campo}>
+            <Button size="sm" variant={destacada ? 'default' : 'outline'} onClick={() => setAbierta(true)} aria-controls={campo}>
               Responder
             </Button>
           )}
         </div>
       </div>
-      {enMoodle !== undefined && <p className="mt-1 text-secundario text-muted-foreground">{SOLO_DESDE_MOODLE}</p>}
+      {enMoodle !== undefined && <p className="-mt-2 pb-3 pl-[3.25rem] pr-4 text-xs text-tenue lg:pl-[4.25rem] lg:pr-6">{SOLO_DESDE_MOODLE}</p>}
       {abierta && (
-        <div className="mt-2 space-y-2">
+        <div className="space-y-2 pb-3 pl-[3.25rem] pr-4 lg:pl-[4.25rem] lg:pr-6">
           <label htmlFor={campo} className="sr-only">Tu respuesta a {c.alumno_nombre || 'el alumno'}</label>
           <textarea id={campo} value={texto} autoFocus rows={3} maxLength={20000}
             onChange={(e) => setTexto(e.target.value)}
@@ -290,19 +298,19 @@ export function PorResponder({ consultas, plazoHoras, error, respondida, soloMoo
   const vistas = todas ? lista : lista.slice(0, VISIBLES);
   return (
     <div data-recorrido="mi-campus-responder" data-testid="por-responder">
-      <Cabecera tono="duda" icono={<ChatCircleText size={14} weight="bold" />} titulo="Por responder" n={lista.length} />
+      <Cabecera titulo="Consultas sin responder" />
       {error ? (
-        <p className="pb-2 text-secundario text-muted-foreground">{error} <Link to="/consultas" className="font-medium text-primary hover:underline">Ir a Consultas</Link></p>
+        <p className="border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">{error} <Link to="/consultas" className="font-medium text-primary hover:underline">Ir a Consultas</Link></p>
       ) : consultas === null ? (
-        <div className="h-10 animate-pulse rounded-md bg-muted" aria-label="Leyendo tus consultas" />
+        <div className="mx-4 mb-3 h-10 animate-pulse rounded-md bg-muted lg:mx-6" aria-label="Leyendo tus consultas" />
       ) : lista.length === 0 ? (
-        <p className="flex items-center gap-1.5 pb-2 text-secundario text-muted-foreground">
+        <p className="flex items-center gap-1.5 border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">
           <CheckCircle size={13} weight="fill" className="text-success" aria-hidden /> Ninguna consulta esperando respuesta.
         </p>
       ) : (
-        <ul className="divide-y divide-border">
-          {vistas.map((c) => (
-            <ConsultaPorResponder key={c.id} c={c} plazoHoras={plazoHoras} respondida={respondida}
+        <ul>
+          {vistas.map((c, i) => (
+            <ConsultaPorResponder key={c.id} c={c} plazoHoras={plazoHoras} respondida={respondida} destacada={i === 0}
               enMoodle={soloMoodle?.has(Number(c.project_id)) ? soloMoodle.get(Number(c.project_id)) ?? null : undefined} />
           ))}
         </ul>

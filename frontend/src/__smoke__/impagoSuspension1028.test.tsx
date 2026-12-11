@@ -149,6 +149,8 @@ function respuestas(resumen: Record<string, unknown>, ajustes = [AJUSTE]) {
 }
 
 const pagina = () => render(<MemoryRouter><ImpagosPage /></MemoryRouter>);
+// Rediseño #1441: las cinco listas son una sola tabla con un filtro por lista; cada una se ve al elegir su filtro.
+const verLista = (nombre: RegExp) => fireEvent.click(screen.getByRole('button', { name: nombre }));
 
 describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () => {
   it('las cinco listas, del campus elegido', async () => {
@@ -158,10 +160,18 @@ describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () =
       sinSuspender: [{ ...FILA, cuota_id: 42, impago_omitida_motivo: 'Hay un cobro de Stripe sin asociar' }],
     });
     pagina();
-    expect(await screen.findByTestId('seccion-vencen-hoy')).toHaveTextContent('Alumna Inventada');
+    // Con «Todos», las tres en la misma tabla.
+    expect(await screen.findByTestId('seccion-todos')).toHaveTextContent('Alumna Inventada');
+    expect(screen.getByTestId('seccion-todos')).toHaveTextContent('Alumno Suspendido');
+    verLista(/^Vencen hoy/);
+    expect(screen.getByTestId('seccion-vencen-hoy')).toHaveTextContent('Alumna Inventada');
+    expect(screen.getByTestId('seccion-vencen-hoy')).not.toHaveTextContent('Alumno Suspendido');
     expect(red.get).toHaveBeenCalledWith('/impagos/resumen?projectId=3');
-    expect(screen.getByTestId('seccion-suspendidos')).toHaveTextContent('sin acceso a sus 2 cursos');
+    verLista(/^Suspendidos/);
+    expect(screen.getByTestId('seccion-suspendidos')).toHaveTextContent('Sin acceso a sus 2 cursos');
+    verLista(/^Se suspenden mañana/);
     expect(screen.getByTestId('seccion-manana')).toHaveTextContent('Mañana no se suspende a nadie.');
+    verLista(/^Sin suspender/);
     expect(screen.getByTestId('seccion-sin-suspender')).toHaveTextContent('cobro de Stripe sin asociar');
     expect(screen.getByText('Ningún campus encendido: no se avisa ni se suspende a nadie.')).toBeInTheDocument();
   });
@@ -173,6 +183,7 @@ describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () =
     const boton = await screen.findByRole('button', { name: 'Volver a revisar' });
     await act(async () => { fireEvent.click(boton); });
     expect(red.post).toHaveBeenCalledWith('/impagos/cuotas/41/revisar', {});
+    verLista(/^Sin suspender/);
     expect(screen.getByTestId('seccion-sin-suspender')).toHaveTextContent('Nada pendiente de revisar.');
   });
 
@@ -226,9 +237,12 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
     expect(como).toHaveTextContent('Pasan los días de margen');
     expect(como).toHaveTextContent('Paga o se acuerda otra fecha');
     expect(como).toHaveTextContent('Acordar otra fecha');
+    verLista(/^Se suspenden mañana/);
     expect(screen.getByTestId('seccion-manana')).toHaveTextContent('Llama hoy');
+    verLista(/^Sin suspender/);
     expect(screen.getByTestId('seccion-sin-suspender')).toHaveTextContent('Volver a revisar');
-    expect(screen.getByRole('button', { name: 'Ver recorrido: Impagos y suspensiones' })).toBeInTheDocument();
+    // El recorrido va en el «⋮» de la cabecera (rediseño #1441).
+    expect(screen.getByRole('menuitem', { name: 'Ver recorrido: Impagos y suspensiones' })).toBeInTheDocument();
   });
 
   it('al abrir «Cambiar», una leyenda dice qué es cada opción y cada casilla', async () => {
@@ -244,7 +258,8 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
   it('el recorrido de la pantalla se abre al pulsar y empieza por para qué sirve', async () => {
     respuestas({});
     pagina();
-    const boton = await screen.findByRole('button', { name: 'Ver recorrido: Impagos y suspensiones' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Más acciones de Impagos' }));
+    const boton = screen.getByRole('menuitem', { name: 'Ver recorrido: Impagos y suspensiones' });
     expect(document.getElementById('recorrido-titulo')).toBeNull();
     fireEvent.click(boton);
     expect(document.getElementById('recorrido-titulo')).toHaveTextContent('Para qué sirve');

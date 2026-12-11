@@ -11,9 +11,14 @@ import path from 'node:path';
  * El mínimo es 4,5:1, el de texto normal.
  *
  * Adaptada a ISEIE: aquí se miden las parejas de estado (las que ISEIE comparte
- * con MultiCRM) y el índigo nuevo. NO se miden `primary` ni `destructive` en
- * sólido: son la marca de ISEIE (navy y el rojo de siempre) y no entran en este
- * port; en oscuro dan 3,6:1 y 4,4:1, y cambiarlas es una decisión de marca.
+ * con MultiCRM) y el índigo nuevo. NO se mide `primary` en sólido: es la marca
+ * de ISEIE (navy) y en oscuro da 3,6:1 con letra blanca; cambiarla es una
+ * decisión de marca.
+ *
+ * Rediseño (#1030): sí se mide cada color cuando es LETRA (enlaces, avisos,
+ * texto secundario) sobre el fondo y sobre una tarjeta. Para eso existen
+ * --primary-text y --destructive-text: en oscuro la letra va más clara que el
+ * botón, y el botón no cambia.
  */
 
 const RAIZ = path.resolve(__dirname, '..');
@@ -32,8 +37,10 @@ function variables(texto) {
 const claro = variables(bloque(/:root\s*\{/));
 const oscuro = { ...claro, ...variables(bloque(/\.dark\s*\{/)) };
 
+// Sigue los var(--x) hasta llegar a «H S% L%».
 function hsl(vars, nombre) {
-  const v = vars[nombre];
+  let v = vars[nombre];
+  for (let i = 0; i < 5 && /^var\(--/.test(v || ''); i++) v = vars[v.match(/var\(--([a-z0-9-]+)\)/)[1]];
   if (!v) throw new Error(`falta --${nombre} en index.css`);
   const [h, s, l] = v.match(/[\d.]+/g).map(Number);
   return [h, s / 100, l / 100];
@@ -50,6 +57,16 @@ const contraste = (vars, a, b) => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
+// La variable que pinta cada clase de texto (tailwind.config.js: textColor).
+const LETRA = {
+  'text-warning': 'warning-soft-foreground',
+  'text-destructive': 'destructive-text',
+  'text-success': 'success',
+  'text-info': 'info',
+  'text-primary': 'primary-text',
+  'text-muted-foreground': 'muted-foreground',
+};
+
 const PAREJAS = [
   ['success-foreground', 'success'], ['info-foreground', 'info'], ['warning-foreground', 'warning'],
   ['success-soft-foreground', 'success-soft'], ['info-soft-foreground', 'info-soft'],
@@ -60,6 +77,17 @@ const PAREJAS = [
 
 describe('contraste de los tokens de estado', () => {
   for (const [tema, vars] of [['claro', claro], ['oscuro', oscuro]]) {
+    it(`cada color de letra se lee sobre el fondo y sobre una tarjeta, en ${tema}`, () => {
+      const malos = [];
+      for (const [clase, v] of Object.entries(LETRA)) {
+        for (const fondo of ['background', 'card']) {
+          const c = contraste(vars, v, fondo);
+          if (c < 4.5) malos.push(`${clase} sobre ${fondo}: ${c.toFixed(2)}:1`);
+        }
+      }
+      expect(malos.join('\n'), 'por debajo de 4,5:1').toBe('');
+    });
+
     it(`cada fondo de estado con su letra se lee, en ${tema}`, () => {
       const malos = PAREJAS.map(([l, f]) => [l, f, contraste(vars, l, f)]).filter(([, , c]) => c < 4.5)
         .map(([l, f, c]) => `${l} sobre ${f}: ${c.toFixed(2)}:1`);
@@ -71,5 +99,12 @@ describe('contraste de los tokens de estado', () => {
     const conf = fs.readFileSync(path.resolve(RAIZ, '..', 'tailwind.config.js'), 'utf8');
     expect(conf).toMatch(/indigo:\s*\{\s*DEFAULT:\s*'hsl\(var\(--indigo\)\)'/);
     expect(conf).toMatch(/'soft-foreground':\s*'hsl\(var\(--indigo-soft-foreground\)\)'/);
+  });
+
+  it('las clases de letra apuntan a esas variables en tailwind.config.js', () => {
+    const conf = fs.readFileSync(path.resolve(RAIZ, '..', 'tailwind.config.js'), 'utf8');
+    expect(conf).toMatch(/warning:\s*\{\s*DEFAULT:\s*'hsl\(var\(--warning-soft-foreground\)\)'/);
+    expect(conf).toMatch(/destructive:\s*\{\s*DEFAULT:\s*'hsl\(var\(--destructive-text\)\)'/);
+    expect(conf).toMatch(/primary:\s*\{\s*DEFAULT:\s*'hsl\(var\(--primary-text\)\)'/);
   });
 });

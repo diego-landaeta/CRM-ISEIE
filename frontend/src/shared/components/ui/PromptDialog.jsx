@@ -88,7 +88,7 @@ export default function PromptDialog({
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !loading && onCancel?.()} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={() => !loading && onCancel?.()} />
         <form
           ref={ref}
           onSubmit={handleSubmit}

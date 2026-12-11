@@ -18,7 +18,7 @@ const permisos = vi.hoisted(() => ({ editar: true }));
 const red = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 vi.mock('@/shared/components/ui/portal', () => ({ default: ({ children }) => children }));
-vi.mock('@/shared/api/client', () => ({ default: red }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: red }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'superadmin' }, projects: [{ id: 1, nombre: 'ISEIE' }] }) }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k) => (k === 'users.edit' ? permisos.editar : false), role: 'superadmin', roles: ['superadmin'], tieneRol: () => true, isAdmin: true }) }));
 vi.mock('@/modules/equipo-comercial/components/EquipoComercial', () => ({ default: () => null }));

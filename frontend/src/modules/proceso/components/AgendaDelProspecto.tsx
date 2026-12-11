@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import SeccionPlegable from '@/shared/components/ui/SeccionPlegable';
 import { Link } from 'react-router-dom';
 import { CheckCircle, Circle, WarningCircle, CaretRight, ListChecks, CircleNotch, Plus } from '@phosphor-icons/react';
 import { traerPasosDeLead, ajustarPaso, anadirSeguimiento, type PasoDeLead } from '../api/agenda.api';
@@ -51,8 +53,11 @@ export default function AgendaDelProspecto({
   alCopiar,
   alCorreo,
   alCambiar,
+  enSeccion = false,
 }: {
   leadId: number;
+  /** En la columna de la ficha: sección plegable, sin tarjeta alrededor. */
+  enSeccion?: boolean;
   /** De qué proyecto es: sus plantillas son las que valen. */
   projectId?: number | null;
   /** Lo que hace falta para rellenar el mensaje. Sin esto no se ofrece. */
@@ -151,16 +156,7 @@ export default function AgendaDelProspecto({
 
   return (
     // `data-recorrido`: el paso «El proceso comercial» del recorrido de la ficha (#619).
-    <div data-recorrido="ficha-proceso" className="bg-card border border-border rounded-xl p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
-          <ListChecks size={16} weight="duotone" className="text-info" />
-          Proceso comercial
-        </h3>
-        <span className="text-[11px] text-muted-foreground tabular-nums">
-          {hechos} de {pasos.length}
-        </span>
-      </div>
+    <Envoltorio enSeccion={enSeccion} hechos={hechos} total={pasos.length}>
 
       {siguiente ? (
         <div className={
@@ -169,7 +165,7 @@ export default function AgendaDelProspecto({
            ? 'border-destructive/30 bg-destructive-soft'
             : 'border-info/30 bg-info-soft')
         }>
-          <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+          <p className="text-[10px] font-medium text-muted-foreground">
             Ahora le toca
           </p>
           <p className="mt-0.5 text-sm font-semibold">
@@ -337,6 +333,33 @@ export default function AgendaDelProspecto({
       >
         Ver la cola del día <CaretRight size={10} weight="bold" />
       </Link>
+    </Envoltorio>
+  );
+}
+
+/**
+ * La caja del proceso: tarjeta con su título (el cajón de Prospectos) o sección
+ * plegable de la columna de la ficha. Lo de dentro es lo mismo.
+ */
+function Envoltorio({ enSeccion, hechos, total, children }: { enSeccion: boolean; hechos: number; total: number; children: ReactNode }) {
+  const cuenta = <span className="text-xs font-normal text-tenue tabular-nums">{hechos} de {total}</span>;
+  if (enSeccion) {
+    return (
+      <SeccionPlegable titulo="Proceso comercial" data-recorrido="ficha-proceso" accion={cuenta}>
+        {children}
+      </SeccionPlegable>
+    );
+  }
+  return (
+    <div data-recorrido="ficha-proceso" className="bg-card border border-border rounded-xl p-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold">
+          <ListChecks size={16} weight="duotone" className="text-info" />
+          Proceso comercial
+        </h3>
+        {cuenta}
+      </div>
+      {children}
     </div>
   );
 }

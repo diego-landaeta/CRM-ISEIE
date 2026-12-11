@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { MagnifyingGlass, Broom, ArrowClockwise } from '@phosphor-icons/react';
-import Card from './Card';
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -57,7 +56,9 @@ interface Props {
   className?: string;
 }
 
-const CAMPO = 'h-10 rounded-md border border-border bg-card px-3 text-normal font-medium text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20';
+// Rediseño #1441: campos de 32 px, como los botones.
+const CAMPO = 'h-8 rounded-md border border-border bg-card px-2.5 text-[13px] text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20';
+const BOTON = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[13px] font-medium text-foreground hover:bg-muted';
 
 export default function BarraFiltros({
   busqueda,
@@ -85,13 +86,14 @@ export default function BarraFiltros({
   ][Math.min(desplegables.length, 3)];
 
   return (
-    <Card padding="sm" className={cn('space-y-3', className)}>
+    // Rediseño #1441: sin recuadro; la fila va sobre la página, como el resto de la barra.
+    <div className={cn('space-y-2', className)}>
       <div>
         {/* items-start: si los botones bajan de línea, la lupa no se descuelga del buscador. */}
-        <div className={cn('grid items-start gap-3', REJILLA)}>
+        <div className={cn('grid items-start gap-2', REJILLA)}>
           <label className="relative min-w-0">
             <span className="sr-only">{placeholder}</span>
-            <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
                 de quien está usando el CRM, porque el texto dice «email». */}
             <input
@@ -99,7 +101,7 @@ export default function BarraFiltros({
               value={busqueda}
               onChange={(e) => onBusqueda(e.target.value)}
               placeholder={placeholder}
-              className={cn(CAMPO, 'w-full bg-muted/50 pl-9 pr-3')}
+              className={cn(CAMPO, 'w-full pl-8 pr-3')}
             />
           </label>
 
@@ -117,17 +119,17 @@ export default function BarraFiltros({
             </select>
           ))}
 
-          {/* flex-wrap: con tres desplegables y un `extra` la fila no cabía a 1280 px
-              con el menú abierto y la página se salía (QA del 360, 07/12). */}
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          {/* flex-wrap: con tres desplegables y un `extra` (Soporte, como admin) la fila
+              no cabía a 1280 px con el menú abierto y la página se salía 82 px (QA, 07/12). */}
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
             {extra}
             {onLimpiar && hayFiltros && (
               <button
                 type="button"
                 onClick={onLimpiar}
-                className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-3 text-normal font-semibold hover:bg-muted"
+                className={BOTON}
               >
-                <Broom size={15} weight="bold" />
+                <Broom size={14} />
                 Limpiar
               </button>
             )}
@@ -136,12 +138,12 @@ export default function BarraFiltros({
                 type="button"
                 onClick={onActualizar}
                 aria-label={nuevos > 0 ? `Actualizar. Han entrado ${nuevos}` : 'Actualizar'}
-                className="relative inline-flex h-10 items-center gap-2 rounded-md bg-primary px-3 text-normal font-semibold text-primary-foreground hover:bg-primary/90"
+                className={cn(BOTON, 'relative')}
               >
-                <ArrowClockwise size={15} weight="bold" className={actualizando ? 'animate-spin' : undefined} />
+                <ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} />
                 Actualizar
                 {nuevos > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-success px-1 text-[10px] font-bold text-success-foreground">
+                  <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-success px-1 text-[10px] font-medium text-success-foreground">
                     {nuevos > 9 ? '9+' : nuevos}
                   </span>
                 )}
@@ -152,6 +154,6 @@ export default function BarraFiltros({
       </div>
 
       {activos && <div className="flex flex-wrap items-center gap-1.5">{activos}</div>}
-    </Card>
+    </div>
   );
 }

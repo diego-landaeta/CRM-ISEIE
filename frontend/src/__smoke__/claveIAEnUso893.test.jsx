@@ -14,7 +14,7 @@ import { MemoryRouter } from 'react-router-dom';
 */
 
 const { api, toast } = vi.hoisted(() => ({ api: { get: vi.fn(), post: vi.fn() }, toast: vi.fn() }));
-vi.mock('@/shared/api/client', () => ({ default: { get: (...a) => api.get(...a), post: (...a) => api.post(...a), patch: vi.fn(), delete: vi.fn() } }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: { get: (...a) => api.get(...a), post: (...a) => api.post(...a), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: (...a) => toast(...a) }));
 vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));

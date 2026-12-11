@@ -27,7 +27,7 @@ vi.mock('@/modules/permissions/api/permissions.api', () => ({
   getFicha: vi.fn(async () => null),
   guardarExcepciones: vi.fn(), cambiarRolAMedida: vi.fn(), vistaPreviaDeAlta: vi.fn(),
 }));
-vi.mock('@/shared/api/client', () => ({ default: cliente }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: cliente }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'superadmin' }, projects: [{ id: 1, nombre: 'ISEIE' }] }) }));
 vi.mock('@/modules/equipo-comercial/components/EquipoComercial', () => ({ default: () => null }));
 

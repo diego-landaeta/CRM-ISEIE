@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react';
 
-export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'outline';
+export type BadgeVariant = 'default' | 'secondary' | 'destructive' | 'exito' | 'aviso' | 'outline';
 
 export interface BadgeProps extends HTMLAttributes<HTMLDivElement> {
   variant?: BadgeVariant;

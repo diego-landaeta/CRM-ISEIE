@@ -149,6 +149,8 @@ describe('en el modelo', () => {
 describe('el menú, para quien solo supervisa', () => {
   const miCampus = (can) => NAV_SECTIONS
     .flatMap((s) => entradasDeSeccion(s, { user: yo.current, can, soloColab: false }))
+    // Con el menú corto (gemela de CRM#1441) «Mi campus» puede ir dentro de una entrada que agrupa.
+    .flatMap((it) => [it, ...(it.children || [])])
     .find((it) => it.to === '/mis-cursos/campus');
 
   it('la regla: supervisar sin cursos propios ni administración', () => {
@@ -203,7 +205,8 @@ describe('Supervisión de tutores, la pestaña de verdad', () => {
     expect(screen.queryByRole('button', { name: 'Ver recorrido: Mi campus' })).toBeNull();
     unmount();
     pintar('/mis-cursos/campus');
-    expect(await screen.findByRole('button', { name: 'Ver recorrido: Mi campus' }, { timeout: 5000 })).toBeInTheDocument();
+    // En su pestaña, el recorrido va en el «⋮» (rediseño #1441).
+    expect(await screen.findByRole('menuitem', { name: 'Ver recorrido: Mi campus' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Ver recorrido: Supervisión de tutores' })).toBeNull();
   });
 });

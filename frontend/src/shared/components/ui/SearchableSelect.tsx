@@ -15,6 +15,8 @@ interface Props {
   className?: string;
   ariaLabel?: string;
   maxWidth?: string;
+  /** Como un campo de formulario (32 px, 13 px, flecha a la derecha): el del panel de filtros. Sin valor, el texto de ayuda. */
+  campo?: boolean;
 }
 
 // Select con búsqueda: input filtrable + dropdown.
@@ -28,6 +30,7 @@ export default function SearchableSelect({
   className = '',
   ariaLabel,
   maxWidth = '220px',
+  campo = false,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -49,7 +52,7 @@ export default function SearchableSelect({
     }
   }, [open]);
 
-  const selectedLabel = options.find((o) => o.value === value)?.label || allLabel;
+  const selectedLabel = options.find((o) => o.value === value)?.label || (campo ? placeholder : allLabel);
   const filtered = q
     ? options.filter((o) => o.label.toLowerCase().includes(q.toLowerCase()))
     : options;
@@ -61,9 +64,11 @@ export default function SearchableSelect({
         onClick={() => setOpen((v) => !v)}
         aria-label={ariaLabel}
         aria-expanded={open}
-        className="h-9 w-full pl-3 pr-8 rounded-md border border-border bg-muted/40 text-sm text-left flex items-center gap-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 hover:bg-muted/60"
+        className={campo
+          ? 'flex h-8 w-full items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-left text-[13px] focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20'
+          : 'h-9 w-full pl-3 pr-8 rounded-md border border-border bg-muted/40 text-sm text-left flex items-center gap-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 hover:bg-muted/60'}
       >
-        <span className={`truncate flex-1 ${value ? 'text-foreground' : 'text-muted-foreground'}`}>{selectedLabel}</span>
+        <span className={`truncate flex-1 ${value ? 'text-foreground' : campo ? 'text-tenue' : 'text-muted-foreground'}`}>{selectedLabel}</span>
         {value && (
           <span
             role="button"
@@ -76,7 +81,9 @@ export default function SearchableSelect({
             <X size={12} weight="bold" />
           </span>
         )}
-        <CaretDown size={11} weight="bold" className="text-muted-foreground" />
+        {campo
+          ? <CaretDown size={16} className="flex-shrink-0 text-tenue" aria-hidden="true" />
+          : <CaretDown size={11} weight="bold" className="text-muted-foreground" />}
       </button>
       {open && (
         <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-md shadow-lg z-40 max-h-80 overflow-hidden flex flex-col" style={{ minWidth: maxWidth }}>

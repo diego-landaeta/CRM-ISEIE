@@ -81,7 +81,7 @@ function Celda({ c, clave, prestado = null }: { c: Casilla | undefined; clave: s
   // Con el Stripe de otro campus (24/11), «sin configurar» no es verdad: está conectado.
   if (prestado && (clave === 'stripe' || clave === 'stripe_links') && (!c || c.estado === 'sin_configurar')) {
     return (
-      <span data-testid="stripe-prestado" className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap bg-success-soft text-success-soft-foreground">
+      <span data-testid="stripe-prestado" className="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-full whitespace-nowrap bg-success-soft text-success-soft-foreground">
         <CheckCircle size={10} weight="fill" /> {textoStripePrestado(prestado)}
       </span>
     );
@@ -230,7 +230,7 @@ export default function SaludDeLasConexiones({ deTodos = false }: { deTodos?: bo
           <tbody key={g.id ?? 'sin'} data-testid={conEmpresas ? 'grupo-empresa' : undefined}>
             {conEmpresas && (
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={salud.conexiones.length + 1} className="px-5 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground sticky left-0">
+                <th scope="colgroup" colSpan={salud.conexiones.length + 1} className="px-5 py-1.5 text-left text-[11px] font-medium text-muted-foreground sticky left-0">
                   {g.nombre}
                 </th>
               </tr>

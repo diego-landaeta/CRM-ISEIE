@@ -42,7 +42,7 @@ function MarcaCancelada({ r }: { r: Row }) {
   if (!r.cobro_auto_cancelado_el) return null;
   return (
     <span title={r.cobro_auto_cancelado_motivo || 'Stripe canceló su cobro automático'}
-      className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-destructive/10 text-destructive whitespace-nowrap">
+      className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-destructive/10 text-destructive whitespace-nowrap">
       Cobro auto. cancelado
     </span>
   );
@@ -287,7 +287,7 @@ export default function ReceivablePage() {
                     </td>
                     <td className="px-4 py-3">
                       {r.producto}
-                      {r.cuota_numero ? <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">Cuota {r.cuota_numero}</span> : null}
+                      {r.cuota_numero ? <span className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">Cuota {r.cuota_numero}</span> : null}
                       <MarcaCancelada r={r} />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{r.proyecto_nombre}</td>

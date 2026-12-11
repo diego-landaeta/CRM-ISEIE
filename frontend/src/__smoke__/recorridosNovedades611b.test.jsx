@@ -167,9 +167,14 @@ describe('los recorridos de las novedades del 18/11, tanda B (#611)', () => {
   });
 });
 
-/** Desde la #1012 ninguno sale solo: se abre con su botón. */
+/** Desde la #1012 ninguno sale solo: se abre con su botón. En «Mi campus» va en el «⋮» (rediseño, gemela de CRM#1441). */
 const abrir = async (id) => {
   const r = RECORRIDOS_COBROS[id];
+  if (id === 'mi-campus') {
+    fireEvent.click(await screen.findByRole('button', { name: 'Más acciones de Mi campus' }, { timeout: 3000 }));
+    fireEvent.click(screen.getByRole('menuitem', { name: `Ver recorrido: ${r.titulo}` }));
+    return;
+  }
   fireEvent.click(await screen.findByRole('button', { name: `Ver recorrido: ${r.titulo}` }, { timeout: 3000 }));
 };
 

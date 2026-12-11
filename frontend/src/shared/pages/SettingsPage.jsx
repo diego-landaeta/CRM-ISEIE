@@ -1,12 +1,21 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   Users, Calendar, ShieldCheck, TextT, TreeStructure,
   Megaphone, FileText, PlugsConnected, Envelope, EnvelopeOpen, Lightning,
-  ListNumbers, Key, Lock, ArrowSquareOut, Plus, WarningCircle,
-  Wrench, X, Palette, GlobeHemisphereWest,
+  ListNumbers, Key, Lock, Plus, WarningCircle,
+  X, Palette, GlobeHemisphereWest,
+  Plug, ChatCircle, GraduationCap, ListChecks, NoteBlank, ArrowClockwise,
+  TextAlignLeft, Question, Sun, MagnifyingGlass,
 } from '@phosphor-icons/react';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { cn } from '@/shared/lib/utils';
+import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
+import ConexionesTab, { filasVisibles } from '@/modules/settings/components/settings/ConexionesTab';
+import { CabeceraAjuste, FilaAjuste } from '@/modules/settings/components/settings/FilaAjuste';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
@@ -35,29 +44,56 @@ import { desbloquearBrevo, listBrevoBloqueos, porPersona, textoDelBloqueo } from
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 import { listRolesAsignables, mensajeNoLoTienes, motivoNoAsignable, NOMBRE_ROL, porRol } from '@/shared/lib/rolesAsignables';
 
-// Cada item de la nav interna. Si tiene `external: true` se muestra con el
-// icono de "abrir en otra página" y al hacer click navega a esa ruta.
-// Si `to` no está definido es una sección embebida controlada por `tab`.
+// El submenú de Ajustes (CRM-ISEIE#1030, gemela de CRM#1441), por bloques:
+// Trabajo, Equipo, Sistema y lo propio. Cada bloque empieza por sus entradas del
+// rediseño y sigue con las que ya había: no se quita ninguna. Las entradas con
+// `to` llevan a su pantalla; las que tienen `embedded` se abren aquí al lado.
+// «Proyectos» y «Claves y variables» no están: ISEIE no tiene esas pantallas.
 const NAV = [
-  { id: 'users',        label: 'Usuarios',          icon: Users,       embedded: true },
-  { id: 'availability', label: 'Disponibilidad',    icon: Calendar,    embedded: true },
-  { id: 'roles',        label: 'Roles y permisos',     icon: ShieldCheck,    to: '/roles' },
-  { label: 'Campos personalizados', icon: TextT,          to: '/configuracion/campos' },
-  { label: 'Árbol de categorías',  icon: TreeStructure,  to: '/configuracion/categorias-arbol' },
-  { label: 'Canales',              icon: Megaphone,      to: '/configuracion/canales' },
-  { label: 'Formularios',          icon: FileText,       to: '/forms' },
-  { id: 'webhooks',     label: 'Webhooks',             icon: PlugsConnected, to: '/conexion/webhooks' },
-  { label: 'Email seguimiento',    icon: Envelope,       to: '/secuencias-email' },
-  { label: 'Plantillas email',     icon: EnvelopeOpen,   to: '/email-templates' },
-  { label: 'Atajos rápidos',       icon: Lightning,      to: '/configuracion/atajos' },
-  { label: 'Numeración docs',      icon: ListNumbers,    to: '/documentos/config' },
+  { id: 'conexiones',   label: 'Conexiones',            icon: Plug,           embedded: true, grupo: 'Trabajo' },
+  { id: 'reparto',      label: 'Reparto de prospectos', icon: Users,          to: '/conexion/asignacion-leads', grupo: 'Trabajo' },
+  { id: 'whatsapp',     label: 'WhatsApp',              icon: ChatCircle,     to: '/whatsapp/conexion', grupo: 'Trabajo' },
+  { id: 'moodle',       label: 'Campus Moodle',         icon: GraduationCap,  to: '/accounting/integrations?seccion=moodle', grupo: 'Trabajo' },
+  { id: 'webhooks',     label: 'Webhooks',              icon: PlugsConnected, to: '/conexion/webhooks', grupo: 'Trabajo' },
+  { id: 'fields',       label: 'Campos personalizados', icon: TextT,          to: '/configuracion/campos', grupo: 'Trabajo' },
+  { id: 'cat-tree',     label: 'Árbol de categorías',   icon: TreeStructure,  to: '/configuracion/categorias-arbol', grupo: 'Trabajo' },
+  { id: 'channels',     label: 'Canales',               icon: Megaphone,      to: '/configuracion/canales', grupo: 'Trabajo' },
+  // El proceso comercial sigue fuera de producción en ISEIE (Diego, 28/09).
+  ...(PROCESO_EN_PRUEBAS ? [{ id: 'proceso', label: 'Proceso comercial', icon: ListChecks, to: '/leads/proceso', grupo: 'Trabajo' }] : []),
+  { id: 'forms',        label: 'Formularios',           icon: FileText,       to: '/forms', grupo: 'Trabajo' },
+  { id: 'shortcuts',    label: 'Atajos rápidos',        icon: Lightning,      to: '/configuracion/atajos', grupo: 'Trabajo' },
   // La marca en correos y formularios: logo, colores, remitente y su Brevo.
-  { id: 'marca',        label: 'Marca',         icon: Palette, embedded: true },
+  { id: 'marca',        label: 'Marca',                 icon: Palette,        embedded: true, grupo: 'Trabajo' },
   // País de entrada por subdominio de cada campus (#221).
-  { id: 'paises',       label: 'Países por subdominio', icon: GlobeHemisphereWest, embedded: true },
-  { id: 'integrations', label: 'APIs globales', icon: Key, embedded: true },
-  { id: 'security',     label: 'Seguridad',     icon: Lock, embedded: true },
+  { id: 'paises',       label: 'Países por subdominio', icon: GlobeHemisphereWest, embedded: true, grupo: 'Trabajo' },
+  { id: 'users',        label: 'Usuarios',              icon: Users,          embedded: true, grupo: 'Equipo' },
+  { id: 'roles',        label: 'Roles y permisos',      icon: ShieldCheck,    to: '/roles', grupo: 'Equipo' },
+  { id: 'availability', label: 'Disponibilidad',        icon: Calendar,       embedded: true, grupo: 'Equipo' },
+  { id: 'correos',      label: 'Correos',               icon: NoteBlank,      to: '/correos', grupo: 'Sistema' },
+  { id: 'scheduled',    label: 'Tareas programadas',    icon: ArrowClockwise, to: '/configuracion/tareas-programadas', grupo: 'Sistema' },
+  // El registro; quien no lo puede ver y sí el estado de las piezas, al estado (`destinoDe`).
+  { id: 'registro',     label: 'Registro y estado',     icon: TextAlignLeft,  to: '/registro', grupo: 'Sistema' },
+  { id: 'solicitudes',  label: 'Solicitudes de cambio', icon: Question,       to: '/solicitudes-cambio', grupo: 'Sistema' },
+  { id: 'integrations', label: 'APIs globales',         icon: Key,            embedded: true, grupo: 'Sistema' },
+  { id: 'sequences',    label: 'Email seguimiento',     icon: Envelope,       to: '/secuencias-email', grupo: 'Sistema' },
+  { id: 'templates',    label: 'Plantillas email',      icon: EnvelopeOpen,   to: '/email-templates', grupo: 'Sistema' },
+  { id: 'documents',    label: 'Numeración docs',       icon: ListNumbers,    to: '/documentos/config', grupo: 'Sistema' },
+  { id: 'security',     label: 'Seguridad',             icon: Lock,           embedded: true, grupo: 'Sistema' },
+  { id: 'account',      label: 'Mi cuenta y preferencias', icon: Sun,         to: '/perfil', grupo: 'Personal' },
 ];
+
+const GRUPOS = ['Trabajo', 'Equipo', 'Sistema', 'Personal'];
+
+/** «Registro y estado»: el registro; sin él, el estado de las piezas. */
+const destinoDe = (item, can) => (item.id === 'registro' && !can('registro.view') ? '/status' : item.to);
+
+// Sin tildes ni mayúsculas: «categorias» encuentra «Árbol de categorías».
+const normalizarTexto = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Las entradas del submenú: 32 px, la elegida con la superficie del fondo y un filo.
+const ITEM_BASE = 'flex h-8 flex-shrink-0 items-center gap-[9px] rounded-md px-2 text-left text-sm font-medium whitespace-nowrap transition-colors';
+const ITEM_NORMAL = 'text-muted-foreground hover:bg-muted hover:text-foreground';
+const ITEM_ELEGIDO = 'bg-background text-foreground shadow-sm ring-1 ring-border';
 
 // id = `service` válido en el backend (api_credentials.service enum).
 const INTEGRATIONS = [
@@ -84,12 +120,23 @@ const comoSeLlama = (u) =>
 // Las que no salen aquí no piden permiso para leerse.
 // Diego, 21/11/2026 (gemela de CRM#979): la gestora tampoco ve «Roles y
 // permisos» ni «Webhooks»; las dos piden su permiso en el servidor.
+// Las de Ajustes que llevan a otra pantalla (gemela de CRM#1441), con el permiso de
+// su entrada del menú. Con una lista basta uno cualquiera. «Conexiones» sale si se
+// ve alguna de sus filas.
 export const PERMISO_DE_PESTANA = {
   users: 'users.view',
   availability: 'users.view',
   integrations: 'credentials.view',
   roles: 'roles.view',
   webhooks: 'webhooks.view',
+  scheduled: 'tareas_programadas.view',
+  reparto: 'webhooks_salientes.view',
+  whatsapp: 'whatsapp.usar',
+  moodle: 'integrations.view',
+  proceso: 'proceso.view',
+  correos: 'correos.view',
+  registro: ['registro.view', 'status.view', 'credentials.view', 'woocommerce.view'],
+  solicitudes: 'change_requests.view',
 };
 
 // Adónde va quien no puede abrir Usuarios: Seguridad no pide nada al servidor.
@@ -98,81 +145,106 @@ const PESTANA_SIN_PERMISO = 'security';
 export default function SettingsPage() {
   const { user } = useAuth();
   const { can } = usePermission();
-  const permitida = (id) => !PERMISO_DE_PESTANA[id] || can(PERMISO_DE_PESTANA[id]);
-  const nav = NAV.filter((item) => !item.id || permitida(item.id));
-  const [elegida, setTab] = useState('users');
-  // Sin el permiso de la pestaña elegida (la de entrada es Usuarios), Seguridad.
-  // Se calcula en cada pintado: si el mapa de permisos llega un instante
-  // después, se pasa sola a Usuarios.
-  const tab = permitida(elegida) ? elegida : PESTANA_SIN_PERMISO;
+  const [busqueda, setBusqueda] = useState('');
+  const permitida = (id) => {
+    if (id === 'conexiones') return filasVisibles(can).length > 0;
+    const permiso = PERMISO_DE_PESTANA[id];
+    return !permiso || (Array.isArray(permiso) ? permiso.some(can) : can(permiso));
+  };
+  const nav = NAV.filter((item) => permitida(item.id));
+  // La de entrada (gemela de CRM#1441): Conexiones; si no ve ninguna, Usuarios.
+  const [elegida, setTab] = useState(null);
+  // Sin el permiso de la pestaña elegida, Seguridad. Se calcula en cada pintado:
+  // si el mapa de permisos llega un instante después, se pasa sola a la suya.
+  const entrada = permitida('conexiones') ? 'conexiones' : 'users';
+  const pedida = elegida || entrada;
+  const tab = permitida(pedida) ? pedida : PESTANA_SIN_PERMISO;
+
+  const filtro = normalizarTexto(busqueda.trim());
+  const visibles = filtro ? nav.filter((item) => normalizarTexto(item.label).includes(filtro)) : nav;
 
   const isAdmin = user?.role === 'superadmin' || user?.role === 'admin';
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Configuración</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Ajustes del sistema y gestión de usuarios
-          </p>
-        </div>
-        {!isAdmin && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
-            <WarningCircle size={11} weight="bold" />
-            Solo lectura — necesitas rol admin
-          </span>
+    <>
+      <PageHeader
+        title="Ajustes"
+        subtitle="Ajustes del sistema y gestión de usuarios"
+        actions={(
+          <>
+            {!isAdmin && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-[11px] font-medium text-warning-soft-foreground">
+                <WarningCircle size={12} aria-hidden />
+                Solo lectura: necesitas rol admin
+              </span>
+            )}
+            <label className="hidden h-8 w-[260px] items-center gap-2 rounded-md border border-border bg-background px-[9px] text-[13px] text-muted-foreground focus-within:ring-2 focus-within:ring-ring sm:flex">
+              <MagnifyingGlass size={16} className="flex-shrink-0" />
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar un ajuste"
+                aria-label="Buscar un ajuste"
+                className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+              />
+            </label>
+          </>
         )}
-      </header>
+      />
 
-      {/* Layout: vertical nav (lateral) + content. En mobile la nav se vuelve horizontal arriba. */}
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 lg:gap-6">
-        {/* Nav interna */}
+      {/* De borde a borde, como el resto del marco: deshace el relleno del
+          contenido (AppLayout: p-4 lg:p-6) para que la línea del submenú baje
+          desde la cabecera sin cortes. En el móvil el submenú va arriba y se
+          desliza a lo ancho. */}
+      <div className="-m-4 flex flex-col lg:-m-6 lg:grid lg:min-h-[calc(100vh-3.5rem)] lg:grid-cols-[240px_minmax(0,1fr)]">
         <nav
-          aria-label="Configuración"
-          className="rounded-2xl border border-border bg-card p-2 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+          aria-label="Secciones de los ajustes"
+          className="flex gap-0.5 overflow-x-auto border-b border-border px-3 py-2 lg:grid lg:content-start lg:overflow-visible lg:border-b-0 lg:border-r lg:py-4"
         >
-          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
-            {nav.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.id === tab;
-
-              if (item.to) {
-                return (
-                  <Link
-                    key={item.label}
-                    to={item.to}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors whitespace-nowrap"
-                  >
-                    <Icon size={16} weight="duotone" className="flex-shrink-0" />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    <ArrowSquareOut size={12} weight="bold" className="opacity-60 flex-shrink-0" />
-                  </Link>
-                );
-              }
-
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors whitespace-nowrap ${
-                    isActive
-                      ? 'bg-primary/10 text-primary font-semibold'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
-                  }`}
-                >
-                  <Icon size={16} weight="duotone" className="flex-shrink-0" />
-                  <span className="flex-1 truncate text-left">{item.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          {GRUPOS.map((grupo) => {
+            const items = visibles.filter((item) => item.grupo === grupo);
+            if (!items.length) return null;
+            return (
+              <div key={grupo} className="contents">
+                <div className="hidden px-2 pb-1 pt-3 text-xs font-medium text-muted-foreground lg:block">{grupo}</div>
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  if (item.to) {
+                    return (
+                      <NavLink key={item.id} to={destinoDe(item, can)} className={cn(ITEM_BASE, ITEM_NORMAL)}>
+                        <Icon size={16} className="flex-shrink-0" />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    );
+                  }
+                  const seleccionado = item.id === tab;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      aria-current={seleccionado ? 'page' : undefined}
+                      className={cn(ITEM_BASE, seleccionado ? ITEM_ELEGIDO : ITEM_NORMAL)}
+                    >
+                      <Icon size={16} className="flex-shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
+          {!visibles.length && (
+            <p className="px-2 py-2 text-[13px] text-muted-foreground">Ningún ajuste con ese nombre.</p>
+          )}
         </nav>
 
         {/* Content */}
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-4 px-4 pb-6 pt-5 lg:px-7">
+          {tab === 'conexiones' && (
+            <ConexionesTab />
+          )}
           {tab === 'users' && (
             <UsersSection isAdmin={isAdmin} />
           )}
@@ -193,20 +265,13 @@ export default function SettingsPage() {
           )}
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
+// La cabecera de cada bloque de Ajustes, la misma que en Conexiones (gemela de CRM#1441).
 function SectionHeader({ title, subtitle, action }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
-      </div>
-      {action}
-    </div>
-  );
+  return <CabeceraAjuste titulo={title} descripcion={subtitle} acciones={action} />;
 }
 
 const ROLE_BADGE = {
@@ -314,9 +379,9 @@ function UsersSection({ isAdmin }) {
       />
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">Cargando…</div>
+        <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : users.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+        <div className="rounded-xl border border-border bg-card p-10 text-center">
           <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center mx-auto mb-3">
             <Users size={22} weight="duotone" className="text-muted-foreground" />
           </div>
@@ -329,7 +394,7 @@ function UsersSection({ isAdmin }) {
         // Con un correo largo o la pantalla estrecha, la tabla se desplaza dentro
         // de su caja y «Editar» / «Desactivar» no se cortan (#221 de MultiCRM,
         // gemela ISEIE #202).
-        <div className="rounded-2xl border border-border bg-card overflow-x-auto">
+        <div className="rounded-xl border border-border bg-card overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead className="bg-muted/50 border-b border-border">
               <tr>
@@ -953,14 +1018,14 @@ function AvailabilitySection() {
         subtitle="Gestores que reciben leads vía round-robin. Pausa a un gestor o programa bloques de baja."
       />
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando…</div>
+        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : users.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+        <div className="rounded-xl border border-border bg-card p-10 text-center">
           <Calendar size={22} weight="duotone" className="mx-auto text-muted-foreground mb-2" />
           <p className="text-sm text-muted-foreground">Sin usuarios para mostrar.</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+        <div className="rounded-xl border border-border bg-card overflow-hidden divide-y divide-border">
           {users.map((u) => {
             const isOpen = expanded === u.id;
             const userBlocks = blocks[u.id] || [];
@@ -973,7 +1038,7 @@ function AvailabilitySection() {
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-sm truncate flex items-center gap-2">
                       {u.nombre}
-                      {!u.active && <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-muted text-muted-foreground">inactivo</span>}
+                      {!u.active && <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">inactivo</span>}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
                       {u.bloque_activo
@@ -1008,15 +1073,15 @@ function AvailabilitySection() {
                   <div className="bg-muted/30 px-4 py-3 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.5fr_auto] gap-2 items-end">
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">Desde</label>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Desde</label>
                         <input type="date" value={newBlock.fecha_inicio} onChange={(e) => setNewBlock({ ...newBlock, fecha_inicio: e.target.value })} className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">Hasta</label>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Hasta</label>
                         <input type="date" value={newBlock.fecha_fin} onChange={(e) => setNewBlock({ ...newBlock, fecha_fin: e.target.value })} className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">Motivo</label>
+                        <label className="block text-xs font-medium text-muted-foreground mb-1">Motivo</label>
                         <input type="text" value={newBlock.motivo} onChange={(e) => setNewBlock({ ...newBlock, motivo: e.target.value })} placeholder="Vacaciones, baja, formación…" className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <button onClick={() => addBlock(u.id)} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">+ Añadir</button>
@@ -1026,7 +1091,7 @@ function AvailabilitySection() {
                         {userBlocks.map((b) => (
                           <div key={b.id} className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs ${b.activo ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' : 'bg-card border border-border'}`}>
                             <span className="font-medium tabular-nums">{fmtDate(b.fecha_inicio)} → {fmtDate(b.fecha_fin)}</span>
-                            {b.activo && <span className="text-[10px] uppercase font-bold">activo</span>}
+                            {b.activo && <span className="text-[11px] font-medium">activo</span>}
                             <span className="flex-1 truncate text-muted-foreground">{b.motivo || 'Sin motivo'}</span>
                             <button onClick={() => deleteBlock(u.id, b.id)} className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 p-1 rounded transition-colors" aria-label="Eliminar bloque">
                               <X size={11} weight="bold" />
@@ -1138,84 +1203,73 @@ export function IntegrationsSection({ isAdmin }) {
       />
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando credenciales…</div>
+        <div className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando credenciales…</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="space-y-3.5">
           {INTEGRATIONS.map((i) => {
             const c = credByService[i.id];
             const status = !c ? 'missing' : c.last_test_result || 'configured';
-            const statusLabel = {
-              missing:    { text: 'Sin configurar',   cls: 'bg-muted text-muted-foreground' },
-              configured: { text: 'Configurada',      cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' },
-              ok:         { text: 'OK',               cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-              failed:     { text: 'Test fallido',     cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
-              expired:    { text: 'Token expirado',   cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
-            }[status] || statusLabel?.configured;
+            const ESTADOS = {
+              missing:    { text: 'Sin configurar', variant: 'secondary' },
+              configured: { text: 'Configurada',    variant: 'default' },
+              ok:         { text: 'OK',             variant: 'exito' },
+              failed:     { text: 'Test fallido',   variant: 'destructive' },
+              expired:    { text: 'Token expirado', variant: 'aviso' },
+            };
+            const estado = ESTADOS[status] || ESTADOS.configured;
             return (
-              <div key={i.id} className="rounded-2xl border border-border bg-card p-5">
-                <div className="flex items-start gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-                    <PlugsConnected size={18} weight="duotone" className="text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="font-semibold text-foreground">{i.name}</h4>
-                      <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded ${statusLabel.cls}`}>
-                        {statusLabel.text}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{i.desc}</p>
-                    {c?.last_tested_at && (
-                      <p className="text-[10px] text-muted-foreground/70 mt-1.5">
-                        Último test: {new Date(c.last_tested_at).toLocaleString('es-ES')}
+              <FilaAjuste
+                key={i.id}
+                icono={PlugsConnected}
+                titulo={i.name}
+                detalle={(
+                  <>
+                    {i.desc}
+                    {c?.last_tested_at && <> · Último test: {new Date(c.last_tested_at).toLocaleString('es-ES')}</>}
+                    {i.id === 'claude' && iaEnUso && (
+                      <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
+                        className={`mt-1 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground'}`}>
+                        {iaEnUso.texto}
                       </p>
                     )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    disabled={!puedeGuardar}
-                    title={puedeGuardar ? undefined : 'Guardar una clave es de soporte'}
-                    onClick={() => { setEditing(i); setValue(''); }}
-                    className="flex-1 h-8 rounded-md bg-muted hover:bg-muted/70 text-xs font-medium text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
-                  >
-                    <Wrench size={12} />
-                    {c ? 'Actualizar' : 'Configurar'}
-                  </button>
-                  {c && puedeGuardar && (
-                    <>
-                      <button
-                        onClick={() => handleTest(c)}
-                        disabled={testing === c.id}
-                        className="h-8 px-3 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors disabled:opacity-50"
-                        title="Probar credencial"
-                      >
-                        {testing === c.id ? '…' : 'Test'}
-                      </button>
-                      <button
-                        onClick={() => handleRemove(c, i.name)}
-                        className="h-8 w-8 rounded-md border border-border text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors inline-flex items-center justify-center"
-                        title="Eliminar credencial"
-                      >
-                        <X size={12} weight="bold" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                {i.id === 'claude' && iaEnUso && (
-                  <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
-                    className={`text-xs mt-2 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground'}`}>
-                    {iaEnUso.texto}
-                  </p>
+                  </>
                 )}
-              </div>
+              >
+                <Badge variant={estado.variant}>{estado.text}</Badge>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!puedeGuardar}
+                  title={puedeGuardar ? undefined : 'Guardar una clave es de soporte'}
+                  onClick={() => { setEditing(i); setValue(''); }}
+                >
+                  {c ? 'Actualizar' : 'Configurar'}
+                </Button>
+                {c && puedeGuardar && (
+                  <>
+                    <Button variant="outline" size="sm" onClick={() => handleTest(c)} disabled={testing === c.id} title="Probar credencial">
+                      {testing === c.id ? '…' : 'Test'}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemove(c, i.name)}
+                      title="Eliminar credencial"
+                      aria-label="Eliminar credencial"
+                      className="w-7 px-0 text-destructive hover:bg-destructive-soft hover:text-destructive"
+                    >
+                      <X size={14} />
+                    </Button>
+                  </>
+                )}
+              </FilaAjuste>
             );
           })}
         </div>
       )}
 
       {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => !saving && setEditing(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={() => !saving && setEditing(null)}>
           <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between mb-4">
               <div>
@@ -1226,7 +1280,7 @@ export function IntegrationsSection({ isAdmin }) {
                 <X size={16} weight="bold" />
               </button>
             </div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label className="block text-xs font-medium text-muted-foreground mb-1.5">
               {editing.label}
             </label>
             <input
@@ -1312,31 +1366,16 @@ function SecuritySection() {
         title="Seguridad"
         subtitle="Política de sesiones, cifrado y auditoría del CRM."
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="space-y-3.5">
         {items.map((it) => (
-          <div key={it.label} className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                <Lock size={14} weight="duotone" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <h4 className="font-semibold text-sm text-foreground truncate">{it.label}</h4>
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 flex-shrink-0">
-                    {it.value}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">{it.desc}</p>
-              </div>
-            </div>
-          </div>
+          <FilaAjuste key={it.label} icono={ShieldCheck} titulo={it.label} detalle={it.desc}>
+            <Badge variant="exito" className="font-mono">{it.value}</Badge>
+          </FilaAjuste>
         ))}
       </div>
-      <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card p-4">
-        <h4 className="font-semibold text-sm mb-1.5 flex items-center gap-2">
-          <ShieldCheck size={16} weight="duotone" className="text-primary" /> Recomendaciones
-        </h4>
-        <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-5">
+      <div className="rounded-xl border border-border bg-card px-4 py-3.5">
+        <h3 className="mb-1.5 text-sm font-semibold">Recomendaciones</h3>
+        <ul className="text-[13px] text-muted-foreground space-y-1 list-disc pl-5">
           <li>Rota la API key de Brevo / Stripe / Meta cada 6 meses desde Configuración → APIs globales.</li>
           <li>Cierra sesión en dispositivos compartidos. El refresh token se invalida al hacer logout explícito.</li>
           <li>Si sospechas que tu contraseña se filtró, cámbiala desde Mi cuenta → Cambiar contraseña.</li>

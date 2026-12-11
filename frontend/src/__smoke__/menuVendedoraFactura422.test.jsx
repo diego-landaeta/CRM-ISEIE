@@ -11,7 +11,7 @@ const can = (lista) => (k) => lista === '*' || lista.includes(k);
 function loQueVe(roles, user, permisos) {
   const c = can(permisos);
   const pasa = (item) => canSeeItem(item, roles, false, user, c);
-  return NAV_SECTIONS.flatMap((s) => s.items).filter(pasa).flatMap((it) => (it.children ? it.children.filter(pasa) : [it]))
+  return NAV_SECTIONS.flatMap((s) => s.items).filter((it) => (it.agrupa ? it.children.some(pasa) : pasa(it))).flatMap((it) => (it.children ? it.children.filter(pasa) : [it]))
     .map((it) => it.to).filter(Boolean);
 }
 const GESTORA = ['leads.view', 'proceso.view', 'ventas.view', 'whatsapp.usar'];

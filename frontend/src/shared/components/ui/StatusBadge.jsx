@@ -85,7 +85,7 @@ export default function StatusBadge({ status, showIcon = false, className = '' }
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-xs font-medium',
         style,
         className,
       )}

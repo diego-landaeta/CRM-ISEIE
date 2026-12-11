@@ -26,7 +26,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: avisos.toast }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ADMIN }));
 vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => async () => true }));
-vi.mock('@/shared/api/client', () => ({ default: { get: api.get, post: api.post, patch: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: { get: api.get, post: api.post, patch: vi.fn(), put: vi.fn(), delete: vi.fn() } }));
 // Los permisos del alta (#413) piden el catálogo con su forma; aquí solo se miran
 // los roles, como en usuario-106.
 vi.mock('@/modules/permissions/components/PermisosDelAlta', () => ({ default: () => null }));

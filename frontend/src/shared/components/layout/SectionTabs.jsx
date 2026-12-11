@@ -1,7 +1,7 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSectionForPath, visibleTabsForRole } from '@/shared/lib/sections';
-import { cn } from '@/shared/lib/utils';
+import { BarraDePestanas } from '@/shared/components/ui/SubNav';
 import usePermission from '@/shared/hooks/usePermission';
 import { rutaPermitida } from './Sidebar';
 
@@ -30,47 +30,8 @@ export default function SectionTabs() {
     .filter((t) => !permissions || rutaPermitida(t.to, can));
   if (tabs.length <= 1) return null; // Sin hermanos visibles no merece la barra.
 
-  const SectionIcon = section.icon;
-
-  // El dibujo de SubNav del CRM del 360 (03/12/2026, las pantallas iguales en
-  // los dos): de borde a borde, pegada debajo de la barra de arriba. Los márgenes
-  // negativos deshacen el relleno del contenido (AppLayout: p-4 lg:p-6 xl:p-8).
-  return (
-    <nav
-      aria-label={section.label}
-      className={cn(
-        '-mx-4 -mt-4 mb-4 lg:-mx-6 lg:-mt-6 lg:mb-6 xl:-mx-8 xl:-mt-8',
-        'flex items-center gap-1 overflow-x-auto border-b border-border',
-        'bg-background px-4 py-2 lg:px-6 xl:px-8',
-      )}
-    >
-      {section.label && (
-        <span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wide mr-3 flex-shrink-0">
-          {SectionIcon && <SectionIcon size={14} weight="bold" />}
-          {section.label}
-        </span>
-      )}
-      {tabs.map((t) => {
-        const Icon = t.icon;
-        return (
-          <NavLink
-            key={t.to}
-            to={t.to}
-            end={t.end}
-            className={({ isActive }) =>
-              cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
-                isActive
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )
-            }
-          >
-            {Icon && <Icon size={13} weight="bold" />}
-            {t.label}
-          </NavLink>
-        );
-      })}
-    </nav>
-  );
+  // El dibujo de la barra de pestañas del rediseño (gemela de CRM#1441): la misma
+  // que pintan las entradas del menú, subrayada y de borde a borde. Esta queda para
+  // las secciones que el menú no recoge (Documentos) y sus vistas de siempre.
+  return <BarraDePestanas tabs={tabs} sectionLabel={section.label} sectionIcon={section.icon} />;
 }

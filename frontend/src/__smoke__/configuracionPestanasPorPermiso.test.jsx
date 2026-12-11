@@ -11,18 +11,21 @@ import { MemoryRouter } from 'react-router-dom';
   Gemela de CRM#880 · Configuración vista por una gestora: las pestañas que el
   servidor le niega (403) no salen ni se montan. Usuarios y Disponibilidad leen
   `/users*` (users.view) y APIs globales lee `/credentials` (credentials.view).
-  En ISEIE la pestaña de entrada es Usuarios: sin users.view se abre Seguridad.
+  En ISEIE la pestaña de entrada es Conexiones (gemela de CRM#1441); sin ninguna
+  conexión que ver, Usuarios; y sin users.view, Seguridad.
   Cada perfil lleva el mapa de serie que le da el servidor (`resolverPermisos`).
 */
 
 const h = vi.hoisted(() => ({ user: null, permissions: null, get: null }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: h.user, permissions: h.permissions, projects: [] }) }));
-vi.mock('@/shared/api/client', () => ({ default: { get: (...a) => h.get(...a), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: { get: (...a) => h.get(...a), post: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 // Marca y Países son de otras pruebas; aquí solo importa qué se pide al servidor.
 vi.mock('@/shared/pages/MarcaSection', () => ({ default: () => <p>contenido-marca</p> }));
 vi.mock('@/modules/settings/components/PaisesPorCampus', () => ({ default: () => <p>contenido-paises</p> }));
+// Conexiones tiene su prueba (ajustesConexiones1030); aquí, solo si sale o no.
+vi.mock('@/modules/settings/components/settings/ConexionesTab', async (orig) => ({ ...(await orig()), default: () => <p>contenido-conexiones</p> }));
 
 const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');
 const { default: SettingsPage } = await import('@/shared/pages/SettingsPage');
@@ -33,7 +36,7 @@ function como(role, excepciones = {}) {
 }
 const abrir = () => render(<MemoryRouter><SettingsPage /></MemoryRouter>);
 const pedidas = () => h.get.mock.calls.map(([url]) => String(url));
-const nav = () => screen.getByRole('navigation', { name: 'Configuración' });
+const nav = () => screen.getByRole('navigation', { name: 'Secciones de los ajustes' });
 
 beforeEach(() => {
   h.get = vi.fn().mockResolvedValue({ success: true, data: [] });
@@ -65,12 +68,14 @@ describe('Configuración · pestañas según los permisos (gemela de CRM#880)', 
     expect(screen.getByText('contenido-marca')).toBeTruthy();
   });
 
-  it('admin: salen las tres y se entra en Usuarios, que lee /users', async () => {
+  it('admin: salen las tres, se entra en Conexiones y Usuarios lee /users', async () => {
     como('admin');
     abrir();
     expect(screen.getByRole('button', { name: 'Usuarios' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Disponibilidad' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'APIs globales' })).toBeTruthy();
+    expect(screen.getByText('contenido-conexiones')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Usuarios' }));
     await waitFor(() => expect(pedidas().some((u) => u.startsWith('/users?'))).toBe(true));
   });
 
@@ -103,7 +108,7 @@ describe('Configuración · pestañas según los permisos (gemela de CRM#880)', 
     expect(screen.queryByRole('button', { name: 'APIs globales' })).toBeNull();
   });
 
-  it('el mapa de permisos llega después: se pasa sola de Seguridad a Usuarios', () => {
+  it('el mapa de permisos llega después: se pasa sola de Seguridad a Conexiones', () => {
     como('admin');
     const mapa = h.permissions;
     h.permissions = null;
@@ -113,6 +118,7 @@ describe('Configuración · pestañas según los permisos (gemela de CRM#880)', 
     h.permissions = mapa;
     rerender(<MemoryRouter><SettingsPage /></MemoryRouter>);
     expect(screen.getByRole('button', { name: 'Usuarios' })).toBeTruthy();
+    expect(screen.getByText('contenido-conexiones')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Seguridad' })).toBeNull();
   });
 });

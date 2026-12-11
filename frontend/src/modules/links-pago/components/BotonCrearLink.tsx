@@ -11,11 +11,13 @@ import type { LinkDePago } from '../api/linksPago.api';
   asistente que la pantalla «Links de pago», ya con el prospecto (y la venta)
   elegidos. Solo con los links encendidos y el permiso de crearlos.
 */
-export default function BotonCrearLink({ leadId, conversionId, onCreado, className = '' }: {
+export default function BotonCrearLink({ leadId, conversionId, onCreado, className = '', texto = 'Crear link de pago' }: {
   leadId?: number | null;
   conversionId?: number | null;
   onCreado?: (link: LinkDePago) => void;
   className?: string;
+  /** Lo que pone el botón. El nombre accesible sigue siendo «Crear link de pago». */
+  texto?: string;
 }) {
   const { can } = usePermission();
   const encendidos = useLinksPagoEncendidos();
@@ -23,9 +25,9 @@ export default function BotonCrearLink({ leadId, conversionId, onCreado, classNa
   if (!encendidos || !can('links_pago.crear') || (!leadId && !conversionId)) return null;
   return (
     <>
-      <button type="button" onClick={() => setAbierto(true)} data-recorrido="links-crear-cabecera"
-        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 ${className}`}>
-        <LinkSimple size={15} weight="bold" aria-hidden="true" /> Crear link de pago
+      <button type="button" onClick={() => setAbierto(true)} data-recorrido="links-crear-cabecera" aria-label="Crear link de pago"
+        className={`inline-flex items-center gap-[7px] h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 ${className}`}>
+        <LinkSimple size={16} aria-hidden="true" /> {texto}
       </button>
       {abierto && (
         <CrearLinkAsistente leadId={leadId} conversionId={conversionId}

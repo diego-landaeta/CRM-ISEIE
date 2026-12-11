@@ -6,7 +6,7 @@ import { cn } from '@/shared/lib/utils';
  *
  * props:
  *  - icon: Componente Phosphor
- *  - iconBg: clase Tailwind con bg + text para el cuadrado del icono
+ *  - iconBg: (sin uso desde el rediseño #1441; se acepta para no tocar cada pantalla)
  *  - label: etiqueta superior
  *  - value: valor formateado (string) — alternativo a numericValue + format
  *  - numericValue: número crudo (se formatea con `format` si se pasa)
@@ -17,7 +17,7 @@ import { cn } from '@/shared/lib/utils';
  */
 export default function KpiCard({
   icon: Icon,
-  iconBg = 'bg-primary/10 text-primary',
+  iconBg: _iconBg = 'bg-primary/10 text-primary',
   label,
   value = null,
   numericValue = null,
@@ -35,23 +35,24 @@ export default function KpiCard({
     : numericValue !== null
       ? (format ? format(numericValue) : String(numericValue))
       : '';
+  // Rediseño #1441: etiqueta con su icono pequeño arriba, la cifra debajo y la
+  // tendencia a la derecha. Sin el cuadrado de color: el color queda para lo que avisa.
   return (
     <div
       className={cn(
-        'bg-card p-5 rounded-lg border border-border transition-colors hover:border-foreground/20',
+        'bg-card px-4 py-3.5 rounded-lg border border-border',
         className,
       )}
     >
-      <div className="flex items-center justify-between mb-3">
-        {Icon && (
-          <div className={cn('w-9 h-9 rounded-md flex items-center justify-center', iconBg)}>
-            <Icon size={18} weight="regular" />
-          </div>
-        )}
+      <div className="flex items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
+          {Icon && <Icon size={14} weight="regular" className="flex-shrink-0" aria-hidden="true" />}
+          <span className="truncate">{label}</span>
+        </p>
         {showBadge && (
           <span
             className={cn(
-              'text-xs font-medium px-2 py-0.5 rounded inline-flex items-center gap-1',
+              'flex-shrink-0 text-xs font-medium px-1.5 py-0.5 rounded inline-flex items-center gap-1',
               badgeColor,
             )}
           >
@@ -60,8 +61,9 @@ export default function KpiCard({
           </span>
         )}
       </div>
-      <p className="text-muted-foreground text-sm">{label}</p>
-      <h3 className="text-xl sm:text-2xl font-semibold mt-1 tabular-nums">{displayValue}</h3>
+      <h3 className="mt-1 text-2xl font-semibold leading-tight tabular-nums">
+        {displayValue}
+      </h3>
     </div>
   );
 }
