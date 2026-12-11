@@ -9,6 +9,8 @@ import * as categoriasMoodle from './moodle-categorias.controller.js';
 import * as rolesTutoraMoodle from './moodle-roles-tutora.controller.js';
 import * as google from './google.controller.js';
 import * as conexiones from './conexiones.js';
+import * as certifex from '../certifex/certifex.pantalla.controller.js';
+import * as diplomasCampus from '../diploma-confirmacion/diploma-confirmacion.pantalla.js';
 
 const router = Router();
 
@@ -56,6 +58,17 @@ router.get('/google/:servicio',        puede('integrations.view'), projectAccess
 router.put('/google/:servicio',        puede('integrations.google'), projectAccess, google.guardar);
 router.post('/google/:servicio/probar', puede('integrations.google'), projectAccess, google.probar);
 router.delete('/google/:servicio',     puede('integrations.google'), projectAccess, google.quitar);
+// Certifex (CRM#1206): la conexión, de todo el CRM, sin `.env`. Solo quien ve el CRM entero
+// y tiene `integrations.certifex` (el controlador mira además `veTodoElCrm`). Antes de `/:provider`.
+router.get('/certifex',          puede('integrations.certifex'), certifex.ver);
+router.put('/certifex',          puede('integrations.certifex'), certifex.guardar);
+router.post('/certifex/probar',  puede('integrations.certifex'), certifex.probar);
+router.post('/certifex/secreto', puede('integrations.certifex'), certifex.generarSecreto);
+router.delete('/certifex',       puede('integrations.certifex'), certifex.quitar);
+// Y el bloque «Diplomas» de cada campus: la confirmación previa, días, intentos, correo y
+// si va sola. Ver, quien ve Integraciones; cambiar, `diplomas.ajustes`. En SU campus.
+router.get('/certifex/diplomas', puede('integrations.view'), projectAccess, diplomasCampus.ver);
+router.put('/certifex/diplomas', puede('diplomas.ajustes'), projectAccess, diplomasCampus.guardar);
 router.get('/:provider',       puede('integrations.view'), projectAccess, ctrl.getOne);
 router.put('/',                puede('integrations.edit'), projectAccess, ctrl.upsert);
 router.post('/:provider/test', puede('integrations.edit'), projectAccess, ctrl.test);

@@ -159,6 +159,8 @@ import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 // Tablero de tareas del equipo (#210, paridad con MultiCRM): solo en pruebas.
 import tasksModule from './modules/tasks/index.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
+import { iniciarConexion as iniciarConexionCertifex } from './modules/certifex/certifex.conexion.js';
+import { iniciarAjustesCampus as iniciarDiplomasPorCampus } from './modules/diploma-confirmacion/diploma-confirmacion.campus.js';
 import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js';
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
@@ -556,6 +558,11 @@ process.on('uncaughtException', (err) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  // CRM#1206: la conexión con Certifex y el bloque «Diplomas» de cada campus, puestos en
+  // Integraciones. También antes de escuchar: si no, el primer aviso de Certifex tras un
+  // reinicio se comprobaría solo con el secreto del `.env`.
+  await iniciarConexionCertifex();
+  await iniciarDiplomasPorCampus();
   app.listen(PORT, async () => {
     logger.info(`CRM-ISEIE API corriendo en puerto ${PORT}`);
     // Gemela de CRM#1276: lo puesto en «Módulos y tareas programadas», antes de la primera
