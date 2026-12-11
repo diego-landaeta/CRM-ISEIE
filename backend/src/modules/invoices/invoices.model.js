@@ -590,7 +590,8 @@ export async function anularEmitida(id, { motivo, userId }) {
  */
 export async function findAllByConversion(conversionId) {
   const { rows } = await query(
-    `SELECT id, codigo, tipo, estado, fecha_emision, total, moneda, total_divisa
+    `SELECT id, codigo, tipo, estado, fecha_emision, total, moneda, total_divisa,
+            iva_pct, iva_incluido, base_imponible, sent_at, payment_id
        FROM invoices
       WHERE conversion_id = $1
       ORDER BY fecha_emision, id`,
@@ -1044,6 +1045,65 @@ export async function eliminarEmitidaPorError(id, { motivo, userId, ip = null, d
       [userId, devolverACola ? 'factura.devolver_a_cola' : 'factura.eliminar_por_error', JSON.stringify(detalles), ip]);
     await client.query('COMMIT');
     return devolverACola ? { ...inv, factura_automatica_en_pausa: enPausa } : inv;
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+// Igualar el IVA de las facturas de una venta (CRM-ISEIE#1023): la base imponible
+// de cada factura no cambia (es el importe de los conceptos); solo se recalcula
+// iva_importe/total con el tratamiento nuevo. Las que ya se enviaron al cliente
+// (mismo guardia que motivoParaNoEliminarPorError, línea 911) no se tocan.
+export async function igualarIvaFacturas({ conversionId, ivaPct, ivaIncluido, userId, ip = null }) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+    const { rows: facturas } = await client.query(
+      `SELECT * FROM invoices WHERE conversion_id = $1 AND tipo = 'normal' AND estado <> 'cancelada' AND anulada_at IS NULL FOR UPDATE`,
+      [conversionId]);
+    const actualizadas = [];
+    const noActualizables = [];
+    for (const f of facturas) {
+      if (f.sent_at || f.estado === 'enviada') {
+        noActualizables.push({ id: f.id, codigo: f.codigo, motivo: 'Ya se envió al cliente.' });
+        continue;
+      }
+      // Con un cobro enlazado (Diego, 10/12): el total NO se toca —tiene que
+      // seguir sumando lo que ya se cobró—; se recalcula la BASE, siempre con
+      // el IVA incluido (de lo contrario el total subiría por encima del cobro).
+      let base; let ivaImporte; let total; let incluido;
+      if (f.payment_id) {
+        total = Number(f.total);
+        incluido = true;
+        base = ivaPct > 0 ? Number((total / (1 + ivaPct / 100)).toFixed(2)) : total;
+        ivaImporte = Number((total - base).toFixed(2));
+      } else {
+        base = Number(f.base_imponible) || 0;
+        incluido = ivaIncluido;
+        ivaImporte = ivaPct > 0 ? Number((base * ivaPct / 100).toFixed(2)) : 0;
+        total = Number((base + ivaImporte).toFixed(2));
+      }
+      const leyendaIva = ivaPct === 0 ? 'Operación exenta de IVA conforme a la normativa aplicable.' : null;
+      const { rows } = await client.query(
+        `UPDATE invoices SET iva_pct = $2, iva_incluido = $3, iva_importe = $4, total = $5, leyenda_iva = $6, base_imponible = $7, updated_at = NOW()
+          WHERE id = $1 RETURNING id, codigo`,
+        [f.id, ivaPct, incluido, ivaImporte, total, leyendaIva, base]);
+      actualizadas.push(rows[0]);
+    }
+    if (actualizadas.length) {
+      await client.query(
+        `INSERT INTO user_activity_log (user_id, action, details, ip_address)
+         VALUES ($1, $2, $3::jsonb, $4)`,
+        [userId, 'factura.igualar_iva', JSON.stringify({
+          conversion_id: conversionId, iva_pct_nuevo: ivaPct, iva_incluido_nuevo: ivaIncluido,
+          facturas_actualizadas: actualizadas, facturas_no_actualizables: noActualizables,
+        }), ip]);
+    }
+    await client.query('COMMIT');
+    return { actualizadas, noActualizables };
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -1827,7 +1887,7 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     notas: foreignStripePayment
       ? `Cobro internacional: ${originalAmount.toFixed(2)} ${originalCurrency}. Importe neto liquidado por Stripe: ${monto.toFixed(2)} EUR.`
       : null,
-    leyendaIva: 'Operación exenta de IVA conforme a la normativa aplicable.',
+    leyendaIva: ivaPct === 0 ? 'Operación exenta de IVA conforme a la normativa aplicable.' : null,
     // Método REAL del pago (el que eligió el usuario al cobrar). 'fraccionado' es
     // el PLAN de la venta, no un método: si el pago no trae método, cae a Tarjeta.
     metodoPago: (metodoPago && METODOS_PAGO_VALIDOS.includes(metodoPago)) ? metodoPago
