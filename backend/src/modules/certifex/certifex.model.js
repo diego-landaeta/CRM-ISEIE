@@ -208,7 +208,7 @@ export async function avisosRechazoDe(matriculaIds) {
 export async function datosDeSolicitudes(matriculaIds) {
   if (!matriculaIds.length) return new Map();
   const { rows } = await query(
-    `SELECT matricula_id, centro, email, curso_nombre, email_crm, producto_id, programa_editado
+    `SELECT matricula_id, centro, email, curso_nombre, email_crm, producto_id, programa_editado, titulo_editado
        FROM certifex_solicitudes
       WHERE matricula_id = ANY($1::bigint[])`,
     [matriculaIds],
@@ -216,6 +216,7 @@ export async function datosDeSolicitudes(matriculaIds) {
   return new Map(rows.map((r) => [Number(r.matricula_id), {
     matriculaId: Number(r.matricula_id), centro: r.centro ?? null, email: r.email, curso: r.curso_nombre ?? '',
     emailCrm: r.email_crm ?? null, productoId: r.producto_id ?? null, programaEditado: r.programa_editado ?? null,
+    tituloEditado: r.titulo_editado ?? null,
   }]));
 }
 
@@ -223,11 +224,13 @@ export async function datosDeSolicitudes(matriculaIds) {
 
 function edicion(r) {
   if (!r) return null;
-  if (!r.email_crm && r.producto_id == null && r.programa_editado == null) return null;
+  if (!r.email_crm && r.producto_id == null && r.programa_editado == null && r.titulo_editado == null) return null;
   return {
     emailCrm: r.email_crm ?? null,
     productoId: r.producto_id ?? null,
     programaEditado: r.programa_editado ?? null,
+    // El título del diploma cambiado a mano antes de emitir (#1124); null = el del curso.
+    tituloEditado: r.titulo_editado ?? null,
     por: r.editado_por ?? null,
     en: r.editado_en ?? null,
   };
@@ -237,10 +240,10 @@ function edicion(r) {
 export async function edicionesDe(matriculaIds) {
   if (!matriculaIds.length) return new Map();
   const { rows } = await query(
-    `SELECT matricula_id, email_crm, producto_id, programa_editado, editado_por, editado_en
+    `SELECT matricula_id, email_crm, producto_id, programa_editado, titulo_editado, editado_por, editado_en
        FROM certifex_solicitudes
       WHERE matricula_id = ANY($1::bigint[])
-        AND (email_crm IS NOT NULL OR producto_id IS NOT NULL OR programa_editado IS NOT NULL)`,
+        AND (email_crm IS NOT NULL OR producto_id IS NOT NULL OR programa_editado IS NOT NULL OR titulo_editado IS NOT NULL)`,
     [matriculaIds],
   );
   return new Map(rows.map((r) => [Number(r.matricula_id), edicion(r)]));
@@ -248,7 +251,7 @@ export async function edicionesDe(matriculaIds) {
 
 /**
  * Guarda lo revisado a mano de una matricula. `cambios` trae solo lo que se toca
- * (`emailCrm`, `productoId`, `programa`); null en un campo es quitar esa edicion.
+ * (`emailCrm`, `productoId`, `programa`, `titulo`); null en un campo es quitar esa edicion.
  *
  * La fila puede no existir si Certifex no aviso por el webhook: se crea con lo que dice
  * Certifex de la matricula (`base`: campus, curso, correo, nombres, fecha), y en una que
@@ -265,6 +268,7 @@ export async function guardarEdicion(matriculaId, cambios, por, base = {}) {
   if (cambios.emailCrm !== undefined) campo('email_crm', cambios.emailCrm);
   if (cambios.productoId !== undefined) campo('producto_id', cambios.productoId);
   if (cambios.programa !== undefined) campo('programa_editado', cambios.programa == null ? null : JSON.stringify(cambios.programa));
+  if (cambios.titulo !== undefined) campo('titulo_editado', cambios.titulo);
   const sets = cols.map((c, i) => `${c} = ${phs[i]}`);
   const { rows } = await query(
     `INSERT INTO certifex_solicitudes

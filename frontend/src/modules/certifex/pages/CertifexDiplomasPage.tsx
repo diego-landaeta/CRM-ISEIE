@@ -203,6 +203,18 @@ function NombreDiploma({ c }: { c: Solicitud }) {
   );
 }
 
+/** El título que llevará el diploma, si alguien lo cambió a mano antes de emitir (#1124). */
+function TituloCambiado({ c }: { c: Solicitud }) {
+  const t = c.edicion?.tituloEditado;
+  if (!t) return null;
+  return (
+    <div className="mt-1 max-w-[260px]">
+      <Etiqueta tono="info">Título cambiado a mano</Etiqueta>
+      <div className="mt-0.5 truncate text-xs text-info-soft-foreground" title={`El diploma dirá: ${t}`}>El diploma dirá: {t}</div>
+    </div>
+  );
+}
+
 /** El correo con el que se busca al alumno en el CRM, si alguien lo revisó a mano. */
 function CorreoDelAlumno({ c }: { c: Solicitud }) {
   return (
@@ -1698,6 +1710,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                           <td className="px-2 py-3">
                             <div className="max-w-[260px] truncate" title={c.curso.nombre}>{c.curso.nombre}</div>
                             <div className="text-xs text-muted-foreground">{nombreCampus(c.centro)}</div>
+                            <TituloCambiado c={c} />
                             <ProgramaAImprimir p={c.programaCrm} deMoodle={esDeMoodle(c)} />
                           </td>
                           <td className="whitespace-nowrap px-2 py-3 text-xs">{fecha(c.solicitud?.en)}</td>
@@ -2611,6 +2624,9 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
   );
 }
 
+/** Los espacios de un texto, como los deja el servidor: uno entre palabras y ninguno en los bordes. */
+const espacios = (t: string) => t.replace(/\s+/g, ' ').trim();
+
 /**
  * «Revisar datos antes de aprobar». También desde Certificaciones › Emisiones (#351,
  * prevención), donde puede no haber solicitud: entonces el nombre no se toca aquí (es el de la
@@ -2633,6 +2649,8 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
   // El DNI que se imprimirá (Carlos, 20/10): hasta que llegue de la admisión, a mano.
   const [dniD, setDniD] = useState(c.titular.dni ?? '');
   const [correo, setCorreo] = useState(ed?.emailCrm ?? '');
+  // El título que se imprimirá (#1124): el cambiado a mano o, si no, el nombre del curso.
+  const [tituloD, setTituloD] = useState(ed?.tituloEditado ?? c.curso.nombre ?? '');
   const [producto, setProducto] = useState(ed?.productoId ? String(ed.productoId) : '');
   // `tocado`: el programa es el escrito a mano. Si no, se imprime el del catálogo.
   const [tocado, setTocado] = useState(!!ed?.programaEditado);
@@ -2710,6 +2728,15 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
 
   const dniN = normalizarDni(dniD);
   const errorDni = conSolicitud ? errorDeDni(dniN) : null;
+  // Título del diploma (#1124): solo si este CRM ya lo manda a Certifex. Vacío o igual que el
+  // curso es «sin cambiar»: sale el nombre del curso.
+  const conTitulo = !!catalogo?.tituloAlEmitir;
+  const delCurso = espacios(c.curso.nombre ?? '');
+  const tituloN = espacios(tituloD);
+  const tituloNuevo = tituloN && tituloN !== delCurso ? tituloN : null;
+  const errorTitulo = conTitulo && tituloNuevo && (tituloNuevo.length < 3 || tituloNuevo.length > 300)
+    ? 'El título del diploma tiene de 3 a 300 caracteres.' : null;
+
 
   const cambios: CambiosSolicitud = { matriculaId: c.matriculaId };
   if (conSolicitud && nombreN !== normalizarNombre(c.solicitud?.nombre ?? '')) cambios.nombre = nombreN;
@@ -2721,11 +2748,12 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
   if (productoN !== (ed?.productoId ?? null)) cambios.productoId = productoN;
   if (tocado && prog.programa && !mismoPrograma(prog.programa, ed?.programaEditado)) cambios.programa = prog.programa;
   if (!tocado && ed?.programaEditado) cambios.programa = null;
+  if (conTitulo && tituloNuevo !== (ed?.tituloEditado ?? null)) cambios.titulo = tituloNuevo;
   const hayCambios = Object.keys(cambios).length > 1;
   // Sin solicitud (desde Emisiones), el servidor la busca en su campus: se le dice cuál.
   const envio: CambiosSolicitud = conSolicitud ? cambios
     : { ...cambios, centro: c.centro, ...(c.titular.email ? { q: c.titular.email } : {}) };
-  const listo = !guardando && hayCambios && !errorNombre && !errorDni && !errorCorreo && !prog.error;
+  const listo = !guardando && hayCambios && !errorNombre && !errorDni && !errorCorreo && !errorTitulo && !prog.error;
 
   // Con cambios sin guardar, Escape, el fondo o «Cancelar» preguntan antes de descartar.
   const [preguntar, setPreguntar] = useState(false);
@@ -2829,6 +2857,26 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
               {errorCorreo && <span className="mt-0.5 block text-xs text-destructive">{errorCorreo}</span>}
             </label>
             </>)}
+
+            {conTitulo && (
+            <label className="block text-sm">
+              <span className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">Título del diploma</span>
+                {tituloNuevo && <Etiqueta tono="info">Cambiado a mano</Etiqueta>}
+              </span>
+              <input value={tituloD} onChange={(e) => setTituloD(e.target.value)} maxLength={300} aria-invalid={!!errorTitulo}
+                placeholder={delCurso || 'Nombre de la formación'} className={campo} />
+              <span className="mt-1 block text-xs text-muted-foreground">
+                Es lo que se imprime como titulación. Sin cambiarlo, sale el nombre del curso{delCurso ? <>: <span className="text-foreground">{delCurso}</span></> : ''}.
+              </span>
+              {tituloNuevo && (
+                <button type="button" onClick={() => setTituloD(delCurso)} className="mt-1 text-xs font-medium text-primary hover:underline">
+                  Volver al nombre del curso
+                </button>
+              )}
+              {errorTitulo && <span className="mt-0.5 block text-xs text-destructive" role="alert">{errorTitulo}</span>}
+            </label>
+            )}
 
             <div className="text-sm">
               <span className="text-xs font-medium text-muted-foreground">Formación vendida</span>
