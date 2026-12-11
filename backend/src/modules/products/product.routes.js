@@ -7,6 +7,7 @@ import * as ProductController from './product.controller.js';
 import * as ModulesController from './product-modules.controller.js';
 import * as FormacionController from './formacion.controller.js';
 import * as AlumnosController from './formacion-alumnos.controller.js';
+import * as OrdenController from './formacion-orden.controller.js';
 
 import { AppError } from '../../shared/utils/AppError.js';
 
@@ -101,6 +102,12 @@ router.put('/:id/formacion', puede('products.edit'), projectAccess, FormacionCon
 // FORMACIONES_MOODLE_EN_PRODUCCION=1; permiso propio, `moodle.crear_cursos`.
 router.get('/:id/formacion/moodle', puede('moodle.crear_cursos'), projectAccess, FormacionController.verMoodle);
 router.post('/:id/formacion/moodle', puede('moodle.crear_cursos'), projectAccess, FormacionController.llevarAMoodle);
+
+// CRM-ISEIE#876 (gemela de CRM#1258): las formaciones con los módulos fuera de 1…n (las guardadas
+// antes de CRM#1215) y «Ordenar 1…n», que las renumera conservando su orden. Permiso propio; el
+// alcance (sus campus, o todos para super admin y soporte) lo pone el controlador con `campusParaRecortar`.
+router.get('/formaciones/orden-modulos', puede('products.ordenar_modulos'), OrdenController.verFueraDeOrden);
+router.post('/formaciones/orden-modulos', puede('products.ordenar_modulos'), OrdenController.ordenarModulos);
 
 // Alumnos de cada formación (CRM-ISEIE#767, gemela de CRM#1113): activos, terminados y cómo van de
 // pagos. Permiso propio (`products.alumnos`: son ventas y cobros); solo en sus campus y, dentro, el
