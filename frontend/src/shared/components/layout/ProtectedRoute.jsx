@@ -42,7 +42,8 @@ function colaboradorPuede(pathname) {
 // un colaborador, y sus consultas y sus cursos, como un tutor. El corte de
 // verdad esta en el servidor (`RUTAS_DEL_TUTOR_REDACTOR`). Y los cursos que
 // tiene que desarrollar (gemela de CRM#843), como el tutor.
-const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/preferencias', '/perfil', '/set-password'];
+// Y «Subir al campus» (Diego, 11/12, gemela de CRM#1514): lo que hace, a los módulos de sus cursos en Moodle.
+const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/moodle/subir', '/preferencias', '/perfil', '/set-password'];
 
 function redactorPuede(pathname) {
   return RUTAS_DEL_TUTOR_REDACTOR.some((p) => pathname === p || pathname.startsWith(p + '/'));
