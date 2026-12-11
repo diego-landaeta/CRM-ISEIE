@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1039 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
+1043 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -878,6 +878,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | cursosMoodle | `GET /api/moodle/campus/:id/cursos-moodle` | (no existía) | (ruta nueva) | `moodle.cursos_producto` |
 | unir | `PUT /api/moodle/campus/:id/productos/:productId/curso` | (no existía) | (ruta nueva) | `moodle.cursos_producto` |
 | quitar | `DELETE /api/moodle/campus/:id/productos/:productId/curso` | (no existía) | (ruta nueva) | `moodle.cursos_producto` |
+| campus | `GET /api/moodle/contenido/campus` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
+| cursos | `GET /api/moodle/contenido/cursos` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
+| curso | `GET /api/moodle/contenido/cursos/:id` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
+| subir | `POST /api/moodle/contenido/cursos/:id/secciones/:seccion` | (no existía) | (ruta nueva) | `moodle.subir_contenido` |
 | conectar | `POST /api/moodle/campus/:id/conexion` | (no existía) | (ruta nueva) | `moodle.conectar` |
 | desconectar | `DELETE /api/moodle/campus/:id/conexion` | (no existía) | (ruta nueva) | `moodle.conectar` |
 
@@ -1922,6 +1926,7 @@ lo que pide para tener sentido (editar pide ver).
 | Conectar un Moodle | `moodle.conectar` | Guardar o quitar el token de un campus. | solo superadmin | `moodle.view` |
 | Unir productos con cursos de Moodle | `moodle.cursos_producto` | Elegir, cambiar o quitar el curso de Moodle de cada producto de sus campus. | Admin, Soporte |  |
 | Crear cursos en Moodle | `moodle.crear_cursos` | Crear o actualizar en el Moodle de sus campus el curso de una formación, con una sección por módulo. | Admin, Soporte |  |
+| Subir contenido a los módulos | `moodle.subir_contenido` | Subir a los módulos de los cursos del Moodle de sus campus archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM. Solo añade: no borra ni cambia lo que ya hay. | Admin, Soporte, Tutor redactor |  |
 
 ### Webhooks de salida
 

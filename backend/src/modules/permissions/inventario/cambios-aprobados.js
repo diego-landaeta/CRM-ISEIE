@@ -671,6 +671,15 @@ export const CAMBIOS_DE_MENU = [
     rutas: { 'Finanzas › Impagos y suspensiones': 'GET /api/impagos/resumen' },
     aprobadoPor: 'Diego, 08/12',
   },
+  {
+    id: 'menu-subir-al-campus',
+    que: '«Moodle › Subir al campus», nueva: subir a un módulo de un curso de Moodle archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM (plugin local_crm 1.19.0). La ve quien tiene `moodle.subir_contenido`, clave nueva: tutora redactora, admin y soporte de serie, cada uno en sus campus, y solo con CONTENIDO_MOODLE_EN_PRODUCCION encendido.',
+    motivo: 'Diego (11/12/2026): «necesito que los tutores redactores puedan subir cosas de módulos desde el CRM… subir archivos, crear tareas, vídeos y todo eso para el Moodle». Pantalla, permiso y rutas nuevos; solo añade en Moodle: nadie pierde nada.',
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora+admin']
+      .map((perfil) => [perfil, ['+ Moodle › Subir al campus']])),
+    rutas: { 'Moodle › Subir al campus': 'GET /api/moodle/contenido/campus' },
+    aprobadoPor: 'Diego, 11/12',
+  },
 ];
 
 /**

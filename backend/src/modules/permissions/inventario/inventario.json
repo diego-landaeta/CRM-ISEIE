@@ -12966,6 +12966,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/moodle/contenido/campus",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "GET",
+  "ruta": "/api/moodle/contenido/campus",
+  "relativa": "GET /contenido/campus",
+  "controlador": "campus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.subir_contenido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/moodle/contenido/cursos",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "GET",
+  "ruta": "/api/moodle/contenido/cursos",
+  "relativa": "GET /contenido/cursos",
+  "controlador": "cursos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.subir_contenido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/moodle/contenido/cursos/:id",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "GET",
+  "ruta": "/api/moodle/contenido/cursos/:id",
+  "relativa": "GET /contenido/cursos/:id",
+  "controlador": "curso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.subir_contenido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/moodle/contenido/cursos/:id/secciones/:seccion",
+  "tipo": "ruta",
+  "modulo": "moodle",
+  "metodo": "POST",
+  "ruta": "/api/moodle/contenido/cursos/:id/secciones/:seccion",
+  "relativa": "POST /contenido/cursos/:id/secciones/:seccion",
+  "controlador": "subir",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.subir_contenido"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/moodle/campus/:id/conexion",
   "tipo": "ruta",
   "modulo": "moodle",
