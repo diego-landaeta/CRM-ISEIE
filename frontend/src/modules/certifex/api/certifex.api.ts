@@ -320,7 +320,7 @@ export interface CatalogoDelCampus {
   /** Por qué no hay catálogo (el campus no casa con un proyecto del CRM). */
   motivo: string | null;
   formaciones: FormacionCatalogo[];
-  /** Si el título del diploma se puede cambiar antes de emitir (CERTIFEX_TITULO_AL_EMITIR, #1124). */
+  /** Si el título del diploma se puede cambiar antes de emitir: si el Certifex conectado lo imprime (`titulacion` en su /yo, #1124). */
   tituloAlEmitir?: boolean;
 }
 

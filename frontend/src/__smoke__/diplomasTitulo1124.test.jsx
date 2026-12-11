@@ -8,8 +8,8 @@ import { MemoryRouter } from 'react-router-dom';
   diploma se pueda cambiar el nombre»).
 
   Lo que se fija, con la API simulada:
-   · con el interruptor apagado (el Certifex de ese servidor aún no lo admite) el campo no sale;
-   · encendido, sale con el nombre del curso; cambiarlo manda `titulo` y se marca «Cambiado a mano»;
+   · si el Certifex conectado aún no imprime el título (no lo anuncia en /yo), el campo no sale;
+   · si lo imprime, sale con el nombre del curso; cambiarlo manda `titulo` y se marca «Cambiado a mano»;
    · «Volver al nombre del curso» lo quita (manda `titulo: null`);
    · un título de menos de 3 caracteres no deja guardar;
    · en la lista, la fila con el título cambiado lo dice.
@@ -77,7 +77,7 @@ const campoTitulo = () => screen.getByText('Título del diploma').closest('label
 const guardar = () => screen.getByRole('button', { name: 'Guardar' });
 
 describe('el título del diploma, antes de emitir (#1124)', () => {
-  it('con el interruptor apagado, el campo no sale', async () => {
+  it('si el Certifex conectado no imprime el título, el campo no sale', async () => {
     datos.tituloAlEmitir = false;
     abrirDialogo(datos.fila(1, 'Ana Sin Cambiar'));
     await screen.findByText('Formación vendida');
@@ -85,7 +85,7 @@ describe('el título del diploma, antes de emitir (#1124)', () => {
     expect(screen.queryByText('Título del diploma')).toBeNull();
   });
 
-  it('encendido, sale con el nombre del curso; cambiarlo manda el título y lo marca', async () => {
+  it('si lo imprime, sale con el nombre del curso; cambiarlo manda el título y lo marca', async () => {
     const alGuardar = abrirDialogo(datos.fila(1, 'Ana Sin Cambiar'));
     await screen.findByText('Título del diploma');
     expect(campoTitulo().value).toBe('Máster en Prueba');

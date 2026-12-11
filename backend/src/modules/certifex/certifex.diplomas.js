@@ -466,8 +466,8 @@ async function matriculaParaEditar(matriculaId, centro, q) {
  *    que ya hay diploma o que el nombre no vale, no se guarda nada mas.
  *  · `emailCrm`, `productoId`, `programa`: van a certifex_solicitudes, con quien y cuando.
  *  · `titulo`: el título que se imprimirá (#1124), también ahí; null vuelve al del curso.
- *    Solo con CERTIFEX_TITULO_AL_EMITIR encendido: apagado, no se manda al emitir y
- *    guardarlo haría creer que el diploma saldrá con él.
+ *    Solo si el Certifex conectado lo imprime (`titulacion` en su `/yo`): si no, guardarlo
+ *    haría creer que el diploma saldrá con él.
  *
  * Con diploma emitido no se edita (409): lo que cambia entonces es el diploma, y eso es
  * «Corregir» (mismo numero, auditado). Devuelve la fila como la ve el panel.
@@ -491,8 +491,9 @@ export async function editar(req, res, next) {
         throw new AppError('En una matrícula que el alumno no ha pedido solo se elige la formación vendida y su programa: el nombre, el DNI y el correo no se cambian desde aquí.', 400, 'VALIDATION_ERROR');
       }
     }
-    if (d.titulo !== undefined && !tituloAlEmitir()) {
-      throw new AppError('El título del diploma todavía no se puede cambiar antes de emitir en este CRM: se corrige después, con «Corregir título».', 400, 'TITULO_APAGADO');
+    // Quitarlo (null) siempre se puede; ponerlo, solo si el Certifex conectado lo imprime.
+    if (d.titulo != null && !(await tituloAlEmitir())) {
+      throw new AppError('El Certifex conectado todavía no imprime un título distinto del curso: de momento se corrige después de emitir, con «Corregir título».', 400, 'TITULO_NO_DISPONIBLE');
     }
     if (d.productoId != null) {
       const { formaciones: lista, motivo } = await formacionesDeCentro(c.centro);
@@ -748,7 +749,7 @@ export async function formaciones(req, res, next) {
     const { centro } = parsear(formacionesSchema, req.query);
     exigirCentro(await alcanceDe(req.user), centro, 'Campus no encontrado.');
     // `tituloAlEmitir`: si «Revisar datos antes de aprobar» deja cambiar el título (#1124).
-    res.json({ success: true, data: { ...(await formacionesDeCentro(centro.toUpperCase())), tituloAlEmitir: tituloAlEmitir() } });
+    res.json({ success: true, data: { ...(await formacionesDeCentro(centro.toUpperCase())), tituloAlEmitir: await tituloAlEmitir() } });
   } catch (err) { next(err); }
 }
 

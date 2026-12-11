@@ -1,7 +1,7 @@
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import * as model from './certifex.model.js';
-import { certifex, recorrer } from './certifex.cliente.js';
+import { certifex, certifexPuede, recorrer } from './certifex.cliente.js';
 import { programasPara, datosDeCandidato, tieneEdicion } from './certifex.programa.js';
 import { alcanceDe, exigirMatriculas } from './certifex.alcance.js';
 import { firmasParaEmitir } from './certifex.firma.js';
@@ -33,14 +33,19 @@ import { bloqueosDeConfirmacion, anotarEmisiones } from '../diploma-confirmacion
 export const FIRMA_EN_DIPLOMA = false;
 
 /**
- * ¿Se manda a Certifex el título del diploma cambiado a mano antes de emitir (#1124)?
- * APAGADO DE SERIE: sin CERTIFEX_TITULO_AL_EMITIR=1 no se puede cambiar en «Revisar datos
- * antes de aprobar», ni se manda, y el diploma lleva el nombre del curso, como hasta hoy.
- * Se enciende cuando el Certifex de ese servidor ya lo admite (Certifex#153): uno que no lo
- * conoce lo ignoraría sin decir nada, y el diploma saldría con el título de antes.
- * Se lee en cada llamada: las pruebas lo cambian y un `pm2 restart --update-env` basta.
+ * ¿El Certifex conectado imprime el título que le manda el CRM (#1124)? Lo dice él mismo en
+ * `GET /yo` (`capacidades`, Certifex#153), como `revertir`: hasta que lo tenga desplegado, en
+ * «Revisar datos antes de aprobar» no sale el campo ni se manda nada, y el diploma lleva el
+ * nombre del curso. Uno que no lo conoce lo ignoraría sin avisar. Sin .env: se enciende solo
+ * al desplegar Certifex (norma del 27/11). Si no se puede preguntar, no.
  */
-export const tituloAlEmitir = (env = process.env) => ['1', 'true'].includes(String(env.CERTIFEX_TITULO_AL_EMITIR ?? '').trim().toLowerCase());
+export async function tituloAlEmitir() {
+  try { return await certifexPuede('titulacion'); } catch { return false; }
+}
+
+/** Lo que dice la que lleva el título cambiado si el Certifex conectado no lo imprime (#1124). */
+export const TITULO_NO_DISPONIBLE = 'TITULO_NO_DISPONIBLE';
+export const MOTIVO_TITULO_NO_DISPONIBLE = 'No se ha emitido: tiene el título del diploma cambiado a mano y el Certifex conectado no confirma que lo imprima. Vuelve a intentarlo en un momento o, para emitir con el nombre del curso, quita el título en «Revisar datos».';
 
 /** Lo que dice cada matricula que no se emite por el DNI (y su `codigo`, para el panel). */
 export const FALTA_DNI = 'FALTA_DNI';
@@ -179,6 +184,15 @@ export function resultadoBloqueado(matriculaId, { bloqueadas, codigos = new Map(
  */
 export async function emitirConPrograma(emitidaPor, ids, { datos = null, programas, bloqueadas, codigos = new Map(), firmas = new Map() }) {
   const porId = new Map();
+  // Un título cambiado a mano que el Certifex conectado no confirma que imprima (#1124): no se
+  // emite sin él, porque el diploma saldría con el nombre del curso y el CRM enseñaría otro.
+  // Solo se pregunta a `/yo` si alguna lo lleva: una emisión normal no depende de eso.
+  const conTituloIds = ids.filter((id) => !bloqueadas.has(id) && datos?.get(id)?.tituloEditado);
+  if (conTituloIds.length && !(await tituloAlEmitir())) {
+    bloqueadas = new Map(bloqueadas);
+    codigos = new Map(codigos);
+    for (const id of conTituloIds) { bloqueadas.set(id, MOTIVO_TITULO_NO_DISPONIBLE); codigos.set(id, TITULO_NO_DISPONIBLE); }
+  }
   for (const id of ids) {
     if (bloqueadas.has(id)) porId.set(id, resultadoBloqueado(id, { bloqueadas, codigos }));
   }
@@ -189,8 +203,9 @@ export async function emitirConPrograma(emitidaPor, ids, { datos = null, program
   // FIRMA_EN_DIPLOMA apagado no se manda nunca, aunque quien llame traiga `firmas`.
   const firmaDe = (matriculaId) => (FIRMA_EN_DIPLOMA ? firmas.get(matriculaId) ?? null : null);
   // El título cambiado a mano (#1124) va en el programa (`titulacion`, Certifex#153); sin
-  // programa del catálogo, va solo. Con el interruptor apagado, nunca.
-  const tituloDe = (matriculaId) => (tituloAlEmitir() ? datos?.get(matriculaId)?.tituloEditado ?? null : null);
+  // programa del catálogo, va solo. Las que llevan título y no se pueden emitir con él ya
+  // están bloqueadas arriba.
+  const tituloDe = (matriculaId) => datos?.get(matriculaId)?.tituloEditado ?? null;
   const items = aEmitir.map((matriculaId) => {
     const p = programas.get(matriculaId)?.programa;
     const titulo = tituloDe(matriculaId);
