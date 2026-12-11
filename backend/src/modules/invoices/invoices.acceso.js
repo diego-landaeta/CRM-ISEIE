@@ -25,23 +25,34 @@ async function puedeEnCampus(user, projectId) {
   return (await campusDeLaPersona(user?.userId)).includes(Number(projectId));
 }
 
+/**
+ * ¿Puede esta persona trabajar con la factura `id`? La regla de
+ * `facturaDeSuCampus`, suelta: la usa también «Cambiar fecha» cuando arrastra
+ * las anteriores de la serie (09/12/2026), que han de ser todas de su campus y
+ * de su alcance. null si la factura no existe.
+ */
+export async function puedeConLaFactura(user, id) {
+  const { rows: [f] } = await query('SELECT project_id FROM invoices WHERE id = $1', [id]);
+  if (!f) return null;
+  if (!(await puedeEnCampus(user, f.project_id))) return false;
+  // Y de su alcance (QA del 09/11/2026): una gestora, las suyas; quien lleva un
+  // equipo comercial, las de su equipo. La lista ya se recortaba así, pero con
+  // el id en la URL se abría (y se descargaba) cualquiera del campus.
+  // Con acceso a facturación (Diego, 19/11/2026), cualquiera de sus campus.
+  const alcance = await alcanceDeFacturas(user);
+  // `esProformaDe` es el criterio de la lista (`FACTURA_DE`), valga para la clase que valga.
+  if (alcance && !(await esFacturaDe(alcance, id))) return false;
+  return true;
+}
+
 /** `/:id…`: la factura ha de ser de uno de sus campus. */
 export async function facturaDeSuCampus(req, res, next) {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return next();   // el controlador responde
-    const { rows: [f] } = await query('SELECT project_id FROM invoices WHERE id = $1', [id]);
-    if (!f) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
-    if (!(await puedeEnCampus(req.user, f.project_id))) throw PROHIBIDO();
-    // Y de su alcance (QA del 09/11/2026): una gestora, las suyas; quien lleva un
-    // equipo comercial, las de su equipo. La lista ya se recortaba así, pero con
-    // el id en la URL se abría (y se descargaba) cualquiera del campus.
-    // Con acceso a facturación (Diego, 19/11/2026), cualquiera de sus campus.
-    const alcance = await alcanceDeFacturas(req.user);
-    if (alcance) {
-      // `esProformaDe` es el criterio de la lista (`FACTURA_DE`), valga para la clase que valga.
-      if (!(await esFacturaDe(alcance, id))) throw PROHIBIDO();
-    }
+    const puede = await puedeConLaFactura(req.user, id);
+    if (puede === null) throw new AppError('Factura no encontrada', 404, 'NOT_FOUND');
+    if (!puede) throw PROHIBIDO();
     next();
   } catch (err) { next(err); }
 }

@@ -64,7 +64,7 @@ vi.mock('@/modules/certifex/api/certifex.api', () => ({
 
 // La ficha: sesión de admin, el cliente y sus compras.
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 3, nombre: 'Laura', role: 'admin' } }) }));
-vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 1 }, projects: [{ id: 1, nombre: 'Uno' }] }) }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => ({ activeProject: { id: 1 }, projects: [{ id: 1, nombre: 'Uno' }] }) }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 vi.mock('@/shared/api/client', () => ({
   default: {

@@ -2,7 +2,7 @@ import {
   describe, it, expect, beforeAll, afterAll, vi,
 } from 'vitest';
 import { query } from '../src/shared/config/db.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../src/shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../src/shared/config/frenoTutores.js';
 import {
   revisarPlazos, umbralesDeAviso, correoAAdministracion, PARTE_DEL_PLAZO,
 } from '../src/modules/consultas/consultas.plazos.js';
@@ -202,7 +202,7 @@ describe('#769 · correo a administración', () => {
 
     // El tutor recibe su recordatorio por su vía, que respeta el freno.
     const alTutor = enviar.mock.calls.map(([e]) => e).filter((e) => e.to === correoDe[t]);
-    expect(alTutor).toHaveLength(NO_ESCRIBIR_A_TUTORES ? 0 : 1);
+    expect(alTutor).toHaveLength(noEscribirATutores() ? 0 : 1);
 
     // La vuelta siguiente no repite nada.
     enviar.mockClear();

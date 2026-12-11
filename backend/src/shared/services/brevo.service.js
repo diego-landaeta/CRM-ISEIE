@@ -262,7 +262,7 @@ export async function sendWelcomeUserEmail({ nombre, email, setPasswordToken, ba
  * Aviso a la dirección VIEJA de que el correo con el que se entra al CRM ha
  * cambiado (#246). Si no lo pidió la persona, es como se entera; y si sí, sabe
  * con cuál entrar a partir de ahora. Los tutores no lo reciben mientras siga el
- * freno (`NO_ESCRIBIR_A_TUTORES`): eso lo decide quien llama.
+ * freno (`noEscribirATutores()`): eso lo decide quien llama.
  */
 /*
   LOS CORREOS DEL MCP DE CLAUDE Y EL DEL CAMBIO DE CORREO, CON LA PLANTILLA COMÚN

@@ -21,7 +21,7 @@ const { AUTH, PROYECTO, get } = vi.hoisted(() => ({
   get: (() => { const f = (...a) => f.impl(...a); f.calls = []; f.impl = () => Promise.resolve({ success: true, data: [] }); return f; })(),
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => AUTH }));
-vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => PROYECTO }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => PROYECTO }));
 vi.mock('@/shared/api/client', () => ({ default: { get: (url) => { get.calls.push(url); return get.impl(url); } } }));
 
 import { crearCan } from '@/shared/hooks/usePermission';
