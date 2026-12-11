@@ -10,6 +10,8 @@ import RolesDeTutoraMoodle from '../components/RolesDeTutoraMoodle';
 import usePermission from '@/shared/hooks/usePermission';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
+import CertifexCard from '../components/CertifexCard';
+import DiplomasDelCampusCard from '../components/DiplomasDelCampusCard';
 import { toast } from '@/shared/hooks/useToast';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
@@ -185,6 +187,10 @@ export default function IntegrationsPage() {
       <div id="integracion-monitask" className={anillo('monitask')}>
         <MonitaskCard />
       </div>
+      {/* Certifex (CRM#1206): también de todo el CRM. Sale a quien tiene integrations.certifex. */}
+      <div id="integracion-certifex" className={anillo('certifex')}>
+        <CertifexCard />
+      </div>
 
       {!pid ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
@@ -214,6 +220,8 @@ export default function IntegrationsPage() {
               CRM#1099): la cuenta de servicio y la propiedad, donde las leen sus módulos. */}
           <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>
           <div id="integracion-gsc" className={anillo('gsc')}><GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" /></div>
+          {/* La confirmación de datos del diploma de este campus (CRM#1206), sin .env. */}
+          <div id="integracion-diplomas" className={anillo('diplomas')}><DiplomasDelCampusCard key={`dip-${pid}`} projectId={pid} /></div>
         </div>
       )}
     </div>
