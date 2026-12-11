@@ -13,6 +13,10 @@ const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, 
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 import Iniciales from '@/shared/components/ui/Iniciales';
+import { Badge } from '@/shared/components/ui/badge';
+import Pestanas from '@/shared/components/ui/Pestanas';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { toast } from '@/shared/hooks/useToast';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -20,7 +24,7 @@ import {
 } from '../api/tutores.api';
 // Lo que hay que hacer en un solo sitio y el selector de campus (Diego, 24/11).
 import {
-  SelectorCampus, PorResponder, PorCorregir, entregasPorCorregir, leerCampusElegidos, guardarCampusElegidos, campusSoloDesdeMoodle,
+  SelectorCampus, PorResponder, PorCorregir, entregasPorCorregir, leerCampusElegidos, guardarCampusElegidos, campusSoloDesdeMoodle, haceCuanto,
 } from '../components/BandejaMiCampus';
 import { SOLO_DESDE_MOODLE } from '../lib/adminDelSitio';
 import { consultasApi, type ConsultaFila } from '@/modules/consultas/api/consultas.api';
@@ -28,6 +32,7 @@ import { consultasApi, type ConsultaFila } from '@/modules/consultas/api/consult
 import Progreso from '@/modules/moodle/components/ProgresoCurso';
 // El recorrido guiado de la pantalla (#611): solo con el botón (#681).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import MenuAcciones, { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 // La redactora ve lo suyo (CRM#1026): su cuenta y su rol en los cursos que redacta. En pruebas.
 import RedaccionEnMoodle from '../components/RedaccionEnMoodle';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
@@ -136,27 +141,50 @@ function MensajeSinResponder({ mensaje }: { mensaje: MiCampusMensaje }) {
   );
 }
 
-function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
-  projectId: number; curso: MiCampusCurso; abierto: boolean; alternar: () => void;
+/** El avance medio del curso: la media de los % que da Moodle. Sin ninguno, null («—»: no se sabe, que no es 0 %). */
+function avanceMedio(curso: MiCampusCurso) {
+  const con = curso.alumnos.map((a) => a.progreso).filter((p): p is number => typeof p === 'number');
+  return con.length ? Math.round(con.reduce((s, p) => s + p, 0) / con.length) : null;
+}
+
+/**
+ * Un curso, como fila de la tabla «Mis cursos» (rediseño #1441): curso, campus, alumnos,
+ * avance medio, lo que tiene por hacer y quién lleva días sin entrar. Al pulsar el nombre
+ * se abre debajo, a todo el ancho, lo de siempre: lo pendiente, sus tareas y sus alumnos.
+ */
+function Curso({ projectId, campus, campusUrl, curso, abierto, alternar, mensajeria }: {
+  projectId: number; campus: string; campusUrl?: string | null; curso: MiCampusCurso; abierto: boolean; alternar: () => void;
   /** Con la cuenta de administración del sitio (excepción): su mensajería de Moodle; responde y corrige allí. */
   mensajeria?: string | null;
 }) {
+  const nombre = curso.nombre || `Curso ${curso.id}`;
+  // El campus lleva a su Moodle: con varios campus, «Ir a Moodle» de arriba no sabría a cuál.
+  const celdaCampus = (
+    <Td className="text-muted-foreground">
+      {campusUrl ? (
+        <a href={campusUrl} target="_blank" rel="noopener noreferrer" title="Abrir el campus"
+          className="inline-flex items-center gap-1 hover:text-foreground hover:underline">
+          {campus} <ArrowSquareOut size={11} aria-hidden />
+        </a>
+      ) : campus}
+    </Td>
+  );
   // Con muchos cursos (más de 40 en el campus), la lista llega sin leer cada curso: se abre en su ficha.
   if (curso.sinDetalle) {
     return (
-      <li data-testid="curso-campus">
-        <Link to={`/mis-cursos/campus/curso/${projectId}/${curso.id}`}
-          className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-          <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-            <GraduationCap size={16} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-normal font-semibold text-foreground">{curso.nombre || `Curso ${curso.id}`}</span>
-            <span className="text-secundario text-muted-foreground">Ábrelo para ver sus temas y todas sus actividades</span>
-          </span>
-          <CaretRight size={14} weight="bold" aria-hidden className="shrink-0 text-muted-foreground" />
-        </Link>
-      </li>
+      <tbody data-testid="curso-campus">
+        <Fila>
+          <Td className="max-w-[28rem] font-medium">
+            <Link to={`/mis-cursos/campus/curso/${projectId}/${curso.id}`}
+              className="inline-flex max-w-full items-center gap-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="truncate">{nombre}</span>
+              <CaretRight size={12} weight="bold" aria-hidden className="shrink-0 text-tenue" />
+            </Link>
+          </Td>
+          {celdaCampus}
+          <Td colSpan={4} className="text-tenue">Ábrelo para ver sus temas y todas sus actividades</Td>
+        </Fila>
+      </tbody>
     );
   }
   const corregir = (tareaId: number) => `/mis-cursos/campus/tarea/${projectId}/${curso.id}/${tareaId}`;
@@ -167,33 +195,40 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
   const mensajes = mensajesDe(curso);
   const alDia = porCorregir === 0 && dudas === 0 && mensajes.length === 0;
   const panel = `curso-${curso.id}`;
+  const media = avanceMedio(curso);
+  const sinEntrarN = curso.alumnos.filter((a) => sinEntrar(a.ultimoAcceso)).length;
   return (
-    <li data-testid="curso-campus">
-      <button type="button" onClick={alternar} data-recorrido="mi-campus-curso" aria-expanded={abierto} aria-controls={panel}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-        <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground">
-          <GraduationCap size={16} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-normal font-semibold text-foreground">{curso.nombre || `Curso ${curso.id}`}</span>
-          <span className="flex flex-wrap gap-x-3 text-secundario">
-            {porCorregir > 0 && <span className="font-medium text-warning">{plural(porCorregir, 'entrega por corregir', 'entregas por corregir')}</span>}
-            {dudas > 0 && <span className="font-medium text-info-soft-foreground">{plural(dudas, 'duda', 'dudas')}</span>}
-            {mensajes.length > 0 && <span className="font-medium text-info-soft-foreground">{plural(mensajes.length, 'mensaje sin responder', 'mensajes sin responder')}</span>}
+    <tbody data-testid="curso-campus">
+      <Fila className={cn(abierto && 'bg-muted/30')}>
+        <Td className="max-w-[28rem] font-medium">
+          <button type="button" onClick={alternar} data-recorrido="mi-campus-curso" aria-expanded={abierto} aria-controls={panel}
+            className="inline-flex max-w-full items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <CaretRight size={12} weight="bold" aria-hidden className={cn('shrink-0 text-tenue transition-transform duration-200', abierto && 'rotate-90')} />
+            <span className="truncate">{nombre}</span>
+          </button>
+        </Td>
+        {celdaCampus}
+        <Td numero>{curso.alumnos.length}</Td>
+        <Td numero title={media === null ? sinProgreso(curso) : undefined}>{media === null ? '—' : `${media} %`}</Td>
+        <Td>
+          <div className="flex items-center gap-1.5">
+            {porCorregir > 0 && <Badge variant="aviso">{plural(porCorregir, 'entrega por corregir', 'entregas por corregir')}</Badge>}
+            {dudas > 0 && <Badge>{plural(dudas, 'duda', 'dudas')}</Badge>}
+            {mensajes.length > 0 && <Badge>{plural(mensajes.length, 'mensaje sin responder', 'mensajes sin responder')}</Badge>}
             {alDia && <span className="inline-flex items-center gap-1 text-muted-foreground"><CheckCircle size={12} weight="fill" className="text-success" aria-hidden /> Al día</span>}
-            <span className="text-muted-foreground">{plural(curso.alumnos.length, 'alumno', 'alumnos')}</span>
-            {curso.alumnos.some((a) => sinEntrar(a.ultimoAcceso)) && (
-              <span className="text-muted-foreground" title={`Llevan ${DIAS_SIN_ENTRAR} días o más sin entrar al curso, o no han entrado nunca`}>
-                · <span className="font-medium text-foreground">{curso.alumnos.filter((a) => sinEntrar(a.ultimoAcceso)).length} sin entrar</span> hace +{DIAS_SIN_ENTRAR} días
-              </span>
-            )}
-          </span>
-        </span>
-        <CaretRight size={14} weight="bold" aria-hidden className={cn('shrink-0 text-muted-foreground transition-transform duration-200', abierto && 'rotate-90')} />
-      </button>
+          </div>
+        </Td>
+        <Td title={sinEntrarN > 0 ? `Llevan ${DIAS_SIN_ENTRAR} días o más sin entrar al curso, o no han entrado nunca` : undefined}>
+          {sinEntrarN > 0
+            ? <Badge variant="aviso">{plural(sinEntrarN, 'alumno', 'alumnos')}</Badge>
+            : <span className="text-tenue">—</span>}
+        </Td>
+      </Fila>
 
       {abierto && (
-        <div id={panel} className="border-t border-border bg-muted/20 px-4 pb-3 pt-1 sm:pl-[3.75rem]">
+        <tr>
+        <td colSpan={6} className="whitespace-normal border-b border-border/60 bg-muted/20 px-4 pb-3 pt-1 lg:pl-11 lg:pr-6">
+        <div id={panel}>
           {curso.error && (
             <p role="alert" className="mt-2 flex items-start gap-2 rounded-md bg-warning-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-warning/35 px-3 py-2 text-secundario text-warning-soft-foreground">
               <Warning size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden /> {curso.error}
@@ -244,7 +279,7 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
 
           {curso.tareas.length > 0 && (
             <div className="mt-2">
-              <h3 className="py-1.5 text-tabla uppercase text-muted-foreground">Tareas del curso</h3>
+              <h3 className="py-1.5 text-tabla text-muted-foreground">Tareas del curso</h3>
               <ul className="divide-y divide-border">
                 {curso.tareas.map((t) => (
                   <li key={t.id}>
@@ -282,9 +317,9 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
               <table className="w-full">
                 <thead className="sr-only sm:not-sr-only">
                   <tr className="border-b border-border text-left">
-                    <th scope="col" className="py-1.5 text-tabla uppercase text-muted-foreground">Alumno</th>
-                    <th scope="col" className="hidden py-1.5 text-tabla uppercase text-muted-foreground sm:table-cell">Último acceso</th>
-                    <th scope="col" className="hidden py-1.5 text-tabla uppercase text-muted-foreground sm:table-cell">Hecho</th>
+                    <th scope="col" className="py-1.5 text-tabla text-muted-foreground">Alumno</th>
+                    <th scope="col" className="hidden py-1.5 text-tabla text-muted-foreground sm:table-cell">Último acceso</th>
+                    <th scope="col" className="hidden py-1.5 text-tabla text-muted-foreground sm:table-cell">Hecho</th>
                     <th scope="col" className="py-1.5"><span className="sr-only">Escribir</span></th>
                   </tr>
                 </thead>
@@ -321,27 +356,29 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria }: {
             )}
           </details>
         </div>
+        </td>
+        </tr>
       )}
-    </li>
+    </tbody>
   );
 }
 
 function PorDesarrollar({ lista }: { lista: MiCampusPendiente[] }) {
   return (
-    <section aria-labelledby="mi-campus-pendientes" data-recorrido="mi-campus-por-desarrollar" className="rounded-lg border border-border bg-card">
-      <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
-        <h2 id="mi-campus-pendientes" className="text-normal font-semibold text-foreground">Por desarrollar en Moodle</h2>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-secundario font-medium tabular-nums text-muted-foreground">{lista.length}</span>
+    <section aria-labelledby="mi-campus-pendientes" data-recorrido="mi-campus-por-desarrollar">
+      <div className="flex items-baseline gap-2 px-4 pb-1.5 pt-5 lg:px-6">
+        <h2 id="mi-campus-pendientes" className="text-sm font-semibold text-foreground">Por desarrollar en Moodle</h2>
+        <span className="font-medium tabular-nums text-tenue">{lista.length}</span>
       </div>
       {lista.length === 0 ? (
-        <p className="px-4 py-6 text-center text-secundario text-muted-foreground">No tienes cursos pendientes de desarrollar.</p>
+        <p className="border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">No tienes cursos pendientes de desarrollar.</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border/60 border-b border-border/60">
           {lista.map((p) => {
             const pl = plazo(p.fechaComprometida);
             const hechos = [p.avance.foto, p.avance.video].filter(Boolean).length;
             return (
-              <li key={p.id} className="space-y-2.5 px-4 py-3.5" data-testid="pendiente-campus">
+              <li key={p.id} className="max-w-3xl space-y-2.5 px-4 py-3 lg:px-6" data-testid="pendiente-campus">
                 <div>
                   <p className="text-normal font-medium leading-snug text-foreground">{p.nombre}</p>
                   <p className="mt-0.5 text-secundario text-muted-foreground">
@@ -401,10 +438,10 @@ function Resumen({ porCorregir, dudas, porDesarrollar, conCampus }: { porCorregi
   if (!conCampus || (porCorregir === 0 && dudas === 0)) {
     if (!conCampus && !desarrollar) return null;
     return (
-      <p className="flex flex-wrap items-center gap-x-2 text-normal text-foreground" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
+      <p className="flex flex-wrap items-center gap-x-2 text-[13px] text-foreground" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
         {conCampus && (
           <>
-            <CheckCircle size={18} weight="fill" className="text-success" aria-hidden />
+            <CheckCircle size={14} weight="fill" className="text-success" aria-hidden />
             <span>Estás al día: nada por corregir ni dudas sin contestar.</span>
           </>
         )}
@@ -418,7 +455,7 @@ function Resumen({ porCorregir, dudas, porDesarrollar, conCampus }: { porCorregi
     desarrollar,
   ].filter(Boolean) as React.ReactNode[];
   return (
-    <p className="text-seccion font-normal text-foreground" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
+    <p className="text-[13px] text-foreground" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
       Hoy tienes {enFrase(partes)}.
     </p>
   );
@@ -579,198 +616,244 @@ export default function MiCampusPage() {
     ? `Administración: todo el campus en Moodle${leidoAdmin ? ` · leído a las ${leidoAdmin}` : ''}`
     : (leido ? `Tus cursos en Moodle · leído a las ${leido}` : 'Tus cursos en Moodle');
 
+  // Las cifras de arriba (rediseño #1441), de lo leído: los mismos totales que el resumen.
+  const cursosLeidos = datos?.campus.flatMap((c) => c.cursos) || [];
+  const alumnosEnCursos = cursosLeidos.reduce((s, k) => s + k.alumnos.length, 0);
+  const alumnosSinEntrar = cursosLeidos.reduce((s, k) => s + k.alumnos.filter((a) => sinEntrar(a.ultimoAcceso)).length, 0);
+  const masAntigua = (porResponder || []).map((c) => c.espera_desde || c.entrada_at).filter(Boolean)
+    .sort((a, b) => new Date(a as string).getTime() - new Date(b as string).getTime())[0] || null;
+  // «Ir a Moodle» arriba, cuando no hay duda de a cuál: un solo campus con dirección.
+  const conDireccion = (datos?.campus || []).filter((c) => c.url);
+  const unSoloMoodle = conDireccion.length === 1 ? conDireccion[0].url : null;
+  // Los avisos de cada campus, como franjas encima de la tabla.
+  const banda = 'flex items-start gap-2 border-b border-border px-4 py-2 text-[13px] lg:px-6';
+
   return (
-    // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
-    <div className="mx-auto max-w-6xl space-y-5 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    // De borde a borde (rediseño #1441): se deshace el relleno del contenido; las demás
+    // pestañas, que no son listas, lo recuperan dentro. El margen de scroll de lo que
+    // señala el recorrido: que la barra fija no lo tape.
+    <div className="-mx-4 -mt-4 lg:-mx-6 lg:-mt-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title={<span className="inline-flex flex-wrap items-center gap-2">Mi campus <EtiquetaEnPruebas /></span>}
         subtitle={subtitulo}
         actions={(
           <>
-            {/* El recorrido (#611): solo con el botón (#681). En la pestaña de
-                supervisión, el suyo (#885): el de «Mi campus» no la explica. */}
-            {vista === 'supervision'
-              ? <VerRecorrido id="supervision-tutores" compacto />
-              : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
-            {vista === 'campus' && (
-            <Button data-recorrido="mi-campus-actualizar" variant="outline" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario">
-              <ArrowsClockwise size={14} className={cn('mr-1.5', cargando && 'animate-spin')} aria-hidden />
-              {cargando ? 'Leyendo…' : 'Actualizar'}
+          {/* El recorrido (#611): solo con el botón (#681). En la pestaña de
+              supervisión, el suyo (#885): el de «Mi campus» no la explica. */}
+          {vista === 'supervision'
+            ? <VerRecorrido id="supervision-tutores" compacto />
+            : vista !== 'campus' && <VerRecorrido id="mi-campus" compacto />}
+          {/* En su pestaña, «Actualizar» y el recorrido van en el «⋮»: arriba, solo «Ir a Moodle». */}
+          {vista === 'campus' && (
+            <MenuAcciones etiqueta="Más acciones de Mi campus">
+              <OpcionMenu icono={<ArrowsClockwise size={16} className={cn(cargando && 'animate-spin')} aria-hidden />}
+                onClick={actualizar} disabled={cargando} title="Vuelve a leer tus cursos en Moodle">
+                {cargando ? 'Leyendo…' : 'Actualizar'}
+              </OpcionMenu>
+              <VerRecorrido id="mi-campus" listo={!cargando} comoOpcion />
+            </MenuAcciones>
+          )}
+          {vista === 'campus' && unSoloMoodle && (
+            <Button variant="outline" asChild>
+              <a href={unSoloMoodle} target="_blank" rel="noopener noreferrer"><CaretRight size={14} aria-hidden /> Ir a Moodle</a>
             </Button>
-            )}
+          )}
           </>
         )}
       />
 
-      {/* Con cuatro pestañas no caben a 375 px: se partían en tres renglones y
-          la última se salía de la pantalla (QA de la tanda 8, CRM#1392). Cada
-          una en un renglón, y la barra se desliza a lo ancho. */}
+      {/* Las pestañas, subrayadas y de borde a borde (rediseño #1441). En el móvil la
+          barra se desliza a lo ancho (QA de la gemela en ISEIE, CRM#1392). */}
       {pestanas.length > 1 && (
-      <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5">
-        {pestanas.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={vista === t.id} onClick={() => irA(t.id)}
-            className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 text-secundario font-medium transition-colors',
-              vista === t.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-            {t.icono} {t.label}
-          </button>
-        ))}
-      </div>
+        <div data-recorrido="mi-campus-pestanas">
+          <Pestanas<Vista> etiqueta="Mi campus" activa={vista} onCambiar={irA} className="px-4 lg:px-6"
+            pestanas={pestanas.map((t) => ({ clave: t.id, texto: t.label }))} />
+        </div>
       )}
 
-      {vista === 'supervision' ? (
-        <SupervisionTutores />
-      ) : vista === 'cursos' ? (
-        <MisCursosPage incrustada />
-      ) : vista === 'administracion' ? (
-        <CampusAdministracion alLeer={({ leidoAt, tengoCuentaEnlazada }) => { setLeidoAdministracion(leidoAt); setCuentaEnlazada(tengoCuentaEnlazada); }} />
+      {vista !== 'campus' ? (
+        <div className="space-y-5 px-4 pb-4 pt-4 lg:px-6 lg:pb-6 lg:pt-5">
+          {vista === 'supervision' ? <SupervisionTutores /> : vista === 'cursos' ? <MisCursosPage incrustada /> : (
+            <CampusAdministracion alLeer={({ leidoAt, tengoCuentaEnlazada }) => { setLeidoAdministracion(leidoAt); setCuentaEnlazada(tengoCuentaEnlazada); }} />
+          )}
+        </div>
       ) : (<>
 
       {error && !datos && (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft dark:bg-destructive/15 px-4 py-4">
+        <div role="alert" className="border-b border-border bg-destructive-soft px-4 py-4 dark:bg-destructive/15 lg:px-6">
           <p className="text-normal font-semibold text-foreground">No se ha podido leer tu campus</p>
           <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
-          <Button size="sm" className="mt-3 h-8" onClick={() => cargar(true)}>Volver a intentarlo</Button>
+          <Button size="sm" className="mt-3" onClick={() => cargar(true)}>Volver a intentarlo</Button>
         </div>
       )}
 
       {!datos && cargando && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-busy="true" aria-label="Leyendo tu campus">
-          <div className="space-y-3">
-            <div className="h-6 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-56 animate-pulse rounded-lg bg-muted" />
-          </div>
-          <div className="h-40 animate-pulse rounded-lg bg-muted" />
+        <div className="space-y-3 px-4 py-4 lg:px-6" aria-busy="true" aria-label="Leyendo tu campus">
+          <div className="h-16 animate-pulse rounded bg-muted" />
+          <div className="h-6 w-2/3 animate-pulse rounded bg-muted" />
+          <div className="h-56 animate-pulse rounded-lg bg-muted" />
         </div>
       )}
 
       {datos && (
         <>
-          {/* Uno o varios campus (Diego, 24/11): solo con más de uno. */}
-          {todosLosCampus.length > 1 && (
-            <SelectorCampus todos={todosLosCampus} elegidos={elegidos} cambiar={elegirCampus} cargando={cargando} />
+          <FranjaCifras etiqueta="Tu campus en cifras">
+            <CifraFranja titulo="Mis cursos" cifra={cursosLeidos.length}
+              detalle={datos.campus.length > 1 ? `en ${datos.campus.length} campus` : 'como profesor'} />
+            <CifraFranja titulo="Alumnos" cifra={alumnosEnCursos}
+              detalle={`${alumnosSinEntrar} sin entrar +${DIAS_SIN_ENTRAR} días`}
+              ayuda="Los matriculados en tus cursos (si uno está en dos, cuenta dos veces)." />
+            <CifraFranja titulo="Consultas sin responder" cifra={totales.dudas}
+              detalle={masAntigua ? `la más antigua, ${haceCuanto(masAntigua)}` : 'ninguna esperando'} />
+            <CifraFranja titulo="Por corregir" cifra={totales.porCorregir} detalle="entregas" />
+          </FranjaCifras>
+
+          {/* El campus que se ve y la frase de lo que toca hoy. */}
+          {(todosLosCampus.length > 1 || datos.campus.length > 0 || datos.pendientes.length > 0) && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 text-[13px] lg:px-6">
+              {/* Uno o varios campus (Diego, 24/11): solo con más de uno. */}
+              {todosLosCampus.length > 1 && (
+                <SelectorCampus todos={todosLosCampus} elegidos={elegidos} cambiar={elegirCampus} cargando={cargando} />
+              )}
+              {/* Sin ningún campus conectado no se dice «estás al día»: no se sabe. */}
+              <Resumen porCorregir={totales.porCorregir} dudas={totales.dudas} porDesarrollar={datos.pendientes.length} conCampus={datos.campus.length > 0} />
+            </div>
           )}
 
-          {/* Sin ningún campus conectado no se dice «estás al día»: no se sabe. */}
-          <Resumen porCorregir={totales.porCorregir} dudas={totales.dudas} porDesarrollar={datos.pendientes.length} conCampus={datos.campus.length > 0} />
-
           {(datos.sinConectar?.length ?? 0) > 0 && (
-            <section aria-labelledby="sin-conectar" data-recorrido="mi-campus-sin-conectar" className="rounded-lg border border-warning/40 bg-warning-soft dark:bg-transparent px-4 py-3">
-              <h2 id="sin-conectar" className="flex items-center gap-2 text-normal font-semibold text-warning-soft-foreground">
+            <section aria-labelledby="sin-conectar" data-recorrido="mi-campus-sin-conectar" className="border-b border-border bg-warning-soft px-4 py-3 dark:bg-transparent lg:px-6">
+              <h2 id="sin-conectar" className="flex items-center gap-2 text-[13px] font-semibold text-warning-soft-foreground">
                 <Warning size={15} weight="bold" aria-hidden /> Campus en los que tu cuenta de Moodle no está conectada
               </h2>
-              <ul className="mt-2 space-y-1.5">
+              <ul className="mt-1.5 space-y-1">
                 {datos.sinConectar!.map((s) => (
-                  <li key={s.projectId} className="text-secundario text-foreground">
+                  <li key={s.projectId} className="text-[13px] text-foreground">
                     <strong className="font-semibold">{s.campus}:</strong> {s.motivo}
                   </li>
                 ))}
               </ul>
-              <p className="mt-2 text-secundario text-muted-foreground">
+              <p className="mt-1.5 text-[13px] text-muted-foreground">
                 Pide a coordinación que lo revise desde tu ficha de tutora (Tutores › tu nombre › Campus). Hasta entonces no verás ese campus aquí ni te llegarán sus consultas.
               </p>
             </section>
           )}
 
-          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className={cn("min-w-0 space-y-6", datos.campus.length === 0 && (datos.sinConectar?.length ?? 0) > 0 && "hidden lg:block")}>
-              {datos.campus.length === 0 && !(datos.sinConectar?.length) && (
-                <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center">
-                  <GraduationCap size={24} className="mx-auto text-muted-foreground" aria-hidden />
-                  <p className="mt-2 text-normal font-semibold text-foreground">Todavía no estás en ningún campus</p>
-                  <p className="mx-auto mt-1 max-w-sm text-secundario text-muted-foreground">
-                    Cuando administración te dé de alta en el Moodle de un campus, aquí verás tus cursos, lo que tienes por corregir y tus alumnos.
-                  </p>
-                </div>
-              )}
+          {datos.campus.length === 0 && !(datos.sinConectar?.length) && (
+            <div className="px-6 py-12 text-center">
+              <GraduationCap size={24} className="mx-auto text-muted-foreground" aria-hidden />
+              <p className="mt-2 text-normal font-semibold text-foreground">Todavía no estás en ningún campus</p>
+              <p className="mx-auto mt-1 max-w-sm text-secundario text-muted-foreground">
+                Cuando administración te dé de alta en el Moodle de un campus, aquí verás tus cursos, lo que tienes por corregir y tus alumnos.
+              </p>
+            </div>
+          )}
 
-              {/* Lo que hay que hacer, todo junto: responder y corregir sin ir curso a curso. */}
-              {(datos.campus.length > 0 || (porResponder?.length ?? 0) > 0) && (
-                <section aria-label="Por hacer" data-testid="bandeja-mi-campus" className="rounded-lg border border-border bg-card px-4 py-2">
-                  <PorResponder consultas={porResponder} plazoHoras={plazoHoras} error={errorConsultas} respondida={respondida} soloMoodle={soloMoodle} />
-                  <div className="my-1 border-t border-border" />
-                  <PorCorregir entregas={porCorregir} />
-                </section>
-              )}
+          {/* Lo que hay que hacer, todo junto: primero las consultas, después «Mis cursos»
+              y, debajo, cada entrega por corregir sin ir curso a curso. */}
+          {(datos.campus.length > 0 || (porResponder?.length ?? 0) > 0) && (
+            <section aria-label="Por responder" data-testid="bandeja-mi-campus">
+              <PorResponder consultas={porResponder} plazoHoras={plazoHoras} error={errorConsultas} respondida={respondida} soloMoodle={soloMoodle} />
+            </section>
+          )}
 
+          {datos.campus.length > 0 && (
+            <section aria-labelledby="mi-campus-cursos">
+              <h2 id="mi-campus-cursos" className="px-4 pb-1.5 pt-5 text-sm font-semibold text-foreground lg:px-6">Mis cursos</h2>
+
+              {/* Lo que dice cada campus (error, cuenta, avisos), en una franja encima de la tabla. */}
               {datos.campus.map((c) => (
-                <section key={c.projectId} aria-labelledby={`campus-${c.projectId}`} className="overflow-hidden rounded-lg border border-border bg-card">
-                  <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
-                    <h2 id={`campus-${c.projectId}`} className="text-normal font-semibold text-foreground">
-                      {c.campus} <span className="font-normal text-muted-foreground">· {plural(c.cursos.length, 'curso', 'cursos')}</span>
-                    </h2>
-                    {c.url && (
-                      <a href={c.url} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-secundario font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-                        Abrir el campus <ArrowSquareOut size={12} aria-hidden />
-                      </a>
-                    )}
-                  </div>
+                <div key={`avisos-${c.projectId}`}>
                   {c.error && (
-                    <p role="alert" className="m-4 flex items-start gap-2 rounded-md bg-warning-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-warning/35 px-3 py-2 text-secundario text-warning-soft-foreground">
-                      <Warning size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden /> {c.error}
+                    <p role="alert" className={cn(banda, 'bg-warning-soft text-warning-soft-foreground dark:bg-transparent')}>
+                      <Warning size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden /> <span><strong className="font-semibold">{c.campus}:</strong> {c.error}</span>
                     </p>
                   )}
                   {c.soloDesdeMoodle && (
-                    <p role="status" data-testid={`solo-desde-moodle-${c.projectId}`} className="m-4 flex items-start gap-2 rounded-md bg-info-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-info/35 px-3 py-2 text-secundario text-info-soft-foreground">
+                    <p role="status" data-testid={`solo-desde-moodle-${c.projectId}`} className={cn(banda, 'bg-info-soft text-info-soft-foreground dark:bg-transparent')}>
                       <Warning size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
                       <span>
-                        {SOLO_DESDE_MOODLE} Aquí ves tus cursos, tareas, entregas y dudas; para contestar o poner la nota, ábrelo en Moodle.
+                        <strong className="font-semibold">{c.campus}:</strong> {SOLO_DESDE_MOODLE} Aquí ves tus cursos, tareas, entregas y dudas; para contestar o poner la nota, ábrelo en Moodle.
                         {c.url && (<> {' '}<a href={c.url} target="_blank" rel="noopener noreferrer" className="font-medium underline">Ir a Moodle</a></>)}
                       </span>
                     </p>
                   )}
                   {(c.aviso || c.avisoMensajes) && (
-                    <p role="status" className="m-4 flex items-start gap-2 rounded-md bg-warning-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-warning/35 px-3 py-2 text-secundario text-warning-soft-foreground">
-                      <Warning size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden /> {[c.aviso, c.avisoMensajes].filter(Boolean).join(' ')}
+                    <p role="status" className={cn(banda, 'bg-warning-soft text-warning-soft-foreground dark:bg-transparent')}>
+                      <Warning size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden /> <span><strong className="font-semibold">{c.campus}:</strong> {[c.aviso, c.avisoMensajes].filter(Boolean).join(' ')}</span>
                     </p>
                   )}
                   {!c.error && c.cursos.length === 0 && (
-                    <p className="px-4 py-8 text-center text-secundario text-muted-foreground">No figuras como profesora en ningún curso de este campus.</p>
+                    <p className={cn(banda, 'text-muted-foreground')}>{c.campus}: no figuras como profesora en ningún curso de este campus.</p>
                   )}
                   {(c.cursosSinDetalle ?? 0) > 0 && (
-                    <div className="m-4 space-y-2">
-                      <p role="status" data-testid={`cursos-sin-detalle-${c.projectId}`} className="flex items-start gap-2 rounded-md bg-info-soft dark:bg-transparent dark:ring-1 dark:ring-inset dark:ring-info/35 px-3 py-2 text-secundario text-info-soft-foreground">
+                    <div className={cn(banda, 'flex-col items-stretch')}>
+                      <p role="status" data-testid={`cursos-sin-detalle-${c.projectId}`} className="flex items-start gap-2 text-info-soft-foreground">
                         <Info size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden />
-                        <span>Tienes {c.cursosSinDetalle} cursos en este campus. Para que la página cargue al momento, aquí sale la lista con un buscador: abre un curso para ver sus temas y todas sus actividades. Tus dudas abiertas salen abajo.</span>
+                        <span>Tienes {c.cursosSinDetalle} cursos en {c.campus}. Para que la página cargue al momento, aquí sale la lista con un buscador: abre un curso para ver sus temas y todas sus actividades. Tus dudas abiertas salen arriba.</span>
                       </p>
                       <input type="search" value={buscaCurso} onChange={(e) => setBuscaCurso(e.target.value)} placeholder="Buscar un curso por su nombre"
                         aria-label="Buscar un curso por su nombre"
-                        className="h-9 w-full rounded-md border border-border bg-card px-3 text-normal text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+                        className="h-8 w-full max-w-md rounded-[7px] border border-border bg-card px-2.5 text-[13px] text-foreground placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
                     </div>
                   )}
-                  {c.cursos.length > 0 && (
-                    <ul className="divide-y divide-border">
-                      {c.cursos.filter((k) => !k.sinDetalle || !buscaCurso.trim() || sinTildes(k.nombre || '').includes(sinTildes(buscaCurso.trim()))).map((k) => (
-                        <Curso key={k.id} projectId={c.projectId} curso={k} abierto={abiertos.has(`${c.projectId}-${k.id}`)} alternar={() => alternar(`${c.projectId}-${k.id}`)}
-                          mensajeria={soloMoodle.has(c.projectId) ? soloMoodle.get(c.projectId) ?? null : undefined} />
-                      ))}
-                    </ul>
-                  )}
+                </div>
+              ))}
+
+              {datos.campus.some((c) => c.cursos.length > 0) && (
+                <Tabla>
+                  <thead>
+                    <tr>
+                      <Th>Curso</Th>
+                      <Th>Campus</Th>
+                      <Th numero>Alumnos</Th>
+                      <Th numero>Avance medio</Th>
+                      <Th>Por hacer</Th>
+                      <Th>Sin entrar +{DIAS_SIN_ENTRAR} días</Th>
+                    </tr>
+                  </thead>
+                  {datos.campus.flatMap((c) => c.cursos
+                    .filter((k) => !k.sinDetalle || !buscaCurso.trim() || sinTildes(k.nombre || '').includes(sinTildes(buscaCurso.trim())))
+                    .map((k) => (
+                      <Curso key={`${c.projectId}-${k.id}`} projectId={c.projectId} campus={c.campus} campusUrl={c.url} curso={k}
+                        abierto={abiertos.has(`${c.projectId}-${k.id}`)} alternar={() => alternar(`${c.projectId}-${k.id}`)}
+                        mensajeria={soloMoodle.has(c.projectId) ? soloMoodle.get(c.projectId) ?? null : undefined} />
+                    )))}
+                </Tabla>
+              )}
+
+              {/* Debajo de la tabla, lo de quien no está en sus cursos, campus a campus. */}
+              {datos.campus.map((c) => (
+                <div key={`fuera-${c.projectId}`}>
                   {(c.sinResponderSinCurso?.length ?? 0) > 0 && (
-                    <div className="border-t border-border px-4 py-1">
-                      <h3 className="py-1.5 text-tabla uppercase text-muted-foreground">Mensajes sin responder de quien no está en tus cursos</h3>
+                    <div className="border-b border-border/60 px-4 py-1 lg:px-6">
+                      <h3 className="py-1.5 text-tabla text-muted-foreground">Mensajes sin responder de quien no está en tus cursos <span className="text-tenue">· {c.campus}</span></h3>
                       <ul className="divide-y divide-border">
                         {c.sinResponderSinCurso!.map((m) => <MensajeSinResponder key={`m-${m.conversacionId}`} mensaje={m} />)}
                       </ul>
                     </div>
                   )}
                   {c.dudasSinCurso.length > 0 && (
-                    <p className="border-t border-border px-4 py-2.5 text-secundario text-muted-foreground">
-                      Y {plural(c.dudasSinCurso.length, 'duda abierta', 'dudas abiertas')} de alumnos que no están en tus cursos ·{' '}
+                    <p className="border-b border-border/60 px-4 py-2.5 text-secundario text-muted-foreground lg:px-6">
+                      {c.campus}: y {plural(c.dudasSinCurso.length, 'duda abierta', 'dudas abiertas')} de alumnos que no están en tus cursos ·{' '}
                       <Link to="/consultas" className="font-medium text-primary hover:underline">verlas en Consultas</Link>
                     </p>
                   )}
-                </section>
+                </div>
               ))}
-            </div>
+            </section>
+          )}
 
-            <aside className="lg:sticky lg:top-4">
-              <PorDesarrollar lista={datos.pendientes} />
-            </aside>
-          </div>
+          {datos.campus.length > 0 && (
+            <section aria-label="Por corregir" className="pt-1">
+              <PorCorregir entregas={porCorregir} />
+            </section>
+          )}
 
-          {/* Debajo, a todo el ancho (en la columna fija no cabría). Solo se pinta si es
-              redactora: lo decide el componente con lo que contesta el servidor. */}
-          {SOLO_EN_PRUEBAS && <RedaccionEnMoodle propia />}
+          <PorDesarrollar lista={datos.pendientes} />
+
+          {/* Debajo, a todo el ancho. Solo se pinta si es redactora: lo decide el
+              componente con lo que contesta el servidor. */}
+          {SOLO_EN_PRUEBAS && <div className="px-4 py-4 lg:px-6"><RedaccionEnMoodle propia /></div>}
         </>
       )}
       </>)}
