@@ -58,7 +58,7 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
     pasos: [
       {
         titulo: 'El menú, por bloques',
-        texto: 'Las pantallas de siempre, ordenadas por uso: arriba, lo de cada día. Nadie gana ni pierde ninguna; solo cambian de sitio. Son {pasos} pasos.',
+        texto: 'Las pantallas de siempre, ordenadas por uso: arriba, lo de cada día. Cada entrada es una sola línea, y lo que antes colgaba de ella está en pestañas dentro de su página. Nadie gana ni pierde ninguna pantalla. Son {pasos} pasos.',
       },
       {
         donde: anclaje('menu-buscar'),
@@ -68,33 +68,33 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
       {
         donde: anclaje('menu-hoy'),
         titulo: 'El bloque Hoy',
-        texto: 'Lo de cada mañana: el Dashboard, la cola del día, el seguimiento de fin de mes y WhatsApp. Pulsa el título de un bloque para abrirlo o cerrarlo; se queda como lo dejes.',
+        texto: 'Hoy (con la cola del día y el seguimiento de fin de mes en sus pestañas), WhatsApp y Tareas. Debajo van los bloques: pulsa su título para abrirlos o cerrarlos; se quedan como los dejes.',
       },
       {
         donde: anclaje('menu-comercial'),
         titulo: 'Comercial',
-        texto: 'Prospectos, Ventas, Links de pago, Clientes y los duplicados. Ventas ya no está en Finanzas: está aquí.',
+        texto: 'Prospectos, Ventas y Clientes. El proceso comercial, los links de pago o los duplicados son pestañas dentro de cada una.',
       },
       {
-        donde: anclaje('menu-academico'),
-        titulo: 'Académico',
-        texto: 'El catálogo y los tutores: productos, formaciones y quién imparte qué.',
+        // Rediseño (gemela de CRM#1441): Académico y Moodle, juntos.
+        donde: anclaje('menu-alumnos-y-campus'),
+        titulo: 'Alumnos y campus',
+        texto: 'Los tutores y todo lo de Moodle, junto: Tutores, Mi campus (con las consultas), Cursos de Moodle (los cursos y alumnos de cada campus y los pendientes) y Diplomas.',
       },
       {
-        // Diego, 25/11: apartado Moodle.
-        donde: anclaje('menu-moodle'),
-        titulo: 'Moodle',
-        texto: 'Todo lo de Moodle, junto: Mi campus, Consultas, los cursos y alumnos de cada campus, el curso de cada producto, los cursos pendientes, los diplomas y la conexión del campus.',
+        donde: anclaje('menu-dinero'),
+        titulo: 'Dinero',
+        texto: 'Lo que antes era Finanzas, en cuatro: Resumen, Cobros, Facturación (también «Mi factura») y Pagos y equipo (comisiones y nóminas). Los informes están en Más.',
       },
       {
-        donde: anclaje('menu-finanzas'),
-        titulo: 'Finanzas',
-        texto: 'Cobros, facturas, egresos y comisiones, también las de los tutores. Los informes siguen en Análisis.',
+        donde: anclaje('menu-mas'),
+        titulo: 'El bloque Más',
+        texto: 'Productos (con sus categorías y la tienda) e Informes. Arranca plegado: se usa menos.',
       },
       {
-        donde: anclaje('menu-configuracion'),
-        titulo: 'Configuración',
-        texto: 'Integraciones, conectores, webhooks y lo de administrar. La ayuda (Novedades, Soporte, Incidencias, Manual) está en Sistema.',
+        donde: anclaje('menu-ajustes'),
+        titulo: 'Ajustes',
+        texto: 'En la rueda de abajo: las conexiones (integraciones, conectores, webhooks), el reparto de prospectos, el sistema y tu cuenta. Los avisos están en la campana y la ayuda en el «?».',
       },
       { titulo: 'Y listo', texto: FINAL },
     ],

@@ -56,78 +56,183 @@ export const APARTADO_MOODLE = {
   aprobadoPor: 'Diego, 25/11',
 };
 
+/**
+ * El menú corto del rediseño (gemela de CRM#1441). Mismo principio que los de arriba:
+ * SOLO CAMBIA EL SITIO, NUNCA EL ACCESO. «Académico» y «Moodle» se juntan en
+ * «Alumnos y campus», «Finanzas» pasa a «Dinero» (con «Mi factura»), y «Sistema» y
+ * «Conexión» van a «Ajustes». Ninguna entrada se despliega: cada
+ * entrada nueva recoge varias de antes, que pasan a ser PESTAÑAS dentro de su
+ * página (las rutas no cambian; las pestañas las pinta `PestanasDelMenu.jsx`).
+ * Una entrada nueva se ve si se ve alguna de las que recoge, cada una con su
+ * permiso, sus roles y sus módulos de siempre.
+ *
+ *   · arriba, sin rótulo («Hoy»): Hoy, WhatsApp y Tareas;
+ *   · Comercial: Prospectos, Ventas y Clientes;
+ *   · Captación (plegada): Campañas, Formularios y web, y Anuncios;
+ *   · Alumnos y campus: Tutores, Mi campus, Cursos de Moodle y Diplomas;
+ *   · Dinero: Resumen, Cobros, Facturación, y Pagos y equipo (con las comisiones
+ *     de los tutores, que en ISEIE ya estaban en Finanzas);
+ *   · Más (plegada): Productos e Informes;
+ *   · Ajustes, en la rueda del pie: Conexiones, Reparto de prospectos, Sistema y
+ *     Mi cuenta;
+ *   · Avisos y ayuda: la campana y la ayuda del menú; en el móvil, en el «Más».
+ */
+export const MENU_CORTO = {
+  id: 'menu-corto-1441',
+  que: 'Pocas entradas por área, de una o dos palabras; lo que colgaba de cada una pasa a pestañas dentro de su página, sin cambiar quién ve qué.',
+  aprobadoPor: 'Rediseño CRM#1441, 10/12 (aquí, CRM-ISEIE#1030)',
+};
+
+// Gana la primera regla que encaja: las de una entrada concreta van antes que la
+// de su sección entera. Tres tramos («Bloque › Entrada › Pestaña»): la entrada
+// vieja pasa a ser una pestaña de la entrada nueva.
 export const REUBICACIONES = [
-  // MOODLE (Diego, 25/11: apartado Moodle). Van PRIMERO: gana la primera regla que
-  // encaja, y «Tutores», «Catálogo», «Clientes» y «Conexión» se mueven enteros más abajo.
-  ['Tutores › Mi campus', 'Moodle › Mi campus'],
-  ['Tutores › Consultas', 'Moodle › Consultas'],
-  ['Conexión › Moodle', 'Moodle › Cursos y alumnos'],
-  ['Catálogo › Cursos de Moodle', 'Moodle › Cursos de Moodle'],
-  ['Catálogo › Cursos pendientes', 'Moodle › Cursos pendientes'],
-  ['Clientes › Diplomas', 'Moodle › Diplomas'],
-  // HOY: lo de cada mañana.
-  ['Principal › Dashboard', 'Hoy › Dashboard'],
-  ['Principal › Prospectos › La cola del día', 'Hoy › La cola del día'],
+  // HOY (arriba, sin rótulo): lo de cada mañana.
+  ['Principal › Dashboard', 'Hoy › Hoy › Dashboard'],
+  ['Principal › Prospectos › La cola del día', 'Hoy › Hoy › La cola del día'],
   // Solo existe con el proceso en pruebas (`PROCESO_EN_PRUEBAS`, /staging).
-  ['Principal › Prospectos › Seguimiento de fin de mes', 'Hoy › Seguimiento de fin de mes'],
+  ['Principal › Prospectos › Seguimiento de fin de mes', 'Hoy › Hoy › Seguimiento de fin de mes'],
+  // «Quién responde» es un informe (pide Reportes): va a Informes, como en MultiCRM.
+  ['Principal › WhatsApp › Actividad', 'Más › Informes › Actividad de WhatsApp'],
   ['Principal › WhatsApp', 'Hoy › WhatsApp'],
-  // COMERCIAL: los prospectos, lo que se vende y quién compró.
+  // «Mi factura» va con las demás facturas.
+  ['Equipo de Desarrollo › Mi factura', 'Dinero › Facturación › Mi factura'],
+  ['Equipo de Desarrollo', 'Hoy › Tareas'],
+  ['Sistema › Incidencias', 'Hoy › Tareas › Incidencias'],
+  // COMERCIAL.
   ['Principal › Prospectos', 'Comercial › Prospectos'],
-  ['Principal › Ventas', 'Comercial › Ventas'],
-  // Links de pago (Diego, 19/11), junto a Ventas (como en MultiCRM).
-  ['Principal › Links de pago', 'Comercial › Links de pago', { despuesDe: 'Ventas' }],
-  // Estaba dos veces (Principal y Finanzas): una sola, junto a lo comercial.
-  ['Finanzas › Ventas', 'Comercial › Ventas'],
-  // Duplicados es de Prospectos, no de Clientes: va junto a Prospectos, fuera
-  // del grupo (como en MultiCRM).
-  ['Clientes › Revisión duplicados', 'Comercial › Revisión duplicados'],
-  ['Clientes › Buscar duplicados', 'Comercial › Buscar duplicados'],
-  // «Clientes › Diplomas» iba a Académico; desde el 25/11, al apartado Moodle (arriba).
-  ['Clientes', 'Comercial'],
-  // CAPTACIÓN Y PUBLICIDAD.
-  ['Captación', 'Captación y publicidad'],
-  ['Publicidad', 'Captación y publicidad'],
-  // ACADÉMICO: el catálogo y los tutores.
-  ['Catálogo', 'Académico'],
-  // Las comisiones, en Finanzas: las de los tutores junto a las del equipo.
-  ['Tutores › Comisiones', 'Finanzas › Comisiones de tutores', { despuesDe: 'Comisiones' }],
-  ['Tutores', 'Académico'],
-  // CONFIGURACIÓN: integraciones y conexiones juntas, y lo de administrar.
-  // (En ISEIE no hay «Claves y variables» en Sistema; «Correos» llegó con la #701.)
-  ['Finanzas › Integraciones', 'Configuración › Integraciones'],
-  ['Conexión', 'Configuración'],
-  ['Sistema › Registro', 'Configuración › Registro'],
-  ['Sistema › Correos', 'Configuración › Correos'],
-  ['Sistema › Status', 'Configuración › Status'],
+  // Estaba dos veces (Principal y Finanzas): una sola pestaña.
+  ['Principal › Ventas', 'Comercial › Ventas › Ventas'],
+  ['Finanzas › Ventas', 'Comercial › Ventas › Ventas'],
+  ['Principal › Links de pago', 'Comercial › Ventas › Links de pago'],
+  ['Finanzas › Conversiones', 'Comercial › Ventas › Conversiones'],
+  ['Clientes › Diplomas', 'Alumnos y campus › Diplomas'],
+  ['Clientes', 'Comercial › Clientes'],
+  // CAPTACIÓN (plegada).
+  ['Captación › Email', 'Captación › Campañas › Email'],
+  ['Captación', 'Captación › Formularios y web'],
+  ['Publicidad › Tráfico orgánico', 'Captación › Formularios y web › Tráfico orgánico'],
+  ['Publicidad › Google Analytics', 'Más › Informes › Google Analytics'],
+  ['Publicidad', 'Captación › Anuncios'],
+  // ALUMNOS Y CAMPUS.
+  ['Tutores › Mi campus', 'Alumnos y campus › Mi campus › Mi campus'],
+  ['Tutores › Consultas', 'Alumnos y campus › Mi campus › Consultas'],
+  // Las comisiones de los tutores, con las del equipo (ya estaban en Finanzas).
+  ['Tutores › Comisiones', 'Dinero › Pagos y equipo › Comisiones de tutores'],
+  ['Tutores', 'Alumnos y campus › Tutores'],
+  ['Catálogo › Cursos de Moodle', 'Alumnos y campus › Cursos de Moodle › Cursos de Moodle'],
+  ['Conexión › Moodle', 'Alumnos y campus › Cursos de Moodle › Cursos y alumnos'],
+  ['Catálogo › Cursos pendientes', 'Alumnos y campus › Cursos de Moodle › Cursos pendientes'],
+  // La conexión del campus lleva a Integraciones › Moodle: en Conexiones serían dos
+  // pestañas a la misma pantalla. Va con lo de Moodle, como pidió Diego el 25/11.
+  ['Moodle › Conexión del campus', 'Alumnos y campus › Cursos de Moodle › Conexión del campus'],
+  // DINERO.
+  ['Finanzas › Dashboard', 'Dinero › Resumen › Dashboard'],
+  ['Finanzas › Ingresos', 'Dinero › Resumen › Ingresos'],
+  ['Finanzas › Egresos', 'Dinero › Resumen › Egresos'],
+  ['Finanzas › Cuentas por cobrar', 'Dinero › Cobros › Cuentas por cobrar'],
+  ['Finanzas › Impagos y suspensiones', 'Dinero › Cobros › Impagos y suspensiones'],
+  ['Finanzas › Disputas de Stripe', 'Dinero › Cobros › Disputas de Stripe'],
+  ['Finanzas › Conciliación', 'Dinero › Cobros › Conciliación'],
+  ['Finanzas › PayPal y banco', 'Dinero › Cobros › PayPal y banco'],
+  ['Finanzas › Pagos Stripe', 'Dinero › Cobros › Pagos Stripe'],
+  ['Finanzas › Facturación', 'Dinero › Facturación › Facturación'],
+  ['Finanzas › Pendientes de facturar', 'Dinero › Facturación › Pendientes de facturar'],
+  ['Finanzas › Facturas de colaboradores', 'Dinero › Facturación › Facturas de colaboradores'],
+  ['Finanzas › Cuentas por pagar', 'Dinero › Pagos y equipo › Cuentas por pagar'],
+  ['Finanzas › Comisiones', 'Dinero › Pagos y equipo › Comisiones'],
+  ['Finanzas › Nóminas', 'Dinero › Pagos y equipo › Nóminas'],
+  ['Finanzas › Integraciones', 'Ajustes › Conexiones › Integraciones'],
+  // MÁS (plegada).
+  ['Catálogo', 'Más › Productos'],
+  ['Análisis', 'Más › Informes'],
+  // AJUSTES (la rueda del pie).
+  ['Conexión › Asignación de leads', 'Ajustes › Reparto de prospectos › Asignación de leads'],
+  ['Conexión', 'Ajustes › Conexiones'],
+  ['Sistema › Mis preferencias', 'Ajustes › Mi cuenta › Mis preferencias'],
+  // AVISOS Y AYUDA: lo que en el PC está en la campana y en la ayuda del pie.
+  ['Sistema › Notificaciones', 'Avisos y ayuda › Avisos › Notificaciones'],
+  ['Sistema › Mensajes', 'Avisos y ayuda › Avisos › Mensajes'],
+  ['Sistema › Novedades', 'Avisos y ayuda › Avisos › Novedades'],
+  ['Sistema › Manual del CRM', 'Avisos y ayuda › Ayuda › Manual del CRM'],
+  ['Sistema › Soporte', 'Avisos y ayuda › Ayuda › Soporte'],
+  ['Sistema', 'Ajustes › Sistema'],
+];
+
+/**
+ * Direcciones que la lista de cambios aprobados (#230) ya escribió con el nombre de
+ * un reparto anterior («Comercial», «Moodle», «Captación y publicidad»…). En el menú
+ * no hay ninguna entrada con esa dirección: solo sirven para llevar la foto del menú
+ * por perfil a su sitio.
+ */
+export const NOMBRES_DE_REPARTOS_ANTERIORES = [
+  ['Comercial › Links de pago', 'Comercial › Ventas › Links de pago'],
+  ['Comercial › Ventas', 'Comercial › Ventas › Ventas'],
+  ['Comercial › Revisión duplicados', 'Comercial › Clientes › Revisión duplicados'],
+  ['Comercial › Buscar duplicados', 'Comercial › Clientes › Buscar duplicados'],
+  ['Comercial › Apostillas', 'Comercial › Clientes › Apostillas'],
+  ['Hoy › Dashboard', 'Hoy › Hoy › Dashboard'],
+  ['Hoy › La cola del día', 'Hoy › Hoy › La cola del día'],
+  ['Hoy › Seguimiento de fin de mes', 'Hoy › Hoy › Seguimiento de fin de mes'],
+  ['Moodle › Mi campus', 'Alumnos y campus › Mi campus › Mi campus'],
+  ['Moodle › Consultas', 'Alumnos y campus › Mi campus › Consultas'],
+  ['Moodle › Cursos y alumnos', 'Alumnos y campus › Cursos de Moodle › Cursos y alumnos'],
+  ['Moodle › Cursos de Moodle', 'Alumnos y campus › Cursos de Moodle › Cursos de Moodle'],
+  ['Moodle › Cursos pendientes', 'Alumnos y campus › Cursos de Moodle › Cursos pendientes'],
+  ['Moodle › Diplomas', 'Alumnos y campus › Diplomas'],
+  ['Académico › Cursos de Moodle', 'Alumnos y campus › Cursos de Moodle › Cursos de Moodle'],
+  ['Académico', 'Más › Productos'],
+  ['Captación y publicidad › Tráfico orgánico', 'Captación › Formularios y web › Tráfico orgánico'],
+  ['Captación y publicidad › Google Analytics', 'Más › Informes › Google Analytics'],
+  ['Finanzas › Comisiones de tutores', 'Dinero › Pagos y equipo › Comisiones de tutores'],
+  ['Configuración › Integraciones', 'Ajustes › Conexiones › Integraciones'],
+  ['Configuración › Asignación de leads', 'Ajustes › Reparto de prospectos › Asignación de leads'],
+  ['Configuración › Registro', 'Ajustes › Sistema › Registro'],
+  ['Configuración › Correos', 'Ajustes › Sistema › Correos'],
+  ['Configuración › Status', 'Ajustes › Sistema › Status'],
+  ['Configuración', 'Ajustes › Conexiones'],
 ];
 
 /** El orden de los bloques. Los que no estén aquí van al final, en su orden. */
 export const ORDEN_DE_LOS_BLOQUES = [
-  'Hoy', 'Comercial', 'Captación y publicidad', 'Académico', 'Moodle',
-  'Finanzas', 'Análisis', 'Configuración', 'Sistema', 'Equipo de Desarrollo',
+  'Hoy', 'Comercial', 'Captación', 'Alumnos y campus', 'Dinero', 'Más',
+  'Ajustes', 'Avisos y ayuda',
 ];
 
 /**
- * El orden de las entradas DENTRO de un bloque, cuando el de las secciones de
- * antes no sirve. El apartado Moodle junta entradas de cinco secciones; sin
- * esto saldrían en el orden en que se declararon, no en el de uso: primero lo
- * de cada día (Mi campus y Consultas), luego los cursos y, al final, la
- * conexión. Lo que no esté en la lista va detrás, en su orden.
+ * El orden de las entradas DENTRO de un bloque («Bloque») y el de las pestañas
+ * dentro de una entrada («Bloque › Entrada»), cuando el de las secciones de antes
+ * no sirve. La primera pestaña que alguien ve es adonde lleva la entrada. Lo que
+ * no esté en la lista va detrás, en su orden.
  */
 export const ORDEN_DENTRO_DEL_BLOQUE = {
-  // «Mis cursos» solo está en el menú de CRM-ISEIE (en el 360 es una pestaña de Mi campus).
-  Moodle: ['Mi campus', 'Mis cursos', 'Consultas', 'Cursos y alumnos', 'Cursos de Moodle', 'Cursos pendientes', 'Diplomas', 'Conexión del campus'],
+  Hoy: ['Hoy', 'WhatsApp', 'Tareas'],
+  Comercial: ['Prospectos', 'Ventas', 'Clientes'],
+  Captación: ['Campañas', 'Formularios y web', 'Anuncios'],
+  'Alumnos y campus': ['Tutores', 'Mi campus', 'Cursos de Moodle', 'Diplomas'],
+  Dinero: ['Resumen', 'Cobros', 'Facturación', 'Pagos y equipo'],
+  Más: ['Productos', 'Informes'],
+  Ajustes: ['Conexiones', 'Reparto de prospectos', 'Sistema', 'Mi cuenta'],
+  'Avisos y ayuda': ['Avisos', 'Ayuda'],
+  'Alumnos y campus › Cursos de Moodle': ['Cursos de Moodle', 'Cursos y alumnos', 'Cursos pendientes', 'Conexión del campus'],
+  'Dinero › Cobros': ['Cuentas por cobrar', 'Impagos y suspensiones', 'Disputas de Stripe', 'Conciliación', 'PayPal y banco', 'Pagos Stripe'],
+  'Comercial › Clientes': ['Clientes', 'Solicitud de admisión', 'Apostillas', 'Revisión duplicados', 'Buscar duplicados'],
+  'Más › Productos': ['Productos', 'Árbol de categorías', 'WooCommerce'],
+  'Más › Informes': ['Reportes', 'Feedback', 'Google Analytics', 'Actividad de WhatsApp'],
+  'Ajustes › Conexiones': ['MCP', 'Conectores', 'Webhooks', 'Integraciones'],
+  'Ajustes › Sistema': ['Correos', 'Registro', 'Status', 'Módulos y tareas programadas', 'Solicitudes de cambio'],
+  'Avisos y ayuda › Avisos': ['Notificaciones', 'Mensajes', 'Novedades'],
 };
 
 const SEP = ' › ';
 
+/** La dirección nueva de una entrada (o la misma si no se mueve). */
 /** Dónde se coloca: la regla que mueve esa dirección, o null. */
 function reglaDe(direccion, reubicaciones) {
   return reubicaciones.find(([antes]) => direccion === antes || direccion.startsWith(antes + SEP)) || null;
 }
 
-/** La dirección nueva de una entrada (o la misma si no se mueve). */
-export function reubicar(direccion, reubicaciones = REUBICACIONES) {
+export function reubicar(direccion, reubicaciones = [...REUBICACIONES, ...NOMBRES_DE_REPARTOS_ANTERIORES]) {
   for (const [antes, ahora] of reubicaciones) {
     if (direccion === antes) return ahora;
     if (direccion.startsWith(antes + SEP)) return ahora + direccion.slice(antes.length);
@@ -136,7 +241,7 @@ export function reubicar(direccion, reubicaciones = REUBICACIONES) {
 }
 
 /** Una lista de direcciones del menú de antes, en el de ahora (sin repetir). */
-export function aplicarReubicaciones(direcciones, reubicaciones = REUBICACIONES) {
+export function aplicarReubicaciones(direcciones, reubicaciones = [...REUBICACIONES, ...NOMBRES_DE_REPARTOS_ANTERIORES]) {
   return [...new Set(direcciones.map((d) => reubicar(d, reubicaciones)))];
 }
 
@@ -158,7 +263,9 @@ function heredar(item, { salvoTipo, module } = {}) {
  * Las secciones nuevas a partir de las de antes.
  *
  * @param {Array} secciones   las de antes, con sus entradas tal cual
- * @param {Object} bloques    { [nombre]: { icon } } para las secciones nuevas
+ * @param {Object} bloques    { [nombre]: { icon } } para las secciones nuevas, y
+ *                            { ['Bloque › Entrada']: { icon, … } } para las entradas
+ *                            nuevas que recogen varias de antes
  */
 export function reagruparMenu(secciones, bloques = {}, reubicaciones = REUBICACIONES) {
   const nuevas = new Map();          // nombre → { label, icon, items }
@@ -166,10 +273,9 @@ export function reagruparMenu(secciones, bloques = {}, reubicaciones = REUBICACI
   const seccion = (nombre) => {
     if (!nuevas.has(nombre)) {
       const vieja = deAntes.get(nombre);
-      const icon = bloques[nombre]?.icon ?? vieja?.icon;
       nuevas.set(nombre, {
         label: nombre,
-        ...(icon ? { icon } : {}),
+        icon: bloques[nombre]?.icon ?? vieja?.icon,
         // Una sección que no cambia de nombre conserva lo suyo; en una nueva,
         // lo que impusiera cada sección de antes va ya en cada entrada.
         ...(vieja?.salvoTipo && !reubicaciones.some(([a]) => a === nombre) ? { salvoTipo: vieja.salvoTipo } : {}),
@@ -190,7 +296,10 @@ export function reagruparMenu(secciones, bloques = {}, reubicaciones = REUBICACI
       const dir = `${s.label}${SEP}${item.label}`;
       const nueva = reubicar(dir, reubicaciones).split(SEP);
       const seVa = nueva[0] !== s.label;
-      const base = seVa ? heredar(item, imponeSeccion) : item;
+      // Lo que imponía la sección también baja si la entrada entra en una entrada
+      // nueva: el bloque de destino puede llamarse igual y no imponerlo ya
+      // («Captación › Email» → «Captación › Campañas › Email»).
+      const base = seVa || nueva.length === 3 ? heredar(item, imponeSeccion) : item;
 
       if (nueva.length === 3) {          // entra en un grupo de otra sección
         pendientesDeGrupo.push({ seccion: nueva[0], grupo: nueva[1], item: { ...base, label: nueva[2] } });
@@ -216,7 +325,7 @@ export function reagruparMenu(secciones, bloques = {}, reubicaciones = REUBICACI
         // cambia de sección, lo que le imponía la sección.
         // Sin icono propio, el del grupo: dentro del grupo lo pintaba así (NavGroup).
         const delGrupo = heredar({ ...hijo, icon: hijo.icon || item.icon }, { salvoTipo: item.salvoTipo, module: item.module });
-        const suelto = nh[0] !== s.label ? heredar(delGrupo, imponeSeccion) : delGrupo;
+        const suelto = nh[0] !== s.label || nh.length === 3 ? heredar(delGrupo, imponeSeccion) : delGrupo;
         if (nh.length === 3) pendientesDeGrupo.push({ seccion: nh[0], grupo: nh[1], item: { ...suelto, label: nh[2] } });
         else seccion(nh[0]).items.push({ ...suelto, label: nh[1] });
       }
@@ -225,8 +334,20 @@ export function reagruparMenu(secciones, bloques = {}, reubicaciones = REUBICACI
   }
 
   for (const p of pendientesDeGrupo) {
-    const grupo = seccion(p.seccion).items.find((x) => x.label === p.grupo && x.children);
+    const destino = seccion(p.seccion);
+    let grupo = destino.items.find((x) => x.label === p.grupo && x.children);
+    // Una entrada nueva que recoge varias de antes (#1441): se declara en `bloques`
+    // como «Bloque › Entrada», con su icono y, si las tiene, sus pestañas de más.
+    // No lleva permiso propio: se ve si se ve alguna de las suyas (`agrupa`).
+    const declarada = bloques[`${p.seccion}${SEP}${p.grupo}`];
+    if (!grupo && declarada) {
+      grupo = { ...declarada, label: p.grupo, agrupa: true, children: [] };
+      destino.items.push(grupo);
+    }
     if (!grupo) throw new Error(`bloquesDelMenu: no existe el grupo «${p.seccion}${SEP}${p.grupo}» para «${p.item.label}»`);
+    // Si dos entradas de antes acaban en la misma pestaña (Ventas), una sola.
+    if (grupo.children.some((x) => x.label === p.item.label)) continue;
+    // Lo que el grupo ya impone a sus hijos no hace falta repetirlo, pero tampoco estorba.
     grupo.children.push(p.item);
   }
 
@@ -239,15 +360,18 @@ export function reagruparMenu(secciones, bloques = {}, reubicaciones = REUBICACI
     items.splice(ancla + 1, 0, entrada);
   }
 
-  for (const [bloque, labels] of Object.entries(ORDEN_DENTRO_DEL_BLOQUE)) {
+  for (const [donde, labels] of Object.entries(ORDEN_DENTRO_DEL_BLOQUE)) {
+    // «Bloque» ordena sus entradas; «Bloque › Entrada», las pestañas de esa entrada.
+    const [bloque, entrada] = donde.split(SEP);
     const s = nuevas.get(bloque);
-    if (!s) continue;
+    const lista = entrada ? s?.items.find((x) => x.label === entrada)?.children : s?.items;
+    if (!lista) continue;
     const pos = (it) => {
       const i = labels.indexOf(it.label);
       return i < 0 ? labels.length : i;
     };
     // `sort` es estable: lo que no está en la lista conserva su orden.
-    s.items.sort((a, b) => pos(a) - pos(b));
+    lista.sort((a, b) => pos(a) - pos(b));
   }
 
   const orden = (n) => {

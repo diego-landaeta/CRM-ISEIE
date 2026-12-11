@@ -3,6 +3,7 @@ import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { rutaPermitida } from '@/shared/components/layout/Sidebar';
+import { useHayPestanasPropias, usePestanasDelMenu } from '@/shared/components/layout/PestanasDelMenu';
 
 interface Tab {
   label: string;
@@ -16,9 +17,37 @@ interface Props {
   tabs: Tab[];
   sectionLabel?: string;
   sectionIcon?: any;
+  /** Un sitio al principio de la fila para pestañas que pone la propia pantalla (Prospectos: Lista / Equipo). */
+  hueco?: (el: HTMLElement | null) => void;
+  /**
+   * Rediseño #1441: enseña las pestañas de la entrada del menú en la que se está
+   * (lo que antes colgaba de ella), en lugar de `tabs`. Si la ruta no es de una
+   * entrada con pestañas, se queda con `tabs`.
+   */
+  conMenu?: boolean;
+  /** Con `conMenu`, las rutas que no se enseñan (las que ya pone la pantalla en el hueco). */
+  omitir?: string[];
 }
 
-export default function SubNav({ tabs, sectionLabel, sectionIcon: Icon }: Props) {
+/**
+ * La barra de pestañas de una pantalla. Avisa de que está (`useHayPestanasPropias`)
+ * para que la barra de la entrada del menú, encima del contenido, no salga también.
+ */
+export default function SubNav({ tabs, sectionLabel, sectionIcon, hueco, conMenu = false, omitir }: Props) {
+  useHayPestanasPropias();
+  const delMenu = usePestanasDelMenu() as { esGrupo: boolean; pestanas: Tab[] } | null;
+  if (conMenu && delMenu?.esGrupo) {
+    const fuera = omitir || [];
+    const suyas = delMenu.pestanas.filter((t) => !fuera.includes(t.to));
+    // Una sola pestaña no es una fila de pestañas: sin hueco que rellenar, nada.
+    if (suyas.length < 2 && !hueco) return null;
+    return <BarraDePestanas tabs={suyas} sectionLabel={sectionLabel} sectionIcon={sectionIcon} hueco={hueco} />;
+  }
+  return <BarraDePestanas tabs={tabs} sectionLabel={sectionLabel} sectionIcon={sectionIcon} hueco={hueco} />;
+}
+
+/** La fila de pestañas en sí, sin avisar a nadie: la usa también la barra de la entrada del menú. */
+export function BarraDePestanas({ tabs, sectionLabel, sectionIcon: Icon, hueco }: Omit<Props, 'conMenu' | 'omitir'>) {
   // Una pestaña que lleva a una pantalla sin permiso no se enseña (#631): con la
   // misma regla que el menú y la ruta. Antes Finanzas enseñaba a todos Nóminas,
   // Integraciones o Por cobrar, y al pulsar llegaba el 403. Sin el mapa de
@@ -30,20 +59,22 @@ export default function SubNav({ tabs, sectionLabel, sectionIcon: Icon }: Props)
     <nav
       className={cn(
         // Los margenes negativos deshacen el relleno del contenido (AppLayout:
-        // p-3 sm:p-4 lg:p-6 xl:p-8). Sin esto la barra sale metida hacia dentro y su
-        // borde inferior corta por la mitad de la pantalla. En el móvil el relleno es
-        // p-3 (12 px): con -mx-4 la página se desbordaba 4 px a lo ancho (#406, a 375).
-        '-mx-3 sm:-mx-4 -mt-4 mb-4 lg:-mx-6 lg:-mt-6 lg:mb-6 xl:-mx-8 xl:-mt-8',
-        'flex items-center gap-1 overflow-x-auto border-b border-border',
-        'bg-background px-4 py-2 lg:px-6 xl:px-8',
+        // p-4 lg:p-6; rediseño #1441, sin el 8 de las pantallas anchas). Sin esto la barra sale metida hacia dentro y su
+        // borde inferior corta por la mitad de la pantalla.
+        '-mx-4 -mt-4 mb-4 lg:-mx-6 lg:-mt-6 lg:mb-5',
+        // Rediseño #1441: pestañas subrayadas, pegadas a la línea de abajo.
+        'flex items-end gap-0.5 overflow-x-auto border-b border-border',
+        'bg-background px-4 lg:px-6',
       )}
     >
       {sectionLabel && (
-        <span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wide mr-3 flex-shrink-0">
+        // El nombre de la sección ya es el título de la cabecera: aquí, solo para lectores de pantalla.
+        <span className="sr-only">
           {Icon && <Icon size={14} weight="bold" />}
           {sectionLabel}
         </span>
       )}
+      {hueco && <span ref={hueco} className="flex items-end" />}
       {visibles.map((tab) => (
         <NavLink
           key={tab.to}
@@ -51,14 +82,14 @@ export default function SubNav({ tabs, sectionLabel, sectionIcon: Icon }: Props)
           end={tab.end !== false}
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
+              '-mb-px flex items-center gap-1.5 border-b-2 px-2.5 py-3 text-sm font-medium whitespace-nowrap transition-colors',
               isActive
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                ? 'border-foreground text-foreground'
+                : 'border-transparent text-muted-foreground hover:text-foreground',
             )
           }
         >
-          {tab.icon && <tab.icon size={13} weight="bold" />}
+          {tab.icon && <tab.icon size={14} />}
           {tab.label}
         </NavLink>
       ))}

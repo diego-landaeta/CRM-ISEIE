@@ -38,28 +38,26 @@ export const NOMBRE_DEL_ROL: Record<string, string> = {
 /** Para qué sirve cada bloque. Uno nuevo sin texto aquí sale con sus entradas igual. */
 export const PARA_QUE_SIRVE: Record<string, string> = {
   Testeo: 'Lo que se está probando en este servidor antes de salir a producción.',
-  Hoy: 'Lo de cada mañana: el resumen del día, la cola de prospectos que te tocan hoy, el seguimiento de fin de mes y tu WhatsApp.',
-  Comercial: 'Lo que se vende y a quién: prospectos, ventas, links de pago, clientes y duplicados.',
+  // Rediseño (gemela de CRM#1441): el menú corto. Cada entrada es una línea; lo que recoge, pestañas.
+  Hoy: 'Lo de cada mañana: Hoy (el resumen, la cola de prospectos que te tocan y el seguimiento de fin de mes, en sus pestañas), tu WhatsApp y tus tareas.',
+  Comercial: 'Lo que se vende y a quién: prospectos, ventas y clientes. El proceso comercial, los links de pago y los duplicados, en pestañas dentro de cada uno.',
   'Proyecto IA': 'Las cifras de los proyectos de IA: suscripciones, pagos y bajas.',
-  'Captación y publicidad': 'De dónde llegan los prospectos: formularios, widget de WhatsApp, correos y Meta Ads.',
-  Académico: 'El catálogo de cursos y los tutores: productos, formaciones y quién imparte qué.',
-  // Diego, 25/11: apartado Moodle.
-  Moodle: 'Todo lo de Moodle: Mi campus, las consultas de los alumnos, los cursos y alumnos de cada campus, el curso de cada producto, los cursos pendientes, los diplomas y la conexión del campus.',
-  Finanzas: 'El dinero: ventas cobradas, facturas, Stripe, gastos, comisiones y conciliación.',
-  Análisis: 'Informes para decidir: reportes, feedback de los alumnos y cifras del equipo.',
-  Configuración: 'Usuarios, roles, integraciones (Stripe, Brevo, MCP, webhooks) y las reglas del CRM.',
-  Sistema: 'Lo técnico: registro de lo que pasa, correos enviados, estado del servidor y novedades.',
-  'Equipo de Desarrollo': 'El tablero de tareas del equipo, su historial y su configuración.',
+  Captación: 'De dónde llegan los prospectos: campañas de correo, formularios y web, y anuncios.',
+  'Alumnos y campus': 'Los tutores y todo lo de Moodle: Mi campus y las consultas de los alumnos, quién imparte qué, los cursos y alumnos de cada campus, los cursos pendientes y los diplomas.',
+  Dinero: 'El dinero: el resumen, los cobros, la facturación (también «Mi factura») y los pagos al equipo.',
+  Más: 'Lo que se usa menos: los productos a la venta y los informes.',
+  Ajustes: 'En la rueda de abajo: las conexiones (Stripe, MCP, webhooks…), el reparto de prospectos, el sistema y tu cuenta.',
+  'Avisos y ayuda': 'Los avisos, los mensajes y las novedades; el manual y soporte.',
 };
 
 /** Dónde está lo de cada día, por rol (el principal manda). */
 export const CADA_DIA: Record<string, string> = {
-  superadmin: 'Cada día: «Hoy» para las cifras y las alertas, Comercial para el equipo y Finanzas para la cola de facturación y los cobros de Stripe. Solo tú creas y desactivas usuarios y cambias los roles (Configuración).',
-  admin: 'Cada día: «Hoy» para las cifras y las alertas de tus campus, Comercial para los prospectos y las ventas del equipo, y Finanzas para facturar y revisar los cobros. Las integraciones, en Configuración.',
+  superadmin: 'Cada día: «Hoy» para las cifras y las alertas, Comercial para el equipo y Dinero para la cola de facturación y los cobros de Stripe. Solo tú creas y desactivas usuarios y cambias los roles (Ajustes).',
+  admin: 'Cada día: «Hoy» para las cifras y las alertas de tus campus, Comercial para los prospectos y las ventas del equipo, y Dinero para facturar y revisar los cobros. Las integraciones, en Ajustes.',
   gestor: 'Cada mañana: «Hoy», y en él «La cola del día» con los prospectos que te tocan (un paso por contacto y día). Cuando alguien compra, registra la venta y mándale el link de pago desde «Links de pago» o desde su ficha.',
   // CRM-ISEIE#761: una gestora que además lleva un equipo comercial.
   lider_equipo: 'Cada mañana, como una gestora: «Hoy» y «La cola del día» con lo tuyo. Además, lo de tu equipo: en Prospectos y en la cola eliges a una de tus gestoras, «Cómo voy» enseña el ranking de tu equipo con tu puesto, y en Reportes y Ventas ves sus cifras.',
-  soporte: 'Tu día: Incidencias y Soporte para lo que llega del equipo, y Configuración y Sistema (registro, correos, estado) para ver qué pasa. Ves todos los campus.',
+  soporte: 'Tu día: Incidencias y Soporte para lo que llega del equipo, y Ajustes › Sistema (registro, correos, estado) para ver qué pasa. Ves todos los campus.',
   project_manager: 'Tu día: las solicitudes de cambio y, como una gestora, tus prospectos y tus ventas. Las demás pantallas de tus campus las ves sin tocarlas.',
   tutor: 'Tu día: «Mi campus» para corregir tareas y ver a tus alumnos, Consultas para responderles y tus comisiones cuando toca cobrar.',
   tutor_redactor: 'Tu día: tu tablero de tareas con los cursos que haces, las consultas de los alumnos y, a fin de mes, «Mi factura».',
@@ -111,7 +109,7 @@ export function pasosDelRecorridoGeneral({ roles, bloques, nombre }: {
     {
       donde: anclaje('cabecera-recorrido'),
       titulo: 'El recorrido de cada pantalla',
-      texto: 'Cada pantalla que lo tiene, con sus botones y sus filtros de verdad: entra en ella y pulsa «Recorrido». Donde no hay, sale este. La flecha de al lado te deja elegir entre el de la pantalla y este general. Ninguno se abre solo.',
+      texto: 'Cada pantalla que lo tiene, con sus botones y sus filtros de verdad: entra en ella y pulsa «Recorrido» (la brújula de abajo, junto a tu nombre; en el móvil, en «Más» › «Ayuda y manual»). Ahí eliges entre el de la pantalla y este general. Ninguno se abre solo.',
     },
     { titulo: 'Y listo', texto: FINAL_RECORRIDO },
   );

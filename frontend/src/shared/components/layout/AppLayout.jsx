@@ -3,13 +3,13 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Toaster from './Toaster';
 import ErrorBoundary from './ErrorBoundary';
-import { X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import CommandPalette from '@/shared/components/ui/CommandPalette';
 import OfflineBanner from '@/shared/components/ui/OfflineBanner';
 import PwaInstallPrompt from '@/shared/components/ui/PwaInstallPrompt';
 import ShortcutsFAB from '@/shared/components/ui/ShortcutsFAB';
-import SectionTabs from './SectionTabs';
+import BarraInferior from './BarraInferior';
+import { ProveedorPestanasDelMenu, BarraDePestanasDelMenu } from './PestanasDelMenu';
 // «Recorrido» arriba y el recorrido que se pide con él (#681, gemela de CRM#1012).
 import Topbar from './Topbar';
 import { CabeceraProvider } from './CabeceraContext';
@@ -115,6 +115,8 @@ export default function AppLayout() {
     window.addEventListener('crm:abrir-menu', onAbrirMenu);
     return () => window.removeEventListener('crm:abrir-menu', onAbrirMenu);
   }, []);
+  // Escape cierra el «Más» del móvil, como cualquier panel; abierto, el contenido de
+  // debajo no se desplaza.
   useEffect(() => {
     if (!mobileOpen) return;
     const onKey = (e) => { if (e.key === 'Escape') setMobileOpen(false); };
@@ -128,46 +130,24 @@ export default function AppLayout() {
 
   return (
     <CabeceraProvider>
-    <div className="min-h-screen bg-background">
+    {/* Las pestañas de cada entrada del menú (gemela de CRM#1441): la pantalla que trae
+        las suyas avisa, y la barra de arriba del contenido se aparta. */}
+    <ProveedorPestanasDelMenu>
+    {/* En el móvil el fondo es blanco, como las barras de arriba y de abajo. */}
+    <div className="min-h-screen bg-lienzo max-lg:bg-card">
       <OfflineBanner />
       <CommandPalette />
       <PwaInstallPrompt />
-      {/* Con el cajón del móvil abierto se pintaba encima del menú; el 360 lo esconde (QA, 07/12). */}
+      {/* Con el «Más» del móvil abierto se pintaba encima del menú; el 360 lo esconde (QA, 07/12). */}
       {!mobileOpen && <ShortcutsFAB />}
-      {/* Drawer mobile */}
-      <div
-        className={cn(
-          'lg:hidden fixed inset-0 z-50 transition-opacity duration-200',
-          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        )}
-        aria-hidden={!mobileOpen}
-      >
-        <div
-          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-          onClick={() => setMobileOpen(false)}
-        />
-        <div
-          className={cn(
-            'absolute inset-y-0 left-0 w-60 transition-transform duration-200',
-            mobileOpen ? 'translate-x-0' : '-translate-x-full'
-          )}
-        >
-          {/* `visible`: el cajón sigue montado cerrado; su «Ver recorrido» (#611), solo abierto. */}
-          <Sidebar onNavigate={() => setMobileOpen(false)} visible={mobileOpen} />
-        </div>
-        {/* Botón cerrar — fuera del sidebar, sobre el backdrop */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen(false)}
-          aria-label="Cerrar menú"
-          className={cn(
-            'absolute top-3 left-[16rem] p-2 rounded-full bg-card border border-border text-foreground shadow-lg hover:bg-muted transition-all',
-            mobileOpen ? 'opacity-100 translate-x-0' : 'opacity-0 -translate-x-4'
-          )}
-        >
-          <X size={16} weight="bold" />
-        </button>
-      </div>
+      {/* Móvil (gemela de CRM#1441): el menú entero es el «Más», a pantalla completa
+          sobre el contenido; la barra de abajo queda a la vista para volver con un toque. */}
+      {mobileOpen && <Sidebar movil onNavigate={() => setMobileOpen(false)} />}
+      <BarraInferior
+        masAbierto={mobileOpen}
+        onMas={() => setMobileOpen((v) => !v)}
+        onIr={() => setMobileOpen(false)}
+      />
 
       {/* Sidebar desktop */}
       <div className="hidden lg:block">
@@ -180,16 +160,20 @@ export default function AppLayout() {
           iba dentro del contenido y cada pantalla la ponía a su manera. La
           barra va dentro del margen del menú y es `sticky`: al bajar por una
           tabla larga sigues viendo dónde estás. Lleva el botón del menú en el
-          móvil, «Recorrido» y la campana (antes, abajo del menú lateral).
+          móvil; «Recorrido» y la campana van ahora en el menú lateral (gemela de CRM#1441).
           El `p-4` del móvil lo anulan a mano el chat de WhatsApp (chat.css,
           `margin: -16px`) y Mensajes (`-m-4`): si cambia, cambiarlos también. */}
-      <div className={cn('transition-[margin] duration-200', collapsed ? 'lg:ml-16' : 'lg:ml-60 xl:ml-64')}>
-      <Topbar onAbrirMenu={() => setMobileOpen(true)} />
+      <div className={cn('transition-[margin] duration-200', collapsed ? 'lg:ml-16' : 'lg:ml-[248px]')}>
+      <Topbar />
       <main
         id="main-content"
-        className="p-4 lg:p-6 xl:p-8"
+        // Abajo, en el móvil, el alto de la barra inferior y el mismo aire: nada queda
+        // tapado (gemela de CRM#1441). Sin el 8 de las pantallas anchas.
+        className="p-4 max-lg:pb-[calc(5rem+env(safe-area-inset-bottom))] lg:p-6"
       >
-        <SectionTabs />
+        {/* Las pestañas de la entrada del menú en la que se está, en las pantallas que
+            no traen su propia barra (y las de su sección donde el menú no da). */}
+        <BarraDePestanasDelMenu />
         {/* El aviso de la facturación pausada (#765). Fuera del `key` de la ruta:
             no parpadea al cambiar de pantalla. Sin permiso o apagada, no pinta nada. */}
         <Suspense fallback={null}>
@@ -236,6 +220,7 @@ export default function AppLayout() {
       </Suspense>
       <Toaster />
     </div>
+    </ProveedorPestanasDelMenu>
     </CabeceraProvider>
   );
 }

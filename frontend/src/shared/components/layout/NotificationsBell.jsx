@@ -1,27 +1,43 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { Bell, BellRinging, ArrowRight } from '@phosphor-icons/react';
+import { Bell, BellRinging, ChatCircle, Users, CreditCard, Medal, Clock, UserPlus } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
 import { cn } from '@/shared/lib/utils';
+import { publicarCuenta } from '@/shared/lib/cuentasDelMenu';
+import Pestanas from '@/shared/components/ui/Pestanas';
 
 function fmtRelative(date) {
   if (!date) return '';
   const d = new Date(date);
   const diff = Math.floor((Date.now() - d.getTime()) / 1000);
   if (diff < 60) return 'ahora';
-  if (diff < 3600) return `hace ${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `hace ${Math.floor(diff / 3600)}h`;
+  if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `hace ${Math.floor(diff / 3600)} h`;
+  if (diff < 172800) return 'ayer';
   return d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' });
 }
 
-export default function NotificationsBell({ collapsed = false, className = '' }) {
+// El icono de cada aviso, por su tipo: se reconoce de qué va sin leerlo.
+function iconoDe(it) {
+  const t = String(it.type || it.id || '');
+  if (/whatsapp|mensaje/.test(t)) return ChatCircle;
+  if (/^lead-/.test(t)) return UserPlus;
+  if (/assign|asign|lead/.test(t)) return Users;
+  if (/pay|pago|cobro|venta|conversion/.test(t)) return CreditCard;
+  if (/diploma|certif/.test(t)) return Medal;
+  if (/remind|recordatorio|^rem-/.test(t)) return Clock;
+  return Bell;
+}
+
+export default function NotificationsBell({ collapsed = false, className = '', enMovil = false, enLateral = false }) {
   const navigate = useNavigate();
   const { user, activeProject } = useAuth();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [pos, setPos] = useState(null);
+  const [pestana, setPestana] = useState('mios');
   const buttonRef = useRef(null);
   const popoverRef = useRef(null);
 
@@ -72,6 +88,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
             href: n.link_path || null,
             when: n.created_at,
             isRead: !sinLeer,
+            type: n.type || '',
           });
         }
 
@@ -81,6 +98,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
           for (const r of today.reminders_pendientes.filter((x) => x.vencido).slice(0, 3)) {
             list.push({
               id: `rem-${r.id}`,
+              equipo: true,
               kind: 'overdue',
               title: 'Recordatorio vencido',
               body: `${r.lead_nombre}: ${r.nota || 'sin nota'}`,
@@ -92,6 +110,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
         if (today?.cobros_vencidos > 0) {
           list.push({
             id: 'cobros',
+            equipo: true,
             kind: 'urgent',
             title: 'Cobros vencidos',
             body: `${today.cobros_vencidos} pagos atrasados pendientes`,
@@ -103,6 +122,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
         for (const l of leadsList.slice(0, 2)) {
           list.push({
             id: `lead-${l.id}`,
+            equipo: true,
             kind: 'info',
             title: 'Nuevo prospecto',
             body: `${l.nombre} — ${l.email || 'sin email'}`,
@@ -133,12 +153,15 @@ export default function NotificationsBell({ collapsed = false, className = '' })
     function compute() {
       const rect = buttonRef.current.getBoundingClientRect();
       const margin = 8;
-      const desiredWidth = 340;
+      const desiredWidth = 380;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const width = Math.min(desiredWidth, vw - margin * 2);
-      let top = rect.bottom + 6;
-      let left = rect.right - width;
+      // Al lado del buscador del menú (#1441), a la altura de la raya de la cabecera:
+      // sale por encima de la campana, junto al borde del menú. En otro sitio, debajo.
+      let top = enLateral ? Math.max(margin, rect.top - 4) : rect.bottom + 6;
+      // En el menú de la izquierda se abre hacia la derecha; arriba a la derecha, hacia la izquierda.
+      let left = rect.left < vw / 2 ? rect.left - 5 : rect.right - width;
       if (left < margin) left = margin;
       if (left + width + margin > vw) left = vw - width - margin;
       const maxHeight = 360;
@@ -154,7 +177,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
       window.removeEventListener('resize', compute);
       window.removeEventListener('scroll', compute, true);
     };
-  }, [open]);
+  }, [open, enLateral]);
 
   useEffect(() => {
     if (!open) return;
@@ -172,6 +195,11 @@ export default function NotificationsBell({ collapsed = false, className = '' })
     };
   }, [open]);
 
+  // La cuenta de «Avisos» en el «Más» del móvil (#1441): la da la campana de la
+  // cabecera del móvil, que está siempre montada; así no se pide dos veces.
+  const sinLeer = items.filter((it) => (it.notifId ? !it.isRead : true)).length;
+  useEffect(() => { if (enMovil) publicarCuenta('avisos', canSee ? sinLeer : null); }, [enMovil, canSee, sinLeer]);
+
   if (!canSee) return null;
 
   // Las notificaciones ya leídas no cuentan (antes contaba las 20 últimas, leídas o no);
@@ -179,6 +207,22 @@ export default function NotificationsBell({ collapsed = false, className = '' })
   // la campana ya contaba solo lo no leído.
   const unread = items.filter((it) => (it.notifId ? !it.isRead : true)).length;
   const Icon = unread > 0 ? BellRinging : Bell;
+
+  const mios = items.filter((it) => !it.equipo);
+  const delEquipo = items.filter((it) => it.equipo);
+  const sinLeerMios = mios.filter((it) => it.notifId && !it.isRead).length;
+  // «Equipo» solo sale a quien recibe esos avisos del proyecto.
+  const pestanas = [
+    { clave: 'mios', texto: 'Para mí', cuenta: sinLeerMios },
+    ...(delEquipo.length ? [{ clave: 'equipo', texto: 'Equipo', cuenta: null }] : []),
+  ];
+  const pestanaVista = pestana === 'equipo' && delEquipo.length ? 'equipo' : 'mios';
+  const visibles = pestanaVista === 'equipo' ? delEquipo : mios;
+
+  async function marcarTodo() {
+    setItems((prev) => prev.map((it) => (it.notifId ? { ...it, isRead: true, kind: 'info' } : it)));
+    client.patch('/notifications/mark-all-read').catch(() => {});
+  }
 
   return (
     <>
@@ -194,12 +238,16 @@ export default function NotificationsBell({ collapsed = false, className = '' })
           'relative p-2 rounded-md transition-colors flex-shrink-0',
           open ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60',
           collapsed && 'w-full flex justify-center',
+          // Móvil (#1441): un cuadro de 32 px con borde; el toque alcanza 40 px.
+          enMovil && 'max-lg:flex max-lg:h-8 max-lg:w-8 max-lg:items-center max-lg:justify-center max-lg:rounded-[7px] max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-0 max-lg:before:absolute max-lg:before:-inset-1 max-lg:before:content-[""]',
+          // PC (#1441): al lado del buscador, el mismo cuadro de 32 px con borde.
+          enLateral && 'flex h-8 w-8 items-center justify-center rounded-[7px] border border-border bg-lienzo p-0',
           className,
         )}
       >
-        <Icon size={16} weight={unread > 0 ? 'fill' : 'regular'} />
+        <Icon size={16} weight={unread > 0 && !enLateral ? 'fill' : 'regular'} />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center ring-2 ring-card">
+          <span className={cn('absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-medium flex items-center justify-center ring-2 ring-card', enMovil && 'max-lg:-right-1 max-lg:-top-1 max-lg:h-[15px] max-lg:min-w-0 max-lg:rounded-lg max-lg:bg-primary max-lg:text-[10px] max-lg:font-bold max-lg:text-primary-foreground max-lg:ring-0', enLateral && '-right-1 -top-1 h-[15px] min-w-0 rounded-lg bg-primary text-[10px] font-bold text-primary-foreground ring-0')}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -214,53 +262,78 @@ export default function NotificationsBell({ collapsed = false, className = '' })
             style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
             className="bg-card border border-border rounded-xl shadow-2xl z-[60] overflow-hidden animate-in fade-in zoom-in-95 duration-150"
           >
-            <header className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <div>
-                <h3 className="font-semibold text-sm">Notificaciones</h3>
-                <p className="text-[11px] text-muted-foreground">
-                  {unread === 0 ? 'Todo al día' : `${unread} sin atender`}
-                </p>
-              </div>
+            <header className="flex items-center gap-2 px-4 pb-1 pt-3">
+              <h3 className="text-sm font-semibold">Avisos</h3>
+              <p className="sr-only" role="status">{unread === 0 ? 'Todo al día' : `${unread} sin atender`}</p>
               <button
-                onClick={() => { setOpen(false); navigate('/notificaciones'); }}
-                className="text-[11px] font-bold text-primary hover:underline flex items-center gap-1"
+                type="button"
+                onClick={marcarTodo}
+                disabled={sinLeerMios === 0}
+                className="ml-auto text-[12.5px] text-tenue hover:text-foreground disabled:pointer-events-none disabled:opacity-60"
               >
-                Ver todas <ArrowRight size={10} weight="bold" />
+                Marcar todo como leído
               </button>
             </header>
 
+            {/* Lo personal y, a quien lleva el proyecto, lo del equipo: recordatorios
+                vencidos, cobros atrasados y prospectos por contactar. */}
+            <Pestanas
+              etiqueta="Qué avisos"
+              pestanas={pestanas}
+              activa={pestanaVista}
+              onCambiar={setPestana}
+              className="px-3.5 [&>button]:px-2 [&>button]:py-2.5"
+            />
+
             <div className="max-h-[360px] overflow-y-auto">
-              {items.length === 0 ? (
+              {visibles.length === 0 ? (
                 <div className="px-4 py-10 text-center">
-                  <Bell size={28} className="mx-auto text-muted-foreground/40 mb-2" weight="thin" />
-                  <p className="text-xs text-muted-foreground">No tienes notificaciones nuevas</p>
+                  <Bell size={20} className="mx-auto mb-2 text-tenue" />
+                  <p className="text-[13px] text-muted-foreground">No tienes notificaciones nuevas</p>
                 </div>
               ) : (
-                <ul className="divide-y divide-border">
-                  {items.map((it) => (
-                    <li key={it.id}>
-                      <button
-                        onClick={() => handleItemClick(it)}
-                        className={cn(
-                          'w-full text-left px-4 py-3 hover:bg-muted/50 transition-colors flex items-start gap-3',
-                          it.notifId && !it.isRead ? 'bg-primary/5' : ''
-                        )}
-                      >
-                        <span className={cn(
-                          'w-2 h-2 rounded-full mt-1.5 flex-shrink-0',
-                          it.kind === 'overdue' ? 'bg-destructive' : it.kind === 'urgent' ? 'bg-warning' : 'bg-info',
-                        )} />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold leading-tight">{it.title}</p>
-                          <p className="text-xs text-muted-foreground truncate">{it.body}</p>
-                          <p className="text-[10px] text-muted-foreground/70 mt-0.5">{fmtRelative(it.when)}</p>
-                        </div>
-                      </button>
-                    </li>
-                  ))}
+                <ul>
+                  {visibles.map((it) => {
+                    const sinLeer = it.notifId ? !it.isRead : false;
+                    const IconoFila = iconoDe(it);
+                    return (
+                      <li key={it.id}>
+                        <button
+                          type="button"
+                          onClick={() => handleItemClick(it)}
+                          className={cn(
+                            'grid w-full grid-cols-[28px_minmax(0,1fr)] gap-2.5 border-b border-border/60 px-4 py-3 text-left text-[13px] transition-colors',
+                            sinLeer ? 'bg-seleccion hover:bg-info-soft' : 'hover:bg-muted/50',
+                          )}
+                        >
+                          {/* Lo vencido o urgente, con el icono en rojo: el círculo sigue gris. */}
+                          <span className={cn(
+                            'grid h-7 w-7 place-items-center rounded-full bg-muted',
+                            it.kind === 'overdue' || it.kind === 'urgent' ? 'text-destructive-text' : 'text-muted-foreground',
+                          )}>
+                            <IconoFila size={14} />
+                          </span>
+                          <div className="min-w-0">
+                            <p className={cn('leading-snug', sinLeer ? 'font-semibold' : 'font-medium')}>{it.title}</p>
+                            <p className="truncate text-tenue">
+                              {it.body}{it.body && it.when ? ' · ' : ''}{fmtRelative(it.when)}
+                            </p>
+                          </div>
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={() => { setOpen(false); navigate('/notificaciones'); }}
+              className="block w-full px-4 py-2.5 text-left text-[13px] text-primary hover:underline"
+            >
+              Ver todos los avisos
+            </button>
           </div>
         </Portal>
       )}
