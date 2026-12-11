@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1048 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
+1055 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -611,6 +611,13 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | guardar | `PUT /api/integrations/google/:servicio` | (no existía) | (ruta nueva) | `integrations.google` |
 | probar | `POST /api/integrations/google/:servicio/probar` | (no existía) | (ruta nueva) | `integrations.google` |
 | quitar | `DELETE /api/integrations/google/:servicio` | (no existía) | (ruta nueva) | `integrations.google` |
+| ver | `GET /api/integrations/certifex` | (no existía) | (ruta nueva) | `integrations.certifex` |
+| guardar | `PUT /api/integrations/certifex` | (no existía) | (ruta nueva) | `integrations.certifex` |
+| probar | `POST /api/integrations/certifex/probar` | (no existía) | (ruta nueva) | `integrations.certifex` |
+| generarSecreto | `POST /api/integrations/certifex/secreto` | (no existía) | (ruta nueva) | `integrations.certifex` |
+| quitar | `DELETE /api/integrations/certifex` | (no existía) | (ruta nueva) | `integrations.certifex` |
+| ver | `GET /api/integrations/certifex/diplomas` | (no existía) | (ruta nueva) | `integrations.view` |
+| guardar | `PUT /api/integrations/certifex/diplomas` | (no existía) | (ruta nueva) | `diplomas.ajustes` |
 | getOne | `GET /api/integrations/:provider` | sesión · roleGuard(superadmin, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `integrations.view` |
 | upsert | `PUT /api/integrations/` | sesión · roleGuard(superadmin, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `integrations.edit` |
 | test | `POST /api/integrations/:provider/test` | sesión · roleGuard(superadmin, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `integrations.edit` |
@@ -1823,6 +1830,7 @@ lo que pide para tener sentido (editar pide ver).
 | Ver integraciones | `integrations.view` | Los servicios conectados (Stripe, Brevo…). | Admin, Soporte, Project manager |  |
 | Configurar integraciones | `integrations.edit` | Conectarlos, probarlos y desconectarlos. | Admin, Soporte | `integrations.view` |
 | Conectar Google Analytics y Search Console | `integrations.google` | Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla. | Admin | `integrations.view` |
+| Conectar Certifex | `integrations.certifex` | La dirección de Certifex, la clave del CRM y el secreto de los avisos (generarlo y rotarlo), probar la conexión y quitarla. Es de todo el CRM: solo para quien ve todos los campus. | solo superadmin | `integrations.view` |
 | Ver la salud de las conexiones | `integrations.salud` | Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora. | Admin | `integrations.view` |
 
 ## Análisis
@@ -1896,6 +1904,7 @@ lo que pide para tener sentido (editar pide ver).
 | Revocar diplomas | `diplomas.revocar` | Anular un diploma ya emitido. | Admin | `diplomas.view` |
 | Revertir diplomas | `diplomas.revertir` | Anular el número de un diploma emitido desde el CRM y aún sin enviar, para corregirlo y volver a emitirlo: vuelve a «Aprobados sin diploma» y sale con otro número. | Admin | `diplomas.view` |
 | Diploma para imprenta | `diplomas.imprenta` | Descargar el diploma en formato de imprenta. | Admin | `diplomas.view` |
+| Ajustar los diplomas del campus | `diplomas.ajustes` | En Integraciones, en sus campus: si se pide al alumno que confirme sus datos antes del diploma, cuántos días e intentos tiene, si el correo sale de verdad y si se pide sola al terminar el curso. | Admin |  |
 
 ### Consultas de Certifex
 
