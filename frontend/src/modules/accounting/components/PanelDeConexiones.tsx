@@ -186,7 +186,7 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
           <div key={grupo} className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid={`grupo-${grupo}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{grupo}</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">{grupo}</h3>
             <ul className="space-y-3">
               {items.map(({ def, estado, texto }) => (
                 <li key={def.clave} className="flex items-start justify-between gap-3">
@@ -211,7 +211,7 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
         ))}
         {equipo.length > 0 && (
           <div className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid="grupo-Equipo">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Equipo · de todo el CRM</h3>
+            <h3 className="text-xs font-medium text-muted-foreground">Equipo · de todo el CRM</h3>
             {equipo.map((e) => (
               <div key={e.nombre} className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -283,7 +283,7 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'}>
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{g.nombre}</th>
+                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-[11px] font-medium text-muted-foreground">{g.nombre}</th>
               </tr>
               {g.campus.map(fila)}
             </tbody>
