@@ -109,6 +109,8 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
       'shared/pages/DashboardPage.jsx',
       'shared/components/dashboard/CifrasDeHoy.tsx',
       'shared/components/dashboard/ParaHoyYManana.tsx',
+      'shared/components/dashboard/NecesitaTuAtencion.tsx',
+      'shared/components/dashboard/EquipoHoy.tsx',
     ],
     pasos: [
       {
@@ -124,6 +126,17 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
         donde: anclaje('hoy-alertas'),
         titulo: 'Las dos alertas',
         texto: 'Prospectos abiertos que no lleva nadie y prospectos sin moverse desde hace días. Pulsa una y se abre Prospectos con esa lista ya filtrada.',
+      },
+      {
+        donde: anclaje('hoy-atencion'),
+        titulo: 'Necesita tu atención',
+        texto: 'Lo que está esperando a alguien en otras pantallas: diplomas por aprobar, movimientos del banco por conciliar, disputas de Stripe, consultas de alumnos sin responder y ventas sin facturar. Cada fila lleva un botón a donde se resuelve. Solo sale lo que tu permiso te deja ver y lo que tiene algo pendiente.',
+      },
+      {
+        donde: anclaje('hoy-equipo'),
+        permiso: 'reports.mis_informes',
+        titulo: 'El equipo hoy',
+        texto: 'Si llevas equipo: a cuántas personas ha atendido hoy cada gestora frente a lo que le queda en su cola. Debajo, el ranking del mes.',
       },
       {
         donde: anclaje('hoy-lo-que-toca'),

@@ -1,31 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { WarningCircle, UserMinus, ClockCountdown } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
-import { mesEnCurso } from '@/modules/reports/components/ComoVoy';
+import usePermission from '@/shared/hooks/usePermission';
 import { cn } from '@/shared/lib/utils';
 
 /**
- * LAS CIFRAS DE HOY (gemela de CRM#884; #534 del 360, parte 5). Lo primero del Dashboard: cuatro cifras
- * con su nombre y su recuento, y dos alertas que llevan a Prospectos filtrado.
- *
- * Cada cifra dice qué cuenta. «Cobrado» y «Facturado» no son lo mismo (#367,
- * parte 1), así que van en tarjetas distintas y cada una con su número al lado:
- * lo cobrado con cuántos cobros, lo facturado con cuántas ventas facturadas,
- * las ventas nuevas con lo vendido.
+ * LAS CIFRAS DE HOY (gemela de CRM#884; #534 del 360, parte 5; rediseño, gemela de
+ * CRM#1441). Una franja de cuatro cifras,
+ * cada una con su nombre y su recuento: lo cobrado, las cuotas vencidas, los
+ * prospectos nuevos (con las dos alertas, que llevan a Prospectos filtrado) y las
+ * ventas nuevas.
  *
  * DE DÓNDE SALE CADA UNA, sin contar nada aquí:
  *   · Cobrado y ventas nuevas: `/informes/mi-puesto`, lo mismo que «El equipo
  *     este mes». A quien manda, el total del equipo con «Sin gestora»; a una
  *     gestora, lo suyo.
- *   · Facturado: `/ventas/facturado`, lo mismo que «Productos vendidos · Mes».
- *     Solo a quien manda, como el ranking por lo facturado.
+ *   · Cuotas vencidas: `/accounting/receivable`, lo mismo que «Cuentas por
+ *     cobrar» (a una gestora, las suyas), con su permiso.
  *   · Prospectos y las dos alertas: `/leads/stats` y `/leads/today`, que ya pide
  *     el Dashboard. Cada alerta usa en el servidor la misma condición que el
  *     filtro de la lista a la que lleva, así que la cifra y la lista cuadran.
  *     En ISEIE los filtros rápidos los hace el servidor (`?qf=`, `filtrosRapidos.ts`).
+ *
+ * Lo facturado del mes ya no va aquí: está en «Productos vendidos · Mes», de la
+ * misma consulta (`/ventas/facturado`), justo debajo.
  */
 
 export interface CifrasDeHoyProps {
@@ -33,6 +34,8 @@ export interface CifrasDeHoyProps {
   stats: { sin_asignar?: number } | null;
   /** De `/leads/today`. */
   today: { nuevos_hoy?: number; nuevos_mes?: number; inactivos?: number } | null;
+  /** En la columna de la derecha (la de una gestora): de dos en dos, sin franja. */
+  enPanel?: boolean;
 }
 
 interface Cifras { cobrado: number; cobros: number; ventas: number; vendido: number }
@@ -43,16 +46,19 @@ const euros = (n: number) =>
 const numero = (n: number) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 const cuantos = (n: number, uno: string, varios: string) => `${numero(n)} ${Number(n) === 1 ? uno : varios}`;
 
-function Tarjeta({ titulo, cifra, detalle, ayuda }: { titulo: string; cifra: string; detalle: string; ayuda: string }) {
+function Tarjeta({ titulo, cifra, detalle, ayuda }: { titulo: string; cifra: string; detalle: ReactNode; ayuda: string }) {
   return (
-    <div className="rounded-lg border border-border bg-card p-3" title={ayuda}>
-      <p className="text-xs font-medium text-muted-foreground">{titulo}</p>
-      <p className="text-2xl font-semibold tabular-nums">{cifra}</p>
-      <p className="text-[11px] text-muted-foreground">{detalle}</p>
+    // Rediseño (gemela de CRM#1441): una celda de la franja, 14 px arriba y abajo y 24 a los lados
+    // (16 en el móvil). Las rayas entre celdas las pone la franja.
+    <div className="min-w-0 px-4 py-3.5 lg:px-6" title={ayuda}>
+      <p className="truncate text-[12.5px] text-muted-foreground">{titulo}</p>
+      <p className="mt-0.5 text-xl font-semibold tabular-nums leading-tight tracking-[-0.01em]">{cifra}</p>
+      <div className="truncate text-xs text-tenue">{detalle}</div>
     </div>
   );
 }
 
+/** Una alerta dentro de «Prospectos nuevos»: la cifra y lo que cuenta, y lleva a la lista filtrada. */
 function Alerta({ icono: Icono, cifra, texto, ayuda, onClick }: {
   icono: typeof WarningCircle; cifra: number; texto: string; ayuda: string; onClick: () => void;
 }) {
@@ -63,28 +69,30 @@ function Alerta({ icono: Icono, cifra, texto, ayuda, onClick }: {
       onClick={onClick}
       title={ayuda}
       className={cn(
-        'flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-colors',
-        hay
-          ? 'border-warning/40 bg-warning-soft/40 hover:bg-warning-soft/70'
-          : 'border-border bg-card hover:bg-muted',
+        'inline-flex items-center gap-1 rounded px-0.5 text-xs transition-colors hover:text-foreground hover:underline',
+        hay ? 'text-warning-soft-foreground' : 'text-tenue',
       )}
     >
-      <Icono size={16} weight="bold" className={hay ? 'text-warning' : 'text-muted-foreground'} />
-      <span className="tabular-nums text-base font-semibold">{numero(cifra)}</span>
-      <span className="text-[11px] leading-tight text-muted-foreground">{texto}</span>
+      <Icono size={12} aria-hidden="true" />
+      <span className="tabular-nums font-medium">{numero(cifra)}</span>
+      <span>{texto}</span>
     </button>
   );
 }
 
-export default function CifrasDeHoy({ stats, today }: CifrasDeHoyProps) {
+interface Vencidas { importe: number; personas: number }
+
+export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeHoyProps) {
   const navigate = useNavigate();
-  const { activeProject, activeIssuerId } = useProjectContext();
+  const { can } = usePermission();
+  const veCobros = can('accounting.por_cobrar');
+  const { activeProject } = useProjectContext();
   const [mes, setMes] = useState<Cifras | null>(null);
-  const [facturado, setFacturado] = useState<{ facturado: number; ventas: number } | null>(null);
+  const [vencidas, setVencidas] = useState<Vencidas | null>(null);
 
   useEffect(() => {
     let vivo = true;
-    const p = ponerAmbito(new URLSearchParams(), { activeIssuerId, activeProject });
+    const p = ponerAmbito(new URLSearchParams(), { activeProject });
     client.get(`/informes/mi-puesto?${p.toString()}`)
       .then((r: any) => {
         if (!vivo || !r?.success) return;
@@ -97,25 +105,44 @@ export default function CifrasDeHoy({ stats, today }: CifrasDeHoyProps) {
           ventas: Number(fuente?.ventas || 0),
           vendido: Number(fuente?.vendido || 0),
         });
-        if (Array.isArray(d?.tabla)) {
-          const f = ponerAmbito(new URLSearchParams(), { activeIssuerId, activeProject });
-          const m = mesEnCurso();
-          f.set('from', m.from); f.set('to', m.to);
-          client.get(`/ventas/facturado?${f.toString()}`)
-            .then((x: any) => { if (vivo && x?.success) setFacturado(x.data.total); })
-            .catch(() => { /* sin la tarjeta Facturado */ });
-        }
       })
       // Sin ruido: si falla, las tarjetas de dinero no salen y el resto sí.
       .catch(() => { if (vivo) setMes(null); });
-    return () => { vivo = false; setFacturado(null); };
+    return () => { vivo = false; };
     // Por el id del campus y no por el objeto: el contexto lo rehace en cada carga.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeProject?.id, activeIssuerId]);
+  }, [activeProject?.id]);
+
+  useEffect(() => {
+    if (!veCobros) return undefined;
+    let vivo = true;
+    const p = ponerAmbito(new URLSearchParams(), { activeProject });
+    client.get(`/accounting/receivable?${p.toString()}`)
+      .then((r: any) => {
+        if (!vivo || !r?.success) return;
+        const filas = (r.data?.items || []).filter((x: any) => x.vencido);
+        const gente = new Set(filas.map((x: any) => x.lead_id ?? `c-${x.conversion_id}`));
+        setVencidas({ importe: Number(r.data?.resumen?.total_vencido || 0), personas: gente.size });
+      })
+      .catch(() => { if (vivo) setVencidas(null); });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [veCobros, activeProject?.id]);
 
   return (
     // `data-recorrido`: los sitios que señala el recorrido de «Hoy» (#611).
-    <section aria-label="Las cifras de hoy" data-recorrido="hoy-cifras" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    // Rediseño (gemela de CRM#1441): una franja a todo el ancho, con raya abajo y una fina entre
+    // celdas. En el móvil (y en la columna de una gestora) van de dos en dos.
+    <section
+      aria-label="Las cifras de hoy"
+      data-recorrido="hoy-cifras"
+      className={cn(
+        'grid grid-cols-2 bg-card [&>*]:border-border/60',
+        enPanel
+          ? '[&>*]:border-b [&>*:nth-child(odd)]:border-r [&>*:last-child:nth-child(odd)]:col-span-2 [&>*:last-child:nth-child(odd)]:border-r-0'
+          : 'border-b border-border max-lg:[&>*]:border-b max-lg:[&>*:nth-child(odd)]:border-r max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 max-lg:[&>*:last-child:nth-child(odd)]:border-r-0 lg:flex lg:[&>*+*]:border-l lg:[&>*]:flex-1',
+      )}
+    >
       {mes && (
         <Tarjeta
           titulo="Cobrado"
@@ -124,14 +151,40 @@ export default function CifrasDeHoy({ stats, today }: CifrasDeHoyProps) {
           ayuda="Los pagos registrados este mes, por su fecha de cobro."
         />
       )}
-      {facturado && (
+      {vencidas && (
         <Tarjeta
-          titulo="Facturado"
-          cifra={euros(facturado.facturado)}
-          detalle={`${cuantos(facturado.ventas, 'venta facturada', 'ventas facturadas')} · este mes`}
-          ayuda="Facturas y abonos emitidos este mes, por su fecha de factura."
+          titulo="Cuotas vencidas"
+          cifra={euros(vencidas.importe)}
+          detalle={cuantos(vencidas.personas, 'persona', 'personas')}
+          ayuda="Lo que ya venció y no se ha cobrado: cuotas y pagos únicos, como en «Cuentas por cobrar»."
         />
       )}
+      <Tarjeta
+        titulo="Prospectos nuevos"
+        cifra={numero(today?.nuevos_mes || 0)}
+        detalle={(
+          <span className="flex items-center gap-1.5">
+            <span>este mes · {numero(today?.nuevos_hoy || 0)} hoy</span>
+            <span data-recorrido="hoy-alertas" className="inline-flex items-center gap-1.5">
+              <Alerta
+                icono={UserMinus}
+                cifra={Number(stats?.sin_asignar || 0)}
+                texto="sin gestora"
+                ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
+                onClick={() => navigate('/leads?qf=sin-gestora')}
+              />
+              <Alerta
+                icono={ClockCountdown}
+                cifra={Number(today?.inactivos || 0)}
+                texto="sin actividad"
+                ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
+                onClick={() => navigate('/leads?qf=sin-actividad')}
+              />
+            </span>
+          </span>
+        )}
+        ayuda="Prospectos entrados este mes, por su fecha de solicitud."
+      />
       {mes && (
         <Tarjeta
           titulo="Ventas nuevas"
@@ -140,28 +193,6 @@ export default function CifrasDeHoy({ stats, today }: CifrasDeHoyProps) {
           ayuda="Ventas cerradas este mes, por su fecha de venta."
         />
       )}
-      <Tarjeta
-        titulo="Prospectos nuevos"
-        cifra={numero(today?.nuevos_mes || 0)}
-        detalle={`este mes · ${numero(today?.nuevos_hoy || 0)} hoy`}
-        ayuda="Prospectos entrados este mes, por su fecha de solicitud."
-      />
-      <div data-recorrido="hoy-alertas" className="col-span-2 flex flex-col justify-center gap-2 lg:col-span-1">
-        <Alerta
-          icono={UserMinus}
-          cifra={Number(stats?.sin_asignar || 0)}
-          texto="sin gestora"
-          ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
-          onClick={() => navigate('/leads?qf=sin-gestora')}
-        />
-        <Alerta
-          icono={ClockCountdown}
-          cifra={Number(today?.inactivos || 0)}
-          texto="sin actividad"
-          ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
-          onClick={() => navigate('/leads?qf=sin-actividad')}
-        />
-      </div>
     </section>
   );
 }

@@ -7,6 +7,11 @@ import { TarjetaActividad } from '@/modules/reports/components/ActividadPorComer
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 import ParaHoyYManana from '@/shared/components/dashboard/ParaHoyYManana';
 import CifrasDeHoy from '@/shared/components/dashboard/CifrasDeHoy';
+import NecesitaTuAtencion from '@/shared/components/dashboard/NecesitaTuAtencion';
+import EquipoHoy from '@/shared/components/dashboard/EquipoHoy';
+import ColaDeHoy from '@/shared/components/dashboard/ColaDeHoy';
+import PersonaDeHoy from '@/shared/components/dashboard/PersonaDeHoy';
+import usePermission from '@/shared/hooks/usePermission';
 import BloquePlegable from '@/shared/components/ui/BloquePlegable';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
@@ -27,7 +32,9 @@ import {
   ArrowUp as ArrowUpIcon,
   ArrowDown as ArrowDownIcon,
   CreditCard,
+  Plus,
 } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   Cell,
@@ -72,6 +79,10 @@ function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
     </div>
   );
 }
+
+// «Cómo voy» es una tarjeta en otras pantallas; en la columna de «Hoy» se queda
+// plana, como un bloque más (16 arriba y abajo, 22 a los lados, raya fina debajo).
+const COMO_VOY_EN_COLUMNA = 'empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:border-border/60 [&>section]:px-4 [&>section]:py-4 lg:[&>section]:px-[22px]';
 
 function fmtMoney(n) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
@@ -152,11 +163,20 @@ export default function DashboardPage() {
   // nadie). Con null el servidor mira los campus de la persona. Igual que en
   // MultiCRM.
   const proyectoReal = activeProject?.id && activeProject.id !== -1 ? activeProject.id : null;
+  const { can } = usePermission();
+  // Rediseño (gemela de CRM#1441): quien ve al equipo (admin, soporte, líder) abre el día con las
+  // cifras, lo que espera a alguien y el equipo; una gestora, con su cola. Por
+  // permiso y no por rol: es el mismo que abre las ventas del equipo.
+  const llevaEquipo = can('ventas.view_equipo');
+  // «9 de 20» en el móvil: lo que le queda de lo que tenía hoy.
+  const [resumenCola, setResumenCola] = useState(null);
+  // La fila elegida de la cola, que se ve entera a la derecha en el PC.
+  const [elegida, setElegida] = useState(null);
 
   if (loading) {
     return (
       <div className="space-y-8">
-        <PageHeader title="Dashboard" subtitle="Cargando datos..." />
+        <PageHeader title="Hoy" subtitle="Cargando datos..." />
         <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => <SkeletonCard key={i} />)}
         </div>
@@ -168,11 +188,11 @@ export default function DashboardPage() {
   if (error) {
     return (
       <div className="space-y-8">
-        <PageHeader title="Dashboard" subtitle="Resumen de actividad" />
-        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-lg p-8 text-center">
-          <WarningCircle size={40} className="text-red-500 mx-auto mb-3" weight="regular" />
-          <p className="text-sm text-red-600 dark:text-red-400 font-semibold mb-1">No se pudieron cargar los datos</p>
-          <p className="text-xs text-red-500/80 dark:text-red-400/80 mb-4">{error}</p>
+        <PageHeader title="Hoy" subtitle="Resumen de actividad" />
+        <div className="bg-destructive-soft border border-destructive/30 rounded-lg p-8 text-center">
+          <WarningCircle size={40} className="text-destructive mx-auto mb-3" weight="regular" />
+          <p className="text-sm text-destructive font-semibold mb-1">No se pudieron cargar los datos</p>
+          <p className="text-xs text-destructive/80 mb-4">{error}</p>
           <button
             onClick={() => refetch()}
             className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/40 hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:ring-offset-2"
@@ -213,41 +233,110 @@ export default function DashboardPage() {
   return (
     // El margen de scroll, como en Ventas (#619, #611): al subir o bajar hasta lo que
     // señala el recorrido, la barra fija de arriba no le tapa el principio.
-    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    // Rediseño (gemela de CRM#1441): «Hoy» va de borde a borde, como la ficha: franjas y columnas
+    // separadas por rayas, sin tarjetas. Lo plegado va debajo, con su margen de siempre.
+    <div className="-m-4 bg-card lg:-m-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        // «Hoy» (gemela de CRM#884): lo primero es el día, no el nombre de la pantalla.
-        title={`Hoy, ${todayDate}`}
-        subtitle={activeProject?.nombre || 'Sin proyecto'}
+        // «Hoy» (gemela de CRM#884): el nombre y, al lado en gris, el día. En el móvil,
+        // donde no cabe la fecha, lo que queda de la cola: «9 de 20».
+        title="Hoy"
+        detalle={(
+          <>
+            <span className={resumenCola ? 'max-lg:hidden' : undefined}>{todayDate}</span>
+            {resumenCola && (
+              <span className="lg:hidden">
+                {resumenCola.hechas != null
+                  ? `${resumenCola.pendientes} de ${resumenCola.pendientes + resumenCola.hechas}`
+                  : `${resumenCola.pendientes} para hoy`}
+              </span>
+            )}
+          </>
+        )}
+        subtitle={`${todayDate} · ${activeProject?.nombre || 'Sin proyecto'}`}
         // El recorrido guiado de «Hoy» (#611): solo con el botón (#681).
-        actions={<VerRecorrido id="hoy-dashboard" />}
+        actions={(
+          <>
+            {/* En el móvil, Hoy lleva solo el título y la campana: el recorrido está
+                arriba (el de la pantalla) y «Crear», en Prospectos. */}
+            <span className="max-lg:hidden lg:contents"><VerRecorrido id="hoy-dashboard" /></span>
+            {/* «Crear» (gemela de CRM#1441): un prospecto nuevo, con el mismo formulario
+                que Prospectos. En ISEIE no hay selector de campus al lado: es una empresa. */}
+            {can('leads.create') && (
+              <Button type="button" className="max-lg:hidden" onClick={() => navigate('/leads?new=1')}>
+                <Plus size={16} aria-hidden="true" /> Crear
+              </Button>
+            )}
+          </>
+        )}
       />
 
       {/* Si falta algun numero en la serie de facturas, se avisa arriba del
           todo: es lo que mira Hacienda y no puede quedarse escondido dentro
           del formulario de crear una factura. */}
-      <AvisoHuecosFacturas projectId={activeProject?.id} />
+      <div className="px-4 pt-4 empty:hidden lg:px-6">
+        <AvisoHuecosFacturas projectId={activeProject?.id} />
+      </div>
 
-      {/* CÓMO VOY, ARRIBA Y A LA VISTA (Diego, 24/11/2026: «no pueden ver su posición de
-          ranking como estaba en la versión anterior; eso no se tocaba»). Hasta la 2.9.8
-          iba aquí, justo bajo la cabecera; la 3.0.0 lo había metido en el plegable
-          «El equipo este mes». Su puesto (y, a quien dirige, el podio y el ranking de
-          gestoras), por lo cobrado (Diego, 12/11). */}
-      <ComoVoy />
-
-      {/* LAS CIFRAS DE HOY (gemela de CRM#884): cuatro cifras con su nombre y su
-          recuento, y las dos alertas, que llevan a Prospectos ya filtrado. */}
-      <CifrasDeHoy stats={stats} today={today} />
-
-      {/* Lo que toca, de la cola del proceso (#130). Va ANTES de lo demás: lo
-          primero de la mañana es qué hay que hacer. En ISEIE el proceso
-          comercial solo está en /staging (`PROCESO_EN_PRUEBAS`), como en
+      {/* Lo que toca, de la cola del proceso (#130), va en las dos vistas. En ISEIE el
+          proceso comercial solo está en /staging (`PROCESO_EN_PRUEBAS`), como en
           Prospectos: en producción no sale. */}
-      {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} />}
+      {llevaEquipo ? (
+        <>
+          {/* LAS CIFRAS DE HOY (gemela de CRM#884): cuatro cifras con su nombre y su
+              recuento, y las dos alertas, que llevan a Prospectos ya filtrado. */}
+          <CifrasDeHoy stats={stats} today={today} />
+
+          {/* Debajo, dos columnas: a la izquierda lo que espera a alguien y lo que
+              toca de la cola (#130); a la derecha, 380 px con el equipo y «Cómo voy». */}
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_380px]">
+            <div className="min-w-0">
+              <NecesitaTuAtencion />
+              {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} />}
+            </div>
+            <aside aria-label="El equipo" className="min-w-0 border-border max-lg:border-t lg:border-l">
+              <EquipoHoy projectId={proyectoReal} />
+              {/* CÓMO VOY, ARRIBA Y A LA VISTA (Diego, 24/11/2026: «no pueden ver su posición de
+                  ranking como estaba en la versión anterior; eso no se tocaba»). Su puesto (y, a
+                  quien dirige, el podio y el ranking de gestoras), por lo cobrado (Diego, 12/11). */}
+              <div className={COMO_VOY_EN_COLUMNA}>
+                <ComoVoy />
+              </div>
+            </aside>
+          </div>
+        </>
+      ) : (
+        // Una gestora: a la izquierda su cola; a la derecha (420 px), su puesto, las
+        // cifras del mes y los tramos de la cola. Nada de lo que había se ha quitado.
+        // Las pestañas de la cola van por encima de las dos columnas.
+        <ColaDeHoy
+          projectId={proyectoReal}
+          onAbrir={setDrawerLeadId}
+          onResumen={setResumenCola}
+          onElegir={setElegida}
+          lado={(
+          <aside aria-label="Tu mes" className="min-w-0 border-border max-lg:border-t lg:border-l">
+            {/* Arriba, la persona elegida de la cola; debajo, lo de siempre. */}
+            <div className="max-lg:hidden">
+              <PersonaDeHoy tarea={elegida} />
+            </div>
+            <div className={COMO_VOY_EN_COLUMNA}>
+              <ComoVoy />
+            </div>
+            <CifrasDeHoy stats={stats} today={today} enPanel />
+            {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} enPanel />}
+            <EquipoHoy projectId={proyectoReal} />
+          </aside>
+          )}
+        >
+          <NecesitaTuAtencion />
+        </ColaDeHoy>
+      )}
 
       {/* TODO LO DEMÁS, PLEGADO (gemela de CRM#884). Arriba queda lo que se mira
           cada mañana; esto se abre cuando hace falta y cada bloque recuerda
           cómo lo dejaste. No se ha quitado nada.
           El recorrido (#611) señala el primero y cuenta los demás. */}
+      <div className="space-y-6 border-t border-border bg-background p-4 lg:p-6">
 
       <div data-recorrido="hoy-plegados">
         <BloquePlegable clave="dashboard-productos" titulo="Productos vendidos" resumen="Top 10 del mes">
@@ -551,6 +640,7 @@ export default function DashboardPage() {
           </div>
         </div>
       </BloquePlegable>
+      </div>
 
       <Suspense fallback={null}>
         <LeadDrawer

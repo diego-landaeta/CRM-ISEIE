@@ -309,8 +309,9 @@ describe('quién ve qué', () => {
     expect(screen.queryByRole('button', { name: /Ver recorrido/ })).toBeNull();
     expect(screen.queryByRole('dialog', { name: /./ })).toBeNull();
     // Ni sus anclajes: con los dos menús montados, el recorrido del PC cogía
-    // los del cajón cerrado (ocultos) y no señalaba nada.
-    expect(document.querySelector('[data-recorrido^="menu-"]')).toBeNull();
+    // los del cajón cerrado (ocultos) y no señalaba nada. Solo el de «Buscar», que
+    // está en la barra y sí se ve.
+    expect(document.querySelector('[data-recorrido^="menu-"]:not([data-recorrido="menu-buscar"])')).toBeNull();
   });
 
   it('el menú plegado (solo iconos) no ofrece el recorrido', async () => {

@@ -83,32 +83,37 @@ describe('la cabecera de pantalla', () => {
     expect(screen.getByTestId('barra').textContent).toContain('Nuevo 1');
   });
 
-  // Visto en la prueba a mano de la #106: a 390 px todo iba en una fila; el
-  // selector de campus se montaba encima del «+» y el título quedaba en una letra.
-  it('en el móvil, el título y los botones van en su propia fila debajo', async () => {
+  // Visto en la prueba a mano de la #106: a 390 px el selector de campus se montaba
+  // encima del «+» y el título quedaba en una letra. Desde el rediseño del móvil
+  // (#1441) el selector vive en «Más» (barra de abajo), así que la barra vuelve a
+  // ser una fila: el título a lo ancho y, si los botones no caben, bajan dentro
+  // del hueco; el título no se aplasta.
+  it('en el móvil, una fila: el título se queda el ancho y el selector se va a «Más»', async () => {
     const { default: Topbar } = await import('@/shared/components/layout/Topbar');
     render(
       <MemoryRouter>
         <CabeceraProvider>
-          <Topbar onAbrirMenu={() => {}} />
+          <Topbar />
           <PageHeader title="Productos" actions={<button type="button" aria-label="Nuevo producto">+</button>} />
         </CabeceraProvider>
       </MemoryRouter>,
     );
     const fila = screen.getByRole('banner').firstElementChild;
-    expect(fila.className).toMatch(/flex-wrap sm:flex-nowrap|flex-wrap.*sm:flex-nowrap/);
+    // 56 px con su raya: 55 de fila y 1 de borde.
+    expect(fila.className).toMatch(/min-h-\[55px\]/);
+    expect(fila.className).not.toMatch(/(^|\s)flex-wrap/);
     const hueco = screen.getByRole('heading', { level: 1 }).closest('div.min-w-0.flex-1').parentElement;
-    expect(hueco.className).toMatch(/order-last/);
-    expect(hueco.className).toMatch(/basis-full/);
-    // En ordenador, como siempre: una fila.
-    expect(hueco.className).toMatch(/sm:order-none/);
-    expect(hueco.className).toMatch(/sm:flex-1/);
-    // Y si los botones no caben junto al título, bajan; el título no se aplasta
+    expect(hueco.className).toMatch(/flex-1/);
+    expect(hueco.className).not.toMatch(/order-last/);
+    // Si los botones no caben junto al título, bajan; el título no se aplasta
     // (Ventas, con tres botones, se quedaba en 0 px; Ingresos en «Ingr…»).
     expect(hueco.className).toMatch(/flex-wrap/);
     expect(hueco.className).toMatch(/sm:flex-nowrap/);
     const bloqueDelTitulo = screen.getByRole('heading', { level: 1 }).closest('div.min-w-0.flex-1');
     expect(bloqueDelTitulo.className).toMatch(/max-sm:min-w-40/);
+    // El selector de proyecto ya no va en la cabecera (#1441): en el PC está arriba
+    // del menú lateral y en el móvil, en «Más».
+    expect(screen.queryByRole('button', { name: 'Fono Aprende' })).toBeNull();
   });
 
   it('al salir de la pantalla la barra deja de darla por ocupada', () => {
