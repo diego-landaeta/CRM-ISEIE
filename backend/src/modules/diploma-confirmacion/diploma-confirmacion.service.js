@@ -3,7 +3,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import * as cfg from './diploma-confirmacion.config.js';
 import * as model from './diploma-confirmacion.model.js';
-import { armarPeticion, diaTexto, documentoTapado, urlDeLaPagina } from './diploma-confirmacion.emails.js';
+import { armarPeticion, armarRecordatorio, diaTexto, documentoTapado, urlDeLaPagina } from './diploma-confirmacion.emails.js';
 import { LISTOS } from './diploma-confirmacion.puerta.js';
 import { certifex, recorrer } from '../certifex/certifex.cliente.js';
 import { alcanceDe, exigirMatriculas } from '../certifex/certifex.alcance.js';
@@ -52,10 +52,17 @@ function firma(azar) {
   return crypto.createHmac('sha256', clave).update(`confirmacion-diploma:${azar}`).digest('base64url').slice(0, 22);
 }
 
+/**
+ * El enlace de una semilla (la parte al azar). Sin la clave del servidor la semilla
+ * no sirve de nada; con ella se rehace el MISMO enlace para los recordatorios
+ * (#878), como en facturas-colaborador.
+ */
+export const enlaceDeLaSemilla = (semilla) => `${semilla}.${firma(semilla)}`;
+
 export function nuevoToken() {
-  const azar = crypto.randomBytes(24).toString('base64url');
-  const token = `${azar}.${firma(azar)}`;
-  return { token, hash: huella(token) };
+  const semilla = crypto.randomBytes(24).toString('base64url');
+  const token = enlaceDeLaSemilla(semilla);
+  return { token, hash: huella(token), semilla };
 }
 
 /** Forma y firma, antes de ir a la base: un enlace inventado ni la toca. */
@@ -131,8 +138,9 @@ export async function pedir(user, matriculaIds) {
 
       const proyecto = proyectoDe(c.centro, proyectos);
       const fin = completados.get(id)?.en;
-      const { token, hash } = nuevoToken();
+      const { token, hash, semilla } = nuevoToken();
       const fila = await model.crear({
+        semilla,
         matriculaId: id,
         centro: String(c.centro).toUpperCase(),
         projectId: proyecto?.id ?? null,
@@ -203,8 +211,8 @@ export async function reenviar(user, matriculaId) {
   exigirMatriculas(alcance, [matriculaId], () => f?.centro);
   if (!f) throw new AppError('A esta matrícula no se le han pedido los datos.', 404, 'NOT_FOUND');
   if (f.estado !== 'pendiente') throw new AppError('El alumno ya contestó (o venció el plazo).', 409, 'YA_RESPONDIDA');
-  const { token, hash } = nuevoToken();
-  const fila = await model.renovarEnlace(f.id, { tokenHash: hash, caducaAt: caducidad() });
+  const { token, hash, semilla } = nuevoToken();
+  const fila = await model.renovarEnlace(f.id, { tokenHash: hash, caducaAt: caducidad(), semilla });
   if (!fila) throw new AppError('No se pudo renovar el enlace.', 409, 'NO_RENOVADO');
   const cands = await candidatosDe([matriculaId]);
   const proyecto = proyectoDe(f.centro, await model.proyectos());
@@ -212,14 +220,14 @@ export async function reenviar(user, matriculaId) {
   return { matriculaId, caduca_at: fila.caduca_at, ...envio };
 }
 
-/** En qué está la confirmación de varias matrículas (para el panel). Sin el hash ni la IP. */
+/** En qué está la confirmación de varias matrículas (para el panel). Sin el hash, la semilla ni la IP. */
 export async function estados(user, matriculaIds) {
   if (!cfg.activa()) return [];
   const alcance = await alcanceDe(user);
   const filas = await model.deLasMatriculas(matriculaIds);
   return [...filas.values()]
     .filter((f) => !alcance || alcance.has(String(f.centro).toUpperCase()))
-    .map(({ token_hash: _t, respondido_ip: _ip, ...resto }) => resto);
+    .map(({ token_hash: _t, token_semilla: _s, respondido_ip: _ip, ...resto }) => resto);
 }
 
 /** Vuelve a pasar a Certifex lo que corrigió el alumno (si falló la primera vez). */
@@ -359,16 +367,23 @@ async function alConfirmar(fila) {
   if (!fila) return;
   const por = fila.estado === 'vencido' ? 'Pasaron 7 días sin respuesta' : 'El alumno confirmó sus datos';
   const corregidos = fila.estado === 'corregido' ? ' (los corrigió)' : '';
+  // #878: al vencer, cuántos recordatorios se le mandaron (para no volver a insistir a ciegas).
+  const recs = [fila.recordatorio_1_at, fila.recordatorio_2_at].filter(Boolean).length;
+  const recordados = fila.estado !== 'vencido' ? ''
+    : recs ? ` Se le mandaron ${recs} recordatorio${recs > 1 ? 's' : ''}.` : ' No se le mandó ningún recordatorio.';
   await avisarAdministracion(fila.centro, `${por}${corregidos}: diploma listo para emitir`,
-    `${fila.centro} · matrícula ${fila.matricula_id}${fila.curso_nombre ? ` · ${fila.curso_nombre}` : ''}.`
+    `${fila.centro} · matrícula ${fila.matricula_id}${fila.curso_nombre ? ` · ${fila.curso_nombre}` : ''}.${recordados}`
     + (fila.comentario ? ` Comentario del alumno: «${fila.comentario}»` : ''), fila.matricula_id);
 }
 
 // ── El plazo ─────────────────────────────────────────────────────────────────
 
-/** La vuelta del vigilante: las pendientes que han cumplido sus 7 días vencen. */
+/**
+ * La vuelta del vigilante: las pendientes que han cumplido sus 7 días vencen, y a las
+ * que aún esperan les sale su recordatorio si toca (#878).
+ */
 export async function vuelta({ limite = 100 } = {}) {
-  if (!cfg.activa()) return { vencidas: 0 };
+  if (!cfg.activa()) return { vencidas: 0, recordatorios: 0 };
   let vencidas = 0;
   for (const { id } of await model.vencidas(limite)) {
     try {
@@ -378,7 +393,76 @@ export async function vuelta({ limite = 100 } = {}) {
       logger.warn({ err: err.message, filaId: id }, 'Confirmación de diploma: no se pudo cerrar el plazo');
     }
   }
-  return { vencidas };
+  const { recordatorios } = await recordar({ limite });
+  return { vencidas, recordatorios };
+}
+
+// ── Los recordatorios (#878, gemela de CRM#1260) ─────────────────────────
+
+/**
+ * Al alumno que no contesta: uno a los 3 días y otro el día antes de caducar (cuál
+ * toca lo decide `model.porRecordar`). Con el MISMO enlace del correo (rehecho con su
+ * semilla y comprobado contra la huella: si no cuadra, no se manda un enlace que no
+ * abriría), la marca de su campus y los datos que ya se le enseñaron; nada nuevo.
+ *
+ * Uno solo de cada: la hora se apunta ANTES de mandar (`apuntarRecordatorio`), así
+ * que ni dos vueltas a la vez ni un fallo a medias lo repiten. Si Brevo no lo manda,
+ * queda el motivo y no se reintenta.
+ *
+ * El interruptor manda como en el resto: apagado (o fuera de su campus), nada. Sin
+ * DIPLOMA_CONFIRMACION_ENVIAR_CORREO, simulado como la petición: se apunta y no sale.
+ * Y fuera de producción, el freno de correos de `sendEmail` hace lo suyo.
+ */
+export async function recordar({ limite = 100 } = {}) {
+  if (!cfg.activa()) return { recordatorios: 0 };
+  const toca = (await model.porRecordar(cfg.diasDePlazo(), limite)).filter((r) => cfg.activaEn(r.centro));
+  if (!toca.length) return { recordatorios: 0 };
+  const proyectos = await model.proyectos();
+  let recordatorios = 0;
+  for (const { id, cual } of toca) {
+    try {
+      const f = await model.apuntarRecordatorio(id, cual);
+      if (!f) continue; // otra vuelta se adelantó, o ya no toca
+      const token = f.token_semilla ? enlaceDeLaSemilla(f.token_semilla) : null;
+      if (!token || huella(token) !== f.token_hash) {
+        await model.errorRecordatorio(f.id, 'No se pudo rehacer el enlace (¿cambió la clave del servidor?)');
+        continue;
+      }
+      const proyecto = proyectos.find((p) => p.id === f.project_id) ?? proyectoDe(f.centro, proyectos);
+      const envio = await mandarRecordatorio(f, proyecto, token, cual);
+      if (envio.error) await model.errorRecordatorio(f.id, envio.error);
+      recordatorios += 1;
+    } catch (err) {
+      logger.warn({ err: err.message, filaId: id }, 'Confirmación de diploma: no se pudo mandar el recordatorio');
+    }
+  }
+  return { recordatorios };
+}
+
+async function mandarRecordatorio(fila, proyecto, token, cual) {
+  const c = armarRecordatorio({ fila, proyecto, token, ultimo: cual === 2 });
+  if (!cfg.enviarCorreo()) {
+    logger.info({ filaId: fila.id, cual }, 'Confirmación de diploma: recordatorio SIMULADO (DIPLOMA_CONFIRMACION_ENVIAR_CORREO apagado)');
+    return { enviado: false, simulado: true };
+  }
+  try {
+    const { sendEmail } = await import('../../shared/services/brevo.service.js');
+    const r = await sendEmail({
+      to: [{ email: fila.enviado_a, name: fila.nombre_propuesto || undefined }],
+      subject: c.asunto,
+      htmlContent: c.htmlContent,
+      textContent: c.textContent,
+      tags: ['diploma', 'confirmacion-datos', 'recordatorio'],
+      projectId: proyecto?.id ?? undefined,
+      // Una por recordatorio y por plazo: un reenvío (plazo nuevo) tiene los suyos.
+      clave: `confirmacion-diploma-${fila.id}-recordatorio-${cual}-${new Date(fila.caduca_at).getTime()}`,
+    });
+    const ok = !!(r?.sent || r?.reason === 'YA_ENVIADO');
+    return ok ? { enviado: true } : { enviado: false, error: r?.reason || r?.error || 'no enviado' };
+  } catch (err) {
+    logger.warn({ err: err.message, filaId: fila.id }, 'Confirmación de diploma: no salió el recordatorio');
+    return { enviado: false, error: err.message };
+  }
 }
 
 // ── Avisos ───────────────────────────────────────────────────────────────────
