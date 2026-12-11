@@ -4,6 +4,7 @@ import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
 import { X } from '@phosphor-icons/react';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const CATEGORIES = ['salarios', 'alquiler', 'proveedores', 'software', 'publicidad', 'impuestos', 'servicios', 'mantenimiento', 'otros'];
 
@@ -16,7 +17,7 @@ interface Props {
 export default function PayableDialog({ projectId, onClose, onSaved }: Props) {
   const [data, setData] = useState({
     proveedor: '', concepto: '', categoria: 'proveedores',
-    importe_total: '', fecha_factura: new Date().toISOString().slice(0, 10),
+    importe_total: '', fecha_factura: hoyEnMadrid(),
     fecha_compromiso_pago: '', notas: '',
   });
   const [saving, setSaving] = useState(false);

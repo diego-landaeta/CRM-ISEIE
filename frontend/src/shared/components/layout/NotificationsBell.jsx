@@ -48,7 +48,9 @@ export default function NotificationsBell({ collapsed = false, className = '' })
         if (isAdminLike && activeProject?.id) {
           [todayRes, leadsRes] = await Promise.all([
             client.get(`/leads/today`, { params: { projectId: activeProject.id } }).catch(() => ({ success: false, data: null })),
-            client.get(`/leads`, { params: { projectId: activeProject.id, status: 'nuevo', limit: 3 } }).catch(() => ({ success: false, data: [] })),
+            // «por_contactar» y no «nuevo»: desde la migración 075 es el estado con el que
+            // entra un prospecto. Con «nuevo» la lista salía vacía para todos los de después.
+            client.get(`/leads`, { params: { projectId: activeProject.id, status: 'por_contactar', limit: 3 } }).catch(() => ({ success: false, data: [] })),
           ]);
         }
         if (cancelled) return;
@@ -57,15 +59,19 @@ export default function NotificationsBell({ collapsed = false, className = '' })
         // 1) Notifs reales (lead_reminder, lead_assigned, etc) — prioridad alta
         const notifs = Array.isArray(notifsRes?.data) ? notifsRes.data : [];
         for (const n of notifs.slice(0, 10)) {
+          // `sin_leer` y no `is_read`: la fila puede ser un grupo de seis, y
+          // la ultima estar leida con cinco sin leer detras (CRM#111).
+          const sinLeer = (n.sin_leer ?? (n.is_read ? 0 : 1)) > 0;
           list.push({
-            id: `notif-${n.id}`,
+            id: `notif-${n.grupo || n.id}`,
             notifId: n.id,
-            kind: n.is_read ? 'info' : (n.type === 'lead_deleted' ? 'urgent' : 'info'),
-            title: n.title,
+            grupo: n.grupo || `id:${n.id}`,
+            kind: !sinLeer ? 'info' : (n.type === 'lead_deleted' ? 'urgent' : 'info'),
+            title: n.veces > 1 ? `${n.title} ×${n.veces}` : n.title,
             body: n.message || '',
             href: n.link_path || null,
             when: n.created_at,
-            isRead: n.is_read,
+            isRead: !sinLeer,
           });
         }
 
@@ -115,8 +121,8 @@ export default function NotificationsBell({ collapsed = false, className = '' })
   }, [canSee, isAdminLike, activeProject?.id]);
 
   async function handleItemClick(item) {
-    if (item.notifId && !item.isRead) {
-      client.patch(`/notifications/${item.notifId}/read`).catch(() => {});
+    if (item.grupo && !item.isRead) {
+      client.patch('/notifications/read-group', { grupo: item.grupo }).catch(() => {});
     }
     setOpen(false);
     if (item.href) navigate(item.href);
@@ -193,7 +199,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
       >
         <Icon size={16} weight={unread > 0 ? 'fill' : 'regular'} />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-card">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-bold flex items-center justify-center ring-2 ring-card">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -242,7 +248,7 @@ export default function NotificationsBell({ collapsed = false, className = '' })
                       >
                         <span className={cn(
                           'w-2 h-2 rounded-full mt-1.5 flex-shrink-0',
-                          it.kind === 'overdue' ? 'bg-red-500' : it.kind === 'urgent' ? 'bg-amber-500' : 'bg-blue-500',
+                          it.kind === 'overdue' ? 'bg-destructive' : it.kind === 'urgent' ? 'bg-warning' : 'bg-info',
                         )} />
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-semibold leading-tight">{it.title}</p>

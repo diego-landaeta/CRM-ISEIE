@@ -31,11 +31,7 @@ async function vuelta() {
 }
 
 export function startCursosPendientesScheduler() {
-  if (process.env.CURSOS_PENDIENTES_DISABLED === '1') {
-    logger.info('Avisos de cursos pendientes desactivados (CURSOS_PENDIENTES_DISABLED=1)');
-    return;
-  }
-  vigilar('cursos_pendientes', 'Avisos de cursos pendientes', vuelta, TICK_MS);
+  vigilar('cursos_pendientes', 'Avisos de cursos pendientes', vuelta, TICK_MS, { apagadaCon: 'CURSOS_PENDIENTES_DISABLED', cadaCon: 'CURSOS_PENDIENTES_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Avisos de cursos pendientes iniciados');
 }
 

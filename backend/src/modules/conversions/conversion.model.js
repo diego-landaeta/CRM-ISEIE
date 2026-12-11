@@ -1,12 +1,12 @@
 import { query, getClient } from '../../shared/config/db.js';
 import { COBRADO_DE, recalcularCobrado } from './cobrado.js';
-import { saldarCuotas, cargosStripeSueltos } from './saldar-cuotas.js';
+import { saldarCuotas, cargosStripeSueltos, notaDeDiferencia } from './saldar-cuotas.js';
 import { activa as matriculaMoodleActiva } from '../matricula-moodle/matricula-moodle.config.js';
-import { AppError } from '../../shared/utils/AppError.js';
 import { condicionDeCompartidas } from './compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from './parteDeGestora.js';
 import { CLASE_FACTURA, FACTURA_REAL } from '../invoices/clase.sql.js';
+import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 
 // EL DÍA DE UNA VENTA ES EL DE MADRID (#693). `CURRENT_DATE` es el día en la
@@ -274,34 +274,40 @@ export async function findById(id) {
             i.tipo AS factura_tipo, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad,
             i.cliente_cp, i.cliente_pais, i.items AS factura_items,
             -- La factura salió sola sin mandarse: «la envía la gestora» (#764, 24/11).
-            i.envio_nota AS factura_envio_nota, i.sent_to_email AS factura_enviada_a
+            i.envio_nota AS factura_envio_nota, i.sent_to_email AS factura_enviada_a,
+            i.anulada_at IS NOT NULL AS factura_anulada,
+            -- Si se puede borrar y por qué no: la misma regla que el borrado (CRM#1228 + #1230).
+            ${COLUMNAS_DEL_BLOQUEO('cp.id')}
        FROM conversion_payments cp
        LEFT JOIN invoices i ON i.payment_id = cp.id AND i.estado <> 'cancelada'
       WHERE cp.conversion_id = $1
       ORDER BY cp.fecha DESC, cp.id DESC`,
     [id]
   );
-  conversion.payments = payments;
+  conversion.payments = payments.map(conBloqueoDelCobro);
 
   // Cuotas (plan de pago fraccionado) con la factura de la cuota ya cobrada.
   const { rows: installments } = await query(
     `SELECT ci.id, ci.numero, ci.importe_previsto, ci.fecha_vencimiento,
             ci.fecha_cobro, ci.importe_cobrado, ci.metodo, ci.payment_id,
-            ci.cobro_auto_cancelado_el, ci.cobro_auto_cancelado_motivo,
+            ci.cobro_auto_cancelado_el, ci.cobro_auto_cancelado_motivo, ci.notas,
+            -- CRM#1438: devuelta, en disputa o disputa perdida/ganada (migración 374).
+            ci.incidencia, ci.incidencia_at, ci.incidencia_nota,
             (ci.metodo = 'tarjeta_stripe' OR EXISTS (
               SELECT 1 FROM stripe_payments sp
                WHERE sp.conversion_payment_id = ci.payment_id AND sp.status = 'succeeded'
             )) AS pagado_por_stripe,
             i.id AS factura_id, i.codigo AS factura_codigo, i.estado AS factura_estado,
             i.tipo AS factura_tipo, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad,
-            i.cliente_cp, i.cliente_pais
+            i.cliente_cp, i.cliente_pais, i.anulada_at IS NOT NULL AS factura_anulada,
+            ${COLUMNAS_DEL_BLOQUEO('ci.payment_id')}
        FROM conversion_installments ci
        LEFT JOIN invoices i ON i.payment_id = ci.payment_id AND i.estado <> 'cancelada'
       WHERE ci.conversion_id = $1
       ORDER BY ci.numero ASC`,
     [id]
   );
-  conversion.installments = installments;
+  conversion.installments = installments.map(conBloqueoDelCobro);
   return conversion;
 }
 
@@ -949,12 +955,22 @@ export async function addPayment(conversionId, { importe, fecha, notas, metodo, 
     // suelto hacía que el cobro de septiembre saldara la cuota 1.
     // Con `cuotaId` (el link de pago de UNA cuota, plan de pago del 19/11/2026),
     // el cobro salda esa cuota y no la primera pendiente.
-    if (opts.cuotaId) {
+    // Si Stripe dice qué cuota es (la factura del cobro automático), manda Stripe
+    // aunque haya otra antes pendiente (CRM#309): esa tiene su propio reintento.
+    // CRM#1438: la diferencia con lo previsto queda anotada en la cuota.
+    const cuotaPedida = opts.cuotaId ? Number(opts.cuotaId) : null;
+    if (cuotaPedida) {
+      const { rows: [prev] } = await client.query(
+        'SELECT importe_previsto FROM conversion_installments WHERE id = $1 AND conversion_id = $2',
+        [cuotaPedida, conversionId]);
+      const nota = prev ? notaDeDiferencia(importe, prev.importe_previsto) : null;
       await client.query(
         `UPDATE conversion_installments
-            SET fecha_cobro = $1::date, importe_cobrado = $2, payment_id = $3, metodo = $4, updated_at = NOW()
+            SET fecha_cobro = $1::date, importe_cobrado = $2, payment_id = $3, metodo = $4,
+                notas = CASE WHEN $7::text IS NULL THEN notas ELSE concat_ws(' · ', NULLIF(notas, ''), $7::text) END,
+                updated_at = NOW()
           WHERE id = $5 AND conversion_id = $6 AND fecha_cobro IS NULL`,
-        [payRows[0].fecha, importe, payRows[0].id, metodo || null, Number(opts.cuotaId), conversionId]);
+        [payRows[0].fecha, importe, payRows[0].id, metodo || null, cuotaPedida, conversionId, nota]);
     }
     await saldarCuotas(client, conversionId);
 
@@ -997,9 +1013,10 @@ export async function getPaymentOwnership(paymentId) {
  *
  * Ahora hace lo mismo que `unpay`, que si lo hacia bien, y ademas NO deja
  * borrar un cobro que ya tiene factura emitida: eso no se deshace borrando, se
- * deshace con una rectificativa.
+ * deshace anulándola (CRM#793). Anulada y a cero, el cobro ya se puede borrar
+ * (CRM-ISEIE#858). La regla es la de «Deshacer el pago»: cobro-facturado.js.
  */
-export async function deletePayment(paymentId) {
+export async function deletePayment(paymentId, { userId = null, ip = null } = {}) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -1013,20 +1030,13 @@ export async function deletePayment(paymentId) {
       return null;
     }
 
-    // Una factura emitida no se borra por detras.
-    const { rows: fact } = await client.query(
-      `SELECT codigo FROM invoices
-        WHERE payment_id = $1 AND tipo <> 'proforma' AND estado <> 'cancelada'
-        LIMIT 1`,
-      [paymentId]
-    );
-    if (fact[0]) {
-      await client.query('ROLLBACK');
-      throw new AppError(
-        `Ese cobro tiene la factura ${fact[0].codigo}. Anulala o emite una rectificativa antes de borrarlo.`,
-        409, 'PAYMENT_HAS_INVOICE'
-      );
-    }
+    // Una factura emitida no se borra por detras, salvo anulada y a cero. La
+    // regla (y su texto) es la misma que en «Deshacer el pago» de una cuota:
+    // `cobro-facturado.js` (CRM-ISEIE#856 + #858). Ahí se bloquea el cobro, se
+    // mira la comisión de la gestora y se deja el rastro.
+    const { comisionPagada } = await antesDeBorrarCobro(client, {
+      paymentId, conversionId: rows[0].conversion_id, accion: 'eliminar_pago', userId, ip,
+    });
 
     // La cuota vuelve a pendiente. Sin esto seguiria diciendo que se cobro.
     await client.query(
@@ -1042,7 +1052,7 @@ export async function deletePayment(paymentId) {
     await recalcularCobrado(client, rows[0].conversion_id);
 
     await client.query('COMMIT');
-    return rows[0];
+    return { ...rows[0], comision_pagada: comisionPagada };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

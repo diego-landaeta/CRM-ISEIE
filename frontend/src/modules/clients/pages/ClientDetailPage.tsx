@@ -31,6 +31,7 @@ import { esRolDeGestora } from '@/shared/lib/roles';
 import { useSuspensionesMoodle } from '../hooks/useSuspensionesMoodle';
 import SuspensionesMoodleBloque, { EtiquetaSuspendido } from '../components/SuspensionesMoodle';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
+import GenerarDiplomaDelCliente from '@/modules/certifex/components/GenerarDiplomaDelCliente';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
 const ConversionsTab = lazy(() => import('@/modules/conversions/components/ConversionsTab'));
@@ -302,7 +303,7 @@ export default function ClientDetailPage() {
             <button
               onClick={() => setEditOpen(true)}
               aria-label="Editar datos del cliente"
-              title="Editar nombre, email, teléfono, notas, campos custom"
+              title="Editar nombre, email, teléfono, notas y campos personalizados"
               className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <PencilSimple size={14} weight="regular" />
@@ -469,6 +470,8 @@ export default function ClientDetailPage() {
 
         {/* ── Columna derecha (1/3) ── */}
         <div className="space-y-4">
+          {/* Campus sin Moodle: el diploma se genera desde aquí (gemela de CRM#1510, Diego 10/12/2026). */}
+          <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
 
           {/* Datos de contacto */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-3">

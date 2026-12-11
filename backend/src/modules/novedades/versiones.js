@@ -13,6 +13,189 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.0",
+    "fecha": "2026-12-09",
+    "titulo": "Versión 3.1.0",
+    "intro": "Impagos con suspensión en Moodle (de serie apagada), cada cobro a su cuota, disputas con quién las lleva y facturas con la fecha del pago, sin esperar al DNI y sin huecos en la numeración.",
+    "grupos": [
+      {
+        "titulo": "Cobros e impagos",
+        "items": [
+          {
+            "titulo": "Impagos y suspensiones",
+            "texto": "El día que vence una cuota sin pagar le llega un aviso a su comercial. Si pasan los días de margen (2 de serie) sin pago ni acuerdo, se suspende su cuenta del campus: no puede entrar, pero no se desmatricula ni se borra nada. Al pagar, vuelve a entrar solo. Cada campus se enciende aparte y todos empiezan apagados; arriba, «Cómo funciona» lo explica en tres pasos.",
+            "captura": "impagos.jpg",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/impagos",
+            "boton": "Ir a Impagos",
+            "recorrido": "impagos"
+          },
+          {
+            "titulo": "El correo que recibe el alumno",
+            "texto": "En Impagos › Campus, «Ver el correo» enseña el correo que le llega al alumno el día que se le suspende y el día que vuelve a entrar, con la marca del campus y el correo de facturación al que tiene que escribir.",
+            "captura": "correo-alumno.jpg",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/impagos",
+            "boton": "Ver el correo"
+          },
+          {
+            "titulo": "Acordar otra fecha de pago desde la ficha",
+            "texto": "En la ficha del alumno, la tarjeta «Pagos y acceso al campus» dice si está suspendido, qué cuotas debe y su historial. «Acordar otra fecha» aplaza el aviso y la suspensión hasta ese día y, si ya estaba suspendido, le devuelve el acceso.",
+            "captura": "acordar-fecha.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Cada cobro a su cuota",
+            "texto": "Cada pago de Stripe se enlaza solo a su venta y a la cuota pendiente más antigua. Admite que pague otra persona (un familiar, una empresa) y una pequeña diferencia de importe, y si un pago parece de una de tus ventas te llega un aviso. Los reembolsos y las disputas se marcan en su cuota. Si al registrar la venta ya pagó por Stripe, escribe lo pagado en la misma pregunta o pulsa «Lo pagó todo»: no se le vuelve a cobrar.",
+            "captura": "cobro-cuota.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Disputas, con quién la lleva",
+            "texto": "El panel de disputas de todos los campus, con filtros, quién la lleva, notas y «respondida». A dirección le llega un aviso por correo de cada disputa nueva.",
+            "captura": "disputas.jpg",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/disputas",
+            "boton": "Ir a Disputas"
+          },
+          {
+            "titulo": "Dar de baja al alumno desde su ficha",
+            "texto": "Con «No pagará más» se cierran sus cuotas pendientes, y si hay una disputa abierta se ve ahí mismo.",
+            "captura": "baja.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "Sin DNI ni dirección se factura; sin ellos no sale",
+            "texto": "Sin el DNI/NIF ni la dirección del cliente ya puedes registrar la venta y el cobro, emitir la factura (basta el nombre), editarla y cambiarle la fecha. Lo único que se bloquea es que la factura salga: para descargarla o enviarla al cliente, «Completar datos» con un NIF de verdad (nada de «0000» ni valores de relleno).",
+            "captura": "nif.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "Sin huecos y con las fechas en orden",
+            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. ¿Una fecha mal? «Cambiar fecha» en la fila de la factura, sin pedir el DNI: si choca con la factura anterior de la serie, te ofrece moverla también.",
+            "captura": "numeracion.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          },
+          {
+            "titulo": "Cada factura, con la fecha de su pago",
+            "texto": "La fecha de la factura es la del pago, salvo en la proforma. El cobro de Stripe se factura solo al momento y sin enviarse; a la cola solo va si algo lo impide. El manual sale de la cola con su fecha aunque lo registres días después (los del fin de semana, el lunes). Si la serie ya va por un día posterior, sale con la fecha de la última y te lo dice.",
+            "captura": "automatica.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas/automatica",
+            "boton": "Ir a Factura automática"
+          },
+          {
+            "titulo": "Conciliación más lista",
+            "texto": "Propone el cobro del mismo importe y el mismo día, y al fusionar dos fichas sus cargos se mueven con ellas.",
+            "captura": "conciliacion.jpg",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/conciliacion",
+            "boton": "Ir a Conciliación"
+          }
+        ]
+      },
+      {
+        "titulo": "Equipo y conexiones",
+        "items": [
+          {
+            "titulo": "Monitask, una conexión por sociedad",
+            "texto": "Cada sociedad conecta su propia cuenta de Monitask en Integraciones, con los pasos explicados en la misma tarjeta.",
+            "captura": "monitask.jpg",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/integrations?seccion=monitask",
+            "boton": "Ir a Monitask"
+          },
+          {
+            "titulo": "Integraciones, más clara",
+            "texto": "Un panel con todas las conexiones a la vista y en qué estado está cada una.",
+            "captura": "integraciones.jpg",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/integrations",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Las mismas pantallas en los dos CRM",
+            "texto": "Mi cuenta, Notificaciones, Tutores, la Cola del día, el Proceso y el menú de usuario se ven y funcionan igual en los dos CRM.",
+            "captura": "pantallas.jpg",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      }
+    ],
+    "arreglos": [
+      "Las fechas de cobros y facturas van en hora de España.",
+      "Prospectos: «No tiene nombre» y la importación de hasta 500 filas.",
+      "El resumen semanal de cursos pendientes sale el lunes a su hora.",
+      "Tutores, Mi campus y avisos: tres fallos menores corregidos."
+    ]
+  },
+  {
     "version": "3.0.0",
     "fecha": "2026-11-24",
     "titulo": "Versión 3.0.0",

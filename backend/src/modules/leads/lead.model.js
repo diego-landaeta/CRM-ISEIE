@@ -244,6 +244,13 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       // La conversacion de WhatsApp tambien es historial: si no se mueve, el
       // chat se queda colgado de una ficha que esta en la papelera.
       'wa_conversaciones',
+      // El dinero de la ficha (CRM#1452, Diego 07/12/2026): sus cargos de
+      // Stripe y PayPal, sus links de pago y pedidos, y las facturas y datos
+      // fiscales de sus ventas (que ya se mueven arriba). Antes se quedaban en
+      // la ficha borrada: el siguiente cargo de esa persona no encontraba a
+      // quién asociarse y su ficha no enseñaba sus facturas.
+      'stripe_payments', 'paypal_payments', 'payment_links', 'woocommerce_orders',
+      'invoices', 'factura_datos_fiscales',
     ];
     // Tablas 1-1 con UNIQUE(lead_id): si la que se queda ya tiene fila, el
     // UPDATE de la otra viola la constraint. Politica: gana la que se queda
@@ -274,6 +281,28 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
           if (err.code !== '42P01') throw err;
           counts[t] = 'skipped';
         }
+      }
+
+      // CRM#1438: los «otros pagadores» pasan a la que se queda, sin repetir
+      // correo; y el correo de la que se cierra, si es otro, queda como uno más:
+      // así el próximo pago con ese correo encuentra la ficha que sigue viva.
+      const { rows: [pag] } = await c.query(`SELECT to_regclass('lead_pagadores') IS NOT NULL AS hay`);
+      if (pag?.hay) {
+        await c.query(
+          `DELETE FROM lead_pagadores p WHERE p.lead_id = $2
+              AND EXISTS (SELECT 1 FROM lead_pagadores w WHERE w.lead_id = $1 AND LOWER(w.email) = LOWER(p.email))`,
+          [winnerId, id]);
+        const mp = await c.query('UPDATE lead_pagadores SET lead_id = $1 WHERE lead_id = $2', [winnerId, id]);
+        suma('lead_pagadores', mp.rowCount);
+        await c.query(
+          `INSERT INTO lead_pagadores (lead_id, email, nota, created_by)
+           SELECT $1, lower(btrim(p.email)), 'Correo de una ficha fusionada', $3
+             FROM leads p, leads w
+            WHERE p.id = $2 AND w.id = $1
+              AND NULLIF(btrim(p.email), '') IS NOT NULL
+              AND lower(btrim(p.email)) IS DISTINCT FROM lower(btrim(w.email))
+           ON CONFLICT (lead_id, LOWER(email)) DO NOTHING`,
+          [winnerId, id, userId || null]);
       }
 
       // La que se cierra apunta a la que se queda...

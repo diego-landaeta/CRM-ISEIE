@@ -22,6 +22,7 @@ import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { invoicesApi } from '../api/invoices.api';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
+import { NUMERO_LO_DA_EL_CRM, avisoHuecoAntes, huecoQueRellenar, type SerieConHuecos } from '../lib/numeroLoDaElCrm';
 
 type CobroEnCola = {
   payment_id: number;
@@ -80,8 +81,9 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
   const [yaTiene, setYaTiene] = useState<FacturaDeVenta | null>(null);
   const [numero, setNumero] = useState('');
   const [sugerido, setSugerido] = useState('');
+  const [serie, setSerie] = useState<SerieConHuecos | null>(null);
   const [emitiendo, setEmitiendo] = useState(false);
-  const [emitida, setEmitida] = useState<{ id?: number; codigo?: string } | null>(null);
+  const [emitida, setEmitida] = useState<{ id?: number; codigo?: string; aviso_fecha?: string } | null>(null);
 
   const cargar = useCallback(async () => {
     if (!puedeCola || !conversionId) return;
@@ -99,8 +101,8 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       if (enCola) {
         // El siguiente número, como en la cola: se enseña y se puede cambiar.
         try {
-          const s = await client.get<{ siguiente: number }>(`/invoices/siguiente-numero?projectId=${d.project_id}`);
-          if (s?.success) { setSugerido(String(s.data.siguiente)); setNumero(String(s.data.siguiente)); }
+          const s = await client.get<{ siguiente: number } & SerieConHuecos>(`/invoices/siguiente-numero?projectId=${d.project_id}`);
+          if (s?.success) { setSugerido(String(s.data.siguiente)); setNumero(String(s.data.siguiente)); setSerie(s.data); }
         } catch { /* se escribe a mano */ }
       }
     } catch {
@@ -119,7 +121,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
     if (!cobro || !projectId) return;
     setEmitiendo(true);
     try {
-      const r = await client.post<{ id?: number; codigo?: string }>('/invoices/cola/generar', {
+      const r = await client.post<{ id?: number; codigo?: string; aviso_fecha?: string }>('/invoices/cola/generar', {
         projectId, paymentId: cobro.payment_id,
         ...(forzar ? { forzar: true } : {}),
         ...(numero ? { numero: Number(numero) } : {}),
@@ -127,7 +129,8 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       });
       if (r?.success) {
         setEmitida(r.data || {});
-        toast({ title: 'Factura generada', description: r.data?.codigo || '' });
+        // Sale con la fecha del pago; si la serie obliga a otra, se dice (09/12/2026).
+        toast({ title: 'Factura generada', description: [r.data?.codigo, r.data?.aviso_fecha].filter(Boolean).join(' · ') });
         onEmitida?.(r.data || {});
       }
     } catch (err) {
@@ -186,6 +189,9 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
           <CheckCircle size={16} weight="fill" className="text-success" />
           {emitida ? `Factura ${f?.codigo || ''} emitida` : `Este cobro ya tiene su factura${f?.codigo ? ` ${f.codigo}` : ''}`}
         </p>
+        {emitida?.aviso_fecha ? (
+          <p role="note" className="mt-1 text-xs text-warning-soft-foreground">{emitida.aviso_fecha}</p>
+        ) : null}
         {f?.id ? (
           <button type="button" onClick={() => verPdf(f.id)}
             className="mt-2 h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
@@ -218,9 +224,19 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       <input id={`numero-cobro-${cobro.payment_id}`} value={numero} inputMode="numeric" autoComplete="off"
         onChange={(e) => setNumero(e.target.value.replace(/[^0-9]/g, ''))}
         className="mt-1 h-9 w-full rounded-md border border-border bg-background px-3 text-sm tabular-nums" />
-      {sugerido && <p className="mt-1 text-[11px] text-muted-foreground">El siguiente disponible es el {sugerido}. Puedes dejarlo o poner otro.</p>}
+      {sugerido && <p className="mt-1 text-[11px] text-muted-foreground">El siguiente disponible es el {sugerido}.</p>}
+      {avisoHuecoAntes(serie, numero) && (
+        <div className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-[11px] font-semibold text-warning-soft-foreground"
+          data-testid="hueco-antes">
+          <p>⚠ {avisoHuecoAntes(serie, numero)}</p>
+          <button type="button" onClick={() => setNumero(String(huecoQueRellenar(serie, numero)))}
+            className="mt-1 h-6 rounded border border-warning/40 px-2 text-[11px] font-semibold hover:bg-warning/10">
+            Poner {huecoQueRellenar(serie, numero)}
+          </button>
+        </div>
+      )}
       <p className="mt-1.5 text-[11px] text-warning-soft-foreground">
-        ⚠ Comprueba la numeración en el Excel de facturación primero.
+        ⚠ {NUMERO_LO_DA_EL_CRM}
       </p>
       {cobro.es_el_siguiente === false && (
         <p className="mt-1 text-[11px] text-muted-foreground">

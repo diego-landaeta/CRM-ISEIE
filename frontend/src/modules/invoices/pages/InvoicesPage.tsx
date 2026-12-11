@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info } from '@phosphor-icons/react';
+import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, Info, CalendarBlank } from '@phosphor-icons/react';
 import { Link, useLocation } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,11 +11,12 @@ import KpiCard from '@/shared/components/ui/KpiCard';
 import client from '@/shared/api/client';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { fmtMoneda } from '../currencies';
-import { invoicesApi, invoiceFaltantes, esFacturaEmitida } from '../api/invoices.api';
+import { invoicesApi, invoiceFaltantes, esFacturaEmitida, faltaNifCliente, AVISO_FALTAN_DATOS_FISCALES } from '../api/invoices.api';
 import type { Invoice, Issuer, VentaSinFactura } from '../api/invoices.api';
 import InvoiceButton from '../components/InvoiceButton';
 import EmitirBorradorDialog from '../components/EmitirBorradorDialog';
 import AsociarVentaDialog from '../components/AsociarVentaDialog';
+import EditarFechasDialog from '../components/EditarFechasDialog';
 import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
@@ -26,6 +27,21 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
+import { nifEstrictoPara } from '@/shared/lib/nifCliente';
+
+/** Valor del desplegable de estado para el filtro «Faltan datos» (CRM#1396). */
+const FALTAN_DATOS = 'faltan_datos';
+
+/**
+ * Una factura NUEVA a la que le falta un dato o con un NIF que no vale: no se
+ * descarga ni se envía hasta completarla (Diego, 08/12). Las de antes del 09/12,
+ * como siempre (se descargan aunque falte algo).
+ */
+function sinDatosParaSalir(inv: Invoice) {
+  return inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma'
+    // Sin DNI/NIF no sale ninguna, nueva o vieja (Diego, 09/12/2026).
+    && (faltaNifCliente(inv) || (nifEstrictoPara(inv) && invoiceFaltantes(inv).length > 0));
+}
 
 const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 // Usa el formateador compartido: parsea 'YYYY-MM-DD' como fecha LOCAL. Con
@@ -113,6 +129,8 @@ export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
+  // Fallo al cargar la lista (no es lo mismo que no tener facturas).
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
   const [filters, setFilters] = useState({ search: '', estado: '', from: '', to: '' });
   // Paginacion: con cientos de facturas ya no cabian todas de una tacada.
   const PER_PAGE = 50;
@@ -172,6 +190,9 @@ export default function InvoicesPage() {
   const [emittingInv, setEmittingInv] = useState<Invoice | null>(null);
   const [deletingInv, setDeletingInv] = useState<Invoice | null>(null);
   const [asociarInv, setAsociarInv] = useState<Invoice | null>(null);
+  // «Cambiar fecha» (09/12/2026): solo las fechas, sin pedir el DNI ni nada más.
+  const [fechasInv, setFechasInv] = useState<Invoice | null>(null);
+  const puedeCambiarFechas = can('facturas.editar_fechas');
   // Proforma que se está marcando cobrada (apunta el cobro y la pasa a factura).
   const [cobrarInv, setCobrarInv] = useState<Invoice | null>(null);
   // Anular una emitida con su motivo (CRM#793).
@@ -199,19 +220,29 @@ export default function InvoicesPage() {
   // Las tarjetas y «Ventas sin factura» con las mismas fechas y estado que la
   // lista (#233): con septiembre puesto enseñaban el acumulado de siempre.
   const hayFechas = Boolean(filters.from || filters.to);
+  // Con un filtro puesto, la lista vacía no es «todavía no hay»: tras «Cobrada»
+  // la proforma buscada pasa a factura y la pestaña decía «Sin proformas todavía».
+  const hayFiltro = Boolean(filters.search.trim() || filters.estado || hayFechas);
 
   const load = useCallback(async () => {
     if (!pid) return;
-    const periodo = { from: filters.from, to: filters.to, estado: filters.estado };
+    setErrorCarga(null);
+    // «Faltan datos» (gemela de CRM#1396) no es un estado: va aparte y las
+    // tarjetas siguen con todos los estados.
+    const faltanDatos = filters.estado === FALTAN_DATOS;
+    const filtros = faltanDatos ? { ...filters, estado: '', faltanDatos: 1 as const } : filters;
+    const periodo = { from: filters.from, to: filters.to, estado: filtros.estado };
     setLoading(true);
     try {
       // Modo sociedad (admin): facturas globales de esa empresa emisora; el resto
       // (stats, emisores, ventas sin factura) sigue por proyecto activo.
       const listParams = porSociedad
-        ? { issuerId: Number(filterIssuer), ...(filterProject ? { projectId: Number(filterProject) } : {}), ...filters, tipo: tipoTab, page, limit: PER_PAGE }
+        ? { issuerId: Number(filterIssuer), ...(filterProject ? { projectId: Number(filterProject) } : {}), ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
         : todos
-          ? { ...filters, tipo: tipoTab, page, limit: PER_PAGE }
-          : { projectId: pid, ...filters, tipo: tipoTab, page, limit: PER_PAGE };
+         if (r4.success) setVentasSinFactura(r4.data || []);
+         if (r4.success) setVentasSinFactura(r4.data || []);
+          ? { ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
+          : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
       const [r1, r2, r3, r4, r5] = await Promise.all([
         invoicesApi.list(listParams),
         porSociedad
@@ -244,6 +275,11 @@ export default function InvoicesPage() {
       client.get<typeof stripeSinAsociar>(`/stripe-payments?projectId=${pid}&linked=no&status=succeeded&facturables=1&sinEquivalente=1&limit=50`)
         .then((r) => { if (r.success) setStripeSinAsociar(r.data || []); })
         .catch(() => setStripeSinAsociar([]));
+    } catch {
+      // Sin esto, con el servidor caído la lista se quedaba vacía, como si no
+      // hubiera facturas, y el error se escapaba (QA de la gemela de CRM#1396).
+      setInvoices([]);
+      setErrorCarga('El servidor no ha respondido.');
     } finally { setLoading(false); }
   }, [pid, filters, tipoTab, porSociedad, filterIssuer, filterProject, page]);
   useEffect(() => { load(); }, [load]);
@@ -489,6 +525,8 @@ export default function InvoicesPage() {
           <option value="enviada">Enviada</option>
           <option value="pagada">Pagada</option>
           <option value="cancelada">Cancelada</option>
+          {/* CRM#1396: las que piden «Completar datos» y no se pueden enviar ni descargar. */}
+          <option value={FALTAN_DATOS}>Faltan datos del cliente</option>
         </select>
         {/* En el móvil las dos fechas no caben en una línea: cada una va con su
             etiqueta y, si no caben, «Hasta» baja a la siguiente. Antes la fila
@@ -628,6 +666,30 @@ export default function InvoicesPage() {
       <div className="bg-card border border-border rounded-lg overflow-x-auto">
         {loading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Cargando…</div>
+        ) : errorCarga ? (
+          <div role="alert" className="p-10 text-center space-y-2">
+            <p className="font-semibold text-sm">No se han podido cargar las facturas</p>
+            <p className="text-xs text-muted-foreground">{errorCarga} No es que no haya facturas: vuelve a intentarlo en un momento.</p>
+            <button type="button" onClick={() => load()} className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">Reintentar</button>
+          </div>
+        ) : invoices.length === 0 && filters.estado === FALTAN_DATOS ? (
+          <div className="p-12 text-center space-y-2">
+            <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
+            <p className="font-semibold text-sm">Ninguna factura con datos por completar</p>
+            <p className="text-xs text-muted-foreground">Todas las de este filtro se pueden descargar y enviar.</p>
+          </div>
+        ) : invoices.length === 0 && hayFiltro ? (
+          <div className="p-12 text-center space-y-2">
+            <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
+            <p className="font-semibold text-sm">{esAbonos ? 'Ningún abono' : esProformas ? 'Ninguna proforma' : 'Ninguna factura'} con este filtro</p>
+            <p className="text-xs text-muted-foreground">
+              {esProformas ? 'Una proforma cobrada pasa a ser factura: búscala en «Facturas». ' : ''}Prueba con otra búsqueda o quita el filtro.
+            </p>
+            <button type="button" onClick={() => setFilters({ search: '', estado: '', from: '', to: '' })}
+              className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
+              Quitar el filtro
+            </button>
+          </div>
         ) : invoices.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <Receipt size={32} className="text-muted-foreground mx-auto" weight="duotone" />
@@ -699,7 +761,7 @@ export default function InvoicesPage() {
                           CUOTA
                         </span>
                         {inv.fecha_de_la_venta && (
-                          <span className="ml-1 text-[10px] text-muted-foreground font-normal">
+                          <span className="ml-1 text-[10px] text-muted-foreground font-normal whitespace-nowrap">
                             venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
@@ -728,7 +790,7 @@ export default function InvoicesPage() {
                           MISMA VENTA
                         </span>
                         {inv.fecha_de_la_venta && (
-                          <span className="ml-1 text-[10px] text-muted-foreground font-normal">
+                          <span className="ml-1 text-[10px] text-muted-foreground font-normal whitespace-nowrap">
                             venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
@@ -824,6 +886,7 @@ export default function InvoicesPage() {
                         </button>
                       )}
                       <button onClick={() => {
+                          if (sinDatosParaSalir(inv)) return;
                           // Cobro por Stripe: hay dos versiones (alumno=bruto / gestión=neto),
                           // así que se pregunta cuál. En el resto se descarga directamente.
                           if (inv.tipo === 'normal' && inv.metodo_pago === 'tarjeta_stripe' && inv.estado !== 'borrador' && canManage) {
@@ -832,8 +895,12 @@ export default function InvoicesPage() {
                           }
                           descargar(inv);
                         }}
-                        title="Descargar factura (PDF definitivo)"
-                        className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1">
+                        disabled={sinDatosParaSalir(inv)}
+                        aria-label="Descargar factura"
+                        title={sinDatosParaSalir(inv)
+                          ? (faltaNifCliente(inv) ? AVISO_FALTAN_DATOS_FISCALES : `No se descarga hasta completar: ${invoiceFaltantes(inv).join(', ')}`)
+                          : 'Descargar factura (PDF definitivo)'}
+                        className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
                         <DownloadSimple size={11} />
                       </button>
                       {inv.estado === 'borrador' && can('facturas.edit') && (
@@ -859,9 +926,24 @@ export default function InvoicesPage() {
                           <Gear size={11} weight="bold" /> Editar
                         </Link>
                       )}
+                      {/* «Cambiar fecha» (09/12/2026): estaba escondido dentro de «Editar», que pide el
+                          DNI. Aquí cambia solo la fecha; si choca con la anterior, ofrece moverla también. */}
+                      {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && puedeCambiarFechas && (
+                        <button onClick={() => setFechasInv(inv)} data-recorrido="factura-cambiar-fecha"
+                          title="Cambiar solo la fecha de emisión o de pago: no pide el DNI ni ningún otro dato"
+                          className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted inline-flex items-center gap-1">
+                          <CalendarBlank size={11} /> Cambiar fecha
+                        </button>
+                      )}
+                      {/* Sin DNI/NIF (Diego, 09/12/2026): emitida y editable, pero no sale. Se dice aquí. */}
+                      {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma' && faltaNifCliente(inv) && (
+                        <span role="note" className="w-full text-right text-[11px] text-warning-soft-foreground">
+                          {AVISO_FALTAN_DATOS_FISCALES}
+                        </span>
+                      )}
                       {inv.estado !== 'borrador' && inv.estado !== 'cancelada' && inv.tipo !== 'proforma' && invoiceFaltantes(inv).length > 0 && (
                         <button onClick={() => setEmittingInv(inv)}
-                          title={`Para descargar/enviar debes rellenar: ${invoiceFaltantes(inv).join(', ')}`}
+                          title={faltaNifCliente(inv) ? AVISO_FALTAN_DATOS_FISCALES : `Para descargar/enviar debes rellenar: ${invoiceFaltantes(inv).join(', ')}`}
                           className="h-7 px-2 rounded bg-amber-500 text-white text-[11px] font-semibold hover:bg-amber-600 inline-flex items-center gap-1">
                           <CheckCircle size={11} weight="bold" /> Completar datos
                         </button>
@@ -1028,6 +1110,10 @@ export default function InvoicesPage() {
             </div>
           </div>
         </div>
+      )}
+      {fechasInv && (
+        <EditarFechasDialog invoice={fechasInv} onClose={() => setFechasInv(null)}
+          onSaved={() => { setFechasInv(null); load(); }} />
       )}
       {asociarInv && (
         <AsociarVentaDialog invoice={asociarInv} onClose={() => setAsociarInv(null)}

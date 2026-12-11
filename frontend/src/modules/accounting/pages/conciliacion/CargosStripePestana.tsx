@@ -10,6 +10,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import CrearVentaDialog from './CrearVentaDialog';
+import ToleranciaCuota from './ToleranciaCuota';
 import type { CargoSinEnlazar, CobroCandidato, Conciliacion, Por, VentaDelAlumno } from './tipos';
 
 /*
@@ -32,7 +33,15 @@ import type { CargoSinEnlazar, CobroCandidato, Conciliacion, Por, VentaDelAlumno
 
 type Filtro = 'todos' | 'seguros' | 'enlazar' | 'apuntar' | 'crear';
 
-const POR: Record<Por, string> = { venta: 'su venta', correo: 'el correo', nombre: 'el nombre' };
+const POR: Record<Por, string> = {
+  venta: 'su venta', correo: 'el correo', nombre: 'el nombre',
+  // CRM#1452: la tarjeta es de otra persona o no trae correo.
+  importe: 'el importe y el día (otro nombre en la tarjeta: compruébalo)',
+  // CRM#1438: un correo de «Otros pagadores» de la ficha, o la venta más probable
+  // por una cuota pendiente del mismo importe que vence cerca.
+  pagador: 'otro pagador de la ficha',
+  cuota: 'una cuota pendiente del mismo importe (otra persona en la tarjeta: compruébalo)',
+};
 const nombreMes = (m: string) => {
   const [a, n] = m.split('-').map(Number);
   const t = new Date(a, n - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
@@ -169,6 +178,7 @@ export default function CargosStripePestana() {
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
           <ArrowsClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} /> Recargar
         </button>
+        <ToleranciaCuota />
         <div className="flex-1" />
         {r && r.seguros > 0 && (
           unCampus ? (
@@ -235,7 +245,8 @@ export default function CargosStripePestana() {
                         <span className="tabular-nums font-medium">{formatCurrency(cp.importe)}</span> del {formatDate(cp.fecha)}
                         {' · '}<Link to={`/ventas/${cp.conversion_id}`} className="text-primary hover:underline">{cp.alumno || `Venta ${cp.conversion_id}`}</Link>
                         {cp.programa && <span className="text-muted-foreground"> · {cp.programa}</span>}
-                        <span className="block text-[11px] text-muted-foreground">
+                        <span className={`block text-[11px] ${cp.por === 'importe' ? 'text-warning-soft-foreground font-medium' : 'text-muted-foreground'}`}
+                          data-testid={cp.por === 'importe' ? 'casa-por-importe' : undefined}>
                           Casa por {POR[cp.por]}{cp.factura_codigo ? ` · factura ${cp.factura_codigo}` : ' · sin factura'}
                           {cp.otrosCargos === 1 ? ' · otro cargo también casa con él' : cp.otrosCargos > 1 ? ` · otros ${cp.otrosCargos} cargos también casan con él` : ''}
                         </span>
@@ -251,7 +262,9 @@ export default function CargosStripePestana() {
 
               {c.cobros.length === 0 && c.ventas.length > 0 && (
                 <>
-                  <p className="text-xs font-medium text-muted-foreground">Sin cobro que case. {c.ventas.length === 1 ? 'Venta del alumno:' : 'Ventas del alumno:'}</p>
+                  <p className="text-xs font-medium text-muted-foreground">Sin cobro que case. {c.ventas.every((v) => v.por === 'cuota')
+                    ? (c.ventas.length === 1 ? 'Venta probable, por su cuota pendiente:' : 'Ventas probables, por su cuota pendiente:')
+                    : (c.ventas.length === 1 ? 'Venta del alumno:' : 'Ventas del alumno:')}</p>
                   {c.ventas.map((v) => (
                     <div key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md bg-muted/40 p-2">
                       <div className="min-w-0 flex-1">

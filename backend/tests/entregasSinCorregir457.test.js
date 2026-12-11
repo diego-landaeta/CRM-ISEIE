@@ -267,9 +267,9 @@ describe('#681 · aviso a la tutora de las entregas sin corregir de más de 48 h
   });
 
   it('el freno de serie es el de frenoTutores.js', async () => {
-    const { NO_ESCRIBIR_A_TUTORES } = await import('../src/shared/config/frenoTutores.js');
+    const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
     const r = await avisarEntregasSinCorregir({ ahora: AHORA, enviar, tutorIds: ids, activo: true });
-    expect(r.frenados > 0).toBe(NO_ESCRIBIR_A_TUTORES);
+    expect(r.frenados > 0).toBe(noEscribirATutores());
   });
 
   it('con el plugin sin aprobar en producción no hace nada: ni Moodle, ni base, ni correo', async () => {
@@ -283,14 +283,25 @@ describe('#681 · aviso a la tutora de las entregas sin corregir de más de 48 h
     expect(await q('SELECT 1 FROM entregas_sin_corregir_avisos WHERE tutor_id = ANY($1::int[])', [ids])).toHaveLength(0);
   });
 
-  it('app.js solo arranca el job con el plugin aprobado, y el job se registra en el latido', async () => {
+  it('el job solo corre con el plugin aprobado, y se registra en el latido', async () => {
+    // Gemela de CRM#1276 (segunda parte): app.js lo programa siempre y el job lleva su
+    // módulo; con PLUGIN_MOODLE_EN_PRODUCCION apagado (pantalla o .env) no da la vuelta.
     const app = fs.readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
-    expect(app).toMatch(/if \(pluginMoodleActivo\(\)\) startEntregasSinCorregirScheduler\(\);/);
+    expect(app).toMatch(/startEntregasSinCorregirScheduler\(\);/);
     const vigilar = vi.fn();
     vi.doMock('../src/jobs/latido.js', () => ({ vigilar }));
     const { startEntregasSinCorregirScheduler } = await import('../src/jobs/entregasSinCorregirScheduler.js');
     startEntregasSinCorregirScheduler();
     expect(vigilar.mock.calls.map((c) => c[0])).toEqual(['entregas_sin_corregir']);
+    const { modulo } = vigilar.mock.calls[0][4];
+    expect(modulo.clave).toBe('PLUGIN_MOODLE_EN_PRODUCCION');
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('CRM_BASE_URL', 'https://crm.iseie.com/crm');
+    vi.stubEnv('PLUGIN_MOODLE_EN_PRODUCCION', '');
+    expect(modulo.encendido()).toBe(false);
+    vi.stubEnv('PLUGIN_MOODLE_EN_PRODUCCION', '1');
+    expect(modulo.encendido()).toBe(true);
+    vi.unstubAllEnvs();
     vi.doUnmock('../src/jobs/latido.js');
   });
 });

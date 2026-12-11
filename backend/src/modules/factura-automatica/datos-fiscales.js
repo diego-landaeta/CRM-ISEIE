@@ -115,6 +115,15 @@ export function normalizar(d = {}) {
 }
 
 /**
+ * La ficha, y lo que le falte, de `respaldo` (los datos de la última factura de
+ * la venta, CRM#1451). Sin respaldo, la ficha tal cual.
+ */
+export function conRespaldo(ficha, respaldo) {
+  if (!respaldo) return ficha;
+  return normalizar(Object.fromEntries(Object.keys(ficha).map((k) => [k, ficha[k] || respaldo[k] || null])));
+}
+
+/**
  * Los datos de la FICHA, con la misma forma. El nombre, como lo pone hoy la
  * factura (`nombreClienteFactura`): la razón social si es empresa.
  */

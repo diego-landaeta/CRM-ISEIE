@@ -18,7 +18,7 @@ import { encrypt } from '../src/shared/utils/crypto.js';
  * El freno se quita SOLO aquí, y el envío es de mentira: no sale nada.
  */
 
-vi.mock('../src/shared/config/frenoTutores.js', () => ({ NO_ESCRIBIR_A_TUTORES: false }));
+vi.mock('../src/shared/config/frenoTutores.js', () => ({ noEscribirATutores: () => false }));
 const enviado = vi.hoisted(() => []);
 vi.mock('../src/shared/services/brevo.service.js', async (original) => ({
   ...(await original()),

@@ -2,7 +2,7 @@ import {
   describe, it, expect, beforeAll, afterAll, vi,
 } from 'vitest';
 import { query } from '../src/shared/config/db.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../src/shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../src/shared/config/frenoTutores.js';
 import { revisarPlazos, recordarCargas, PARTE_DEL_PLAZO } from '../src/modules/consultas/consultas.plazos.js';
 import { PLAZO_HORAS } from '../src/modules/consultas/consultas.model.js';
 import { TIPOS } from '../src/modules/notifications/tipos.js';
@@ -125,7 +125,7 @@ describe('#190 · cerca del plazo: recordatorio al tutor', () => {
     expect(await avisos('consulta_cerca_del_plazo', pronto)).toHaveLength(0);
     expect(await avisos('consulta_cerca_del_plazo', respondida)).toHaveLength(0);
     // El correo al tutor respeta el freno (Diego, 15/09).
-    expect(enviar).toHaveBeenCalledTimes(NO_ESCRIBIR_A_TUTORES ? 0 : 1);
+    expect(enviar).toHaveBeenCalledTimes(noEscribirATutores() ? 0 : 1);
 
     // La vuelta siguiente no lo repite.
     expect((await revisarPlazos({ projectIds: [p], enviar })).recordatorios).toBe(0);
@@ -201,7 +201,7 @@ describe('#190 · recordatorio de carga desactualizada', () => {
 
     const r = await recordarCargas({ tutorIds: [...tutorIds, deOtro], enviar });
     expect(r.recordatorios).toBe(2);
-    expect(enviar).toHaveBeenCalledTimes(NO_ESCRIBIR_A_TUTORES ? 0 : 2);
+    expect(enviar).toHaveBeenCalledTimes(noEscribirATutores() ? 0 : 2);
     const { rows } = await query(
       `SELECT target_user_ids FROM admin_notifications WHERE type = 'carga_desactualizada' AND target_user_ids && $1::int[]`, [tutorIds]);
     expect(rows.map((x) => Number(x.target_user_ids[0])).sort()).toEqual([sinIndicar, vieja].sort());
@@ -214,7 +214,10 @@ describe('#190 · recordatorio de carga desactualizada', () => {
 });
 
 describe('#190 · un interruptor en .env para cada trabajo programado', () => {
-  it('con *_DISABLED=1 no arrancan; sin él, sí', async () => {
+  // #1276: ya no se quedan sin programar con *_DISABLED=1 (no se podrían encender
+  // desde «Módulos y tareas programadas» sin reiniciar): se programan siempre y
+  // `vigilar()` no les da la vuelta mientras su interruptor diga que no.
+  it('se programan siempre, con su *_DISABLED como interruptor de vigilar()', async () => {
     const { startConsultasPlazoScheduler } = await import('../src/jobs/consultasPlazoScheduler.js');
     const { startConsultasCargaScheduler } = await import('../src/jobs/consultasCargaScheduler.js');
     vi.stubEnv('CONSULTAS_PLAZO_DISABLED', '1');
@@ -222,12 +225,10 @@ describe('#190 · un interruptor en .env para cada trabajo programado', () => {
     latido.vigilar.mockClear();
     startConsultasPlazoScheduler();
     startConsultasCargaScheduler();
-    expect(latido.vigilar).not.toHaveBeenCalled();
-    vi.stubEnv('CONSULTAS_PLAZO_DISABLED', '');
-    vi.stubEnv('CONSULTAS_CARGA_RECORDATORIO_DISABLED', '');
-    startConsultasPlazoScheduler();
-    startConsultasCargaScheduler();
-    expect(latido.vigilar.mock.calls.map((c) => c[0])).toEqual(['consultas_plazo', 'consultas_carga']);
+    expect(latido.vigilar.mock.calls.map((c) => [c[0], c[4]?.apagadaCon])).toEqual([
+      ['consultas_plazo', 'CONSULTAS_PLAZO_DISABLED'],
+      ['consultas_carga', 'CONSULTAS_CARGA_RECORDATORIO_DISABLED'],
+    ]);
     vi.unstubAllEnvs();
   });
 
@@ -238,7 +239,7 @@ describe('#190 · un interruptor en .env para cada trabajo programado', () => {
     const ejemplo = fs.readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
     for (const f of ficheros) {
       const src = fs.readFileSync(new URL(`../src/jobs/${f}.js`, import.meta.url), 'utf8');
-      const interruptor = src.match(/process\.env\.([A-Z_]+_DISABLED) === '1'/)?.[1];
+      const interruptor = src.match(/apagadaCon: '([A-Z_]+_DISABLED)'/)?.[1];
       expect(interruptor, f).toBeTruthy();
       expect(ejemplo, `${interruptor} en .env.example`).toContain(interruptor);
     }

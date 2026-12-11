@@ -14,6 +14,7 @@ import {
 } from './conversion.validation.js';
 import { METODOS_QUE_DISPARAN } from '../webhooks-salientes/webhooks-salientes.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
+import { exigirNifEscrito } from '../../shared/utils/nifCliente.js';
 import { z } from 'zod';
 import { documentoAlCobrar, documentosDeLasCuotas } from './documento-del-cobro.js';
 import { alcanceComercial, personasDentro, dentroDelAlcance } from '../../shared/utils/roles.js';
@@ -31,6 +32,8 @@ export async function create(req, res, next) {
     await quitarSiNoPuede(req, parsed.data);
     // Con curso de Moodle, sin fecha de inicio no se cierra la venta (#455, gemela de CRM#1036).
     await exigirFechaSiTieneCurso(parsed.data);
+    // El NIF que escribe la gestora en «Datos de la persona» (gemela de CRM#1396).
+    exigirNifEscrito(parsed.data.datos_fiscales?.nif, undefined, parsed.data.datos_fiscales?.pais);
     const conversion = await conversionService.create(parsed.data, req.user.userId);
     const cargo_inicial = await unirLaInicialDeStripe(req, parsed.data, conversion);
     res.status(201).json({ success: true, data: cargo_inicial ? { ...conversion, cargo_inicial } : conversion });
@@ -238,7 +241,7 @@ export async function removePayment(req, res, next) {
         throw new AppError('Solo puedes borrar pagos de tus propios clientes', 403, 'FORBIDDEN_PAYMENT');
       }
     }
-    const result = await conversionService.removePayment(paymentId);
+    const result = await conversionService.removePayment(paymentId, { userId: req.user?.userId ?? null, ip: req.ip || null });
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
 }
@@ -427,7 +430,7 @@ export async function editPaidInstallment(req, res, next) {
 export async function unpayInstallment(req, res, next) {
   try {
     const instId = parseInt(req.params.instId);
-    const r = await installmentsModel.unpay(instId);
+    const r = await conversionService.unpayInstallment(instId, { userId: req.user?.userId ?? null, ip: req.ip || null });
     if (!r) throw new AppError('Cuota no encontrada', 404, 'NOT_FOUND');
     res.json({ success: true, data: r });
   } catch (err) {

@@ -6,7 +6,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
  * encendido, que cada persona lo puede apagar y que un fallo del correo no
  * tumba la notificación.
  *
- * Y (#770) que respeta el freno de los tutores (NO_ESCRIBIR_A_TUTORES): con él
+ * Y (#770) que respeta el freno de los tutores (noEscribirATutores()): con él
  * puesto, a un tutor o tutor redactor no le sale ningún correo, solo la campana.
  *
  *   npx vitest run tests/cursosPendientesCorreo.test.js
@@ -15,7 +15,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
 // El freno se lee al importar; aquí se cambia por prueba.
 let frenoPuesto = true;
 vi.mock('../src/shared/config/frenoTutores.js', () => ({
-  get NO_ESCRIBIR_A_TUTORES() { return frenoPuesto; },
+  noEscribirATutores: () => frenoPuesto,
 }));
 
 const enviados = [];
