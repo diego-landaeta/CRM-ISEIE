@@ -1348,13 +1348,18 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
   const [estado, setEstado] = useState<EstadoPlugin | null>(null);
   const [codigo, setCodigo] = useState<{ codigo: string; expira_at: string } | null>(null);
   const [trabajando, setTrabajando] = useState(false);
+  // La ruta pide `consultas.gestionar`: sin él (una project manager que solo ve
+  // Integraciones) no se pregunta, en vez de recibir un 403 en cada visita.
+  const { can } = usePermission();
+  const gestiona = can('consultas.gestionar');
 
   const cargar = useCallback(async () => {
+    if (!gestiona) return;
     try {
       const res = await client.get<EstadoPlugin>(`/consultas/campus/${projectId}/plugin`);
       if (res.success) setEstado(res.data);
     } catch {/* sin permiso: no se enseña */}
-  }, [projectId]);
+  }, [projectId, gestiona]);
   useEffect(() => { setCodigo(null); cargar(); }, [cargar]);
 
   // Mientras hay un código a la vista, se mira cada 5 s si el campus ya se ha conectado.
