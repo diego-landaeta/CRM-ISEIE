@@ -163,7 +163,7 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
         titulo="Prospectos nuevos"
         cifra={numero(today?.nuevos_mes || 0)}
         detalle={(
-          <span className="flex items-center gap-1.5">
+          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span>este mes · {numero(today?.nuevos_hoy || 0)} hoy</span>
             <span data-recorrido="hoy-alertas" className="inline-flex items-center gap-1.5">
               <Alerta
