@@ -63,6 +63,11 @@ export interface Buzon {
   ultima_lectura_at: string | null;
   ultimo_resultado: 'ok' | 'error' | null;
   ultimo_error: string | null;
+  /** Servidor de salida (CRM-ISEIE#1056): si guarda copia de lo que manda en «Enviados». */
+  copia_en_enviados: boolean;
+  ultima_prueba_envio_at: string | null;
+  ultimo_resultado_envio: 'ok' | 'error' | null;
+  ultimo_error_envio: string | null;
   recibidos: number;
 }
 
@@ -76,6 +81,13 @@ export interface BuzonForm {
   puerto?: number;
   project_id?: number | null;
   empresa_id?: number | null;
+  /** Servidor de salida (CRM-ISEIE#1056): vacío = el mismo que la lectura (o el del .env). */
+  smtpHost?: string;
+  smtpPuerto?: number;
+  smtpSeguridad?: 'ssl' | 'tls';
+  smtpUsuario?: string;
+  smtpClave?: string;
+  copiaEnEnviados?: boolean;
 }
 
 /** Si el buzón es de una empresa sin correo de facturación, se ofrece ponerlo. */
@@ -126,10 +138,22 @@ export const correosApi = {
   quitarBuzon: (id: number) =>
     client.delete(`/correos/buzones/${id}`) as Promise<{ success: boolean; error?: string }>,
 
-  /** Con lo escrito y, si es uno guardado, lo que falte de lo guardado. No guarda nada. */
+   /** Con lo escrito y, si es uno guardado, lo que falte de lo guardado. No guarda nada. */
   probarBuzon: (b: BuzonForm, id?: number | null) =>
     client.post(id ? `/correos/buzones/${id}/probar` : '/correos/buzones/probar', b) as Promise<{
       success: boolean; data: { ok: boolean; mensajes?: number; motivo?: string }; error?: string;
+    }>,
+
+  /**
+   * «Probar envío» (CRM-ISEIE#1056): manda un correo de prueba a sí mismo por el
+   * servidor de salida. Con lo escrito y, si es uno guardado, lo que falte de lo
+   * guardado. No guarda nada.
+   */
+  probarEnvio: (b: BuzonForm, id?: number | null) =>
+    client.post(id ? `/correos/buzones/${id}/probar-envio` : '/correos/buzones/probar-envio', b) as Promise<{
+      success: boolean;
+      data: { ok: boolean; messageId?: string; origen?: 'pantalla' | 'servidor'; copiaEnEnviados?: boolean | null; motivo?: string };
+      error?: string;
     }>,
 
   /** Poner la dirección del buzón como correo de facturación de su empresa, si sigue vacío. */

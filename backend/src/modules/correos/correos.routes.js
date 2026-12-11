@@ -24,9 +24,11 @@ router.post('/sincronizar', puede('correos.sincronizar'), ctrl.sincronizar);
 router.get('/buzones', puede('correos.view'), buzones.listar);
 router.post('/buzones', puede('correos.buzones'), buzones.crear);
 router.post('/buzones/probar', puede('correos.buzones'), buzones.probar);
+router.post('/buzones/probar-envio', puede('correos.buzones'), buzones.probarEnvio);
 router.patch('/buzones/:id', puede('correos.buzones'), buzones.cambiar);
 router.delete('/buzones/:id', puede('correos.buzones'), buzones.quitar);
 router.post('/buzones/:id/probar', puede('correos.buzones'), buzones.probar);
+router.post('/buzones/:id/probar-envio', puede('correos.buzones'), buzones.probarEnvio);
 // Además pide `facturas.configurar`, que se mira dentro: cambia una empresa.
 router.post('/buzones/:id/correo-de-empresa', puede('correos.buzones'), buzones.usarComoCorreoDeEmpresa);
 

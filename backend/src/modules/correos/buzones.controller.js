@@ -1,6 +1,6 @@
 import * as model from './buzones.model.js';
 import {
-  crearBuzonSchema, cambiarBuzonSchema, probarBuzonSchema,
+  crearBuzonSchema, cambiarBuzonSchema, probarBuzonSchema, probarEnvioSchema,
 } from './buzones.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
@@ -9,7 +9,8 @@ import { campusParaRecortar, veTodoElCrm, campusDeLaPersona } from '../../shared
 import {
   cifrarConexion, descifrarConexion, probarConexion,
 } from '../../shared/services/correo-entrante.service.js';
-import { destinoSeguro } from '../../shared/services/correo-destino.js';
+import { destinoSeguro, PUERTOS_SMTP, MOTIVO_PUERTO_SMTP } from '../../shared/services/correo-destino.js';
+import { conexionSalida, probarEnvio as probarEnvioSmtp } from '../../shared/services/correo-salida.service.js';
 
 /**
  * Los buzones de correo de la Bandeja (CRM#1032).
@@ -88,8 +89,8 @@ async function ofertaDeCorreo(req, b) {
  * (ver `correo-destino.js`). El servicio lo vuelve a mirar justo antes de
  * conectar, que es lo que para el rebinding; esto es para decirlo a tiempo.
  */
-async function exigirDestino(conexion) {
-  const d = await destinoSeguro(conexion);
+async function exigirDestino(conexion, opciones) {
+  const d = await destinoSeguro(conexion, opciones);
   if (!d.ok) throw new AppError(d.motivo, 400, 'DESTINO_NO_PERMITIDO');
 }
 
@@ -106,6 +107,20 @@ function exigirClaveSiCambiaServidor(d, guardada) {
   if ((cambiaHost || cambiaPuerto) && !d.clave) {
     throw new AppError(
       'Si cambias el servidor o el puerto, escribe también la contraseña del buzón',
+      400,
+      'CLAVE_OBLIGATORIA',
+    );
+  }
+  // Lo mismo para el servidor de SALIDA (CRM-ISEIE#1056): si cambia, hay que
+  // escribir con qué contraseña se va a mandar por él —la propia, o si no
+  // tiene, la del buzón, que es la que de verdad se usaría—, para no mandar
+  // una contraseña guardada a un servidor nuevo sin que quien lo cambia lo note.
+  const cambiaSmtpHost = Boolean(d.smtpHost)
+    && d.smtpHost.toLowerCase() !== String(guardada.smtpHost || '').toLowerCase();
+  const cambiaSmtpPuerto = d.smtpPuerto != null && Number(d.smtpPuerto) !== Number(guardada.smtpPuerto);
+  if ((cambiaSmtpHost || cambiaSmtpPuerto) && !d.smtpClave && !d.clave) {
+    throw new AppError(
+      'Si cambias el servidor de salida o el puerto, escribe también su contraseña',
       400,
       'CLAVE_OBLIGATORIA',
     );
@@ -131,14 +146,19 @@ export async function crear(req, res, next) {
     const d = validar(crearBuzonSchema, req.body);
     await comprobarDestino(req, { projectId: d.project_id, empresaId: d.empresa_id, alCrear: true });
     await exigirDestino({ host: d.host, puerto: d.puerto });
+    if (d.smtpHost) {
+      await exigirDestino({ host: d.smtpHost, puerto: d.smtpPuerto || 465 }, { puertos: PUERTOS_SMTP, motivoPuerto: MOTIVO_PUERTO_SMTP });
+    }
     const cifrado = cifrarConexion({
       host: d.host, puerto: d.puerto, usuario: d.usuario || d.direccion, clave: d.clave,
+      smtpHost: d.smtpHost || undefined, smtpPuerto: d.smtpPuerto || undefined, smtpSeguridad: d.smtpSeguridad || undefined,
+      smtpUsuario: d.smtpUsuario || undefined, smtpClave: d.smtpClave || undefined,
     });
     let b;
     try {
       b = await model.crear({
         nombre: d.nombre, direccion: d.direccion, projectId: d.project_id, empresaId: d.empresa_id,
-        cifrado, userId: req.user?.userId,
+        cifrado, copiaEnEnviados: d.copiaEnEnviados, userId: req.user?.userId,
       });
     } catch (err) { throw siRepetido(err); }
     logger.info({ buzon: b.id, por: req.user?.userId }, 'Buzón de correo conectado');
@@ -160,7 +180,10 @@ export async function cambiar(req, res, next) {
     // como estaba: para eso se descifra la guardada, aquí y en ningún otro sitio.
     let cifrado = null;
     const cambiaDireccion = Boolean(d.direccion && d.direccion !== actual.direccion);
-    const tocaConexion = Boolean(d.clave || d.host || d.usuario || d.puerto || cambiaDireccion);
+    const tocaConexion = Boolean(
+      d.clave || d.host || d.usuario || d.puerto || cambiaDireccion
+      || d.smtpHost || d.smtpPuerto || d.smtpSeguridad || d.smtpUsuario || d.smtpClave,
+    );
     if (tocaConexion) {
       const fila = await model.conexionCifrada(actual.id);
       const antes = descifrarConexion(fila);
@@ -171,18 +194,28 @@ export async function cambiar(req, res, next) {
       if (d.host || d.puerto) {
         await exigirDestino({ host: d.host || antes.host, puerto: d.puerto || antes.puerto });
       }
+      const smtpHost = d.smtpHost || antes.smtpHost;
+      const smtpPuerto = d.smtpPuerto || antes.smtpPuerto;
+      if (smtpHost && (d.smtpHost || d.smtpPuerto)) {
+        await exigirDestino({ host: smtpHost, puerto: smtpPuerto || 465 }, { puertos: PUERTOS_SMTP, motivoPuerto: MOTIVO_PUERTO_SMTP });
+      }
       cifrado = cifrarConexion({
         host: d.host || antes.host,
         puerto: d.puerto || antes.puerto,
         usuario: d.usuario || (cambiaDireccion && usuarioEraLaDireccion ? d.direccion : antes.usuario),
         clave: d.clave || antes.clave,
+        smtpHost: smtpHost || undefined,
+        smtpPuerto: smtpPuerto || undefined,
+        smtpSeguridad: d.smtpSeguridad || antes.smtpSeguridad || undefined,
+        smtpUsuario: d.smtpUsuario || antes.smtpUsuario || undefined,
+        smtpClave: d.smtpClave || antes.smtpClave || undefined,
       });
     }
     let b;
     try {
       b = await model.cambiar(actual.id, {
         nombre: d.nombre, direccion: d.direccion, projectId: d.project_id, empresaId: d.empresa_id,
-        cifrado, userId: req.user?.userId,
+        cifrado, copiaEnEnviados: d.copiaEnEnviados, userId: req.user?.userId,
       });
     } catch (err) { throw siRepetido(err); }
     res.json({ success: true, data: b, ofrecerCorreoEmpresa: await ofertaDeCorreo(req, b) });
@@ -227,6 +260,60 @@ export async function probar(req, res, next) {
     }
     await exigirDestino(conexion);
     res.json({ success: true, data: await probarConexion(conexion) });
+  } catch (e) { next(e); }
+}
+
+/**
+ * «Probar envío» (CRM-ISEIE#1056): manda un correo de prueba a sí mismo por el
+ * servidor de salida del buzón (propio, o el del `.env` de respaldo). Igual que
+ * `probar`: con `:id`, lo que no se escriba en el formulario se toma de lo
+ * guardado, y la contraseña guardada solo se usa contra su propio servidor.
+ */
+export async function probarEnvio(req, res, next) {
+  try {
+    const d = validar(probarEnvioSchema, req.body);
+    let base = {
+      host: 'imap.hostinger.com', puerto: 993, usuario: '', clave: '',
+      smtpHost: null, smtpPuerto: null, smtpSeguridad: null, smtpUsuario: null, smtpClave: null,
+    };
+    let buzonId = null;
+    let copiaEnEnviados = Boolean(d.copiaEnEnviados);
+    if (req.params.id) {
+      const b = await buzonVisible(req, req.params.id);
+      await exigirTocable(req, b);
+      base = descifrarConexion(await model.conexionCifrada(b.id));
+      exigirClaveSiCambiaServidor(d, base);
+      buzonId = b.id;
+      copiaEnEnviados = d.copiaEnEnviados ?? b.copia_en_enviados;
+    }
+    const conexion = {
+      host: d.host || base.host,
+      puerto: d.puerto || base.puerto,
+      usuario: d.usuario || d.direccion || base.usuario,
+      clave: d.clave || base.clave,
+      smtpHost: d.smtpHost || base.smtpHost,
+      smtpPuerto: d.smtpPuerto || base.smtpPuerto,
+      smtpSeguridad: d.smtpSeguridad || base.smtpSeguridad,
+      smtpUsuario: d.smtpUsuario || base.smtpUsuario,
+      smtpClave: d.smtpClave || base.smtpClave,
+    };
+    if (!conexion.usuario || !conexion.clave) {
+      throw new AppError('Faltan el usuario o la contraseña del buzón', 400, 'VALIDATION_ERROR');
+    }
+    const salida = conexionSalida(conexion);
+    if (!salida) {
+      throw new AppError(
+        'Este buzón no tiene servidor de salida configurado ni en la pantalla ni en el servidor',
+        400,
+        'SIN_SALIDA',
+      );
+    }
+    await exigirDestino({ host: salida.host, puerto: salida.puerto }, { puertos: PUERTOS_SMTP, motivoPuerto: MOTIVO_PUERTO_SMTP });
+    const resultado = await probarEnvioSmtp(conexion, { copiaEnEnviados });
+    if (buzonId) {
+      await model.registrarPruebaEnvio(buzonId, { ok: resultado.ok, error: resultado.motivo });
+    }
+    res.json({ success: true, data: resultado });
   } catch (e) { next(e); }
 }
 
