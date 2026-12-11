@@ -24,6 +24,7 @@ const ADMIN = {
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ADMIN }));
 vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => async () => true }));
 vi.mock('@/shared/api/client', () => ({
+  APP_BASE_URL: '',
   default: {
     get: vi.fn(async (url) => (String(url).startsWith('/users')
       ? {

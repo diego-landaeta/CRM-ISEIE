@@ -24,7 +24,7 @@ const cliente = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() 
 vi.mock('@/shared/hooks/useToast', () => ({ toast: avisos.toast }));
 vi.mock('@/shared/components/ui/portal', () => ({ default: ({ children }) => children }));
 vi.mock('@/modules/permissions/api/permissions.api', () => api);
-vi.mock('@/shared/api/client', () => ({ default: cliente }));
+vi.mock('@/shared/api/client', () => ({ APP_BASE_URL: '', default: cliente }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1, role: 'superadmin' }, projects: [{ id: 1, nombre: 'ISEIE' }] }) }));
 vi.mock('@/modules/equipo-comercial/components/EquipoComercial', () => ({ default: () => null }));
 
