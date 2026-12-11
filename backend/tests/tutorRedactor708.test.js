@@ -39,6 +39,8 @@ const LO_SUYO = [
   'accesos.pedir',
   // #197 (gemela de CRM#211, Diego 06/11): su propio correo, con código, como todos los roles.
   'cuenta.cambiar_correo',
+  // Subir al campus (Diego, 11/12): lo que hace, a los módulos de sus cursos en Moodle.
+  'moodle.subir_contenido',
 ];
 
 describe('#708 · el rol en el catálogo', () => {

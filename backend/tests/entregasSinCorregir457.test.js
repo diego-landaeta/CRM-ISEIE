@@ -267,9 +267,9 @@ describe('#681 · aviso a la tutora de las entregas sin corregir de más de 48 h
   });
 
   it('el freno de serie es el de frenoTutores.js', async () => {
-    const { NO_ESCRIBIR_A_TUTORES } = await import('../src/shared/config/frenoTutores.js');
+    const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
     const r = await avisarEntregasSinCorregir({ ahora: AHORA, enviar, tutorIds: ids, activo: true });
-    expect(r.frenados > 0).toBe(NO_ESCRIBIR_A_TUTORES);
+    expect(r.frenados > 0).toBe(noEscribirATutores());
   });
 
   it('con el plugin sin aprobar en producción no hace nada: ni Moodle, ni base, ni correo', async () => {

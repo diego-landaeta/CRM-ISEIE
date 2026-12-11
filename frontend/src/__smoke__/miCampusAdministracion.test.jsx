@@ -144,6 +144,21 @@ describe('Mi campus · administración', () => {
     expect(screen.getByRole('tab', { name: /Todo el campus \(administración\)/ })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('sin cursos: «con ese nombre» solo si se ha buscado; si no se ha podido leer, lo dice (QA #1393)', async () => {
+    api.miCampusAdministracion.mockResolvedValue(respuesta({
+      campus: campus({ cursos: [], entregas: [], consultas: [], mensajes: [], error: 'No se ha podido llegar al campus.' }),
+    }));
+    pintar();
+    expect(await screen.findByTestId('cursos-admin-vacio')).toHaveTextContent('No se han podido leer los cursos del campus.');
+    fireEvent.change(screen.getByPlaceholderText('Buscar curso'), { target: { value: 'Curso Z' } });
+    expect(screen.getByTestId('cursos-admin-vacio')).toHaveTextContent('Ningún curso con ese nombre.');
+    cleanup();
+
+    api.miCampusAdministracion.mockResolvedValue(respuesta({ campus: campus({ cursos: [], entregas: [], consultas: [], mensajes: [] }) }));
+    pintar();
+    expect(await screen.findByTestId('cursos-admin-vacio')).toHaveTextContent('Este campus no tiene cursos en Moodle.');
+  });
+
   it('la tutora sin el permiso: sus dos pestañas (#1392, como en el 360) y nada de administración', async () => {
     permisos.lista = new Set(['tutores.mis_cursos']);
     pintar();

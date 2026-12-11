@@ -32,9 +32,14 @@ describe('el país en la validación', () => {
   it('un borrador sin país pasa', () => {
     expect(createInvoiceSchema.safeParse({ ...base, borrador: true }).success).toBe(true);
   });
-  it('una factura sin país no pasa: se pide, no se inventa', () => {
+  // Desde el 09/12/2026 se emite sin DNI ni dirección (Diego): lo que falte
+  // bloquea descargarla y enviarla, no emitirla. El país no se inventa.
+  it('una factura sin país se emite, y el país no se inventa', () => {
     const r = createInvoiceSchema.safeParse({ ...base, clienteNif: '1', clienteDireccion: 'd', clienteCiudad: 'c', clienteCp: '1' });
-    expect(r.success).toBe(false);
-    expect(r.error.issues.map((i) => i.path[0])).toContain('clientePais');
+    expect(r.success).toBe(true);
+    expect(r.data.clientePais).toBeUndefined();
+  });
+  it('sin DNI ni dirección también se emite: solo hacen falta el nombre y los conceptos', () => {
+    expect(createInvoiceSchema.safeParse(base).success).toBe(true);
   });
 });

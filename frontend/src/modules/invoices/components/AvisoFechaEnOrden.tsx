@@ -13,6 +13,18 @@ import { Info, WarningCircle } from '@phosphor-icons/react';
 
 export type VecinaFecha = { codigo: string; fecha: string } | null;
 export type MargenFecha = { desde: VecinaFecha; hasta: VecinaFecha } | null | undefined;
+/** Un número que falta en la serie y entre qué fechas cabe (null = sin vecina). */
+export type HuecoSerie = { numero: number; codigo: string; desde: string | null; hasta: string | null };
+
+/**
+ * El hueco de la serie donde SÍ cabe `fecha` (el más alto), o null. Para cambiar
+ * número y fecha de una vez (Diego, 09/12/2026: «tuve que cambiar primero a la
+ * 348 y luego la fecha a la del 8, dos operaciones cuando se puede hacer en una»).
+ */
+export function huecoQueCabe(huecos: HuecoSerie[] | undefined, fecha: string, sinEste?: number | null): HuecoSerie | null {
+  if (!huecos?.length || !fecha) return null;
+  return huecos.find((h) => h.numero !== sinEste && (!h.desde || h.desde <= fecha) && (!h.hasta || fecha <= h.hasta)) || null;
+}
 
 const ddmmaaaa = (iso?: string | null) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
@@ -49,10 +61,29 @@ export function textoDelMargen(margen: MargenFecha): string | null {
  * Debajo de la fecha de emisión. `original`: la fecha que ya tiene; si no se ha tocado,
  * no se avisa en rojo (la que ya lleva no se discute aquí).
  */
-export default function AvisoFechaEnOrden({ margen, fecha, original }: { margen: MargenFecha; fecha: string; original: string }) {
+export default function AvisoFechaEnOrden({ margen, fecha, original, huecos, numeroActual, onUsarHueco }: {
+  margen: MargenFecha; fecha: string; original: string;
+  huecos?: HuecoSerie[]; numeroActual?: number | null; onUsarHueco?: (numero: number) => void;
+}) {
   const texto = textoDelMargen(margen);
   if (!texto) return null;
   const motivo = fecha !== original ? motivoFueraDeOrden(margen, fecha) : null;
+  const hueco = motivo && onUsarHueco ? huecoQueCabe(huecos, fecha, numeroActual) : null;
+  if (motivo && hueco) {
+    return (
+      <div role="alert" className="flex gap-2 rounded-md border border-warning/40 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+        <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
+        <div className="space-y-1.5">
+          <p className="font-semibold">Con este número no cabe el {ddmmaaaa(fecha)}, pero en el hueco {hueco.codigo} sí</p>
+          <p>{motivo} La {hueco.codigo} está libre y esa fecha cabe en ella: pásala a ese número y guarda una sola vez.</p>
+          <button type="button" data-testid="usar-hueco" onClick={() => onUsarHueco!(hueco.numero)}
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
+            Usar la {hueco.codigo} con fecha {ddmmaaaa(fecha)}
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (motivo) {
     return (
       <div role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
