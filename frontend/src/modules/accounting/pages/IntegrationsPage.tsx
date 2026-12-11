@@ -10,6 +10,8 @@ import RolesDeTutoraMoodle from '../components/RolesDeTutoraMoodle';
 import usePermission from '@/shared/hooks/usePermission';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
+import CertifexCard from '../components/CertifexCard';
+import DiplomasDelCampusCard from '../components/DiplomasDelCampusCard';
 import { toast } from '@/shared/hooks/useToast';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
@@ -185,6 +187,10 @@ export default function IntegrationsPage() {
       <div id="integracion-monitask" className={anillo('monitask')}>
         <MonitaskCard />
       </div>
+      {/* Certifex (CRM#1206): también de todo el CRM. Sale a quien tiene integrations.certifex. */}
+      <div id="integracion-certifex" className={anillo('certifex')}>
+        <CertifexCard />
+      </div>
 
       {!pid ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
@@ -214,6 +220,8 @@ export default function IntegrationsPage() {
               CRM#1099): la cuenta de servicio y la propiedad, donde las leen sus módulos. */}
           <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>
           <div id="integracion-gsc" className={anillo('gsc')}><GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" /></div>
+          {/* La confirmación de datos del diploma de este campus (CRM#1206), sin .env. */}
+          <div id="integracion-diplomas" className={anillo('diplomas')}><DiplomasDelCampusCard key={`dip-${pid}`} projectId={pid} /></div>
         </div>
       )}
     </div>
@@ -1340,13 +1348,18 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
   const [estado, setEstado] = useState<EstadoPlugin | null>(null);
   const [codigo, setCodigo] = useState<{ codigo: string; expira_at: string } | null>(null);
   const [trabajando, setTrabajando] = useState(false);
+  // La ruta pide `consultas.gestionar`: sin él (una project manager que solo ve
+  // Integraciones) no se pregunta, en vez de recibir un 403 en cada visita.
+  const { can } = usePermission();
+  const gestiona = can('consultas.gestionar');
 
   const cargar = useCallback(async () => {
+    if (!gestiona) return;
     try {
       const res = await client.get<EstadoPlugin>(`/consultas/campus/${projectId}/plugin`);
       if (res.success) setEstado(res.data);
     } catch {/* sin permiso: no se enseña */}
-  }, [projectId]);
+  }, [projectId, gestiona]);
   useEffect(() => { setCodigo(null); cargar(); }, [cargar]);
 
   // Mientras hay un código a la vista, se mira cada 5 s si el campus ya se ha conectado.

@@ -1,27 +1,37 @@
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
+import { conexionEnUso } from './certifex.conexion.js';
 
 /**
  * Como se habla con la API de Certifex (/api/crm/v1). Vive aparte para que Emisiones,
  * Diplomas, la emision comun y el alcance por campus lo usen sin importarse entre si.
  *
- * Se habla con Certifex SIEMPRE desde este servidor. La clave (`CERTIFEX_CRM_CLAVE`,
- * con forma `cfx_crm_...`) vive solo en el .env del servidor: el navegador no la ve.
+ * Se habla con Certifex SIEMPRE desde este servidor. La clave (con forma `cfx_crm_...`)
+ * se pone en Integraciones › Certifex y va cifrada en la base (CRM#1206); el
+ * `CERTIFEX_CRM_CLAVE` del .env queda de reserva. El navegador no la ve nunca.
  * Contrato: docs/integracion-crm.md en el repo de Certifex.
  */
 
+/** Lo que dice la pantalla cuando no hay conexión. */
+export const SIN_CONEXION = 'Certifex no está conectado: pon su dirección y la clave del CRM en Integraciones › Certifex.';
+
+/** Lo que dice la pantalla cuando Certifex contesta 401 a la clave. */
+export const CLAVE_RECHAZADA = 'Certifex no acepta la clave de este CRM: ponla otra vez en Integraciones › Certifex.';
+
+/** { url, clave, origen }: lo de la pantalla o, de reserva, el .env (certifex.conexion.js). */
 export function config() {
-  const url = (process.env.CERTIFEX_API_URL || '').trim().replace(/\/+$/, '');
-  const clave = (process.env.CERTIFEX_CRM_CLAVE || '').trim();
-  return url && clave ? { url, clave } : null;
+  return conexionEnUso();
 }
 
 /**
  * La web publica de Certifex, donde viven la verificacion y el diploma de cada titulo.
- * Por defecto la misma que la API; `CERTIFEX_PUBLICO_URL` por si alguna vez se separan.
+ * Por defecto la misma que la API; la «dirección pública» de la tarjeta (o
+ * `CERTIFEX_PUBLICO_URL`) por si alguna vez se separan.
  * No es secreta: es lo que ve cualquiera que escanee el QR de un diploma.
  */
 export function urlPublica() {
+  const c = conexionEnUso();
+  if (c) return c.publicoUrl || c.url;
   return ((process.env.CERTIFEX_PUBLICO_URL || process.env.CERTIFEX_API_URL || '').trim().replace(/\/+$/, '')) || null;
 }
 
@@ -51,7 +61,7 @@ export function direccionPublica(yo) {
   const desarrollo = ['development', 'test'].includes(String(process.env.NODE_ENV || '').toLowerCase());
   const pub = urlPublica();
   if (pub && esDireccionLocal(pub) && !desarrollo) {
-    motivos.push(`El CRM enlaza Certifex en ${pub}, que solo abre desde el servidor: define CERTIFEX_PUBLICO_URL con su dominio público.`);
+    motivos.push(`El CRM enlaza Certifex en ${pub}, que solo abre desde el servidor: pon su dirección pública en Integraciones › Certifex.`);
   }
   if (yo?.direccionPublica && yo.direccionPublica.ok === false) {
     motivos.push(yo.direccionPublica.motivo || 'Certifex no tiene una dirección pública: sus enlaces y sus avisos al alumno no saldrían.');
@@ -65,7 +75,7 @@ export function direccionPublica(yo) {
  */
 export async function certifex(metodo, ruta, cuerpo, { timeoutMs = 20_000 } = {}) {
   const c = config();
-  if (!c) throw new AppError('Certifex no esta conectado: faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
+  if (!c) throw new AppError(SIN_CONEXION, 503, 'CERTIFEX_SIN_CONFIGURAR');
   let r;
   try {
     r = await fetch(`${c.url}/api/crm/v1${ruta}`, {
@@ -79,7 +89,7 @@ export async function certifex(metodo, ruta, cuerpo, { timeoutMs = 20_000 } = {}
     throw new AppError('Certifex no responde. Prueba de nuevo en un momento.', 502, 'CERTIFEX_NO_RESPONDE');
   }
   const datos = await r.json().catch(() => null);
-  if (r.status === 401) throw new AppError('Certifex no acepta la clave de este CRM (CERTIFEX_CRM_CLAVE).', 502, 'CERTIFEX_CLAVE');
+  if (r.status === 401) throw new AppError(CLAVE_RECHAZADA, 502, 'CERTIFEX_CLAVE');
   if (!r.ok) {
     const err = new AppError(datos?.error || `Certifex respondio ${r.status}`, r.status >= 500 ? 502 : r.status, 'CERTIFEX_ERROR');
     // El `code` de Certifex, si lo manda (p. ej. /revertir), para distinguir sin leer el texto.

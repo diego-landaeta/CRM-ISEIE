@@ -14,7 +14,7 @@ import client from '@/shared/api/client';
  * solo estados, nunca una clave. El mismo fichero en el 360 y en ISEIE.
  */
 
-export type Seccion = 'stripe' | 'links-pago' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google-ads' | 'supabase' | 'monitask';
+export type Seccion = 'stripe' | 'links-pago' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google-ads' | 'supabase' | 'monitask' | 'certifex' | 'diplomas';
 type Clave = 'stripe' | 'stripe_links' | 'paypal' | 'moodle' | 'brevo' | 'ga4' | 'gsc' | 'google_ads' | 'supabase';
 type Estado = 'ok' | 'error' | 'sin_probar' | 'sin' | 'apagado';
 
