@@ -8640,28 +8640,6 @@
     "claves": [
      "facturas.view"
     ]
-   }
-  ],
-  "puertas": []
- },
- {
-  "id": "GET /api/invoices/pendientes-de-anular",
-  "tipo": "ruta",
-  "modulo": "invoices",
-  "metodo": "GET",
-  "ruta": "/api/invoices/pendientes-de-anular",
-  "relativa": "GET /pendientes-de-anular",
-  "controlador": "pendientesDeAnular",
-  "publica": false,
-  "guardias": [
-   {
-    "tipo": "token"
-   },
-   {
-    "tipo": "puede",
-    "claves": [
-     "facturas.view"
-    ]
    },
    {
     "tipo": "alcance",
