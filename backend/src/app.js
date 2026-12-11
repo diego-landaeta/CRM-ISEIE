@@ -175,6 +175,7 @@ import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
 import { ACTUAL as VERSION_ACTUAL } from './modules/novedades/versiones.js';
+import { iniciarAjustes as iniciarRitmoMoodle } from './shared/services/moodle.ritmo.js';
 
 const app = express();
 const PORT = process.env.PORT || 3005;
@@ -556,6 +557,9 @@ process.on('uncaughtException', (err) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  // CRM-ISEIE#868: el ritmo de las llamadas a los Moodle puesto en la pantalla, antes de la
+  // primera llamada a un campus (y al día cada minuto).
+  await iniciarRitmoMoodle();
   app.listen(PORT, async () => {
     logger.info(`CRM-ISEIE API corriendo en puerto ${PORT}`);
     // Gemela de CRM#1276: lo puesto en «Módulos y tareas programadas», antes de la primera
