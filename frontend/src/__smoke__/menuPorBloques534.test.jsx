@@ -101,6 +101,8 @@ describe('los bloques', () => {
     const segunInterruptor = {
       'Principal › Prospectos › Seguimiento de fin de mes': PROCESO_EN_PRUEBAS,
       'Clientes › Diplomas': CERTIFEX_PANEL,
+      // Novedades sigue fuera de producción en ISEIE, como el proceso comercial.
+      'Sistema › Novedades': PROCESO_EN_PRUEBAS,
     };
     for (const [antes] of REUBICACIONES) {
       if (segunInterruptor[antes] === false) continue;
