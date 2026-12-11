@@ -109,6 +109,8 @@ export interface Invoice {
   iva_pct: number;
   iva_importe?: number;
   iva_incluido?: boolean;
+  /** Si tiene un cobro enlazado, «Igualar IVA» no le toca el total (CRM-ISEIE#1023). */
+  payment_id?: number | null;
   estado: 'borrador' | 'emitida' | 'enviada' | 'pagada' | 'cancelada';
   /** Solo en GET /:id de un borrador: qué falta para poder emitir. */
   faltantes?: string[];

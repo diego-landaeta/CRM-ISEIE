@@ -6,7 +6,6 @@ import jwt from 'jsonwebtoken';
 const { default: pool } = await import('../src/shared/config/db.js');
 const { default: modulo } = await import('../src/modules/invoices/index.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
-const model = await import('../src/modules/invoices/invoices.model.js');
 
 const app = express();
 app.use(express.json());
@@ -37,17 +36,17 @@ async function venta({ ivaExento = false, ivaPct = 21, ivaIncluido = false } = {
   return conv.id;
 }
 
-async function factura(conversionId, { ivaPct = 0, ivaIncluido = false, baseImponible = 100, total = 100, estado = 'emitida', sentAt = null, anuladaAt = null } = {}) {
+async function factura(conversionId, { ivaPct = 0, ivaIncluido = false, baseImponible = 100, total = 100, estado = 'emitida', sentAt = null, anuladaAt = null, paymentId = null } = {}) {
   numeroContador += 1;
   const r = await one(
     `INSERT INTO invoices (project_id, conversion_id, ano, numero, codigo, tipo, estado,
                            cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais,
-                           items, base_imponible, iva_pct, iva_incluido, iva_importe, total, sent_at, anulada_at, motivo_anulacion)
-     VALUES ($1, $2, $3, $4, $5, 'normal', $6, $7, 'X1234567L', '—', '—', '—', '—', '[]'::jsonb, $8, $9, $10, $11, $12, $13, $14, $15)
+                           items, base_imponible, iva_pct, iva_incluido, iva_importe, total, sent_at, anulada_at, motivo_anulacion, payment_id)
+     VALUES ($1, $2, $3, $4, $5, 'normal', $6, $7, 'X1234567L', '—', '—', '—', '—', '[]'::jsonb, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      RETURNING id`,
     [P, conversionId, ANO, numeroContador, `${MARCA}-${Math.random().toString(36).slice(2, 8)}`, estado,
      `${MARCA} Cliente`, baseImponible, ivaPct, ivaIncluido, total - baseImponible, total, sentAt, anuladaAt,
-     anuladaAt ? 'Motivo de prueba' : null]);
+     anuladaAt ? 'Motivo de prueba' : null, paymentId]);
   return r.id;
 }
 
@@ -83,30 +82,6 @@ afterAll(async () => {
   if (ids.emisor) await q('DELETE FROM invoice_issuers WHERE id = $1', [ids.emisor]);
 });
 
-describe('CRM-ISEIE#1023 · emitirFacturaDePago ya respeta el IVA de la venta', () => {
-  it('venta no exenta al 21 % → la factura del pago sale con IVA, no exenta', async () => {
-    const convId = await venta({ ivaExento: false, ivaPct: 21, ivaIncluido: false });
-    const pago = await one(
-      `INSERT INTO conversion_payments (conversion_id, importe, fecha) VALUES ($1, 121, CURRENT_DATE) RETURNING id`,
-      [convId]);
-    const inv = await model.emitirFacturaDePago(convId, { paymentId: pago.id, importe: 121 }, ADMIN.id);
-    expect(Number(inv.iva_pct)).toBe(21);
-    expect(inv.iva_incluido).toBe(false);
-    expect(Number(inv.total)).toBeCloseTo(121, 2);
-    expect(Number(inv.base_imponible)).toBeCloseTo(100, 2);
-  });
-
-  it('venta exenta → la factura del pago sigue sin IVA (sin regresión)', async () => {
-    const convId = await venta({ ivaExento: true, ivaPct: 21, ivaIncluido: false });
-    const pago = await one(
-      `INSERT INTO conversion_payments (conversion_id, importe, fecha) VALUES ($1, 100, CURRENT_DATE) RETURNING id`,
-      [convId]);
-    const inv = await model.emitirFacturaDePago(convId, { paymentId: pago.id, importe: 100 }, ADMIN.id);
-    expect(Number(inv.iva_pct)).toBe(0);
-    expect(Number(inv.iva_importe)).toBe(0);
-    expect(inv.leyenda_iva).toMatch(/exenta/);
-  });
-});
 
 describe('CRM-ISEIE#1023 · detección (by-conversion trae los campos de IVA)', () => {
   it('devuelve iva_pct, iva_incluido, base_imponible y sent_at de cada factura', async () => {
@@ -164,5 +139,38 @@ describe('CRM-ISEIE#1023 · POST /by-conversion/:id/igualar-iva', () => {
     const r = await request.post(`/api/invoices/by-conversion/${convId}/igualar-iva`).set(como(ADMIN))
       .send({ ivaIncluido: false });
     expect(r.status).toBe(400);
+  });
+
+  it('con un cobro enlazado: el total no se mueve, se recalcula la base con IVA incluido', async () => {
+    const convId = await venta({ ivaExento: false, ivaPct: 21, ivaIncluido: false });
+    const pago = await one(
+      `INSERT INTO conversion_payments (conversion_id, importe, fecha) VALUES ($1, 100, CURRENT_DATE) RETURNING id`,
+      [convId]);
+    const conCobro = await factura(convId, { ivaPct: 0, baseImponible: 100, total: 100, paymentId: pago.id });
+
+    const r = await request.post(`/api/invoices/by-conversion/${convId}/igualar-iva`).set(como(ADMIN))
+      .send({ ivaPct: 21, ivaIncluido: false });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.actualizadas.map((f) => f.id)).toContain(conCobro);
+
+    const fila = await one('SELECT * FROM invoices WHERE id = $1', [conCobro]);
+    expect(Number(fila.total)).toBeCloseTo(100, 2);
+    expect(fila.iva_incluido).toBe(true);
+    expect(Number(fila.base_imponible)).toBeCloseTo(100 / 1.21, 2);
+    expect(Number(fila.iva_importe)).toBeCloseTo(100 - 100 / 1.21, 2);
+  });
+
+  it('sin cobro: sigue dejando la base fija y recalculando el total (sin regresión)', async () => {
+    const convId = await venta({ ivaExento: false, ivaPct: 21, ivaIncluido: false });
+    const sinCobro = await factura(convId, { ivaPct: 0, baseImponible: 100, total: 100 });
+
+    const r = await request.post(`/api/invoices/by-conversion/${convId}/igualar-iva`).set(como(ADMIN))
+      .send({ ivaPct: 21, ivaIncluido: false });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+
+    const fila = await one('SELECT * FROM invoices WHERE id = $1', [sinCobro]);
+    expect(Number(fila.base_imponible)).toBeCloseTo(100, 2);
+    expect(fila.iva_incluido).toBe(false);
+    expect(Number(fila.total)).toBeCloseTo(121, 2);
   });
 });

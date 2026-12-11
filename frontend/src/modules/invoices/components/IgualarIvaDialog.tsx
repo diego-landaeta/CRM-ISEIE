@@ -45,9 +45,14 @@ export default function IgualarIvaDialog({ conversionId, facturas, tratamientoVe
   const nuevoIncluido = tratamiento === 'incluido';
 
   function previa(f: Invoice) {
+    if (f.payment_id) {
+      const total = Number(f.total || 0);
+      const base = nuevoPct > 0 ? Number((total / (1 + nuevoPct / 100)).toFixed(2)) : total;
+      return { base, ivaImporte: Number((total - base).toFixed(2)), total, incluido: true };
+    }
     const base = Number(f.base_imponible || 0);
     const ivaImporte = nuevoPct > 0 ? Number((base * nuevoPct / 100).toFixed(2)) : 0;
-    return { base, ivaImporte, total: Number((base + ivaImporte).toFixed(2)) };
+    return { base, ivaImporte, total: Number((base + ivaImporte).toFixed(2)), incluido: nuevoIncluido };
   }
 
   function yaEnviada(f: Invoice) {
@@ -130,12 +135,18 @@ export default function IgualarIvaDialog({ conversionId, facturas, tratamientoVe
             <tbody>
               {vivas.map((f) => {
                 const bloqueada = yaEnviada(f);
-                const { total } = previa(f);
+                const { total, incluido } = previa(f);
+                const destino: Tratamiento = nuevoPct === 0 ? 'exenta' : (incluido ? 'incluido' : 'sumado');
                 return (
                   <tr key={f.id} className={`border-b border-border/60 ${bloqueada ? 'opacity-50' : ''}`}>
                     <td className="py-1.5 font-mono text-xs">{f.codigo || `#${f.id}`}</td>
                     <td className="py-1.5">{ETIQUETA[tratamientoDeFactura(f)]}</td>
-                    <td className="py-1.5">{bloqueada ? 'Ya se envió: no se toca' : ETIQUETA[tratamiento]}</td>
+                    <td className="py-1.5">
+                      {bloqueada ? 'Ya se envió: no se toca' : ETIQUETA[destino]}
+                      {!bloqueada && f.payment_id && destino !== tratamiento && (
+                        <span className="block text-[11px] text-muted-foreground">Tiene un cobro: se queda con IVA incluido para no mover el total.</span>
+                      )}
+                    </td>
                     <td className="py-1.5 text-right tabular-nums">{bloqueada ? fmt(f.total) : fmt(total)}</td>
                   </tr>
                 );

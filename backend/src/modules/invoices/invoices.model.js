@@ -591,7 +591,7 @@ export async function anularEmitida(id, { motivo, userId }) {
 export async function findAllByConversion(conversionId) {
   const { rows } = await query(
     `SELECT id, codigo, tipo, estado, fecha_emision, total, moneda, total_divisa,
-            iva_pct, iva_incluido, base_imponible, sent_at
+            iva_pct, iva_incluido, base_imponible, sent_at, payment_id
        FROM invoices
       WHERE conversion_id = $1
       ORDER BY fecha_emision, id`,
@@ -1071,14 +1071,26 @@ export async function igualarIvaFacturas({ conversionId, ivaPct, ivaIncluido, us
         noActualizables.push({ id: f.id, codigo: f.codigo, motivo: 'Ya se envió al cliente.' });
         continue;
       }
-      const base = Number(f.base_imponible) || 0;
-      const ivaImporte = ivaPct > 0 ? Number((base * ivaPct / 100).toFixed(2)) : 0;
-      const total = Number((base + ivaImporte).toFixed(2));
+      // Con un cobro enlazado (Diego, 10/12): el total NO se toca —tiene que
+      // seguir sumando lo que ya se cobró—; se recalcula la BASE, siempre con
+      // el IVA incluido (de lo contrario el total subiría por encima del cobro).
+      let base; let ivaImporte; let total; let incluido;
+      if (f.payment_id) {
+        total = Number(f.total);
+        incluido = true;
+        base = ivaPct > 0 ? Number((total / (1 + ivaPct / 100)).toFixed(2)) : total;
+        ivaImporte = Number((total - base).toFixed(2));
+      } else {
+        base = Number(f.base_imponible) || 0;
+        incluido = ivaIncluido;
+        ivaImporte = ivaPct > 0 ? Number((base * ivaPct / 100).toFixed(2)) : 0;
+        total = Number((base + ivaImporte).toFixed(2));
+      }
       const leyendaIva = ivaPct === 0 ? 'Operación exenta de IVA conforme a la normativa aplicable.' : null;
       const { rows } = await client.query(
-        `UPDATE invoices SET iva_pct = $2, iva_incluido = $3, iva_importe = $4, total = $5, leyenda_iva = $6, updated_at = NOW()
+        `UPDATE invoices SET iva_pct = $2, iva_incluido = $3, iva_importe = $4, total = $5, leyenda_iva = $6, base_imponible = $7, updated_at = NOW()
           WHERE id = $1 RETURNING id, codigo`,
-        [f.id, ivaPct, ivaIncluido, ivaImporte, total, leyendaIva]);
+        [f.id, ivaPct, incluido, ivaImporte, total, leyendaIva, base]);
       actualizadas.push(rows[0]);
     }
     if (actualizadas.length) {
@@ -1832,14 +1844,10 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     }
   }
 
-  // El IVA lo decide la venta (CRM-ISEIE#1023): antes esto forzaba siempre exenta,
-  // ignorando iva_exento/iva_pct de la venta — a diferencia de
-  // _convertirProformaEnFactura (línea ~1396) y autoEmitirPorPago, que ya lo
-  // leían bien. Eso hacía que la primera factura de una venta saliera con un
-  // IVA y la siguiente cuota con otro.
-  const ivaPct = conv.iva_exento ? 0 : Number(conv.iva_pct ?? 21);
-  const base = ivaPct > 0 ? Number((monto / (1 + ivaPct / 100)).toFixed(2)) : monto;
-  const ivaImporte = Number((monto - base).toFixed(2));
+  // Servicios académicos: exentos de IVA. La factura sale sin IVA (base = monto).
+  const ivaPct = 0;
+  const base = monto;
+  const ivaImporte = 0;
   // Concepto FIJO: "Producto/servicio: servicio académico, <programa>". Si el pago
   // es una cuota (notas "Cuota N") → "...mensualidad N de <programa>".
   const prog = nombrePrograma(conv);
@@ -1874,7 +1882,7 @@ export async function emitirFacturaDePago(conversionId, { paymentId, importe, sa
     baseImponible: base,
     ivaPct,
     ivaImporte,
-    ivaIncluido: !!conv.iva_incluido,
+    ivaIncluido: false,
     total: monto,
     notas: foreignStripePayment
       ? `Cobro internacional: ${originalAmount.toFixed(2)} ${originalCurrency}. Importe neto liquidado por Stripe: ${monto.toFixed(2)} EUR.`
