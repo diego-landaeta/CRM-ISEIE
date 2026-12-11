@@ -30,6 +30,7 @@ import {
   cursosComoTutora,
 } from '../../shared/services/moodle.client.js';
 import { enEspera, mensajeDeEspera } from '../moodle/moodle.tokenRechazado.js';
+import { rolesDeTutoraDelCampus } from '../../shared/services/moodle.client.js';
 
 // Tutor = rol principal o añadido; el tutor redactor (CRM#708) también. `roles_extra` es un array de ENUM: se pide
 // como texto para poder compararlo.
@@ -177,9 +178,12 @@ export async function conexionDelCampus(projectId) {
   try {
     // `projectId` y `rechazo` no son secretos: dejan que `llamar` apunte el rechazo del token y,
     // al volver a ir bien, retire el aviso (moodle.tokenRechazado.js).
+    // `rolesTutora`: los roles que AÑADE este campus como de tutora (CRM-ISEIE#1001), ya resueltos
+    // (Integraciones › Moodle o, si no hay nada guardado, el `.env`). Los lee `esRolDeTutora`.
     return {
       url: r.config_public.url, token: decrypt(r.encrypted_value, r.iv, r.auth_tag),
       projectId: Number(projectId), rechazo: r.config_public.token_rechazado || null,
+      rolesTutora: rolesDeTutoraDelCampus(r.config_public).roles,
     };
   } catch (err) {
     logger.warn({ projectId, err: err.message }, 'tutores/campus: el token del Moodle no se puede descifrar');
@@ -460,7 +464,7 @@ async function exigirCuentaDeProfesora(conexion, cuenta, opciones, { excepcionAd
 async function daClase(conexion, moodleUserId, opciones) {
   for (const curso of await cursosDe(conexion, moodleUserId, opciones)) {
     const yo = (await matriculadosDe(conexion, curso.id, opciones)).find((u) => u.id === Number(moodleUserId));
-    if (yo?.roles.some((r) => esRolDeTutora(r))) return true;
+    if (yo?.roles.some((r) => esRolDeTutora(r, conexion))) return true;
   }
   return false;
 }

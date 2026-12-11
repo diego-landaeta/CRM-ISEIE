@@ -730,25 +730,81 @@ export function progresoDeMoodle(c) {
 
 /**
  * Con qué roles del curso da clase una tutora: «Profesor» y «Profesor sin permiso de
- * edición», y los que añada `MOODLE_ROLES_TUTORA` (nombres cortos separados por comas).
- * En ISEIE las tutoras redactoras están como «Gestor» (`manager`) en sus cursos, y Diego
- * pidió que cuente (24/11/2026): allí `MOODLE_ROLES_TUTORA=manager`. Se lee en cada
- * llamada, para que el .env mande sin reiniciar nada más.
+ * edición» siempre, y los que se AÑADAN en cada campus.
+ *
+ * Los añadidos (CRM#1393 / CRM-ISEIE#1001) se eligen en Integraciones › Moodle, por campus,
+ * y van en `config_public.roles_tutora` de su integración. Lo de la pantalla manda; si el
+ * campus no tiene nada guardado, vale `MOODLE_ROLES_TUTORA` del `.env` (nombres cortos
+ * separados por comas), que se queda como valor de serie. En ISEIE las tutoras redactoras
+ * están como «Gestor» (`manager`) en sus cursos, y Diego pidió que cuente (24/11/2026).
+ *
+ * `fuente` dice de qué campus se habla:
+ *   · la conexión de `conexionDelCampus` (lleva `rolesTutora`, ya resueltos para ese campus);
+ *   · un objeto de entorno (`{ MOODLE_ROLES_TUTORA }`; por defecto `process.env`), como antes.
+ * Quien no la pasa sigue igual que hasta ahora: solo el `.env`.
  */
-export function esRolDeTutora(rol, env = process.env) {
-  if (rol === 'editingteacher' || rol === 'teacher') return true;
-  return esRolExtraDeTutora(rol, env);
+export const ROLES_DE_TUTORA_SIEMPRE = ['editingteacher', 'teacher'];
+
+/** Roles que nunca pueden contar como tutora: con ellos, cada alumno o visitante lo sería. */
+export const ROLES_QUE_NO_PUEDEN_SER_TUTORA = ['student', 'guest', 'user', 'frontpage'];
+
+/** El nombre corto de un rol de Moodle: letras, cifras, «_» y «-» (como lo guarda Moodle). */
+const FORMA_DE_ROL = /^[A-Za-z0-9_-]{1,100}$/;
+
+/**
+ * Los roles añadidos, limpios: sin espacios, sin repetir, con buena forma, sin los de
+ * siempre (que ya cuentan) y sin los que no pueden ser de tutora.
+ */
+export function limpiarRolesDeTutora(lista) {
+  const salida = [];
+  for (const x of Array.isArray(lista) ? lista : []) {
+    const rol = String(x ?? '').trim();
+    if (!FORMA_DE_ROL.test(rol) || ROLES_DE_TUTORA_SIEMPRE.includes(rol) || ROLES_QUE_NO_PUEDEN_SER_TUTORA.includes(rol)) continue;
+    if (!salida.includes(rol)) salida.push(rol);
+  }
+  return salida;
+}
+
+/** Los roles que añade `MOODLE_ROLES_TUTORA` del `.env` (el valor de serie). */
+export function rolesDeTutoraDelServidor(env = process.env) {
+  return limpiarRolesDeTutora(String(env?.MOODLE_ROLES_TUTORA || '').split(','));
 }
 
 /**
- * ¿Es uno de los roles que AÑADE `MOODLE_ROLES_TUTORA` (no «Profesor» ni «Profesor sin
- * edición»)? Uno de estos nunca cuenta como alumno (`esAlumno`) ni como rol que ve todos
- * los grupos en «Mi campus»: el CRM no sabe qué capacidades le dio ese campus.
+ * Los roles añadidos de un campus, a partir de su `config_public`, y de dónde salen:
+ * 'pantalla' (guardados en Integraciones, aunque sea una lista vacía), 'servidor' (el
+ * `.env`) o 'serie' (ninguno). Lo usa `conexionDelCampus` y la tarjeta de Integraciones.
  */
-export function esRolExtraDeTutora(rol, env = process.env) {
-  if (rol === 'editingteacher' || rol === 'teacher') return false;
-  const extra = String(env.MOODLE_ROLES_TUTORA || '').split(',').map((x) => x.trim()).filter(Boolean);
-  return extra.includes(rol);
+export function rolesDeTutoraDelCampus(configPublic, env = process.env) {
+  if (Array.isArray(configPublic?.roles_tutora)) {
+    return { roles: limpiarRolesDeTutora(configPublic.roles_tutora), origen: 'pantalla' };
+  }
+  const roles = rolesDeTutoraDelServidor(env);
+  return { roles, origen: roles.length ? 'servidor' : 'serie' };
+}
+
+/** Los roles añadidos según `fuente` (ver arriba). Lo que no es un objeto (un índice de `.filter`) es el `.env`. */
+function rolesAnadidos(fuente) {
+  if (!fuente || typeof fuente !== 'object') return rolesDeTutoraDelServidor(process.env);
+  if (Array.isArray(fuente.rolesTutora)) return fuente.rolesTutora;
+  // Una conexión sin `rolesTutora` (hecha a mano, sin pasar por `conexionDelCampus`): el `.env`.
+  if ('url' in fuente || 'token' in fuente || 'projectId' in fuente) return rolesDeTutoraDelServidor(process.env);
+  return rolesDeTutoraDelServidor(fuente);
+}
+
+export function esRolDeTutora(rol, fuente = process.env) {
+  if (ROLES_DE_TUTORA_SIEMPRE.includes(rol)) return true;
+  return esRolExtraDeTutora(rol, fuente);
+}
+
+/**
+ * ¿Es uno de los roles AÑADIDOS de ese campus (no «Profesor» ni «Profesor sin edición»)?
+ * Uno de estos nunca cuenta como alumno (`esAlumno`) ni como rol que ve todos los grupos en
+ * «Mi campus»: el CRM no sabe qué capacidades le dio ese campus.
+ */
+export function esRolExtraDeTutora(rol, fuente = process.env) {
+  if (ROLES_DE_TUTORA_SIEMPRE.includes(rol)) return false;
+  return rolesAnadidos(fuente).includes(rol);
 }
 
 /** Roles (nombre corto) del equipo del curso: quien tiene uno de estos no es alumno. */
@@ -764,10 +820,11 @@ export const ROLES_DE_EQUIPO = new Set(['editingteacher', 'teacher', 'manager', 
  * `mod/assign:submit` (CRM#1062): la API de matriculados da los roles, no las capacidades,
  * y de serie esa capacidad la tienen los roles de alumno y ninguno del equipo. Los permisos
  * se suman: quien es alumno y además profesora de otro grupo puede entregar, y cuenta.
- * Un rol de `MOODLE_ROLES_TUTORA` es del equipo aunque no esté en `ROLES_DE_EQUIPO`.
- * (Un solo argumento: se usa en `.filter(esAlumno)`.)
+ * Un rol añadido como de tutora en ese campus es del equipo aunque no esté en `ROLES_DE_EQUIPO`.
+ * `fuente`: la conexión del campus (ver `esRolDeTutora`). En `.filter(esAlumno)` llega el
+ * índice, que no es un objeto: entonces vale el `.env`, como antes.
  */
-export const esAlumno = (g) => (g.roles || []).some((r) => !ROLES_DE_EQUIPO.has(r) && !esRolDeTutora(r));
+export const esAlumno = (g, fuente) => (g.roles || []).some((r) => !ROLES_DE_EQUIPO.has(r) && !esRolDeTutora(r, fuente));
 
 /** Modos de grupo de Moodle (NOGROUPS, SEPARATEGROUPS, VISIBLEGROUPS). */
 export const SIN_GRUPOS = 0;
