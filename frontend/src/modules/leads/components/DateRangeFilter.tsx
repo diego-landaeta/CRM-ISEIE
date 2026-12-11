@@ -6,6 +6,8 @@ interface Props {
   to: string;
   onChange: (from: string, to: string) => void;
   className?: string;
+  /** Como un campo de formulario (32 px, todo el ancho, flecha a la derecha): el del panel de filtros. */
+  campo?: boolean;
 }
 
 function ymd(d: Date): string {
@@ -43,7 +45,7 @@ function presetRange(preset: string): [string, string] {
 // Filtro de rango de fechas con presets (hoy / ayer / 7d / 30d / custom).
 // Pensado para que el usuario foque rápido en leads recientes sin que los
 // caros viejos los tapen.
-export default function DateRangeFilter({ from, to, onChange, className = '' }: Props) {
+export default function DateRangeFilter({ from, to, onChange, className = '', campo = false }: Props) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
@@ -62,7 +64,7 @@ export default function DateRangeFilter({ from, to, onChange, className = '' }: 
   }
 
   // Label legible del estado actual
-  let label = 'Todas las fechas';
+  let label = campo ? 'Desde – hasta' : 'Todas las fechas';
   if (from && to) {
     if (from === to) {
       const today = ymd(new Date());
@@ -86,15 +88,17 @@ export default function DateRangeFilter({ from, to, onChange, className = '' }: 
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className={`h-9 inline-flex items-center gap-2 px-3 rounded-md border text-sm font-medium transition-colors ${
+        className={campo
+          ? `flex h-8 w-full items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-left text-[13px] focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 ${active ? 'text-foreground' : 'text-tenue'}`
+          : `h-9 inline-flex items-center gap-2 px-3 rounded-md border text-sm font-medium transition-colors ${
           active
             ? 'bg-primary/10 border-primary/40 text-primary'
             : 'border-border bg-muted/40 hover:bg-muted/60 text-foreground'
         }`}
         aria-expanded={open}
       >
-        <CalendarBlank size={14} weight={active ? 'fill' : 'regular'} />
-        <span className="whitespace-nowrap">{label}</span>
+        {!campo && <CalendarBlank size={14} weight={active ? 'fill' : 'regular'} />}
+        <span className={campo ? 'flex-1 truncate' : 'whitespace-nowrap'}>{label}</span>
         {active && (
           <span
             role="button"
@@ -107,7 +111,9 @@ export default function DateRangeFilter({ from, to, onChange, className = '' }: 
             <X size={11} weight="bold" />
           </span>
         )}
-        <CaretDown size={10} weight="bold" />
+        {campo
+          ? <CaretDown size={16} className="flex-shrink-0 text-tenue" aria-hidden="true" />
+          : <CaretDown size={10} weight="bold" />}
       </button>
 
       {open && (
@@ -119,7 +125,7 @@ export default function DateRangeFilter({ from, to, onChange, className = '' }: 
             <button type="button" onClick={() => pick('30d')} className="h-8 rounded text-xs font-medium border border-border bg-card hover:bg-muted">Últ. 30 días</button>
           </div>
           <div className="border-t border-border pt-2">
-            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Rango personalizado</p>
+            <p className="text-[10px] font-medium text-muted-foreground mb-1.5">Rango personalizado</p>
             <div className="grid grid-cols-2 gap-1.5">
               <input
                 type="date"
