@@ -103,7 +103,7 @@ export async function stats(req, res, next) {
     const pid = req.query.projectId ? Number(req.query.projectId) : null;
     const projectIds = todos ? await campusDeTodos(req) : await campusPermitidos(req, pid);
     // Con equipo comercial (QA del 09/11/2026), los de ella y su equipo.
-    const personas = await alcanceDeFacturas(req.user, alcanceDeLider);
+    const personas = await alcanceDeFacturas(req.user);
     res.json({ success: true, data: await model.getStats({ projectId: pid, projectIds, issuerId, ...periodo(req), personas }) });
   } catch (e) { next(e); }
 }
@@ -863,7 +863,9 @@ export async function ventasSinFactura(req, res, next) {
 export async function pendientesDeAnular(req, res, next) {
   try {
     const pid = projectId(req);
-    res.json({ success: true, data: await model.listFacturasConAbonoTotalSinAnular(pid) });
+    // Mismo alcance que la lista de Facturas (revisión del PR #1085).
+    const personas = await alcanceDeFacturas(req.user);
+    res.json({ success: true, data: await model.listFacturasConAbonoTotalSinAnular(pid, { personas }) });
   } catch (e) { next(e); }
 }
 

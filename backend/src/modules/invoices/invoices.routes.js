@@ -35,7 +35,7 @@ router.get('/stats',                  puede('facturas.view'), ctrl.stats);
 // Solo de un campus de quien pide: dice las anuladas con su motivo (CRM#793).
 router.get('/siguiente-numero',       puede('facturas.view'), projectAccess, ctrl.siguienteNumero);
 router.get('/ventas-sin-factura',     puede('facturas.view'), ctrl.ventasSinFactura);
-router.get('/pendientes-de-anular',   puede('facturas.view'), ctrl.pendientesDeAnular);
+router.get('/pendientes-de-anular',   puede('facturas.view'), projectAccess, ctrl.pendientesDeAnular);
 router.get('/regimenes',              puede('facturas.view'), ctrl.listRegimenes);
 router.get('/resolve-regimen',        puede('facturas.view'), ctrl.resolveRegimen);
 router.post('/regimenes',             puede('facturas.configurar'), ctrl.createRegimen);

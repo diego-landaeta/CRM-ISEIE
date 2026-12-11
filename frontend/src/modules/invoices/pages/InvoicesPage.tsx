@@ -239,8 +239,6 @@ export default function InvoicesPage() {
       const listParams = porSociedad
         ? { issuerId: Number(filterIssuer), ...(filterProject ? { projectId: Number(filterProject) } : {}), ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
         : todos
-         if (r4.success) setVentasSinFactura(r4.data || []);
-         if (r4.success) setVentasSinFactura(r4.data || []);
           ? { ...filtros, tipo: tipoTab, page, limit: PER_PAGE }
           : { projectId: pid, ...filtros, tipo: tipoTab, page, limit: PER_PAGE };
       const [r1, r2, r3, r4, r5] = await Promise.all([
@@ -262,7 +260,6 @@ export default function InvoicesPage() {
       }
       if (r2.success) setStats(r2.data || null);
       if (r3.success) setIssuers(r3.data || []);
-      if (r4.success) setVentasSinFactura(r4.data || []);
       if (r4.success) setVentasSinFactura(r4.data || []);
       if (r5.success) setPendientesAnular(r5.data || []);
       // Cobros Stripe sin asociar del proyecto (no bloqueante).

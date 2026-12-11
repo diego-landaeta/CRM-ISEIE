@@ -21,6 +21,7 @@ import jwt from 'jsonwebtoken';
 const { default: pool } = await import('../src/shared/config/db.js');
 const { default: modulo } = await import('../src/modules/invoices/index.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
+const { olvidarPermisos } = await import('../src/modules/permissions/permissions.service.js');
 
 const app = express();
 app.use(express.json());
@@ -190,3 +191,92 @@ describe('#1025 · lista de revisión de las históricas', () => {
     expect(r2.body.code).toBe('NO_CUMPLE');
   });
 });
+
+describe('#1025 · alcance de /pendientes-de-anular (revisión del PR #1085)', () => {
+  const idsAlcance = { users: [], projects: [], leads: [], conversions: [] };
+  let OTRO; let GESTORA_OTRO; let GESTORA1; let GESTORA2; let F1; let F2;
+
+  beforeAll(async () => {
+    OTRO = (await one(
+      `INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $3) RETURNING id`,
+      [`${MARCA} otro campus`, `${MARCA.toLowerCase()}-otro`, `${MARCA}-otro-k`])).id;
+    idsAlcance.projects.push(OTRO);
+    GESTORA_OTRO = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', 'gestor') RETURNING id, role`,
+      [`${MARCA} gestora otro campus`, `gestoraotro@${MARCA.toLowerCase()}.test`]);
+    idsAlcance.users.push(GESTORA_OTRO.id);
+    await q('INSERT INTO user_projects (user_id, project_id) VALUES ($1, $2)', [GESTORA_OTRO.id, OTRO]);
+
+    const gestora = async (n) => {
+      const u = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', 'gestor') RETURNING id, role`,
+        [`${MARCA} ${n}`, `${n}@${MARCA.toLowerCase()}.test`]);
+      idsAlcance.users.push(u.id);
+      await q('INSERT INTO user_projects (user_id, project_id) VALUES ($1, $2)', [u.id, P]);
+      return u;
+    };
+    GESTORA1 = await gestora('gestora1');
+    GESTORA2 = await gestora('gestora2');
+    // Por catálogo, TODO rol 'gestor' tiene facturas.gestionar por defecto, así
+    // que alcanceDeFacturas() da null (sin recorte) salvo que se le quite.
+    for (const g of [GESTORA1, GESTORA2]) {
+      await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed) VALUES ($1, 'facturas', 'gestionar', false)
+               ON CONFLICT (user_id, resource, action) DO UPDATE SET allowed = false`, [g.id]);
+    }
+    olvidarPermisos();
+
+    const ventaDe = async (g) => {
+      const l = await one(`INSERT INTO leads (nombre, project_id, responsable_id) VALUES ($1, $2, $3) RETURNING id`,
+        [`${MARCA} alumno de ${g.id}`, P, g.id]);
+      idsAlcance.leads.push(l.id);
+      const v = await one(
+        `INSERT INTO conversions (lead_id, project_id, producto_contratado, importe_total, importe_pagado, vendedora_id)
+         VALUES ($1, $2, 'Curso', 70, 0, $3) RETURNING id`, [l.id, P, g.id]);
+      idsAlcance.conversions.push(v.id);
+      return v.id;
+    };
+    const v1 = await ventaDe(GESTORA1);
+    const v2 = await ventaDe(GESTORA2);
+
+    F1 = await nueva({ total: 70 });
+    await q('UPDATE invoices SET conversion_id = $1 WHERE id = $2', [v1, F1]);
+    await abonoHistorico(F1, -70);
+
+    F2 = await nueva({ total: 70 });
+    await q('UPDATE invoices SET conversion_id = $1 WHERE id = $2', [v2, F2]);
+    await abonoHistorico(F2, -70);
+  }, 60000);
+
+  afterAll(async () => {
+    await q('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::int[])', [idsAlcance.users]);
+    olvidarPermisos();
+    await q('DELETE FROM conversions WHERE id = ANY($1::int[])', [idsAlcance.conversions]);
+    await q('DELETE FROM leads WHERE id = ANY($1::int[])', [idsAlcance.leads]);
+    await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [idsAlcance.users]);
+    await q('DELETE FROM users WHERE id = ANY($1::int[])', [idsAlcance.users]);
+    await q('DELETE FROM projects WHERE id = ANY($1::int[])', [idsAlcance.projects]);
+  }, 60000);
+
+  it('con un campus ajeno: 403 (projectAccess, como /siguiente-numero)', async () => {
+    const r = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(GESTORA_OTRO));
+    expect(r.status).toBe(403);
+  });
+
+  it('una gestora solo ve en la lista las de sus propias ventas, no las de otra gestora del mismo campus', async () => {
+    const r1 = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(GESTORA1));
+    expect(r1.status, JSON.stringify(r1.body)).toBe(200);
+    const idsG1 = r1.body.data.map((f) => f.id);
+    expect(idsG1).toContain(F1);
+    expect(idsG1).not.toContain(F2);
+
+    const r2 = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(GESTORA2));
+    expect(r2.status, JSON.stringify(r2.body)).toBe(200);
+    const idsG2 = r2.body.data.map((f) => f.id);
+    expect(idsG2).toContain(F2);
+    expect(idsG2).not.toContain(F1);
+
+    const rAdmin = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(ADMIN));
+    const idsAdmin = rAdmin.body.data.map((f) => f.id);
+    expect(idsAdmin).toContain(F1);
+    expect(idsAdmin).toContain(F2);
+  });
+});
+

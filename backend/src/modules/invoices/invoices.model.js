@@ -2659,13 +2659,22 @@ export async function getFacturacionAlDia(projectId) {
 // Facturas emitidas, normales (nunca proformas), con un abono que ya cubre
 // el total pero sin marcar anuladas (CRM-ISEIE#1025) — el hueco histórico de
 // antes de que existiera rectificarConAutoAnulacion.
-export async function listFacturasConAbonoTotalSinAnular(projectId) {
+// `personas`: el mismo alcance que «Ventas sin factura», la lista hermana de
+// esta pantalla (revisión del PR #1085) — null (quien tiene facturas.emitir/
+// gestionar, o una gestora sola sin equipo) ve todas las del campus; un
+// array (su equipo, si lleva uno) las recorta con FACTURA_DE.
+export async function listFacturasConAbonoTotalSinAnular(projectId, { personas = null } = {}) {
+  const params = [projectId];
+  let condPersonas = 'TRUE';
+  if (Array.isArray(personas)) { params.push(personas.map(Number)); condPersonas = FACTURA_DE(`$${params.length}`); }
   const { rows } = await query(
     `SELECT i.id, i.codigo, i.total, i.fecha_emision, i.cliente_nombre,
             (SELECT COALESCE(SUM(r.total), 0) FROM invoices r
               WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada'
             ) AS abonado
        FROM invoices i
+       LEFT JOIN conversions cv ON cv.id = i.conversion_id
+       LEFT JOIN leads l ON l.id = COALESCE(i.lead_id, cv.lead_id)
       WHERE i.project_id = $1
         AND i.tipo = 'normal'
         AND i.anulada_at IS NULL
@@ -2673,8 +2682,9 @@ export async function listFacturasConAbonoTotalSinAnular(projectId) {
         AND (SELECT COALESCE(SUM(r.total), 0) FROM invoices r
               WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada'
             ) <= -i.total + 0.005
+        AND ${condPersonas}
       ORDER BY i.fecha_emision ASC`,
-    [projectId]
+    params
   );
   return rows;
 }
