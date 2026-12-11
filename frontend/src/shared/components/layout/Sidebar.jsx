@@ -545,6 +545,10 @@ const SIN_ENTRADA = {
   // Productos › Formaciones (gemela de CRM#1113): crear y editar formaciones con sus
   // módulos. A quien puede editar el catálogo; el servidor pide lo mismo.
   '/products/formaciones': ['products.edit', 'products.create'],
+  // «Reportes» enruta a quien no es admin a `/activity` (línea ~621), que no
+  // tiene su propia entrada en el menú: sin esto, rutaPermitida no la vigilaba
+  // y la pantalla se abría vacía (el servidor pide `users.view`, CRM-ISEIE#1055).
+  '/activity': 'users.view',
 };
 // Lo que esas rutas piden ADEMÁS (todos), como `tambienPermiso` en una entrada
 // del menú. La pestaña Prospectos es la pantalla de Captación › Webhooks, que
