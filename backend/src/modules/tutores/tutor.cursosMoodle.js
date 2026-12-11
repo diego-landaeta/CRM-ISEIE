@@ -32,6 +32,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import {
   llamar, MoodleError, textoDeMoodle, urlDelCampus, esRolDeTutora, esRolExtraDeTutora,
+  rolesEnElCurso as rolesEnElCursoDelCampus,
 } from '../../shared/services/moodle.client.js';
 import { peticionCerrada } from '../../shared/services/moodle.limitador.js';
 import { NOMBRES_DE_ROL } from '../integrations/moodle-roles-tutora.controller.js';
@@ -105,19 +106,11 @@ async function cursosDelUsuario(conexion, moodleUserId, opciones) {
 
 /**
  * Su rol en UN curso: `{ activa, roles }`. `activa` es false si no sale entre los matriculados
- * activos (matrícula suspendida o vencida): entonces no tiene rol que valga.
+ * activos (matrícula suspendida o vencida): entonces no tiene rol que valga. La llamada vive
+ * en `moodle.client.js`, la misma que cuenta sus cursos (#1002); aquí, con el aviso de la ficha.
  */
-export async function rolesEnElCurso(conexion, cursoId, moodleUserId, opciones) {
-  const gente = await llamar(conexion, 'core_enrol_get_enrolled_users', {
-    courseid: Number(cursoId),
-    'options[0][name]': 'onlyactive', 'options[0][value]': 1,
-    // Solo lo que hace falta: el curso puede tener cientos de alumnos.
-    'options[1][name]': 'userfields', 'options[1][value]': 'id,roles',
-  }, opciones);
-  if (!Array.isArray(gente)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
-  const yo = gente.find((u) => Number(u?.id) === Number(moodleUserId));
-  if (!yo) return { activa: false, roles: [] };
-  return { activa: true, roles: (yo.roles || []).filter((r) => r?.shortname) };
+export function rolesEnElCurso(conexion, cursoId, moodleUserId, opciones) {
+  return rolesEnElCursoDelCampus(conexion, cursoId, moodleUserId, { ...opciones, siNoEsMoodle: NO_CONTESTA_COMO_MOODLE });
 }
 
 /**
