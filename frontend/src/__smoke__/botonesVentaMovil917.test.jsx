@@ -120,12 +120,23 @@ describe('Finanzas › Facturas: los botones de la cabecera saltan de línea', (
   });
 });
 
-describe('Ficha del prospecto: el teléfono y sus botones saltan de línea (320 px)', () => {
-  it('«Llamar» y «WhatsApp» van en una fila con flex-wrap', async () => {
+// Rediseño (CRM-ISEIE#1030, gemela de CRM#1441): «Llamar» y «WhatsApp» ya no van
+// junto al teléfono, sino en la cabecera de la ficha (y en el móvil, en sus botones
+// redondos). Por debajo del PC, en la cabecera solo queda el icono: no se salen.
+describe('Ficha del prospecto: «Llamar» y «WhatsApp» no se salen a 320 px', () => {
+  it('junto al teléfono ya no hay botones: solo el número', async () => {
     render(<MemoryRouter><LeadInfoCard lead={{ id: 3617, project_id: 4, nombre: 'Alumna', email: 'a@example.com', telefono: '+34600000000', custom_fields: {} }} onUpdate={vi.fn()} /></MemoryRouter>);
-    const llamar = await screen.findByRole('button', { name: /Llamar/ });
-    const fila = llamar.parentElement;
-    expect(clases(fila)).toEqual(expect.arrayContaining(['inline-flex', 'flex-wrap']));
-    expect(fila).toContainElement(screen.getByRole('button', { name: /WhatsApp/ }));
+    expect(await screen.findByText('+34600000000')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Llamar/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /WhatsApp/ })).toBeNull();
+  });
+
+  it('en la cabecera, el texto de los dos se esconde por debajo del PC', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const fuente = fs.readFileSync(path.resolve(__dirname, '../modules/leads/components/lead-detail/FichaCabecera.tsx'), 'utf8');
+    for (const texto of ['WhatsApp', 'Llamar']) {
+      expect(fuente, texto).toMatch(new RegExp(`aria-label="${texto}"[\\s\\S]{0,400}?<span className="max-lg:hidden">`));
+    }
   });
 });
