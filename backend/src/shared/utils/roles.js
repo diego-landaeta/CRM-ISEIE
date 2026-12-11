@@ -134,6 +134,9 @@ export const RUTAS_DEL_TUTOR_REDACTOR = [
   // Los cursos que tiene que desarrollar (#770): el servicio le deja solo los
   // que tiene asignados, como a un tutor.
   /^\/api\/cursos-pendientes(?:\/|$)/,
+  // Subir a los módulos de un curso de Moodle lo que ha hecho (plugin local_crm 1.19.0).
+  // Solo esa parte de /api/moodle: el panel del Moodle sigue siendo de administración.
+  /^\/api\/moodle\/contenido(?:\/|$)/,
   /^\/api\/notifications(?:\/|$)/,
   // Lo que la cabecera le pide a cualquiera y el tutor ya tenia (CRM-ISEIE#687): las
   // novedades, los mensajes internos (la campana) y si le esta sonando una
