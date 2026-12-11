@@ -163,7 +163,23 @@ export default function SaleDetailPage() {
    const facturasVivasIva = facturasIva.filter((f) => !f.anulada_at && f.estado !== 'cancelada' && (f.tipo ?? 'normal') === 'normal');
   const tratamientosDistintos = new Set(facturasVivasIva.map(tratamientoDeFactura));
   const ivaDistinto = facturasVivasIva.length > 1 && tratamientosDistintos.size > 1;
-  const tratamientoVenta: 'exenta' | 'incluido' | 'sumado' = venta.iva_exento ? 'exenta' : (venta.iva_incluido ? 'incluido' : 'sumado');
+  // CRM-ISEIE#1023 (decisión de Diego, 10/12): el destino que se preselecciona en
+  // el diálogo sale de lo que YA llevan las facturas emitidas (el más frecuente
+  // entre las vivas), no de iva_exento/iva_pct de la venta — ese campo no refleja
+  // lo que decide el equipo factura a factura.
+  const conteoTratamientos = new Map<string, number>();
+  for (const f of facturasVivasIva) {
+    const t = tratamientoDeFactura(f);
+    conteoTratamientos.set(t, (conteoTratamientos.get(t) || 0) + 1);
+  }
+  let tratamientoVenta: 'exenta' | 'incluido' | 'sumado' = 'sumado';
+  let vecesTratamientoVenta = 0;
+  for (const f of facturasVivasIva) {
+    const t = tratamientoDeFactura(f);
+    const veces = conteoTratamientos.get(t) || 0;
+    if (veces > vecesTratamientoVenta) { vecesTratamientoVenta = veces; tratamientoVenta = t; }
+  }
+  const pctVenta = Number(facturasVivasIva.find((f) => tratamientoDeFactura(f) === tratamientoVenta)?.iva_pct ?? 21);
 
   return (
     // El margen de scroll, como en Ventas (#619): la barra fija de arriba no
@@ -446,7 +462,7 @@ export default function SaleDetailPage() {
           conversionId={venta.id}
           facturas={facturasIva}
           tratamientoVenta={tratamientoVenta}
-          pctVenta={Number(venta.iva_pct ?? 21)}
+          pctVenta={pctVenta}
           onClose={() => setMostrarIgualarIva(false)}
           onIgualado={() => setRecarga((n) => n + 1)}
         />
