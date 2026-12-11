@@ -73,7 +73,7 @@ const registro = async (accion, objetivo) => q(
   [accion, objetivo.id]
 );
 
-let SUPER; let ADMIN; let SOPORTE; let GESTORA; let COLABORACIONES; let TUTOR; let OTRA;
+let SUPER; let ADMIN; let SOPORTE; let GESTORA; let COLABORACIONES; let TUTOR; let OTRA; let REDACTORA;
 let CAMPUS;
 
 beforeAll(async () => {
@@ -84,13 +84,14 @@ beforeAll(async () => {
   COLABORACIONES = await persona('COLAB', 'gestor', { colaboraciones: true });
   TUTOR = await persona('TUTOR', 'tutor');
   OTRA = await persona('OTRA', 'gestor');
+  REDACTORA = await persona('REDACTORA', 'tutor_redactor');
   // Todos en el mismo campus: desde la #245 (Diego, 06/10) la ficha de un tutor
   // solo la toca quien comparte campus con él, y si no, «no encontrado». Aquí se
   // prueba la regla de la #246 (solo el super admin), no esa.
   const [c] = await q(`INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $3) RETURNING id`,
     [`${MARCA} Campus`, MARCA.toLowerCase(), `${MARCA}-key`]);
   CAMPUS = c.id;
-  for (const u of [ADMIN, SOPORTE, GESTORA, COLABORACIONES, TUTOR, OTRA]) {
+  for (const u of [ADMIN, SOPORTE, GESTORA, COLABORACIONES, TUTOR, OTRA, REDACTORA]) {
     await q('INSERT INTO user_projects (user_id, project_id, active) VALUES ($1, $2, true)', [u.id, CAMPUS]);
   }
 }, 60000);
@@ -298,6 +299,15 @@ describe('desde Tutores: el correo y la contraseña de un tutor', () => {
       .send({ password: 'ClaveTutor2', confirmPassword: 'ClaveTutor2' })).status).toBe(403);
     expect((await request.post(`/api/tutores/${TUTOR.id}/contrasena`).set(como(ADMIN))
       .send({ password: 'ClaveTutor2', confirmPassword: 'ClaveTutor2' })).status).toBe(200);
+  });
+
+  it('desde Usuarios, el admin también: al tutor y a la tutora REDACTORA de su campus (Diego, 09/12)', async () => {
+    const nueva = { password: 'ClaveTutor3', confirmPassword: 'ClaveTutor3' };
+    expect((await request.patch(`/api/users/${TUTOR.id}/password`).set(como(ADMIN)).send(nueva)).status).toBe(200);
+    expect((await request.patch(`/api/users/${REDACTORA.id}/password`).set(como(ADMIN)).send(nueva)).status).toBe(200);
+    expect((await registro('usuario.cambiar_contrasena', REDACTORA))[0].user_id).toBe(ADMIN.id);
+    // A una gestora, no: eso sigue siendo del super admin.
+    expect((await request.patch(`/api/users/${OTRA.id}/password`).set(como(ADMIN)).send(nueva)).status).toBe(403);
   });
 });
 

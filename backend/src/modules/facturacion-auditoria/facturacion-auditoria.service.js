@@ -301,7 +301,7 @@ export async function emitirColaDeLaPausa({ userId = null } = {}) {
           continue;
         }
         const inv = await invoicesModel.emitirFacturaDePago(
-          c.conversion_id, { paymentId: c.payment_id, importe: Number(c.importe) }, c.user_id || userId);
+          c.conversion_id, { paymentId: c.payment_id, importe: Number(c.importe), fechaDelCobro: true }, c.user_id || userId);
         const r = inv?.id ? 'emitida' : 'sin_factura';
         await model.marcarProcesado({ paymentId: c.payment_id, resultado: r, invoiceId: inv?.id || null });
         resultado.push({ ...fila, resultado: r, codigo: inv?.codigo || null });

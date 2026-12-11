@@ -139,20 +139,30 @@ describe('#1396 · «Completar datos»: lo estricto, solo en las nuevas', () => 
     expect(model.invoiceFaltantes(await model.findById(NUEVA_BUENA))).toEqual([]);
   });
 
+  // Desde el 09/12/2026 (Diego: «sin DNI se trabaja; sin DNI no sale») el NIF
+  // que falta o no vale responde 409 FALTAN_DATOS_FISCALES, no 400
+  // INVOICE_INCOMPLETE: el bloqueo es el mismo, el código dice por qué.
   it('la nueva con relleno no se descarga, ni con «forzar»; la vieja, como siempre', async () => {
     const nueva = await request.get(`/api/invoices/${NUEVA_RELLENO}/pdf`).set(como(ADMIN));
-    expect(nueva.status, JSON.stringify(nueva.body)).toBe(400);
-    expect(nueva.body.code).toBe('INVOICE_INCOMPLETE');
+    expect(nueva.status, JSON.stringify(nueva.body)).toBe(409);
+    expect(nueva.body.code).toBe('FALTAN_DATOS_FISCALES');
     const forzada = await request.get(`/api/invoices/${NUEVA_RELLENO}/pdf?forzar=1`).set(como(ADMIN));
-    expect(forzada.status).toBe(400);
+    expect(forzada.status).toBe(409);
     const vieja = await request.get(`/api/invoices/${VIEJA_RELLENO}/pdf`).set(como(ADMIN));
     expect(vieja.status).not.toBe(400);
+    expect(vieja.status).not.toBe(409);
   });
 
   it('la nueva con relleno no se envía', async () => {
     const r = await request.post(`/api/invoices/${NUEVA_RELLENO}/send`).set(como(ADMIN)).send({ email: 'alguien@example.com' });
-    expect(r.status).toBe(400);
-    expect(r.body.code).toBe('INVOICE_INCOMPLETE');
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('FALTAN_DATOS_FISCALES');
+  });
+
+  it('una vieja SIN NIF tampoco sale, ni con «forzar» (09/12/2026)', async () => {
+    const r = await request.get(`/api/invoices/${VIEJA_SIN_NIF}/pdf?forzar=1`).set(como(ADMIN));
+    expect(r.status).toBe(409);
+    expect(r.body.code).toBe('FALTAN_DATOS_FISCALES');
   });
 
   it('«Faltan datos» en Facturas: la nueva con relleno y la vieja sin NIF; no la vieja con «0000» ni la buena', async () => {

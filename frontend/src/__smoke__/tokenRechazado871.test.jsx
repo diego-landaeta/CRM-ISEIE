@@ -117,7 +117,8 @@ describe('#871 · «Sin conexión: el token no vale»', () => {
     api.put.mockResolvedValue({ success: true, data: moodle({}) });
     const tarjeta = await tarjetaMoodle();
     fireEvent.change(tarjeta.querySelector('input[type="password"]'), { target: { value: TOKEN } });
-    fireEvent.click(within(tarjeta).getByRole('button', { name: /Guardar/ }));
+    // El «Guardar» del campus (no «Guardar roles», CRM-ISEIE#1001, que va dentro de la misma tarjeta).
+    fireEvent.click(within(tarjeta).getByRole('button', { name: /^\s*Guardar\s*$/ }));
     await waitFor(() => expect(api.put).toHaveBeenCalled());
     // Manda el token nuevo, y no reenvía el estado que apunta el servidor.
     const cuerpo = api.put.mock.calls[0][1];

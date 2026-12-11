@@ -66,7 +66,10 @@ export function correoAlAlumno(campus, { alumno, reactivado = false }) {
       nota('No se ha borrado nada: tu cuenta, tus cursos y tu progreso siguen como estaban.'),
     ];
   const { htmlContent, textContent } = correo({
-    proyecto: campus, titulo, saludo: alumno ? `Hola, ${String(alumno).trim().split(/\s+/)[0]}:` : undefined, bloques,
+    proyecto: campus, titulo, // La plantilla ya pone «Hola …,»: aquí solo el nombre (salía «Hola Hola, Laura:,»).
+    saludo: alumno ? String(alumno).trim().split(/\s+/)[0] : undefined, bloques,
+    // Al alumno no se le nombra el CRM (como en la bienvenida al campus, #767).
+    pie: `El equipo de ${esc(campus.nombre || 'tu campus')}`,
   });
   return { asunto: titulo, htmlContent, textContent };
 }

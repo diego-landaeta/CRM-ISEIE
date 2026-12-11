@@ -307,6 +307,9 @@ export const SECCIONES = [
           a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones.', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('contrasena', 'Contraseña de un tutor', 'Ponerle contraseña nueva a un tutor de sus campus.', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('cambiar_correo', 'Correo de un tutor', 'Cambiar el correo de un tutor (es el de su factura).', NADIE, { requiere: ['tutores.gestionar'] }),
+          // CRM-ISEIE#1018 (gemela de CRM#1426): en su ficha, sus cursos de Moodle con su rol. Solo
+          // lee, pero cada curso es una llamada al campus: por eso va aparte y no con «Gestionar».
+          a('cursos_moodle', 'Cursos de Moodle de un tutor', 'Ver en su ficha, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora. Solo lee.', ADMIN, { requiere: ['tutores.gestionar'] }),
         ],
       },
       {
@@ -603,6 +606,10 @@ export const SECCIONES = [
           // Gemela de CRM#1113, fase 2: desde Productos › Formaciones, crear en el Moodle del campus
           // el curso de una formación, o actualizarlo, con una sección por módulo. Escribe en Moodle.
           a('crear_cursos', 'Crear cursos en Moodle', 'Crear o actualizar en el Moodle de sus campus el curso de una formación, con una sección por módulo.', ADMIN_SOPORTE, { independiente: true }),
+          // Las tutoras redactoras suben lo que hacen a los módulos de un curso (plugin 1.19.0,
+          // gemela de CRM#1514): archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM.
+          // Escribe en Moodle; solo añade.
+          a('subir_contenido', 'Subir contenido a los módulos', 'Subir a los módulos de los cursos del Moodle de sus campus archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM. Solo añade: no borra ni cambia lo que ya hay.', [...ADMIN_SOPORTE, 'tutor_redactor'], { independiente: true }),
         ],
       },
       {
@@ -708,6 +715,15 @@ export const SECCIONES = [
         clave: 'tareas_programadas', nombre: 'Módulos y tareas programadas', acciones: [
           a('view', 'Ver los módulos y las tareas programadas', 'Qué módulos están encendidos y de dónde sale; qué tareas, cada cuánto van, a qué hora, y cuándo corrieron por última vez y cómo les fue.', NADIE),
           a('edit', 'Cambiar los módulos y las tareas programadas', 'Encender o apagar cada módulo (también lo que aún está en pruebas, como el cobro automático) y cada tarea, cada cuánto va y la hora de sus avisos, sin reiniciar el servidor.', NADIE, { requiere: ['tareas_programadas.view'] }),
+        ],
+      },
+      {
+        // CRM#1252: el freno de correos a tutores (Diego, 15/09), que solo se
+        // levantaba con CORREOS_A_TUTORES=1 en el .env. Va aparte de
+        // `tareas_programadas.edit` porque levantarlo escribe a los tutores.
+        // De todo el CRM: solo el super admin.
+        clave: 'correos_tutores', nombre: 'Correos a los tutores', acciones: [
+          a('edit', 'Levantar o poner el freno de correos a tutores', 'Quitar el freno para que a los tutores les salgan los correos del CRM (bienvenida, código para cambiar su correo, «Avisar al tutor», avisos de consultas…) o volver a ponerlo. Vale en el siguiente envío, sin reiniciar, y queda en el Registro.', NADIE, { requiere: ['tareas_programadas.view'] }),
         ],
       },
       {
