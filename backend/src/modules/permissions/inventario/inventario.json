@@ -15212,6 +15212,84 @@
   "puertas": []
  },
  {
+  "id": "POST /api/products/:id/formacion/moodle/desbloqueo",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/:id/formacion/moodle/desbloqueo",
+  "relativa": "POST /:id/formacion/moodle/desbloqueo",
+  "controlador": "comprobarDesbloqueoMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.crear_cursos"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/products/:id/formacion/moodle/desbloqueo/traer",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/:id/formacion/moodle/desbloqueo/traer",
+  "relativa": "POST /:id/formacion/moodle/desbloqueo/traer",
+  "controlador": "traerDesbloqueoMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/products/formaciones/desbloqueo",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "GET",
+  "ruta": "/api/products/formaciones/desbloqueo",
+  "relativa": "GET /formaciones/desbloqueo",
+  "controlador": "diferenciasDesbloqueoDelCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.crear_cursos"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/products/formaciones/alumnos",
   "tipo": "ruta",
   "modulo": "products",

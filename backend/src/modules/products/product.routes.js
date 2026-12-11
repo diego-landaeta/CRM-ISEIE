@@ -101,6 +101,12 @@ router.put('/:id/formacion', puede('products.edit'), projectAccess, FormacionCon
 // FORMACIONES_MOODLE_EN_PRODUCCION=1; permiso propio, `moodle.crear_cursos`.
 router.get('/:id/formacion/moodle', puede('moodle.crear_cursos'), projectAccess, FormacionController.verMoodle);
 router.post('/:id/formacion/moodle', puede('moodle.crear_cursos'), projectAccess, FormacionController.llevarAMoodle);
+// CRM-ISEIE#873 · Los días de «se desbloquea» que alguien cambió a mano en Moodle, en la ficha y en el
+// listado. «Comprobar ahora» lee Moodle y lo apunta (mismo permiso que la vista previa); «Traer lo
+// de Moodle» cambia los días de la formación, así que pide editarla. El listado no pregunta a Moodle.
+router.post('/:id/formacion/moodle/desbloqueo', puede('moodle.crear_cursos'), projectAccess, FormacionController.comprobarDesbloqueoMoodle);
+router.post('/:id/formacion/moodle/desbloqueo/traer', puede('products.edit'), projectAccess, FormacionController.traerDesbloqueoMoodle);
+router.get('/formaciones/desbloqueo', puede('moodle.crear_cursos'), projectAccess, FormacionController.diferenciasDesbloqueoDelCampus);
 
 // Alumnos de cada formación (CRM-ISEIE#767, gemela de CRM#1113): activos, terminados y cómo van de
 // pagos. Permiso propio (`products.alumnos`: son ventas y cobros); solo en sus campus y, dentro, el

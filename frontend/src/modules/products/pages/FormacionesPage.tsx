@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
+import { BookOpen, MagnifyingGlass, Plus, Warning, X } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import usePermission from '@/shared/hooks/usePermission';
@@ -8,6 +8,8 @@ import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import { casaPorTrozos } from '@/shared/lib/buscarPorTrozos';
 import { rutaDeFormacion } from '../lib/rutasFormacion';
 import { alumnosApi, type ResumenDelCampus } from '../api/alumnos.api';
+import { formacionesApi } from '../api/formaciones.api';
+import { textoDeLaMarca } from '../lib/moodleFormacion';
 import { ordenarFormaciones, totalesDelCampus, type OrdenFormaciones } from '../lib/alumnosFormacion';
 import AccesoAlumnosCampus from '../components/AccesoAlumnosCampus';
 
@@ -59,6 +61,20 @@ export default function FormacionesPage() {
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
   }, [campus.id]);
+
+  // CRM#873: las formaciones con algún módulo con otros días de «se desbloquea» en Moodle, según
+  // lo último leído (no pregunta a Moodle). Solo para quien puede llevarlas a Moodle; si falla, sin marca.
+  const verMoodle = can('moodle.crear_cursos');
+  const [desbloqueo, setDesbloqueo] = useState<Record<string, number>>({});
+  useEffect(() => {
+    setDesbloqueo({});
+    if (!campus.id || !verMoodle) return undefined;
+    let vivo = true;
+    formacionesApi.desbloqueoDelCampus(campus.id)
+      .then((r) => { if (vivo) setDesbloqueo(r.data ?? {}); })
+      .catch(() => { if (vivo) setDesbloqueo({}); });
+    return () => { vivo = false; };
+  }, [campus.id, verMoodle]);
 
   // Los alumnos de cada formación (CRM#1113). Si falla, la lista sigue sin las cifras.
   useEffect(() => {
@@ -158,6 +174,7 @@ export default function FormacionesPage() {
                 <li key={f.id}>
                   <Link to={rutaDeFormacion(f.id, campus.id!)} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted">
                     <span className="min-w-0 flex-1 truncate font-medium text-foreground">{f.nombre}</span>
+                    {desbloqueo[String(f.id)] > 0 && <MarcaDesbloqueo n={desbloqueo[String(f.id)]} />}
                     <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
                       {[f.horas, f.num_modulos ? `${f.num_modulos} módulos` : null, f.modalidad].filter(Boolean).join(' · ')}
                     </span>
@@ -175,6 +192,17 @@ export default function FormacionesPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** CRM#873: la formación tiene módulos con otros días de «se desbloquea» en Moodle. En el móvil, solo el icono. */
+function MarcaDesbloqueo({ n }: { n: number }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning-soft-foreground"
+      title={textoDeLaMarca(n)} aria-label={textoDeLaMarca(n)} data-testid="marca-desbloqueo">
+      <Warning size={12} weight="bold" aria-hidden="true" />
+      <span className="hidden sm:inline" aria-hidden="true">Otros días en Moodle</span>
+    </span>
   );
 }
 
