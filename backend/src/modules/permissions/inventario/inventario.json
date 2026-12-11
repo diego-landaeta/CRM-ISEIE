@@ -3579,6 +3579,28 @@
   "puertas": []
  },
  {
+  "id": "PATCH /api/conversions/payments/:paymentId/mover/:destinoId",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "PATCH",
+  "ruta": "/api/conversions/payments/:paymentId/mover/:destinoId",
+  "relativa": "PATCH /payments/:paymentId/mover/:destinoId",
+  "controlador": "movePayment",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.cobros"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/conversions/:id/installments",
   "tipo": "ruta",
   "modulo": "conversions",

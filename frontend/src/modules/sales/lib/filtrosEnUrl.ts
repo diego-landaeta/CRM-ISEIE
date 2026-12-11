@@ -14,6 +14,11 @@ export function repartoDeUrl(valor: unknown): Reparto {
   return REPARTOS.includes(valor as Reparto) ? (valor as Reparto) : 'todas';
 }
 
+/** «true» o cualquier otra cosa: si el valor de la dirección no es exactamente «true», false. */
+export function booleanoDeUrl(valor: unknown): boolean {
+  return valor === 'true';
+}
+
 /** Una fecha AAAA-MM-DD que existe de verdad; si no, ''. */
 export function fechaDeUrl(valor: unknown): string {
   const s = String(valor ?? '');

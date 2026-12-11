@@ -21,6 +21,8 @@ import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import DocumentoCuota from '../components/DocumentoCuota';
 import { conversionsApi, type DocumentoDeCuota } from '@/modules/conversions/api/conversions.api';
+// Las 3 salidas de un cobro de más (CRM#1433/CRM-ISEIE#1024): corregir, unir, devolver.
+import MoverCobroDialog from '@/modules/conversions/components/MoverCobroDialog';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
 import BotonCrearLink from '@/modules/links-pago/components/BotonCrearLink';
@@ -99,6 +101,12 @@ export default function SaleDetailPage() {
   const [recarga, setRecarga] = useState(0);
   // El documento de cada cuota (CRM#1338): factura, la de toda la venta, proforma o qué falta.
   const [documentos, setDocumentos] = useState<Map<number, DocumentoDeCuota>>(new Map());
+  // Las 3 salidas de un cobro de más (CRM#1433/CRM-ISEIE#1024).
+  const [editandoTotal, setEditandoTotal] = useState(false);
+  const [nuevoTotal, setNuevoTotal] = useState('');
+  const [guardandoTotal, setGuardandoTotal] = useState(false);
+  const [moverPago, setMoverPago] = useState<Pago | null>(null);
+  const [quitandoPago, setQuitandoPago] = useState<number | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -122,6 +130,38 @@ export default function SaleDetailPage() {
       .then((r) => setDocumentos(new Map((r?.success ? r.data : []).map((d) => [d.cuota_id, d]))))
       .catch(() => setDocumentos(new Map()));
   }, [id, recarga]);
+
+  // CRM#1433/CRM-ISEIE#1024: escribir a mano el importe correcto de la venta.
+  async function guardarTotal() {
+    const valor = Number(nuevoTotal);
+    if (!valor || valor <= 0) { toast({ title: 'Importe inválido', variant: 'destructive' }); return; }
+    setGuardandoTotal(true);
+    try {
+      await conversionsApi.update(Number(id), { importe_total: valor });
+      toast({ title: 'Importe corregido' });
+      setEditandoTotal(false);
+      setRecarga((n) => n + 1);
+    } catch (err: any) {
+      toast({ title: 'No se pudo corregir', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally {
+      setGuardandoTotal(false);
+    }
+  }
+
+  // Devolver un cobro de más (CRM#1433/CRM-ISEIE#1024): mismo borrado que ya existía, con confirmación.
+  async function quitarPago(pg: Pago) {
+    if (!window.confirm(`¿Quitar el pago de ${fmt(pg.importe)} del ${fecha(pg.fecha)}? No se puede deshacer.`)) return;
+    setQuitandoPago(pg.id);
+    try {
+      await conversionsApi.removePayment(pg.id);
+      toast({ title: 'Pago eliminado' });
+      setRecarga((n) => n + 1);
+    } catch (err: any) {
+      toast({ title: 'No se pudo quitar', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally {
+      setQuitandoPago(null);
+    }
+  }
 
   if (loading) {
     return (
@@ -209,9 +249,51 @@ export default function SaleDetailPage() {
         </p>
       )}
       {cobradoDeMas > 0.005 && (
-        <p role="note" data-recorrido="venta-cobrado-de-mas" className="text-xs rounded-md border border-warning/40 bg-warning-soft text-warning-soft-foreground px-3 py-2">
-          Sus pagos suman {fmt(cobradoDeMas)} más que el importe de la venta. Suele ser un cobro repetido o un importe mal puesto.
-        </p>
+        <div role="alert" data-recorrido="venta-cobrado-de-mas" className="rounded-md border border-warning/40 bg-warning-soft text-warning-soft-foreground p-3 space-y-2">
+          <p className="text-xs">
+            Sus pagos suman {fmt(cobradoDeMas)} más que el importe de la venta. Suele ser un cobro repetido o un importe mal puesto.
+          </p>
+          {editandoTotal ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <input type="number" step="0.01" min="0.01" value={nuevoTotal} onChange={(e) => setNuevoTotal(e.target.value)}
+                className="h-8 w-32 px-2 rounded-md border border-border bg-card text-foreground text-sm" autoFocus />
+              <button type="button" onClick={guardarTotal} disabled={guardandoTotal}
+                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+                {guardandoTotal ? 'Guardando…' : 'Guardar'}
+              </button>
+              <button type="button" onClick={() => setEditandoTotal(false)}
+                className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
+                Cancelar
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              {can('conversions.edit') && (
+                <button type="button" onClick={() => { setNuevoTotal(String(venta.importe_total)); setEditandoTotal(true); }}
+                  className="h-8 px-3 rounded-md border border-warning/50 bg-card text-xs font-semibold hover:bg-muted">
+                  Corregir el total
+                </button>
+              )}
+              {can('conversions.cobros') && pagos.length === 1 && (
+                <>
+                  <button type="button" onClick={() => setMoverPago(pagos[0])}
+                    className="h-8 px-3 rounded-md border border-warning/50 bg-card text-xs font-semibold hover:bg-muted">
+                    Unir a otra venta
+                  </button>
+                  <button type="button" onClick={() => quitarPago(pagos[0])} disabled={quitandoPago === pagos[0].id}
+                    className="h-8 px-3 rounded-md border border-warning/50 bg-card text-xs font-semibold hover:bg-muted disabled:opacity-50">
+                    {quitandoPago === pagos[0].id ? 'Quitando…' : 'Devolver'}
+                  </button>
+                </>
+              )}
+              {can('conversions.cobros') && pagos.length > 1 && (
+                <span className="text-[11px]">
+                  Usa «Unir a otra venta» o «Quitar» en el pago que sobra, en la tabla de pagos de abajo.
+                </span>
+              )}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -385,10 +467,14 @@ export default function SaleDetailPage() {
                   <th className="text-left py-2 font-bold">Método</th>
                   <th className="text-left py-2 font-bold">Factura</th>
                   <th className="text-left py-2 font-bold">Notas</th>
+                  {can('conversions.cobros') && <th className="text-left py-2 font-bold pl-4">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
-                {pagos.map((pg) => (
+                {pagos.map((pg) => {
+                  // Con factura emitida no se puede mover ni quitar (mismo motivo que al borrar un pago).
+                  const bloqueadoPorFactura = !!pg.factura_codigo;
+                  return (
                   <tr key={pg.id} className="border-b border-border/50 last:border-0">
                     <td className="py-2 text-muted-foreground whitespace-nowrap">{fecha(pg.fecha)}</td>
                     <td className="py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{fmt(pg.importe)}</td>
@@ -405,13 +491,38 @@ export default function SaleDetailPage() {
                       )}
                     </td>
                     <td className="py-2 text-[11px] text-muted-foreground max-w-[240px] truncate" title={pg.notas || ''}>{pg.notas || '—'}</td>
+                    {can('conversions.cobros') && (
+                      <td className="py-2 pl-4 whitespace-nowrap">
+                        <span className="flex items-center gap-2"
+                          title={bloqueadoPorFactura ? `Tiene la factura ${pg.factura_codigo}: anúlala antes de mover o quitar este cobro.` : ''}>
+                          <button type="button" onClick={() => setMoverPago(pg)} disabled={bloqueadoPorFactura}
+                            className="text-[11px] font-semibold text-primary hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed">
+                            Unir a otra venta
+                          </button>
+                          <button type="button" onClick={() => quitarPago(pg)} disabled={bloqueadoPorFactura || quitandoPago === pg.id}
+                            className="text-[11px] font-semibold text-destructive hover:underline disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed">
+                            {quitandoPago === pg.id ? 'Quitando…' : 'Quitar'}
+                          </button>
+                        </span>
+                      </td>
+                    )}
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
+
+      <MoverCobroDialog
+        open={!!moverPago}
+        pago={moverPago}
+        leadId={venta.lead_id}
+        origenId={venta.id}
+        onClose={() => setMoverPago(null)}
+        onMovido={() => { setMoverPago(null); setRecarga((n) => n + 1); }}
+      />
     </div>
   );
 }

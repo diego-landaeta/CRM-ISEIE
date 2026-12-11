@@ -469,6 +469,26 @@ export async function unpayInstallment(instId, { userId = null, ip = null } = {}
   return { ...resto, aviso: avisoComisionPagada(comisionPagada) };
 }
 
+export async function movePayment(paymentId, destinoConversionId) {
+  const result = await conversionModel.movePayment(paymentId, destinoConversionId);
+  if (result.error === 'NOT_FOUND') throw new AppError('Pago no encontrado', 404, 'PAYMENT_NOT_FOUND');
+  if (result.error === 'SAME_CONVERSION') throw new AppError('Ese cobro ya es de esta venta', 400, 'SAME_CONVERSION');
+  if (result.error === 'PAYMENT_HAS_INVOICE') {
+    throw new AppError(
+      `Ese cobro tiene la factura ${result.factura}. Anúlala o emite una rectificativa antes de moverlo.`,
+      409, 'PAYMENT_HAS_INVOICE');
+  }
+  if (result.error === 'DESTINO_NOT_FOUND') throw new AppError('Esa venta destino no existe', 404, 'CONVERSION_NOT_FOUND');
+  if (result.error === 'OVERPAY') throw new AppError('El importe excede el pendiente de la venta destino', 400, 'OVERPAY');
+  commissionModel.recalculateCommission(result.origenId).catch(err =>
+    logger.warn({ err: err.message, conversionId: result.origenId }, 'recalculateCommission failed (non-blocking)')
+  );
+  commissionModel.recalculateCommission(result.destinoId).catch(err =>
+    logger.warn({ err: err.message, conversionId: result.destinoId }, 'recalculateCommission failed (non-blocking)')
+  );
+  return { message: 'Cobro movido', origenId: result.origenId, destinoId: result.destinoId };
+}
+
 export async function remove(id, { reason, motivo, userId } = {}) {
   const existing = await conversionModel.findById(id);
   if (!existing) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
