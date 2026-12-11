@@ -68,6 +68,11 @@ export interface Formacion {
   }>;
   /** Fase 2: `disponible` = interruptor + plugin + permiso `moodle.crear_cursos`; `conectado` = el campus tiene su Moodle. */
   moodle?: { disponible: boolean; conectado: boolean };
+  /**
+   * CRM#873: lo último leído en Moodle de los días de «se desbloquea», comparado con los de aquí.
+   * Sin preguntar a Moodle. null sin la fase 2, sin curso unido o con varios.
+   */
+  desbloqueo_moodle?: DesbloqueoMoodle | null;
 }
 
 export interface CursoGuardado {
@@ -109,6 +114,21 @@ export interface DesbloqueoDistinto {
   aqui: number | null;
 }
 
+/** CRM#873: lo mismo, en la ficha, con el id del módulo para encontrarlo aunque se reordene. */
+export interface DesbloqueoDistintoDelModulo extends DesbloqueoDistinto {
+  modulo_id: number | null;
+}
+
+/**
+ * CRM#873: lo último leído en Moodle del curso unido. `se_sabe` = false: nunca se ha leído o el
+ * campus no deja saberlo (plugin anterior a la 1.16.0, sin «Fecha relativa»…): no se enseña nada.
+ */
+export interface DesbloqueoMoodle {
+  comprobado_at: string | null;
+  se_sabe: boolean;
+  distintos: DesbloqueoDistintoDelModulo[];
+}
+
 /** Fase 2: lo que se va a hacer en Moodle, antes de pulsar. */
 export interface VistaPreviaMoodle {
   accion: 'crear' | 'actualizar' | 'varios';
@@ -128,6 +148,8 @@ export interface VistaPreviaMoodle {
    * puede saber (plugin anterior a la 1.16.0, campus sin «Fecha relativa»…).
    */
   desbloqueo_distinto?: DesbloqueoDistinto[];
+  /** CRM#873: lo leído al abrir la vista previa, ya apuntado, para los avisos de cada módulo de la ficha. */
+  desbloqueo_moodle?: DesbloqueoMoodle | null;
   cursos_unidos: Array<{ id: number; nombre: string | null; url: string | null }>;
   /** Solo al crear (al actualizar, Moodle deja la categoría, el nombre corto y la visibilidad como estén). */
   categoria?: CategoriaElegida | null;
@@ -174,6 +196,17 @@ export const formacionesApi = {
   /** Fase 2: crea o actualiza su curso de Moodle, con una sección por módulo. Al crear, la categoría y el nombre corto elegidos. */
   llevarAMoodle: (id: number, projectId: number, elegido: { categoria?: number | null; nombre_corto?: string | null } = {}) =>
     client.post(`/products/${id}/formacion/moodle`, { projectId, ...elegido }) as Promise<ApiResponse<{ curso: CursoGuardado; formacion: Formacion }>>,
+  /** CRM#873 · «Comprobar ahora»: vuelve a leer en Moodle los días de «se desbloquea». */
+  comprobarDesbloqueo: (id: number, projectId: number) =>
+    client.post(`/products/${id}/formacion/moodle/desbloqueo`, { projectId }) as Promise<ApiResponse<DesbloqueoMoodle>>,
+  /** CRM#873 · «Traer lo de Moodle»: copia al CRM los días de Moodle de esos módulos (sin ids, de todos los distintos). */
+  traerDesbloqueo: (id: number, projectId: number, moduloIds?: number[]) =>
+    client.post(`/products/${id}/formacion/moodle/desbloqueo/traer`, { projectId, ...(moduloIds ? { modulo_ids: moduloIds } : {}) }) as Promise<ApiResponse<{
+      traidos: Array<{ modulo_id: number; modulo: string; dias: number | null }>; formacion: Formacion;
+    }>>,
+  /** CRM#873 · El listado: cuántos módulos tienen otros días en Moodle, por formación (lo último leído). */
+  desbloqueoDelCampus: (projectId: number) =>
+    client.get(`/products/formaciones/desbloqueo?projectId=${projectId}`) as Promise<ApiResponse<Record<string, number>>>,
   /** Integraciones › Moodle: las categorías del campus y la de cada tipo. */
   categoriasDelCampus: (projectId: number, refrescar = false) =>
     client.get(`/integrations/moodle/categorias?projectId=${projectId}${refrescar ? '&refrescar=1' : ''}`) as Promise<ApiResponse<CategoriasDelCampus>>,

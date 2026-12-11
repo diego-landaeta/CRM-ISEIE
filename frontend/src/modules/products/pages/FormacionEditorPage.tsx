@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowDown, ArrowLeft, ArrowSquareOut, ArrowUp, BookOpen, FloppyDisk, GraduationCap, Plus, Trash, UserPlus, Warning,
+  ArrowClockwise, ArrowDown, ArrowLeft, ArrowSquareOut, ArrowUp, BookOpen, DownloadSimple, FloppyDisk, GraduationCap, Plus, Trash,
+  UploadSimple, UserPlus, Warning,
 } from '@phosphor-icons/react';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
@@ -13,7 +14,10 @@ import { inputClass } from '@/shared/lib/ui';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { tutoresApi } from '@/modules/tutores/api/tutores.api';
 import { campusDelRechazo } from '@/modules/tutores/lib/colaboraciones';
-import { formacionesApi, HORAS_POR_TIPO, TIPOS_FORMACION, type Formacion, type TipoFormacion } from '../api/formaciones.api';
+import {
+  formacionesApi, HORAS_POR_TIPO, TIPOS_FORMACION, type DesbloqueoMoodle, type Formacion, type TipoFormacion,
+} from '../api/formaciones.api';
+import { cuandoSeComprobo, distintoDelModulo, sePuedeTraer, textoDelDesbloqueoDistinto } from '../lib/moodleFormacion';
 import {
   datosDeForm, diasDelCursoUnido, formDesde, MAX_DIAS_DESBLOQUEO, moduloVacio, moverModulo, problemaDelForm, sumaDeHoras, type FormacionForm, type ModuloForm,
 } from '../lib/formacionForm';
@@ -65,6 +69,16 @@ export default function FormacionEditorPage() {
   // Los días que tiene cada sección en el curso unido, según lo último que se llevó. Si un
   // módulo se vacía, en Moodle siguen hasta que se vuelva a llevar (revisión de Diego).
   const diasEnMoodle = diasDelCursoUnido(formacion);
+
+  // CRM#873: lo último leído en Moodle de los días de «se desbloquea» (lo trae la formación, sin
+  // preguntar a Moodle) y, en cuanto llega, lo que lee la vista previa de «Actualizar en Moodle».
+  const [desbloqueo, setDesbloqueo] = useState<DesbloqueoMoodle | null>(null);
+  useEffect(() => { setDesbloqueo(formacion?.desbloqueo_moodle ?? null); }, [formacion]);
+  const [comprobando, setComprobando] = useState(false);
+  const [trayendo, setTrayendo] = useState(false);
+  const [pedirLlevar, setPedirLlevar] = useState(0);
+  const conAvisosDeMoodle = conDesbloqueo && Boolean(formacion?.moodle?.conectado && desbloqueo?.se_sabe);
+  const distintos = conAvisosDeMoodle ? desbloqueo?.distintos.length ?? 0 : 0;
 
   const cargar = useCallback(async () => {
     if (!productId || !campusId) return;
@@ -118,6 +132,39 @@ export default function FormacionEditorPage() {
     } catch (e) {
       toast({ title: 'No se ha podido guardar', description: (e as Error).message, variant: 'destructive' });
     } finally { setGuardando(false); }
+  }
+
+  /** «Comprobar ahora» (CRM#873): vuelve a leer en Moodle los días de cada módulo. */
+  async function comprobarEnMoodle() {
+    if (!productId || !campusId) return;
+    setComprobando(true);
+    try {
+      const r = await formacionesApi.comprobarDesbloqueo(productId, campusId);
+      if (r.data) setDesbloqueo(r.data);
+    } catch (e) {
+      toast({ title: 'No se ha podido comprobar en Moodle', description: (e as Error).message, variant: 'destructive' });
+    } finally { setComprobando(false); }
+  }
+
+  /** «Traer lo de Moodle» (CRM#873): copia aquí los días que tiene ese módulo en Moodle. No cambia Moodle. */
+  async function traerDeMoodle(moduloId: number) {
+    if (!productId || !campusId) return;
+    setTrayendo(true);
+    try {
+      const r = await formacionesApi.traerDesbloqueo(productId, campusId, [moduloId]);
+      const traidos = r.data?.traidos ?? [];
+      toast({
+        title: traidos.length ? 'Días traídos de Moodle' : 'Ya coincidían con Moodle',
+        description: traidos.map((t) => `${t.modulo}: ${t.dias ? `a los ${t.dias} días` : 'desde el principio'}`).join(' · ') || undefined,
+      });
+      if (r.data?.formacion) {
+        setFormacion(r.data.formacion);
+        setForm(formDesde(r.data.formacion));
+        setCambiado(false);
+      }
+    } catch (e) {
+      toast({ title: 'No se han podido traer los días de Moodle', description: (e as Error).message, variant: 'destructive' });
+    } finally { setTrayendo(false); }
   }
 
   if (!campusId) {
@@ -241,19 +288,38 @@ export default function FormacionEditorPage() {
                 </button>
               )}
             </div>
+            {conAvisosDeMoodle && (
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" data-testid="desbloqueo-comprobado">
+                <span className={distintos ? 'font-medium text-warning' : undefined}>
+                  {distintos === 0 ? 'Los días de «se desbloquea» coinciden con Moodle.'
+                    : distintos === 1 ? 'En Moodle, un módulo tiene otros días de «se desbloquea» que aquí.'
+                      : `En Moodle, ${distintos} módulos tienen otros días de «se desbloquea» que aquí.`}
+                </span>
+                {desbloqueo?.comprobado_at && <span>Comprobado {cuandoSeComprobo(desbloqueo.comprobado_at)}.</span>}
+                <button type="button" onClick={comprobarEnMoodle} disabled={comprobando}
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 font-semibold text-foreground hover:bg-muted disabled:opacity-50">
+                  <ArrowClockwise size={12} aria-hidden="true" className={comprobando ? 'animate-spin motion-reduce:animate-none' : undefined} />
+                  {comprobando ? 'Comprobando…' : 'Comprobar ahora'}
+                </button>
+              </div>
+            )}
             {form.modulos.length === 0 && (
               <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
                 Sin módulos. Son los que imprime el diploma y, en la fase siguiente, las secciones del curso de Moodle.
               </p>
             )}
             <ol className="space-y-3">
-              {form.modulos.map((m, i) => (
+              {form.modulos.map((m, i) => {
+                // CRM#873: este módulo tiene otros días de «se desbloquea» en Moodle (los cambiaron allí a mano).
+                const distinto = conAvisosDeMoodle ? distintoDelModulo(desbloqueo, m.id, i) : null;
+                return (
                 <li key={m.clave} className="space-y-2 rounded-md border border-border p-3">
-                  <div className="flex items-center gap-2">
+                  {/* En el móvil, las horas y los botones bajan a otra línea: si no, el título se queda en nada. */}
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
                     <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => { tocado(m.clave); cambiarModulo(i, { titulo: e.target.value }); }}
                       onBlur={() => tocado(m.clave)}
-                      placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={inputClass} autoComplete="off" />
+                      placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={`${inputClass} min-w-0 flex-1 basis-40`} autoComplete="off" />
                     <input type="number" min={0} max={2000} inputMode="numeric" value={m.horas} disabled={!puedeEditar}
                       onChange={(e) => cambiarModulo(i, { horas: e.target.value })} placeholder="Horas" aria-label={`Horas del módulo ${i + 1}`}
                       className={`${inputClass} !w-24 shrink-0`} />
@@ -285,15 +351,40 @@ export default function FormacionEditorPage() {
                         placeholder="—" aria-label={`Se desbloquea a los … días, módulo ${i + 1}`}
                         className={`${inputClass} !h-8 !w-20 tabular-nums`} />
                       <span>días del inicio del curso{Number(m.dias) > 0 || diasEnMoodle[i] ? '' : ' (vacío: desde el principio)'}</span>
-                      {!(Number(m.dias) > 0) && diasEnMoodle[i] ? (
+                      {/* El aviso de lo leído en Moodle ya dice qué pasará al llevarlo: no se repite. */}
+                      {!distinto && !(Number(m.dias) > 0) && diasEnMoodle[i] ? (
                         <span className="basis-full font-medium text-warning">
                           Ahora tiene {diasEnMoodle[i]} días en Moodle: se quitará la restricción al llevarlo a Moodle.
                         </span>
                       ) : null}
+                      {distinto && (
+                        <div className="basis-full space-y-1.5 rounded-md border border-warning/40 bg-warning-soft/40 px-2.5 py-2" data-testid="modulo-desbloqueo-distinto">
+                          <p className="flex items-start gap-1 font-medium text-warning" role="status">
+                            <Warning size={14} className="mt-px shrink-0" aria-hidden="true" />
+                            {textoDelDesbloqueoDistinto(distinto)}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" onClick={() => setPedirLlevar((n) => n + 1)} disabled={cambiado}
+                              title={cambiado ? 'Guarda antes los cambios.' : 'Se actualiza el curso en Moodle con lo de aquí'}
+                              className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 font-semibold text-foreground hover:bg-muted disabled:opacity-50">
+                              <UploadSimple size={12} aria-hidden="true" /> Llevar a Moodle
+                            </button>
+                            {puedeEditar && sePuedeTraer(distinto) && Boolean(m.id) && (
+                              <button type="button" onClick={() => m.id && traerDeMoodle(m.id)} disabled={cambiado || trayendo}
+                                title={cambiado ? 'Guarda antes los cambios.' : 'Se ponen aquí los días que tiene en Moodle'}
+                                className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 font-semibold text-foreground hover:bg-muted disabled:opacity-50">
+                                <DownloadSimple size={12} aria-hidden="true" /> {trayendo ? 'Trayendo…' : 'Traer lo de Moodle'}
+                              </button>
+                            )}
+                            {cambiado && <span>Guarda antes los cambios.</span>}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
           </section>
 
@@ -321,7 +412,8 @@ export default function FormacionEditorPage() {
                 <p className="text-sm text-muted-foreground">Sin curso de Moodle unido.</p>
               )}
               <LlevarAMoodle formacion={formacion} campusId={campusId} pendiente={cambiado}
-                alGuardar={(f) => { setFormacion(f); setForm(formDesde(f)); setCambiado(false); }} />
+                alGuardar={(f) => { setFormacion(f); setForm(formDesde(f)); setCambiado(false); }}
+                alLeerDesbloqueo={setDesbloqueo} pedirLlevar={pedirLlevar} />
               <p className="text-xs text-muted-foreground">
                 También se une a mano en <Link to="/products/cursos-moodle" className="font-semibold underline">Cursos de Moodle</Link>.
               </p>

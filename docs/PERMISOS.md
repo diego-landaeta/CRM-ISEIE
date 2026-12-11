@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1048 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
+1051 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1013,6 +1013,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | guardarFormacion | `PUT /api/products/:id/formacion` | (no existía) | (ruta nueva) | `products.edit` |
 | verMoodle | `GET /api/products/:id/formacion/moodle` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
 | llevarAMoodle | `POST /api/products/:id/formacion/moodle` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
+| comprobarDesbloqueoMoodle | `POST /api/products/:id/formacion/moodle/desbloqueo` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
+| traerDesbloqueoMoodle | `POST /api/products/:id/formacion/moodle/desbloqueo/traer` | (no existía) | (ruta nueva) | `products.edit` |
+| diferenciasDesbloqueoDelCampus | `GET /api/products/formaciones/desbloqueo` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
 | resumenDelCampus | `GET /api/products/formaciones/alumnos` | (no existía) | (ruta nueva) | `products.alumnos` |
 | alumnosDeFormacion | `GET /api/products/:id/formacion/alumnos` | (no existía) | (ruta nueva) | `products.alumnos` |
 | guardarReglaDeAcceso | `PUT /api/products/formaciones/acceso` | (no existía) | (ruta nueva) | `products.edit` |
