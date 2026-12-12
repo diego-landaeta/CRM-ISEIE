@@ -17,6 +17,7 @@ const EvolucionVentas = lazy(() => import('../components/EvolucionVentas'));
 const VentasPorPais = lazy(() => import('../components/VentasPorPais'));
 const ClientesVentas = lazy(() => import('../components/ClientesVentas'));
 const PosiblesRepetidasCard = lazy(() => import('../components/PosiblesRepetidasCard'));
+const CobradasDeMasCard = lazy(() => import('../components/CobradasDeMasCard'));
 import FiltroPeriodo, { CLAVES_PERIODO, mesDe, useRango } from '../components/FiltroPeriodo';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
 import { enteroDeUrl, fechaDeUrl, repartoDeUrl } from '../lib/filtrosEnUrl';
@@ -329,6 +330,14 @@ export default function SalesPage() {
           {can('conversions.edit') && (
             <Suspense fallback={null}>
               <PosiblesRepetidasCard projectId={projectIdParam} />
+            </Suspense>
+          )}
+
+          
+          {/* Ventas con más cobrado que su total, para revisarlas (CRM#1433 / CRM-ISEIE#1024). */}
+          {can('conversions.edit') && (
+            <Suspense fallback={null}>
+              <CobradasDeMasCard projectId={projectIdParam} />
             </Suspense>
           )}
 

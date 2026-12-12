@@ -6,7 +6,7 @@ import { condicionDeCompartidas } from './compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from './parteDeGestora.js';
 import { CLASE_FACTURA, FACTURA_REAL } from '../invoices/clase.sql.js';
-import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
+import { antesDeBorrarCobro, negarSiTieneFactura, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 
 // EL DÍA DE UNA VENTA ES EL DE MADRID (#693). `CURRENT_DATE` es el día en la
@@ -861,7 +861,7 @@ export async function addPayment(conversionId, { importe, fecha, notas, metodo, 
     const nuevoTotal = Number(convRows[0].cobrado) + Number(importe);
     if (!opts.allowOverpay && nuevoTotal > Number(convRows[0].importe_total)) {
       await client.query('ROLLBACK');
-      return { error: 'OVERPAY' };
+      return { error: 'OVERPAY', total: Number(convRows[0].importe_total), cobrado: Number(convRows[0].cobrado) };
     }
 
     // UN COBRO QUE YA ENTRÓ SOLO NO SE APUNTA OTRA VEZ A MANO (#766).
@@ -998,6 +998,20 @@ export async function getPaymentOwnership(paymentId) {
   return rows[0] || null;
 }
 
+// Devuelve { conversion_id, lead_id, responsable_id, vendedora_id, project_id } de
+// una venta, para RBAC (CRM#1433 / CRM-ISEIE#1024: validar la venta destino al mover un cobro).
+export async function getConversionOwnership(conversionId) {
+  const { query } = await import('../../shared/config/db.js');
+  const { rows } = await query(
+    `SELECT c.id AS conversion_id, c.lead_id, c.vendedora_id, l.responsable_id, l.project_id
+     FROM conversions c
+     JOIN leads l ON l.id = c.lead_id
+     WHERE c.id = $1`,
+    [conversionId]
+  );
+  return rows[0] || null;
+}
+
 /**
  * Borrar un cobro.
  *
@@ -1038,7 +1052,7 @@ export async function deletePayment(paymentId, { userId = null, ip = null } = {}
       paymentId, conversionId: rows[0].conversion_id, accion: 'eliminar_pago', userId, ip,
     });
 
-    // La cuota vuelve a pendiente. Sin esto seguiria diciendo que se cobro.
+       // La cuota vuelve a pendiente. Sin esto seguiria diciendo que se cobro.
     await client.query(
       `UPDATE conversion_installments
           SET fecha_cobro = NULL, importe_cobrado = NULL, metodo = NULL,
@@ -1053,6 +1067,65 @@ export async function deletePayment(paymentId, { userId = null, ip = null } = {}
 
     await client.query('COMMIT');
     return { ...rows[0], comision_pagada: comisionPagada };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Mover un cobro suelto a otra venta (CRM#1433 / CRM-ISEIE#1024: «unir el
+ * cobro a otra venta» cuando una venta quedó cobrada de más por un cobro que
+ * en realidad era de otra). Misma regla de bloqueo que «Eliminar pago»/
+ * «Deshacer el pago» (una factura o una comisión de tutor ya pagada no se
+ * mueven de sitio: `negarSiTieneFactura`). Si el cobro estaba enlazado a una
+ * cuota de la venta de origen, esa cuota vuelve a pendiente, igual que al
+ * borrar el cobro.
+ */
+export async function movePayment(paymentId, nuevaConversionId) {
+  const client = await getClient();
+  try {
+    await client.query('BEGIN');
+
+    const { rows: [pago] } = await client.query(
+      `SELECT id, conversion_id, importe::float8 AS importe FROM conversion_payments WHERE id = $1 FOR UPDATE`,
+      [paymentId]
+    );
+    if (!pago) {
+      await client.query('ROLLBACK');
+      return { error: 'PAYMENT_NOT_FOUND' };
+    }
+    if (pago.conversion_id === nuevaConversionId) {
+      await client.query('ROLLBACK');
+      return { error: 'SAME_CONVERSION' };
+    }
+    const { rows: [destino] } = await client.query(
+      `SELECT id FROM conversions WHERE id = $1 FOR UPDATE`, [nuevaConversionId]
+    );
+    if (!destino) {
+      await client.query('ROLLBACK');
+      return { error: 'DESTINATION_NOT_FOUND' };
+    }
+
+    await negarSiTieneFactura(client, paymentId);
+
+    await client.query(
+      `UPDATE conversion_installments
+          SET fecha_cobro = NULL, importe_cobrado = NULL, metodo = NULL, payment_id = NULL, updated_at = NOW()
+        WHERE payment_id = $1`,
+      [paymentId]
+    );
+
+    await client.query(`UPDATE conversion_payments SET conversion_id = $1 WHERE id = $2`, [nuevaConversionId, paymentId]);
+
+    // Lo cobrado de las dos ventas, desde sus pagos (#692), no a ojo.
+    await recalcularCobrado(client, pago.conversion_id);
+    await recalcularCobrado(client, nuevaConversionId);
+
+    await client.query('COMMIT');
+    return { payment_id: pago.id, importe: pago.importe, origen_id: pago.conversion_id, destino_id: nuevaConversionId };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;

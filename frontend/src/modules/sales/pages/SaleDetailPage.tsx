@@ -20,7 +20,10 @@ import AdicionalesVentaCard from '../components/AdicionalesVentaCard';
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import DocumentoCuota from '../components/DocumentoCuota';
-import { conversionsApi, type DocumentoDeCuota } from '@/modules/conversions/api/conversions.api';
+import { conversionsApi, type DocumentoDeCuota, type Conversion } from '@/modules/conversions/api/conversions.api';
+import EditConversionDialog from '@/modules/conversions/components/EditConversionDialog';
+import MoverPagoDialog from '@/modules/conversions/components/MoverPagoDialog';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
 import BotonCrearLink from '@/modules/links-pago/components/BotonCrearLink';
@@ -32,7 +35,7 @@ import LinkDeCuotaCancelada from '@/modules/links-pago/components/LinkDeCuotaCan
 import FacturaAutomaticaVentaCard from '@/modules/factura-automatica/components/FacturaAutomaticaVentaCard';
 import {
   CurrencyEur, CheckCircle, Wallet, Receipt, ArrowLeft, User, Calendar,
-  WarningCircle, CreditCard, ClockCounterClockwise,
+  WarningCircle, CreditCard, ClockCounterClockwise, ArrowsLeftRight, Trash, PencilSimple,
 } from '@phosphor-icons/react';
 
 function fmt(n: unknown) {
@@ -89,6 +92,27 @@ function Chip({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'mute'; childr
   return <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }
 
+
+// Qué pago(s) de la lista hacen que la venta quede cobrada de más: por orden de
+// fecha, desde el primero que hace que la suma acumulada pase del total en
+// adelante (CRM#1433 / CRM-ISEIE#1024).
+export function pagosQueSobran(pagos: Pago[], total: number): Set<number> {
+  const ordenados = [...pagos].sort((a, b) => {
+    const fa = new Date(a.fecha).getTime();
+    const fb = new Date(b.fecha).getTime();
+    return fa !== fb ? fa - fb : a.id - b.id;
+  });
+  const sobran = new Set<number>();
+  let acumulado = 0;
+  let pasado = false;
+  for (const pg of ordenados) {
+    acumulado += Number(pg.importe) || 0;
+    if (!pasado && acumulado > total + 0.005) pasado = true;
+    if (pasado) sobran.add(pg.id);
+  }
+  return sobran;
+}
+
 export default function SaleDetailPage() {
   const { id } = useParams();
   const { can } = usePermission();
@@ -99,6 +123,11 @@ export default function SaleDetailPage() {
   const [recarga, setRecarga] = useState(0);
   // El documento de cada cuota (CRM#1338): factura, la de toda la venta, proforma o qué falta.
   const [documentos, setDocumentos] = useState<Map<number, DocumentoDeCuota>>(new Map());
+  // Las tres acciones del cobro de más: corregir el total, unir a otra venta o devolverlo.
+  const [editandoTotal, setEditandoTotal] = useState(false);
+  const [pagoAMover, setPagoAMover] = useState<Pago | null>(null);
+  const [pagoABorrar, setPagoABorrar] = useState<number | null>(null);
+  const [borrandoPago, setBorrandoPago] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -123,6 +152,22 @@ export default function SaleDetailPage() {
       .catch(() => setDocumentos(new Map()));
   }, [id, recarga]);
 
+  async function confirmarBorrarPago(): Promise<void> {
+    if (pagoABorrar === null) return;
+    setBorrandoPago(true);
+    try {
+      const res = await conversionsApi.removePayment(pagoABorrar);
+      toast({ title: 'Pago eliminado' });
+      if (res?.data?.aviso) toast({ title: 'Comisión ya pagada', description: res.data.aviso, variant: 'warning', duration: 10000 });
+      setRecarga((n) => n + 1);
+    } catch (err: any) {
+      toast({ title: 'Error', description: err?.data?.error || err?.message || 'Error desconocido', variant: 'destructive' });
+    } finally {
+      setBorrandoPago(false);
+      setPagoABorrar(null);
+    }
+  }
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -146,6 +191,7 @@ export default function SaleDetailPage() {
   const cobradoDeMas = Number(venta.cobrado_de_mas || 0);
   const guardado = venta.importe_pagado_guardado;
   const noCuadra = guardado != null && Math.abs(Number(guardado) - Number(venta.importe_pagado || 0)) > 0.005;
+  const sobranIds = pagosQueSobran(pagos, Number(venta.importe_total || 0));
 
   return (
     // El margen de scroll, como en Ventas (#619): la barra fija de arriba no
@@ -388,30 +434,84 @@ export default function SaleDetailPage() {
                 </tr>
               </thead>
               <tbody>
-                {pagos.map((pg) => (
-                  <tr key={pg.id} className="border-b border-border/50 last:border-0">
-                    <td className="py-2 text-muted-foreground whitespace-nowrap">{fecha(pg.fecha)}</td>
-                    <td className="py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">{fmt(pg.importe)}</td>
-                    <td className="py-2 pl-4">{pg.cuota_numero ? <Chip tone="mute">Cuota {pg.cuota_numero}</Chip> : <span className="text-muted-foreground">—</span>}</td>
-                    <td className="py-2">
-                      {pg.pagado_por_stripe ? <Chip tone="mute">Stripe</Chip> : (pg.metodo || '—')}
-                    </td>
-                    <td className="py-2">
-                      {pg.factura_codigo
-                        ? <span className="font-mono text-[11px] whitespace-nowrap">{pg.factura_codigo}</span>
-                        : <Chip tone="warn">Sin factura</Chip>}
-                      {pg.factura_envio_nota && (
-                        <span className="block text-[10px] text-warning-soft-foreground">{pg.factura_envio_nota}</span>
-                      )}
-                    </td>
-                    <td className="py-2 text-[11px] text-muted-foreground max-w-[240px] truncate" title={pg.notas || ''}>{pg.notas || '—'}</td>
-                  </tr>
-                ))}
+                {pagos.map((pg) => {
+                  const sobra = sobranIds.has(pg.id);
+                  return (
+                    <tr key={pg.id} className={`border-b border-border/50 last:border-0 ${sobra ? 'bg-warning-soft/40' : ''}`}>
+                      <td className="py-2 text-muted-foreground whitespace-nowrap">{fecha(pg.fecha)}</td>
+                      <td className="py-2 text-right tabular-nums font-semibold text-emerald-600 dark:text-emerald-400">
+                        {fmt(pg.importe)}
+                        {sobra && <span className="block"><Chip tone="warn">Este cobro sobra</Chip></span>}
+                      </td>
+                      <td className="py-2 pl-4">{pg.cuota_numero ? <Chip tone="mute">Cuota {pg.cuota_numero}</Chip> : <span className="text-muted-foreground">—</span>}</td>
+                      <td className="py-2">
+                        {pg.pagado_por_stripe ? <Chip tone="mute">Stripe</Chip> : (pg.metodo || '—')}
+                      </td>
+                      <td className="py-2">
+                        {pg.factura_codigo
+                          ? <span className="font-mono text-[11px] whitespace-nowrap">{pg.factura_codigo}</span>
+                          : <Chip tone="warn">Sin factura</Chip>}
+                        {pg.factura_envio_nota && (
+                          <span className="block text-[10px] text-warning-soft-foreground">{pg.factura_envio_nota}</span>
+                        )}
+                      </td>
+                      <td className="py-2 text-[11px] text-muted-foreground max-w-[240px] truncate" title={pg.notas || ''}>
+                        {pg.notas || '—'}
+                        {sobra && (
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 whitespace-nowrap">
+                            {can('conversions.edit') && (
+                              <button type="button" onClick={() => setEditandoTotal(true)}
+                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline">
+                                <PencilSimple size={12} weight="bold" /> Corregir el total
+                              </button>
+                            )}
+                            {can('conversions.cobros') && (
+                              <>
+                                <button type="button" onClick={() => setPagoAMover(pg)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-info hover:underline">
+                                  <ArrowsLeftRight size={12} weight="bold" /> Unir a otra venta
+                                </button>
+                                <button type="button" onClick={() => setPagoABorrar(pg.id)}
+                                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-destructive hover:underline">
+                                  <Trash size={12} weight="bold" /> Devolverlo
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
+
+      <EditConversionDialog
+        conversion={editandoTotal ? (venta as unknown as Conversion) : null}
+        onClose={() => setEditandoTotal(false)}
+        onSaved={() => setRecarga((n) => n + 1)}
+      />
+      <MoverPagoDialog
+        open={pagoAMover !== null}
+        payment={pagoAMover}
+        currentConversionId={venta.id}
+        projectId={venta.project_id ?? null}
+        onClose={() => setPagoAMover(null)}
+        onMoved={() => { setPagoAMover(null); setRecarga((n) => n + 1); }}
+      />
+      <ConfirmDialog
+        open={pagoABorrar !== null}
+        title="¿Devolver este cobro?"
+        message="Se borra el pago y se recalcula lo cobrado de la venta. No se puede deshacer."
+        tone="destructive"
+        confirmLabel="Devolverlo"
+        loading={borrandoPago}
+        onConfirm={confirmarBorrarPago}
+        onCancel={() => setPagoABorrar(null)}
+      />
     </div>
   );
 }

@@ -101,6 +101,13 @@ export const createPaymentSchema = z.object({
   referencia,
   // Confirmacion explicita cuando de verdad son dos cobros iguales seguidos.
   permitir_duplicado: z.boolean().optional(),
+    // Confirmación explícita cuando el cobro deja la venta con más de lo que debe (CRM#1433 / CRM-ISEIE#1024).
+  permitir_cobrar_de_mas: z.boolean().optional(),
+});
+
+// «Unir el cobro a otra venta» (CRM#1433 / CRM-ISEIE#1024).
+export const movePaymentSchema = z.object({
+  conversion_id: z.number().int().positive('conversion_id debe ser un entero positivo'),
 });
 
 // Cobrar una cuota. Antes el controlador leia el cuerpo sin validar: el método

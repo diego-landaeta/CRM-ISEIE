@@ -27,6 +27,8 @@ router.get('/cuotas', puede('conversions.view'), ctrl.cuotas);
 router.get('/filas', puede('conversions.view'), ctrl.filas);
 // Ventas del mismo alumno y programa, para revisar (CRM#898). Quien puede editar ventas.
 router.get('/posibles-repetidas', puede('conversions.edit'), ctrl.posiblesRepetidas);
+// Ventas con más cobrado que su total, para revisarlas (CRM#1433 / CRM-ISEIE#1024).
+router.get('/cobradas-de-mas', puede('conversions.edit'), ctrl.cobradasDeMas);
 // Fecha de inicio del curso (CRM#1036): qué productos la exigen (los formularios
 // de venta) y las ventas ya hechas que la tienen pendiente (quien edita ventas).
 router.get('/productos-con-curso', puede('conversions.view'), ctrl.productosConCursoMoodle);
@@ -46,7 +48,8 @@ router.post('/:id/payments', puede('conversions.cobros'), ctrl.addPayment);
 // El gestor puede borrar pagos de leads asignados a él. Admin/superadmin siempre.
 // Ownership se valida dentro del controller.
 router.delete('/payments/:paymentId', puede('conversions.cobros'), ctrl.removePayment);
-
+// «Unir el cobro a otra venta» cuando una venta quedó cobrada de más (CRM#1433 / CRM-ISEIE#1024).
+router.patch('/payments/:paymentId/mover', puede('conversions.cobros'), ctrl.movePayment);
 // Cuotas (CRM-183)
 router.get('/:id/installments', puede('conversions.view'), ctrl.listInstallments);
 // CRM#1338: qué documento sale al cobrar (antes de guardar) y cuál tiene cada cuota.

@@ -80,34 +80,42 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
       toast({ title: 'Importe invalido', variant: 'destructive' });
       return;
     }
-    if (importe > pendiente) {
-      toast({ title: 'Importe excede pendiente', description: `Pendiente: ${formatCurrency(pendiente)}`, variant: 'destructive' });
-      return;
-    }
     setSaving(true);
-    async function enviar(permitirDuplicado: boolean) {
+    // CRM#1433 / CRM-ISEIE#1024: antes, pasarse del pendiente bloqueaba aquí
+    // mismo sin ninguna salida (ni al servidor llegaba) — si la venta ya
+    // estaba cobrada de más (Stripe/PayPal), `pendiente` queda negativo y esto
+    // impedía apuntar NINGÚN cobro más. Ahora se manda igual y es el servidor
+    // quien avisa (409 COBRO_DE_MAS) con la opción de confirmar.
+    async function enviar(opts: { permitirDuplicado?: boolean; permitirCobrarDeMas?: boolean } = {}) {
       return conversionsApi.addPayment(conversion!.id, {
         importe,
         fecha: form.fecha,
         notas: form.notas || null,
         metodo: form.metodo || null,
         referencia: esBancario(form.metodo) && form.referencia.trim() ? form.referencia.trim() : null,
-        ...(permitirDuplicado ? { permitir_duplicado: true } : {}),
+        ...(opts.permitirDuplicado ? { permitir_duplicado: true } : {}),
+        ...(opts.permitirCobrarDeMas ? { permitir_cobrar_de_mas: true } : {}),
       });
     }
     try {
       let res;
       try {
-        res = await enviar(false);
+        res = await enviar();
       } catch (err: any) {
-        // El servidor ha visto un cobro igual muy cerca en el tiempo. Preguntamos
-        // en vez de crear el duplicado a ciegas.
-        if (err?.data?.code !== 'DUPLICATE_PAYMENT') throw err;
-        const seguir = window.confirm(
-          `${err.data.error}\n\n¿Seguro que quieres registrarlo igualmente?`,
-        );
-        if (!seguir) { setSaving(false); return; }
-        res = await enviar(true);
+        // El servidor ha visto un cobro igual muy cerca en el tiempo, o este
+        // cobro deja la venta con más cobrado que su total. Preguntamos en vez
+        // de bloquear sin salida o crear el duplicado a ciegas.
+        if (err?.data?.code === 'DUPLICATE_PAYMENT') {
+          const seguir = window.confirm(`${err.data.error}\n\n¿Seguro que quieres registrarlo igualmente?`);
+          if (!seguir) { setSaving(false); return; }
+          res = await enviar({ permitirDuplicado: true });
+        } else if (err?.data?.code === 'COBRO_DE_MAS') {
+          const seguir = window.confirm(`${err.data.error}`);
+          if (!seguir) { setSaving(false); return; }
+          res = await enviar({ permitirCobrarDeMas: true });
+        } else {
+          throw err;
+        }
       }
       if (res.success) {
         toast({ title: 'Pago registrado', description: formatCurrency(importe) });
@@ -188,7 +196,6 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
                 type="number"
                 step="0.01"
                 min="0.01"
-                max={pendiente}
                 value={form.importe}
                 onChange={e => setForm({ ...form, importe: e.target.value })}
                 placeholder={`Max ${formatCurrency(pendiente)}`}
