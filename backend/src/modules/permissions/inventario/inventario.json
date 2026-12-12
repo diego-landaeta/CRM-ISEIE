@@ -3403,6 +3403,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/conversions/cobradas-de-mas",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/cobradas-de-mas",
+  "relativa": "GET /cobradas-de-mas",
+  "controlador": "cobradasDeMas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/conversions/productos-con-curso",
   "tipo": "ruta",
   "modulo": "conversions",
@@ -3564,6 +3586,28 @@
   "ruta": "/api/conversions/payments/:paymentId",
   "relativa": "DELETE /payments/:paymentId",
   "controlador": "removePayment",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.cobros"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/conversions/payments/:paymentId/mover",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "PATCH",
+  "ruta": "/api/conversions/payments/:paymentId/mover",
+  "relativa": "PATCH /payments/:paymentId/mover",
+  "controlador": "movePayment",
   "publica": false,
   "guardias": [
    {
