@@ -1,6 +1,8 @@
 import { query } from '../../shared/config/db.js';
 import { COBRADO_DE } from '../conversions/cobrado.js';
-import { ZONA, horaDelDiaAnterior, campusDeLaLista } from './matricula-moodle.config.js';
+import {
+  ZONA, horaDelDiaAnterior, campusDeLaLista, campusEnPantalla, horasEnPantalla, activaEnElServidor,
+} from './matricula-moodle.config.js';
 
 /**
  * Matrícula automática en Moodle (#767) · las consultas.
@@ -18,17 +20,44 @@ const ACTIVAS = `('programada', 'lista', 'fallo')`;
  * `base` es NOW() al programar y `created_at` al revisar la fecha: así el
  * valor no se mueve solo cada hora.
  */
-export const MOMENTO_SQL = (fecha, base) => {
-  const h = horaDelDiaAnterior(); // entero validado (0-23)
+export const MOMENTO_SQL = (fecha, base, proyecto = null) => {
+  const h = horaSql(proyecto);
   return `CASE WHEN ${fecha} IS NULL THEN ${base}
                ELSE GREATEST(${base}, ((${fecha} - 1) + make_time(${h}, 0, 0)) AT TIME ZONE '${ZONA}') END`;
 };
 
-/** Filtro del interruptor por campus. Devuelve [sql, params] a partir de `$n`. */
+/**
+ * La hora, en SQL. Sin campus con su hora en la pantalla (#840), la del servidor, como
+ * siempre. Con alguno, un CASE por el campus de la fila. Todo enteros ya validados.
+ */
+function horaSql(proyecto) {
+  const h = horaDelDiaAnterior(); // entero validado (0-23)
+  const pares = proyecto ? horasEnPantalla() : [];
+  if (!pares.length) return String(h);
+  return `(CASE ${proyecto} ${pares.map(([id, hora]) => `WHEN ${id} THEN ${hora}`).join(' ')} ELSE ${h} END)`;
+}
+
+/**
+ * Filtro del interruptor por campus. Devuelve [sql, params] a partir de `$n`.
+ * Sin nada en la pantalla, como siempre: la lista del `.env` (vacía = todos). Con
+ * algo (#840): los encendidos en la pantalla, sí; los apagados, no; el resto, lo
+ * que diga el `.env` (encendido y, si tiene lista, en ella).
+ */
 function filtroDeCampus(aliasProyecto, n) {
   const lista = campusDeLaLista();
-  if (!lista.length) return ['', []];
-  return [` AND (${aliasProyecto}.id::text = ANY($${n}::text[]) OR lower(${aliasProyecto}.slug) = ANY($${n}::text[]))`, [lista]];
+  const { encendidos, apagados } = campusEnPantalla();
+  const enLista = (k) => `(${aliasProyecto}.id::text = ANY($${k}::text[]) OR lower(${aliasProyecto}.slug) = ANY($${k}::text[]))`;
+  if (!encendidos.length && !apagados.length) {
+    if (!lista.length) return ['', []];
+    return [` AND ${enLista(n)}`, [lista]];
+  }
+  let servidor = 'FALSE';
+  const params = [encendidos, apagados];
+  if (activaEnElServidor()) {
+    if (lista.length) { servidor = enLista(n + 2); params.push(lista); } else servidor = 'TRUE';
+  }
+  return [` AND (${aliasProyecto}.id = ANY($${n}::int[])
+              OR (NOT (${aliasProyecto}.id = ANY($${n + 1}::int[])) AND ${servidor}))`, params];
 }
 
 /**
@@ -40,7 +69,7 @@ export async function programar(db, conversionId) {
   const [campus, extra] = filtroDeCampus('p', 2);
   const { rows } = await db.query(
     `INSERT INTO matriculas_moodle (conversion_id, lead_id, project_id, programada_para)
-     SELECT c.id, c.lead_id, c.project_id, ${MOMENTO_SQL('c.fecha_inicio', 'NOW()')}
+     SELECT c.id, c.lead_id, c.project_id, ${MOMENTO_SQL('c.fecha_inicio', 'NOW()', 'c.project_id')}
        FROM conversions c
        JOIN projects p ON p.id = c.project_id
       WHERE c.id = $1${campus}
@@ -88,7 +117,7 @@ export async function ajustarFechas() {
   const { rowCount } = await query(
     `UPDATE matriculas_moodle m
         SET programada_para = x.momento, updated_at = NOW()
-       FROM (SELECT m2.id, ${MOMENTO_SQL('c.fecha_inicio', 'm2.created_at')} AS momento
+       FROM (SELECT m2.id, ${MOMENTO_SQL('c.fecha_inicio', 'm2.created_at', 'm2.project_id')} AS momento
                FROM matriculas_moodle m2 JOIN conversions c ON c.id = m2.conversion_id
               WHERE m2.estado = 'programada') x
       WHERE m.id = x.id AND m.programada_para IS DISTINCT FROM x.momento`
