@@ -128,7 +128,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('ficha-ventas'),
         titulo: 'Historial de compras',
-        texto: 'Sus ventas, con lo cobrado y lo que falta de cada una. Si lo llevas tú, desde aquí se registran y se editan. Justo encima, sus links de pago.',
+        texto: 'Sus ventas, con lo cobrado y lo que falta de cada una. Si lo llevas tú, desde aquí se registran y se editan. Justo encima, sus links de pago. En cada venta se dice quién es la vendedora y si viene fijada en la venta o heredada del prospecto.',
       },
       {
         donde: anclaje('ficha-estado'),
