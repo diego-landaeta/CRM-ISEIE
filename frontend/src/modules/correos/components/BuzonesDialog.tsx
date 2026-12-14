@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
-  X, Plus, PlugsConnected, PencilSimple, Trash, CheckCircle, WarningCircle, CaretDown, EnvelopeSimple,
+  X, Plus, PlugsConnected, PencilSimple, Trash, CheckCircle, WarningCircle, CaretDown, EnvelopeSimple, PaperPlaneTilt,
 } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
@@ -62,6 +62,7 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
   const [oferta, setOferta] = useState<(OfertaCorreoEmpresa & { buzonId: number }) | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [probando, setProbando] = useState<number | null>(null);
+  const [probandoEnvio, setProbandoEnvio] = useState<number | null>(null);
 
   useModalAccesible(ref, { open: !quitando && !oferta, onClose: onCerrar, bloqueado: ocupado });
 
@@ -86,6 +87,23 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
     } catch (e) {
       toast({ title: 'No se pudo probar', description: (e as Error).message, variant: 'destructive' });
     } finally { setProbando(null); }
+  }
+
+  async function probarEnvioGuardado(b: Buzon) {
+    setProbandoEnvio(b.id);
+    try {
+      const r = await correosApi.probarEnvio({}, b.id);
+      if (r.data.ok) {
+        toast({
+          title: `«${b.nombre}» mandó la prueba`,
+          description: r.data.origen === 'servidor' ? 'Por el servidor configurado en el servidor (.env).' : 'Por su propio servidor de salida.',
+        });
+      } else {
+        toast({ title: `«${b.nombre}» no pudo mandar`, description: r.data.motivo, variant: 'destructive' });
+      }
+    } catch (e) {
+      toast({ title: 'No se pudo probar el envío', description: (e as Error).message, variant: 'destructive' });
+    } finally { setProbandoEnvio(null); }
   }
 
   async function quitar() {
@@ -192,12 +210,21 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                           <span className="text-[11px] text-muted-foreground">Aún no se ha leído</span>
                         )}
                         <span className="text-[11px] text-muted-foreground">· {b.recibidos} recibidos</span>
+                        {b.copia_en_enviados && (
+                          <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                            Copia en Enviados
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button type="button" onClick={() => probarGuardado(b)} disabled={probando === b.id}
                         className="h-8 px-2.5 rounded-md border border-border text-xs font-medium inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-50">
                         <PlugsConnected size={13} weight="bold" /> {probando === b.id ? 'Probando…' : 'Probar'}
+                      </button>
+                      <button type="button" onClick={() => probarEnvioGuardado(b)} disabled={probandoEnvio === b.id}
+                        className="h-8 px-2.5 rounded-md border border-border text-xs font-medium inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-50">
+                        <PaperPlaneTilt size={13} weight="bold" /> {probandoEnvio === b.id ? 'Probando…' : 'Probar envío'}
                       </button>
                       <button type="button" onClick={() => setEditando(b)} aria-label={`Cambiar ${b.nombre}`}
                         className="h-8 w-8 rounded-md border border-border inline-flex items-center justify-center hover:bg-muted">
@@ -273,10 +300,19 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
   const [host, setHost] = useState('');
   const [puerto, setPuerto] = useState('');
   const [usuario, setUsuario] = useState('');
+  const [avanzadoSalida, setAvanzadoSalida] = useState(false);
+  const [smtpHost, setSmtpHost] = useState('');
+  const [smtpPuerto, setSmtpPuerto] = useState('');
+  const [smtpSeguridad, setSmtpSeguridad] = useState<'' | 'ssl' | 'tls'>('');
+  const [smtpUsuario, setSmtpUsuario] = useState('');
+  const [smtpClave, setSmtpClave] = useState('');
+  const [copiaEnEnviados, setCopiaEnEnviados] = useState(buzon?.copia_en_enviados ?? false);
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [probando, setProbando] = useState(false);
   const [prueba, setPrueba] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [probandoEnvio, setProbandoEnvio] = useState(false);
+  const [pruebaEnvio, setPruebaEnvio] = useState<{ ok: boolean; texto: string } | null>(null);
 
   useEffect(() => {
     if (!can('facturas.view')) return;
@@ -296,6 +332,12 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
     if (host.trim()) d.host = host.trim();
     if (puerto.trim()) d.puerto = Number(puerto);
     if (usuario.trim()) d.usuario = usuario.trim();
+    if (smtpHost.trim()) d.smtpHost = smtpHost.trim();
+    if (smtpPuerto.trim()) d.smtpPuerto = Number(smtpPuerto);
+    if (smtpSeguridad) d.smtpSeguridad = smtpSeguridad;
+    if (smtpUsuario.trim()) d.smtpUsuario = smtpUsuario.trim();
+    if (smtpClave) d.smtpClave = smtpClave;
+    d.copiaEnEnviados = copiaEnEnviados;
     d.project_id = projectId ? Number(projectId) : null;
     d.empresa_id = empresaId ? Number(empresaId) : null;
     return d;
@@ -313,6 +355,24 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
     } catch (e) {
       setPrueba({ ok: false, texto: (e as Error).message });
     } finally { setProbando(false); }
+  }
+
+  async function probarEnvio() {
+    setProbandoEnvio(true);
+    setPruebaEnvio(null);
+    try {
+      const { nombre: _n, project_id: _p, empresa_id: _e, ...conexion } = datos();
+      const r = await correosApi.probarEnvio(conexion, buzon?.id);
+      setPruebaEnvio(r.data.ok
+        ? {
+          ok: true,
+          texto: `Se mandó${r.data.origen === 'servidor' ? ', por el servidor configurado en el servidor (.env)' : ', por su propio servidor de salida'}.`
+            + (copiaEnEnviados && r.data.copiaEnEnviados === false ? ' La copia en «Enviados» no se pudo guardar.' : ''),
+        }
+        : { ok: false, texto: r.data.motivo || 'No se pudo mandar.' });
+    } catch (e) {
+      setPruebaEnvio({ ok: false, texto: (e as Error).message });
+    } finally { setProbandoEnvio(false); }
   }
 
   async function guardar(e: React.FormEvent) {
@@ -416,6 +476,75 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
             {prueba.texto}
           </p>
         )}
+
+        <div className="border border-border rounded-lg">
+          <button type="button" onClick={() => setAvanzadoSalida((v) => !v)} aria-expanded={avanzadoSalida}
+            className="w-full flex items-center justify-between px-3 h-9 text-xs font-semibold text-muted-foreground hover:text-foreground">
+            Servidor de salida (para mandar correo desde este buzón)
+            <CaretDown size={12} weight="bold" className={`transition-transform ${avanzadoSalida ? 'rotate-180' : ''}`} />
+          </button>
+          {avanzadoSalida && (
+            <div className="p-3 pt-0 space-y-3">
+              <p className="text-xs text-muted-foreground">
+                1. Si lo dejas en blanco, se manda con el mismo servidor y la misma contraseña con la que este buzón
+                lee el correo. 2. Si tampoco hay nada ahí, se usa el que tenga configurado el servidor — y si no hay
+                ninguno, no se puede mandar por este buzón. 3. La pantalla siempre manda antes que el servidor.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="block sm:col-span-2">
+                  <span className={ROTULO}>Servidor SMTP</span>
+                  <input value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} autoComplete="off"
+                    placeholder={cambio ? 'El guardado (o el de lectura)' : 'smtp.hostinger.com'} className={CAMPO} />
+                </label>
+                <label className="block">
+                  <span className={ROTULO}>Puerto</span>
+                  <input inputMode="numeric" value={smtpPuerto} onChange={(e) => setSmtpPuerto(e.target.value.replace(/\D/g, ''))}
+                    placeholder={cambio ? 'El guardado' : '465'} className={CAMPO} />
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="block">
+                  <span className={ROTULO}>Seguridad</span>
+                  <select value={smtpSeguridad} onChange={(e) => {
+                    const v = e.target.value as '' | 'ssl' | 'tls';
+                    setSmtpSeguridad(v);
+                    if (v && !smtpPuerto) setSmtpPuerto(v === 'ssl' ? '465' : '587');
+                  }} className={CAMPO}>
+                    <option value="">— Igual que antes</option>
+                    <option value="ssl">SSL/TLS (465)</option>
+                    <option value="tls">STARTTLS (587)</option>
+                  </select>
+                </label>
+                <label className="block sm:col-span-2">
+                  <span className={ROTULO}>Usuario</span>
+                  <input value={smtpUsuario} onChange={(e) => setSmtpUsuario(e.target.value)} autoComplete="off"
+                    placeholder={cambio ? 'El guardado (o el de lectura)' : 'Si es distinto del de lectura'} className={CAMPO} />
+                </label>
+              </div>
+              <label className="block">
+                <span className={ROTULO}>Contraseña de salida</span>
+                <input type="password" value={smtpClave} onChange={(e) => setSmtpClave(e.target.value)}
+                  autoComplete="new-password" placeholder={cambio ? 'Déjala en blanco para no cambiarla' : 'Si es distinta de la de lectura'}
+                  className={`${CAMPO} font-mono`} />
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={copiaEnEnviados} onChange={(e) => setCopiaEnEnviados(e.target.checked)}
+                  className="h-4 w-4 rounded border-border" />
+                Guardar una copia de lo que se manda en la carpeta «Enviados» de este buzón
+              </label>
+              <button type="button" onClick={probarEnvio} disabled={probandoEnvio || guardando}
+                className="h-8 px-3 rounded-md border border-border text-xs font-bold inline-flex items-center gap-1.5 hover:bg-muted disabled:opacity-50">
+                <PaperPlaneTilt size={13} weight="bold" /> {probandoEnvio ? 'Probando…' : 'Probar envío'}
+              </button>
+              {pruebaEnvio && (
+                <p role="status" className={`text-sm flex items-start gap-1.5 ${pruebaEnvio.ok ? 'text-success' : 'text-destructive'}`}>
+                  {pruebaEnvio.ok ? <CheckCircle size={16} weight="fill" className="shrink-0 mt-0.5" /> : <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />}
+                  {pruebaEnvio.texto}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <footer className="p-4 border-t border-border flex flex-wrap gap-2 justify-end">

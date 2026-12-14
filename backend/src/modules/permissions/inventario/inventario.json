@@ -4439,6 +4439,28 @@
   "puertas": []
  },
  {
+  "id": "POST /api/correos/buzones/probar-envio",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "POST",
+  "ruta": "/api/correos/buzones/probar-envio",
+  "relativa": "POST /buzones/probar-envio",
+  "controlador": "probarEnvio",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "PATCH /api/correos/buzones/:id",
   "tipo": "ruta",
   "modulo": "correos",
@@ -4490,6 +4512,28 @@
   "ruta": "/api/correos/buzones/:id/probar",
   "relativa": "POST /buzones/:id/probar",
   "controlador": "probar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "correos.buzones"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/correos/buzones/:id/probar-envio",
+  "tipo": "ruta",
+  "modulo": "correos",
+  "metodo": "POST",
+  "ruta": "/api/correos/buzones/:id/probar-envio",
+  "relativa": "POST /buzones/:id/probar-envio",
+  "controlador": "probarEnvio",
   "publica": false,
   "guardias": [
    {

@@ -75,15 +75,26 @@ export function hayBuzonQueLeer() {
 }
 
 /** Cifra la conexión de un buzón para guardarla. Es lo único que se escribe de ella en la base. */
-export function cifrarConexion({ host, puerto, usuario, clave }) {
-  const { encrypted, iv, authTag } = encrypt(JSON.stringify({ host, puerto, usuario, clave }));
+export function cifrarConexion({ host, puerto, usuario, clave, smtpHost, smtpPuerto, smtpSeguridad, smtpUsuario, smtpClave }) {
+  const salida = (smtpHost || smtpUsuario || smtpClave)
+    ? { smtpHost, smtpPuerto, smtpSeguridad, smtpUsuario, smtpClave }
+    : {};
+  const { encrypted, iv, authTag } = encrypt(JSON.stringify({ host, puerto, usuario, clave, ...salida }));
   return { cifrado: encrypted, iv, auth_tag: authTag };
 }
 
 /** La conexión de una fila de `correo_buzones`, descifrada. Solo para hablar con el servidor. */
 export function descifrarConexion(fila) {
   const c = JSON.parse(decrypt(fila.cifrado, fila.iv, fila.auth_tag));
-  return { host: c.host, puerto: Number(c.puerto) || 993, usuario: c.usuario, clave: c.clave };
+  return {
+    host: c.host, puerto: Number(c.puerto) || 993, usuario: c.usuario, clave: c.clave,
+    // Servidor de salida (CRM-ISEIE#1056): opcional, puede no estar configurado.
+    smtpHost: c.smtpHost || null,
+    smtpPuerto: c.smtpPuerto ? Number(c.smtpPuerto) : null,
+    smtpSeguridad: c.smtpSeguridad || null,
+    smtpUsuario: c.smtpUsuario || null,
+    smtpClave: c.smtpClave || null,
+  };
 }
 
 /**
