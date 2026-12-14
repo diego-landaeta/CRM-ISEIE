@@ -18,6 +18,9 @@ import {
   campus (Diego, #1059: «igual que las tutoras de hoy»). «Profesor sin permiso de
   edición» (`teacher`) no le deja redactar el curso: se marca aparte y no cuenta como
   listo. El CRM no matricula a nadie como profesora: solo mira.
+  «Tutor redactor» (`tutorredactor`, el rol que crea el plugin local_crm: CRM-ISEIE#962)
+  también cuenta como lista, de serie: le deja redactar, pero no corregir ni recibir las
+  dudas del chat del curso.
 
   Dos sitios:
     · la ficha de Tutores (quien gestiona tutores), con el enlace a la página de
@@ -54,12 +57,25 @@ const porQue = (por: PorQueEsSuyo[]) => por.map((p) => POR[p] || p).join(' y ');
 /** Qué hacer en Moodle con el curso, para quien lo puede hacer. */
 const accion = (estado: EstadoCursoRedaccion) => (estado === 'sin_matricula' ? 'Matricularla en Moodle' : 'Cambiarle el rol en Moodle');
 
+/** El rol de quien solo redacta, que crea el plugin local_crm en cada campus (CRM-ISEIE#962). */
+const TUTOR_REDACTOR = 'tutorredactor';
+
 /** «Profesor» de verdad, o lista con otro rol que el campus da a sus tutoras (MOODLE_ROLES_TUTORA, ISEIE: «Gestor»). */
 const conRolDeTutora = (c: CursoRedaccion) => c.estado === 'profesora' && !c.roles.includes('editingteacher') && c.roles.length > 0;
 
-function Curso({ c, propia, soloVer = false }: { c: CursoRedaccion; propia: boolean; soloVer?: boolean }) {
+/** Lista por «Tutor redactor», sin «Profesor»: redacta, pero no corrige ni recibe las dudas. */
+const comoRedactora = (c: CursoRedaccion) => conRolDeTutora(c) && c.roles.includes(TUTOR_REDACTOR);
+
+/** El texto del estado: «Profesor», «Tutor redactor» o, con otro rol que el campus da a sus tutoras, «Rol de tutora». */
+const estadoDe = (c: CursoRedaccion): Estado => {
+  if (comoRedactora(c)) return { ...ESTADO.profesora, texto: 'Tutor redactor' };
   // Con un rol de MOODLE_ROLES_TUTORA cuenta como lista, pero no se llama «Profesor».
-  const e = conRolDeTutora(c) ? { ...ESTADO.profesora, texto: 'Rol de tutora' } : ESTADO[c.estado];
+  if (conRolDeTutora(c)) return { ...ESTADO.profesora, texto: 'Rol de tutora' };
+  return ESTADO[c.estado];
+};
+
+function Curso({ c, propia, soloVer = false }: { c: CursoRedaccion; propia: boolean; soloVer?: boolean }) {
+  const e = estadoDe(c);
   const falta = c.estado !== 'profesora' && c.estado !== 'sin_comprobar';
   return (
     // Nombre arriba, entero; debajo, el estado y el enlace. En una sola fila el nombre del
@@ -78,6 +94,9 @@ function Curso({ c, propia, soloVer = false }: { c: CursoRedaccion; propia: bool
           <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ${e.clase}`}>{e.texto}</span>
           {(c.estado === 'otro_rol' || conRolDeTutora(c)) && c.roles.length > 0 && (
             <span className="ml-1.5 text-xs text-muted-foreground">({c.roles.join(', ')})</span>
+          )}
+          {comoRedactora(c) && (
+            <span className="ml-1.5 text-xs text-muted-foreground">· redacta; no corrige ni recibe las dudas del curso</span>
           )}
         </span>
         <span>
@@ -184,8 +203,8 @@ export default function RedaccionEnMoodle(props: Props) {
               <p className="inline-flex items-center gap-1.5 rounded-md bg-success-soft px-2.5 py-1.5 text-xs font-semibold text-success-soft-foreground">
                 <CheckCircle size={14} weight="fill" aria-hidden />
                 {propia
-                  ? 'Lista: eres «Profesor» en todos los cursos que redactas.'
-                  : 'Lista: es «Profesor» en todos sus cursos de los campus que llevas.'}
+                  ? 'Lista: eres «Profesor» o «Tutor redactor» en todos los cursos que redactas.'
+                  : 'Lista: es «Profesor» o «Tutor redactor» en todos sus cursos de los campus que llevas.'}
               </p>
             ) : (
               <p className="inline-flex items-center gap-1.5 rounded-md bg-warning-soft px-2.5 py-1.5 text-xs font-semibold text-warning-soft-foreground">
@@ -251,7 +270,8 @@ export default function RedaccionEnMoodle(props: Props) {
         <div className="space-y-3 px-4 py-3">
           <p className="text-xs text-muted-foreground">
             Para verlos aquí y recibir sus dudas, en cada campus necesitas tu cuenta (con tu correo del CRM) y estar
-            matriculada en cada curso con el rol «Profesor», como las demás tutoras. Si falta algo, pídeselo a coordinación:
+            matriculada en cada curso con el rol «Profesor», como las demás tutoras («Tutor redactor» te deja redactar, pero
+            no recibir sus dudas). Si falta algo, pídeselo a coordinación:
             la matrícula se hace en Moodle.
           </p>
           {cuerpo}
@@ -277,7 +297,8 @@ export default function RedaccionEnMoodle(props: Props) {
             Para ver sus cursos en «Mi campus» y recibir las dudas del chat, en cada campus necesita su cuenta (con su correo
             del CRM) y estar matriculada en cada curso que redacta con el rol <strong className="font-semibold">«Profesor»</strong>{' '}
             (<code>editingteacher</code>) por matrícula manual, igual que las demás tutoras. «Profesor sin permiso de edición»
-            no le deja redactar. El CRM solo lo comprueba: la matrícula se hace en Moodle, con el enlace de cada curso.
+            no le deja redactar. Si solo redacta, también vale «Tutor redactor» (<code>tutorredactor</code>): redacta, pero
+            no corrige ni recibe las dudas. El CRM solo lo comprueba: la matrícula se hace en Moodle, con el enlace de cada curso.
           </p>
           )}
         </div>

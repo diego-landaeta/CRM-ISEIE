@@ -31,7 +31,7 @@ import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import {
-  llamar, MoodleError, textoDeMoodle, urlDelCampus, esRolDeTutora, esRolExtraDeTutora,
+  llamar, MoodleError, textoDeMoodle, urlDelCampus, esRolDeTutora, esRolExtraDeTutora, esRolDeRedactora,
 } from '../../shared/services/moodle.client.js';
 import { peticionCerrada } from '../../shared/services/moodle.limitador.js';
 import { NOMBRES_DE_ROL } from '../integrations/moodle-roles-tutora.controller.js';
@@ -84,6 +84,8 @@ export function rolParaMostrar(r, conexion) {
     cuenta: esRolDeTutora(rol, conexion),
     // Cuenta porque el campus lo añadió (Integraciones › Moodle), no por ser «Profesor».
     anadido: esRolExtraDeTutora(rol, conexion),
+    // «Tutor redactor» (CRM-ISEIE#962): de serie vale para redactar el curso, no como tutora.
+    redacta: esRolDeRedactora(rol),
   };
 }
 
@@ -176,7 +178,7 @@ export async function campusParaVerCursos(tutorId, visibles = null) {
  * Devuelve `{ project_id, campus, estado, total, pagina, paginas, por_pagina, cursos, leido_at }`
  * o, sin poder leer, lo mismo con `aviso` (sin cuenta, sin Moodle conectado) o `error` (el
  * campus no contesta) y sin cursos. Cada curso: `{ id, nombre, visible, enlace, activa,
- * roles: [{ rol, nombre, cuenta, anadido }], cuenta_como_tutora, error }`; con `error`, su
+ * roles: [{ rol, nombre, cuenta, anadido, redacta }], cuenta_como_tutora, solo_redacta, error }`; con `error`, su
  * rol no se ha podido leer (`roles` null) y no se dice nada de él.
  */
 export async function cursosEnElCampus(tutorId, projectId, { pagina = 1, actualizar = false, ...opciones } = {}) {
@@ -235,6 +237,8 @@ export async function cursosEnElCampus(tutorId, projectId, { pagina = 1, actuali
       activa: leido.error ? null : leido.activa,
       roles,
       cuenta_como_tutora: roles ? roles.some((r) => r.cuenta) : null,
+      // Solo redacta: «Tutor redactor» sin un rol que cuente como tutora (no corrige ni atiende consultas).
+      solo_redacta: roles ? !roles.some((r) => r.cuenta) && roles.some((r) => r.redacta) : null,
       error: leido.error || null,
     };
   });

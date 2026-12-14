@@ -25,6 +25,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import {
   usuarioPorCorreo, usuarioPor, estadoDeLaMatricula, MoodleError, cuentaDelToken, cuentaDelCampus, cursosDe, matriculadosDe, esRolDeTutora,
+  esRolDeRedactora,
 } from '../../shared/services/moodle.client.js';
 import { enEspera, mensajeDeEspera } from '../moodle/moodle.tokenRechazado.js';
 import { rolesDeTutoraDelCampus } from '../../shared/services/moodle.client.js';
@@ -339,7 +340,7 @@ const errorDelCampus = (err, porDefecto) => (err instanceof AppError ? err
 
 /**
  * Que esa cuenta se pueda vincular a una tutora en ese campus: que sea profesora
- * (`editingteacher` o `teacher`) de al menos un curso del campus, que no sea la
+ * (`editingteacher` o `teacher`, o «Tutor redactor») de al menos un curso del campus, que no sea la
  * cuenta del token, con la que el propio CRM habla con el campus, y que no sea
  * administradora del sitio aunque dé clase (Diego: «nunca el administrador del sitio»),
  * salvo con `excepcionAdmin` (Diego, 24/11): quien gestiona tutores lo confirma en la
@@ -381,11 +382,16 @@ async function exigirCuentaDeProfesora(conexion, cuenta, opciones, { excepcionAd
   return { adminDelSitio, permitida };
 }
 
-/** ¿Es profesora de algún curso del campus? De uno en uno y parando en el primero: lo normal es que lo sea del primero. */
+/**
+ * ¿Es profesora de algún curso del campus? De uno en uno y parando en el primero: lo normal es
+ * que lo sea del primero. «Tutor redactor» también vale (CRM-ISEIE#962): la redacción en Moodle
+ * necesita su cuenta vinculada, y vincularla no le da nada más (corregir y las consultas siguen
+ * mirando su rol en cada curso con `esRolDeTutora`).
+ */
 async function daClase(conexion, moodleUserId, opciones) {
   for (const curso of await cursosDe(conexion, moodleUserId, opciones)) {
     const yo = (await matriculadosDe(conexion, curso.id, opciones)).find((u) => u.id === Number(moodleUserId));
-    if (yo?.roles.some((r) => esRolDeTutora(r, conexion))) return true;
+    if (yo?.roles.some((r) => esRolDeTutora(r, conexion) || esRolDeRedactora(r))) return true;
   }
   return false;
 }
