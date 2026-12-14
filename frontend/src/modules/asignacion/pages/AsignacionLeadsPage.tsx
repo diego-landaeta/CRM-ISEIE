@@ -3,6 +3,8 @@ import {
   Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, ListBullets, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
@@ -91,9 +93,9 @@ export function configEnVista(c: Pick<ConfigAsignacion, 'ambito' | 'issuer_id' |
 }
 
 function ParaQuien({ c }: { c: ConfigAsignacion }) {
-  if (c.ambito === 'todas') return <span className="rounded bg-info-soft px-1.5 py-0.5 text-[10px] font-semibold text-info-soft-foreground">Todas las empresas</span>;
-  if (c.ambito === 'empresa') return <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success-soft-foreground">Toda {c.empresa || 'la empresa'}</span>;
-  return <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{c.proyecto || 'Un campus'}</span>;
+  if (c.ambito === 'todas') return <span className="rounded bg-info-soft px-1.5 py-0.5 text-[12px] font-medium text-info-soft-foreground">Todas las empresas</span>;
+  if (c.ambito === 'empresa') return <span className="rounded bg-success-soft px-1.5 py-0.5 text-[12px] font-medium text-success-soft-foreground">Toda {c.empresa || 'la empresa'}</span>;
+  return <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[12px] font-medium text-primary">{c.proyecto || 'Un campus'}</span>;
 }
 
 /** La clave recién creada: se enseña una vez, con la dirección de la entrada. */
@@ -103,19 +105,19 @@ function ClaveUnaVez({ nombre, clave, onCerrar }: { nombre: string; clave: strin
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => { caja.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, []);
   return (
-    <div ref={caja} role="status" className="space-y-2 rounded-md border border-warning bg-warning-soft p-3 text-sm text-warning-soft-foreground">
+    <div ref={caja} role="status" className="space-y-2 border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
       <p className="flex items-center gap-2 font-semibold"><Key size={15} /> Clave de la entrada de «{nombre}»: cópiala ahora</p>
       <p className="text-xs">No se vuelve a enseñar. En Make, la entrada hace un <b>POST</b> a esta dirección con la cabecera <code>Authorization: Bearer &lt;clave&gt;</code>.</p>
       {[['Dirección', URL_ENTRADA], ['Clave', clave]].map(([que, v]) => (
         <div key={que} className="flex flex-wrap items-center gap-2">
           <span className="w-20 text-xs font-semibold">{que}</span>
-          <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1.5 font-mono text-xs text-foreground">{v}</code>
-          <button type="button" onClick={() => copiar(v, que)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-bold text-foreground hover:bg-muted">
+          <code className="min-w-0 flex-1 break-all rounded-[6px] bg-card px-2 py-1.5 font-mono text-[12px] text-foreground">{v}</code>
+          <button type="button" onClick={() => copiar(v, que)} className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground hover:bg-muted">
             <Copy size={14} /> Copiar
           </button>
         </div>
       ))}
-      <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-xs font-bold text-foreground hover:bg-muted">Ya la he copiado</button>
+      <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground hover:bg-muted">Ya la he copiado</button>
     </div>
   );
 }
@@ -203,28 +205,28 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
   }
 
   return (
-    <section aria-label={`Destinos por país de ${c.nombre}`} className="space-y-1.5 rounded-md border border-border p-2.5">
+    <section aria-label={`Destinos por país de ${c.nombre}`} className="space-y-1.5 border-t border-border/60 pt-2.5">
       <div className="flex items-center gap-2">
-        <h4 className="mr-auto flex items-center gap-1.5 text-xs font-semibold"><GlobeHemisphereWest size={13} /> Destinos por país</h4>
+        <h4 className="mr-auto flex items-center gap-1.5 text-[13px] font-medium"><GlobeHemisphereWest size={13} /> Destinos por país</h4>
         {puedeEditar && !abierto && (
-          <button type="button" onClick={abrir} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted"><Plus size={12} /> Añadir país</button>
+          <button type="button" onClick={abrir} className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted"><Plus size={12} /> Añadir país</button>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[12.5px] text-muted-foreground">
         Quien entra por la web de un país con destino aquí (p. ej. ie.… → Irlanda) va a ese escenario de Make, con la gestora ya elegida, para contestarle en su idioma; sin destino, al 1 o al 2 como siempre.
       </p>
       {paises.length > 0 && (
         <ul className="space-y-1">
           {paises.map((d) => (
-            <li key={d.pais} className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold">{d.pais}</span>
+            <li key={d.pais} className="flex flex-wrap items-center gap-1.5 text-[13px]">
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] font-medium">{d.pais}</span>
               <span className="mr-auto">{nombreDelPais(d.pais)} · {d.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{d.cola}</span>
               {puedeEditar && (
                 <>
-                  <button type="button" onClick={() => probar(d.pais)} disabled={probando === d.pais} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
+                  <button type="button" onClick={() => probar(d.pais)} disabled={probando === d.pais} className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted disabled:opacity-50">
                     <PaperPlaneTilt size={12} /> {probando === d.pais ? 'Probando…' : 'Probar'}
                   </button>
-                  <button type="button" onClick={() => quitar(d.pais)} aria-label={`Quitar el destino de ${nombreDelPais(d.pais)}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10">
+                  <button type="button" onClick={() => quitar(d.pais)} aria-label={`Quitar el destino de ${nombreDelPais(d.pais)}`} className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-destructive hover:bg-destructive-soft">
                     <Trash size={12} /> Quitar
                   </button>
                 </>
@@ -233,9 +235,9 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
           ))}
         </ul>
       )}
-      {!paises.length && !abierto && <p className="text-[11px] italic text-muted-foreground">Ninguno: todos van al escenario 1 o 2.</p>}
+      {!paises.length && !abierto && <p className="text-[12.5px] italic text-tenue">Ninguno: todos van al escenario 1 o 2.</p>}
       {abierto && (
-        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+        <div className="space-y-2 rounded-[7px] bg-muted/40 p-2.5">
           <Field label="País (código de dos letras)" required htmlFor={`asig-pais-${c.id}`} error={errorPais}
             hint={sinWeb ? `Ni las webs ni las sedes de este campus dan ${codigo}: ponlo antes en Configuración › Países por subdominio o en «Sedes del formulario → país», o no entrará nadie con ese país.`
               : delCampus.length ? `Las webs de este campus: ${delCampus.map((p) => `${p.prefijo}. → ${p.pais}`).join(', ')}.` : undefined}>
@@ -252,8 +254,8 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
               placeholder={tipo === 'mailhook' ? 'xxxxx@hook.eu2.make.com' : 'https://hook.eu2.make.com/…'} className={cn(inputClass, 'font-mono')} />
           </Field>
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={guardar} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={guardar} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-[7px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar destino'}
             </button>
           </div>
@@ -305,32 +307,32 @@ function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; pue
   }
 
   return (
-    <section aria-label={`Sedes y país de ${c.nombre}`} className="space-y-1.5 rounded-md border border-border p-2.5">
+    <section aria-label={`Sedes y país de ${c.nombre}`} className="space-y-1.5 border-t border-border/60 pt-2.5">
       <div className="flex items-center gap-2">
-        <h4 className="mr-auto text-xs font-semibold">Sedes del formulario → país</h4>
+        <h4 className="mr-auto text-[13px] font-medium">Sedes del formulario → país</h4>
         {puedeEditar && !abierto && (
-          <button type="button" onClick={() => { setSede(''); setPais(''); setAbierto(true); }} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted"><Plus size={12} /> Añadir sede</button>
+          <button type="button" onClick={() => { setSede(''); setPais(''); setAbierto(true); }} className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted"><Plus size={12} /> Añadir sede</button>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[12.5px] text-muted-foreground">
         Si la entrada no trae la web, el país sale de la última línea del correo, «Enviado desde &lt;sede&gt;»: cada sede de aquí con su país (decide el destino por país y queda como país del prospecto); las que no estén, sin país, como hoy.
       </p>
       {sedes.length > 0 ? (
         <ul className="space-y-1">
           {sedes.map((s) => (
-            <li key={s.sede} className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="mr-auto">«{s.sede}» → <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold">{s.pais}</span> {nombreDelPais(s.pais)}</span>
+            <li key={s.sede} className="flex flex-wrap items-center gap-1.5 text-[13px]">
+              <span className="mr-auto">«{s.sede}» → <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] font-medium">{s.pais}</span> {nombreDelPais(s.pais)}</span>
               {puedeEditar && (
-                <button type="button" onClick={() => quitar(s)} disabled={guardando} aria-label={`Quitar la sede ${s.sede}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50">
+                <button type="button" onClick={() => quitar(s)} disabled={guardando} aria-label={`Quitar la sede ${s.sede}`} className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-destructive hover:bg-destructive-soft disabled:opacity-50">
                   <Trash size={12} /> Quitar
                 </button>
               )}
             </li>
           ))}
         </ul>
-      ) : !abierto && <p className="text-[11px] italic text-muted-foreground">Ninguna: el país solo sale de la web.</p>}
+      ) : !abierto && <p className="text-[12.5px] italic text-tenue">Ninguna: el país solo sale de la web.</p>}
       {abierto && (
-        <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
+        <div className="space-y-2 rounded-[7px] bg-muted/40 p-2.5">
           <Field label="Sede (tal como sale tras «Enviado desde»)" required htmlFor={`asig-sede-${c.id}`}
             hint={repetida ? 'Esa sede ya está: se cambia su país.' : undefined}>
             <input id={`asig-sede-${c.id}`} value={sede} onChange={(e) => setSede(e.target.value)} maxLength={120} placeholder="ISEIE Irlanda" autoComplete="off" className={inputClass} />
@@ -340,8 +342,8 @@ function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; pue
             <input id={`asig-sede-pais-${c.id}`} value={pais} onChange={(e) => setPais(e.target.value)} maxLength={2} placeholder="IE" autoComplete="off" className={cn(inputClass, 'w-24 font-mono uppercase')} />
           </Field>
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={anadir} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={anadir} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-[7px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar sede'}
             </button>
           </div>
@@ -474,10 +476,11 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
   }
 
   return (
-    <section className="space-y-3" aria-labelledby="asig-registro">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="asig-registro" className="mr-auto flex items-center gap-2 font-semibold"><ListBullets size={16} /> Registro de decisiones
-          {vista.tipo !== 'todo' && <span className="text-xs font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
+    // Rediseño CRM#1441: una sección de borde a borde; los filtros junto al título y la tabla al borde.
+    <section className="border-b border-border bg-card" aria-labelledby="asig-registro">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5 pt-4 lg:px-6">
+        <h2 id="asig-registro" className="mr-auto flex items-center gap-2 text-sm font-semibold"><ListBullets size={16} /> Registro de decisiones
+          {vista.tipo !== 'todo' && <span className="text-[12.5px] font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
         </h2>
         {campusAElegir.length > 1 && (
           <Select<number | null> value={filtro.campusId} onChange={(v) => setFiltro((f) => ({ ...f, campusId: v }))} size="sm" ariaLabel="Campus"
@@ -489,31 +492,31 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
           options={[{ value: null, label: 'Los dos escenarios' }, { value: 2, label: 'Escenario 2 · con gestora' }, { value: 1, label: 'Escenario 1 · el de siempre' }]} />
         <Select<EstadoEnvio | ''> value={filtro.estado} onChange={(v) => setFiltro((f) => ({ ...f, estado: v }))} size="sm" ariaLabel="Estado del envío"
           options={[{ value: '', label: 'Cualquier estado' }, { value: 'enviado', label: 'Enviado' }, { value: 'pendiente', label: 'Pendiente' }, { value: 'fallido', label: 'Fallido' }]} />
-        <button type="button" onClick={cargar} aria-label="Recargar" className="inline-flex h-8 items-center rounded-md border border-border px-2 hover:bg-muted"><ArrowClockwise size={14} /></button>
+        <button type="button" onClick={cargar} aria-label="Recargar" className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowClockwise size={14} /></button>
       </div>
-      <div className="overflow-x-auto rounded-md border border-border bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
-            <tr><th className="px-3 py-2">Cuándo</th><th className="px-3 py-2">Campus · formulario</th><th className="px-3 py-2">Escenario</th><th className="px-3 py-2">Gestora · por qué</th><th className="px-3 py-2">Envío</th></tr>
+      <div className="relative overflow-x-auto">
+        <table className="w-full border-collapse text-[13.5px]">
+          <thead className="text-left">
+            <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6">Cuándo</th><th className="h-9 whitespace-nowrap px-3.5">Campus · formulario</th><th className="h-9 whitespace-nowrap px-3.5">Escenario</th><th className="h-9 whitespace-nowrap px-3.5">Gestora · por qué</th><th className="h-9 whitespace-nowrap px-3.5 lg:pr-6">Envío</th></tr>
           </thead>
-          <tbody>
+          <tbody className="[&>tr:last-child>td]:border-b-0">
             {filas.map((d) => (
-              <tr key={d.id} className="border-t border-border align-top">
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded bg-muted px-1 text-[10px]">prueba</span>}</td>
-                <td className="px-3 py-2"><div className="font-medium">{d.proyecto}</div><div className="text-xs text-muted-foreground">{d.cliente || '—'}{d.cliente_email ? ` · ${d.cliente_email}` : ''}</div></td>
-                <td className="whitespace-nowrap px-3 py-2">{d.pais_destino ? <span title={`Destino de ${nombreDelPais(d.pais_destino)}`}>Destino {d.pais_destino}</span> : d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
-                <td className="px-3 py-2"><div className="font-medium">{d.responsable || '—'}{d.lead_id ? <span className="ml-1 text-xs text-muted-foreground">· lead #{d.lead_id}</span> : null}</div><div className="text-xs text-muted-foreground">{d.motivo?.texto || ''}</div></td>
-                <td className="px-3 py-2">
-                  <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', ESTADOS[d.estado])}>{d.estado}</span>
-                  {d.error && <div className="mt-1 max-w-[260px] text-xs text-destructive">{d.error}</div>}
+              <tr key={d.id} className="align-top transition-colors hover:bg-muted/40">
+                <td className="whitespace-nowrap border-b border-border/60 px-3.5 py-2.5 tabular-nums first:pl-4 lg:first:pl-6">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded-[6px] bg-muted px-1.5 text-[12px]">prueba</span>}</td>
+                <td className="border-b border-border/60 px-3.5 py-2.5"><div className="font-medium">{d.proyecto}</div><div className="text-[12.5px] text-muted-foreground">{d.cliente || '—'}{d.cliente_email ? ` · ${d.cliente_email}` : ''}</div></td>
+                <td className="whitespace-nowrap border-b border-border/60 px-3.5 py-2.5">{d.pais_destino ? <span title={`Destino de ${nombreDelPais(d.pais_destino)}`}>Destino {d.pais_destino}</span> : d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
+                <td className="border-b border-border/60 px-3.5 py-2.5"><div className="font-medium">{d.responsable || '—'}{d.lead_id ? <span className="ml-1 text-[12.5px] text-muted-foreground">· lead #{d.lead_id}</span> : null}</div><div className="text-[12.5px] text-muted-foreground">{d.motivo?.texto || ''}</div></td>
+                <td className="border-b border-border/60 px-3.5 py-2.5 lg:pr-6">
+                  <span className={cn('inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium', ESTADOS[d.estado])}>{d.estado}</span>
+                  {d.error && <div className="mt-1 max-w-[260px] text-[12.5px] text-destructive">{d.error}</div>}
                   {d.estado === 'fallido' && !d.prueba && (
-                    <button type="button" onClick={() => reenviar(d.id)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><PaperPlaneTilt size={12} /> Reenviar</button>
+                    <button type="button" onClick={() => reenviar(d.id)} className="mt-1 inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline"><PaperPlaneTilt size={12} /> Reenviar</button>
                   )}
                 </td>
               </tr>
             ))}
             {!filas.length && (
-              <tr><td colSpan={5} className="px-3 py-6 text-center text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Todavía no ha entrado ningún formulario por la asignación.'}</td></tr>
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Todavía no ha entrado ningún formulario por la asignación.'}</td></tr>
             )}
           </tbody>
         </table>
@@ -573,20 +576,21 @@ export default function AsignacionLeadsPage() {
     }
   }
 
+  // Rediseño CRM#1441: de borde a borde, sin tarjetas; cada configuración es una fila (dos por fila en el PC).
   return (
-    <div className="space-y-5">
+    <Pantalla>
       <PageHeader title="Asignación de leads" subtitle="A quién va cada formulario: a la gestora que está trabajando ahora o, si no hay nadie, al escenario de siempre."
         actions={puedeEditar ? (
-          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
+          <Button onClick={() => setDialogo(null)}>
             <Plus size={15} /> Nueva
-          </button>
+          </Button>
         ) : undefined} />
 
-      <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-sm">
+      <div className="space-y-1.5 border-b border-border px-4 py-3 text-[13.5px] lg:px-6">
         <p><b>Cómo funciona.</b> La entrada de Make recibe el formulario y lo pasa al CRM. Si alguna gestora que recibe leads en ese campus ha trabajado en el CRM en los últimos minutos, el CRM crea el lead con ella (la que menos lleva hoy en ese campus; si empatan, la que menos en total allí) y lo manda al <b>escenario 2</b>. Si no hay ninguna, lo manda al <b>escenario 1</b>, que lo crea como siempre. Si el CRM no contesta, la entrada de Make lo manda al escenario 1 por su cuenta. Si entra por la web de un país con <b>destino propio</b> (más abajo, en cada configuración), va a ese destino en vez de al 1 o al 2, siempre con la gestora ya elegida (la activa o, si no hay ninguna, la del turno).</p>
-        <p className="text-xs text-muted-foreground">Dirección de la entrada (POST con <code>Authorization: Bearer &lt;clave&gt;</code>): <code className="break-all">{URL_ENTRADA}</code></p>
-        <details className="text-xs">
-          <summary className="cursor-pointer font-semibold text-foreground">Qué cuenta como «activa»</summary>
+        <p className="text-[12.5px] text-muted-foreground">Dirección de la entrada (POST con <code>Authorization: Bearer &lt;clave&gt;</code>): <code className="break-all">{URL_ENTRADA}</code></p>
+        <details className="text-[12.5px]">
+          <summary className="cursor-pointer font-medium text-foreground">Qué cuenta como «activa»</summary>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
             <li>Cualquier acción en el CRM en los últimos minutos de la ventana (15 de serie): llamada, correo o WhatsApp registrado, nota, cambio de estado, recordatorio, paso del proceso, editar un prospecto, crear un lead, una venta, un cobro, una matrícula o una factura.</li>
             <li>También los WhatsApp que manda desde su móvil con el número conectado (no los de grupos ni el historial que baja al conectar el número).</li>
@@ -596,8 +600,8 @@ export default function AsignacionLeadsPage() {
             <li>WhatsApp: con esto encendido, el botón de WhatsApp de la web lleva a la gestora activa a la que le toca. Pulsarlo no asigna nada; cuenta cuando la persona le escribe o cuando se registra el lead.</li>
           </ul>
         </details>
-        <details className="text-xs">
-          <summary className="cursor-pointer font-semibold text-foreground">Cómo montarlo en Make, paso a paso</summary>
+        <details className="text-[12.5px]">
+          <summary className="cursor-pointer font-medium text-foreground">Cómo montarlo en Make, paso a paso</summary>
           <ol className="mt-1.5 list-decimal space-y-0.5 pl-5 text-muted-foreground">
             <li>Aquí: <b>Nueva</b>, elige el campus y pon el mailhook o la URL del <b>escenario 1</b> (el de siempre) y del <b>escenario 2</b> (el nuevo). Copia la clave: solo se enseña una vez.</li>
             <li>En Make, el <b>escenario 2</b> es una copia del de siempre <b>sin</b> la rotación por HTTP y <b>sin</b> crear el lead (el CRM ya lo ha creado con la gestora). Recibe lo mismo que el formulario y además <code>gestora</code>, <code>responsable_id</code>, <code>responsable_email</code>, <code>responsable_nombre</code>, <code>responsable_whatsapp</code> y <code>lead_id</code>.</li>
@@ -612,19 +616,21 @@ export default function AsignacionLeadsPage() {
       {clave && <ClaveUnaVez nombre={clave.nombre} clave={clave.clave} onCerrar={() => setClave(null)} />}
 
       {!cargando && !enVista.length ? (
-        <EmptyState icon={Shuffle}
-          title={vista.tipo === 'todo' ? 'Ningún campus reparte todavía por actividad' : `${vista.tipo === 'empresa' ? `Ningún campus de ${vista.nombre}` : vista.campus.nombre} no reparte todavía por actividad`}
-          description="Crea una para un campus o una empresa con los destinos de sus escenarios 1 y 2 de Make." />
+        <div className="border-b border-border bg-card">
+          <EmptyState icon={Shuffle}
+            title={vista.tipo === 'todo' ? 'Ningún campus reparte todavía por actividad' : `${vista.tipo === 'empresa' ? `Ningún campus de ${vista.nombre}` : vista.campus.nombre} no reparte todavía por actividad`}
+            description="Crea una para un campus o una empresa con los destinos de sus escenarios 1 y 2 de Make." />
+        </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid border-b border-border bg-card md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0">
           {enVista.map((c) => (
-            <article key={c.id} className="space-y-2 rounded-md border border-border bg-card p-4">
+            <article key={c.id} className="space-y-2.5 px-4 py-3.5 lg:px-6">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="mr-auto font-semibold">{c.nombre}</h3>
+                <h3 className="mr-auto text-sm font-semibold">{c.nombre}</h3>
                 <ParaQuien c={c} />
-                <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-semibold', c.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>{c.activo ? 'Encendida' : 'Apagada'}</span>
+                <span className={cn('rounded px-1.5 py-0.5 text-[12px] font-medium', c.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>{c.activo ? 'Encendida' : 'Apagada'}</span>
               </div>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12.5px]">
                 <dt className="text-muted-foreground">Activa si</dt><dd>alguna acción en los últimos {c.ventana_min} min</dd>
                 <dt className="text-muted-foreground">Escenario 1</dt><dd>{c.escenario1.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{c.escenario1.cola}</dd>
                 <dt className="text-muted-foreground">Escenario 2</dt><dd>{c.escenario2.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{c.escenario2.cola}</dd>
@@ -635,14 +641,14 @@ export default function AsignacionLeadsPage() {
               {c.ambito === 'campus' && <SedesPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} />}
               {puedeEditar && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
-                  <button type="button" onClick={() => setDialogo(c)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted"><PencilSimple size={13} /> Editar</button>
+                  <button type="button" onClick={() => setDialogo(c)} className="inline-flex h-8 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted"><PencilSimple size={13} /> Editar</button>
                   {([1, 2] as const).map((n) => (
-                    <button key={n} type="button" onClick={() => probar(c, n)} disabled={probando === `${c.id}-${n}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
+                    <button key={n} type="button" onClick={() => probar(c, n)} disabled={probando === `${c.id}-${n}`} className="inline-flex h-8 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted disabled:opacity-50">
                       <PaperPlaneTilt size={13} /> {probando === `${c.id}-${n}` ? 'Probando…' : `Probar escenario ${n}`}
                     </button>
                   ))}
-                  <button type="button" onClick={() => nuevaClave(c)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted"><Key size={13} /> Otra clave</button>
-                  <button type="button" onClick={() => borrar(c)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold text-destructive hover:bg-destructive/10"><Trash size={13} /> Borrar</button>
+                  <button type="button" onClick={() => nuevaClave(c)} className="inline-flex h-8 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted"><Key size={13} /> Otra clave</button>
+                  <button type="button" onClick={() => borrar(c)} className="inline-flex h-8 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-destructive hover:bg-destructive/10"><Trash size={13} /> Borrar</button>
                 </div>
               )}
             </article>
@@ -656,6 +662,6 @@ export default function AsignacionLeadsPage() {
         <Dialogo config={dialogo} proyectos={projects || []} esSuperadmin={esSuperadmin} onCerrar={() => setDialogo(undefined)}
           onGuardado={(c) => { setDialogo(undefined); if (c.clave) setClave({ nombre: c.nombre, clave: c.clave }); cargar(); }} />
       )}
-    </div>
+    </Pantalla>
   );
 }
