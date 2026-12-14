@@ -25,6 +25,7 @@ import { lista } from '@/shared/lib/lista';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 import { ATAJOS, atajoDe } from '@/shared/lib/rangosDeFecha';
 import { inputClass, EXPENSE_CATEGORY_COLORS } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
@@ -322,7 +323,7 @@ export default function ExpensesPage() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar concepto o nota…"
-            className={inputClass + ' pl-8 w-56'}
+            className={cn(inputClass, 'pl-8 w-56')}
           />
         </label>
         <Select<string>
@@ -347,9 +348,9 @@ export default function ExpensesPage() {
           className="w-48"
         />
         <input type="date" value={filtros.desde} onChange={(e) => setFiltros({ desde: e.target.value })}
-          aria-label="Desde" className={inputClass + ' w-40'} />
+          aria-label="Desde" className={cn(inputClass, 'w-40')} />
         <input type="date" value={filtros.hasta} onChange={(e) => setFiltros({ hasta: e.target.value })}
-          aria-label="Hasta" className={inputClass + ' w-40'} />
+          aria-label="Hasta" className={cn(inputClass, 'w-40')} />
         {hayFiltros && (
           <button type="button" onClick={() => { setBusqueda(''); setFiltros.reset(); }}
             className="inline-flex text-muted-foreground hover:bg-muted items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">
