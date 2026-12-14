@@ -7,12 +7,12 @@ import {
   FilePdf, ShieldCheck, MagnifyingGlass, Headset, BookOpen, Sliders,
   Robot, Sparkle, PlugsConnected, WebhooksLogo, CreditCard, WarningCircle, WhatsappLogo,
   ChatText,
-  Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Bank, Shuffle, Clock, GitMerge, CopySimple,
+  Receipt, Coins, Wrench, ShoppingBag, ChatCircleText, Wallet, Prohibit, Bank, Shuffle, Clock, GitMerge, CopySimple,
   UsersThree, CloudArrowDown,
   GraduationCap, Warning, Certificate, ClipboardText, ChatsCircle, Kanban, ClockCounterClockwise, SlidersHorizontal, Key, Timer, WarningDiamond, ArrowsLeftRight,
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
   Books, ChalkboardTeacher, ChartBar, ChartPieSlice, Code, CurrencyEur, Funnel, HandCoins, House, ListChecks, Megaphone, QrCode, Student, Tree, TrendDown, TrendUp,
-  MoneyWavy,
+  MoneyWavy, UploadSimple,
 } from '@phosphor-icons/react';
 import { linksPagoEncendidos } from '@/shared/lib/linksPago';
 import { funcionEncendida } from '@/shared/lib/funcionesDelServidor';
@@ -223,6 +223,10 @@ export const SECCIONES_DE_ANTES = [
       // «Mis cursos» (sus cursos y su parte) ya no va en el menú: desde la #1392 es una
       // pestaña de «Mi campus», como en el 360 (Diego, 08/12). /mis-cursos sigue
       // abriéndola, porque los correos enlazan ahí.
+      // Subir a los módulos de un curso de Moodle lo que hace la tutora redactora (archivos,
+      // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12,
+      // gemela de CRM#1514. Va al bloque «Moodle» (bloquesDelMenu.js).
+      { to: '/moodle/subir', label: 'Subir al campus', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
       { to: '/consultas', label: 'Consultas', icon: ChatCircleText, roles: ['admin', 'superadmin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', sectionPrefixes: ['/consultas'], permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { to: '/tutores/sin-tutor', label: 'Sin tutor', icon: Warning, roles: ['admin', 'superadmin'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -242,6 +246,8 @@ export const SECCIONES_DE_ANTES = [
       { to: '/revenue',              label: 'Conversiones', seguirPorRol: true,       icon: CurrencyEur, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'conversions.view' },
       { to: '/expenses',             label: 'Egresos',            icon: TrendDown,    roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'expenses.view' },
       { to: '/accounting/receivable', label: 'Cuentas por cobrar', icon: Wallet,    roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'accounting.por_cobrar' },
+      // #1028 (gemela de CRM#1439): vencen hoy, se suspenden mañana, suspendidos por impago y reactivados.
+      { to: '/accounting/impagos', label: 'Impagos y suspensiones', icon: Prohibit, roles: ['admin', 'superadmin', 'soporte', ...ROLES_DE_GESTORA], permiso: 'impagos.view' },
       { to: '/accounting/payable',   label: 'Cuentas por pagar',  icon: MoneyWavy,     roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'accounts_payable.view' },
       { to: '/commissions',          label: 'Comisiones',         icon: HandCoins,  roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'commissions.view' },
       { to: '/payroll',              label: 'Nóminas',            icon: Calculator,      roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'payroll.view' },

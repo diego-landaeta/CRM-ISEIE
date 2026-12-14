@@ -7,7 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  * esconde a quien tiene una venta. Ahora pide primero los clientes y luego el resto.
  */
 const get = vi.fn();
-vi.mock('@/shared/api/client', () => ({ default: { get: (...a) => get(...a) }, API_BASE_URL: '', getAccessToken: () => null }));
+vi.mock('@/shared/api/client', () => ({ default: { get: (...a) => get(...a) }, API_BASE_URL: '', APP_BASE_URL: '', getAccessToken: () => null }));
 const { buscarParaDiploma } = await import('@/modules/certifex/pages/CertifexDiplomasPage');
 
 beforeEach(() => { get.mockReset(); });

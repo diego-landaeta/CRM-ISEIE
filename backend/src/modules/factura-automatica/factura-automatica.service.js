@@ -4,6 +4,7 @@ import { logger } from '../../shared/utils/logger.js';
 import * as model from './factura-automatica.model.js';
 import * as cfg from './factura-automatica.config.js';
 import { problemas, normalizar, deLaFicha, conRespaldo } from './datos-fiscales.js';
+import { exigirNifEscrito } from '../../shared/utils/nifCliente.js';
 import { armarPeticion, armarFactura } from './factura-automatica.emails.js';
 import { correoDeEnvio, enviaElCrm, NOTA_POR_ENVIAR, anotarEnLaFactura } from './factura-automatica.envio.js';
 
@@ -189,6 +190,8 @@ export async function datosDeLaGestora(conversionId, datos) {
   const v = await model.venta(conversionId);
   if (!v || !v.lead_id) return { guardado: false };
   const d = normalizar({ ...deLaFicha(v), ...Object.fromEntries(Object.entries(datos || {}).filter(([, x]) => x != null && String(x).trim() !== '')) });
+  // Un NIF de relleno o con la letra mal no se guarda (CRM#1396, punto 2).
+  exigirNifEscrito(datos?.nif, undefined, d.pais);
   await model.guardarFichaFiscal(v.lead_id, d);
   const fuera = problemas(d);
   const fila = await model.deLaVenta(conversionId);
@@ -381,10 +384,17 @@ async function emitirDeLaFila(filaId) {
     }
     try {
       const inv = await invModel.emitirFacturaDePago(
-        f.conversion_id, { paymentId: cp.id, importe: Number(cp.importe), datosFiscales: f }, null);
+        f.conversion_id, { paymentId: cp.id, importe: Number(cp.importe), datosFiscales: f, fechaDelCobro: true }, null);
       if (!inv?.id) {
         error = 'El cobro es anterior a la primera factura de la sociedad';
         codigo = 'ANTES_DEL_ARRANQUE';
+        break;
+      }
+      // Una anulada nunca se manda al alumno (CRM#1230): si por lo que sea
+      // vuelve una, el cobro se queda en la cola para que lo mire una persona.
+      if (inv.anulada_at) {
+        error = `La factura ${inv.codigo || ''} que cubría este cobro está anulada: revísalo a mano`;
+        codigo = 'FACTURA_ANULADA';
         break;
       }
       if (Number(inv.datos_fiscales_id) === Number(f.id)) {
@@ -424,6 +434,22 @@ async function mandarFactura(inv, v, f) {
     return;
   }
   if (!cfg.enviarPdf()) return;
+  // Una factura nueva con un NIF de relleno o sin un dato no sale al alumno
+  // (CRM#1396, Diego 08/12): queda «Por enviar» y pide «Completar datos».
+  {
+    const invModel = await import('../invoices/invoices.model.js');
+    const { faltaNifCliente } = await import('../invoices/nif-para-salir.js');
+    const faltan = invModel.invoiceFaltantes(inv);
+    // Sin DNI/NIF no sale nunca, tampoco sola (Diego, 09/12/2026): queda emitida,
+    // «Por enviar» y con «Completar datos», como las demás.
+    if (faltan.length > 0 || faltaNifCliente(inv)) {
+      logger.info({ invoiceId: inv.id, faltan }, 'factura automática: no se envía hasta completar los datos');
+      try { await anotarEnLaFactura(inv.id, NOTA_POR_ENVIAR); } catch (err) {
+        logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo dejar «Por enviar»');
+      }
+      return;
+    }
+  }
   const email = String(v.factura_envio_email || '').trim() || f.email || v.email;
   if (!email) return;
   try {
@@ -531,6 +557,7 @@ export const MOTIVOS_CORTOS = {
   ANTES_DEL_ARRANQUE: 'el cobro es anterior a la primera factura de la sociedad',
   TOTAL_CORTO: 'lo facturado no cuadra con lo cobrado',
   TIENE_PROFORMA: 'la venta tiene una proforma',
+  FACTURA_ANULADA: 'la factura que cubría el cobro está anulada',
   // CRM#1301: devuelta a la cola por mal emitida; la automática no la saca hasta que se corrija.
   DEVUELTA_A_COLA: 'En pausa: corrige los datos y emítela',
 };

@@ -116,11 +116,15 @@ export function textosDelAviso(d, campus, tipo) {
   const importe = conMoneda(d.amount, d.currency);
   const proyecto = campus?.nombre || `campus ${d.project_id}`;
   const limite = fechaCorta(d.evidence_due_by);
+  const ganada = d.status === 'won';
   const titulo = tipo === 'vence'
     ? `Disputa sin responder: vence el ${limite}`
-    : `Disputa nueva en Stripe: ${importe}`;
-  const mensaje = `${cliente} · ${importe} · ${proyecto}${campus?.empresa ? ` (${campus.empresa})` : ''} · responder antes del ${limite}`;
-  return { titulo, mensaje, cliente, importe, proyecto, limite };
+    : tipo === 'resuelta'
+      ? `Disputa ${ganada ? 'ganada' : 'perdida'}: ${importe}`
+      : `Disputa nueva en Stripe: ${importe}`;
+  const cola = tipo === 'resuelta' ? (ganada ? 'resuelta a favor' : 'resuelta en contra') : `responder antes del ${limite}`;
+  const mensaje = `${cliente} · ${importe} · ${proyecto}${campus?.empresa ? ` (${campus.empresa})` : ''} · ${cola}`;
+  return { titulo, mensaje, cliente, importe, proyecto, limite, ganada };
 }
 
 export function armarCorreo(d, campus, tipo) {
@@ -132,10 +136,15 @@ export function armarCorreo(d, campus, tipo) {
     bloques: [
       parrafo(tipo === 'vence'
         ? `Una disputa de <strong>${esc(t.proyecto)}</strong> sigue <strong>sin respuesta en Stripe</strong> y vence pronto.`
-        : `Ha entrado una <strong>disputa</strong> en la cuenta de Stripe de <strong>${esc(t.proyecto)}</strong>.`),
+        : tipo === 'resuelta'
+          ? `Stripe ha cerrado una disputa de <strong>${esc(t.proyecto)}</strong>: <strong>${t.ganada ? 'ganada, el dinero se queda' : 'perdida, el dinero vuelve al cliente'}</strong>.`
+          : `Ha entrado una <strong>disputa</strong> en la cuenta de Stripe de <strong>${esc(t.proyecto)}</strong>.`),
+      // Sin datos de tarjeta (CRM#1437): cliente, importe, campus y fechas.
       nota(`Cliente: <strong>${esc(t.cliente)}</strong><br>Importe: <strong>${esc(t.importe)}</strong><br>`
         + `Campus: <strong>${esc(t.proyecto)}</strong>${campus?.empresa ? ` · ${esc(campus.empresa)}` : ''}<br>`
-        + `Fecha límite para responder: <strong>${esc(t.limite)}</strong>`),
+        + (tipo === 'resuelta'
+          ? `Resultado: <strong>${t.ganada ? 'ganada' : 'perdida'}</strong>`
+          : `Fecha límite para responder: <strong>${esc(t.limite)}</strong>`)),
       parrafo('La respuesta se da en Stripe. El CRM solo la enseña.'),
       boton({ texto: 'Abrir en Stripe', url: enlaceEnStripe(d.dispute_id, d.livemode) }),
       boton({ texto: 'Ver las disputas en el CRM', url: enlace('accounting/disputas'), tono: 'neutro' }),
@@ -149,18 +158,37 @@ export function armarCorreo(d, campus, tipo) {
  * en la fila: si otro proceso ya lo dio, no hace nada. Si no hay a quien avisar
  * o la campana falla, lo suelta para la siguiente vuelta. Nunca lanza.
  */
+/** La columna que marca cada aviso: al entrar, a pocos dias y al resolverse. */
+const COLUMNA_DEL_AVISO = { nueva: 'avisada_at', vence: 'recordada_at', resuelta: 'resuelta_avisada_at' };
+
+/**
+ * Los correos de direccion (CRM#1437) que no son ya de un destinatario: van
+ * ademas de los admins, en todas las disputas de todas las empresas.
+ */
+export function correosDeDireccion(ajustes, para) {
+  const ya = new Set(para.map((u) => String(u.email || '').toLowerCase()));
+  const out = [];
+  for (const c of ajustes?.correos || []) {
+    const e = String(c || '').trim().toLowerCase();
+    if (e && !ya.has(e)) { ya.add(e); out.push(e); }
+  }
+  return out;
+}
+
 export async function avisar(d, tipo = 'nueva') {
-  const columna = tipo === 'vence' ? 'recordada_at' : 'avisada_at';
+  const columna = COLUMNA_DEL_AVISO[tipo] || 'avisada_at';
   try {
     if (!(await model.reservarAviso(d.id, columna))) return { avisado: false, motivo: 'YA_AVISADA' };
     const para = await model.destinatarios(d.project_id);
-    if (!para.length) {
+    const direccion = correosDeDireccion(await model.ajustes(), para);
+    if (!para.length && !direccion.length) {
       await model.soltarAviso(d.id, columna);
       return { avisado: false, motivo: 'SIN_DESTINATARIOS' };
     }
     const campus = await model.campus(d.project_id);
     const t = textosDelAviso(d, campus, tipo);
-    const n = await notifyUsers({
+    // La campana, solo a quien tiene cuenta; direccion recibe el correo.
+    const n = !para.length ? true : await notifyUsers({
       targetUserIds: para.map((u) => u.id),
       type: tipo === 'vence' ? 'stripe_disputa_vence' : 'stripe_disputa',
       title: t.titulo,
@@ -174,11 +202,11 @@ export async function avisar(d, tipo = 'nueva') {
       return { avisado: false, motivo: 'CAMPANA_FALLO' };
     }
     const c = armarCorreo(d, campus, tipo);
-    const emails = para.map((u) => u.email).filter(Boolean);
+    const emails = [...para.map((u) => u.email).filter(Boolean), ...direccion];
     if (!correoActivo()) {
       logger.info({ disputeId: d.dispute_id, projectId: d.project_id, tipo, para: emails.length },
         'Disputa de Stripe: correo armado sin enviar (DISPUTAS_CORREO_ACTIVO apagado)');
-      return { avisado: true, correo: 'APAGADO', destinatarios: para.length };
+      return { avisado: true, correo: 'APAGADO', destinatarios: para.length, direccion: direccion.length };
     }
     if (emails.length) {
       const r = await sendEmail({
@@ -191,7 +219,7 @@ export async function avisar(d, tipo = 'nueva') {
         projectId: d.project_id,
         cuenta: 'crm',
       }).catch((err) => ({ sent: false, reason: err.message }));
-      return { avisado: true, correo: r?.sent ? 'ENVIADO' : (r?.reason || 'NO_ENVIADO'), destinatarios: para.length };
+      return { avisado: true, correo: r?.sent ? 'ENVIADO' : (r?.reason || 'NO_ENVIADO'), destinatarios: para.length, direccion: direccion.length };
     }
     return { avisado: true, correo: 'SIN_CORREOS', destinatarios: para.length };
   } catch (err) {
@@ -202,6 +230,10 @@ export async function avisar(d, tipo = 'nueva') {
 
 /* ─── Guardar (webhook y sondeo) ──────────────────────────────────────────── */
 
+/** Ganada o perdida, avisada al entrar y sin avisar todavia del resultado. */
+export const debeAvisarResuelta = (fila) => Boolean(fila
+  && model.ESTADOS_RESUELTOS.includes(fila.status) && fila.avisada_at && !fila.resuelta_avisada_at);
+
 /**
  * Guarda una disputa y, si es nueva y esta abierta, avisa. Tambien deja al dia
  * las columnas dispute_* de su cargo, que lee la pantalla de Pagos Stripe.
@@ -211,8 +243,23 @@ export async function guardar(projectId, obj, { origen = 'sondeo', cargoCrm = un
   const delCrm = cargoCrm === undefined ? await model.cargoDelCrm(projectId, chargeId) : cargoCrm;
   const fila = await model.upsertDisputa(disputaDeStripe(obj, projectId, { origen, cargoCrm: delCrm }));
   if (delCrm) await pagosModel.marcarDisputaEnElCargo(projectId, chargeId, fila);
+  // CRM#1438: la cuota que saldó ese cobro, en disputa / perdida / ganada.
+  if (delCrm?.conversion_payment_id) {
+    const { incidenciaDeLaDisputa, marcarIncidencia } = await import('../conversions/incidencias-cuota.js');
+    const inc = incidenciaDeLaDisputa(fila.status);
+    if (inc !== undefined) {
+      const nota = inc === 'en_disputa' ? 'El alumno ha disputado este cobro con su banco'
+        : inc === 'disputa_perdida' ? 'Disputa perdida: el banco ha devuelto el dinero al alumno'
+          : inc === 'disputa_ganada' ? 'Disputa ganada: el dinero se queda'
+            : inc === 'devuelta' ? 'Devuelta durante la disputa' : null;
+      await marcarIncidencia(delCrm.conversion_payment_id, inc, nota);
+    }
+  }
   let aviso = null;
   if (!fila.avisada_at && estaAbierta(fila.status)) aviso = await avisar(fila, 'nueva');
+  // Al resolverse (CRM#1437): solo las que se avisaron al entrar. Las que el
+  // CRM conoce ya cerradas (las viejas del primer sondeo) no avisan.
+  else if (debeAvisarResuelta(fila)) aviso = await avisar(fila, 'resuelta');
   return { fila, nueva: !!fila.nueva, aviso };
 }
 
@@ -396,4 +443,27 @@ export function resumir(filas, { dias = 7, ahora = Date.now() } = {}) {
         customer_name: f.customer_name, customer_email: f.customer_email, amount: f.amount, currency: f.currency,
         evidence_due_by: f.evidence_due_by, status: f.status })),
   };
+}
+
+/* ─── Cuentas que no se pueden leer (CRM#1437) ───────────────────────────── */
+
+/** Horas sin leer a partir de las cuales una cuenta cuenta como atrasada (el sondeo va cada 30 min). */
+const HORAS_ATRASADA = 3;
+
+/**
+ * Lo que le pasa a cada cuenta, para que la pantalla lo diga como error y
+ * nunca como «0 disputas»: desconectada (sin clave o apagada), con error al
+ * leer, sin leer nunca o atrasada. null = bien.
+ */
+export function problemaDeLaCuenta(s, { ahora = Date.now(), sondeoEncendido = true } = {}) {
+  if (!s.conectada) return { tipo: 'desconectada', texto: 'Stripe desconectado: falta la clave o está apagado en Integraciones' };
+  if (s.disputes_last_error) return { tipo: 'error', texto: `Stripe ha dado error al leerlas: ${s.disputes_last_error}` };
+  if (!s.disputes_synced_at) {
+    return { tipo: 'sin_leer', texto: sondeoEncendido ? 'Todavía no se han leído' : 'No se leen: el módulo de disputas está apagado' };
+  }
+  const horas = (ahora - new Date(s.disputes_synced_at).getTime()) / 3600000;
+  if (horas > HORAS_ATRASADA) {
+    return { tipo: 'atrasada', texto: sondeoEncendido ? `Sin leer desde hace ${Math.floor(horas)} h` : `Sin leer desde hace ${Math.floor(horas)} h: el módulo de disputas está apagado` };
+  }
+  return null;
 }

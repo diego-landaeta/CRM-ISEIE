@@ -29,6 +29,8 @@ export const TECNICOS = new Set([
   'facturaDeSuCampus', 'campusDelCuerpo', 'formularioDeSuCampus', 'prospectoDelParametro', 'ventaDelParametro',
   // Subida de archivos (multer) de las consultas y del webhook de admisión.
   'conAdjuntos', 'conArchivos',
+  // Y la de «Subir al campus» (el archivo que va al Moodle del módulo; plugin local_crm 1.19.0).
+  'recibirArchivo',
   // El projectId de Integraciones, que sea un número (QA del 22/10, punto 5).
   'projectIdConFormato',
   // El :id de una consulta, que sea un número: si no, 404 en vez del 500 de Postgres (#188).

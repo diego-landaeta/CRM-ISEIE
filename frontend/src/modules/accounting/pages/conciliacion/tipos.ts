@@ -5,7 +5,7 @@
  * nombre. O, solo en los cobros, el mismo importe al céntimo y el mismo día con
  * otro nombre en la tarjeta (CRM#1452): nunca es seguro, lo comprueba una persona.
  */
-export type Por = 'venta' | 'correo' | 'nombre' | 'importe';
+export type Por = 'venta' | 'correo' | 'nombre' | 'importe' | 'pagador' | 'cuota';
 
 export interface CobroCandidato {
   id: number;

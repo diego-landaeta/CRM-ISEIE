@@ -10,7 +10,7 @@ import {
   Users, List, Kanban, Globe, FileText, WebhooksLogo, Package, Tree,
   GraduationCap, TreeStructure, ShoppingCart, Calculator, Receipt,
   Wallet, CurrencyEur, ChartLineUp, Envelope, EnvelopeOpen, Pulse,
-  FilePdf, ListNumbers,
+  FilePdf, ListNumbers, Prohibit,
 } from '@phosphor-icons/react';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { ROLES_DE_GESTORA } from '@/shared/lib/roles';
@@ -61,6 +61,8 @@ export const SECTIONS = [
       { to: '/revenue',                       label: 'Conversiones',      icon: ChartLineUp, roles: ['admin', 'superadmin'] },
       { to: '/expenses',                      label: 'Egresos',           icon: Wallet,      roles: ['admin', 'superadmin'] },
       { to: '/accounting/receivable',         label: 'Cuentas por cobrar', icon: Calculator, roles: ['admin', 'superadmin'] },
+      // #1028 (gemela de CRM#1439): lo que vence sin pagar, quién se suspende por impago y quién se reactiva.
+      { to: '/accounting/impagos',            label: 'Impagos',           icon: Prohibit,    roles: ['admin', 'superadmin', 'soporte', 'project_manager', ...ROLES_DE_GESTORA] },
       { to: '/accounting/payable',            label: 'Cuentas por pagar',  icon: Calculator, roles: ['admin', 'superadmin'] },
       { to: '/commissions',                   label: 'Comisiones',        icon: CurrencyEur },
       { to: '/payroll',                       label: 'Nóminas',           icon: ChartLineUp, roles: ['admin', 'superadmin'] },

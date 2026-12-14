@@ -100,7 +100,7 @@ const model = await import('../src/modules/invoices/invoices.model.js');
 
 const CARLOS = {
   projectId: 4, conversionId: 569, leadId: 3546,
-  clienteNombre: 'Carlos', clienteNif: '12345678Z', clienteDireccion: 'Calle 1',
+  clienteNombre: 'Carlos', clienteNif: '48392017V', clienteDireccion: 'Calle 1',
   clienteCiudad: 'Valencia', clienteCp: '46021', clientePais: 'España',
   ivaPct: 0, metodoPago: 'transferencia',
 };

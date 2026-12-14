@@ -132,6 +132,7 @@ import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncSched
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
+import { startImpagoScheduler } from './jobs/impagoScheduler.js';
 import { startTutorCommissionsScheduler } from './jobs/tutorCommissionsScheduler.js';
 import { startTutoresCampusScheduler } from './jobs/tutoresCampusScheduler.js';
 import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.js';
@@ -168,6 +169,8 @@ import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantall
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas también en el servidor, hasta que Diego lo apruebe.
 import linksPagoModule from './modules/links-pago/index.js';
+// Impago: aviso del vencimiento, suspensión en Moodle y reactivación (#1028, gemela de CRM#1439).
+import impagosModule from './modules/impagos/index.js';
 import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook-tokens/portero.js';
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
@@ -460,6 +463,8 @@ const MODULES = [
   conInterruptor(linksPagoModule, linksPagoActivos, { siFalla: false }),
   // Configuración › Módulos y tareas programadas (gemela de CRM#1276): solo super admin.
   tareasProgramadasModule,
+  // Impagos y suspensiones (#1028, gemela de CRM#1439). Cada campus empieza apagado.
+  impagosModule,
 ];
 
 for (const mod of MODULES) {
@@ -664,6 +669,12 @@ if (process.env.NODE_ENV !== 'test') {
       startStripeDisputasScheduler();
     } catch (err) {
       logger.error({ err }, 'Disputas de Stripe: el sondeo falló al arrancar');
+    }
+    // Impago (#1028, gemela de CRM#1439): cada hora; cada campus decide en Finanzas › Impagos.
+    try {
+      startImpagoScheduler();
+    } catch (err) {
+      logger.error({ err }, 'Impago: la vuelta falló al arrancar');
     }
     // Seguridad del MCP (#237, desde #194 y #195): fuera del bloque de Stripe
     // a propósito, para que apagar la sincronización de Stripe no la apague.

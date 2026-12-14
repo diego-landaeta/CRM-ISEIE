@@ -158,7 +158,11 @@ export default function CobroAutomaticoVenta({ conversionId }: { conversionId: n
 
   const cargar = useCallback(() => {
     if (!puedeVer) return;
-    verCobroAutomatico(conversionId).then((r) => setEstado(r.data || null)).catch(() => setEstado(null));
+    // Sin la lista de cuotas (una respuesta a medias) no se pinta, en vez de tumbar
+    // la ficha de la venta entera (QA de la CRM#1438).
+    verCobroAutomatico(conversionId)
+      .then((r) => setEstado(r?.data && Array.isArray(r.data.cuotas) ? r.data : null))
+      .catch(() => setEstado(null));
   }, [conversionId, puedeVer]);
   useEffect(() => {
     cargar();

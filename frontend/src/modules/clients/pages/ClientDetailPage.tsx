@@ -33,6 +33,7 @@ import { esRolDeGestora } from '@/shared/lib/roles';
 import { useSuspensionesMoodle } from '../hooks/useSuspensionesMoodle';
 import SuspensionesMoodleBloque, { EtiquetaSuspendido } from '../components/SuspensionesMoodle';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
+import GenerarDiplomaDelCliente from '@/modules/certifex/components/GenerarDiplomaDelCliente';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
 const ConversionsTab = lazy(() => import('@/modules/conversions/components/ConversionsTab'));
@@ -471,6 +472,8 @@ export default function ClientDetailPage() {
 
         {/* ── Columna derecha (1/3) ── */}
         <div className="space-y-4">
+          {/* Campus sin Moodle: el diploma se genera desde aquí (gemela de CRM#1510, Diego 10/12/2026). */}
+          <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
 
           <DiplomaDelAlumno leadId={lead?.id} />
 

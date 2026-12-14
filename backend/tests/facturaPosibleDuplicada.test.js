@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import { dniValido } from './helpers/dniValido.js';
 
 /**
  * CRM#819 (gemela CRM-ISEIE#500) · Avisar ANTES de emitir una posible duplicada.
@@ -46,8 +47,7 @@ const dia = async (desplazamiento) =>
   (await one(`SELECT (CURRENT_DATE + $1::int)::text AS d`, [desplazamiento])).d;
 
 // NIF de pega, distinto en cada pasada para no chocar con otras pruebas.
-let nifs = 0;
-const nif = () => `T${MARCA.slice(-6).toUpperCase()}${(nifs += 1)}`;
+const nif = () => dniValido();
 
 function cuerpo({ nombre, nifCliente, total, fecha, ...extra }) {
   return {

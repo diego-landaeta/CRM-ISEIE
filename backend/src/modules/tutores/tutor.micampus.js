@@ -67,19 +67,20 @@ export { esAlumno };
 const VEN_TODOS_LOS_GRUPOS = new Set(['editingteacher', 'manager']);
 
 /**
- * ¿Ese rol ve todos los grupos? Los de serie, salvo que el campus lo haya puesto en
- * `MOODLE_ROLES_TUTORA` (ISEIE: `manager`): ese rol cuenta como tutora, no como quien ve
- * a todos; si está en algún grupo, se recorta como a una profesora sin edición (nunca
- * enseñar de más; al poner la nota, el plugin mira los permisos exactos).
+ * ¿Ese rol ve todos los grupos? Los de serie, salvo que el campus lo haya añadido como rol
+ * de tutora (Integraciones › Moodle o `MOODLE_ROLES_TUTORA`; ISEIE: `manager`): ese rol
+ * cuenta como tutora, no como quien ve a todos; si está en algún grupo, se recorta como a
+ * una profesora sin edición (nunca enseñar de más; al poner la nota, el plugin mira los
+ * permisos exactos). `fuente`: la conexión del campus (ver `esRolDeTutora`).
  */
-export const veTodosLosGrupos = (rol) => VEN_TODOS_LOS_GRUPOS.has(rol) && !esRolExtraDeTutora(rol);
+export const veTodosLosGrupos = (rol, fuente) => VEN_TODOS_LOS_GRUPOS.has(rol) && !esRolExtraDeTutora(rol, fuente);
 
 /**
  * ¿Le pueden recortar los grupos? Solo a una profesora SIN permiso de edición (de serie no
  * tiene «ver todos los grupos») que está en algún grupo. Sin grupo, Moodle le deja el grupo
  * activo en 0 y le enseña a todos.
  */
-export const recortadaPorGrupos = (yo) => !yo.roles.some(veTodosLosGrupos) && (yo.grupos || []).length > 0;
+export const recortadaPorGrupos = (yo, fuente) => !yo.roles.some((r) => veTodosLosGrupos(r, fuente)) && (yo.grupos || []).length > 0;
 
 /**
  * Los alumnos que le tocan a la profesora `yo`, como se los enseña Moodle (CRM#1062): quien
@@ -88,11 +89,12 @@ export const recortadaPorGrupos = (yo) => !yo.roles.some(veTodosLosGrupos) && (y
  * Sin grupos o con grupos visibles, Moodle le enseña a todos (y le deja calificarlos).
  * `modo`: el de Moodle (SIN_GRUPOS, GRUPOS_SEPARADOS, GRUPOS_VISIBLES); null = no se sabe, y
  * entonces se recorta como con grupos separados (nunca enseñar de más). Al poner la nota, el
- * plugin lo vuelve a mirar con los permisos exactos.
+ * plugin lo vuelve a mirar con los permisos exactos. `conexion`: la del campus, para sus
+ * roles de tutora (CRM-ISEIE#1001); sin ella, los del `.env`.
  */
-export function alumnosDe(gente, yo, { modo = null } = {}) {
-  const alumnos = gente.filter((g) => g.id !== yo.id && esAlumno(g));
-  if (!recortadaPorGrupos(yo) || modo === SIN_GRUPOS || modo === GRUPOS_VISIBLES) return alumnos;
+export function alumnosDe(gente, yo, { modo = null, conexion } = {}) {
+  const alumnos = gente.filter((g) => g.id !== yo.id && esAlumno(g, conexion));
+  if (!recortadaPorGrupos(yo, conexion) || modo === SIN_GRUPOS || modo === GRUPOS_VISIBLES) return alumnos;
   const misGrupos = new Set(yo.grupos);
   return alumnos.filter((a) => (a.grupos || []).some((x) => misGrupos.has(x)));
 }
@@ -104,18 +106,18 @@ export function alumnosDe(gente, yo, { modo = null } = {}) {
  * a Moodle los modos si los grupos la pueden recortar; si no, son todos.
  */
 export async function vistaDeLaProfesora(conexion, cursoId, gente, yo, opciones) {
-  if (!recortadaPorGrupos(yo)) {
-    const todos = alumnosDe(gente, yo);
+  if (!recortadaPorGrupos(yo, conexion)) {
+    const todos = alumnosDe(gente, yo, { conexion });
     return { alumnos: todos, deLaTarea: () => todos };
   }
   const modos = await modosDeGrupoDelCurso(conexion, cursoId, opciones);
-  const alumnos = alumnosDe(gente, yo, { modo: modos.curso });
+  const alumnos = alumnosDe(gente, yo, { modo: modos.curso, conexion });
   const porModo = new Map([[modos.curso, alumnos]]);
   return {
     alumnos,
     deLaTarea: (cmid) => {
       const m = modoDeLaTarea(modos, cmid);
-      if (!porModo.has(m)) porModo.set(m, alumnosDe(gente, yo, { modo: m }));
+      if (!porModo.has(m)) porModo.set(m, alumnosDe(gente, yo, { modo: m, conexion }));
       return porModo.get(m);
     },
   };
@@ -322,7 +324,7 @@ async function unCampus(tutorId, c, { conProgreso = true, conMensajes = true, si
     try {
       const gente = await matriculadosDe(conexion, curso.id, opciones);
       const yo = gente.find((g) => g.id === c.moodleId);
-      if (!yo || !yo.roles.some((r) => esRolDeTutora(r))) return null;
+      if (!yo || !yo.roles.some((r) => esRolDeTutora(r, conexion))) return null;
       const { alumnos, deLaTarea } = await vistaDeLaProfesora(conexion, curso.id, gente, yo, opciones);
       return { ...curso, alumnos, deLaTarea, error: null };
     } catch (err) {

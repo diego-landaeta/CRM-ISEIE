@@ -117,6 +117,17 @@ export function formacionesMoodleActivas(env = process.env) {
 }
 
 /**
+ * Subir contenido a los módulos de un curso de Moodle desde el CRM (tutoras redactoras,
+ * plugin local_crm 1.19.0): archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM.
+ * ESCRIBE en el Moodle del campus, así que en producción va apagado hasta que se apruebe
+ * con CONTENIDO_MOODLE_EN_PRODUCCION=1 (y necesita además PLUGIN_MOODLE_EN_PRODUCCION y,
+ * en cada campus, el ajuste «Subir contenido desde el CRM» encendido).
+ */
+export function contenidoMoodleActivo(env = process.env) {
+  return enPruebasOAprobado('CONTENIDO_MOODLE_EN_PRODUCCION', env);
+}
+
+/**
  * Cobro automático de las cuotas (#680; Diego, 19/11/2026): el CRM cobra solo cada
  * cuota en su fecha con la tarjeta que el alumno guardó al pagar su link. Mueve
  * dinero sin que nadie pulse nada, así que en producción va APAGADO hasta que
