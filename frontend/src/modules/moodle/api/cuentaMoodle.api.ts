@@ -27,6 +27,11 @@ export interface CampusCuentaMoodle {
   admin_sitio_excepcion: boolean;
   admin_sitio_excepcion_at: string | null;
   admin_sitio_excepcion_por: string | null;
+  /** En cuántos cursos tiene un rol de tutora y en cuántos está (#1394). null = no se sabe. */
+  cursos_tutora?: number | null;
+  cursos_matriculada?: number | null;
+  /** Tutora con la cuenta enlazada y activa, pero sin ningún curso como profesora. */
+  sin_cursos?: boolean;
 }
 
 export interface CuentasMoodleDeLaFicha {
