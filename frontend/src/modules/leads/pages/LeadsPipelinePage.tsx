@@ -362,11 +362,11 @@ export default function LeadsPipelinePage() {
         </span>
         {([
           { k: 'todos', label: 'Todos' },
-          { k: 'vencidos', label: '🔴 Vencidos' },
-          { k: 'hoy', label: '🟢 Hoy' },
-          { k: 'manana', label: '🔵 Mañana' },
-          { k: 'semana', label: '📆 7 días' },
-          { k: 'sin', label: '⚪ Sin programar' },
+          { k: 'vencidos', label: 'Vencidos' },
+          { k: 'hoy', label: 'Hoy' },
+          { k: 'manana', label: 'Mañana' },
+          { k: 'semana', label: '7 días' },
+          { k: 'sin', label: 'Sin programar' },
         ] as Array<{ k: NextContactFilter; label: string }>).map((f) => (
           <button
             key={f.k}

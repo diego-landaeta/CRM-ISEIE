@@ -411,16 +411,16 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
   const statusHistory = lead?.statusHistory || [];
   const auditLog = ((lead as unknown) as { auditLog?: AuditLogEntry[] })?.auditLog || [];
 
-  // Etiquetas humanas por campo + emojis para el timeline
-  const FIELD_LABELS: Record<string, { label: string; emoji: string }> = {
-    nombre: { label: 'Nombre', emoji: '📝' },
-    email: { label: 'Email', emoji: '✉️' },
-    telefono: { label: 'Teléfono', emoji: '📞' },
-    notas: { label: 'Notas', emoji: '🗒️' },
-    producto_interes_id: { label: 'Producto de interés', emoji: '📦' },
-    canal: { label: 'Canal', emoji: '🛰️' },
-    responsable_id: { label: 'Responsable', emoji: '👤' },
-    custom_fields: { label: 'Campos personalizados', emoji: '⚙️' },
+  // Etiquetas humanas por campo para el timeline
+  const FIELD_LABELS: Record<string, { label: string }> = {
+    nombre: { label: 'Nombre' },
+    email: { label: 'Email' },
+    telefono: { label: 'Teléfono' },
+    notas: { label: 'Notas' },
+    producto_interes_id: { label: 'Producto de interés' },
+    canal: { label: 'Canal' },
+    responsable_id: { label: 'Responsable' },
+    custom_fields: { label: 'Campos personalizados' },
   };
   function fmtVal(v: string | null | undefined): string {
     if (v == null || v === '') return '∅';
@@ -437,10 +437,10 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
     color: '#4361ee',
   }));
   const timelineAudit: TimelineItem[] = auditLog.map((a, i: number) => {
-    const meta = FIELD_LABELS[a.field_name] || { label: a.field_name, emoji: '📝' };
+    const meta = FIELD_LABELS[a.field_name] || { label: a.field_name };
     return {
       id: `a-${a.id || i}`,
-      action: `${meta.emoji} ${meta.label}: ${fmtVal(a.old_value)} → ${fmtVal(a.new_value)}${a.changed_by_nombre ? ' · por ' + a.changed_by_nombre : ''}`,
+      action: `${meta.label}: ${fmtVal(a.old_value)} → ${fmtVal(a.new_value)}${a.changed_by_nombre ? ' · por ' + a.changed_by_nombre : ''}`,
       date: a.changed_at ? new Date(a.changed_at).toLocaleString('es-ES') : '',
       _ts: a.changed_at ? new Date(a.changed_at).getTime() : 0,
       source: 'Edición',

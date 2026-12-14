@@ -261,7 +261,7 @@ export default function MetaAdsPage() {
                   className="appearance-none h-7 pl-2 pr-6 rounded-md border border-border bg-card text-base font-bold tracking-tight max-w-md truncate cursor-pointer hover:bg-muted"
                   title="Filtrar por cuenta — 'Todas' suma cross-cuentas"
                 >
-                  <option value="all">📊 Todas las cuentas ({accounts.length})</option>
+                  <option value="all">Todas las cuentas ({accounts.length})</option>
                   {accounts.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.ad_account_nombre || a.ad_account_id}

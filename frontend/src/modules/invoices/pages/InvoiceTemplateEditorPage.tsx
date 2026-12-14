@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeft, FloppyDisk, Plus, Trash, TextAlignLeft, TextAlignCenter, TextAlignRight, TextB } from '@phosphor-icons/react';
+import { ArrowLeft, FloppyDisk, Plus, Trash, TextAlignLeft, TextAlignCenter, TextAlignRight, TextB, ImageSquare } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { invoicesApi } from '../api/invoices.api';
@@ -71,7 +71,7 @@ function BlockPreview({ b }: { b: TemplateBlock }) {
     overflow: 'hidden', lineHeight: 1.35,
   };
   switch (b.type) {
-    case 'logo': return <div style={style} className="flex items-center justify-center border border-dashed border-slate-300 rounded bg-slate-50 text-slate-400">🖼 Logo</div>;
+    case 'logo': return <div style={style} className="flex items-center justify-center border border-dashed border-slate-300 rounded bg-slate-50 text-slate-400 gap-1"><ImageSquare size={14} aria-hidden="true" />Logo</div>;
     case 'emisor': return <div style={style}><b>MI EMPRESA S.L.</b><br/>NIF: B12345678<br/>Calle Ejemplo 1, Madrid<br/>28001 · España</div>;
     case 'cliente': return <div style={style}><b>Cliente</b><br/>Nombre del cliente<br/>NIF: X0000000T<br/>Dirección fiscal</div>;
     case 'meta': return <div style={style}>FACTURA Nº 2026/0001<br/>Fecha: 30/06/2026</div>;

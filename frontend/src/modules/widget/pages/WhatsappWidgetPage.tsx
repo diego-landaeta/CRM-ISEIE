@@ -1,6 +1,6 @@
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { useEffect, useState, useCallback } from 'react';
-import { WhatsappLogo, FloppyDisk, Copy, ArrowSquareOut, CheckCircle } from '@phosphor-icons/react';
+import { WhatsappLogo, FloppyDisk, Copy, ArrowSquareOut, CheckCircle, Clock } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { widgetApi } from '../api/widget.api';
@@ -123,7 +123,7 @@ export default function WhatsappWidgetPage() {
       />
 
       <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-md p-3 flex items-start gap-2 text-xs">
-        <span className="text-amber-600 dark:text-amber-400 text-base leading-none mt-0.5">⏱</span>
+        <span className="text-amber-600 dark:text-amber-400 text-base leading-none mt-0.5"><Clock size={16} weight="bold" aria-hidden="true" /></span>
         <div>
           <strong className="text-amber-900 dark:text-amber-300">Los cambios se reflejan en ~1 minuto</strong>
           <p className="text-amber-800 dark:text-amber-400 mt-0.5">
@@ -307,7 +307,7 @@ export default function WhatsappWidgetPage() {
                 <tr>
                   <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">Gestora (interno)</th>
                   <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">WhatsApp (sin +)</th>
-                  <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">Nombre visible en el botón ⭐</th>
+                  <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">Nombre visible en el botón</th>
                   <th className="px-3 py-2 text-center text-[11px] text-muted-foreground">En widget (todos proyectos)</th>
                   <th className="px-3 py-2 text-center text-[11px] text-muted-foreground">Excluir solo aquí</th>
                 </tr>
