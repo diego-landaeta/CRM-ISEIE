@@ -270,17 +270,18 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       // abajo, CRM#1438) y el telefono en una nota visible en la ficha.
       const wNow = (await c.query(`SELECT nombre, email, telefono FROM leads WHERE id = $1`, [winnerId])).rows[0];
       const loser = fichas[id];
+      const { rellenos, avisoTelefono } = calcularFusion(wNow, loser);
       const sets = [];
       const vals = [];
       let i = 1;
-      if (!wNow.nombre?.trim() && loser.nombre?.trim()) { sets.push(`nombre = $${i++}`); vals.push(loser.nombre.trim()); }
-      if (!wNow.email?.trim() && loser.email?.trim()) { sets.push(`email = $${i++}`); vals.push(loser.email.trim()); }
-      if (!wNow.telefono?.trim() && loser.telefono?.trim()) { sets.push(`telefono = $${i++}`); vals.push(loser.telefono.trim()); }
+      if (rellenos.nombre) { sets.push(`nombre = $${i++}`); vals.push(rellenos.nombre); }
+      if (rellenos.email) { sets.push(`email = $${i++}`); vals.push(rellenos.email); }
+      if (rellenos.telefono) { sets.push(`telefono = $${i++}`); vals.push(rellenos.telefono); }
       if (sets.length) {
         vals.push(winnerId);
         await c.query(`UPDATE leads SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${i}`, vals);
       }
-      if (wNow.telefono?.trim() && loser.telefono?.trim() && wNow.telefono.trim() !== loser.telefono.trim()) {
+      if (avisoTelefono) {
         await c.query(
           `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
            VALUES ($1, 'nota', $2, $3, NOW())`,
@@ -374,6 +375,47 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
   } finally {
     c.release();
   }
+}
+
+// CRM-ISEIE#1005: decide que campos de la que se queda se rellenan con los
+// de la que se cierra, sin pisar nada que ya tenga. Pura (no toca la base):
+// la usa tanto la fusion real (arriba) como la vista previa del dialogo,
+// para que nunca se desincronicen.
+export function calcularFusion(winner, loser) {
+  const rellenos = {};
+  if (!winner.nombre?.trim() && loser.nombre?.trim()) rellenos.nombre = loser.nombre.trim();
+  if (!winner.email?.trim() && loser.email?.trim()) rellenos.email = loser.email.trim();
+  if (!winner.telefono?.trim() && loser.telefono?.trim()) rellenos.telefono = loser.telefono.trim();
+  const avisoTelefono = !!(winner.telefono?.trim() && loser.telefono?.trim() && winner.telefono.trim() !== loser.telefono.trim());
+  const avisoEmail = !!(winner.email?.trim() && loser.email?.trim() && winner.email.trim().toLowerCase() !== loser.email.trim().toLowerCase());
+  return { rellenos, avisoTelefono, avisoEmail };
+}
+
+// CRM-ISEIE#1005: vista previa de como queda la ficha tras la fusion, sin
+// tocar la base de datos. La usa el dialogo antes de confirmar.
+export async function previsualizarFusion({ winnerId, loserId }) {
+  const { rows: [winner] } = await query(
+    `SELECT id, nombre, email, telefono FROM leads WHERE id = $1 AND deleted_at IS NULL`,
+    [winnerId]
+  );
+  if (!winner) throw new Error('Lead no encontrado');
+  const { rows: [loser] } = await query(
+    `SELECT id, nombre, email, telefono FROM leads WHERE id = $1 AND deleted_at IS NULL`,
+    [loserId]
+  );
+  if (!loser) throw new Error('Lead no encontrado');
+  const { rellenos, avisoTelefono, avisoEmail } = calcularFusion(winner, loser);
+  return {
+    antes: { nombre: winner.nombre, email: winner.email, telefono: winner.telefono },
+    despues: {
+      nombre: rellenos.nombre || winner.nombre,
+      email: rellenos.email || winner.email,
+      telefono: rellenos.telefono || winner.telefono,
+    },
+    rellenos: Object.keys(rellenos),
+    avisoTelefono: avisoTelefono ? loser.telefono.trim() : null,
+    avisoEmail: avisoEmail ? loser.email.trim() : null,
+  };
 }
 
 export async function restoreLead(leadId) {

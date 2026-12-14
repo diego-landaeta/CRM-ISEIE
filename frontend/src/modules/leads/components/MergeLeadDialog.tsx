@@ -23,6 +23,15 @@ interface Props {
   onMerged?: (result: { winner_id: number; loser_id: number }) => void;
 }
 
+// CRM-ISEIE#1005: vista previa de como queda la ficha, calculada en el backend.
+interface Preview {
+  antes: { nombre: string; email: string | null; telefono: string | null };
+  despues: { nombre: string; email: string | null; telefono: string | null };
+  rellenos: string[];
+  avisoTelefono: string | null;
+  avisoEmail: string | null;
+}
+
 // Diálogo de fusión: buscar candidato → seleccionar → comentario obligatorio → confirmar.
 export default function MergeLeadDialog({ open, winner, projectId, initialLoserId, onClose, onMerged }: Props) {
   const [search, setSearch] = useState('');
@@ -31,10 +40,24 @@ export default function MergeLeadDialog({ open, winner, projectId, initialLoserI
   const [selected, setSelected] = useState<LeadLite | null>(null);
   const [comment, setComment] = useState('');
   const [saving, setSaving] = useState(false);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState(false);
 
   useEffect(() => {
-    if (open) { setSearch(''); setResults([]); setSelected(null); setComment(''); }
+    if (open) { setSearch(''); setResults([]); setSelected(null); setComment(''); setPreview(null); }
   }, [open]);
+
+  // CRM-ISEIE#1005: vista previa de como queda la ficha, antes de confirmar.
+  useEffect(() => {
+    if (!winner || !selected) { setPreview(null); return; }
+    let cancelado = false;
+    setLoadingPreview(true);
+    client.get<Preview>(`/leads/${winner.id}/merge-preview?loser_id=${selected.id}`)
+      .then((r: any) => { if (!cancelado && r.success) setPreview(r.data); })
+      .catch(() => { if (!cancelado) setPreview(null); })
+      .finally(() => { if (!cancelado) setLoadingPreview(false); });
+    return () => { cancelado = true; };
+  }, [winner, selected]);
 
   // Si llega initialLoserId, lo cargamos y pre-seleccionamos como loser.
   useEffect(() => {
@@ -160,6 +183,40 @@ export default function MergeLeadDialog({ open, winner, projectId, initialLoserI
                   </p>
                 </button>
               ))}
+            </div>
+          )}
+
+          {selected && (
+            <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2">
+              <p className="text-xs font-semibold text-muted-foreground">Así quedará la ficha #{winner.id}</p>
+              {loadingPreview && <p className="text-[11px] text-muted-foreground">Calculando…</p>}
+              {preview && (
+                <div className="space-y-1.5 text-[11px]">
+                  {(['nombre', 'email', 'telefono'] as const).map((campo) => {
+                    const despues = preview.despues[campo];
+                    const relleno = preview.rellenos.includes(campo);
+                    const etiqueta = campo === 'nombre' ? 'Nombre' : campo === 'email' ? 'Email' : 'Teléfono';
+                    return (
+                      <div key={campo} className="flex justify-between gap-2">
+                        <span className="text-muted-foreground">{etiqueta}</span>
+                        {relleno ? (
+                          <span className="text-success font-medium">
+                            {despues} <span className="text-[10px] text-muted-foreground">(tomado del duplicado)</span>
+                          </span>
+                        ) : (
+                          <span>{despues || '—'}</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {preview.avisoTelefono && (
+                    <p className="text-warning">📞 El teléfono del duplicado ({preview.avisoTelefono}) quedará como nota, no se pisa el actual.</p>
+                  )}
+                  {preview.avisoEmail && (
+                    <p className="text-warning">📧 El email del duplicado ({preview.avisoEmail}) quedará guardado como correo alternativo.</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

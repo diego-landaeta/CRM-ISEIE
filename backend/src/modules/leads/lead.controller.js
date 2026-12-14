@@ -577,6 +577,19 @@ export async function softDelete(req, res, next) {
   } catch (err) { next(err); }
 }
 
+// GET /api/leads/:id/merge-preview?loser_id=Y
+// Vista previa de como queda la ficha si se fusiona: no escribe nada.
+export async function previewMerge(req, res, next) {
+  try {
+    const winnerId = parseInt(req.params.id);
+    const loserId = parseInt(req.query.loser_id);
+    if (isNaN(winnerId) || isNaN(loserId)) throw new AppError('IDs invalidos', 400, 'INVALID_ID');
+    await exigirQueSeaSuyo(req, winnerId);
+    const result = await leadService.previsualizarFusion({ winnerId, loserId });
+    res.json({ success: true, data: result });
+  } catch (err) { next(err); }
+}
+
 // POST /api/leads/:id/merge   { loser_id, comment }
 // Fusiona dos leads del mismo proyecto. :id es el WINNER (queda activo).
 // loser_id es el lead que se borra (soft) tras mover su historial.
