@@ -532,6 +532,7 @@ async function processInboundPayload(req, res, next, body, source, preloadedForm
       productoInteresId,
       notas: final.notas || null,
       duplicadoDe: dup.duplicadoDe,
+      preferirGestoraDelDuplicado: true, // si ya tiene ficha aquí, su gestora (14/12)
       reincidente: dup.reincidente,
       landingUrl: landingUrlFinal,
       utms: {
@@ -634,6 +635,7 @@ export async function publicSubmit(req, res, next) {
       productoInteresId,
       notas: body.notas || null,
       duplicadoDe: dup.duplicadoDe,
+      preferirGestoraDelDuplicado: true, // si ya tiene ficha aquí, su gestora (14/12)
       reincidente: dup.reincidente,
       landingUrl: body.landing_url || null,
       utms: {
