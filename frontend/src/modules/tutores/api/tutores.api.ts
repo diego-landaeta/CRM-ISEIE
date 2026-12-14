@@ -169,6 +169,15 @@ export interface ResumenComision {
   avisado_at?: string | null;
   avisado_por_nombre?: string | null;
   avisos_enviados?: number;
+  /** Lo que el tutor tiene que facturar por lo que se le debe (`pendiente`),
+   *  hecho en el servidor (CRM#164): la misma cuenta del correo del aviso. */
+  cuenta?: CuentaDeLaFila;
+}
+
+/** La misma cuenta, con los porcentajes con los que se hizo: el cuadro los enseña. */
+export interface CuentaDeLaFila extends CuentaAFacturar {
+  iva_pct: number;
+  retencion_pct: number;
 }
 
 export interface FormacionSinTutor {

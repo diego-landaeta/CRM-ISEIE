@@ -469,12 +469,12 @@ export default function ComisionesTutoresPage() {
                       </table>
 
                       {/* Lo que el profesional tiene que facturar. El mismo
-                          cuadro lo ve el tutor en «Mis cursos». */}
+                          cuadro lo ve el tutor en «Mis cursos». La cuenta viene
+                          hecha del servidor con la fila (CRM#164 / CRM-ISEIE#187):
+                          aquí no se suma ni se redondea. */}
                       <LoQueFactura
                         className="mt-3"
-                        base={suyas
-                          .filter((x) => x.estado !== 'revertida' && x.estado !== 'pagada')
-                          .reduce((a, x) => a + Number(x.importe), 0)}
+                        cuenta={r.cuenta}
                         // Con el mes ya pagado dice «Todo pagado», en vez de
                         // quedarse en blanco y parecer un fallo (Diego, 13/10).
                         comisiones={suyas}
