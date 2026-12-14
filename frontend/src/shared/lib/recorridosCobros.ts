@@ -24,6 +24,7 @@ import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridos
 import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
 // Impagos y suspensiones, la pantalla y la tarjeta de la ficha (CRM-ISEIE#1028, gemela de CRM#1439).
 import { RECORRIDOS_IMPAGOS, type IdRecorridoImpagos } from '@/shared/lib/recorridosImpagos';
+import { RECORRIDOS_SUBIR_CAMPUS, type IdRecorridoSubirCampus } from '@/shared/lib/recorridosSubirCampus';
 import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/recorridosApostillas';
 // Supervisión de tutores y la ficha de una formación (UX del 28/11, #885), en su propio fichero.
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
@@ -96,7 +97,8 @@ export type IdRecorridoCobros =
   | IdRecorridoAcademico
   | IdRecorridoCuentaMoodle
   | IdRecorridoCuotasYFacturas
-  | IdRecorridoImpagos;
+  | IdRecorridoImpagos
+  | IdRecorridoSubirCampus;
 
 export interface RecorridoCobros {
   id: IdRecorridoCobros;
@@ -563,5 +565,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
   // ─── Impagos y suspensiones (CRM-ISEIE#1028): `recorridosImpagos.ts` ───
   ...RECORRIDOS_IMPAGOS,
+  // ─── 16 · Subir al campus, para las tutoras redactoras (Diego, 14/12): `recorridosSubirCampus.ts` ───
+  ...RECORRIDOS_SUBIR_CAMPUS,
 };
 
