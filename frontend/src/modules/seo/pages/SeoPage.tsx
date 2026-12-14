@@ -8,6 +8,12 @@ import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import Chip from '@/shared/components/ui/Chip';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import {
   searchConsoleApi, LIMITE_CONSULTAS, LIMITE_PAGINAS, type EstadoCampus, type DiaGsc, type Totales,
 } from '../api/searchConsole.api';
@@ -49,16 +55,6 @@ function Variacion({ ahora, antes, menosEsMejor = false, enPuntos = false }: {
   return <span className={mejora ? 'text-success' : 'text-destructive'}>{texto} vs. periodo anterior</span>;
 }
 
-function Cifra({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: ReactNode }) {
-  return (
-    <div className="rounded-lg border border-border bg-card px-4 py-3 min-w-0">
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className="text-2xl font-semibold tabular-nums tracking-tight">{valor}</p>
-      {detalle && <p className="text-[11px] mt-0.5">{detalle}</p>}
-    </div>
-  );
-}
-
 function TooltipDia({ active, payload }: { active?: boolean; payload?: Array<{ payload: DiaGsc }> }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
@@ -84,7 +80,7 @@ function Posicion({ value }: { value: number | null }) {
   else if (v > 0 && v <= 10) color = 'bg-info-soft text-info-soft-foreground';
   else if (v > 0 && v <= 20) color = 'bg-warning-soft text-warning-soft-foreground';
   else if (v > 20) color = 'bg-destructive-soft text-destructive-soft-foreground';
-  return <span className={`inline-flex px-1.5 py-px rounded text-[10px] font-semibold tabular-nums ${color}`}>{pos(value)}</span>;
+  return <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium tabular-nums ${color}`}>{pos(value)}</span>;
 }
 
 /** Los estados de cobertura de Google más habituales, en español. */
@@ -166,28 +162,51 @@ export default function SeoPage() {
     }
   }
 
-  const selector = <ElegirCampus campus={campus} que="su tráfico orgánico" />;
+  // Rediseño CRM#1441: de borde a borde, sin tarjetas. El campus y el periodo, en
+  // barras; las cifras, en una franja; cada bloque, en su sección.
+  const selector = (
+    <div className="border-b border-border px-4 py-2.5 empty:hidden lg:px-6">
+      <ElegirCampus campus={campus} que="su tráfico orgánico" />
+    </div>
+  );
+  const cabecera = (acciones?: ReactNode) => (
+    <PageHeader title="Tráfico orgánico" subtitle="Search Console" actions={acciones} />
+  );
 
   if (!projectId) {
-    return <div className="space-y-3">{selector}<p className="text-sm text-muted-foreground">Elige un campus para ver su tráfico orgánico.</p></div>;
+    return (
+      <Pantalla>
+        {cabecera()}
+        {selector}
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Elige un campus para ver su tráfico orgánico.</p>
+      </Pantalla>
+    );
   }
-  if (estados === null) return <div className="space-y-3">{selector}<div className="h-40 rounded-lg bg-muted/40 animate-pulse" /></div>;
+  if (estados === null) {
+    return (
+      <Pantalla>
+        {cabecera()}
+        {selector}
+        <div className="h-40 animate-pulse border-b border-border bg-muted/40" aria-busy="true" />
+      </Pantalla>
+    );
+  }
 
   if (!conectado) {
     return (
-      <div className="space-y-3">
+      <Pantalla>
+        {cabecera()}
         {selector}
-        <section className="rounded-lg border border-border bg-card p-5 max-w-2xl">
-          <h2 className="text-base font-semibold flex items-center gap-2"><PlugsConnected size={18} /> {campus.nombre || 'Este campus'} no tiene Search Console conectado</h2>
-          <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
+        <Seccion titulo={<span className="flex items-center gap-2"><PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene Search Console conectado</span>}>
+          <ol className="max-w-2xl list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
             <li>En Google Cloud, activa la «Google Search Console API» y crea una cuenta de servicio con su clave en JSON (puede ser la misma de Google Analytics).</li>
             <li>En Search Console, en <em>Configuración › Usuarios y permisos</em> de la propiedad, añade el correo de la cuenta de servicio (permiso «Restringido» basta).</li>
             {/* CRM-ISEIE#899: en ISEIE no hay «Configuración › Claves»; la clave se pone en la
                 tarjeta del campus de Integraciones, que lleva el paso a paso entero. */}
             <li>En <Link to="/accounting/integrations" className="text-primary underline">Configuración › Integraciones</Link>, tarjeta <strong>Search Console</strong> de este campus: sube el JSON, elige la propiedad («sc-domain:tuweb.com» o «https://tuweb.com/»; «Buscar mis propiedades» las lista) y guarda. Se prueba solo.</li>
           </ol>
-        </section>
-      </div>
+        </Seccion>
+      </Pantalla>
     );
   }
 
@@ -195,78 +214,76 @@ export default function SeoPage() {
   const t: (Totales & { dias: number }) | undefined = r?.total;
   const a = r?.anterior;
   const conAnterior = Boolean(a && a.dias > 0);
+  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
+      {cabecera(puedeSincronizar ? (
+        <Button variant="outline" onClick={sincronizar} disabled={sincronizando}>
+          <ArrowsClockwise size={14} weight="bold" className={sincronizando ? 'animate-spin' : ''} />
+          {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
+        </Button>
+      ) : undefined)}
       {selector}
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">
-            {estado?.site_url || '—'} · Última sincronización: {cuando(estado?.last_synced_at || null)}
-            {r?.ultimo_dia && ` · Datos hasta el ${diaCorto(r.ultimo_dia)}`}
-            {!syncActivo && ' · la sincronización automática está apagada'}
-          </p>
-          <div className="mt-1"><LineaSemana semana={semana} /></div>
-          {estado?.last_status === 'error' && (
-            <p className="mt-1 flex items-start gap-1.5 text-xs text-destructive" role="alert">
-              <Warning size={14} weight="bold" className="mt-0.5 shrink-0" /> La última vez falló: {estado.last_error}
-            </p>
-          )}
+      <div className="border-b border-border px-4 py-2.5 lg:px-6">
+        <p className="text-[12.5px] text-muted-foreground">
+          {estado?.site_url || '—'} · Última sincronización: {cuando(estado?.last_synced_at || null)}
+          {r?.ultimo_dia && ` · Datos hasta el ${diaCorto(r.ultimo_dia)}`}
+          {!syncActivo && ' · la sincronización automática está apagada'}
+        </p>
+        <div className="mt-1"><LineaSemana semana={semana} /></div>
+      </div>
+      {estado?.last_status === 'error' && (
+        <p className="flex items-start gap-1.5 border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive lg:px-6" role="alert">
+          <Warning size={14} weight="bold" className="mt-0.5 shrink-0" /> La última vez falló: {estado.last_error}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Periodo">
+          {Object.entries(PRESET_PERIODS).map(([k, v]) => (
+            <Chip key={k}
+              onClick={() => { seo.setCustomRange(null); seo.setPreset(k as Preset); }}
+              activo={seo.preset === k && !seo.customRange}
+              aria-pressed={seo.preset === k && !seo.customRange}>
+              {v.label}
+            </Chip>
+          ))}
         </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <div className="flex gap-1" role="group" aria-label="Periodo">
-            {Object.entries(PRESET_PERIODS).map(([k, v]) => (
-              <button key={k} type="button"
-                onClick={() => { seo.setCustomRange(null); seo.setPreset(k as Preset); }}
-                aria-pressed={seo.preset === k && !seo.customRange}
-                className={`h-8 px-2.5 rounded-md text-xs font-medium whitespace-nowrap ${
-                  seo.preset === k && !seo.customRange ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'}`}>
-                {v.label}
-              </button>
-            ))}
-          </div>
-          <label className="text-xs text-muted-foreground">Desde
-            <input type="date" value={seo.range.fechaDesde} max={seo.range.fechaHasta}
-              onChange={(e) => seo.setCustomRange({ ...seo.range, fechaDesde: e.target.value })}
-              className="block h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground" />
-          </label>
-          <label className="text-xs text-muted-foreground">Hasta
-            <input type="date" value={seo.range.fechaHasta} min={seo.range.fechaDesde}
-              onChange={(e) => seo.setCustomRange({ ...seo.range, fechaHasta: e.target.value })}
-              className="block h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground" />
-          </label>
-          {puedeSincronizar && (
-            <button type="button" onClick={sincronizar} disabled={sincronizando}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">
-              <ArrowsClockwise size={14} weight="bold" className={sincronizando ? 'animate-spin' : ''} />
-              {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
-            </button>
-          )}
+        <div className="flex items-center gap-2">
+          <input type="date" value={seo.range.fechaDesde} max={seo.range.fechaHasta}
+            onChange={(e) => seo.setCustomRange({ ...seo.range, fechaDesde: e.target.value })}
+            aria-label="Desde" className={campo} />
+          <span className="hidden text-[13px] text-tenue sm:inline">hasta</span>
+          <input type="date" value={seo.range.fechaHasta} min={seo.range.fechaDesde}
+            onChange={(e) => seo.setCustomRange({ ...seo.range, fechaHasta: e.target.value })}
+            aria-label="Hasta" className={campo} />
         </div>
       </div>
 
       {seo.error ? (
-        <p className="text-sm text-destructive">{seo.error}</p>
+        <p className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive lg:px-6">{seo.error}</p>
       ) : seo.loading && !r ? (
-        <div className="h-64 rounded-lg bg-muted/40 animate-pulse" />
+        <div className="h-64 animate-pulse border-b border-border bg-muted/40" aria-busy="true" />
       ) : r && t ? (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            <Cifra titulo="Clics" valor={num(t.clics)} detalle={<Variacion ahora={t.clics} antes={conAnterior ? a!.clics : null} />} />
-            <Cifra titulo="Impresiones" valor={num(t.impresiones)} detalle={<Variacion ahora={t.impresiones} antes={conAnterior ? a!.impresiones : null} />} />
-            <Cifra titulo="CTR medio" valor={pct(t.ctr)} detalle={<Variacion ahora={t.ctr} antes={conAnterior ? a!.ctr : null} enPuntos />} />
-            <Cifra titulo="Posición media" valor={pos(t.posicion)} detalle={<Variacion ahora={t.posicion} antes={conAnterior ? a!.posicion : null} menosEsMejor enPuntos />} />
-          </div>
+          <FranjaCifras etiqueta="Las cifras del periodo">
+            <CifraFranja titulo="Clics" cifra={num(t.clics)} detalle={<Variacion ahora={t.clics} antes={conAnterior ? a!.clics : null} />} />
+            <CifraFranja titulo="Impresiones" cifra={num(t.impresiones)} detalle={<Variacion ahora={t.impresiones} antes={conAnterior ? a!.impresiones : null} />} />
+            <CifraFranja titulo="CTR medio" cifra={pct(t.ctr)} detalle={<Variacion ahora={t.ctr} antes={conAnterior ? a!.ctr : null} enPuntos />} />
+            <CifraFranja titulo="Posición media" cifra={pos(t.posicion)} detalle={<Variacion ahora={t.posicion} antes={conAnterior ? a!.posicion : null} menosEsMejor enPuntos />} />
+          </FranjaCifras>
           {conAnterior && (
-            <p className="-mt-3 text-[11px] text-muted-foreground">
+            <p className="border-b border-border px-4 py-2 text-[12px] text-muted-foreground lg:px-6">
               Periodo anterior: {diaCorto(a!.desde)} – {diaCorto(a!.hasta)}. En la posición, bajar es mejorar.
             </p>
           )}
 
-          <section className="rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold flex items-center gap-2 mb-1"><ChartLineUp size={16} /> Clics por día</h2>
-            <p className="text-[11px] text-muted-foreground mb-2">Pasa el ratón por un día para ver sus impresiones, CTR y posición. Un hueco es un día que Search Console aún no tiene, no un cero.</p>
+          <Seccion
+            titulo={<span className="flex items-center gap-2"><ChartLineUp size={16} /> Clics por día</span>}
+            detalle="Pasa el ratón por un día para ver sus impresiones, CTR y posición. Un hueco es un día que Search Console aún no tiene, no un cero."
+          >
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={r.dias} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -279,177 +296,176 @@ export default function SeoPage() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          </section>
+          </Seccion>
 
           {/* Indexación de las páginas de formación */}
-          <section className="rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold flex items-center gap-2 mb-1"><FileX size={16} /> Páginas de formación sin indexar</h2>
-            <p className="text-[11px] text-muted-foreground mb-2">
+          <Seccion
+            titulo={<span className="flex items-center gap-2"><FileX size={16} /> Páginas de formación sin indexar</span>}
+            sinRelleno
+            detalle={<>
               Google revisa una vez al día la página de cada formación (la URL de su ficha de producto).
               {seo.indexacion && ` ${num(seo.indexacion.indexadas)} indexadas · ${num(seo.indexacion.no_indexadas)} sin indexar${seo.indexacion.errores ? ` · ${num(seo.indexacion.errores)} sin poder mirar` : ''}.`}
-            </p>
+            </>}
+          >
             {!seo.indexacion || seo.indexacion.paginas.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aún no se ha revisado ninguna. Hace falta que las formaciones tengan su URL en la ficha y que sean de {estado?.site_url || 'la propiedad'}.</p>
+              <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Aún no se ha revisado ninguna. Hace falta que las formaciones tengan su URL en la ficha y que sean de {estado?.site_url || 'la propiedad'}.</p>
             ) : sinIndexar.length === 0 ? (
-              <p className="text-sm text-success">Todas las páginas de formación revisadas están indexadas.</p>
+              <p className="px-4 pb-4 text-sm text-success lg:px-6">Todas las páginas de formación revisadas están indexadas.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-[11px]">
-                  <thead className="bg-muted/50 text-muted-foreground">
-                    <tr>
-                      <th className="px-3 py-2 text-left font-bold">Formación</th>
-                      <th className="px-3 py-2 text-left font-bold">Página</th>
-                      <th className="px-3 py-2 text-left font-bold">Estado</th>
-                      <th className="px-3 py-2 text-left font-bold">Por qué</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sinIndexar.map((p) => {
-                      const v = veredicto(p.veredicto);
-                      return (
-                        <tr key={p.url} className="border-b border-border/50">
-                          <td className="px-3 py-1.5">{p.producto || '—'}</td>
-                          <td className="px-3 py-1.5 font-mono break-all"><a href={p.url} target="_blank" rel="noreferrer" className="hover:underline">{p.url}</a></td>
-                          <td className="px-3 py-1.5 whitespace-nowrap"><span className={`rounded px-1.5 py-px text-[10px] font-semibold ${v.tono}`}>{v.texto}</span></td>
-                          <td className="px-3 py-1.5 text-muted-foreground">{p.error || cobertura(p.cobertura)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <Tabla className="mt-1">
+                <thead>
+                  <tr>
+                    <Th>Formación</Th>
+                    <Th>Página</Th>
+                    <Th>Estado</Th>
+                    <Th>Por qué</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sinIndexar.map((p) => {
+                    const v = veredicto(p.veredicto);
+                    return (
+                      <Fila key={p.url}>
+                        <Td className="whitespace-normal">{p.producto || '—'}</Td>
+                        <Td className="whitespace-normal break-all font-mono text-[12.5px]"><a href={p.url} target="_blank" rel="noreferrer" className="hover:underline">{p.url}</a></Td>
+                        <Td><span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${v.tono}`}>{v.texto}</span></Td>
+                        <Td className="whitespace-normal text-muted-foreground">{p.error || cobertura(p.cobertura)}</Td>
+                      </Fila>
+                    );
+                  })}
+                </tbody>
+              </Tabla>
             )}
-          </section>
+          </Seccion>
 
-          <div className="grid gap-5 xl:grid-cols-2">
+          {/* Búsquedas y páginas lado a lado en pantallas anchas, con una línea entre ellas. */}
+          <div className="grid border-b border-border xl:grid-cols-2 [&>section]:border-b-0 [&>section]:border-border max-xl:[&>section+section]:border-t xl:[&>section+section]:border-l">
             {/* Búsquedas */}
-            <section className="rounded-lg border border-border bg-card p-4 min-w-0">
-              <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-                <div>
-                  <h2 className="text-sm font-semibold">Búsquedas</h2>
-                  <p className="text-[11px] text-muted-foreground">Lo que escribe la gente en Google antes de entrar. Google oculta las poco frecuentes.</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="relative">
-                    <span className="sr-only">Buscar búsqueda</span>
-                    <MagnifyingGlass size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <input value={buscarConsulta} onChange={(e) => setBuscarConsulta(e.target.value)} placeholder="máster…"
-                      className="h-8 w-40 rounded-md border border-border bg-card pl-7 pr-2 text-xs" />
-                  </label>
-                  {puedeVer && <BotonCsv etiqueta="búsquedas" filas={consultas.length} tope={LIMITE_CONSULTAS}
-                    recortada={seo.consultas.length >= LIMITE_CONSULTAS}
-                    generar={() => consultasEnCsv(consultas)}
-                    nombre={nombreFichero('busquedas', campus.nombre || String(projectId), seo.range.fechaDesde, seo.range.fechaHasta)} />}
-                </div>
+            <Seccion
+              titulo="Búsquedas"
+              sinRelleno
+              className="min-w-0"
+              detalle="Lo que escribe la gente en Google antes de entrar. Google oculta las poco frecuentes."
+              accion={puedeVer ? <BotonCsv etiqueta="búsquedas" filas={consultas.length} tope={LIMITE_CONSULTAS}
+                recortada={seo.consultas.length >= LIMITE_CONSULTAS}
+                generar={() => consultasEnCsv(consultas)}
+                nombre={nombreFichero('busquedas', campus.nombre || String(projectId), seo.range.fechaDesde, seo.range.fechaHasta)} /> : undefined}
+            >
+              <div className="flex flex-wrap items-center gap-2 border-y border-border/60 px-4 py-2.5 lg:px-6">
+                <label className="relative">
+                  <span className="sr-only">Buscar búsqueda</span>
+                  <MagnifyingGlass size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <input value={buscarConsulta} onChange={(e) => setBuscarConsulta(e.target.value)} placeholder="máster…"
+                    className={`${campo} w-48 pl-8`} />
+                </label>
               </div>
               {consultas.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-3">No hay búsquedas en el periodo.</p>
+                <p className="px-4 py-3 text-sm text-muted-foreground lg:px-6">No hay búsquedas en el periodo.</p>
               ) : (
-                <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
-                  <table className="w-full text-[11px]">
-                    <thead className="bg-muted/50 text-muted-foreground sticky top-0">
+                <div className="relative max-h-[520px] overflow-auto">
+                  <Tabla envolver={false}>
+                    <thead className="sticky top-0">
                       <tr>
-                        <th className="px-3 py-2 text-left font-bold">Búsqueda</th>
-                        <th className="px-3 py-2 text-right font-bold">Clics</th>
-                        <th className="px-3 py-2 text-right font-bold" title="Clics en el periodo anterior">Antes</th>
-                        <th className="px-3 py-2 text-right font-bold">Impr.</th>
-                        <th className="px-3 py-2 text-right font-bold">CTR</th>
-                        <th className="px-3 py-2 text-right font-bold">Pos.</th>
+                        <Th>Búsqueda</Th>
+                        <Th numero>Clics</Th>
+                        <Th numero title="Clics en el periodo anterior">Antes</Th>
+                        <Th numero>Impr.</Th>
+                        <Th numero>CTR</Th>
+                        <Th numero>Pos.</Th>
                       </tr>
                     </thead>
                     <tbody>
                       {consultas.map((c) => (
-                        <tr key={c.consulta} className="border-b border-border/50 hover:bg-muted/40">
-                          <td className="px-3 py-1.5 max-w-[260px] truncate" title={c.consulta}>{c.consulta}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{num(c.clics)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums text-muted-foreground">{num(c.clics_antes)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{num(c.impresiones)}</td>
-                          <td className="px-3 py-1.5 text-right tabular-nums">{pct(c.ctr)}</td>
-                          <td className="px-3 py-1.5 text-right"><Posicion value={c.posicion} /></td>
-                        </tr>
+                        <Fila key={c.consulta}>
+                          <Td className="max-w-[260px] truncate" title={c.consulta}>{c.consulta}</Td>
+                          <Td numero className="font-semibold">{num(c.clics)}</Td>
+                          <Td numero className="text-muted-foreground">{num(c.clics_antes)}</Td>
+                          <Td numero>{num(c.impresiones)}</Td>
+                          <Td numero>{pct(c.ctr)}</Td>
+                          <Td numero><Posicion value={c.posicion} /></Td>
+                        </Fila>
                       ))}
                     </tbody>
-                  </table>
+                  </Tabla>
                 </div>
               )}
-            </section>
+            </Seccion>
 
             {/* Páginas */}
-            <section className="rounded-lg border border-border bg-card p-4 min-w-0">
-              <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-                <div>
-                  <h2 className="text-sm font-semibold">Páginas</h2>
-                  <p className="text-[11px] text-muted-foreground max-w-md">
-                    <Lightbulb size={12} className="inline -mt-0.5 text-warning" /> <strong>Oportunidad</strong>: Google ya la enseña
-                    (100 impresiones o más, en las dos primeras páginas) pero se pincha menos de la mitad que la media del campus
-                    ({pct(seo.paginas?.ctr_medio)}): toca mejorar el título y la descripción.
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className="inline-flex items-center gap-1.5 text-xs">
-                    <input type="checkbox" checked={soloOportunidades} onChange={(e) => setSoloOportunidades(e.target.checked)} />
-                    Solo oportunidades ({num(oportunidades)})
-                  </label>
-                  <label className="relative">
-                    <span className="sr-only">Buscar página</span>
-                    <MagnifyingGlass size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <input value={buscarPagina} onChange={(e) => setBuscarPagina(e.target.value)} placeholder="/curso/…"
-                      className="h-8 w-36 rounded-md border border-border bg-card pl-7 pr-2 text-xs" />
-                  </label>
-                  {puedeVer && <BotonCsv etiqueta="páginas" filas={paginas.length} tope={LIMITE_PAGINAS}
-                    recortada={(seo.paginas?.filas.length || 0) >= LIMITE_PAGINAS}
-                    generar={() => paginasEnCsv(paginas)}
-                    nombre={nombreFichero('paginas', campus.nombre || String(projectId), seo.range.fechaDesde, seo.range.fechaHasta)} />}
-                </div>
+            <Seccion
+              titulo="Páginas"
+              sinRelleno
+              className="min-w-0"
+              detalle={<span className="block max-w-md">
+                <Lightbulb size={12} className="inline -mt-0.5 text-warning" /> <strong>Oportunidad</strong>: Google ya la enseña
+                (100 impresiones o más, en las dos primeras páginas) pero se pincha menos de la mitad que la media del campus
+                ({pct(seo.paginas?.ctr_medio)}): toca mejorar el título y la descripción.
+              </span>}
+              accion={puedeVer ? <BotonCsv etiqueta="páginas" filas={paginas.length} tope={LIMITE_PAGINAS}
+                recortada={(seo.paginas?.filas.length || 0) >= LIMITE_PAGINAS}
+                generar={() => paginasEnCsv(paginas)}
+                nombre={nombreFichero('paginas', campus.nombre || String(projectId), seo.range.fechaDesde, seo.range.fechaHasta)} /> : undefined}
+            >
+              <div className="flex flex-wrap items-center gap-2 border-y border-border/60 px-4 py-2.5 lg:px-6">
+                <label className="inline-flex h-8 items-center gap-1.5 text-[13px]">
+                  <input type="checkbox" checked={soloOportunidades} onChange={(e) => setSoloOportunidades(e.target.checked)} />
+                  Solo oportunidades ({num(oportunidades)})
+                </label>
+                <label className="relative">
+                  <span className="sr-only">Buscar página</span>
+                  <MagnifyingGlass size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <input value={buscarPagina} onChange={(e) => setBuscarPagina(e.target.value)} placeholder="/curso/…"
+                    className={`${campo} w-44 pl-8`} />
+                </label>
               </div>
               {paginas.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-3">{soloOportunidades ? 'Ninguna página es oportunidad en este periodo.' : 'No hay páginas en el periodo.'}</p>
+                <p className="px-4 py-3 text-sm text-muted-foreground lg:px-6">{soloOportunidades ? 'Ninguna página es oportunidad en este periodo.' : 'No hay páginas en el periodo.'}</p>
               ) : (
-                <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
-                  <table className="w-full text-[11px]">
-                    <thead className="bg-muted/50 text-muted-foreground sticky top-0">
+                <div className="relative max-h-[520px] overflow-auto">
+                  <Tabla envolver={false}>
+                    <thead className="sticky top-0">
                       <tr>
-                        <th className="px-3 py-2 text-left font-bold">Página</th>
-                        <th className="px-3 py-2 text-right font-bold">Clics</th>
-                        <th className="px-3 py-2 text-right font-bold">Impr.</th>
-                        <th className="px-3 py-2 text-right font-bold">CTR</th>
-                        <th className="px-3 py-2 text-right font-bold">Pos.</th>
-                        <th className="px-3 py-2 text-left font-bold" />
+                        <Th>Página</Th>
+                        <Th numero>Clics</Th>
+                        <Th numero>Impr.</Th>
+                        <Th numero>CTR</Th>
+                        <Th numero>Pos.</Th>
+                        <Th />
                       </tr>
                     </thead>
                     <tbody>
                       {paginas.map((p) => {
                         const v = p.indexacion && p.indexacion.veredicto !== 'PASS' ? veredicto(p.indexacion.veredicto) : null;
                         return (
-                          <tr key={`${p.host}${p.ruta}`} className="border-b border-border/50 hover:bg-muted/40">
-                            <td className="px-3 py-1.5 font-mono max-w-[240px] truncate" title={`${p.host}${p.ruta}`}>
+                          <Fila key={`${p.host}${p.ruta}`}>
+                            <Td className="max-w-[240px] truncate font-mono text-[12.5px]" title={`${p.host}${p.ruta}`}>
                               <span className="text-muted-foreground">{p.host}</span>{p.ruta}
-                            </td>
-                            <td className="px-3 py-1.5 text-right tabular-nums font-semibold">{num(p.clics)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{num(p.impresiones)}</td>
-                            <td className="px-3 py-1.5 text-right tabular-nums">{pct(p.ctr)}</td>
-                            <td className="px-3 py-1.5 text-right"><Posicion value={p.posicion} /></td>
-                            <td className="px-3 py-1.5 whitespace-nowrap space-x-1">
-                              {p.oportunidad && <span className="rounded px-1.5 py-px text-[10px] font-semibold bg-warning-soft text-warning-soft-foreground">Oportunidad</span>}
-                              {v && <span className={`rounded px-1.5 py-px text-[10px] font-semibold ${v.tono}`} title={cobertura(p.indexacion?.cobertura || null)}>{v.texto}</span>}
-                            </td>
-                          </tr>
+                            </Td>
+                            <Td numero className="font-semibold">{num(p.clics)}</Td>
+                            <Td numero>{num(p.impresiones)}</Td>
+                            <Td numero>{pct(p.ctr)}</Td>
+                            <Td numero><Posicion value={p.posicion} /></Td>
+                            <Td className="space-x-1">
+                              {p.oportunidad && <span className="inline-flex h-[22px] items-center rounded-[6px] bg-warning-soft px-2 text-[12px] font-medium text-warning-soft-foreground">Oportunidad</span>}
+                              {v && <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${v.tono}`} title={cobertura(p.indexacion?.cobertura || null)}>{v.texto}</span>}
+                            </Td>
+                          </Fila>
                         );
                       })}
                     </tbody>
-                  </table>
+                  </Tabla>
                 </div>
               )}
-            </section>
+            </Seccion>
           </div>
 
-          <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+          <p className="flex items-start gap-1.5 border-b border-border px-4 py-2.5 text-[12px] text-muted-foreground lg:px-6">
             <Info size={12} className="mt-0.5 shrink-0" />
             Los clics de Search Console no son las visitas de Google Analytics: GA4 no cuenta a quien rechaza las cookies y un clic no
             siempre abre sesión. Search Console va 2–3 días por detrás, por eso el periodo acaba hace 3 días.
           </p>
         </>
       ) : null}
-    </div>
+    </Pantalla>
   );
 }
