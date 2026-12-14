@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { conversionsApi, type Conversion, type Payment, type Refund, type Installment } from '../api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
 import ConversionDialog from './ConversionDialog';
@@ -14,9 +14,14 @@ import EmitirBorradorDialog from '@/modules/invoices/components/EmitirBorradorDi
 import { invoicesApi, type Invoice } from '@/modules/invoices/api/invoices.api';
 import SendInvoiceDialog from '@/modules/invoices/components/SendInvoiceDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
+import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA } from '../api/cobroBloqueo';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 import BajaAlumnoCard from '@/modules/sales/components/BajaAlumnoCard';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+
+// Un cobro con factura vigente no se borra (CRM-ISEIE#856 + CRM-ISEIE#858): la
+// regla y el texto son los del servidor, los mismos que en «Deshacer el pago».
+const NO_SE_ELIMINA = 'No se puede eliminar este pago';
 
 interface ConversionsTabTarget {
   id: number;
@@ -60,6 +65,11 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   const [refundsByConv, setRefundsByConv] = useState<Record<number, Refund[]>>({});
   const [sendInvoiceDialog, setSendInvoiceDialog] = useState<Invoice | null>(null);
   const [installmentsReload, setInstallmentsReload] = useState(0);
+  // Sube con cada `load()`: el historial de pagos y las cuotas de cada venta
+  // se cargan aparte y tienen que volver a pedirse cuando la pestaña recarga
+  // (tras borrar un pago, o tras un 409, CRM-ISEIE#858). Sin esto el historial seguía
+  // enseñando el cobro borrado y la cuota seguía «Pagada».
+  const [recarga, setRecarga] = useState(0);
 
   // Tras registrar un pago: si la conversion tiene factura emitida y aún no
   // enviada, ofrecer enviarla por email (con confirmación, no automático).
@@ -93,6 +103,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
     } finally {
       setLoading(false);
       setCargadasDe(deQuien);
+      setRecarga((k) => k + 1);
     }
   }
 
@@ -126,10 +137,18 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   async function doDeletePayment(): Promise<void> {
     if (pendingPayment === null) return;
     try {
-      await conversionsApi.removePayment(pendingPayment);
+      const res = await conversionsApi.removePayment(pendingPayment);
       toast({ title: 'Pago eliminado' });
+      // La comisión de la gestora ya pagada no se rebaja: se avisa (CRM-ISEIE#858).
+      if (res?.data?.aviso) toast({ title: 'Comisión ya pagada', description: res.data.aviso, variant: 'warning', duration: 10000 });
       await load();
     } catch (err: any) {
+      if (COBRO_NO_SE_BORRA.includes(err?.data?.code)) {
+        // El mismo título y el mismo texto que «Deshacer el pago» (CRM-ISEIE#856 + #858).
+        toast({ title: NO_SE_ELIMINA, description: err.data.error, variant: 'destructive' });
+        await load();
+        return;
+      }
       toast({ title: 'Error', description: err?.data?.error || 'Error desconocido', variant: 'destructive' });
     } finally { setPendingPayment(null); }
   }
@@ -416,7 +435,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   <CuotasInline
                     conversionId={c.id}
                     canManage={canManage}
-                    refreshKey={installmentsReload}
+                    refreshKey={installmentsReload + recarga}
                     onManage={() => setInstallmentsDialogConv(c)}
                   />
                 )}
@@ -430,6 +449,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       onDelete={handleDeletePayment}
                       canManage={canManage}
                       markInitial={c.metodo_pago === 'fraccionado'}
+                      refreshKey={recarga}
                     />
                   </details>
                 )}
@@ -591,17 +611,21 @@ interface PaymentsListProps {
   onDelete: (id: number) => void;
   canManage?: boolean;
   markInitial?: boolean;
+  /** Cambia cuando la pestaña recarga: el historial se vuelve a pedir. */
+  refreshKey?: number;
 }
 
-function PaymentsList({ conversionId, onDelete, canManage, markInitial }: PaymentsListProps) {
+function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshKey = 0 }: PaymentsListProps) {
   const [payments, setPayments] = useState<Payment[] | null>(null);
+  // Un doble clic en la papelera no apila el mismo aviso.
+  const avisosVistos = useRef(new Map<string, number>());
 
   const reload = () => {
     conversionsApi.getById(conversionId).then(res => {
       if (res.success && res.data) setPayments(res.data.payments || []);
     });
   };
-  useEffect(reload, [conversionId]);
+  useEffect(reload, [conversionId, refreshKey]);
 
   if (!payments) return <div className="mt-2 text-muted-foreground">Cargando…</div>;
 
@@ -612,10 +636,10 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial }: Paymen
   return (
     <ul className="mt-2 space-y-1">
       {payments.map(p => (
-        <li key={p.id} className="flex items-center justify-between gap-2 bg-muted/30 rounded px-2 py-1.5">
+        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/30 rounded px-2 py-1.5">
           <div className="min-w-0">
-            <span className="font-semibold tabular-nums">{formatCurrency(p.importe)}</span>
-            <span className="text-muted-foreground ml-2">{formatDate(p.fecha)}</span>
+            <span className="font-semibold tabular-nums whitespace-nowrap">{formatCurrency(p.importe)}</span>
+            <span className="text-muted-foreground ml-2 whitespace-nowrap">{formatDate(p.fecha)}</span>
             {p.id === initialId && (
               <span className="ml-2 inline-flex items-center rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
                 Inicial pagada
@@ -626,14 +650,28 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial }: Paymen
                 Pagado por Stripe
               </span>
             )}
-            {p.cuota_numero && <span className="text-muted-foreground ml-2">· Cuota {p.cuota_numero}</span>}
-            {p.notas && <span className="text-muted-foreground ml-2">• {p.notas}</span>}
+            {p.cuota_numero && <span className="text-muted-foreground ml-2 whitespace-nowrap">· Cuota {p.cuota_numero}</span>}
+            {/* La nota que pone el CRM al cobrar una cuota es «Cuota N»: ya sale arriba. */}
+            {p.notas && !(p.cuota_numero && p.notas.trim() === `Cuota ${p.cuota_numero}`) && (
+              <span className="text-muted-foreground ml-2">• {p.notas}</span>
+            )}
           </div>
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
             {/* Factura de ESTE pago */}
             <PaymentInvoiceCell src={p} onChanged={reload} />
             {canManage && (
-              <button onClick={() => onDelete(p.id)} className="text-muted-foreground hover:text-red-600 p-0.5" title="Eliminar pago">
+              <button
+                onClick={() => {
+                  // Lo dice antes de preguntar «¿Eliminar pago?», con el texto del servidor.
+                  const motivo = motivoParaNoBorrar(p);
+                  if (!motivo) onDelete(p.id);
+                  else if (avisoNuevo(avisosVistos.current, `${p.id}:${motivo}`)) {
+                    toast({ title: NO_SE_ELIMINA, description: motivo, variant: 'destructive' });
+                  }
+                }}
+                className="text-muted-foreground hover:text-red-600 p-0.5"
+                title={motivoParaNoBorrar(p) || 'Eliminar pago'}
+                aria-label="Eliminar pago">
                 <Trash size={12} weight="bold" />
               </button>
             )}
@@ -650,6 +688,8 @@ interface FacturaSrc {
   factura_codigo?: string | null;
   factura_estado?: string | null;
   factura_tipo?: string | null;
+  /** Anulada (CRM#793): se dice, como en el plan de cuotas. */
+  factura_anulada?: boolean;
   cliente_nif?: string | null;
   cliente_direccion?: string | null;
   cliente_ciudad?: string | null;
@@ -696,7 +736,7 @@ function PaymentInvoiceCell({ src, onChanged }: { src: FacturaSrc; onChanged: ()
                : 'border-border bg-card hover:bg-muted'}`}
       >
         {warn ? <Warning size={11} weight="bold" /> : <Receipt size={11} weight="bold" />}
-        {isDraft ? 'BORRADOR' : `Nº ${src.factura_codigo || ''}`}{incompleta ? ' · faltan datos' : ''}
+        {isDraft ? 'BORRADOR' : `Nº ${src.factura_codigo || ''}`}{src.factura_anulada ? ' · anulada' : ''}{incompleta ? ' · faltan datos' : ''}
       </button>
       {emitOpen && inv && (
         <EmitirBorradorDialog
@@ -704,7 +744,7 @@ function PaymentInvoiceCell({ src, onChanged }: { src: FacturaSrc; onChanged: ()
           onClose={() => setEmitOpen(false)}
           onEmitted={(codigo, id) => {
             setEmitOpen(false);
-            toast({ title: '✓ Factura lista', description: codigo });
+            toast({ title: 'Factura lista', description: codigo });
             invoicesApi.openPdf(id).catch(() => {});
             onChanged();
           }}
@@ -749,16 +789,16 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
           const vence = q.fecha_vencimiento ? new Date(q.fecha_vencimiento) : null;
           const vencida = !pagada && vence !== null && vence < hoy;
           return (
-            <li key={q.id} className="flex items-center justify-between gap-2 rounded px-2 py-1.5 text-xs bg-muted/30">
+            <li key={q.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded px-2 py-1.5 text-xs bg-muted/30">
               <div className="min-w-0 flex items-center gap-2 flex-wrap">
                 <span className="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1 rounded bg-primary/10 text-primary font-bold text-[10px]">#{q.numero}</span>
                 <span className="font-semibold tabular-nums">{formatCurrency(Number(pagada ? (q.importe_cobrado ?? q.importe_previsto) : q.importe_previsto))}</span>
                 {pagada ? (
-                  <span className="text-green-600 dark:text-green-400 inline-flex items-center gap-1">
+                  <span className="text-green-600 dark:text-green-400 inline-flex items-center gap-1 whitespace-nowrap">
                     <CheckCircle size={11} weight="fill" /> Pagada {formatDate(q.fecha_cobro!)}
                   </span>
                 ) : (
-                  <span className={vencida ? 'text-red-600 dark:text-red-400 font-medium' : 'text-muted-foreground'}>
+                  <span className={`whitespace-nowrap ${vencida ? "text-red-600 dark:text-red-400 font-medium" : "text-muted-foreground"}`}>
                     Vence {formatDate(q.fecha_vencimiento)}{vencida ? ' · vencida' : ''}
                   </span>
                 )}
@@ -768,7 +808,7 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
+              <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
                 {pagada ? (
                   <PaymentInvoiceCell src={q} onChanged={reload} />
                 ) : canManage && (

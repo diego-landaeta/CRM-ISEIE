@@ -215,17 +215,19 @@ describe('al poner la contraseña con el enlace', () => {
   });
 });
 
-describe('el freno de los tutores (NO_ESCRIBIR_A_TUTORES)', () => {
-  // Sin CORREOS_A_TUTORES=1 el freno esta puesto: a un tutor no se le escribe.
+describe('recuperar la contraseña NO pasa por el freno de los tutores', () => {
+  // Diego, 09/12/2026: «a los tutores no les llega recuperar contraseña». El enlace
+  // lo pide el propio tutor: aunque el freno siga puesto para los avisos (sin
+  // CORREOS_A_TUTORES=1), el de recuperar la contraseña le llega.
   const TUTORA = { id: 7, email: 'tutora@empresa.com', nombre: 'Tutora', role: 'tutor', roles_extra: [] };
 
-  it('a una tutora no se le genera enlace ni se le manda nada, y queda apuntado', async () => {
+  it('a una tutora le llega el enlace, con el freno puesto', async () => {
     modelo.findActiveUserByEmail.mockResolvedValue(TUTORA);
     const { res, error } = await pedirRecuperacion(TUTORA.email);
     expect(error).toBeNull();
-    expect(modelo.setRecoveryToken).not.toHaveBeenCalled();
-    expect(enviado).not.toHaveBeenCalled();
-    expect(modelo.logActivity).toHaveBeenCalledWith(TUTORA.id, 'password_reset_frenado', null, null);
+    expect(modelo.setRecoveryToken).toHaveBeenCalled();
+    expect(enviado).toHaveBeenCalled();
+    expect(modelo.logActivity).not.toHaveBeenCalledWith(TUTORA.id, 'password_reset_frenado', null, null);
     // Y la respuesta es la misma que para cualquier otro correo: no delata nada.
     modelo.findActiveUserByEmail.mockResolvedValue(null);
     const otra = await pedirRecuperacion('nadie@empresa.com');
@@ -233,11 +235,11 @@ describe('el freno de los tutores (NO_ESCRIBIR_A_TUTORES)', () => {
     expect(res.cuerpo).toEqual(otra.res.cuerpo);
   });
 
-  it('tambien si es tutora por un rol añadido (roles_extra)', async () => {
+  it('también si es tutora por un rol añadido (roles_extra)', async () => {
     modelo.findActiveUserByEmail.mockResolvedValue({ ...TUTORA, role: 'colaborador', roles_extra: ['tutor'] });
     await pedirRecuperacion(TUTORA.email);
-    expect(modelo.setRecoveryToken).not.toHaveBeenCalled();
-    expect(enviado).not.toHaveBeenCalled();
+    expect(modelo.setRecoveryToken).toHaveBeenCalled();
+    expect(enviado).toHaveBeenCalled();
   });
 
   it('a la tutora REDACTORA sí le llega: trabaja en el CRM (Diego, 24/11), de rol principal o de más', async () => {

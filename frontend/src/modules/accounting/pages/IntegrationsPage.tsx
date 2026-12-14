@@ -6,6 +6,7 @@ import EstadoDeLaSincronizacion from '../components/EstadoDeLaSincronizacion';
 import SaludDeLasConexiones from '../components/SaludDeLasConexiones';
 import PanelDeConexiones, { type Seccion } from '../components/PanelDeConexiones';
 import CategoriasFormacionesMoodle from '../components/CategoriasFormacionesMoodle';
+import RolesDeTutoraMoodle from '../components/RolesDeTutoraMoodle';
 import usePermission from '@/shared/hooks/usePermission';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
@@ -1277,6 +1278,8 @@ function MoodleCard({ projectId }: { projectId: number }) {
 
         {/* CRM#1113, fase 2: la categoría de cada tipo para «Crear en Moodle» en Formaciones. */}
         {data?.has_secret && <CategoriasFormacionesMoodle projectId={projectId} />}
+        {/* CRM-ISEIE#1001 (gemela de CRM#1393): qué roles del curso cuentan como tutora en este campus (manda sobre el .env). */}
+        {data?.has_secret && <RolesDeTutoraMoodle projectId={projectId} />}
 
         <TestStatus data={data} aviso={faltas.length > 0} />
         {funcionesProbadas?.grupos && (
