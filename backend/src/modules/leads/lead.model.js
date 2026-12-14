@@ -220,7 +220,7 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
   try {
     await c.query('BEGIN');
 
-    const lw = await c.query(`SELECT id, project_id, deleted_at, nombre FROM leads WHERE id = $1`, [winnerId]);
+    const lw = await c.query(`SELECT id, project_id, deleted_at, nombre, email, telefono FROM leads WHERE id = $1`, [winnerId]);
     if (!lw.rows[0]) throw new Error('Lead no encontrado');
     if (lw.rows[0].deleted_at) throw new Error('No se pueden fusionar leads eliminados');
 
@@ -229,7 +229,7 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
     const fichas = {};
     for (const id of perdedores) {
       if (id === winnerId) throw new Error('No se puede fusionar un lead consigo mismo');
-      const ll = await c.query(`SELECT id, project_id, deleted_at, nombre FROM leads WHERE id = $1`, [id]);
+      const ll = await c.query(`SELECT id, project_id, deleted_at, nombre, email, telefono FROM leads WHERE id = $1`, [id]);
       if (!ll.rows[0]) throw new Error(`Lead #${id} no encontrado`);
       if (ll.rows[0].project_id !== lw.rows[0].project_id) throw new Error(`El lead #${id} es de otro proyecto`);
       if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya esta eliminado`);
@@ -264,6 +264,30 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
     };
 
     for (const id of perdedores) {
+      // CRM-ISEIE#1005: si a la que se queda le falta nombre, email o telefono,
+      // lo toma de esta ficha antes de cerrarla. Si ambas tienen y son
+      // distintos, no se pisa nada: el email ya queda en lead_pagadores (mas
+      // abajo, CRM#1438) y el telefono en una nota visible en la ficha.
+      const wNow = (await c.query(`SELECT nombre, email, telefono FROM leads WHERE id = $1`, [winnerId])).rows[0];
+      const loser = fichas[id];
+      const sets = [];
+      const vals = [];
+      let i = 1;
+      if (!wNow.nombre?.trim() && loser.nombre?.trim()) { sets.push(`nombre = $${i++}`); vals.push(loser.nombre.trim()); }
+      if (!wNow.email?.trim() && loser.email?.trim()) { sets.push(`email = $${i++}`); vals.push(loser.email.trim()); }
+      if (!wNow.telefono?.trim() && loser.telefono?.trim()) { sets.push(`telefono = $${i++}`); vals.push(loser.telefono.trim()); }
+      if (sets.length) {
+        vals.push(winnerId);
+        await c.query(`UPDATE leads SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${i}`, vals);
+      }
+      if (wNow.telefono?.trim() && loser.telefono?.trim() && wNow.telefono.trim() !== loser.telefono.trim()) {
+        await c.query(
+          `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
+           VALUES ($1, 'nota', $2, $3, NOW())`,
+          [winnerId, `\u{1F4DE} Tel\u00E9fono alternativo de la ficha fusionada #${id}: ${loser.telefono.trim()}`, userId]
+        );
+      }
+
       for (const t of moveTables) {
         try {
           if (oneToOneTables.has(t)) {
