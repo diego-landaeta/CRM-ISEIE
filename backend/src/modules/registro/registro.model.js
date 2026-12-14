@@ -319,6 +319,53 @@ export function contarRolesDeTutora(details) {
   return antes ? `${que} (antes: ${antes})` : que;
 }
 
+/** La conexión con Certifex (CRM-ISEIE#839, gemela de CRM#1206), de todo el CRM. */
+const CERTIFEX = {
+  'credencial.ver': 'Vio la conexión con Certifex',
+  'credencial.crear': 'Conectó Certifex',
+  'credencial.cambiar': 'Cambió la conexión con Certifex',
+  'credencial.borrar': 'Quitó la conexión con Certifex',
+  'credencial.probar': 'Probó la conexión con Certifex',
+};
+
+/** Los ajustes del bloque «Diplomas» de un campus (CRM-ISEIE#839), en castellano. */
+const AJUSTE_DIPLOMA = [
+  ['confirmacion', 'confirmación previa', (v) => (v ? 'sí' : 'no')],
+  ['dias', 'días para contestar', (v) => String(v)],
+  ['intentos', 'intentos del enlace', (v) => String(v)],
+  ['enviar_correo', 'correo al alumno', (v) => (v ? 'sale' : 'simulado')],
+  ['automatica', 'pedirla', (v) => (v ? 'sola' : 'a mano')],
+];
+
+/** «confirmación previa sí → no, días para contestar de serie → 10», solo lo que cambió. */
+function cambiosDeDiplomas(antes, despues) {
+  if (!despues || typeof despues !== 'object') return null;
+  const a = antes && typeof antes === 'object' ? antes : {};
+  const valor = (f, v) => (v === null || v === undefined ? 'de serie' : f(v));
+  const partes = AJUSTE_DIPLOMA
+    .filter(([k]) => (a[k] ?? null) !== (despues[k] ?? null))
+    .map(([k, nombre, f]) => `${nombre} ${valor(f, a[k])} → ${valor(f, despues[k])}`);
+  return partes.length ? partes.join(', ') : 'sin cambios';
+}
+
+/**
+ * Lo de Certifex y el bloque «Diplomas» de Integraciones (CRM-ISEIE#839). → texto,
+ * o null si no es suyo. `campus`: el nombre, si se sabe; si no, su número.
+ */
+function contarCertifex(action, d, campus) {
+  if (action.startsWith('credencial.') && d.servicio === 'certifex') return CERTIFEX[action] || null;
+  if (action === 'certifex.secreto') {
+    if (d.pegado) return 'Puso a mano el secreto de los avisos de Certifex';
+    return d.rotado ? 'Rotó el secreto de los avisos de Certifex' : 'Generó el secreto de los avisos de Certifex';
+  }
+  if (action === 'diplomas.ajustes') {
+    const de = campus ? ` de ${campus}` : d.project_id != null ? ` (campus ${d.project_id})` : '';
+    const cambios = cambiosDeDiplomas(d.antes, d.despues);
+    return `Cambió los ajustes de los diplomas${de}${cambios ? `: ${cambios}` : ''}`;
+  }
+  return null;
+}
+
 /**
  * Un `action` como `credencial.ver`, contado en cristiano.
  *
@@ -326,9 +373,11 @@ export function contarRolesDeTutora(details) {
  * que nadie tradujo tiene que APARECER, aunque sea feo. Esconderlo hasta que
  * alguien lo añada aqui es como se pierden sucesos en un registro.
  */
-function enCristiano(action, details) {
+export function enCristiano(action, details, { campus = null } = {}) {
   const d = details || {};
   if (action === 'integracion.moodle.roles_tutora') return contarRolesDeTutora(d);
+  const deCertifex = contarCertifex(String(action || ''), d, campus);
+  if (deCertifex) return deCertifex;
   const M = {
     login: 'Inició sesión',
     logout: 'Cerró sesión',

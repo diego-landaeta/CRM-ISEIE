@@ -200,7 +200,9 @@ export async function recibirCursoCompletado(projectId, avisoRecibido) {
   }
   const a = valido.data;
   const pid = Number(projectId);
-  if (!cfg.automatica()) return { resultado: 'ignorado', motivo: 'DIPLOMA_CONFIRMACION_AUTO apagado' };
+  // «Va sola o la aprueba una persona»: la de este campus (Integraciones › Diplomas, CRM#1206)
+  // o, si no la han tocado, DIPLOMA_CONFIRMACION_AUTO.
+  if (!cfg.automatica(pid)) return { resultado: 'ignorado', motivo: 'la confirmación automática está apagada en este campus' };
   // El plugin ya filtra al personal y lo que tiene entregas sin calificar; si llega, no se pide.
   if (a.alumno.personal) return { resultado: 'ignorado', motivo: 'personal del campus' };
   if (a.completado.notas_pendientes > 0) return { resultado: 'ignorado', motivo: 'quedan entregas sin calificar' };

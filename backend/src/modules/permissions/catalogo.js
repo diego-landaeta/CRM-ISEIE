@@ -472,6 +472,9 @@ export const SECCIONES = [
           // CRM-ISEIE#899 (gemela de CRM#1099): la cuenta de servicio de Google de cada campus
           // (GA4 y Search Console). Verla va con `view`; cargarla, probarla y quitarla, solo admin.
           a('google', 'Conectar Google Analytics y Search Console', 'Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla.', ADMIN),
+          // CRM#1206: la conexión con Certifex es de todo el CRM (su clave ve y decide los
+          // diplomas de todos los campus): solo el superadmin.
+          a('certifex', 'Conectar Certifex', 'La dirección de Certifex, la clave del CRM y el secreto de los avisos (generarlo y rotarlo), probar la conexión y quitarla. Es de todo el CRM: solo para quien ve todos los campus.', NADIE),
           a('salud', 'Ver la salud de las conexiones', 'Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora.', ADMIN),
         ],
       },
@@ -558,6 +561,8 @@ export const SECCIONES = [
           // #351 (Diego, 03/11/2026): «que en esta sección se puedan revertir».
           a('revertir', 'Revertir diplomas', 'Anular el número de un diploma emitido desde el CRM y aún sin enviar, para corregirlo y volver a emitirlo: vuelve a «Aprobados sin diploma» y sale con otro número.', ADMIN),
           a('imprenta', 'Diploma para imprenta', 'Descargar el diploma en formato de imprenta.', ADMIN),
+          // CRM#1206: el bloque «Diplomas» de Integraciones, por campus, sin `.env`.
+          a('ajustes', 'Ajustar los diplomas del campus', 'En Integraciones, en sus campus: si se pide al alumno que confirme sus datos antes del diploma, cuántos días e intentos tiene, si el correo sale de verdad y si se pide sola al terminar el curso.', ADMIN, { independiente: true }),
         ],
       },
       {

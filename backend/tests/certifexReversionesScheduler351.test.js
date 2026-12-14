@@ -3,8 +3,9 @@ import fs from 'node:fs';
 
 /**
  * #351 · El repaso de diplomas revertidos va en una tarea programada (no en la carga de una
- * pantalla: un GET no escribe). Con CERTIFEX_REVERSIONES_DISABLED=1 no arranca; sin Certifex
- * conectado, tampoco; con él, cada 10 minutos y una vuelta a los 2 minutos de arrancar.
+ * pantalla: un GET no escribe). Con CERTIFEX_REVERSIONES_DISABLED=1 no da la vuelta; sin
+ * Certifex conectado, la vuelta no hace nada (CRM-ISEIE#839); con él, cada 10 minutos y una
+ * vuelta a los 2 minutos de arrancar.
  *
  *   npx vitest run tests/certifexReversionesScheduler351.test.js
  */
@@ -20,10 +21,16 @@ afterEach(() => { vi.unstubAllEnvs(); latido.vigilar.mockClear(); });
 describe('#351 · la tarea del repaso de reversiones', () => {
   // Gemela de CRM#1276: CERTIFEX_REVERSIONES_DISABLED ya no la deja sin programar: es el
   // interruptor de vigilar(), y se enciende o apaga desde la pantalla.
-  it('sin Certifex conectado no arranca; su *_DISABLED va a vigilar()', () => {
+  // CRM-ISEIE#839 (gemela de CRM#1206): la conexión se pone desde la pantalla, así que se
+  // programa siempre y la vuelta sin Certifex conectado no hace nada (ni llama a Certifex).
+  it('sin Certifex conectado se programa, pero la vuelta no hace nada; su *_DISABLED va a vigilar()', async () => {
     vi.stubEnv('CERTIFEX_API_URL', '');
+    vi.stubEnv('CERTIFEX_CRM_CLAVE', '');
     startCertifexReversionesScheduler();
-    expect(latido.vigilar).not.toHaveBeenCalled();
+    expect(latido.vigilar).toHaveBeenCalledTimes(1);
+    expect(await latido.vigilar.mock.calls[0][2]()).toEqual({ sinCertifex: true });
+    expect(completarReversiones).not.toHaveBeenCalled();
+    latido.vigilar.mockClear();
     vi.stubEnv('CERTIFEX_API_URL', 'https://certifex.test');
     vi.stubEnv('CERTIFEX_CRM_CLAVE', 'cfx_crm_x');
     vi.stubEnv('CERTIFEX_REVERSIONES_DISABLED', '1');

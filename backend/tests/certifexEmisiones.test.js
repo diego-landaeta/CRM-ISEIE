@@ -340,7 +340,7 @@ describe('nunca un enlace local (Certifex#96)', () => {
       const r = await conSesion(request.get('/api/certifex/emisiones/estado'));
       expect(r.body.data.urlPublica).toBeNull();
       expect(r.body.data.direccionPublica.ok).toBe(false);
-      expect(r.body.data.direccionPublica.motivos.join(' ')).toMatch(/127.0.0.1:3017.*CERTIFEX_PUBLICO_URL/);
+      expect(r.body.data.direccionPublica.motivos.join(' ')).toMatch(/127.0.0.1:3017.*Integraciones › Certifex/);
     });
   });
 

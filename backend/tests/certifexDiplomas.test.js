@@ -560,7 +560,7 @@ describe('sin Certifex configurado', () => {
         await sa(request.post('/api/certifex/diplomas/aprobar-emitir')).send({ matriculaIds: [7] }),
       ]) {
         expect(r.status).toBe(503);
-        expect(r.body.error).toMatch(/Certifex no esta conectado/);
+        expect(r.body.error).toMatch(/Certifex no está conectado/);
       }
       expect(pedidas).toHaveLength(0);
     } finally {
