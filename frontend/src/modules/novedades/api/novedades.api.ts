@@ -13,9 +13,11 @@ export type Version = {
 };
 export type Novedades = { crm: { nombre: string; color: string }; actual: string; versiones: Version[] };
 export type Envio = {
-  id: number; version: string; alcance: 'prueba' | 'equipo'; personas: number; correos: number;
+  id: number; version: string; alcance: 'prueba' | 'equipo' | 'gestoras'; personas: number; correos: number;
   created_at: string; enviado_por_nombre: string | null;
 };
+export type Candidata = { id: number; nombre: string; email: string; role: string; yaEnviado: boolean };
+export type VistaGestora = { nombre: string; personas: number; html: string };
 
 export async function traerNovedades(): Promise<Novedades | null> {
   const r = await client.get('/novedades');
@@ -45,5 +47,22 @@ export async function bajarPdf(version: string, crm: string, para = '') {
 
 export async function enviarNovedades(version: string, body: { alcance: 'prueba' | 'equipo'; correo?: string | null; para?: string | null }) {
   const r = await client.post(`/novedades/${version}/enviar`, body);
+  return r?.data;
+}
+
+/** Gestoras y líderes de equipo activas, para elegir a quién mandárselo (CRM-ISEIE#1007). */
+export async function traerGestoras(version: string): Promise<Candidata[]> {
+  const r = await client.get(`/novedades/${version}/gestoras`);
+  return r?.success ? (r.data || []) : [];
+}
+
+/** La vista previa del correo, una por cada marca distinta entre las elegidas. */
+export async function previsualizarGestoras(version: string, ids: number[]): Promise<VistaGestora[]> {
+  const r = await client.post(`/novedades/${version}/gestoras/preview`, { ids });
+  return r?.success ? (r.data || []) : [];
+}
+
+export async function enviarGestoras(version: string, ids: number[]) {
+  const r = await client.post(`/novedades/${version}/gestoras/enviar`, { ids });
   return r?.data;
 }

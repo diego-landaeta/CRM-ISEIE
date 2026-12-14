@@ -6,6 +6,8 @@ import { notifyUsers } from '../notifications/notifications.service.js';
 import { CRM, VERSIONES, ACTUAL, versionDe } from './versiones.js';
 import { pdfDeVersion, fechaLarga } from './novedades.pdf.js';
 import { versionPara, rolesDePara, claveDeRoles, nombrePara } from './novedades.para.js';
+import * as P from '../../shared/services/email-plantilla.service.js';
+import { marcaDeLaPersona, remitenteDe } from '../../shared/services/marca.service.js';
 
 /**
  * Las novedades de cada versión (Diego, 28/09): «esta es la versión 2.0.0; en
@@ -83,6 +85,34 @@ export function correoDe(v, nombre) {
     </div>
   </div></body></html>`;
   return { asunto, html };
+}
+
+/**
+ * El correo a una gestora o lider, con la plantilla comun del CRM y la marca
+ * de SU empresa (CRM-ISEIE#1007 / CRM#1400): a diferencia del correo al
+ * equipo (arriba), que es uno solo con la marca del CRM, este lo ve cada
+ * gestora con el logo de su campus (o el de su empresa, si tiene varios).
+ */
+export function correoGestoraDe(v, nombre, marca) {
+  const total = v.grupos.reduce((s, g) => s + g.items.length, 0);
+  const grupoHtml = (g) => `
+    <p style="font-family:${P.T.fuente};font-size:14px;font-weight:700;color:${P.T.texto};margin:18px 0 6px">${P.esc(g.titulo)}</p>
+    <ul style="margin:0 0 4px;padding-left:18px;font-family:${P.T.fuente};font-size:14px;line-height:1.55;color:${P.T.texto}">
+      ${g.items.map((i) => `<li>${P.esc(i.titulo)}</li>`).join('')}
+    </ul>`;
+  const { htmlContent, textContent } = P.correo({
+    proyecto: marca || { nombre: CRM.nombre },
+    titulo: `Novedades · versión ${v.version}`,
+    saludo: nombre,
+    resumen: `${total} novedades y ${v.arreglos.length} arreglos`,
+    bloques: [
+      P.parrafo(v.intro),
+      P.parrafo(`${total} novedades y ${v.arreglos.length} arreglos. Estas son las principales:`),
+      ...v.grupos.map(grupoHtml),
+      P.boton({ texto: 'Leer todas las novedades', url: P.enlace('novedades') }),
+    ],
+  });
+  return { asunto: `Novedades de ${CRM.nombre}: versión ${v.version}`, htmlContent, textContent };
 }
 
 async function registrar({ version, alcance, userId, personas, correos }) {
@@ -200,6 +230,85 @@ export async function enviar(version, { alcance, userId = null, correo = null, p
   logger.info({ version: v.version, personas: equipo.length, enviados, fallos: fallos.length }, 'Novedades mandadas al equipo');
   return { alcance, personas: equipo.length, correos: enviados, fallos };
 }
+
+
+/** La clave de idempotencia de un envío a gestoras: no se repite a nadie aunque se vuelva a mandar. */
+const claveGestora = (version, personaId) => `novedades:gestoras:${version}:${personaId}`;
+
+/**
+ * Las gestoras y líderes de equipo activas, con si ya recibieron esta
+ * versión (para que la pantalla las desmarque solas: no hace falta acordarse
+ * de a quién ya se le mandó).
+ */
+export async function candidatasGestoras(version) {
+  const v = versionDe(version);
+  if (!v) throw new AppError('Esa versión no existe', 404, 'NOT_FOUND');
+  const { rows } = await query(
+    `SELECT id, nombre, email, role::text AS role FROM users
+      WHERE active AND email IS NOT NULL AND email <> '' AND role IN ('gestor', 'lider_equipo')
+      ORDER BY nombre`);
+  if (!rows.length) return [];
+  const claves = rows.map((p) => claveGestora(v.version, p.id));
+  const { rows: enviados } = await query(
+    `SELECT clave FROM email_envios WHERE clave = ANY($1::text[]) AND estado = 'enviado'`, [claves]);
+  const yaEnviado = new Set(enviados.map((e) => e.clave));
+  return rows.map((p) => ({ ...p, yaEnviado: yaEnviado.has(claveGestora(v.version, p.id)) }));
+}
+
+/** La vista previa: una por cada marca distinta entre las elegidas (CRM-ISEIE#1007). */
+export async function previsualizarGestoras(version, ids) {
+  const v = versionDe(version);
+  if (!v) throw new AppError('Esa versión no existe', 404, 'NOT_FOUND');
+  const candidatas = await candidatasGestoras(version);
+  const elegidas = candidatas.filter((p) => ids.includes(p.id));
+  if (!elegidas.length) throw new AppError('No hay nadie elegido', 400, 'VALIDATION_ERROR');
+  const vistas = new Map();
+  for (const p of elegidas) {
+    const marca = await marcaDeLaPersona({ userId: p.id });
+    const clave = marca?.id ? `c${marca.id}` : (marca?.empresa_id ? `e${marca.empresa_id}` : 'crm');
+    if (!vistas.has(clave)) {
+      const { htmlContent } = correoGestoraDe(v, p.nombre, marca);
+      vistas.set(clave, { nombre: marca?.nombre || CRM.nombre, personas: 0, html: htmlContent });
+    }
+    vistas.get(clave).personas += 1;
+  }
+  return [...vistas.values()];
+}
+
+/**
+ * Manda la versión a las gestoras/líderes elegidas que todavía no la tengan.
+ * A quien ya se la mandaron (de esta tanda o de una anterior) se la salta sin
+ * avisar de error: es justo lo que evita que se repita.
+ */
+export async function enviarGestoras(version, { userId, ids }) {
+  const v = versionDe(version);
+  if (!v) throw new AppError('Esa versión no existe', 404, 'NOT_FOUND');
+  const candidatas = await candidatasGestoras(version);
+  const destino = candidatas.filter((p) => ids.includes(p.id) && !p.yaEnviado);
+  if (!destino.length) throw new AppError('No hay a quién mandárselo: ya lo tienen todas, o no se eligió a nadie', 400, 'VALIDATION_ERROR');
+
+  let enviados = 0;
+  const fallos = [];
+  for (const p of destino) {
+    const marca = await marcaDeLaPersona({ userId: p.id });
+    const { asunto, htmlContent, textContent } = correoGestoraDe(v, p.nombre, marca);
+    const r = await sendEmail({
+      to: { email: p.email, name: p.nombre },
+      subject: asunto,
+      htmlContent,
+      textContent,
+      tags: ['novedades-gestoras', v.version],
+      clave: claveGestora(v.version, p.id),
+      ...remitenteDe(marca),
+    }).catch((err) => ({ sent: false, reason: err.message }));
+    if (r?.sent || r?.reason === 'YA_ENVIADO') enviados += 1;
+    else fallos.push({ id: p.id, motivo: r?.reason || '¿?' });
+  }
+  await registrar({ version: v.version, alcance: 'gestoras', userId, personas: destino.length, correos: enviados });
+  logger.info({ version: v.version, personas: destino.length, enviados, fallos: fallos.length }, 'Novedades mandadas a gestoras');
+  return { alcance: 'gestoras', personas: destino.length, correos: enviados, fallos };
+}
+
 
 /**
  * Al arrancar en PRODUCCIÓN: si la versión actual no se ha mandado todavía al
