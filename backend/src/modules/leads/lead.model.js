@@ -613,7 +613,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
 export async function findUserByEmail(email) {
   if (!email) return null;
   const { rows } = await query(
-    `SELECT id, email, nombre, role, active FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    // CRM-ISEIE#1008/CRM#1401: quien ya no trabaja aquí no puede ser responsable forzado por Make.
+    `SELECT id, email, nombre, role, active FROM users
+      WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
   return rows[0] || null;
@@ -634,6 +636,7 @@ export async function findProjectUserByName(name, projectId) {
      JOIN user_projects up ON up.user_id = u.id AND up.active = true
      WHERE up.project_id = $1
        AND u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND (u.nombre ILIKE $2 || ' %' OR u.nombre ILIKE $2 OR SPLIT_PART(u.nombre, ' ', 1) ILIKE $2)
      ORDER BY (CASE WHEN SPLIT_PART(u.nombre, ' ', 1) ILIKE $2 THEN 0 ELSE 1 END)
      LIMIT 1`,

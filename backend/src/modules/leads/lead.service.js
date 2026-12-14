@@ -661,8 +661,8 @@ export async function reassign(leadId, newResponsableId, userId) {
   // bandeja de alguien que no atiende prospectos no lo llama nadie.
   const { rows: destino } = await query(
     `SELECT nombre, role, COALESCE(gestor_colaboraciones, false) AS colaboraciones
-       FROM users WHERE id = $1 AND active = true`, [newResponsableId]);
-  if (!destino.length) throw new AppError('Esa persona no existe o está desactivada', 400, 'DESTINO_INVALIDO');
+       FROM users WHERE id = $1 AND active = true AND NOT ya_no_trabaja_aqui`, [newResponsableId]);
+  if (!destino.length) throw new AppError('Esa persona no existe, está desactivada o ya no trabaja aquí', 400, 'DESTINO_INVALIDO');
   const quien = destino[0];
   // El tutor redactor (CRM#708) tampoco lleva prospectos.
   if (ROLES_DE_TUTOR.includes(quien.role)) {

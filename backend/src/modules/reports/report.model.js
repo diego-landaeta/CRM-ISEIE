@@ -2282,7 +2282,7 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
   for (const f of filas) {
     sumar(total, f);
     if (f.asesora_id == null) { sumar(sinGestora, f); continue; }
-    if (idsBaja.has(f.asesora_id)) continue;
+    if (idsBaja.has(f.asesora_id)) { sumar(sinGestora, f); continue; }
     const a = porAsesora.get(f.asesora_id) || vacia(f.asesora_id, f.asesora);
     sumar(a, f);
     porAsesora.set(f.asesora_id, a);

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { query } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { campusDeLaLista, exigirPersonaDeSusCampus } from './user.controller.js';
+import { logActivity } from '../auth/auth.model.js';
 
 const toggleSchema = z.object({
   is_available: z.boolean(),
@@ -111,6 +112,16 @@ export async function setYaNoTrabaja(req, res, next) {
       [ya_no_trabaja_aqui, id]
     );
     if (rows.length === 0) throw new AppError('Usuario no encontrado', 404, 'USER_NOT_FOUND');
+    try {
+      await logActivity(
+        req.user.userId,
+        'usuario.ya_no_trabaja_aqui',
+        { usuario_id: id, nombre: rows[0].nombre, marcado: ya_no_trabaja_aqui },
+        req.ip || null
+      );
+    } catch (err) {
+      // El cambio ya está hecho: que falle el registro no debe deshacerlo.
+    }
     res.json({ success: true, data: rows[0] });
   } catch (err) { next(err); }
 }

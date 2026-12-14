@@ -74,6 +74,7 @@ export async function get(req, res, next) {
       `SELECT u.id, u.nombre, u.role
          FROM users u
         WHERE u.active = TRUE
+          AND NOT u.ya_no_trabaja_aqui
           AND u.role IN ('gestor', 'lider_equipo', 'admin', 'superadmin')
           AND EXISTS (SELECT 1 FROM user_projects up
                        WHERE up.user_id = u.id AND up.active = TRUE
@@ -149,7 +150,7 @@ export async function set(req, res, next) {
     // Todas trabajan en el proyecto de la venta.
     const { rows: validas } = await query(
       `SELECT u.id, u.nombre FROM users u
-        WHERE u.id = ANY($1::int[]) AND u.active = TRUE
+        WHERE u.id = ANY($1::int[]) AND u.active = TRUE AND NOT u.ya_no_trabaja_aqui
           AND EXISTS (SELECT 1 FROM user_projects up
                        WHERE up.user_id = u.id AND up.active = TRUE AND up.project_id = $2)`,
       [ids, venta.project_id]
