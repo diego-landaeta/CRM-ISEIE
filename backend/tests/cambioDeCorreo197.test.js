@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import pool from '../src/shared/config/db.js';
 import { pedirCodigo, confirmarCodigo, nuevoCodigo, INTENTOS, MENSAJE_FRENADO, codigoFrenadoPara } from '../src/modules/users/cambio-de-correo.js';
 import { cambiarCorreo } from '../src/modules/users/user.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../src/shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../src/shared/config/frenoTutores.js';
 
 /**
  * #197 (gemela de CRM#211) · Cambiar el correo con un código a la dirección nueva.
@@ -185,7 +185,7 @@ describe('#197 (CRM#211) · el código', () => {
 
 describe('#197 (CRM#211) · el freno de correos a tutores (Diego, 06/11, #688)', () => {
   it('con el freno puesto, a un tutor no se le manda el código: lo dice sin error y no guarda nada', async () => {
-    expect(NO_ESCRIBIR_A_TUTORES).toBe(true);
+    expect(noEscribirATutores()).toBe(true);
     const r = await pedir({ userId: TUTOR, emailNuevo: `tutor.nuevo@${MARCA.toLowerCase()}.test`, enviar });
     expect(r).toMatchObject({ enviado: false, frenado: true, motivo: MENSAJE_FRENADO });
     expect(enviado).toBeNull();

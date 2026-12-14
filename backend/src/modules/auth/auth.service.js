@@ -4,9 +4,6 @@ import crypto from 'crypto';
 import { AppError } from '../../shared/utils/AppError.js';
 import * as authModel from './auth.model.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
-import { ROLES_DE_TUTOR } from '../../shared/utils/roles.js';
-import { logger } from '../../shared/utils/logger.js';
 
 const BCRYPT_ROUNDS = 12;
 // Access token de 8h: el usuario aguanta una jornada completa sin necesitar
@@ -204,17 +201,6 @@ const RECOVERY_EXPIRY_HOURS = 24;
 const RECOVERY_REENVIO_MIN = 5;
 
 /**
- * ¿La para el freno de los tutores? Solo a la tutora «normal», la que trabaja en
- * Moodle y en el CRM es solo un registro. La tutora REDACTORA entra y trabaja en
- * el CRM: «el olvidar contraseña debe funcionar» (Diego, 24/11/2026), también si
- * además es tutora. Por eso ya no vale con tener cualquiera de ROLES_DE_TUTOR.
- */
-const esTutor = (u) => {
-  const suyos = [u?.role, ...(u?.roles_extra || [])];
-  return suyos.some((r) => ROLES_DE_TUTOR.includes(r)) && !suyos.includes('tutor_redactor');
-};
-
-/**
  * «He olvidado la contraseña» (#37).
  *
  * NO DICE SI EL CORREO EXISTE, y por eso esta funcion no devuelve nada ni
@@ -237,17 +223,10 @@ export async function pedirRecuperacion(email, baseUrl) {
   const user = await authModel.findActiveUserByEmail(String(email || '').trim());
   if (!user) return;
 
-  // El freno de los tutores (NO_ESCRIBIR_A_TUTORES), como en `cambiarCorreo`:
-  // mientras siga puesto, a un tutor no se le manda nada. Tampoco se le toca el
-  // token: un enlace que no va a llegar solo pisaria el de su alta, si lo tiene.
-  // Queda en el log y en el registro, y la respuesta HTTP es la misma: el
-  // controlador no espera a nada de esto.
-  if (NO_ESCRIBIR_A_TUTORES && esTutor(user)) {
-    logger.warn({ userId: user.id },
-      'recuperacion de contraseña de un tutor SIN enviar el enlace: los avisos a tutores estan cortados (15/09)');
-    await authModel.logActivity(user.id, 'password_reset_frenado', null, null);
-    return;
-  }
+  // SIN el freno de los tutores (Diego, 09/12/2026: «a los tutores no les llega
+  // recuperar contraseña»). El enlace lo pide el propio tutor desde la pantalla de
+  // entrar: no es un aviso que les mandemos nosotros. El freno sigue para el alta,
+  // el aviso mensual y las consultas (shared/config/frenoTutores.js).
 
   const rawToken = crypto.randomBytes(32).toString('hex');
   const expires = new Date();

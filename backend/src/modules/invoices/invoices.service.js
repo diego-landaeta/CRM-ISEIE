@@ -1118,7 +1118,7 @@ export async function cobrarProforma(invoiceId, { importe, fecha, metodo, notas,
   // payment_id y devuelve esa misma: no sale otra.
   const conversionService = await import('../conversions/conversion.service.js');
   // Con `userId`: si es por transferencia o depósito, el webhook (206) dice quién lo apuntó.
-  const { payment } = await conversionService.addPayment(
+  const { payment, aviso } = await conversionService.addPayment(
     prof.conversion_id, { importe, fecha, metodo, notas, referencia }, { userId: user.userId });
   const inv = await model.emitirFacturaDePago(
     prof.conversion_id, { paymentId: payment.id, importe: Number(payment.importe) }, user.userId);
@@ -1130,7 +1130,8 @@ export async function cobrarProforma(invoiceId, { importe, fecha, metodo, notas,
   }
   logger.info({ invoiceId, codigo: inv.codigo, estado: inv.estado, paymentId: payment.id, userId: user.userId },
     'proforma cobrada: ya es factura');
-  return inv;
+  // La comisión de la gestora ya pagada no se ha subido: que lo vea quien cobra.
+  return aviso ? { ...inv, aviso } : inv;
 }
 
 // Emite de golpe, en orden de fecha, todo lo que quede en la cola hasta esa fecha.
@@ -1143,7 +1144,7 @@ export async function emitirColaHasta(projectId, hasta, userId) {
       const inv = await model.emitirFacturaDePago(
         pg.conversion_id, { paymentId: pg.payment_id, importe: Number(pg.importe) }, userId
       );
-      if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente });
+      if (inv?.codigo) emitidas.push({ payment_id: pg.payment_id, codigo: inv.codigo, cliente: pg.cliente, ...(inv.aviso_fecha ? { aviso_fecha: inv.aviso_fecha } : {}) });
     } catch (err) {
       fallidas.push({ payment_id: pg.payment_id, cliente: pg.cliente, error: err.message });
       logger.warn({ paymentId: pg.payment_id, err: err.message }, 'no se pudo emitir la factura de la cola');

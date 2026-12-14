@@ -230,7 +230,16 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
             onClose={() => setFiscalOpen(false)}
             onCreated={(id) => {
               setFiscalOpen(false);
-              invoicesApi.openPdf(id).catch((e: unknown) => toast({ title: 'No se pudo abrir el PDF', description: (e as { message?: string })?.message, variant: 'destructive' }));
+              invoicesApi.openPdf(id).catch((e: unknown) => {
+                const msg = (e as { message?: string })?.message || '';
+                // Emitida sin DNI o sin dirección (Diego, 09/12/2026): tiene su número,
+                // pero no se descarga hasta completar los datos.
+                if (/datos fiscales|debes rellenar/i.test(msg)) {
+                  toast({ title: '✓ Factura emitida', description: `${msg} Hazlo con «Completar datos» en Facturación.` });
+                } else {
+                  toast({ title: 'No se pudo abrir el PDF', description: msg, variant: 'destructive' });
+                }
+              });
               refresh();
               onInvoiced?.();
             }}

@@ -27,7 +27,7 @@
   en el CRM 360) la recuerda por (campus, tarea, alumno, fecha de entrega). Si el alumno
   vuelve a entregar, es otra entrega.
 
-  El freno de correos a tutores (NO_ESCRIBIR_A_TUTORES) no aplica aquí: no se escribe a
+  El freno de correos a tutores (noEscribirATutores()) no aplica aquí: no se escribe a
   ninguna tutora. Va detrás del mismo interruptor que el resto (PLUGIN_MOODLE_EN_PRODUCCION).
 
   GEMELA (CRM-ISEIE#457, porte de la PR CRM#834): igual que en el 360 salvo la
@@ -175,7 +175,7 @@ async function sinTutoraEnElCampus(c, { ahora, vistas, fallos, opciones }) {
   for (const [cursoId, lista] of candidatas) {
     try {
       const alumnos = new Map((await matriculadosDe(conexion, cursoId, opciones))
-        .filter(esAlumno).map((a) => [a.id, a.nombre]));
+        .filter((a) => esAlumno(a, conexion)).map((a) => [a.id, a.nombre]));
       for (const e of lista) if (alumnos.has(e.alumnoId)) salida.push({ ...e, alumno: alumnos.get(e.alumnoId) });
     } catch (err) {
       logger.warn({ projectId: c.projectId, cursoId, err: err.message }, 'tutores: no se han podido leer los alumnos de un curso sin tutora');

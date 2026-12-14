@@ -4,7 +4,7 @@ import * as P from '../../shared/services/email-plantilla.service.js';
 import { marcaDeLosCampus, remitenteDe, nombreCortoDeEmpresa } from '../../shared/services/marca.service.js';
 import { comisiones, resumenComisiones } from './tutor.model.js';
 import { AppError } from '../../shared/utils/AppError.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 
 /**
  * «Avisar al tutor»: el correo mensual de facturación, desde Comisiones.
@@ -449,9 +449,9 @@ export async function avisar({
 
   // El freno de los correos a tutores (15/09). Se corta aquí, después de
   // calcular, para que la vista previa siga funcionando.
-  if (NO_ESCRIBIR_A_TUTORES) {
+  if (noEscribirATutores()) {
     throw new AppError(
-      'Los correos a tutores están parados. Puedes ver la vista previa, pero no se envía nada hasta que Diego lo levante.',
+      'Los correos a tutores están parados. Puedes ver la vista previa, pero no se envía nada hasta que se levante el freno en Configuración › Módulos y tareas programadas («Correos a los tutores»).',
       423, 'CORREOS_A_TUTORES_PARADOS');
   }
 

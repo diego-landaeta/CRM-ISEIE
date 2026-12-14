@@ -212,11 +212,13 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
     if (!projectId) return;
     setGenerando(paymentId);
     try {
-      const r = await client.post<{ codigo?: string }>('/invoices/cola/generar',
+      const r = await client.post<{ codigo?: string; aviso_fecha?: string }>('/invoices/cola/generar',
         { projectId, paymentId, ...(forzar ? { forzar: true } : {}),
           ...(confirmarDuplicada ? { confirmar_duplicada: true } : {}) });
       if (r.success) {
-        toast({ title: 'Factura generada', description: r.data?.codigo || '' });
+        // Sale con la fecha del pago; si la serie obliga a otra, se dice sin
+        // bloquear: «El pago es del 06/12, pero la última… sale con fecha 07/12» (09/12/2026).
+        toast({ title: 'Factura generada', description: [r.data?.codigo, r.data?.aviso_fecha].filter(Boolean).join(' · ') });
         cargar();
       }
     } catch (err) {
