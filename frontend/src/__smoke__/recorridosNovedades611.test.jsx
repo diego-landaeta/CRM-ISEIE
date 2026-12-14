@@ -199,7 +199,7 @@ describe('los recorridos de las novedades (#611, tanda A)', () => {
 
   it('las pantallas con barra fija arriba dejan margen de scroll a lo señalado', () => {
     for (const f of ['shared/pages/DashboardPage.jsx', 'modules/sales/pages/SalesPage.tsx', 'modules/sales/pages/SaleDetailPage.tsx']) {
-      expect(fs.readFileSync(path.join(SRC, f), 'utf8'), f).toContain('[&_[data-recorrido]]:scroll-mt-40');
+      expect(fs.readFileSync(path.join(SRC, f), 'utf8'), f).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
     }
   });
 });

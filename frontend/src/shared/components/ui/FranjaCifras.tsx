@@ -37,7 +37,8 @@ export function FranjaCifras({ etiqueta, recorrido, className, children }: {
 }
 
 export function CifraFranja({ titulo, cifra, detalle, ayuda }: {
-  titulo: string;
+  /** Texto, o texto con su ayuda del glosario (p. ej. `<MetricLabel>`). */
+  titulo: ReactNode;
   cifra: ReactNode;
   detalle?: ReactNode;
   /** Al pasar el ratón: de dónde sale la cifra. */

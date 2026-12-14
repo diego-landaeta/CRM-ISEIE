@@ -29,7 +29,9 @@ export function Tabla({ className, envolver = true, children, ...resto }: TablaP
       {children}
     </table>
   );
-  return envolver ? <div className="overflow-x-auto">{tabla}</div> : tabla;
+  // `relative`: lo que va en absoluto dentro (el texto para lectores de pantalla)
+  // queda recortado con la tabla y no ensancha la página.
+  return envolver ? <div className="relative overflow-x-auto">{tabla}</div> : tabla;
 }
 
 interface ThProps extends ThHTMLAttributes<HTMLTableCellElement> {
