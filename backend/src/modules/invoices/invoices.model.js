@@ -36,6 +36,9 @@ async function issuerOfProject(exec, projectId) {
 // de una misma sociedad comparten contador por serie+año, aunque sean de proyectos
 // distintos. Si el proyecto no tiene sociedad (issuerId null) cae al contador por
 // proyecto (legacy). Atómico dentro de la transacción vía FOR UPDATE / índice único.
+/** Cuántos números se pueden dejar libres, como mucho, al elegir uno a mano. */
+export const HUECO_MAXIMO = 20;
+
 /**
  * Reservar un numero ELEGIDO A MANO (traída de MultiCRM, 30df5fd8).
  *
@@ -63,9 +66,15 @@ export async function reservarNumero(client, projectId, issuerId, ano, serie, nu
        FROM invoices WHERE ano = $1 AND serie = $2 AND numero = $3 LIMIT 1`,
     [ano, serie, n]
   );
-  // Sin saltos (Diego, 19/11/2026: «tiene que seguir el número de las facturas»).
-  // Un 27500 escrito por error dejó el contador de CEDIA ahí y la siguiente iba a
-  // salir con ese número. Vale el siguiente o un hueco de antes, nunca saltar.
+  // Sin saltos grandes (Diego, 19/11/2026: «tiene que seguir el número de las
+  // facturas»). Un 27500 escrito por error dejó el contador de CEDIA ahí y la
+  // siguiente iba a salir con ese número.
+  //
+  // Pero un salto CORTO sí (Diego, 14/12/2026): «es para abrir los huecos y poner
+  // las que me faltan ahí». La última factura de la serie se adelanta unos
+  // números para meter detrás las que faltan con su fecha. Hasta
+  // HUECO_MAXIMO números libres; más que eso es un error de tecleo. Los huecos
+  // que queden se ven en Facturas («Falta la 2026/0358 en la serie…»).
   const { rows: [tope] } = await client.query(
     `SELECT GREATEST(
               COALESCE((SELECT MAX(ultimo_numero) FROM invoice_sequences WHERE ano = $1 AND serie = $2), 0),
@@ -73,10 +82,11 @@ export async function reservarNumero(client, projectId, issuerId, ano, serie, nu
             ) AS usado`,
     [ano, serie]);
   const siguiente = Number(tope?.usado || 0) + 1;
-  if (n > siguiente) {
+  if (n > siguiente + HUECO_MAXIMO) {
     throw new AppError(
       `El siguiente número de la serie ${serie} es el ${ano}/${String(siguiente).padStart(4, '0')}: `
-      + 'una serie fiscal no se salta números.', 400, 'NUMERO_SALTA');
+      + `para abrir huecos se pueden dejar como mucho ${HUECO_MAXIMO} números libres `
+      + `(hasta el ${ano}/${String(siguiente + HUECO_MAXIMO).padStart(4, '0')}).`, 400, 'NUMERO_SALTA');
   }
   if (ocupado) {
     throw new AppError(
