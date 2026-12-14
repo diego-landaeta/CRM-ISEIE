@@ -3,6 +3,7 @@ import {
   ArrowSquareOut, CheckCircle, ClipboardText, EyeSlash, File, FileArchive, FilmStrip, GraduationCap, LinkSimple,
   MagnifyingGlass, Plus, PuzzlePiece, TextAa, UploadSimple, Warning, X,
 } from '@phosphor-icons/react';
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import Select from '@/shared/components/ui/Select';
 import Field from '@/shared/components/ui/Field';
 import { toast } from '@/shared/hooks/useToast';
@@ -184,6 +185,7 @@ export default function SubirContenidoPage() {
           <span className="truncate">Subir al campus</span>
         </h1>
         <span className="hidden text-sm text-muted-foreground sm:inline">Archivos, vídeos, tareas y más, a cada módulo del curso</span>
+        <span className="ml-auto shrink-0"><VerRecorrido id="subir-campus" listo={cargando !== 'campus'} /></span>
       </div>
 
       {error && (
@@ -194,7 +196,7 @@ export default function SubirContenidoPage() {
       )}
 
       {/* 1. Campus y curso. */}
-      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card p-3">
+      <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-card p-3" data-recorrido="subir-campus-curso">
         <div className="min-w-[200px]">
           <span className="mb-1 block text-xs font-medium text-muted-foreground">Campus</span>
           <Select<number | null>
