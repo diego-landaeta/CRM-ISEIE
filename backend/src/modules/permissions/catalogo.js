@@ -307,6 +307,10 @@ export const SECCIONES = [
           // CRM-ISEIE#1018 (gemela de CRM#1426): en su ficha, sus cursos de Moodle con su rol. Solo
           // lee, pero cada curso es una llamada al campus: por eso va aparte y no con «Gestionar».
           a('cursos_moodle', 'Cursos de Moodle de un tutor', 'Ver en su ficha, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora. Solo lee.', ADMIN, { requiere: ['tutores.gestionar'] }),
+          // CRM-ISEIE#1003 y #1017 (gemelas de CRM#1395 y #1425): ESCRIBE en Moodle. Matricularle
+          // como profesor desde su ficha y, al retirarlo, quitarle esas matrículas. Nunca la
+          // cuenta de Moodle ni una matrícula de alumno. Cada cosa queda en el Registro.
+          a('matricular_moodle', 'Matricular tutores en Moodle', 'Matricular a un tutor como profesor en los cursos de Moodle de sus campus y, al retirarlo, quitarle el rol de profesor en los cursos donde lo puso el CRM o que son de sus formaciones. Nunca borra su cuenta de Moodle ni toca matrículas de alumno.', ADMIN, { requiere: ['tutores.gestionar', 'tutores.cursos_moodle'] }),
         ],
       },
       {

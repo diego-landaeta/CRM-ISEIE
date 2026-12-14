@@ -658,7 +658,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
         {can('users.edit') && <CuentaMoodlePorCampus userId={user.id} nombre={user.nombre} />}
         {/* Sus cursos de Moodle, con su rol y si cuenta como tutora (#1018, gemela de CRM#1426). Solo si da clase. */}
         {can('tutores.cursos_moodle') && [role, ...(rolesExtra || [])].some((r) => ROLES_DE_TUTOR.includes(r)) && (
-          <CursosMoodleDelTutor tutorId={user.id} className="rounded-lg border border-border p-3" />
+          <CursosMoodleDelTutor tutorId={user.id} tutorNombre={user.nombre} puedeMatricular={can('tutores.matricular_moodle')} className="rounded-lg border border-border p-3" />
         )}
         {/* Si dice «no me llega el código» (#833, gemela de CRM#1199): si lo pidió, a qué dirección y hasta cuándo. */}
         {verCambiosDeCorreo && <CambioDeCorreo userId={user.id} />}
