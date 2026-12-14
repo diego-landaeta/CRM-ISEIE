@@ -309,8 +309,14 @@ async function estadosDe(tutorIds) {
   return new Map(rows.map((r) => [Number(r.tutor_id), { avisadoAt: new Date(r.avisado_at), motivos: r.motivos || {} }]));
 }
 
-/** Correo a quien lo recibe, tiene correo, no lo ha apagado y no le frena el freno de tutores. */
-async function correosDelAviso(t, ids, texto, { enviar, ahora }) {
+/**
+ * Correo a quien lo recibe, tiene correo, no lo ha apagado y no le frena el freno de tutores.
+ * `grupos`: los de `destinatariosDe` (`[{ link, ids }]`), para que el botón lleve a cada uno
+ * a lo que puede ver (quien solo supervisa no ve el panel de Consultas: va a Supervisión).
+ */
+async function correosDelAviso(t, grupos, texto, { enviar, ahora }) {
+  const ids = grupos.flatMap((g) => g.ids);
+  const linkDe = new Map(grupos.flatMap((g) => g.ids.map((id) => [Number(id), g.link])));
   const { rows } = await query(
     `SELECT u.id, u.nombre, u.email,
             (u.role::text IN ('tutor', 'tutor_redactor')
@@ -334,7 +340,7 @@ async function correosDelAviso(t, ids, texto, { enviar, ahora }) {
       bloques: [
         parrafo(`<strong>${esc(texto.title)}</strong>.`),
         parrafo(esc(texto.message)),
-        boton({ texto: 'Ver los tutores en el CRM', url: enlace(ENLACE_PANEL.slice(1)) }),
+        boton({ texto: 'Ver los tutores en el CRM', url: enlace((linkDe.get(Number(p.id)) || ENLACE_PANEL).slice(1)) }),
         nota('Un aviso por tutor como mucho cada semana; se retira solo cuando vuelve a entrar en Moodle y responde. Puedes apagarlo en «Mis preferencias» («Tutor inactivo»).'),
       ],
     });
@@ -413,7 +419,7 @@ export async function revisarTutoresInactivos({ ahora = new Date(), enviar = sen
       let correos = 0;
       if (ajustes.correo) {
         try {
-          correos = await correosDelAviso(t, grupos.flatMap((g) => g.ids), texto, { enviar, ahora });
+          correos = await correosDelAviso(t, grupos, texto, { enviar, ahora });
         } catch (err) {
           logger.warn({ tutorId: t.tutorId, err: err.message }, 'tutores inactivos: el correo ha fallado');
         }
