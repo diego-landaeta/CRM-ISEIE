@@ -16,6 +16,9 @@ import { toast } from '@/shared/hooks/useToast';
 import { Receipt, PencilSimple, X, FloppyDisk, ArrowSquareOut } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import { rutaApp } from '@/shared/lib/rutaApp';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 
 interface Conversion {
   id: number;
@@ -92,17 +95,17 @@ export default function PendienteFacturarPage() {
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
 
   return (
-    // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
-    // fija de arriba (h-14), no escondida detrás (#619).
-    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
+    /* Rediseño CRM#1441: de borde a borde, el aviso en franja y la tabla de todas.
+       Margen de scroll del recorrido (#619): lo pone Pantalla; en el móvil, más. */
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Pendientes de facturar"
         actions={<VerRecorrido id="pendientes-facturar" listo={!loading} />}
         subtitle={`Ventas registradas sin importe — completar para que aparezcan en facturación${activeProject?.nombre ? ` (${activeProject.nombre})` : ''}`}
       />
 
-      <div data-recorrido="pendientes-aviso" className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-3 text-sm">
-        <p className="text-amber-900 dark:text-amber-300">
+      <div data-recorrido="pendientes-aviso" className="border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+        <p>
           <strong>¿Por qué aparecen aquí?</strong> Estas ventas existen porque el lead se marcó como "convertido" sin
           que se registrara el importe. Edita cada una para añadir el precio real y se reflejará en el dashboard
           financiero.
@@ -110,97 +113,83 @@ export default function PendienteFacturarPage() {
       </div>
 
       {loading ? (
-        <SkeletonTable rows={5} columns={6} />
+        <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={5} columns={6} className="border-0" /></div>
       ) : items.length === 0 ? (
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <EmptyState
-            icon={Receipt}
-            title="No hay ventas pendientes"
-            description="Todas las conversiones tienen importe registrado. Cuando una venta nueva quede sin importe aparecerá aquí."
-          />
-        </div>
+        <EmptyState
+          icon={Receipt}
+          title="No hay ventas pendientes"
+          description="Todas las conversiones tienen importe registrado. Cuando una venta nueva quede sin importe aparecerá aquí."
+        />
       ) : (
         <>
-          <p data-recorrido="pendientes-cuantas" className="text-sm text-muted-foreground">
+          <p data-recorrido="pendientes-cuantas" className="border-b border-border/60 px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
             <strong className="text-foreground">{total}</strong> ventas sin importe en este proyecto.
           </p>
 
-          {/* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido (#619). */}
+          {/* La tabla (PC) y las filas (móvil) juntas: lo que señala el recorrido (#619). */}
           <div data-recorrido="pendientes-lista">
-          {/* Tabla escritorio */}
-          <div className="hidden lg:block bg-card border border-border rounded-lg overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-[11px] text-muted-foreground">
-                <tr>
-                  <th className="text-left px-4 py-2.5 font-bold">Cliente</th>
-                  <th className="text-left px-4 py-2.5 font-bold">Programa</th>
-                  <th className="text-left px-4 py-2.5 font-bold">Fecha conversión</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Importe actual</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((c) => (
-                  <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="px-4 py-3">
-                      <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="font-semibold text-primary hover:underline">
-                        {c.lead_nombre || `Lead #${c.lead_id}`}
-                      </button>
-                      {c.lead_email && <p className="text-xs text-muted-foreground">{c.lead_email}</p>}
-                    </td>
-                    <td className="px-4 py-3">{c.producto_contratado || <span className="italic text-muted-foreground">Sin programa</span>}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{fmtDate(c.fecha_conversion)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums font-bold text-amber-700 dark:text-amber-400">
-                      {fmt(c.importe_total)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => setEditing(c)}
-                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90"
-                      >
-                        <PencilSimple size={13} weight="bold" /> Completar
-                      </button>
-                    </td>
+            <div className="hidden lg:block">
+              <Tabla className="tabla-cifras">
+                <thead>
+                  <tr>
+                    <Th>Cliente</Th>
+                    <Th>Programa</Th>
+                    <Th>Fecha conversión</Th>
+                    <Th numero>Importe actual</Th>
+                    <Th><span className="sr-only">Acciones</span></Th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {items.map((c) => (
+                    <Fila key={c.id}>
+                      <Td className="h-12">
+                        <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="font-medium hover:underline">
+                          {c.lead_nombre || `Lead #${c.lead_id}`}
+                        </button>
+                        {c.lead_email && <p className="text-[12px] text-tenue">{c.lead_email}</p>}
+                      </Td>
+                      <Td>{c.producto_contratado || <span className="text-tenue">Sin programa</span>}</Td>
+                      <Td className="text-muted-foreground">{fmtDate(c.fecha_conversion)}</Td>
+                      <Td numero className="font-semibold">{fmt(c.importe_total)}</Td>
+                      <Td className="text-right">
+                        <Button size="sm" variant="outline" onClick={() => setEditing(c)}>
+                          <PencilSimple size={14} aria-hidden="true" /> Completar
+                        </Button>
+                      </Td>
+                    </Fila>
+                  ))}
+                </tbody>
+              </Tabla>
+            </div>
 
-          {/* Cards mobile */}
-          <div className="lg:hidden space-y-2">
-            {items.map((c) => (
-              <div key={c.id} className="bg-card border border-border rounded-lg p-3 space-y-2">
-                <div>
-                  <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="font-semibold text-primary hover:underline">
-                    {c.lead_nombre || `Lead #${c.lead_id}`}
-                  </button>
-                  {c.lead_email && <p className="text-xs text-muted-foreground">{c.lead_email}</p>}
-                </div>
-                <p className="text-xs text-muted-foreground">{c.producto_contratado || 'Sin programa'} · {fmtDate(c.fecha_conversion)}</p>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-bold tabular-nums text-amber-700">{fmt(c.importe_total)}</span>
-                  <button onClick={() => setEditing(c)} className="inline-flex items-center gap-1 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold">
-                    <PencilSimple size={13} weight="bold" /> Completar
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
+            {/* Móvil: una fila por venta, de borde a borde */}
+            <ul className="lg:hidden">
+              {items.map((c) => (
+                <li key={c.id} className="flex items-center gap-3 border-b border-border/60 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="block max-w-full truncate text-sm font-medium hover:underline">
+                      {c.lead_nombre || `Lead #${c.lead_id}`}
+                    </button>
+                    <p className="truncate text-[12.5px] text-muted-foreground">{c.producto_contratado || 'Sin programa'} · {fmtDate(c.fecha_conversion)}</p>
+                  </div>
+                  <span className="flex-shrink-0 text-sm font-semibold tabular-nums">{fmt(c.importe_total)}</span>
+                  <Button size="sm" variant="outline" onClick={() => setEditing(c)} className="flex-shrink-0">
+                    <PencilSimple size={14} aria-hidden="true" /> Completar
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {totalPages > 1 && (
-            <div data-recorrido="pendientes-paginas" className="flex items-center justify-between gap-3 pt-1 text-sm">
+            <div data-recorrido="pendientes-paginas" className="flex items-center justify-between gap-3 px-4 py-3 text-[13px] lg:px-6">
               <span className="text-muted-foreground">
                 {(page - 1) * PER_PAGE + 1}–{Math.min(page * PER_PAGE, total)} de {total}
               </span>
               <div className="flex items-center gap-2">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((v) => Math.max(1, v - 1))}
-                  className="h-8 px-3 rounded-md border border-border disabled:opacity-40 hover:bg-muted">Anterior</button>
-                <span className="text-muted-foreground tabular-nums">{page} / {totalPages}</span>
-                <button type="button" disabled={page >= totalPages} onClick={() => setPage((v) => Math.min(totalPages, v + 1))}
-                  className="h-8 px-3 rounded-md border border-border disabled:opacity-40 hover:bg-muted">Siguiente</button>
+                <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((v) => Math.max(1, v - 1))}>Anterior</Button>
+                <span className="tabular-nums text-muted-foreground">{page} / {totalPages}</span>
+                <Button size="sm" variant="outline" disabled={page >= totalPages} onClick={() => setPage((v) => Math.min(totalPages, v + 1))}>Siguiente</Button>
               </div>
             </div>
           )}
@@ -214,7 +203,7 @@ export default function PendienteFacturarPage() {
           onSaved={() => { setEditing(null); load(); }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }
 
