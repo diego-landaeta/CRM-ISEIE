@@ -1,4 +1,4 @@
-import { ChatCircleText, UserCircleMinus, Gauge, UsersThree, ChartBar, BookmarkSimple } from '@phosphor-icons/react';
+import { ChatCircleText, UserCircleMinus, Gauge, UsersThree, ChartBar, BookmarkSimple, Bell } from '@phosphor-icons/react';
 import { useCallback, useRef } from 'react';
 import SubNav from '@/shared/components/ui/SubNav';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,7 +8,8 @@ import usePermission from '@/shared/hooks/usePermission';
 /*
   Las pestañas de Consultas (#189): la bandeja, los alumnos sin mensajes, la
   carga de trabajo (del tutor), el panel de tutores (de administración) y las
-  métricas.
+  métricas. Y los avisos del campus: las notificaciones de Moodle de la
+  tutora (CRM-ISEIE#1057).
 */
 
 export function useQuienSoy() {
@@ -29,6 +30,7 @@ export default function ConsultasNav() {
   const tabs = [
     { label: 'Consultas', to: '/consultas', icon: ChatCircleText },
     { label: 'Alumnos sin mensajes', to: '/consultas/alumnos', icon: UserCircleMinus },
+    ...(esTutor || esAdmin ? [{ label: 'Avisos del campus', to: '/consultas/avisos', icon: Bell }] : []),
     ...(esTutor ? [{ label: 'Mi carga', to: '/consultas/carga', icon: Gauge }] : []),
     ...(esAdmin ? [{ label: 'Tutores', to: '/consultas/tutores', icon: UsersThree }] : []),
     { label: 'Métricas', to: '/consultas/metricas', icon: ChartBar },

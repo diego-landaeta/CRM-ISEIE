@@ -174,6 +174,37 @@ export interface Ambito { projectId?: number | null; issuerId?: number | null }
  */
 export interface TokenDelTutor { project_id: number; campus: string; estado: string | null; tiene_token: boolean; por_plugin?: boolean }
 
+/**
+ * Una notificación del campus de la tutora (CRM-ISEIE#1057): una entrega, un mensaje en un
+ * foro, un cuestionario enviado o un aviso del curso, tal como la manda el plugin.
+ */
+export interface AvisoCampus {
+  id: number;
+  project_id: number;
+  campus: string;
+  user_id: number | null;
+  tutora: string | null;
+  destinatario_nombre: string | null;
+  componente: string;
+  tipo: string | null;
+  asunto: string;
+  texto: string | null;
+  curso_moodle_id: number | null;
+  curso_nombre: string | null;
+  url: string | null;
+  creada_en_moodle_at: string;
+  leida_at: string | null;
+}
+
+export interface ListaAvisosCampus {
+  avisos: AvisoCampus[];
+  total: number;
+  /** Las de sus campus sin cuenta de Moodle enlazada (solo administración). */
+  sinAsignar: number;
+  /** `false` si falta la migración 386 en este servidor. */
+  preparada: boolean;
+}
+
 const qs = (o: Record<string, string | number | boolean | null | undefined>) => {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null && v !== '' && v !== false) p.set(k, String(v));
@@ -230,6 +261,17 @@ export const consultasApi = {
     client.get(`/consultas/alumnos-sin-mensajes${qs(ambito ? {
       todas: 1, projectId: ambito.projectId && ambito.projectId > 0 ? ambito.projectId : undefined, issuerId: ambito.issuerId || undefined,
     } : {})}`) as Promise<ApiResponse<{ alumnos: AlumnoSinMensajes[]; total?: number; diasAmbar: number; diasRojo: number }>>,
+  /** Sin ámbito: las de la tutora. Con ámbito: las de sus campus (administración). */
+  avisosCampus: (f: { estado?: 'nuevas' | 'todas'; sinAsignar?: boolean } = {}, ambito?: Ambito) =>
+    client.get(`/consultas/avisos-campus${qs({
+      estado: f.estado,
+      ...(ambito ? {
+        todas: 1, sinAsignar: f.sinAsignar ? 1 : undefined,
+        projectId: ambito.projectId && ambito.projectId > 0 ? ambito.projectId : undefined, issuerId: ambito.issuerId || undefined,
+      } : {}),
+    })}`) as Promise<ApiResponse<ListaAvisosCampus>>,
+  marcarAvisosLeidos: (datos: { ids?: number[]; todas?: boolean }) =>
+    client.post('/consultas/avisos-campus/leidas', datos) as Promise<ApiResponse<{ marcadas: number }>>,
   escribirAlAlumno: (id: number, texto: string) =>
     client.post(`/consultas/alumnos/${id}/escribir`, { texto }) as Promise<ApiResponse<{ consultaId: number; enviado: boolean; error: string | null }>>,
   miCarga: () => client.get('/consultas/carga') as Promise<ApiResponse<MiCarga>>,

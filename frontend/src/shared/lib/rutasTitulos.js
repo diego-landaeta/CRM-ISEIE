@@ -48,6 +48,7 @@ export const ROUTE_TITLES = {
   '/consultas/carga':                 'Mi carga',
   '/consultas/tutores':               'Tutores de consultas',
   '/consultas/metricas':              'Métricas de consultas',
+  '/consultas/avisos':                'Avisos del campus',
   '/informes/preguntar':              'Pregunta a tus datos',
   '/ventas/sin-formacion':            'Ventas sin formación',
   '/products/pending':                'Cursos pendientes',
