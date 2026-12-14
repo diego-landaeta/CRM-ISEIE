@@ -589,9 +589,13 @@ export default function MiCampusPage() {
           <>
             {/* El recorrido (#611): solo con el botón (#681). En la pestaña de
                 supervisión, el suyo (#885): el de «Mi campus» no la explica. */}
+            {/* El recorrido de la pestaña que se ve: «Mis cursos» va incrustada aquí
+                desde staging y su recorrido (#619, tanda I) señala lo de esa pestaña. */}
             {vista === 'supervision'
               ? <VerRecorrido id="supervision-tutores" compacto />
-              : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
+              : vista === 'cursos'
+                ? <VerRecorrido id="mis-cursos" compacto />
+                : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
             {vista === 'campus' && (
             <Button data-recorrido="mi-campus-actualizar" variant="outline" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario">
               <ArrowsClockwise size={14} className={cn('mr-1.5', cargando && 'animate-spin')} aria-hidden />
