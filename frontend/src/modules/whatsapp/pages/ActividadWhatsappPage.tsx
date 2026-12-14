@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ChartBar } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import Chip from '@/shared/components/ui/Chip';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Tabla, Th, Td, Fila as FilaTabla } from '@/shared/components/ui/Tabla';
 
 /**
  * Si cada gestora responde en WhatsApp, y lo que apunta (Diego, 30/10: «medir
@@ -86,74 +88,73 @@ export default function ActividadWhatsappPage() {
 
   return (
     // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
-    // arriba no le tapa el principio.
-    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    // arriba no le tapa el principio. Rediseño CRM#1441: de borde a borde, sin tarjetas.
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title={(<span className="flex items-center gap-2"><ChartBar size={20} /> Actividad en WhatsApp</span>) as unknown as string}
+        title="Actividad en WhatsApp"
+        detalle={ambito}
         subtitle={`Si cada gestora responde y lo que apunta · ${ambito}`}
         actions={<VerRecorrido id="whatsapp-actividad" listo={!cargando} />}
       />
 
-      <div data-recorrido="wa-actividad-periodo" className="flex gap-1">
+      <div data-recorrido="wa-actividad-periodo" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         {PERIODOS.map((p) => (
-          <button
+          <Chip
             key={p.clave}
-            type="button"
+            activo={periodo === p.clave}
+            aria-pressed={periodo === p.clave}
             onClick={() => setPeriodo(p.clave)}
-            className={`h-8 px-3 rounded-md border text-xs ${periodo === p.clave ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-border hover:bg-muted'}`}
           >
             {p.etiqueta}
-          </button>
+          </Chip>
         ))}
       </div>
 
-      <div data-recorrido="wa-actividad-tabla" className="bg-card border border-border rounded-md p-4">
+      <div data-recorrido="wa-actividad-tabla" className="border-b border-border bg-card">
         {cargando ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
         ) : error ? (
-          <p className="text-sm text-destructive">{error}</p>
+          <p className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">{error}</p>
         ) : !filas.length ? (
-          <p className="text-sm text-muted-foreground">Nadie ha tenido actividad en este periodo.</p>
+          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Nadie ha tenido actividad en este periodo.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-[11px] text-muted-foreground border-b border-border">
-                  <th className="text-left py-1.5 pr-2 font-semibold">Gestora</th>
-                  <th className="text-left py-1.5 px-2 font-semibold">Su número</th>
-                  <th className="text-right py-1.5 px-2 font-semibold" title="Chats en los que la persona escribió">Le escribieron</th>
-                  <th className="text-right py-1.5 px-2 font-semibold">Respondió</th>
-                  <th className="text-right py-1.5 px-2 font-semibold" title="Chats que acaban en un mensaje de la persona">Sin responder</th>
-                  <th className="text-right py-1.5 px-2 font-semibold" title="Mediana entre el primer mensaje y su respuesta">Tarda</th>
-                  <th className="text-right py-1.5 px-2 font-semibold" title="Mensajes que mandó: escritos / audios">Mandó</th>
-                  <th className="text-right py-1.5 pl-2 font-semibold" title="Apuntados en la ficha: WhatsApp · llamadas · correos · notas">Apuntó</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((f) => {
-                  const n = numero(f.ultimo_mensaje_del_numero);
-                  return (
-                    <tr key={f.id} className="border-b border-border/60">
-                      <td className="py-1.5 pr-2">{f.nombre}</td>
-                      <td className={`py-1.5 px-2 text-xs ${n.aviso ? 'text-muted-foreground' : 'text-success'}`}>{n.texto}</td>
-                      <td className="text-right py-1.5 px-2 tabular-nums">{f.chats}</td>
-                      <td className="text-right py-1.5 px-2 tabular-nums">{f.respondidos}</td>
-                      <td className={`text-right py-1.5 px-2 tabular-nums ${f.sin_responder ? 'font-semibold text-warning-soft-foreground' : ''}`}>{f.sin_responder}</td>
-                      <td className="text-right py-1.5 px-2 tabular-nums">{tiempo(f.mediana_min)}</td>
-                      <td className="text-right py-1.5 px-2 tabular-nums">{f.texto} / {f.voz}</td>
-                      <td className="text-right py-1.5 pl-2 tabular-nums whitespace-nowrap">{f.a_whatsapp} · {f.a_llamadas} · {f.a_correos} · {f.a_notas}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <Tabla>
+            <thead>
+              <tr>
+                <Th>Gestora</Th>
+                <Th>Su número</Th>
+                <Th numero title="Chats en los que la persona escribió">Le escribieron</Th>
+                <Th numero>Respondió</Th>
+                <Th numero title="Chats que acaban en un mensaje de la persona">Sin responder</Th>
+                <Th numero title="Mediana entre el primer mensaje y su respuesta">Tarda</Th>
+                <Th numero title="Mensajes que mandó: escritos / audios">Mandó</Th>
+                <Th numero title="Apuntados en la ficha: WhatsApp · llamadas · correos · notas">Apuntó</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f) => {
+                const n = numero(f.ultimo_mensaje_del_numero);
+                return (
+                  <FilaTabla key={f.id}>
+                    <Td className="font-medium">{f.nombre}</Td>
+                    <Td className={`text-[12.5px] ${n.aviso ? 'text-muted-foreground' : 'text-success'}`}>{n.texto}</Td>
+                    <Td numero>{f.chats}</Td>
+                    <Td numero>{f.respondidos}</Td>
+                    <Td numero className={f.sin_responder ? 'font-semibold text-warning-soft-foreground' : ''}>{f.sin_responder}</Td>
+                    <Td numero>{tiempo(f.mediana_min)}</Td>
+                    <Td numero>{f.texto} / {f.voz}</Td>
+                    <Td numero>{f.a_whatsapp} · {f.a_llamadas} · {f.a_correos} · {f.a_notas}</Td>
+                  </FilaTabla>
+                );
+              })}
+            </tbody>
+          </Tabla>
         )}
-        <p data-recorrido="wa-actividad-nota" className="text-[11px] text-muted-foreground mt-3">
+        <p data-recorrido="wa-actividad-nota" className="max-w-4xl px-4 py-3 text-xs text-muted-foreground lg:px-6">
           «Le escribieron», «Respondió», «Sin responder», «Tarda» y «Mandó» salen de su número de WhatsApp conectado al CRM (WhatsApp › Conexión); sin número conectado salen a cero.
           «Apuntó» son los contactos que registró en la ficha: WhatsApp · llamadas · correos · notas.
         </p>
       </div>
-    </div>
+    </Pantalla>
   );
 }
