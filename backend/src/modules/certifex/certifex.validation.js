@@ -291,7 +291,16 @@ export const editarSchema = z.object({
   ).optional(),
   productoId: z.union([z.number().int().positive(), z.null()]).optional(),
   programa: z.union([programaEditado, z.null()]).optional(),
-}).refine((d) => ['nombre', 'dni', 'emailCrm', 'productoId', 'programa'].some((k) => d[k] !== undefined), { message: 'No hay nada que guardar' });
+  // El título que se imprimirá (#1124), como lo admite Certifex: 3 a 300 caracteres, con los
+  // espacios normalizados. Vacío o null = quitarlo (sale el nombre del curso).
+  titulo: z.preprocess(
+    (v) => (typeof v === 'string' ? (v.replace(/\s+/g, ' ').trim() || null) : v),
+    z.union([
+      z.string().min(3, 'El título del diploma tiene al menos 3 caracteres').max(300, 'El título del diploma no pasa de 300 caracteres'),
+      z.null(),
+    ]),
+  ).optional(),
+}).refine((d) => ['nombre', 'dni', 'emailCrm', 'productoId', 'programa', 'titulo'].some((k) => d[k] !== undefined), { message: 'No hay nada que guardar' });
 
 export const formacionesSchema = z.object({ centro });
 
