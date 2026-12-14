@@ -9,6 +9,9 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import Pestanas from '@/shared/components/ui/Pestanas';
+import Chip from '@/shared/components/ui/Chip';
 import RecorridoGuiado from '@/shared/components/ui/RecorridoGuiado';
 import { useRegistrarRecorrido } from '@/shared/lib/lanzadorRecorridos';
 import { CLAVE_RECORRIDO_TABLERO, PASOS_TABLERO } from '../lib/recorridoTablero';
@@ -17,7 +20,6 @@ import { agruparPorEmpresa, campusConEmpresa, empresaCorta } from '../lib/campus
 import { pestanasDeEquipos, pestanaValida } from '../lib/pestanasEquipo';
 import { opcionesDeTipo, TIPO_EQUIPO_ES } from '../lib/tiposDeEquipo';
 import { Button } from '@/shared/components/ui/button';
-import { inputClass } from '@/shared/lib/ui';
 import * as tasksApi from '../api/tasks.api';
 import { TaskColumn } from '../components/TaskColumn';
 import { TaskModal } from '../components/TaskModal';
@@ -85,6 +87,8 @@ const PERIODOS: ReadonlyArray<{ value: TipoPeriodo; label: string }> = [
   { value: 'todo', label: 'Todo' },
 ];
 const PASO_DE: Record<TipoPeriodo, string> = { dia: 'día', semana: 'semana', mes: 'mes', todo: '' };
+// Rediseño #1441: buscador y fecha con la medida de los campos de Cobros.
+const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
 const errorDe = (err: unknown) => (err instanceof Error && err.message) ? err.message : 'Error desconocido';
 
@@ -408,43 +412,48 @@ export default function TasksPage() {
   // tablero: se dice en vez de enseñar un error de carga.
   if (!canViewOwn && !canViewAll && !canClose) {
     return (
-      <div className="space-y-4">
+      <Pantalla>
         <PageHeader title="Tablero de tareas" />
-        <p className="text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-sm text-muted-foreground lg:px-6">
           Tu rol no tiene acceso al tablero de tareas. Si lo necesitas, pídeselo a quien gestiona los roles.
         </p>
-      </div>
+      </Pantalla>
     );
   }
 
   const subtitulo = ver === 'mias' ? 'Lo que llevas, lo que supervisas y lo que creaste'
       : ver === 'equipo' ? 'Lo tuyo y lo de tus equipos' : 'Todo lo que puedes ver del equipo';
 
+  // Rediseño #1441: los botones de una barra (periodo, cifras por…) con la forma
+  // de los chips, sin dejar de ser pestañas.
+  const segmento = (on: boolean) => `inline-flex h-7 items-center whitespace-nowrap rounded-[7px] border px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${
+    on ? 'border-primary bg-info-soft text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`;
+
   return (
-    <div className="space-y-4">
+    <Pantalla>
       <PageHeader
         title="Tablero de tareas"
         subtitle={subtitulo}
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             {/* Sin contador: no hay nada «por aprobar» (CRM-ISEIE#419). */}
-            <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas/historial')} data-recorrido="historial" aria-label="Historial de tareas">
-              <ClockCounterClockwise size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Historial</span>
+            <Button variant="ghost" onClick={() => navigate('/tareas/historial')} data-recorrido="historial" aria-label="Historial de tareas">
+              <ClockCounterClockwise size={16} aria-hidden="true" /> <span className="hidden sm:inline">Historial</span>
             </Button>
             {canManage && (
-              <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas/configurar')} data-recorrido="configurar" aria-label="Configurar tablero">
-                <SlidersHorizontal size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Configurar tablero</span>
+              <Button variant="ghost" onClick={() => navigate('/tareas/configurar')} data-recorrido="configurar" aria-label="Configurar tablero">
+                <SlidersHorizontal size={16} aria-hidden="true" /> <span className="hidden sm:inline">Configurar tablero</span>
               </Button>
             )}
-            <Button variant="outline" size="sm" className="h-9" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
-              <Compass size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Recorrido</span>
+            <Button variant="ghost" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
+              <Compass size={16} aria-hidden="true" /> <span className="hidden sm:inline">Recorrido</span>
             </Button>
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refrescar} aria-label="Recargar">
+            <Button variant="ghost" size="icon" onClick={refrescar} aria-label="Recargar">
               <ArrowsClockwise size={16} />
             </Button>
             {canCreate && (
-              <Button size="sm" className="h-9" onClick={() => setNueva({ status: 'por_hacer' })} data-recorrido="nueva">
-                <Plus size={15} weight="bold" className="mr-1.5" /> <span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span>
+              <Button onClick={() => setNueva({ status: 'por_hacer' })} data-recorrido="nueva">
+                <Plus size={16} aria-hidden="true" /> <span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span>
               </Button>
             )}
           </div>
@@ -452,29 +461,23 @@ export default function TasksPage() {
       />
 
       {pestanas.length > 0 && (
-        <div role="tablist" aria-label="Equipos" className="flex flex-wrap gap-1 border-b border-border">
-          {pestanas.map((p) => {
-            const activa = p.value === equipoElegido;
-            return (
-              <button key={p.value || 'todos'} type="button" role="tab" aria-selected={activa}
-                onClick={() => setFiltros((f) => ({ ...f, equipo: p.value }))}
-                className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${activa
-                  ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
+        <Pestanas
+          etiqueta="Equipos"
+          pestanas={pestanas.map((p) => ({ clave: p.value, texto: p.label }))}
+          activa={equipoElegido}
+          onCambiar={(v) => setFiltros((f) => ({ ...f, equipo: v }))}
+          className="bg-card px-2 lg:px-4"
+        />
       )}
 
-      <div className="bg-card border border-border rounded-lg p-3 space-y-2.5" data-recorrido="filtros">
+      <div className="border-b border-border bg-card" data-recorrido="filtros">
         {/* Los filtros, en una sola fila (se parte en el móvil) y combinables. */}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del tablero">
-          <div className="relative flex-1 min-w-[11rem]">
-            <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 lg:px-6" role="group" aria-label="Filtros del tablero">
+          <label className="relative min-w-[11rem] flex-1">
+            <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar en título o descripción…"
-              aria-label="Buscar" className={`${inputClass} pl-9`} />
-          </div>
+              aria-label="Buscar" className={`${campo} w-full pl-8 placeholder:text-tenue`} />
+          </label>
           <span data-recorrido="vista">
             <Select<VerTablero> value={ver} onChange={setVer} options={[...OPCIONES_VER]} ariaLabel="Ver" size="sm" className="w-36" />
           </span>
@@ -541,94 +544,95 @@ export default function TasksPage() {
               ariaLabel="Proyecto propio" size="sm" className="w-48"
             />
           )}
-          <Button type="button" variant={filtros.vencidas ? 'default' : 'outline'} size="sm" className="h-9" aria-pressed={filtros.vencidas}
+          <Chip activo={filtros.vencidas} aria-pressed={filtros.vencidas}
+            icono={<Warning size={14} aria-hidden="true" />}
             onClick={() => setFiltros((f) => ({ ...f, vencidas: !f.vencidas }))}>
-            <Warning size={14} className="mr-1.5" /> Solo vencidas
-          </Button>
+            Solo vencidas
+          </Chip>
 
           {/* El periodo: la «vista por día, semana y mes». */}
           <div className="flex flex-wrap items-center gap-1.5" data-recorrido="periodo">
-            <div role="tablist" aria-label="Periodo" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
+            <div role="tablist" aria-label="Periodo" className="inline-flex flex-wrap gap-1.5">
               {PERIODOS.map((p) => (
                 <button key={p.value} type="button" role="tab" aria-selected={tipoPeriodo === p.value}
                   onClick={() => elegirPeriodo(p.value)}
-                  className={`px-2.5 py-1.5 rounded font-medium whitespace-nowrap ${tipoPeriodo === p.value ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                  className={segmento(tipoPeriodo === p.value)}>
                   {p.label}
                 </button>
               ))}
             </div>
             {tipoPeriodo !== 'todo' && (
               <>
-                <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`${PASO_DE[tipoPeriodo]} anterior`}
+                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`${PASO_DE[tipoPeriodo]} anterior`}
                   title={`${PASO_DE[tipoPeriodo]} anterior`}
                   onClick={() => setReferencia((r) => moverReferencia(tipoPeriodo, r, -1))}>
                   <CaretLeft size={14} />
                 </Button>
-                <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`${PASO_DE[tipoPeriodo]} siguiente`}
+                <Button type="button" variant="ghost" size="icon" className="h-7 w-7" aria-label={`${PASO_DE[tipoPeriodo]} siguiente`}
                   title={`${PASO_DE[tipoPeriodo]} siguiente`}
                   onClick={() => setReferencia((r) => moverReferencia(tipoPeriodo, r, 1))}>
                   <CaretRight size={14} />
                 </Button>
               </>
             )}
-            <div className="w-36">
-              <input type="date" aria-label="Ir a la fecha" value={tipoPeriodo === 'todo' ? '' : referencia}
-                onChange={(e) => {
-                  if (!e.target.value) return;
-                  setReferencia(e.target.value);
-                  if (tipoPeriodo === 'todo') setTipoPeriodo('dia');
-                }}
-                className={`${inputClass} !h-8`} />
-            </div>
+            <input type="date" aria-label="Ir a la fecha" value={tipoPeriodo === 'todo' ? '' : referencia}
+              onChange={(e) => {
+                if (!e.target.value) return;
+                setReferencia(e.target.value);
+                if (tipoPeriodo === 'todo') setTipoPeriodo('dia');
+              }}
+              className={`${campo} w-36`} />
           </div>
         </div>
 
         {/* Lo que hay: el periodo y sus cuentas, y los filtros activos. */}
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 px-4 py-2 text-[12.5px] lg:px-6">
           <p className="text-muted-foreground" aria-live="polite" data-testid="resumen-periodo">
             {cargando ? 'Cargando…' : textoDelPeriodo(tipoPeriodo, rango, tasks)}
           </p>
           {activos.map((a) => (
-            <span key={a.clave} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 pl-2.5 pr-1 py-0.5">
+            <span key={a.clave} className="inline-flex h-7 items-center gap-1 rounded-[7px] border border-primary bg-info-soft pl-2.5 pr-1 text-[13px] text-primary">
               {a.texto}
-              <button type="button" onClick={a.quitar} aria-label={`Quitar ${a.texto}`} className="rounded-full p-0.5 hover:bg-muted">
-                <X size={11} />
+              <button type="button" onClick={a.quitar} aria-label={`Quitar ${a.texto}`} className="grid h-5 w-5 place-items-center rounded hover:bg-primary/10">
+                <X size={13} aria-hidden="true" />
               </button>
             </span>
           ))}
           {activos.length > 0 && (
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={quitarFiltros}>
-              <X size={12} className="mr-1" /> Quitar filtros
+            <Button type="button" variant="ghost" size="sm" onClick={quitarFiltros}>
+              <X size={13} aria-hidden="true" /> Quitar filtros
             </Button>
           )}
           {canViewAll && ver === 'todo' && (
-            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs ml-auto" aria-pressed={verCifras}
+            <Button type="button" variant="ghost" size="sm" className="ml-auto" aria-pressed={verCifras}
               onClick={() => setVerCifras((v) => !v)} data-recorrido="metricas">
-              <ChartBar size={13} className="mr-1" /> {verCifras ? 'Ocultar cifras' : 'Cifras del equipo'}
+              <ChartBar size={14} aria-hidden="true" /> {verCifras ? 'Ocultar cifras' : 'Cifras del equipo'}
             </Button>
           )}
         </div>
       </div>
 
       {errorCarga ? (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3">
-          <p className="font-semibold text-sm">No se pudieron cargar las tareas</p>
-          <p className="text-xs">{errorCarga}</p>
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">
+          <p className="font-semibold">No se pudieron cargar las tareas</p>
+          <p>{errorCarga}</p>
           <Button size="sm" variant="outline" onClick={cargarTareas}>
-            <ArrowClockwise size={14} className="mr-1.5" /> Reintentar
+            <ArrowClockwise size={14} aria-hidden="true" /> Reintentar
           </Button>
         </div>
       ) : (
         <>
           {conCifras && (
-            <div className="space-y-2">
-              <div role="tablist" aria-label="Cifras por" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
-                {(['persona', 'area'] as const).map((g) => (
-                  <button key={g} type="button" role="tab" aria-selected={cifrasPor === g} onClick={() => setCifrasPor(g)}
-                    className={`px-3 py-1 rounded font-medium ${cifrasPor === g ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-                    Por {g === 'persona' ? 'persona' : 'área'}
-                  </button>
-                ))}
+            <section aria-label="Cifras del equipo" className="border-b border-border bg-card">
+              <div className="px-4 py-2.5 lg:px-6">
+                <div role="tablist" aria-label="Cifras por" className="inline-flex gap-1.5">
+                  {(['persona', 'area'] as const).map((g) => (
+                    <button key={g} type="button" role="tab" aria-selected={cifrasPor === g} onClick={() => setCifrasPor(g)}
+                      className={segmento(cifrasPor === g)}>
+                      Por {g === 'persona' ? 'persona' : 'área'}
+                    </button>
+                  ))}
+                </div>
               </div>
               {/* Pulsar una fila no abre otro tablero: filtra este. */}
               {cifrasPor === 'persona' ? (
@@ -636,19 +640,20 @@ export default function TasksPage() {
               ) : (
                 <TeamAreaMetrics metrics={metricasArea} loading={cargandoMetricas} onSelectArea={(id) => setFiltros((f) => ({ ...f, areaId: id ?? '' }))} />
               )}
-            </div>
+            </section>
           )}
 
           {cargando && tasks.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Cargando el tablero…</p>
           ) : (
-            <section aria-label="Tablero" data-testid="tablero-unico" className="space-y-2">
+            <section aria-label="Tablero" data-testid="tablero-unico">
               {tasks.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-2">
+                <p className="border-b border-border/60 px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
                   {activos.length > 0 ? 'Ninguna tarea cumple esos filtros.' : 'No hay tareas que enseñar.'}
                 </p>
               )}
-              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none -mx-4 px-4 lg:mx-0 lg:px-0" data-recorrido="columnas">
+              {/* Las columnas, con el margen de la pantalla: corren de lado a lado. */}
+              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 pt-4 sm:snap-none lg:px-6" data-recorrido="columnas">
                 {columnasActivas.map((col) => {
                   const columna = tasks.filter((t) => t.status === col.key);
                   return (
@@ -708,6 +713,6 @@ export default function TasksPage() {
         initialTeamId={teamIdElegido ? teamIdElegido : null}
         esSuperadmin={user?.role === 'superadmin'}
       />
-    </div>
+    </Pantalla>
   );
 }
