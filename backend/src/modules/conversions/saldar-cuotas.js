@@ -253,3 +253,30 @@ export async function cargosStripeSueltos(exec, conversionId, { importe = null }
   );
   return rows;
 }
+
+/**
+ * Cobros de la venta que no saldan ninguna cuota (los mismos "sueltos" que ve
+ * `saldarCuotas`) con un importe parecido al que se le quiere apuntar a una
+ * cuota. Si llega aquí tras haber corrido `saldarCuotas` en la misma
+ * transacción, lo que quede suelto es, por construcción, "fuera del plan"
+ * (lo que sí saldaba una cuota ya se aplicó). Sirve para avisar antes de
+ * apuntar a mano un cobro que ya existe en la venta sin enlazar a ninguna
+ * cuota (CRM#1444, gemela CRM-ISEIE#867).
+ *
+ * `origen = 'adicional'` queda fuera: es el cobro aparte de un adicional de
+ * la venta (CRM#1298) y nunca debe enlazarse a una cuota.
+ */
+export async function cobroSueltoDeLaVenta(exec, conversionId, { importe = null } = {}) {
+  const { rows } = await exec(
+    `SELECT cp.id, cp.importe::float8 AS importe, cp.fecha::text AS fecha, cp.metodo
+       FROM conversion_payments cp
+      WHERE cp.conversion_id = $1
+        AND (cp.origen IS NULL OR cp.origen <> 'adicional')
+        AND NOT EXISTS (SELECT 1 FROM conversion_installments ci WHERE ci.payment_id = cp.id)
+        AND ($2::numeric IS NULL OR ABS(cp.importe - $2::numeric) <= ${MARGEN})
+      ORDER BY cp.fecha DESC, cp.id DESC
+      LIMIT 20`,
+    [conversionId, importe],
+  );
+  return rows;
+}

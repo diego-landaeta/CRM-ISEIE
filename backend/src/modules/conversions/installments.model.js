@@ -3,7 +3,7 @@ import { conPosibleStripe } from './cuota-ya-cobrada.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { recalcularCobrado } from './cobrado.js';
 import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
-import { saldarCuotas, cargosStripeSueltos, MARGEN } from './saldar-cuotas.js';
+import { saldarCuotas, cargosStripeSueltos, cobroSueltoDeLaVenta, MARGEN } from './saldar-cuotas.js';
 
 export async function listByConversion(conversionId) {
   // Se añade la factura emitida por el pago de cada cuota (por payment_id) para
@@ -109,7 +109,9 @@ export async function update(id, data) {
 // inicial no saldaba ninguna. Ahora, primero los cobros sueltos de la venta
 // saldan sus cuotas; si con eso esta queda pagada, se dice cuál la paga
 // (`ya_pagada`) y no se apunta nada. Y sin `confirmar`, se avisa (`aviso`) si
-// hay un cargo de Stripe sin enlazar de este cliente por ese importe o si la
+// hay un cargo de Stripe sin enlazar de este cliente por ese importe, si ya
+// hay un cobro de la venta sin enlazar a ninguna cuota por ese importe (CRM#1444:
+// quedó "fuera del plan" pero puede que ya sea el de esta cuota), o si la
 // venta ya está cobrada y esto la pasaría.
 export async function markPaid(id, { fecha_cobro, importe_cobrado, metodo, notas, referencia }, { confirmar = false } = {}) {
   const c = await getClient();
@@ -149,6 +151,15 @@ export async function markPaid(id, { fecha_cobro, importe_cobrado, metodo, notas
       if (v && v.cobrado + importe > v.total + MARGEN) {
         await c.query('COMMIT');
         return { ...inst, aviso: 'PAGO_DE_MAS', total: v.total, cobrado: v.cobrado };
+      }
+      // Un cobro de la venta sin enlazar a ninguna cuota (quedó "fuera del
+      // plan" en el paso anterior) con este mismo importe: puede que ya sea
+      // el de esta cuota (CRM#1444, gemela CRM-ISEIE#867). Se mira al final:
+      // si la venta ya se cobraría de más, ese aviso manda primero (CRM#888).
+      const [cobro] = await cobroSueltoDeLaVenta((s, p) => c.query(s, p), inst.conversion_id, { importe });
+      if (cobro) {
+        await c.query('COMMIT');
+        return { ...inst, aviso: 'COBRO_SUELTO_DE_LA_VENTA', cobro };
       }
     }
     // Crear payment

@@ -373,6 +373,12 @@ export async function payInstallment(req, res, next) {
         + 'sin enlazar. Enlázalo desde la ficha de la venta en vez de apuntarlo otra vez.',
         409, 'DUPLICATE_PAYMENT', { cargo: r.cargo });
     }
+    if (r.aviso === 'COBRO_SUELTO_DE_LA_VENTA') {
+      throw new AppError(
+        `La venta ya tiene un cobro de ${euros(r.cobro.importe)} EUR del ${r.cobro.fecha} sin enlazar a ninguna cuota. `
+        + 'Puede que ya sea el de esta. Revísalo antes de apuntar otro.',
+        409, 'DUPLICATE_PAYMENT', { cobro: r.cobro });
+    }
     if (r.aviso === 'PAGO_DE_MAS') {
       throw new AppError(
         `La venta ya tiene cobrados ${euros(r.cobrado)} EUR de ${euros(r.total)}: con esta cuota se cobraría de más. `

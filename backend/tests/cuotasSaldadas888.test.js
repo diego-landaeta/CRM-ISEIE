@@ -277,3 +277,53 @@ describe('#888 · enlazar un cargo de Stripe con el cobro o la factura de ese pa
       .rejects.toMatchObject({ code: 'COBRO_YA_TIENE_CARGO' });
   });
 });
+
+/**
+ * CRM#1444 (gemela CRM-ISEIE#867) · venta 547 (CRM-ISEIE#855): una cuota
+ * quedó apuntada dos veces porque ya había un cobro de la venta sin enlazar a
+ * ninguna cuota ("fuera del plan") del mismo importe, y nadie lo veía al
+ * marcar "cobrada" a mano.
+ */
+describe('#1444 · aviso si la cuota ya tiene un cobro suelto de la venta', () => {
+  it('con un cobro fuera del plan del mismo importe que la cuota, pregunta; confirmado, apunta otro', async () => {
+    // 1035 de total, dos cuotas de 345: el plan solo suma 690, así que el
+    // primer suelto que llegue y quepa entero en los 345 que faltan queda
+    // "fuera del plan" (matrícula), aunque por casualidad coincida con el
+    // importe de la cuota 1. 345 no choca con ningún cargo() de Stripe de
+    // otros tests de este archivo (200, 250, 197.63, 100), que comparten el
+    // mismo lead y contaminarían `cargosStripeSueltos`.
+    const v = await venta(1035, 0);
+    await planCrudo(v.id, [345, 345]);
+    const fuera = await conversionModel.addPayment(v.id, { importe: 345, fecha: '2026-07-29' });
+    expect(fuera.error).toBeUndefined();
+    const [c1] = await q('SELECT id, fecha_cobro FROM conversion_installments WHERE conversion_id = $1 ORDER BY numero', [v.id]);
+    expect(c1.fecha_cobro).toBeNull(); // sigue pendiente: el cobro quedó fuera del plan
+
+    const r = await installmentsModel.markPaid(c1.id, { fecha_cobro: '2026-11-25', importe_cobrado: 345 });
+    expect(r.aviso).toBe('COBRO_SUELTO_DE_LA_VENTA');
+    expect(r.cobro).toMatchObject({ id: fuera.payment.id, importe: 345 });
+    expect(await cobros(v.id)).toHaveLength(1); // no se ha apuntado otro
+
+    const ok = await installmentsModel.markPaid(c1.id, { fecha_cobro: '2026-11-25', importe_cobrado: 345 }, { confirmar: true });
+    expect(ok.aviso).toBeUndefined();
+    expect(ok.fecha_cobro).not.toBeNull();
+    expect(await cobros(v.id)).toHaveLength(2); // confirmado a propósito: ahora sí hay dos
+  });
+
+  it('un cobro "fuera del plan" de un adicional de la venta no cuenta como el de la cuota', async () => {
+    const v = await venta(954, 0);
+    await planCrudo(v.id, [318, 318]);
+    const [adicional] = await q(
+      `INSERT INTO conversion_payments (conversion_id, importe, fecha, origen) VALUES ($1, 318, '2026-07-29', 'adicional') RETURNING id`,
+      [v.id]);
+    const [c1] = await q('SELECT id, fecha_cobro FROM conversion_installments WHERE conversion_id = $1 ORDER BY numero', [v.id]);
+    expect(c1.fecha_cobro).toBeNull();
+
+    const r = await installmentsModel.markPaid(c1.id, { fecha_cobro: '2026-11-25', importe_cobrado: 318 });
+    expect(r.aviso).toBeUndefined();
+    expect(r.fecha_cobro).not.toBeNull();
+    const lista = await cobros(v.id);
+    expect(lista).toHaveLength(2);
+    expect(lista.find((p) => p.id === adicional.id)).toBeTruthy();
+  });
+});
