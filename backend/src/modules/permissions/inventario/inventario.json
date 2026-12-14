@@ -2928,6 +2928,50 @@
   ]
  },
  {
+  "id": "GET /api/consultas/aviso-inactivos",
+  "tipo": "ruta",
+  "modulo": "consultas",
+  "metodo": "GET",
+  "ruta": "/api/consultas/aviso-inactivos",
+  "relativa": "GET /aviso-inactivos",
+  "controlador": "avisoInactivos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "consultas.aviso_inactivos"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/consultas/aviso-inactivos",
+  "tipo": "ruta",
+  "modulo": "consultas",
+  "metodo": "PUT",
+  "ruta": "/api/consultas/aviso-inactivos",
+  "relativa": "PUT /aviso-inactivos",
+  "controlador": "guardarAvisoInactivos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "consultas.aviso_inactivos_ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/consultas/sincronizar-alumnos",
   "tipo": "ruta",
   "modulo": "consultas",

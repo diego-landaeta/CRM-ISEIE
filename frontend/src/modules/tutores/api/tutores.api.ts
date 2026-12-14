@@ -642,6 +642,8 @@ export interface TutorSupervisado {
   carga_desactualizada: boolean;
   alumnos_activos: number; consultas_abiertas: number; alumnos_sin_mensajes: number;
   es_redactora: boolean; tareas_abiertas: number; por_desarrollar: number;
+  /** #1019: su última entrada a Moodle en esos campus y sus consultas fuera de plazo. */
+  ultimo_acceso_moodle?: string | null; consultas_fuera_de_plazo?: number;
 }
 export interface TareaSupervisada {
   id: number; titulo: string; estado: string; columna: string; prioridad: string;
@@ -651,7 +653,7 @@ export interface TareaSupervisada {
 }
 
 export const supervisionApi = {
-  lista: () => client.get('/tutores/supervision') as Promise<ApiResponse<{ tutores: TutorSupervisado[] }>>,
+  lista: () => client.get('/tutores/supervision') as Promise<ApiResponse<{ tutores: TutorSupervisado[]; dias_sin_entrar?: number }>>,
   /** Su «Mi campus», solo en los campus que comparte con quien mira. */
   miCampus: (tutorId: number, refrescar = false) =>
     client.get(`/tutores/supervision/${tutorId}/mi-campus${refrescar ? '?refrescar=1' : ''}`) as Promise<ApiResponse<MiCampus>>,
