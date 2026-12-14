@@ -126,11 +126,7 @@ export async function vuelta({ destinatarios = null } = {}) {
 }
 
 export function startMoodleAvisosScheduler() {
-  if (process.env.MOODLE_AVISOS_DISABLED === '1') {
-    logger.info('Avisos del Moodle de los campus desactivados (MOODLE_AVISOS_DISABLED=1)');
-    return;
-  }
   // Como el resto: la primera vuelta espera un ciclo, para que un reinicio no dispare avisos.
-  vigilar('moodle_avisos', 'Moodle de los campus: ¿responde y vale el token?', () => vuelta(), TICK_MS);
+  vigilar('moodle_avisos', 'Moodle de los campus: ¿responde y vale el token?', () => vuelta(), TICK_MS, { apagadaCon: 'MOODLE_AVISOS_DISABLED', cadaCon: 'MOODLE_AVISOS_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Avisos del Moodle de los campus iniciados');
 }

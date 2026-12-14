@@ -21,6 +21,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { decrypt } from '../../shared/utils/crypto.js';
 import { query } from '../../shared/config/db.js';
 import * as integrationsModel from '../integrations/integrations.model.js';
+import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 // De Stripe se reutiliza lo que no es de Stripe: buscar al prospecto por su
 // correo y su última venta.
 import { findLeadByEmail, findConversionByLeadId } from '../stripe-payments/stripe-payments.model.js';
@@ -150,7 +151,7 @@ async function enlazarSiSePuede(projectId, fila) {
     }
     venta = { id: conv.id, lead_id: lead.id };
   }
-  const fecha = new Date(fila.paypal_created_at).toISOString().slice(0, 10);
+  const fecha = diaDeMadrid(fila.paypal_created_at);
   const res = await registrarCobroExterno({
     conversionId: venta.id, origen: 'paypal', ref: fila.paypal_id,
     importe: Number(fila.amount), fecha, notas: `Auto-PayPal ${fila.paypal_id}`, metodo: 'paypal',
@@ -378,7 +379,7 @@ export async function enlazarAMano(id, conversionId, userId) {
   try {
     const res = await registrarCobroExterno({
       conversionId: v.id, origen: 'paypal', ref: fila.paypal_id, importe: Number(fila.amount),
-      fecha: new Date(fila.paypal_created_at).toISOString().slice(0, 10), notas: `PayPal ${fila.paypal_id}`, metodo: 'paypal',
+      fecha: diaDeMadrid(fila.paypal_created_at), notas: `PayPal ${fila.paypal_id}`, metodo: 'paypal',
     });
     if (!res) return { error: 'NOT_FOUND' };
     await model.enlazar(id, {

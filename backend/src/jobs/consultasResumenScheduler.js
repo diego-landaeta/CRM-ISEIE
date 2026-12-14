@@ -4,11 +4,11 @@ import { sendEmail } from '../shared/services/brevo.service.js';
 import {
   correo, parrafo, boton, nota, enlace, esc,
 } from '../shared/services/email-plantilla.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../shared/config/frenoTutores.js';
 import { sinMensajes } from '../modules/consultas/consultas.alumnos.js';
 import { cargaDe } from '../modules/consultas/consultas.carga.js';
 import { marcaDelTutor } from '../modules/consultas/consultas.plazos.js';
-import { vigilar } from './latido.js';
+import { vigilar, horaDe } from './latido.js';
 
 /**
  * El resumen semanal al tutor (#189), los lunes: cuántos alumnos le faltan por
@@ -19,7 +19,8 @@ import { vigilar } from './latido.js';
  * nada; se apunta en el registro. Se apaga con CONSULTAS_RESUMEN_DISABLED=1.
  */
 
-const HORA = parseInt(process.env.CONSULTAS_RESUMEN_HORA || '9', 10);
+// La hora, de la pantalla (#1276), de CONSULTAS_RESUMEN_HORA o las 9.
+const horaDelResumen = () => horaDe('consultas_resumen', 'CONSULTAS_RESUMEN_HORA', 9);
 const TICK_MS = parseInt(process.env.CONSULTAS_RESUMEN_TICK_MS || String(30 * 60 * 1000), 10);
 
 /** El resumen de un tutor, o null si no hay nada que decirle. */
@@ -45,7 +46,7 @@ export async function enviarResumenes(hoy = new Date()) {
   for (const t of rows) {
     const r = await resumenDelTutor(t.id);
     if (!r) continue;
-    if (NO_ESCRIBIR_A_TUTORES) {
+    if (noEscribirATutores()) {
       frenados += 1;
       logger.info({ tutorId: t.id, sinMensajes: r.faltan.length, abiertas: r.abiertas }, 'consultas: resumen semanal sin enviar (freno de correos a tutores)');
       continue;
@@ -90,15 +91,12 @@ async function vuelta() {
   // Los lunes, desde su hora de Madrid, una vez. La clave del correo lleva el
   // día, así que ni un reinicio el mismo lunes lo repite.
   const { diaSemana, hora, dia } = enMadrid(hoy);
-  if (diaSemana !== 1 || hora < HORA || hecho === dia) return null;
+  if (diaSemana !== 1 || hora < horaDelResumen() || hecho === dia) return null;
   hecho = dia;
   return enviarResumenes(hoy);
 }
 
 export function startConsultasResumenScheduler() {
-  if (process.env.CONSULTAS_RESUMEN_DISABLED === '1') {
-    logger.info('Resumen semanal de consultas desactivado (CONSULTAS_RESUMEN_DISABLED=1)');
-    return;
-  }
-  vigilar('consultas_resumen', 'Resumen semanal de consultas al tutor', vuelta, TICK_MS);
+  vigilar('consultas_resumen', 'Resumen semanal de consultas al tutor', vuelta, TICK_MS, { apagadaCon: 'CONSULTAS_RESUMEN_DISABLED', cadaCon: 'CONSULTAS_RESUMEN_TICK_MS',
+    horas: [{ con: 'CONSULTAS_RESUMEN_HORA', defecto: 9, etiqueta: 'Hora del resumen (los lunes)' }] });
 }

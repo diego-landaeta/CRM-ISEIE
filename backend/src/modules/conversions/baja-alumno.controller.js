@@ -20,6 +20,8 @@ export const bajaSchema = z.object({
   motivo: z.enum(CLAVES_BAJA, { errorMap: () => ({ message: `Motivo no válido: ${CLAVES_BAJA.join(', ')}` }) }),
   nota: z.string().trim().max(1000, 'La nota, como mucho, 1000 caracteres').optional().nullable()
     .transform((v) => (v ? v : null)),
+  // «No pagará más» (CRM-ISEIE#1066): apaga el cobro automático y cancela la suscripción de Stripe.
+  dejar_de_cobrar: z.boolean().optional().default(false),
 }).superRefine((d, ctx) => {
   if (d.motivo === 'otro' && !d.nota) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['nota'], message: 'Con «Otro», escribe el motivo en la nota' });
 });
@@ -42,13 +44,14 @@ export async function get(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// PUT /api/conversions/:id/baja  { fecha, motivo, nota }
+// PUT /api/conversions/:id/baja  { fecha, motivo, nota, dejar_de_cobrar? }
 export async function set(req, res, next) {
   try {
     const id = idDe(req);
     const r = bajaSchema.safeParse(req.body || {});
     if (!r.success) throw new AppError(r.error.issues[0]?.message || 'Datos inválidos', 400, 'VALIDATION_ERROR');
-    const data = await Baja.darDeBaja(id, r.data, { userId: req.user?.userId });
+    const { dejar_de_cobrar: dejarDeCobrar, ...datos } = r.data;
+    const data = await Baja.darDeBaja(id, { ...datos, dejarDeCobrar }, { userId: req.user?.userId });
     res.json({ success: true, data: { ...data, motivos: MOTIVOS_BAJA } });
   } catch (err) { next(err); }
 }

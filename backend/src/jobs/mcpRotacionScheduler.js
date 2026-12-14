@@ -56,12 +56,8 @@ export async function vuelta() {
 }
 
 export function startMcpRotacionScheduler() {
-  if (process.env.MCP_ROTACION_DISABLED === '1') {
-    logger.info('Rotación de URLs del MCP desactivada (MCP_ROTACION_DISABLED=1)');
-    return;
-  }
   // Como el resto: la primera vuelta espera un ciclo, para que un reinicio no
   // dispare correos.
-  vigilar('mcp_rotacion', 'Caducidad y URLs sin usar del MCP de Claude', vuelta, TICK_MS);
+  vigilar('mcp_rotacion', 'Caducidad y URLs sin usar del MCP de Claude', vuelta, TICK_MS, { apagadaCon: 'MCP_ROTACION_DISABLED', cadaCon: 'MCP_ROTACION_TICK_MS' });
   logger.info({ tickMs: TICK_MS, ...configRotacion() }, 'Rotación de URLs del MCP iniciada');
 }

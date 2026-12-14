@@ -18,6 +18,7 @@ vi.mock('@/modules/consultas/api/consultas.api', async (orig) => ({
   consultasApi: { mias: vi.fn().mockResolvedValue({ data: { consultas: [], plazoHoras: 24 } }) },
 }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/modules/tutores/pages/MisCursosPage', () => ({ default: () => <p>LISTA DE COMISIONES</p> }));
 
 const { default: MiCampusPage } = await import('@/modules/tutores/pages/MiCampusPage');
 const { soloEsTutorRedactor } = await import('@/shared/lib/roles');
@@ -26,16 +27,18 @@ const { nombreDeSeccion, NAV_SECTIONS } = await import('@/shared/components/layo
 afterEach(() => cleanup());
 
 describe('Mi campus sin comisiones para la redactora', () => {
-  it('solo redactora: sin el enlace «Mis cursos y comisiones»', () => {
+  // Desde la #1392 es una pestaña, como en el 360.
+  it('solo redactora: ni la pestaña ni la lista, aunque llegue con ?vista=cursos', () => {
     sesion.user = { id: 7, role: 'tutor_redactor' };
-    render(<MemoryRouter><MiCampusPage /></MemoryRouter>);
-    expect(screen.queryByRole('link', { name: /Mis cursos y comisiones/ })).toBeNull();
+    render(<MemoryRouter initialEntries={['/mis-cursos/campus?vista=cursos']}><MiCampusPage /></MemoryRouter>);
+    expect(screen.queryByRole('tab', { name: /Mis cursos y comisiones/ })).toBeNull();
+    expect(screen.queryByText('LISTA DE COMISIONES')).toBeNull();
   });
 
-  it('la tutora sigue con su enlace', () => {
+  it('la tutora sigue con su pestaña', () => {
     sesion.user = { id: 8, role: 'tutor' };
     render(<MemoryRouter><MiCampusPage /></MemoryRouter>);
-    expect(screen.getByRole('link', { name: /Mis cursos y comisiones/ })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Mis cursos y comisiones/ })).toBeTruthy();
   });
 
   it('quién es «solo redactora»', () => {

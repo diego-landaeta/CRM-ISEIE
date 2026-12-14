@@ -5,8 +5,12 @@ import type { ApiResponse } from '@/shared/api/client';
 // con las facturas de colaboradores. Todo contesta 404 si el servidor tiene
 // MONITASK_ACTIVO apagado: la pantalla lo trata como «apagado».
 
-export interface EstadoMonitask {
-  activo: boolean;
+/** Una cuenta de Monitask: una por sociedad (CRM-ISEIE#1064). */
+export interface ConexionMonitask {
+  id: number;
+  nombre: string | null;
+  issuer_id: number | null;
+  issuer_nombre: string | null;
   client_id: string | null;
   tiene_secreto: boolean;
   secreto_cola: string | null;
@@ -26,6 +30,12 @@ export interface EstadoMonitask {
   } | null;
   ultimo_error: string | null;
   ultimo_error_at: string | null;
+}
+
+/** Arriba, la conexión 1 (la de serie), como antes; en `conexiones`, todas. */
+export interface EstadoMonitask extends ConexionMonitask {
+  activo: boolean;
+  conexiones: ConexionMonitask[];
   sincronizando: boolean;
 }
 
@@ -95,6 +105,9 @@ export interface PersonaMonitask {
   user_id: number | null;
   usuario_nombre: string | null;
   emparejado_por_nombre: string | null;
+  // De qué cuenta de Monitask llegó (una por sociedad, CRM-ISEIE#1064).
+  conexion_id?: number | null;
+  conexion_nombre?: string | null;
   ultimo_dia: string | null;
 }
 
@@ -106,13 +119,24 @@ export interface Personas {
 
 export const monitaskApi = {
   estado: () => client.get('/monitask/estado') as Promise<ApiResponse<EstadoMonitask>>,
-  guardar: (body: { client_id: string; client_secret?: string; margen_pct?: number }) =>
+  guardar: (body: { client_id: string; client_secret?: string; margen_pct?: number; conexion_id?: number }) =>
     client.put('/monitask/conexion', body) as Promise<ApiResponse<EstadoMonitask>>,
-  desconectar: (todo = false) =>
-    client.delete(`/monitask/conexion${todo ? '?todo=1' : ''}`) as Promise<ApiResponse<EstadoMonitask>>,
-  autorizar: () => client.post('/monitask/conexion/autorizar') as Promise<ApiResponse<{ url: string }>>,
-  sincronizar: (rango?: { desde: string; hasta: string }) =>
-    client.post('/monitask/sincronizar', rango || {}) as Promise<ApiResponse<{ en_marcha: boolean; desde: string; hasta: string }>>,
+  desconectar: (todo = false, conexionId = 1) => {
+    const qs = new URLSearchParams({ conexion: String(conexionId) });
+    if (todo) qs.set('todo', '1');
+    return client.delete(`/monitask/conexion?${qs}`) as Promise<ApiResponse<EstadoMonitask>>;
+  },
+  autorizar: (conexionId = 1) =>
+    client.post('/monitask/conexion/autorizar', { conexion_id: conexionId }) as Promise<ApiResponse<{ url: string }>>,
+  sincronizar: (body?: { desde?: string; hasta?: string; conexion_id?: number }) =>
+    client.post('/monitask/sincronizar', body || {}) as Promise<ApiResponse<{ en_marcha: boolean; desde: string; hasta: string }>>,
+  // Una conexión por sociedad (CRM-ISEIE#1064).
+  crearConexion: (body: { nombre: string; issuer_id?: number | null }) =>
+    client.post('/monitask/conexiones', body) as Promise<ApiResponse<EstadoMonitask>>,
+  renombrarConexion: (id: number, body: { nombre: string; issuer_id?: number | null }) =>
+    client.patch(`/monitask/conexiones/${id}`, body) as Promise<ApiResponse<EstadoMonitask>>,
+  sociedades: () =>
+    client.get('/projects/sociedades') as Promise<ApiResponse<Array<{ id: number; razon_social: string }>>>,
   actividad: (qs: URLSearchParams) =>
     client.get(`/monitask/actividad?${qs}`) as Promise<ApiResponse<ActividadPersona[]>>,
   dias: (id: number, qs: URLSearchParams) =>

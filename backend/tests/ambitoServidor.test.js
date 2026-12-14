@@ -83,6 +83,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await q('DELETE FROM lead_duplicate_review_queue WHERE id = ANY($1::int[])', [ids.cola.map((x) => x.id)]);
   await q('DELETE FROM leads WHERE id = ANY($1::int[])', [ids.leads]);
+  await q('DELETE FROM wc_credentials WHERE project_id = ANY($1::int[])', [ids.projects]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [ids.users]);
   await q('DELETE FROM users WHERE id = ANY($1::int[])', [ids.users]);
   await q('DELETE FROM projects WHERE id = ANY($1::int[])', [ids.projects]);
@@ -151,5 +152,37 @@ describe('las fugas, cerradas', () => {
     expect((await pedir(ADMIN, `/api/woocommerce/credentials?projectId=${ICT}`)).status).toBe(403);
     const put = await request.put(`/api/woocommerce/credentials?projectId=${ICT}`).set(como(ADMIN)).send({ url: 'https://x.test' });
     expect(put.status).toBe(403);
+  });
+
+  // Las credenciales de WooCommerce se guardan en el campus de `?projectId=`,
+  // el que comprueba projectAccess. La pantalla las mandaba solo en el cuerpo
+  // (`project_id`) y el servidor respondía 400 «projectId requerido»: desde el
+  // 03/11 no se podían guardar. Y el `project_id` del cuerpo ya no cuenta.
+  const CREDS = { store_url: 'https://tienda.test', consumer_key: 'ck_x', consumer_secret: 'cs_x', source_strategy: 'wc_only' };
+  const credsDe = (campus) => one('SELECT store_url FROM wc_credentials WHERE project_id = $1', [campus]);
+
+  it('WooCommerce: las credenciales se guardan en el campus de la dirección', async () => {
+    const r = await request.put(`/api/woocommerce/credentials?projectId=${PSIKO}`).set(como(ADMIN)).send({ project_id: PSIKO, ...CREDS });
+    expect(r.status).toBe(200);
+    expect((await credsDe(PSIKO))?.store_url).toBe('https://tienda.test');
+    // Sin campus en la dirección (como mandaba la pantalla), se rechaza.
+    expect((await request.put('/api/woocommerce/credentials').set(como(ADMIN)).send({ project_id: PSIKO, ...CREDS })).status).toBe(400);
+  });
+
+  it('WooCommerce: un project_id ajeno en el cuerpo no guarda en el campus de otra empresa', async () => {
+    const r = await request.put(`/api/woocommerce/credentials?projectId=${FONO}`).set(como(ADMIN))
+      .send({ ...CREDS, project_id: ICT, store_url: 'https://colada.test' });
+    expect(r.status).toBe(200);
+    expect(await credsDe(ICT)).toBeUndefined();
+    expect((await credsDe(FONO))?.store_url).toBe('https://colada.test');
+  });
+
+  // QA de la #1409: un superadmin puede pedir cualquier campus, y con uno que
+  // no existe la base rechazaba el guardado y salía un 500 con el error crudo
+  // de PostgreSQL. Ahora, 404 con un mensaje claro.
+  it('WooCommerce: guardar en un campus que no existe responde 404, no 500', async () => {
+    const r = await request.put('/api/woocommerce/credentials?projectId=987654321').set(como(SUPER)).send(CREDS);
+    expect(r.status).toBe(404);
+    expect(r.body.error).toBe('Ese campus no existe');
   });
 });

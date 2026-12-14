@@ -5,6 +5,7 @@ import Portal from '@/shared/components/ui/portal';
 import client, { API_BASE_URL, getAccessToken } from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 // Modal de exportación con formato Wasapi (plantilla bulk WhatsApp).
 // - Filtros opcionales: gestor, fechas, producto, país, sólo con teléfono.
@@ -143,7 +144,7 @@ export default function WasapiExportDialog({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${nombreFichero}-${new Date().toISOString().slice(0, 10)}.${format}`;
+      a.download = `${nombreFichero}-${hoyEnMadrid()}.${format}`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

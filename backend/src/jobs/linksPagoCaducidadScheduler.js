@@ -1,6 +1,7 @@
 import { logger } from '../shared/utils/logger.js';
 import { vigilar } from './latido.js';
 import { caducarVencidos } from '../modules/links-pago/links-pago.service.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * Links de pago (CRM#680, fase 2): cada 15 minutos, los links sin pagar cuya fecha
@@ -18,6 +19,6 @@ const TICK_MS = 15 * 60 * 1000;
 
 export function startLinksPagoCaducidadScheduler() {
   vigilar('links_pago_caducidad', 'Links de pago: desactivar los caducados', () => caducarVencidos(), TICK_MS,
-    { alArrancarMs: 2 * 60 * 1000 });
+    { alArrancarMs: 2 * 60 * 1000, modulo: deModulo('LINKS_PAGO_EN_PRODUCCION') });
   logger.info({ tickMs: TICK_MS }, 'Links de pago: caducidad iniciada');
 }

@@ -1,3 +1,5 @@
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
+
 /**
  * El interruptor de Monitask (#236). APAGADO DE SERIE en todas partes, también en
  * local y en /testeo: hasta que alguien pone `MONITASK_ACTIVO=1` en el .env, todas
@@ -7,5 +9,6 @@
  * Es función y no constante para que las pruebas pasen el entorno que quieran.
  */
 export function monitaskActivo(env = process.env) {
-  return env.MONITASK_ACTIVO === '1' || env.MONITASK_ACTIVO === 'true';
+  // Lo de la pantalla manda (CRM#1276); el `.env` queda de respaldo.
+  return conPantalla('MONITASK_ACTIVO', () => env.MONITASK_ACTIVO === '1' || env.MONITASK_ACTIVO === 'true');
 }

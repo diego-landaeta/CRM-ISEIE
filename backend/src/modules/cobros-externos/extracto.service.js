@@ -27,6 +27,7 @@ import * as model from './extracto.model.js';
 import { leerExtracto, huellas, huellaDelFichero } from './extracto.parser.js';
 import { registrarCobroExterno, normalizarTexto } from './enlace.js';
 import { dispararCobro } from '../webhooks-salientes/webhooks-salientes.service.js';
+import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 
 const CENT = 0.01;
 const casa = (a, b) => b != null && Math.abs(Number(a) - Number(b)) < CENT;
@@ -102,7 +103,7 @@ export async function enlazarMovimiento(movId, conversionId, { userId = null, li
       origen: 'santander',
       ref: reservado.huella,
       importe: Number(reservado.importe),
-      fecha: new Date(reservado.fecha_operacion).toISOString().slice(0, 10),
+      fecha: diaDeMadrid(reservado.fecha_operacion),
       notas: `Banco ${reservado.cuenta || ''} · ${String(reservado.concepto || '').slice(0, 120)}`.trim(),
       metodo: 'transferencia',
       referencia: reservado.referencia || null,

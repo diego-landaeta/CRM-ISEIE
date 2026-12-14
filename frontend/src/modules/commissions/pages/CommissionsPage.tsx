@@ -11,6 +11,8 @@ import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 type Estado = 'pendiente' | 'pagado' | 'cancelado';
 
@@ -141,7 +143,7 @@ export default function CommissionsPage() {
     if (!(await confirm({ title: 'Marcar como pagada', message: `¿Marcar como pagada la comisión de ${row.user_nombre} (${fmt(row.importe_comision)})?`, confirmLabel: 'Marcar pagada' }))) return;
     setPaying(row.id);
     try {
-      const today = new Date().toISOString().slice(0, 10);
+      const today = hoyEnMadrid();
       await client.patch(`/commissions/${row.id}/pay`, { fecha_pago: today, notas: 'Pagada desde panel' });
       toast({ title: 'Comisión pagada', description: `${row.user_nombre}: ${fmt(row.importe_comision)}` });
       await loadAll();
@@ -165,17 +167,14 @@ export default function CommissionsPage() {
     // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
     // fija de arriba (h-14), no escondida detrás (#619).
     <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Comisiones</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {isAdmin
+      <PageHeader
+        title="Comisiones"
+        subtitle={isAdmin
               ? 'Calcula y paga las comisiones de tus gestores por cada venta cerrada.'
               : 'Estas son tus comisiones devengadas por las ventas que has cerrado.'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
+        actions={(
+          <>
+          <div className="flex flex-wrap items-center gap-2">
           <VerRecorrido id="comisiones" listo={!loading} />
           <select
             data-recorrido="comisiones-periodo"
@@ -196,7 +195,9 @@ export default function CommissionsPage() {
             </button>
           )}
         </div>
-      </header>
+          </>
+        )}
+      />
 
       <section data-recorrido="comisiones-tarjetas" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiSmall label="Total a pagar"     value={fmt(totalPagar)}  hint={PERIODS[period].label} accent="pending" />

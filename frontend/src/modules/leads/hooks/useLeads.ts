@@ -420,7 +420,7 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
     producto_interes_id: { label: 'Producto de interés', emoji: '📦' },
     canal: { label: 'Canal', emoji: '🛰️' },
     responsable_id: { label: 'Responsable', emoji: '👤' },
-    custom_fields: { label: 'Campos custom', emoji: '⚙️' },
+    custom_fields: { label: 'Campos personalizados', emoji: '⚙️' },
   };
   function fmtVal(v: string | null | undefined): string {
     if (v == null || v === '') return '∅';

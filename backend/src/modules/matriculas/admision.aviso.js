@@ -2,6 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { sendEmail } from '../../shared/services/brevo.service.js';
 import { correo, parrafo, boton, nota, esc, enlace } from '../../shared/services/email-plantilla.service.js';
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
 /**
  * EL AVISO DE UNA SOLICITUD DE ADMISIÓN, SIN DATOS (#714).
@@ -34,10 +35,10 @@ import { correo, parrafo, boton, nota, esc, enlace } from '../../shared/services
  * había mandado la suya.
  */
 
-export const avisoActivo = () => {
+export const avisoActivo = () => conPantalla('ADMISION_AVISO_ACTIVO', () => {
   const v = String(process.env.ADMISION_AVISO_ACTIVO || '').toLowerCase();
   return v === 'true' || v === '1';
-};
+});
 
 /** Las direcciones del webhook, limpias y sin repetir. */
 export function destinatarios(lista) {

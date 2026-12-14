@@ -1,6 +1,7 @@
 import { logger } from '../shared/utils/logger.js';
 import { vigilar } from './latido.js';
 import { prepararYMandar, recordar } from '../modules/facturas-colaborador/facturas.service.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * Facturas de colaboradores (#202): el correo del mes y el recordatorio.
@@ -64,5 +65,5 @@ export async function runFacturasColaborador({ ahora = new Date() } = {}) {
 
 export function startFacturasColaboradorScheduler() {
   vigilar('facturas_colaborador', 'Facturas de colaboradores: correo del mes y recordatorio',
-    () => runFacturasColaborador(), TICK_MS);
+    () => runFacturasColaborador(), TICK_MS, { modulo: deModulo('FACTURAS_COLABORADOR_EN_PRODUCCION') });
 }

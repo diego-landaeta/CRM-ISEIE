@@ -11,6 +11,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
+import { esCuentaDeTutor } from '@/shared/lib/cuentaDeTutor';
 import Select from '@/shared/components/ui/Select';
 import MarcaSection from './MarcaSection';
 import PaisesPorCampus from '@/modules/settings/components/PaisesPorCampus';
@@ -19,6 +20,8 @@ import PermisosDePersona from '@/modules/permissions/components/PermisosDePerson
 import PermisosDelAlta from '@/modules/permissions/components/PermisosDelAlta';
 import EquipoComercial from '@/modules/equipo-comercial/components/EquipoComercial';
 import CuentaMoodlePorCampus from '@/modules/moodle/components/CuentaMoodlePorCampus';
+import CursosMoodleDelTutor from '@/modules/tutores/components/CursosMoodleDelTutor';
+import { ROLES_DE_TUTOR } from '@/shared/lib/roles';
 import CambioDeCorreo from '@/modules/cambio-de-correo/components/CambioDeCorreo';
 import { avisoCambioCorreo, confirmacionCambioCorreo, problemaDeContrasena } from '@/shared/lib/credenciales';
 // «Usuario» como los demás formularios (#106, como en MultiCRM): todo lo que
@@ -39,7 +42,7 @@ const NAV = [
   { id: 'users',        label: 'Usuarios',          icon: Users,       embedded: true },
   { id: 'availability', label: 'Disponibilidad',    icon: Calendar,    embedded: true },
   { id: 'roles',        label: 'Roles y permisos',     icon: ShieldCheck,    to: '/roles' },
-  { label: 'Campos custom',        icon: TextT,          to: '/configuracion/campos' },
+  { label: 'Campos personalizados', icon: TextT,          to: '/configuracion/campos' },
   { label: 'Árbol de categorías',  icon: TreeStructure,  to: '/configuracion/categorias-arbol' },
   { label: 'Canales',              icon: Megaphone,      to: '/configuracion/canales' },
   { label: 'Formularios',          icon: FileText,       to: '/forms' },
@@ -653,6 +656,10 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
         <EquipoComercial userId={user.id} />
         {/* Quien usa «Mi campus» y su cuenta de Moodle no lleva su correo del CRM (CRM-ISEIE#882, gemela de CRM#1263). */}
         {can('users.edit') && <CuentaMoodlePorCampus userId={user.id} nombre={user.nombre} />}
+        {/* Sus cursos de Moodle, con su rol y si cuenta como tutora (#1018, gemela de CRM#1426). Solo si da clase. */}
+        {can('tutores.cursos_moodle') && [role, ...(rolesExtra || [])].some((r) => ROLES_DE_TUTOR.includes(r)) && (
+          <CursosMoodleDelTutor tutorId={user.id} className="rounded-lg border border-border p-3" />
+        )}
         {/* Si dice «no me llega el código» (#833, gemela de CRM#1199): si lo pidió, a qué dirección y hasta cuándo. */}
         {verCambiosDeCorreo && <CambioDeCorreo userId={user.id} />}
 
@@ -663,7 +670,8 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
           </button>
         </div>
 
-        {isSuperadmin && (
+        {/* El superadmin, a cualquiera; el admin, a los tutores de sus campus (#246; Diego, 09/12). */}
+        {can('users.contrasena') && (isSuperadmin || esCuentaDeTutor(user)) && (
           <div className="border-t border-border pt-4 space-y-2">
             <label className="text-xs font-semibold flex items-center gap-1.5"><Key size={12} weight="bold" /> Cambiar contraseña</label>
             <div className="flex flex-col gap-2 sm:flex-row">

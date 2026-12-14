@@ -1,6 +1,6 @@
-import { logger } from '../shared/utils/logger.js';
 import { vueltaDeEntregas } from '../modules/tutores/tutor.entregasAdministracion.js';
 import { vigilar } from './latido.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * El aviso a la tutora de las entregas que llevan más de 48 h sin corregir (#457; #681 en el CRM 360).
@@ -20,10 +20,6 @@ import { vigilar } from './latido.js';
 const TICK_MS = parseInt(process.env.ENTREGAS_SIN_CORREGIR_TICK_MS || String(2 * 60 * 60 * 1000), 10);
 
 export function startEntregasSinCorregirScheduler() {
-  if (process.env.ENTREGAS_SIN_CORREGIR_DISABLED === '1') {
-    logger.info('Aviso de entregas sin corregir desactivado (ENTREGAS_SIN_CORREGIR_DISABLED=1)');
-    return;
-  }
   vigilar('entregas_sin_corregir', 'Entregas sin corregir: a la tutora a las 48 h y después a administración',
-    () => vueltaDeEntregas(), TICK_MS, { alArrancarMs: 5 * 60 * 1000 });
+    () => vueltaDeEntregas(), TICK_MS, { apagadaCon: 'ENTREGAS_SIN_CORREGIR_DISABLED', cadaCon: 'ENTREGAS_SIN_CORREGIR_TICK_MS', alArrancarMs: 5 * 60 * 1000, modulo: deModulo('PLUGIN_MOODLE_EN_PRODUCCION') });
 }

@@ -4,6 +4,7 @@ import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
 import { X } from '@phosphor-icons/react';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmt(n: number | string | null | undefined): string {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
@@ -31,7 +32,7 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
     referencia: string;
     notas: string;
   }>({
-    importe: pendiente, fecha_pago: new Date().toISOString().slice(0, 10),
+    importe: pendiente, fecha_pago: hoyEnMadrid(),
     metodo: 'transferencia', referencia: '', notas: '',
   });
   const [saving, setSaving] = useState(false);

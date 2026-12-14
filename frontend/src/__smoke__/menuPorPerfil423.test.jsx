@@ -117,7 +117,11 @@ describe('menú por perfil (#423)', () => {
   }
   // Entradas que solo cambian de NOMBRE, no de acceso: la foto se lee con el nombre de hoy.
   // «Mi tablero» (Diego, 26/10/2026: se entra siempre en lo suyo).
-  const RENOMBRADAS = { 'Equipo de Desarrollo › Tablero': 'Equipo de Desarrollo › Mi tablero' };
+  // «Lista de prospectos», como en el 360 (03/12/2026: los dos menús, iguales).
+  const RENOMBRADAS = {
+    'Equipo de Desarrollo › Tablero': 'Equipo de Desarrollo › Mi tablero',
+    'Principal › Prospectos › Lista': 'Principal › Prospectos › Lista de prospectos',
+  };
   const foto = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(FOTO, 'utf8')))
     .map(([k, v]) => [k, Array.isArray(v) ? v.map((x) => RENOMBRADAS[x] || x) : v]));
 

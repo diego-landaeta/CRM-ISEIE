@@ -32,16 +32,23 @@ export default function SectionTabs() {
 
   const SectionIcon = section.icon;
 
+  // El dibujo de SubNav del CRM del 360 (03/12/2026, las pantallas iguales en
+  // los dos): de borde a borde, pegada debajo de la barra de arriba. Los márgenes
+  // negativos deshacen el relleno del contenido (AppLayout: p-4 lg:p-6 xl:p-8).
   return (
     <nav
       aria-label={section.label}
-      className="mb-5 flex items-center gap-1 overflow-x-auto -mx-1 px-1 pb-1 border-b border-border"
+      className={cn(
+        '-mx-4 -mt-4 mb-4 lg:-mx-6 lg:-mt-6 lg:mb-6 xl:-mx-8 xl:-mt-8',
+        'flex items-center gap-1 overflow-x-auto border-b border-border',
+        'bg-background px-4 py-2 lg:px-6 xl:px-8',
+      )}
     >
-      {SectionIcon && (
-        <div className="flex items-center gap-2 pr-3 mr-1 border-r border-border flex-shrink-0">
-          <SectionIcon size={15} weight="duotone" className="text-primary" />
-          <span className="text-[12px] font-semibold text-foreground uppercase tracking-wider hidden sm:inline">{section.label}</span>
-        </div>
+      {section.label && (
+        <span className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground uppercase tracking-wide mr-3 flex-shrink-0">
+          {SectionIcon && <SectionIcon size={14} weight="bold" />}
+          {section.label}
+        </span>
       )}
       {tabs.map((t) => {
         const Icon = t.icon;
@@ -52,14 +59,14 @@ export default function SectionTabs() {
             end={t.end}
             className={({ isActive }) =>
               cn(
-                'inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] font-medium transition-colors whitespace-nowrap',
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors',
                 isActive
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )
             }
           >
-            {Icon && <Icon size={13} weight={t.end ? 'duotone' : 'regular'} />}
+            {Icon && <Icon size={13} weight="bold" />}
             {t.label}
           </NavLink>
         );

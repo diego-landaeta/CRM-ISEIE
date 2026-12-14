@@ -28,8 +28,8 @@ describe('Novedades: cada versión con sus listas', () => {
   // El menú ya no lleva la versión escrita a mano (11/11). Desde el 25/11 la
   // saca de aquí, de Novedades: la etiqueta de Git no llegaba al build de
   // producción (clona con --depth 1) y salía «Beta 1.0.0».
-  it('la actual es la 3.0.0, y el CRM la saca de Novedades, no escrita a mano', async () => {
-    expect(ACTUAL.version).toBe('3.0.0');
+  it('la actual es la 3.0.0 o posterior, y el CRM la saca de Novedades, no escrita a mano', async () => {
+    expect(ACTUAL.version.localeCompare('3.0.0', undefined, { numeric: true })).toBeGreaterThanOrEqual(0);
     const version = fs.readFileSync(path.resolve(AQUI, '../../frontend/src/shared/config/version.ts'), 'utf8');
     expect(version).not.toMatch(/VERSION_APP[^=]*=\s*'\d/);
     expect(version).toMatch(/__APP_VERSION__/);

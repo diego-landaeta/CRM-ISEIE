@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { useToast } from '@/shared/hooks/useToast';
-import { X, CheckCircle, WarningCircle, Info } from '@phosphor-icons/react';
+import { X, CheckCircle, WarningCircle, Warning, Info } from '@phosphor-icons/react';
+
+// Cuatro maneras de avisar: lo que salió bien, lo que salió mal, lo que hay que
+// mirar ('warning') y lo que se explica ('info', ver abajo). La de advertencia ya se pedía («Llevar a Moodle») pero se
+// pintaba como un éxito, con el check verde (CRM-ISEIE#858).
+const AVISO = 'warning';
 
 /*
   Los avisos emergentes (#863, gemela de CRM#1237):
@@ -54,15 +59,19 @@ export default function Toaster() {
           className={`pointer-events-auto flex items-start gap-3 p-4 rounded-lg border focus:outline-none focus-visible:ring-2 focus-visible:ring-ring animate-in slide-in-from-bottom-4 fade-in-0 ${
             t.variant === 'destructive'
               ? 'bg-red-50 border-red-200 text-red-900 dark:bg-red-950 dark:border-red-800 dark:text-red-100'
-              : 'bg-card border-border text-foreground'
+              : t.variant === AVISO
+                ? 'bg-amber-50 border-amber-200 text-amber-900 dark:bg-amber-950 dark:border-amber-800 dark:text-amber-100'
+                : 'bg-card border-border text-foreground'
           }`}
         >
           <div className="flex-shrink-0 mt-0.5">
             {t.variant === 'destructive'
               ? <WarningCircle size={18} weight="regular" className="text-red-500" />
-              : t.variant === 'info'
-                ? <Info size={18} weight="regular" className="text-info" />
-                : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
+              : t.variant === AVISO
+                ? <Warning size={18} weight="regular" className="text-amber-500" />
+                : t.variant === 'info'
+                  ? <Info size={18} weight="regular" className="text-info" />
+                  : <CheckCircle size={18} weight="regular" className="text-emerald-500" />
             }
           </div>
           <div className="flex-1 min-w-0">

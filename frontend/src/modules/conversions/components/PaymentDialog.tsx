@@ -7,6 +7,7 @@ import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import { formatCurrency } from '@/shared/lib/format';
 import EmitirFacturaCobro, { QueEsCadaUna } from '@/modules/invoices/components/EmitirFacturaCobro';
 import DocumentoAlCobrar from './DocumentoAlCobrar';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 interface PaymentForm {
   importe: string;
@@ -54,7 +55,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
   const [cobrado, setCobrado] = useState<number | null>(null);
   const [form, setForm] = useState<PaymentForm>({
     importe: '',
-    fecha: new Date().toISOString().slice(0, 10),
+    fecha: hoyEnMadrid(),
     notas: '',
     metodo: '',
     referencia: '',
@@ -63,7 +64,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
   useEffect(() => {
     if (open) {
       setCobrado(null);
-      setForm({ importe: '', fecha: new Date().toISOString().slice(0, 10), notas: '', metodo: '', referencia: '' });
+      setForm({ importe: '', fecha: hoyEnMadrid(), notas: '', metodo: '', referencia: '' });
     }
   }, [open]);
 
@@ -110,6 +111,10 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
       }
       if (res.success) {
         toast({ title: 'Pago registrado', description: formatCurrency(importe) });
+        // La comisión de la gestora ya estaba pagada y no se ha subido (CRM-ISEIE#858):
+        // el mismo aviso que al borrar un cobro.
+        const aviso = (res.data as { aviso?: string | null } | undefined)?.aviso;
+        if (aviso) toast({ title: 'Comisión ya pagada', description: aviso, variant: 'warning', duration: 10000 });
         onPaid?.();
         const pagoId = Number((res.data as { payment?: { id?: number } } | undefined)?.payment?.id) || null;
         if (pagoId) setCobrado(pagoId);

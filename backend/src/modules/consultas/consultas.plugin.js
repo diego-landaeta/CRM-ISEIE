@@ -28,6 +28,7 @@ import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import { llamar } from '../../shared/services/moodle.client.js';
 import { conexionDelCampus } from '../tutores/tutor.campus.js';
 import { anotarActualizacion, leerEstado, explicar } from './consultas.actualizacion.js';
+import { apagadaDe, cadaMsDe } from '../../jobs/latido.js';
 
 export const VENTANA_FIRMA_S = 300;
 
@@ -98,8 +99,11 @@ const REPASO_POR_DEFECTO_MS = 15 * 60 * 1000;
  * basta para volver a leerlo cada 5 minutos; dos seguidos, sí.
  */
 export function minutosPluginAlDia(env = process.env) {
+  // El ritmo que vale DE VERDAD (CRM#1288, revisión de Diego): si se cambia en
+  // «Módulos y tareas programadas», el margen sigue al repaso y no al `.env`.
   const tick = parseInt(env.MOODLE_SINCRONIZACION_TICK_MS || '', 10);
-  const ms = Number.isFinite(tick) && tick > 0 ? tick : REPASO_POR_DEFECTO_MS;
+  const base = Number.isFinite(tick) && tick > 0 ? tick : REPASO_POR_DEFECTO_MS;
+  const ms = cadaMsDe('moodle_sincronizacion', base, env);
   return Math.ceil((2 * ms) / 60000) + 5;
 }
 
@@ -112,13 +116,16 @@ export function minutosPluginAlDia(env = process.env) {
  * (`minutosPluginAlDia`). Vuelve a la lectura de 5 minutos, sola, en cuanto deja de estarlo:
  * plugin desconectado, repaso con error (token revocado, plugin desinstalado o viejo) o sin
  * repaso bueno reciente (Moodle caído). Y ninguno se salta si el plugin está apagado en este
- * CRM (PLUGIN_MOODLE_EN_PRODUCCION) o el repaso lo está (MOODLE_SINCRONIZACION_DISABLED=1):
+ * CRM (PLUGIN_MOODLE_EN_PRODUCCION) o el repaso lo está (MOODLE_SINCRONIZACION_DISABLED=1
+ * o apagado en la pantalla):
  * sin repaso, un aviso perdido no lo recogería nadie.
  *
  * @returns {Promise<Set<number>>} ids de proyecto.
  */
 export async function campusConPluginAlDia(env = process.env) {
-  if (!pluginMoodleActivo(env) || env.MOODLE_SINCRONIZACION_DISABLED === '1') return new Set();
+  // Apagado también desde la pantalla (CRM#1288): sin repaso, un aviso perdido
+  // no lo recoge nadie, así que entonces se leen todos.
+  if (!pluginMoodleActivo(env) || apagadaDe('moodle_sincronizacion', 'MOODLE_SINCRONIZACION_DISABLED', env)) return new Set();
   try {
     const { rows } = await query(
       `SELECT project_id FROM moodle_plugin_campus

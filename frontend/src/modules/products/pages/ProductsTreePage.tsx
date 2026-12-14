@@ -13,6 +13,7 @@ import {
   MagnifyingGlass,
   X,
 } from '@phosphor-icons/react';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 interface Product {
   id: number;
@@ -138,10 +139,9 @@ export default function ProductsTreePage() {
 
   return (
     <div className="container mx-auto py-6">
-      <div className="flex items-center gap-3 mb-4">
-        <Package size={24} className="text-primary" />
-        <h1 className="text-2xl font-semibold">Productos por categoría</h1>
-      </div>
+      <PageHeader
+        title="Productos por categoría"
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
         {/* Sidebar árbol */}

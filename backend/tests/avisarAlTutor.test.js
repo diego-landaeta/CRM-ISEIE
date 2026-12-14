@@ -31,7 +31,7 @@ const h = vi.hoisted(() => ({
 const sendEmail = vi.fn(async () => h.enviado);
 vi.mock('../src/shared/services/brevo.service.js', () => ({ sendEmail: (...a) => sendEmail(...a) }));
 vi.mock('../src/shared/config/frenoTutores.js', () => ({
-  get NO_ESCRIBIR_A_TUTORES() { return h.freno; },
+  noEscribirATutores: () => h.freno,
 }));
 
 // La base: lo que lee el aviso, según la consulta.

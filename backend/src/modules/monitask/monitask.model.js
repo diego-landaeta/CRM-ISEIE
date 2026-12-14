@@ -17,25 +17,66 @@ const EN_AMBITO = (p, alias = 'mp') => `(
               WHERE up.user_id = ${alias}.user_id AND up.active = true AND pr.sociedad_emisora_id = ANY(${p}::int[]))
 )`;
 
-// ─── La conexión (una fila) ─────────────────────────────────────────────────
+// ─── Las conexiones (una por sociedad, CRM-ISEIE#1064) ───────────────────────────
+//
+// Hasta la migración 358 había una sola fila (id = 1). Sigue siendo la de serie:
+// toda función que no recibe la conexión trabaja con la 1, como antes.
 
-export async function conexion() {
-  const { rows } = await query(
-    `SELECT c.*, u.nombre AS conectada_por_nombre,
+const COLUMNAS_CONEXION = `c.*, u.nombre AS conectada_por_nombre, ii.razon_social AS issuer_nombre,
             to_char(c.cubierto_desde, 'YYYY-MM-DD') AS cubierto_desde_txt,
-            to_char(c.ultima_nocturna, 'YYYY-MM-DD') AS ultima_nocturna_txt
+            to_char(c.ultima_nocturna, 'YYYY-MM-DD') AS ultima_nocturna_txt`;
+
+export async function conexion(id = 1) {
+  const { rows } = await query(
+    `SELECT ${COLUMNAS_CONEXION}
        FROM monitask_conexion c
        LEFT JOIN users u ON u.id = c.conectada_por
-      WHERE c.id = 1`
+       LEFT JOIN invoice_issuers ii ON ii.id = c.issuer_id
+      WHERE c.id = $1`,
+    [id]
   );
   return rows[0] || null;
 }
 
+/** Todas, la 1 primero. */
+export async function conexiones() {
+  const { rows } = await query(
+    `SELECT ${COLUMNAS_CONEXION}
+       FROM monitask_conexion c
+       LEFT JOIN users u ON u.id = c.conectada_por
+       LEFT JOIN invoice_issuers ii ON ii.id = c.issuer_id
+      ORDER BY c.id`
+  );
+  return rows;
+}
+
+/** Una conexión nueva, vacía: su sociedad y su nombre. La aplicación OAuth se guarda después. */
+export async function crearConexion({ nombre, issuerId, userId }) {
+  const { rows } = await query(
+    `INSERT INTO monitask_conexion (nombre, issuer_id, updated_by) VALUES ($1, $2, $3) RETURNING id`,
+    [nombre, issuerId ?? null, userId ?? null]
+  );
+  return rows[0];
+}
+
+/** El nombre y la sociedad de una conexión que ya existe. */
+export async function renombrarConexion(id, { nombre, issuerId, userId }) {
+  await query(
+    `UPDATE monitask_conexion SET nombre = $2, issuer_id = $3, updated_by = $4, updated_at = NOW() WHERE id = $1`,
+    [id, nombre, issuerId ?? null, userId ?? null]
+  );
+}
+
+export async function existeSociedad(id) {
+  const { rows } = await query('SELECT id FROM invoice_issuers WHERE id = $1', [id]);
+  return !!rows[0];
+}
+
 /** La aplicación OAuth. El secreto solo se cambia si viene; el margen, igual. */
-export async function guardarApp({ clientId, secreto, margenPct, userId }) {
+export async function guardarApp({ clientId, secreto, margenPct, userId, id = 1 }) {
   const { rows } = await query(
     `INSERT INTO monitask_conexion (id, client_id, secreto_cifrado, secreto_iv, secreto_tag, secreto_cola, margen_pct, updated_by)
-     VALUES (1, $1, $2, $3, $4, $5, COALESCE($6::numeric, 10), $7)
+     VALUES ($8, $1, $2, $3, $4, $5, COALESCE($6::numeric, 10), $7)
      ON CONFLICT (id) DO UPDATE SET
        client_id       = COALESCE(EXCLUDED.client_id, monitask_conexion.client_id),
        secreto_cifrado = COALESCE($2, monitask_conexion.secreto_cifrado),
@@ -47,49 +88,52 @@ export async function guardarApp({ clientId, secreto, margenPct, userId }) {
        updated_at      = NOW()
      RETURNING id`,
     [clientId ?? null, secreto?.encrypted ?? null, secreto?.iv ?? null, secreto?.authTag ?? null,
-      secreto?.cola ?? null, margenPct ?? null, userId ?? null]
+      secreto?.cola ?? null, margenPct ?? null, userId ?? null, id]
   );
   return rows[0];
 }
 
 /** Cambiar de aplicación invalida los tokens de la anterior. */
-export async function borrarTokens() {
+export async function borrarTokens(id = 1) {
   await query(
     `UPDATE monitask_conexion
         SET access_cifrado = NULL, access_iv = NULL, access_tag = NULL, access_caduca_at = NULL,
             refresh_cifrado = NULL, refresh_iv = NULL, refresh_tag = NULL,
             conectada_at = NULL, conectada_por = NULL, updated_at = NOW()
-      WHERE id = 1`
+      WHERE id = $1`,
+    [id]
   );
 }
 
 /** Todo: la aplicación y los tokens. Lo ya traído (personas, días) se queda. */
-export async function borrarTodo() {
-  await query(`DELETE FROM monitask_conexion WHERE id = 1`);
+export async function borrarTodo(id = 1) {
+  await query('DELETE FROM monitask_conexion WHERE id = $1', [id]);
 }
 
-export async function guardarEstadoOAuth({ stateHash, verifier, caducaAt, userId }) {
+export async function guardarEstadoOAuth({ stateHash, verifier, caducaAt, userId, id = 1 }) {
   await query(
     `UPDATE monitask_conexion
         SET oauth_state_hash = $1, oauth_verifier_cifrado = $2, oauth_verifier_iv = $3,
             oauth_verifier_tag = $4, oauth_caduca_at = $5, oauth_iniciado_por = $6
-      WHERE id = 1`,
-    [stateHash, verifier.encrypted, verifier.iv, verifier.authTag, caducaAt, userId]
+      WHERE id = $7`,
+    [stateHash, verifier.encrypted, verifier.iv, verifier.authTag, caducaAt, userId, id]
   );
 }
 
 /**
- * El «Conectar» en curso con esa huella de `state`, y se borra en el mismo paso:
- * vale una sola vez. null si no hay ninguno con esa huella.
+ * El «Conectar» en curso con esa huella de `state`, de la conexión que sea, y se
+ * borra en el mismo paso: vale una sola vez. Devuelve también `conexion_id`. null
+ * si no hay ninguno con esa huella.
  */
 export async function tomarEstadoOAuth(stateHash) {
   const { rows } = await query(
     `UPDATE monitask_conexion c
         SET oauth_state_hash = NULL, oauth_verifier_cifrado = NULL, oauth_verifier_iv = NULL,
             oauth_verifier_tag = NULL, oauth_caduca_at = NULL, oauth_iniciado_por = NULL
-       FROM (SELECT oauth_verifier_cifrado, oauth_verifier_iv, oauth_verifier_tag, oauth_caduca_at, oauth_iniciado_por
-               FROM monitask_conexion WHERE id = 1 AND oauth_state_hash = $1 FOR UPDATE) o
-      WHERE c.id = 1
+       FROM (SELECT id AS conexion_id, oauth_verifier_cifrado, oauth_verifier_iv, oauth_verifier_tag,
+                    oauth_caduca_at, oauth_iniciado_por
+               FROM monitask_conexion WHERE oauth_state_hash = $1 FOR UPDATE) o
+      WHERE c.id = o.conexion_id
       RETURNING o.*`,
     [stateHash]
   );
@@ -97,7 +141,7 @@ export async function tomarEstadoOAuth(stateHash) {
 }
 
 /** Los tokens nuevos. Sin refresh nuevo, se queda el que había. */
-export async function guardarTokens({ access, caducaAt, refresh, conectadaPor = null, nuevaConexion = false }) {
+export async function guardarTokens({ access, caducaAt, refresh, conectadaPor = null, nuevaConexion = false, id = 1 }) {
   await query(
     `UPDATE monitask_conexion
         SET access_cifrado = $1, access_iv = $2, access_tag = $3, access_caduca_at = $4,
@@ -108,16 +152,16 @@ export async function guardarTokens({ access, caducaAt, refresh, conectadaPor = 
             conectada_por   = CASE WHEN $9::boolean THEN $8::int ELSE conectada_por END,
             ultimo_error = NULL, ultimo_error_at = NULL,
             updated_at = NOW()
-      WHERE id = 1`,
+      WHERE id = $10`,
     [access.encrypted, access.iv, access.authTag, caducaAt,
-      refresh?.encrypted ?? null, refresh?.iv ?? null, refresh?.authTag ?? null, conectadaPor, !!nuevaConexion]
+      refresh?.encrypted ?? null, refresh?.iv ?? null, refresh?.authTag ?? null, conectadaPor, !!nuevaConexion, id]
   );
 }
 
-export async function apuntarError(mensaje) {
+export async function apuntarError(mensaje, id = 1) {
   await query(
-    `UPDATE monitask_conexion SET ultimo_error = $1, ultimo_error_at = NOW() WHERE id = 1`,
-    [String(mensaje || '').slice(0, 1000)]
+    'UPDATE monitask_conexion SET ultimo_error = $1, ultimo_error_at = NOW() WHERE id = $2',
+    [String(mensaje || '').slice(0, 1000), id]
   );
 }
 
@@ -125,27 +169,28 @@ export async function apuntarError(mensaje) {
  * Apunta la vuelta. Con `cubierto` (una vuelta sin fallos), además, desde qué día
  * hay datos: los avisos de la campana solo miran meses enteros que estén cubiertos.
  */
-export async function apuntarSincronizacion(resultado, { nocturna = null, cubierto = null } = {}) {
+export async function apuntarSincronizacion(resultado, { nocturna = null, cubierto = null } = {}, id = 1) {
   await query(
     `UPDATE monitask_conexion
         SET ultima_sync_at = NOW(), ultima_sync_resultado = $1::jsonb,
             ultima_nocturna = COALESCE($2::date, ultima_nocturna),
             cubierto_desde = CASE WHEN $3::date IS NULL THEN cubierto_desde
                                   ELSE LEAST(COALESCE(cubierto_desde, $3::date), $3::date) END
-      WHERE id = 1`,
-    [JSON.stringify(resultado || {}), nocturna, cubierto]
+      WHERE id = $4`,
+    [JSON.stringify(resultado || {}), nocturna, cubierto, id]
   );
 }
 
 // ─── Personas ───────────────────────────────────────────────────────────────
 
-export async function guardarPersona({ id, nombre, correo }) {
+export async function guardarPersona({ id, nombre, correo }, conexionId = 1) {
   await query(
-    `INSERT INTO monitask_personas (monitask_id, nombre, correo, vista_at)
-     VALUES ($1, $2, $3, NOW())
+    `INSERT INTO monitask_personas (monitask_id, nombre, correo, vista_at, conexion_id)
+     VALUES ($1, $2, $3, NOW(), $4)
      ON CONFLICT (monitask_id) DO UPDATE
-       SET nombre = EXCLUDED.nombre, correo = EXCLUDED.correo, vista_at = NOW()`,
-    [id, nombre, correo]
+       SET nombre = EXCLUDED.nombre, correo = EXCLUDED.correo, vista_at = NOW(),
+           conexion_id = EXCLUDED.conexion_id`,
+    [id, nombre, correo, conexionId]
   );
 }
 
@@ -216,8 +261,12 @@ export async function listarPersonas() {
             mp.colaborador_id, c.nombre AS colaborador_nombre, c.email AS colaborador_correo,
             mp.user_id, u.nombre AS usuario_nombre, u.email AS usuario_correo,
             ep.nombre AS emparejado_por_nombre,
+            -- De qué cuenta de Monitask llegó (CRM-ISEIE#1064: una por sociedad).
+            mp.conexion_id, COALESCE(mc.nombre, ii.razon_social) AS conexion_nombre,
             (SELECT MAX(d.dia) FROM monitask_dias d WHERE d.monitask_id = mp.monitask_id) AS ultimo_dia
        FROM monitask_personas mp
+       LEFT JOIN monitask_conexion mc ON mc.id = mp.conexion_id
+       LEFT JOIN invoice_issuers ii ON ii.id = mc.issuer_id
        LEFT JOIN colaboradores c ON c.id = mp.colaborador_id
        LEFT JOIN users u ON u.id = mp.user_id
        LEFT JOIN users ep ON ep.id = mp.emparejado_por

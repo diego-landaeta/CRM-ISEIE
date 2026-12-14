@@ -10,10 +10,17 @@
 
 import { logger } from '../shared/utils/logger.js';
 import { proyectosConGA4, ponerAlDia, syncActivo } from '../modules/google-analytics/google-analytics.service.js';
-import { vigilar } from './latido.js';
+import { vigilar, proximaVueltaDe } from './latido.js';
 
 const TICK_MS = parseInt(process.env.GA4_SYNC_TICK_MS || String(6 * 60 * 60 * 1000), 10); // 6h
 let enMarcha = false;
+
+/**
+ * Cuándo será la próxima vuelta (null si la tarea no está en marcha en este proceso o
+ * está apagada). La da `latido`, que sabe el ritmo de verdad, también si se cambió en
+ * «Módulos y tareas programadas» (CRM#1276).
+ */
+export const proximaVuelta = (ahora) => proximaVueltaDe('google_analytics', ahora);
 
 export async function vuelta({ ahora = new Date() } = {}) {
   if (!syncActivo()) return { apagado: true };
@@ -39,6 +46,6 @@ export function startGoogleAnalyticsSyncScheduler() {
     return;
   }
   vigilar('google_analytics', 'Sincronización de Google Analytics', () => vuelta(), TICK_MS,
-    { alArrancarMs: 2 * 60 * 1000 });
+    { cadaCon: 'GA4_SYNC_TICK_MS', alArrancarMs: 2 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Sincronización de Google Analytics iniciada');
 }

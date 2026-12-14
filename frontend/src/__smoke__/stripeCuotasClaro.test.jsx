@@ -192,8 +192,22 @@ describe('2 · venta con «Tarjeta (Stripe)»: ¿la inicial ya fue pagada?', () 
     fireEvent.change(container.querySelector('input[aria-label="Cuánto pagó hoy"]'), { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sí, enlace de las cuotas' }));
     enviar(container);
-    await waitFor(() => expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Falta lo que pagó de inicial' })));
+    await waitFor(() => expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ title: 'Falta lo que pagó por Stripe' })));
     expect(createMock).not.toHaveBeenCalled();
+  });
+
+  // 09/12/2026: el importe estaba arriba, fuera de la vista, y la gestora no
+  // podía guardar. Ahora va en la misma pregunta, con «Lo pagó todo».
+  it('sí: el importe se escribe en la misma pregunta, o «Lo pagó todo»', async () => {
+    const { container } = ventaDe900();
+    await elegirStripe();
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, ya la pagó' }));
+    const campo = screen.getByLabelText(/Cuánto pagó ya por Stripe/);
+    fireEvent.change(campo, { target: { value: '300' } });
+    expect(container.querySelector('input[aria-label="Cuánto pagó hoy"]').value).toBe('300');
+    fireEvent.click(screen.getByTestId('stripe-pago-todo'));
+    expect(screen.queryByRole('button', { name: 'Sí, ya la pagó' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pagó TODO' }).className).toMatch(/success|emerald/);
   });
 
   it('no: el flujo de siempre (un link por todo) o la inicial con su link y las cuotas', async () => {

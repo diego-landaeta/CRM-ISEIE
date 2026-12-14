@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { nombrePara } from './novedades.para.js';
 
 /**
  * El PDF de las novedades de una versión (Diego, 28/09: «manda un pdf con todo
@@ -12,7 +14,20 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
  * Helvetica solo sabe escribir los caracteres de Windows-1252 (las tildes, la
  * ñ, «», ¿, ¡ y — sí; la flecha → no): `seguro()` cambia la flecha por › y
  * quita lo que no pueda escribir, en vez de dejar que pdf-lib reviente.
+ *
+ * Cada novedad lleva su captura si la tiene (`captura` en versiones.js, el
+ * fichero en `capturas/<versión>/`), con datos inventados: Diego, 09/12, «el
+ * PDF de novedades según el rol debe incluir fotos». Si `v.para` trae roles, la
+ * portada dice para quién es (versionPara ya ha quitado lo que no le toca).
  */
+
+/** La captura de una novedad, o null si no hay o no se puede leer. */
+export function leerCaptura(version, fichero) {
+  if (!fichero || !/^[a-z0-9-]+\.(jpe?g|png)$/i.test(fichero) || !/^[\d.]+$/.test(String(version))) return null;
+  // Una copia con su propia memoria: pdf-lib lee mal un Buffer de Node que comparte
+  // memoria con otros y metía en el PDF la foto de otra novedad con sus medidas.
+  try { return new Uint8Array(fs.readFileSync(new URL(`./capturas/${version}/${fichero}`, import.meta.url))); } catch { return null; }
+}
 
 const ANCHO = 595.28;
 const ALTO = 841.89;
@@ -87,6 +102,8 @@ export async function pdfDeVersion(v, { crm, baseUrl }) {
   pagina.drawText(seguro(negrita, crm.nombre.toUpperCase()), { x: MARGEN, y: ALTO - 70, size: 11, font: negrita, color: blanco });
   pagina.drawText(seguro(negrita, 'Novedades'), { x: MARGEN, y: ALTO - 118, size: 34, font: negrita, color: blanco });
   pagina.drawText(seguro(normal, `Versión ${v.version} · ${fechaLarga(v.fecha)}`), { x: MARGEN, y: ALTO - 150, size: 13, font: normal, color: blanco });
+  const para = nombrePara(v.para);
+  if (para) pagina.drawText(seguro(negrita, `Para: ${para}`), { x: MARGEN, y: ALTO - 172, size: 11, font: negrita, color: blanco });
   y = ALTO - 230;
   parrafo(v.intro, { tam: 12.5, despues: 18 });
 
@@ -99,22 +116,47 @@ export async function pdfDeVersion(v, { crm, baseUrl }) {
   parrafo(`Todo esto se lee también dentro del CRM, en «Novedades», con un botón para ir a cada pantalla: ${baseUrl}/novedades`, { tam: 10, tinte: gris });
 
   // ── Los grupos ─────────────────────────────────────────────────────────
-  v.grupos.forEach((g, i) => {
+  /** La captura metida en el PDF y su tamaño en la página (a lo ancho, como mucho 300 de alto). */
+  async function embeber(fichero) {
+    const bytes = leerCaptura(v.version, fichero);
+    if (!bytes) return null;
+    let img;
+    try { img = /\.png$/i.test(fichero) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes); } catch { return null; }
+    // Sin agrandar por encima de su tamaño (0,6 pt por píxel): las pequeñas saldrían borrosas.
+    const escala = Math.min(UTIL / img.width, 300 / img.height, 0.6);
+    return { img, w: img.width * escala, h: img.height * escala };
+  }
+
+  /** La captura con un filo gris. */
+  function foto(f) {
+    if (!f) return;
+    const { img, w, h } = f;
+    hueco(h + 12);
+    y -= 4;
+    pagina.drawImage(img, { x: MARGEN, y: y - h, width: w, height: h });
+    pagina.drawRectangle({ x: MARGEN, y: y - h, width: w, height: h, borderColor: rgb(0.85, 0.87, 0.9), borderWidth: 0.6 });
+    y -= h + 8;
+  }
+
+  for (const [i, g] of v.grupos.entries()) {
     nueva();
     parrafo(`${i + 1}. ${g.titulo}`, { fuente: negrita, tam: 17, tinte: acento, despues: 2 });
     pagina.drawLine({ start: { x: MARGEN, y }, end: { x: ANCHO - MARGEN, y }, thickness: 0.8, color: acento });
     y -= 14;
     for (const it of g.items) {
-      hueco(60);
+      const f = await embeber(it.captura);
+      // Título, texto y foto juntos: si la foto no cabe, la novedad entera pasa a la hoja siguiente.
+      hueco(60 + (f ? f.h + 12 : 0));
       parrafo(it.titulo, { fuente: negrita, tam: 12, despues: 2 });
       parrafo(it.texto, { tam: 10.5, despues: 3 });
+      foto(f);
       if (it.ruta) {
         parrafo(`› ${it.boton || 'Abrir'}: ${baseUrl}${it.ruta}`, { tam: 9, tinte: acento, despues: 12 });
       } else {
         y -= 9;
       }
     }
-  });
+  }
 
   // ── Arreglos ───────────────────────────────────────────────────────────
   nueva();

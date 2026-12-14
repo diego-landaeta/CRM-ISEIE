@@ -98,10 +98,10 @@ describe('Tutor (#106)', () => {
     await abrirPagina();
     fireEvent.click(screen.getByText('Tutora Prueba'));
     await esperar();
-    fireEvent.click(screen.getByRole('button', { name: /Editar datos/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
     const ayudaDe = (campo) => campo.closest('div.min-w-0').textContent;
     expect(ayudaDe(screen.getByLabelText(/^Correo/))).toMatch(/Es con lo que entra al CRM/);
-    expect(ayudaDe(screen.getByLabelText('IBAN'))).toMatch(/Los espacios se quitan solos/);
+    expect(ayudaDe(screen.getByLabelText('IBAN'))).toMatch(/Se guarda sin espacios/);
     const cobra = screen.getByLabelText('Cobra desde');
     expect(cobra.className).toMatch(/bg-muted\/50/);
     for (const c of camposDe(cobra.closest('form'))) expect(c.className).toMatch(/bg-muted\/50/);
@@ -125,8 +125,8 @@ describe('Tutor (#106)', () => {
 // «Nuevo tutor» y «Añadir formación»; «Editar tutor» o «Retirar», no.
 describe('Tutor: Escape cierra cada ventana (#106)', () => {
   beforeEach(() => { vi.clearAllMocks(); });
-  // En ISEIE el botón de editar al tutor se llama «Editar datos».
-  for (const boton of [/Nuevo tutor/, /Editar datos/, /^Retirar/, /Añadir formación/]) {
+  // Desde la #1392 el botón se llama «Editar tutor», como en el 360.
+  for (const boton of [/Nuevo tutor/, /Editar tutor/, /^Retirar/, /Añadir formación/]) {
     it(`«${boton.source.replace(/[\^\\/]/g, '')}»`, async () => {
       await abrirPagina();
       if (!/Nuevo/.test(boton.source)) { fireEvent.click(screen.getAllByText('Tutora Prueba')[0]); await esperar(); }
@@ -210,7 +210,7 @@ describe('Tutor: avisa el CRM, no el navegador (#106)', () => {
     await abrirPagina();
     fireEvent.click(screen.getByText('Tutora Prueba'));
     await esperar();
-    fireEvent.click(screen.getByRole('button', { name: /Editar datos/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Editar tutor/ }));
     const nombre = screen.getByLabelText(/^Nombre y apellidos/);
     expect(nombre.closest('form').noValidate).toBe(true);
     escribir(nombre, '');

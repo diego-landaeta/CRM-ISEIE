@@ -31,10 +31,6 @@ async function vuelta() {
 }
 
 export function startWebhooksSalientesScheduler() {
-  if (process.env.WEBHOOKS_SALIENTES_DISABLED === '1') {
-    logger.info('Reintentos del webhook de transferencias desactivados (WEBHOOKS_SALIENTES_DISABLED=1)');
-    return;
-  }
-  vigilar('webhooks_salientes', 'Webhook de transferencias: reintentos', vuelta, TICK_MS);
+  vigilar('webhooks_salientes', 'Webhook de transferencias: reintentos', vuelta, TICK_MS, { apagadaCon: 'WEBHOOKS_SALIENTES_DISABLED', cadaCon: 'WEBHOOKS_SALIENTES_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Reintentos del webhook de transferencias iniciados');
 }

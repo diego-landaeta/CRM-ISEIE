@@ -3,6 +3,7 @@ import { entorno, planDelLink } from './links-pago.service.js';
 import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { linksPagoActivos } from '../../shared/config/soloEnPruebas.js';
 import { logger } from '../../shared/utils/logger.js';
+import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 
 /*
   LINKS DE PAGO, FASE 3 (CRM#680): EL COBRO DEL LINK, A SU VENTA.
@@ -103,7 +104,7 @@ export async function linkDelCargo(projectId, payment, dbRow, { env = process.en
  * descuento, la venta lleva también el precio original y el descuento.
  */
 async function crearVentaDelLink(projectId, payment, link, leadId) {
-  const fecha = new Date(Number(payment.stripe_created_at) * 1000).toISOString().slice(0, 10);
+  const fecha = diaDeMadrid(payment.stripe_created_at, { segundos: true });
   // El importe del link es el precio pactado. En otra moneda, lo que entró en euros
   // (el CRM guarda euros).
   const importe = String(link.moneda).toUpperCase() === 'EUR' ? Number(link.importe) : Number(payment.amount);

@@ -254,13 +254,9 @@ export async function revisarCatalogoYDinero() {
 }
 
 export function startVigilanteCatalogoScheduler() {
-  if (process.env.VIGILANTE_DISABLED === '1') {
-    logger.info('Vigilante de catálogo desactivado (VIGILANTE_DISABLED=1)');
-    return;
-  }
   // Cinco minutos despues de arrancar, para no cargar el arranque; y luego una
   // vez al dia. Leer los mapas del sitio es lo mas lento y no urge.
   setTimeout(revisarCatalogoYDinero, 5 * 60 * 1000);
-  vigilar('vigilante_catalogo', 'Vigilante del catálogo', revisarCatalogoYDinero, TICK_MS);
+  vigilar('vigilante_catalogo', 'Vigilante del catálogo', revisarCatalogoYDinero, TICK_MS, { apagadaCon: 'VIGILANTE_DISABLED', cadaCon: 'VIGILANTE_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Vigilante de catálogo iniciado');
 }

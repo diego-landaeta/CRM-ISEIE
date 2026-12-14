@@ -263,7 +263,7 @@ export default function ManualPage() {
             <span className="text-[11px] font-mono text-muted-foreground/70 tabular-nums">{ETIQUETA_VERSION}</span>
           </div>
           <h1 className="text-[44px] sm:text-[52px] font-bold tracking-tight leading-[1.05] text-foreground">
-            Manual de usuario.
+            Manual del CRM.
           </h1>
           <p className="text-lg text-muted-foreground mt-4 max-w-2xl leading-relaxed">
             Guía completa de {MARCA}. Todos los módulos, flujos y atajos en un único sitio,

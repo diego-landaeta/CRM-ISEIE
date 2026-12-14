@@ -1,4 +1,3 @@
-import { logger } from '../shared/utils/logger.js';
 import { completarReversiones } from '../modules/certifex/certifex.revertir.js';
 import { vigilar } from './latido.js';
 
@@ -12,10 +11,9 @@ import { vigilar } from './latido.js';
 const CADA_MS = parseInt(process.env.CERTIFEX_REVERSIONES_TICK_MS || String(10 * 60 * 1000), 10);
 
 export function startCertifexReversionesScheduler() {
-  if (process.env.CERTIFEX_REVERSIONES_DISABLED === '1') {
-    logger.info('Repaso de diplomas revertidos desactivado (CERTIFEX_REVERSIONES_DISABLED=1)');
-    return;
-  }
+  // Sin Certifex configurado no hay nada que repasar: ni se programa. El
+  // encendido y el ritmo, desde Módulos y tareas programadas (#1276).
   if (!process.env.CERTIFEX_API_URL || !process.env.CERTIFEX_CRM_CLAVE) return;
-  vigilar('certifex_reversiones', 'Diplomas revertidos: apuntar en el CRM lo que falte', () => completarReversiones(), CADA_MS, { alArrancarMs: 2 * 60 * 1000 });
+  vigilar('certifex_reversiones', 'Diplomas revertidos: apuntar en el CRM lo que falte', () => completarReversiones(), CADA_MS,
+    { apagadaCon: 'CERTIFEX_REVERSIONES_DISABLED', cadaCon: 'CERTIFEX_REVERSIONES_TICK_MS', alArrancarMs: 2 * 60 * 1000 });
 }

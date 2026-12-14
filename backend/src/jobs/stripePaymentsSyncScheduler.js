@@ -24,7 +24,6 @@ async function tick() {
 }
 
 export function startStripePaymentsSyncScheduler() {
-  setTimeout(tick, 30_000); // primera corrida a los 30s del boot
-  vigilar('stripe', 'Sincronización de pagos de Stripe', tick, TICK_MS);
+  vigilar('stripe', 'Sincronización de pagos de Stripe', tick, TICK_MS, { cadaCon: 'STRIPE_SYNC_TICK_MS', alArrancarMs: 30_000 });
   logger.info({ tickMs: TICK_MS }, 'Stripe payments sync scheduler iniciado');
 }

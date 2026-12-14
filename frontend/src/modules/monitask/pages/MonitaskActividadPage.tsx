@@ -470,6 +470,8 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
                 <td className="px-3 py-2">
                   <span className="font-medium">{p.nombre}</span>
                   <span className="block text-[11px] text-muted-foreground">{p.correo || 'sin correo'}</span>
+                  {/* Con varias cuentas (una por sociedad), de cuál viene. */}
+                  {p.conexion_nombre && <span className="block text-[11px] text-muted-foreground">Cuenta: {p.conexion_nombre}</span>}
                 </td>
                 <td className="px-3 py-2">
                   <select value={valorDe(p)} disabled={guardando === p.monitask_id} onChange={(e) => cambiar(p.monitask_id, e.target.value)}

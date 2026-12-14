@@ -1,3 +1,4 @@
+import { cssDeEstado } from '../lib/estadoTono';
 // LeadsFiltersBar — v2 UI Prospectos.
 // Reemplaza las 4 franjas (filtros, stats, quick-filters, leyenda) del LeadsPage v1
 // por una sola fila compacta con:
@@ -12,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Funnel, MagnifyingGlass, X, CaretDown, Lightning, WarningCircle,
+  Funnel, X, CaretDown, Lightning, WarningCircle,
 } from '@phosphor-icons/react';
 import SearchableSelect from '@/shared/components/ui/SearchableSelect';
 import DateRangeFilter from './DateRangeFilter';
@@ -228,22 +229,13 @@ export default function LeadsFiltersBar(props: Props) {
           <div
             ref={panelRef}
             style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 1000 }}
-            className="bg-card border border-border rounded-lg shadow-xl overflow-hidden"
+            className="bg-card border border-border rounded-lg shadow-dialog overflow-hidden"
           >
             <div style={{ maxHeight: pos.maxH }} className="overflow-y-auto">
               {/* Búsqueda */}
-              <Section title="Búsqueda">
-                <div className="relative">
-                  <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Nombre, email o teléfono…"
-                    className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                </div>
-              </Section>
+              {/* Aquí había otro buscador. Está en la fila de arriba, a la vista,
+                  como en el 360 (#125): tenerlo dos veces obliga a mirar en dos
+                  sitios para saber qué hay puesto. */}
 
               {/* Filtros principales */}
               <Section title="Filtros principales">
@@ -286,15 +278,17 @@ export default function LeadsFiltersBar(props: Props) {
                   </Row>
                 )}
                 <Row label="Canal">
-                  <SearchableSelect
+                  <select
                     value={filterOrigen}
-                    onChange={(v) => setFilterOrigen(v)}
-                    options={Object.entries(ORIGEN_LABELS).map(([value, label]) => ({ value, label }))}
-                    placeholder="Buscar canal…"
-                    allLabel="Todos los canales"
-                    ariaLabel="Canal"
-                    maxWidth="100%"
-                  />
+                    onChange={(e) => setFilterOrigen(e.target.value)}
+                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
+                    aria-label="Canal de entrada"
+                  >
+                    <option value="">Todos los orígenes</option>
+                    {Object.entries(ORIGEN_LABELS).map(([v, l]) => (
+                      <option key={v} value={v}>{l}</option>
+                    ))}
+                  </select>
                 </Row>
                 {/* País de entrada (#221): solo si algún campus de la vista
                     separa por país (o si ya viene puesto en la dirección). */}
@@ -316,6 +310,18 @@ export default function LeadsFiltersBar(props: Props) {
                     </select>
                   </Row>
                 )}
+                <Row label="Orden">
+                  <select
+                    value={sortMode}
+                    onChange={(e) => setSortMode(e.target.value as 'value' | 'recent' | 'urgency' | 'recent_value')}
+                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
+                    aria-label="Orden de la lista"
+                  >
+                    {Object.entries(SORT_LABELS).map(([k, v]) => (
+                      <option key={k} value={k}>{v}</option>
+                    ))}
+                  </select>
+                </Row>
                 {/* Por permiso y alcance (Diego, 25/11/2026): también la líder de
                     equipo, con ella y sus gestoras. «Sin asignar» no es de nadie
                     de su equipo: el servidor no se lo da. */}
@@ -348,17 +354,6 @@ export default function LeadsFiltersBar(props: Props) {
                 </Row>
                 <Row label="Fechas">
                   <DateRangeFilter from={dateFrom} to={dateTo} onChange={(f, t) => setDateRange(f, t)} />
-                </Row>
-                <Row label="Orden">
-                  <select
-                    value={sortMode}
-                    onChange={(e) => setSortMode(e.target.value as 'value' | 'recent' | 'urgency' | 'recent_value')}
-                    className="w-full h-9 px-3 rounded-md border border-border bg-muted/40 text-sm"
-                  >
-                    {Object.entries(SORT_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>{v}</option>
-                    ))}
-                  </select>
                 </Row>
                 {/* Dirección del orden cronológico. */}
                 <Row label="Dirección">
@@ -395,10 +390,10 @@ export default function LeadsFiltersBar(props: Props) {
                     label="Sin contacto" count={quickCounts.noContact} tone="default" />
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1.5 px-0.5">
-                  Se aplican sobre los resultados ya cargados. «Necesitan acción hoy» y «Sin contacto» no se combinan con el filtro «Estado».
+                  Se aplican sobre toda la base, no sobre la página que ves. «Necesitan acción hoy» y «Sin contacto» no se combinan con el filtro «Estado».
                 </p>
                 {(quickFilter === 'urgent' || quickFilter === 'no-contact') && filterEstado && (
-                  <div className="mt-1.5 text-[11px] rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 px-2.5 py-1.5">
+                  <div className="mt-1.5 text-[11px] rounded-md border border-warning/30 bg-warning-soft text-warning px-2.5 py-1.5">
                     ⚠️ «{QUICK_LABELS[quickFilter] || quickFilter}» y «Estado» están activos a la vez y se contradicen — quita uno de los dos.
                   </div>
                 )}
@@ -420,12 +415,12 @@ export default function LeadsFiltersBar(props: Props) {
                 <Section title="Resumen">
                   <div className="flex flex-wrap gap-1.5">
                     <StatPill label="Total" value={stats.total || 0} />
-                    <StatPill label="Nuevos" value={stats.nuevo || 0} dot="#3b82f6" />
-                    <StatPill label="Por contactar" value={stats.por_contactar || 0} dot="#f59e0b" />
-                    <StatPill label="Contactados" value={stats.contactado || 0} dot="#10b981" />
-                    <StatPill label="En seguimiento" value={stats.en_seguimiento || 0} dot="#eab308" />
-                    <StatPill label="Convertidos" value={stats.convertido || 0} dot="#8b5cf6" />
-                    <StatPill label="No interesado" value={stats.no_interesado || 0} dot="#ef4444" />
+                    <StatPill label="Nuevos" value={stats.nuevo || 0} dot={cssDeEstado('nuevo')} />
+                    <StatPill label="Por contactar" value={stats.por_contactar || 0} dot={cssDeEstado('por_contactar')} />
+                    <StatPill label="Contactados" value={stats.contactado || 0} dot={cssDeEstado('contactado')} />
+                    <StatPill label="En seguimiento" value={stats.en_seguimiento || 0} dot={cssDeEstado('en_seguimiento')} />
+                    <StatPill label="Convertidos" value={stats.convertido || 0} dot={cssDeEstado('convertido')} />
+                    <StatPill label="No interesado" value={stats.no_interesado || 0} dot={cssDeEstado('no_interesado')} />
                   </div>
                   {quickFilter && (
                     <p className="text-[11px] text-muted-foreground mt-2">
@@ -484,7 +479,7 @@ export default function LeadsFiltersBar(props: Props) {
           <WarningCircle size={13} weight="fill" />
           Asignar pendientes
           {(stats?.sin_asignar ?? 0) > 0 && (
-            <span className="bg-white text-amber-700 text-[10px] font-black px-1.5 py-0.5 rounded">
+            <span className="bg-white text-warning text-[10px] font-black px-1.5 py-0.5 rounded">
               {stats?.sin_asignar}
             </span>
           )}
@@ -525,14 +520,14 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 type ChipTone = 'default' | 'danger' | 'warning';
 function QuickChip({ active, onClick, label, count, tone = 'default' }: { active: boolean; onClick: () => void; label: string; count?: number; tone?: ChipTone }) {
   const toneActive: string = ({
-    default: 'bg-primary text-white',
-    danger: 'bg-red-600 text-white',
-    warning: 'bg-amber-600 text-white',
+    default: 'bg-primary text-primary-foreground',
+    danger: 'bg-destructive text-destructive-foreground',
+    warning: 'bg-warning text-warning-foreground',
   } as Record<ChipTone, string>)[tone];
   const toneIdleCount: string = ({
     default: 'bg-primary/15 text-primary',
-    danger: 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400',
-    warning: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
+    danger: 'bg-destructive-soft text-destructive-soft-foreground',
+    warning: 'bg-warning-soft text-warning-soft-foreground',
   } as Record<ChipTone, string>)[tone];
   return (
     <button

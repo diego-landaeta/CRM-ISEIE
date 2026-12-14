@@ -6,7 +6,7 @@ import {
   WhatsappLogo, EnvelopeSimple, CalendarPlus, CheckCircle, Lightning, PencilSimple, Trash, Flag,
 } from '@phosphor-icons/react';
 import { fillTemplate } from '../hooks/useWhatsappTemplates';
-import { cleanPhone } from '../lib/leadFormat';
+import { telefonoParaWhatsapp } from '@/shared/lib/telefono';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 
 interface LeadLite {
@@ -57,7 +57,11 @@ export default function QuickActions({
   onEditTemplates,
 }: Props) {
   const navigate = useNavigate();
-  const wa = lead.telefono ? cleanPhone(lead.telefono) : null;
+  // Con el criterio del backend, no con «quitale lo que no sea un digito».
+  // Ese daba por bueno un «600123456.0» de Excel —Excel los guarda como numero
+  // y deja el .0— y un «123», asi que se enseñaba el boton, se pulsaba, y el
+  // chat no abria. Ahora si no hay numero utilizable no hay boton.
+  const wa = telefonoParaWhatsapp(lead.telefono);
   const [waMenuOpen, setWaMenuOpen] = useState(false);
 
   // La plantilla se copia al portapapeles y la conversacion se abre DENTRO del
@@ -89,7 +93,7 @@ export default function QuickActions({
             type="button"
             onClick={() => setWaMenuOpen((o) => !o)}
             title="WhatsApp con plantilla"
-            className="p-1.5 rounded hover:bg-green-100 dark:hover:bg-green-950/40 text-muted-foreground hover:text-green-700 dark:hover:text-green-400 transition-colors"
+            className="p-1.5 rounded hover:bg-success-soft text-muted-foreground hover:text-success transition-colors"
           >
             <WhatsappLogo size={14} weight="regular" />
           </button>
@@ -141,7 +145,7 @@ export default function QuickActions({
         <button
           onClick={() => onEnrollSequence(lead)}
           title="Enrolar en secuencia de email"
-          className="p-1.5 rounded hover:bg-amber-100 dark:hover:bg-amber-950/40 text-muted-foreground hover:text-amber-700 dark:hover:text-amber-400 transition-colors"
+          className="p-1.5 rounded hover:bg-warning-soft text-muted-foreground hover:text-warning transition-colors"
         >
           <EnvelopeSimple size={14} weight="regular" />
         </button>
@@ -150,7 +154,7 @@ export default function QuickActions({
         <button
           onClick={() => onCreateReminder(lead)}
           title="Programar siguiente contacto"
-          className="p-1.5 rounded hover:bg-blue-100 dark:hover:bg-blue-950/40 text-muted-foreground hover:text-blue-700 dark:hover:text-blue-400 transition-colors"
+          className="p-1.5 rounded hover:bg-info-soft text-muted-foreground hover:text-info transition-colors"
         >
           <CalendarPlus size={14} weight="regular" />
         </button>
@@ -159,7 +163,7 @@ export default function QuickActions({
         <button
           onClick={() => onMarkContacted(lead)}
           title="Marcar contactado"
-          className="p-1.5 rounded hover:bg-emerald-100 dark:hover:bg-emerald-950/40 text-muted-foreground hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
+          className="p-1.5 rounded hover:bg-success-soft text-muted-foreground hover:text-success transition-colors"
         >
           <CheckCircle size={14} weight="regular" />
         </button>
@@ -168,7 +172,7 @@ export default function QuickActions({
         <button
           onClick={() => onConvert(lead)}
           title="Convertir a cliente"
-          className="p-1.5 rounded hover:bg-violet-100 dark:hover:bg-violet-950/40 text-muted-foreground hover:text-violet-700 dark:hover:text-violet-400 transition-colors"
+          className="p-1.5 rounded hover:bg-info-soft text-muted-foreground hover:text-info transition-colors"
         >
           <Lightning size={14} weight="regular" />
         </button>
@@ -177,7 +181,7 @@ export default function QuickActions({
         <button
           onClick={() => onReportSpam(lead)}
           title="Reportar como spam (revisa superadmin)"
-          className="p-1.5 rounded hover:bg-orange-100 dark:hover:bg-orange-950/40 text-muted-foreground hover:text-orange-700 dark:hover:text-orange-400 transition-colors"
+          className="p-1.5 rounded hover:bg-warning-soft text-muted-foreground hover:text-warning transition-colors"
         >
           <Flag size={14} weight="regular" />
         </button>
@@ -187,7 +191,7 @@ export default function QuickActions({
           onClick={() => onSoftDelete(lead)}
           title="Eliminar"
           aria-label="Eliminar"
-          className="p-1.5 rounded hover:bg-red-100 dark:hover:bg-red-950/40 text-muted-foreground hover:text-red-700 dark:hover:text-red-400 transition-colors"
+          className="p-1.5 rounded hover:bg-destructive-soft text-muted-foreground hover:text-destructive transition-colors"
         >
           <Trash size={14} weight="regular" />
         </button>

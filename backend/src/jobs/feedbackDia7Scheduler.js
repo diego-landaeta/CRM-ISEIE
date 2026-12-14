@@ -54,10 +54,6 @@ async function vuelta() {
 }
 
 export function startFeedbackDia7Scheduler() {
-  if (process.env.FEEDBACK_DIA7_DISABLED === '1') {
-    logger.info('Feedback del 7.º día desactivado (FEEDBACK_DIA7_DISABLED=1)');
-    return;
-  }
-  vigilar('feedback_dia7', 'Feedback del 7.º día (tandas)', vuelta, TICK_MS);
+  vigilar('feedback_dia7', 'Feedback del 7.º día (tandas)', vuelta, TICK_MS, { apagadaCon: 'FEEDBACK_DIA7_DISABLED', cadaCon: 'FEEDBACK_DIA7_TICK_MS' });
   logger.info({ desde: DESDE, hasta: HASTA, pila: PILA, tope: TOPE, maxDias: MAX_DIAS, inicio: INICIO, tickMs: TICK_MS }, 'Feedback del 7.º día iniciado');
 }

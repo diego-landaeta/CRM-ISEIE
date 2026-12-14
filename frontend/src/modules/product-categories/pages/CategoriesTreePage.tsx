@@ -28,6 +28,7 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
+import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#619, tanda I).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
@@ -375,17 +376,11 @@ export default function CategoriesTreePage() {
     /* El margen de scroll de lo que señala el recorrido (#619, tanda I): que la
        barra fija de arriba no tape el principio de lo señalado. */
     <div className="container mx-auto py-6 max-w-5xl [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
-        <div className="flex items-center gap-3 min-w-0">
-          <Tree size={28} className="text-primary shrink-0" />
-          <div className="min-w-0">
-            <h1 className="text-2xl font-semibold">Arbol de categorias</h1>
-            <p className="text-sm text-muted-foreground">
-              Jerarquia N niveles. Pasa el raton sobre un nodo para ver acciones.
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        title="Arbol de categorias"
+        subtitle="Jerarquia N niveles. Pasa el raton sobre un nodo para ver acciones."
+        actions={(
+          <>
           <VerRecorrido id="arbol-categorias" listo={!loading} />
           <div data-recorrido="arbol-acciones" className="flex flex-wrap items-center gap-2">
           <button
@@ -403,8 +398,9 @@ export default function CategoriesTreePage() {
             <Plus size={16} /> Categoria raiz
           </button>
           </div>
-        </div>
-      </div>
+          </>
+        )}
+      />
 
       {/* Banner de progreso del sync */}
       {sync && (
