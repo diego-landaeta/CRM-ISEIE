@@ -11,7 +11,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import { saveLocal, getLocal, deleteLocal } from '../../shared/services/localStorage.service.js';
 import { exigirNifEscrito, nifEstrictoPara } from '../../shared/utils/nifCliente.js';
-import { createInvoiceSchema, setSequenceSchema, updateConfigSchema, issuerSchema, cobrarProformaSchema, anularSchema, eliminarPorErrorSchema, devolverAColaSchema, fechasSchema } from './invoices.validation.js';
+import { createInvoiceSchema, setSequenceSchema, updateConfigSchema, issuerSchema, cobrarProformaSchema, anularSchema, eliminarPorErrorSchema, devolverAColaSchema, igualarIvaSchema, fechasSchema } from './invoices.validation.js';
 import { proyectosDelAmbito, veTodoElCrm, campusDeLaPersona, campusDeTodos } from '../../shared/utils/ambito.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
 import { alcanceDeLider, alcanceComercial } from '../../shared/utils/roles.js';
@@ -165,6 +165,24 @@ export async function byConversion(req, res, next) {
     const inv = await model.findByConversion(conversionId);
     res.json({ success: true, data: inv });
   } catch (e) { next(e); }
+}
+
+// POST /by-conversion/:conversionId/igualar-iva — CRM-ISEIE#1023. Igualar el IVA de
+// las facturas de una venta que aún no se enviaron, al que se indique.
+export async function igualarIva(req, res, next) {
+  try {
+    const conversionId = Number(req.params.conversionId);
+    const parsed = igualarIvaSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    const resultado = await model.igualarIvaFacturas({
+      conversionId, ivaPct: parsed.data.ivaPct, ivaIncluido: parsed.data.ivaIncluido,
+      userId: req.user.userId, ip: req.ip || null,
+    });
+    res.json({ success: true, data: resultado });
+  } catch (e) {
+    logger.error({ e: e.message }, 'igualar iva failed');
+    next(e);
+  }
 }
 
 // GET datos fiscales del lead para pre-rellenar modal

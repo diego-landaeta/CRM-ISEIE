@@ -57,6 +57,8 @@ router.get('/sequences',              puede('facturas.view'), ctrl.listSequences
 router.post('/sequences',             puede('facturas.configurar'), ctrl.setSequence);
 router.get('/lead-fiscal/:leadId',    puede('facturas.view'), prospectoDelParametro, ctrl.leadFiscalData);
 router.get('/by-conversion/:conversionId', puede('facturas.view'), ventaDelParametro, ctrl.byConversion);
+// Igualar el IVA de las facturas de una venta que aún no se enviaron (CRM-ISEIE#1023).
+router.post('/by-conversion/:conversionId/igualar-iva', puede('facturas.gestionar'), ventaDelParametro, ctrl.igualarIva);
 router.get('/:id',                    puede('facturas.view'), facturaDeSuCampus, ctrl.getOne);
 router.post('/',                      puede('facturas.create'), campusDelCuerpo, ctrl.create);
 // Una factura EMITIDA no se borra ni se cambia (CRM#793): editar, corregir,

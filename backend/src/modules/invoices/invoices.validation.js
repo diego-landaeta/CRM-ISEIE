@@ -24,6 +24,12 @@ export const devolverAColaSchema = z.object({
     .max(500, 'El motivo no puede pasar de 500 caracteres'),
 });
 
+// Igualar el IVA de las facturas de una venta (CRM-ISEIE#1023): el tratamiento destino.
+export const igualarIvaSchema = z.object({
+  ivaPct: z.number().min(0).max(100),
+  ivaIncluido: z.boolean(),
+});
+
 // «Cambiar fecha» (PATCH /:id/fechas). `arrastrarAnteriores` (09/12/2026): si la
 // fecha nueva choca con facturas anteriores de la serie, moverlas también a esa
 // fecha, en la misma transacción.
