@@ -409,7 +409,7 @@ export default function ExpensesPage() {
                   <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Concepto</th>
                   <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Categoría</th>
                   <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">De quién</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-center" title="Comprobante adjunto">📎</th>
+                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-center" title="Comprobante adjunto"><Paperclip size={14} aria-hidden="true" className="inline" /><span className="sr-only">Comprobante adjunto</span></th>
                   <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Importe</th>
                   <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"><span className="sr-only">Acciones</span></th>
                 </tr>
