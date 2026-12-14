@@ -108,7 +108,7 @@ export default function ProductsPage() {
         )}
         actions={(
           <>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
           <VerRecorrido id="productos" listo={!loading} />
           {/* Gemela de CRM#1113: la formación entera (datos, módulos y tutoras) en una ficha.
               La entrada sale con su permiso (`rutaPermitida`, SIN_ENTRADA del Sidebar). */}
