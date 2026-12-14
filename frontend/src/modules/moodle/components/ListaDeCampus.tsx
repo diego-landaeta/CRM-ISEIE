@@ -19,7 +19,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
   return (
     <>
       {/* En el móvil no cabe una tabla de cuatro columnas: una fila por campus, con las cifras debajo. */}
-      <ul className="divide-y divide-border sm:hidden" data-testid="lista-campus-movil">
+      <ul className="divide-y divide-border/60 sm:hidden" data-testid="lista-campus-movil">
         {campus.map((c) => (
           <li key={c.id}>
             <Link
@@ -28,7 +28,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
             >
               <span className="min-w-0 space-y-1">
                 <span className={cn('block truncate text-sm font-medium', c.configurado ? 'text-foreground' : 'text-muted-foreground')}>{c.nombre}</span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
                   <Estado c={c} />
                   {c.cursos && <span className="tabular-nums">{c.cursos.activos} activos · {c.cursos.total} en total</span>}
                 </span>
@@ -40,20 +40,21 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
       </ul>
 
       <div className="relative hidden overflow-x-auto sm:block">
-      <table className="w-full text-sm" data-testid="lista-campus">
-        <thead className="bg-muted/40">
-          <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-            <th scope="col" className="px-5 py-3 font-semibold">Campus</th>
-            <th scope="col" className="px-5 py-3 font-semibold">Moodle</th>
-            <th scope="col" className="px-5 py-3 font-semibold text-right">Cursos activos</th>
-            <th scope="col" className="px-5 py-3 font-semibold text-right">Cursos en total</th>
-            <th scope="col" className="w-12 px-5 py-3"><span className="sr-only">Abrir</span></th>
+      {/* Rediseño CRM#1441: la tabla con las medidas de todas (cabecera de 36, filas de 44, 24 px al borde). */}
+      <table className="w-full border-collapse text-[13.5px]" data-testid="lista-campus">
+        <thead>
+          <tr className="text-left">
+            <th scope="col" className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6">Campus</th>
+            <th scope="col" className="h-9 whitespace-nowrap px-3.5">Moodle</th>
+            <th scope="col" className="h-9 whitespace-nowrap px-3.5 text-right">Cursos activos</th>
+            <th scope="col" className="h-9 whitespace-nowrap px-3.5 text-right">Cursos en total</th>
+            <th scope="col" className="h-9 w-12 px-3.5 lg:pr-6"><span className="sr-only">Abrir</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="[&>tr:last-child>td]:border-b-0">
           {campus.map((c) => (
             <tr key={c.id} className="transition-colors hover:bg-muted/40">
-              <td className={cn('px-5 py-3.5', !c.configurado && 'text-muted-foreground')}>
+              <td className={cn('h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6', !c.configurado && 'text-muted-foreground')}>
                 <Link
                   to={`/conexion/moodle/${c.id}`}
                   className={cn('font-medium hover:text-primary focus:outline-none focus-visible:underline', c.configurado ? 'text-foreground' : 'text-muted-foreground')}
@@ -61,10 +62,10 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
                   {c.nombre}
                 </Link>
               </td>
-              <td className="px-5 py-3.5"><div className="flex items-center"><Estado c={c} /></div></td>
-              <td className="px-5 py-3.5 text-right tabular-nums">{c.cursos ? c.cursos.activos : <span className="text-muted-foreground">—</span>}</td>
-              <td className="px-5 py-3.5 text-right tabular-nums">{c.cursos ? c.cursos.total : <span className="text-muted-foreground">—</span>}</td>
-              <td className="px-5 py-3.5 text-right text-muted-foreground">
+              <td className="h-11 border-b border-border/60 px-3.5"><div className="flex items-center"><Estado c={c} /></div></td>
+              <td className="h-11 border-b border-border/60 px-3.5 text-right tabular-nums">{c.cursos ? c.cursos.activos : <span className="text-tenue">—</span>}</td>
+              <td className="h-11 border-b border-border/60 px-3.5 text-right tabular-nums">{c.cursos ? c.cursos.total : <span className="text-tenue">—</span>}</td>
+              <td className="h-11 border-b border-border/60 px-3.5 text-right text-tenue lg:pr-6">
                 <Link to={`/conexion/moodle/${c.id}`} aria-label={`Abrir ${c.nombre}`} tabIndex={-1}><CaretRight size={14} weight="bold" /></Link>
               </td>
             </tr>
