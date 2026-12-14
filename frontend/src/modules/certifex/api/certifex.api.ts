@@ -76,7 +76,7 @@ export interface Candidato {
   matriculaId: number;
   centro: string;
   /** `dni`: el DNI / NIE / pasaporte que se imprime. Obligatorio para emitir (Diego, 20/10). */
-  titular: { nombre: string | null; email: string | null; dni: string | null };
+  titular: { nombre: string | null; email: string | null; dni: string | null; tipoDocumento?: string | null };
   curso: { ref: number; nombre: string };
   notaFinal: number | null;
   umbral: number | null;
@@ -331,6 +331,8 @@ export interface CambiosSolicitud {
   nombre?: string;
   /** El DNI / NIE / pasaporte que se imprime en el diploma (vive en Certifex). null = quitarlo. */
   dni?: string | null;
+  /** El tipo de documento que se imprime delante (CURP, Pasaporte…, 14/12). null = «DNI». */
+  tipoDocumento?: string | null;
   emailCrm?: string | null;
   productoId?: number | null;
   programa?: ProgramaOficial | null;
@@ -610,7 +612,7 @@ export const diplomasApi = {
    * Queda en «Por decidir» para aprobarla y emitirla como las que llegan de Moodle. El DNI es
    * obligatorio (20/10); si Certifex no lo acepta, se crea igual y `avisoDni` dice por qué.
    */
-  nuevo: (d: { centro: string; leadId: number; productoId: number; nombre?: string; dni: string }) =>
+  nuevo: (d: { centro: string; leadId: number; productoId: number; nombre?: string; dni: string; tipoDocumento?: string | null }) =>
     client.post('/certifex/diplomas/nuevo', d) as R<{
       matriculaId: number; yaExistia: boolean; centro: string; curso: string; nombre: string; vinculadaMoodle?: boolean;
       dni?: string | null; avisoDni?: string | null;

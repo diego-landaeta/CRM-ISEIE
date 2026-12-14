@@ -127,6 +127,22 @@ const errorDeDni = (n: string) => (n && (!/^[A-Z0-9](?:[A-Z0-9.-]*[A-Z0-9])?$/.t
   ? 'Solo letras y números (con «-» o «.» por dentro), de 5 a 20.' : null);
 const MSG_FALTA_DNI = 'Falta el DNI (o NIE o pasaporte): es obligatorio en el diploma.';
 
+/**
+ * Tipo de documento que se imprime delante del número (Diego, 14/12/2026: una alumna mexicana
+ * dio su CURP y el diploma decía «DNI»). «DNI» es el de siempre (se guarda como vacío).
+ */
+const TIPOS_DOCUMENTO = ['DNI', 'NIE', 'Pasaporte', 'CURP', 'INE', 'Cédula', 'C.C.', 'C.I.', 'DPI', 'RUT', 'RUN', 'CPF'];
+
+/** Desplegable del tipo de documento, a la izquierda del número. */
+function SelectorTipoDocumento({ valor, alCambiar, className }: { valor: string; alCambiar: (v: string) => void; className: string }) {
+  const opciones = TIPOS_DOCUMENTO.includes(valor) ? TIPOS_DOCUMENTO : [...TIPOS_DOCUMENTO, valor];
+  return (
+    <select value={valor} onChange={(e) => alCambiar(e.target.value)} aria-label="Tipo de documento" className={cn(className, 'w-32 shrink-0 px-2')}>
+      {opciones.map((t) => <option key={t} value={t}>{t}</option>)}
+    </select>
+  );
+}
+
 /** Lo que se añade al aviso de un lote si el servidor dejó alguna fuera por el DNI. */
 const avisoSinDni = (res: ResultadoAprobarEmitir[]) => {
   const n = res.filter((r) => r.codigo === 'FALTA_DNI').length;
@@ -343,7 +359,7 @@ function FirmaEnFila({ c, alSubir, deshabilitado }: { c: Solicitud; alSubir: () 
  */
 function DniEnFila({ c, alPoner, deshabilitado }: { c: Solicitud; alPoner: () => void; deshabilitado?: boolean }) {
   if (tieneDni(c)) {
-    return <div className="mt-1"><Etiqueta tono="neutral">DNI {c.titular.dni}</Etiqueta></div>;
+    return <div className="mt-1"><Etiqueta tono="neutral">{c.titular.tipoDocumento || 'DNI'} {c.titular.dni}</Etiqueta></div>;
   }
   return (
     <button type="button" onClick={alPoner} disabled={deshabilitado} title={TITULO_SIN_DNI}
@@ -1732,7 +1748,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                               {datos && <EtiquetaDiploma lectura={datos} className="mt-1" />}
                               {soloLectura
                                 ? (tieneDni(c)
-                                  ? <div className="mt-1"><Etiqueta tono="neutral">DNI {c.titular.dni}</Etiqueta></div>
+                                  ? <div className="mt-1"><Etiqueta tono="neutral">{c.titular.tipoDocumento || 'DNI'} {c.titular.dni}</Etiqueta></div>
                                   : <div className="mt-1"><Etiqueta tono="destructive">Sin DNI</Etiqueta></div>)
                                 : <DniEnFila c={c} alPoner={() => setEditando(c)} deshabilitado={trabajando} />}
                             </div>
@@ -2511,6 +2527,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
   const conservarInicial = useRef(!!inicial);
   // El DNI que se imprimirá: obligatorio (Diego, 20/10), como en «Revisar datos».
   const [dniD, setDniD] = useState('');
+  const [tipoD, setTipoD] = useState('DNI');
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -2565,7 +2582,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
     setCreando(true);
     setError(null);
     try {
-      const r = await diplomasApi.nuevo({ centro, leadId: cliente.id, productoId: Number(producto), nombre: nombreValido(nombreD) ?? undefined, dni: dniN });
+      const r = await diplomasApi.nuevo({ centro, leadId: cliente.id, productoId: Number(producto), nombre: nombreValido(nombreD) ?? undefined, dni: dniN, ...(tipoD !== 'DNI' ? { tipoDocumento: tipoD } : {}) });
       alCrear(r.data);
     } catch (e) {
       setError((e as Error).message);
@@ -2666,10 +2683,13 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
 
             {cliente && (
               <label className="block text-sm">
-                <span className="text-xs font-medium text-muted-foreground">DNI / NIE / pasaporte (obligatorio)</span>
-                <input value={dniD} onChange={(e) => setDniD(e.target.value)} maxLength={30} placeholder="Ej.: 12345678Z" aria-invalid={!!errorDni} aria-required="true"
-                  autoComplete="off" className={cn(campo, 'uppercase')} />
-                <span className="mt-1 block text-xs text-muted-foreground">Se imprime en el diploma junto al nombre. Sin él no se puede emitir.</span>
+                <span className="text-xs font-medium text-muted-foreground">Documento de identidad (obligatorio)</span>
+                <span className="flex gap-2">
+                  <SelectorTipoDocumento valor={tipoD} alCambiar={setTipoD} className={campo} />
+                  <input value={dniD} onChange={(e) => setDniD(e.target.value)} maxLength={30} placeholder="Ej.: 12345678Z" aria-invalid={!!errorDni} aria-required="true"
+                    aria-label="Número del documento" autoComplete="off" className={cn(campo, 'uppercase')} />
+                </span>
+                <span className="mt-1 block text-xs text-muted-foreground">Se imprime en el diploma junto al nombre, con su tipo delante (por ejemplo, «CURP …»). Sin él no se puede emitir.</span>
                 {errorDni && <span className="mt-0.5 block text-xs text-destructive" role="alert">{errorDni}</span>}
               </label>
             )}
@@ -2711,6 +2731,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
   const [nombreD, setNombreD] = useState(c.solicitud?.nombre ?? '');
   // El DNI que se imprimirá (Carlos, 20/10): hasta que llegue de la admisión, a mano.
   const [dniD, setDniD] = useState(c.titular.dni ?? '');
+  const [tipoD, setTipoD] = useState(c.titular.tipoDocumento || 'DNI');
   const [correo, setCorreo] = useState(ed?.emailCrm ?? '');
   // El título que se imprimirá (#1124): el cambiado a mano o, si no, el nombre del curso.
   const [tituloD, setTituloD] = useState(ed?.tituloEditado ?? c.curso.nombre ?? '');
@@ -2806,6 +2827,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
   // Sin solicitud (desde Emisiones, #351) solo se elige la formación y su programa: ni el DNI ni
   // el correo se cambian desde aquí (el servidor tampoco lo admite).
   if (conSolicitud && dniN !== (c.titular.dni ?? '').toUpperCase()) cambios.dni = dniN || null;
+  if (conSolicitud && tipoD !== (c.titular.tipoDocumento || 'DNI')) cambios.tipoDocumento = tipoD === 'DNI' ? null : tipoD;
   if (conSolicitud && correoN !== (ed?.emailCrm ?? '')) cambios.emailCrm = correoN || null;
   const productoN = producto ? Number(producto) : null;
   if (productoN !== (ed?.productoId ?? null)) cambios.productoId = productoN;
@@ -2879,8 +2901,8 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
                 <span className="block text-xs font-medium text-muted-foreground">Nombre para el diploma</span>
                 <span className="text-foreground">{c.titular.nombre || '—'}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">El alumno no ha pedido el diploma: sale el nombre de Moodle. Para revisarlo, pásalo a Pendientes.</span>
-                <span className="mt-2 block text-xs font-medium text-muted-foreground">DNI / NIE / pasaporte</span>
-                <span className="text-foreground">{c.titular.dni || '—'}</span>
+                <span className="mt-2 block text-xs font-medium text-muted-foreground">Documento de identidad</span>
+                <span className="text-foreground">{c.titular.dni ? `${c.titular.tipoDocumento || 'DNI'} ${c.titular.dni}` : '—'}</span>
                 <span className="mt-1 block text-xs text-muted-foreground">Aquí solo se elige la formación vendida y su programa.</span>
               </p>
             ) : (
@@ -2897,11 +2919,14 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
                 Sin solicitud (desde Emisiones, #351) solo se elige la formación y su programa. */}
             {conSolicitud && (<>
             <label className="block text-sm">
-              <span className="text-xs font-medium text-muted-foreground">DNI / NIE / pasaporte (obligatorio)</span>
-              <input value={dniD} onChange={(e) => setDniD(e.target.value)} maxLength={30} placeholder="Ej.: 12345678Z" aria-invalid={!!errorDni}
-                autoComplete="off" className={cn(campo, 'uppercase')} />
+              <span className="text-xs font-medium text-muted-foreground">Documento de identidad (obligatorio)</span>
+              <span className="flex gap-2">
+                <SelectorTipoDocumento valor={tipoD} alCambiar={setTipoD} className={campo} />
+                <input value={dniD} onChange={(e) => setDniD(e.target.value)} maxLength={30} placeholder="Ej.: 12345678Z" aria-invalid={!!errorDni}
+                  aria-label="Número del documento" autoComplete="off" className={cn(campo, 'uppercase')} />
+              </span>
               <span className="mt-1 block text-xs text-muted-foreground">
-                Se imprime en el diploma junto al nombre. Es obligatorio: sin él no se puede aprobar ni emitir.
+                Se imprime en el diploma junto al nombre, con su tipo delante (por ejemplo, «CURP …» si es de México). Es obligatorio: sin él no se puede aprobar ni emitir.
               </span>
               {!dniN && (
                 <span className="mt-0.5 block text-xs font-medium text-destructive" role="status">
