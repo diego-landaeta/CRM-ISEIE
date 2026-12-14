@@ -110,8 +110,8 @@ const LISTA = [
             "boton": "Ir a Facturas"
           },
           {
-            "titulo": "Sin huecos y con las fechas en orden",
-            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. ¿Una fecha mal? «Cambiar fecha» en la fila de la factura, sin pedir el DNI: si choca con la factura anterior de la serie, te ofrece moverla también.",
+            "titulo": "La numeración en orden, y huecos si hacen falta",
+            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. ¿Una fecha mal? «Cambiar fecha» en la fila de la factura, sin pedir el DNI: si choca con la factura anterior de la serie, te ofrece moverla también. ¿Te faltan facturas por meter? Pon a mano un número más alto, hasta 20 por delante, y quedan libres los de en medio: el CRM solo comprueba que la fecha quepa entre la anterior y la siguiente.",
             "captura": "numeracion.jpg",
             "roles": [
               "gestor",
@@ -186,13 +186,33 @@ const LISTA = [
             "ruta": null
           }
         ]
+      },
+      {
+        "titulo": "Tutoras y campus",
+        "items": [
+          {
+            "titulo": "Subir al campus",
+            "texto": "Las tutoras redactoras montan el contenido de sus cursos de Moodle desde el CRM: eligen el curso y el módulo, y suben un archivo, un vídeo (archivo o enlace de YouTube o Vimeo), un enlace, una página, una tarea con fecha de entrega, un H5P o un SCORM, visible ya u oculto hasta revisarlo. «Ver recorrido» lo explica paso a paso.",
+            "captura": "subir-campus.jpg",
+            "roles": [
+              "tutor_redactor",
+              "soporte",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/moodle/subir",
+            "boton": "Ir a Subir al campus"
+          }
+        ]
       }
     ],
     "arreglos": [
       "Las fechas de cobros y facturas van en hora de España.",
       "Prospectos: «No tiene nombre» y la importación de hasta 500 filas.",
       "El resumen semanal de cursos pendientes sale el lunes a su hora.",
-      "Tutores, Mi campus y avisos: tres fallos menores corregidos."
+      "Tutores, Mi campus y avisos: tres fallos menores corregidos.",
+      "«Asignar pendientes» y la baja de una gestora solo reparten prospectos abiertos: nunca ventas ni descartados.",
+      "Una compra automática en la web ya no se apunta a ninguna gestora: queda «sin gestora»."
     ]
   },
   {
