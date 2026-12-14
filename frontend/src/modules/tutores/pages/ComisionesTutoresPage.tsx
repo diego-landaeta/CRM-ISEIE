@@ -4,7 +4,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import Entregables from '../components/Entregables';
@@ -203,16 +205,22 @@ export default function ComisionesTutoresPage() {
 
   if (!puede) {
     return (
-      <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
-        Esta pantalla es para administradores y gestores de colaboraciones.
-      </div>
+      <Pantalla>
+        <p className="px-4 py-10 text-center text-[13px] text-muted-foreground lg:px-6">
+          Esta pantalla es para administradores y gestores de colaboraciones.
+        </p>
+      </Pantalla>
     );
   }
 
+  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+
   return (
-    // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
-    // fija de arriba (h-14), no escondida detrás (#619).
-    <div className="space-y-3 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
+    /* Margen de scroll en lo que señala el recorrido (#619): la barra fija de
+       arriba no tapa el principio al subir hasta ello. En el móvil la cabecera
+       de esta pantalla ocupa cuatro filas (la barra mide más de 300 px).
+       Rediseño CRM#1441: de borde a borde, sin tarjetas. */
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-96">
       <PageHeader
         title="Comisiones de tutores"
         subtitle={projectId
@@ -223,60 +231,66 @@ export default function ComisionesTutoresPage() {
         actions={(
           <>
             <VerRecorrido id="comisiones-tutores" listo={!cargando} />
-            {/* El campus y el mes juntos: lo que señala el paso «El mes» (igual que el 360). */}
-            <div data-recorrido="comtutores-periodo" className="flex items-center gap-2">
-              {activeIssuer && !elegido && campus.length > 1 && (
-                <select
-                  value={soloCampus ?? ''}
-                  onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
-                  aria-label="Filtrar por campus"
-                  className="h-9 px-2 rounded-md border border-border bg-card text-sm">
-                  <option value="">Todos los campus</option>
-                  {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              )}
-              <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
-                aria-label="Mes"
-                className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-            </div>
-            <Button variant="outline" size="sm" onClick={calcular} disabled={trabajando} data-recorrido="comtutores-calcular">
-              <ArrowsClockwise size={14} weight="bold" className="mr-1.5" />
+            <Button data-recorrido="comtutores-calcular" onClick={calcular} disabled={trabajando}>
+              <ArrowsClockwise size={14} weight="bold" aria-hidden="true" />
               {trabajando ? 'Calculando…' : 'Calcular'}
             </Button>
           </>
         )}
       />
 
-      <div data-recorrido="comtutores-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
-          label="Por pagar" value={euros(total.pendiente)} />
-        <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
-          label="Ya pagado este mes" value={euros(total.pagada)} />
-        <KpiCard icon={Coins} iconBg="bg-info-soft text-info-soft-foreground"
-          label="Cobrado de sus formaciones" value={euros(total.base)} />
+      {/* El campus y el mes, en la pantalla y no en la cabecera (#1390): con
+          ellos arriba no cabía el título. Es lo que señala el paso «El mes». */}
+      <div data-recorrido="comtutores-periodo" role="group" aria-label="Periodo" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+        {/* El campus, dentro de la empresa. Sin esto habia que cambiar el
+            selector de arriba para mirar uno solo. */}
+        {activeIssuer && !elegido && campus.length > 1 && (
+          <select
+            value={soloCampus ?? ''}
+            onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
+            aria-label="Filtrar por campus"
+            className={campo}>
+            <option value="">Todos los campus</option>
+            {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        )}
+        <label className="inline-flex items-center gap-2 text-[13px]">
+          <span className="text-muted-foreground">Mes</span>
+          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+            aria-label="Mes"
+            className={campo} />
+        </label>
+      </div>
+
+      <div data-recorrido="comtutores-tarjetas">
+        <FranjaCifras etiqueta="Las comisiones del mes">
+          <CifraFranja titulo="Por pagar" cifra={euros(total.pendiente)} />
+          <CifraFranja titulo="Ya pagado este mes" cifra={euros(total.pagada)} />
+          <CifraFranja titulo="Cobrado de sus formaciones" cifra={euros(total.base)} />
+        </FranjaCifras>
       </div>
 
       {ajustes && (
-        <div className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm">
-          <Info size={16} weight="fill" className="text-muted-foreground shrink-0" />
-          <span className="text-muted-foreground">
+        <p className="flex items-start gap-2 border-b border-border/60 px-4 py-2 text-[13px] text-muted-foreground lg:px-6">
+          <Info size={16} weight="fill" className="mt-0.5 shrink-0 text-tenue" />
+          <span>
             Se paga un porcentaje de lo <strong className="text-foreground">cobrado de verdad</strong>, nunca
             de lo vendido. No se genera nada anterior al{' '}
             <strong className="text-foreground tabular-nums">{soloFecha(String(ajustes.aplica_desde))}</strong>,
             ni anterior a la fecha de inicio de cada tutor.
           </span>
-        </div>
+        </p>
       )}
 
       {/* El dinero que no se puede atribuir. Se enseña a proposito: esconderlo
           haria parecer cuadrado un mes que no lo esta. */}
       {sinFormacion.length > 0 && (
-        <div data-recorrido="comtutores-sin-formacion" className="bg-warning-soft border border-warning/30 rounded-lg p-3">
-          <p className="font-semibold text-warning-soft-foreground flex items-center gap-1.5 text-sm">
+        <div data-recorrido="comtutores-sin-formacion" className="border-b border-border bg-warning-soft px-4 py-2.5 text-warning-soft-foreground lg:px-6">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold">
             <Warning size={16} weight="fill" />
             {euros(total.sinAtribuir)} cobrados sin saber de qué formación son
           </p>
-          <p className="text-xs text-warning-soft-foreground mt-1 leading-relaxed">
+          <p className="mt-0.5 max-w-4xl text-[12.5px] leading-relaxed">
             {sinFormacion.length} {sinFormacion.length === 1 ? 'cobro' : 'cobros'} de ventas que no están atadas
             al catálogo. Nadie cobra comisión por ellos. Se arregla eligiendo la formación en cada venta:
             {' '}{sinFormacion.slice(0, 3).map((p) => `#${p.venta} ${p.alumno}`).join(' · ')}
@@ -285,14 +299,12 @@ export default function ComisionesTutoresPage() {
         </div>
       )}
 
-      <div data-recorrido="comtutores-lista" className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
-          <span className="text-sm font-semibold">
-            {cargando ? 'cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
-          </span>
-          <span className="text-lg font-bold tabular-nums">{euros(total.pendiente)}</span>
-        </div>
-
+      <Seccion
+        data-recorrido="comtutores-lista"
+        sinRelleno
+        titulo={cargando ? 'cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
+        accion={<span className="text-base font-semibold tabular-nums">{euros(total.pendiente)}</span>}
+      >
         {!cargando && resumen.length === 0 ? (
           <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
             description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo.`}
@@ -302,23 +314,27 @@ export default function ComisionesTutoresPage() {
               </Button>
             ) : null} />
         ) : (
-          <div className="divide-y divide-border">
+          <div>
             {resumen.map((r, i) => {
               const suyas = lineas.filter((l) => l.tutor_id === r.tutor_id);
               const desplegado = abierto === r.tutor_id;
               return (
-                <div key={`${r.periodo}-${r.tutor_id}`}>
+                <div key={`${r.periodo}-${r.tutor_id}`} className="border-t border-border/60">
                   {/* La primera fila: el paso «Pagar y avisar» del recorrido (#619, #188). */}
-                  <div data-recorrido={i === 0 ? 'comtutores-fila' : undefined} className="px-4 py-3 flex flex-wrap items-center gap-3">
-                    {/* Con un ancho minimo, como en el 360: con `min-w-0` el nombre se
-                        encogia a «L…» en cuanto la fila llevaba el boton de avisar. */}
+                  <div data-recorrido={i === 0 ? 'comtutores-fila' : undefined} className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
+                    {/* El ancho minimo importa: con `min-w-0` este hueco se
+                        encogia hasta nada en cuanto la fila llevaba una cosa
+                        mas —el «avisado el ...» de quien ya tiene aviso— y el
+                        nombre quedaba en «Sa...» con el resto partido en
+                        vertical. Con un minimo, la fila prefiere partirse
+                        (`flex-wrap`) antes que aplastar al tutor. */}
                     <button type="button" onClick={() => setAbierto(desplegado ? null : r.tutor_id)}
-                      className="flex items-center gap-2 min-w-[13rem] flex-1 text-left">
+                      className="flex min-w-[13rem] flex-1 items-center gap-2 text-left">
                       <CaretRight size={14} weight="bold"
-                        className={`shrink-0 text-muted-foreground transition-transform ${desplegado ? 'rotate-90' : ''}`} />
+                        className={`shrink-0 text-tenue transition-transform ${desplegado ? 'rotate-90' : ''}`} />
                       <span className="min-w-0">
-                        <span className="font-semibold block truncate">{r.tutor}</span>
-                        <span className="text-xs text-muted-foreground tabular-nums">
+                        <span className="block truncate text-sm font-medium">{r.tutor}</span>
+                        <span className="text-xs tabular-nums text-muted-foreground">
                           {r.lineas} {r.lineas === 1 ? 'cobro' : 'cobros'} · base {euros(r.base)}
                           {Number(r.pagada) > 0 && ` · ${euros(r.pagada)} ya pagados`}
                           {Number(r.revertida) > 0 && ` · ${euros(r.revertida)} revertidos`}
@@ -329,32 +345,32 @@ export default function ComisionesTutoresPage() {
                     {/* El correo y la cuenta, en su propio hueco de la fila.
                         Van FUERA del boton que despliega: dentro, copiar el IBAN
                         abriria y cerraria el detalle de paso. */}
-                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-64 text-xs text-muted-foreground">
+                    <span className="hidden min-w-0 basis-64 items-center gap-1.5 text-xs text-muted-foreground md:flex">
                       {r.tutor_email
                         ? <>
-                            <Envelope size={13} weight="bold" className="shrink-0 opacity-70" />
+                            <Envelope size={13} weight="bold" className="shrink-0 text-tenue" />
                             <span className="truncate" title={r.tutor_email}>{r.tutor_email}</span>
                           </>
-                        : <span className="italic opacity-60">sin correo</span>}
+                        : <span className="italic text-tenue">sin correo</span>}
                     </span>
 
-                    <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-56 text-xs text-muted-foreground">
+                    <span className="hidden min-w-0 basis-56 items-center gap-1.5 text-xs text-muted-foreground md:flex">
                       {r.tutor_iban
                         ? <button type="button" title="Copiar el IBAN"
                             onClick={(e) => { e.stopPropagation(); copiarIban(r.tutor_iban!); }}
-                            className="inline-flex items-center gap-1.5 min-w-0 hover:text-foreground">
-                            <Bank size={13} weight="bold" className="shrink-0 opacity-70" />
-                            <span className="font-mono tabular-nums truncate">{r.tutor_iban}</span>
-                            <Copy size={11} weight="bold" className="shrink-0 opacity-50" />
+                            className="inline-flex min-w-0 items-center gap-1.5 hover:text-foreground">
+                            <Bank size={13} weight="bold" className="shrink-0 text-tenue" />
+                            <span className="truncate font-mono tabular-nums">{r.tutor_iban}</span>
+                            <Copy size={11} weight="bold" className="shrink-0 text-tenue" />
                           </button>
-                        : <span className="italic opacity-60">sin IBAN</span>}
+                        : <span className="italic text-tenue">sin IBAN</span>}
                     </span>
 
-                    <span className="text-base font-bold tabular-nums shrink-0">{euros(r.pendiente)}</span>
+                    <span className="shrink-0 text-[15px] font-semibold tabular-nums">{euros(r.pendiente)}</span>
 
                     {esAdmin && can('tutores.liquidar') && Number(r.pendiente) > 0 && (
                       <Button size="sm" disabled={trabajando} onClick={() => pagar(r)}>
-                        <CheckCircle size={14} weight="bold" className="mr-1.5" /> Marcar pagado
+                        <CheckCircle size={14} weight="bold" aria-hidden="true" /> Marcar pagado
                       </Button>
                     )}
                     {/* «Avisar al tutor» (CRM#165 / CRM-ISEIE#188). Va junto a pagar
@@ -365,7 +381,7 @@ export default function ComisionesTutoresPage() {
                       <Button size="sm" variant="outline"
                         title={r.tutor_email ? `Escribir a ${r.tutor_email}` : 'Este tutor no tiene correo en su ficha'}
                         onClick={() => setAvisando(r)}>
-                        <PaperPlaneTilt size={14} weight="bold" className="mr-1.5" />
+                        <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" />
                         Avisar al tutor
                       </Button>
                     )}
@@ -375,53 +391,53 @@ export default function ComisionesTutoresPage() {
                     {r.avisado_at && (
                       // «05/03/2026» en hora de Madrid, igual que el diálogo (con
                       // formatDateNumeric salía «5/3/2026»).
-                      <span className="text-xs text-muted-foreground shrink-0" title={`Avisado el ${cuandoFue(r.avisado_at)}`}>
+                      <span className="shrink-0 text-xs text-muted-foreground" title={`Avisado el ${cuandoFue(r.avisado_at)}`}>
                         {avisadoEnLaFila(r)}
                       </span>
                     )}
                     {Number(r.pendiente) === 0 && r.ultima_liquidacion && (
-                      <span className="text-xs text-success font-semibold shrink-0">
+                      <span className="shrink-0 text-xs font-semibold text-success">
                         pagado el {soloFecha(r.ultima_liquidacion)}
                       </span>
                     )}
                   </div>
 
                   {desplegado && (
-                    <div className="px-4 pb-3 overflow-x-auto">
-                      <table className="w-full text-xs">
+                    <div className="border-t border-border/60 bg-muted/20 pb-3">
+                      <Tabla className="text-[12.5px]">
                         <thead>
-                          <tr className="text-left uppercase tracking-wide text-[10px] text-muted-foreground border-b border-border">
-                            <th className="py-1.5 pr-3 font-semibold">Cobro</th>
-                            <th className="py-1.5 px-3 font-semibold">Alumno</th>
-                            <th className="py-1.5 px-3 font-semibold">Formación</th>
-                            {!projectId && <th className="py-1.5 px-3 font-semibold">Proyecto</th>}
-                            <th className="py-1.5 px-3 font-semibold text-right">Base</th>
-                            <th className="py-1.5 px-3 font-semibold text-right">%</th>
-                            <th className="py-1.5 px-3 font-semibold text-right">Comisión</th>
+                          <tr>
+                            <Th>Cobro</Th>
+                            <Th>Alumno</Th>
+                            <Th>Formación</Th>
+                            {!projectId && <Th>Proyecto</Th>}
+                            <Th numero>Base</Th>
+                            <Th numero>%</Th>
+                            <Th numero>Comisión</Th>
                             {/* Lo que ha entregado de esa formacion. Diego lo
                                 pidio justo aqui: es la fila donde se pulsa
                                 «Marcar pagado». */}
-                            <th className="py-1.5 px-3 font-semibold">Entregado</th>
-                            <th className="py-1.5 px-3 font-semibold">Estado</th>
-                            <th className="py-1.5 pl-3" />
+                            <Th>Entregado</Th>
+                            <Th>Estado</Th>
+                            <Th><span className="sr-only">Revertir</span></Th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border">
+                        <tbody>
                           {suyas.map((l) => (
-                            <tr key={l.id} className={l.estado === 'revertida' ? 'opacity-50 line-through' : ''}>
-                              <td className="py-1.5 pr-3 tabular-nums">{soloFecha(l.fecha_cobro)}</td>
-                              <td className="py-1.5 px-3 truncate max-w-[10rem]">{l.alumno}</td>
-                              <td className="py-1.5 px-3 truncate max-w-[16rem]">{l.formacion}</td>
-                              {!projectId && <td className="py-1.5 px-3 text-muted-foreground">{l.proyecto}</td>}
-                              <td className="py-1.5 px-3 text-right tabular-nums">{euros(l.base_calculo)}</td>
-                              <td className="py-1.5 px-3 text-right tabular-nums">{Number(l.pct)} %</td>
-                              <td className="py-1.5 px-3 text-right tabular-nums font-semibold">{euros(l.importe)}</td>
-                              <td className="py-1.5 px-3">
+                            <Fila key={l.id} className={l.estado === 'revertida' ? 'opacity-50 line-through' : ''}>
+                              <Td className="tabular-nums">{soloFecha(l.fecha_cobro)}</Td>
+                              <Td className="max-w-[10rem] truncate">{l.alumno}</Td>
+                              <Td className="max-w-[16rem] truncate">{l.formacion}</Td>
+                              {!projectId && <Td className="text-muted-foreground">{l.proyecto}</Td>}
+                              <Td numero>{euros(l.base_calculo)}</Td>
+                              <Td numero>{Number(l.pct)} %</Td>
+                              <Td numero className="font-semibold">{euros(l.importe)}</Td>
+                              <Td>
                                 <Entregables valor={l} soloLectura />
-                              </td>
-                              <td className="py-1.5 px-3">
+                              </Td>
+                              <Td>
                                 {l.estado === 'pagada' ? (
-                                  <span className="text-success font-semibold">
+                                  <span className="font-semibold text-success">
                                     pagada {soloFecha(l.fecha_liquidacion)}
                                   </span>
                                 ) : l.estado === 'revertida' ? (
@@ -435,7 +451,7 @@ export default function ComisionesTutoresPage() {
                                     disabled={cambiando === l.id}
                                     onChange={(e) => cambiarEstado(l, e.target.value)}
                                     aria-label={`Estado de la comisión de ${l.alumno}`}
-                                    className={`h-7 px-1.5 rounded border border-border bg-background text-xs font-semibold
+                                    className={`h-7 rounded-[7px] border border-border bg-card px-1.5 text-xs font-semibold
                                       focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-50 ${
                                         l.estado === 'falta_factura'
                                           ? 'text-destructive'
@@ -449,29 +465,29 @@ export default function ComisionesTutoresPage() {
                                     <option value="falta_factura">Falta factura</option>
                                   </select>
                                 ) : (
-                                  <span className="text-warning font-semibold">
+                                  <span className="font-semibold text-warning">
                                     {ETIQUETA_ESTADO[l.estado] || l.estado}
                                   </span>
                                 )}
-                              </td>
-                              <td className="py-1.5 pl-3 text-right">
+                              </Td>
+                              <Td className="pr-5 text-right">
                                 {esAdmin && can('tutores.liquidar') && l.estado !== 'revertida' && (
                                   <button type="button" onClick={() => revertir(l)}
                                     title="Revertir esta comisión"
-                                    className="text-muted-foreground hover:text-destructive">
+                                    className="text-tenue hover:text-destructive">
                                     <ArrowCounterClockwise size={13} weight="bold" />
                                   </button>
                                 )}
-                              </td>
-                            </tr>
+                              </Td>
+                            </Fila>
                           ))}
                         </tbody>
-                      </table>
+                      </Tabla>
 
                       {/* Lo que el profesional tiene que facturar. El mismo
                           cuadro lo ve el tutor en «Mis cursos». */}
                       <LoQueFactura
-                        className="mt-3"
+                        className="mx-4 mt-3 lg:mx-6"
                         base={suyas
                           .filter((x) => x.estado !== 'revertida' && x.estado !== 'pagada')
                           .reduce((a, x) => a + Number(x.importe), 0)}
@@ -486,7 +502,8 @@ export default function ComisionesTutoresPage() {
             })}
           </div>
         )}
-      </div>
+      </Seccion>
+
       {/* La vista previa y el envío (CRM#165 / CRM-ISEIE#188): primero se ve el
           correo tal cual sale, y si ya se le mandó el de ese mes, se dice. */}
       {avisando && (
@@ -498,6 +515,6 @@ export default function ComisionesTutoresPage() {
           onEnviado={() => { setAvisando(null); cargar(); }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }
