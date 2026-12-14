@@ -301,7 +301,8 @@ export const SECCIONES = [
           // «Avisar al tutor» desde Comisiones (CRM-ISEIE#188, gemela de CRM#165). Como en el 360.
           a('avisar', 'Avisar de comisiones', 'Ver el aviso de comisiones y mandarlo al tutor.', TODOS),
           a('liquidar', 'Liquidar comisiones', 'Pagar o revertir las comisiones de un tutor (mueve dinero).', ADMIN, { requiere: ['tutores.gestionar'] }),
-          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones.', ADMIN, { requiere: ['tutores.gestionar'] }),
+          // CRM#1251 / CRM-ISEIE#869: también el remitente de «Avisar al tutor» de cada empresa de sus campus.
+          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones, y el buzón de facturación y el nombre con los que sale «Avisar al tutor» en cada empresa de sus campus (con correo de prueba).', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('contrasena', 'Contraseña de un tutor', 'Ponerle contraseña nueva a un tutor de sus campus.', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('cambiar_correo', 'Correo de un tutor', 'Cambiar el correo de un tutor (es el de su factura).', NADIE, { requiere: ['tutores.gestionar'] }),
           // CRM-ISEIE#1018 (gemela de CRM#1426): en su ficha, sus cursos de Moodle con su rol. Solo

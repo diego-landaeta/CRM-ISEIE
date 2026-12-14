@@ -253,6 +253,17 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
                     className="mt-1 w-full px-2.5 py-2 rounded-md border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/40 resize-y" />
                 </label>
 
+                {/* Con qué remitente sale y adónde contesta (CRM#1251 / CRM-ISEIE#869). */}
+                {aviso.remitente && (
+                  <p className="text-xs text-muted-foreground break-words">
+                    Sale como <strong className="text-foreground">{aviso.remitente.nombre}</strong>
+                    {aviso.remitente.email
+                      ? <> desde <strong className="text-foreground">{aviso.remitente.email}</strong>, y su respuesta llega ahí.</>
+                      : ' con el remitente de la marca.'}
+                    {' '}Se cambia en «Remitente del aviso al tutor», al pie de Comisiones.
+                  </p>
+                )}
+
                 {!aviso.tieneIban && (
                   <p className="text-xs flex gap-1.5 text-warning-soft-foreground">
                     <Warning size={14} weight="fill" className="shrink-0 mt-0.5" />
