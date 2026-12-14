@@ -671,6 +671,31 @@ export const CAMBIOS_DE_MENU = [
     rutas: { 'Finanzas › Impagos y suspensiones': 'GET /api/impagos/resumen' },
     aprobadoPor: 'Diego, 08/12',
   },
+  {
+    id: 'menu-subir-al-campus',
+    que: '«Moodle › Subir al campus», nueva: subir a un módulo de un curso de Moodle archivos, vídeos, enlaces, páginas, tareas, H5P y SCORM (plugin local_crm 1.19.0). La ve quien tiene `moodle.subir_contenido`, clave nueva: tutora redactora, admin y soporte de serie, cada uno en sus campus, y solo con CONTENIDO_MOODLE_EN_PRODUCCION encendido.',
+    motivo: 'Diego (11/12/2026): «necesito que los tutores redactores puedan subir cosas de módulos desde el CRM… subir archivos, crear tareas, vídeos y todo eso para el Moodle». Pantalla, permiso y rutas nuevos; solo añade en Moodle: nadie pierde nada.',
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora+admin']
+      .map((perfil) => [perfil, ['+ Moodle › Subir al campus']])),
+    rutas: { 'Moodle › Subir al campus': 'GET /api/moodle/contenido/campus' },
+    aprobadoPor: 'Diego, 11/12',
+  },
+  {
+    id: 'menu-notificaciones-tutora-1420',
+    que: '«Sistema › Notificaciones» para quien es SOLO tutora: la pantalla entera de sus avisos y «Qué avisos quiero». La campana ya la veía y el servidor ya le dejaba `/api/notifications`; faltaban la ruta (la echaba a «Mi campus») y la entrada del menú.',
+    motivo: 'Gemela de CRM#1420 (Diego, 08/12): «La tutora en Notificaciones: sí, que entre». Solo sus avisos: el servidor le devuelve los suyos y nada más.',
+    perfiles: { tutor: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 08/12',
+  },
+  {
+    id: 'menu-notificaciones-colaborador-1420',
+    que: '«Sistema › Notificaciones» también para quien es SOLO colaborador o SOLO tutora redactora, por lo mismo que la tutora: tienen la misma campana y «Ver todas» los devolvía al tablero.',
+    motivo: 'Gemela de CRM#1420: encontrado al hacer el de la tutora; Diego lo aprobó el 14/12 para colaborador y tutora redactora.',
+    perfiles: { colaborador: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 14/12',
+  },
 ];
 
 /**

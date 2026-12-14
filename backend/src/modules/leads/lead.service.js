@@ -251,6 +251,8 @@ async function _createLeadCore(project, leadData) {
     esPropuesto,
     propuestoDe,
     forcedResponsableId: skipAssign ? null : forcedResponsableId,
+    // Si ya tiene ficha aquí, para su gestora (14/12): ver createLeadWithRoundRobin.
+    preferirGestoraDelDuplicado: true,
     skipRoundRobin: skipAssign,
     idempotencyKey: leadData.idempotency_key || null,
     customFields: leadData.custom_fields || null,

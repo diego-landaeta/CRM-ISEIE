@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({ user: null, permissions: null, get: null, tutores:
 h.get = vi.fn();
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: h.user, permissions: h.permissions }) }));
 const CAMPUS = vi.hoisted(() => [{ id: 1, nombre: 'Psiko' }]);
-vi.mock('@/contexts/ProjectContext', () => ({
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null,
   useProjectContext: () => ({ activeProject: { id: 1, nombre: 'Psiko' }, projects: CAMPUS, activeIssuer: null, activeIssuerId: null }),
 }));
 vi.mock('@/shared/hooks/useAmbito', () => ({ useProyectosDelAmbito: () => CAMPUS, useIdsDelAmbito: () => [1] }));

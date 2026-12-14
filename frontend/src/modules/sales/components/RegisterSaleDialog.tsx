@@ -18,7 +18,7 @@ import VentaYaExisteAviso, { ventaYaExistente, type VentaExistente } from '@/mod
 // «Enviar factura automáticamente: Sí / No» y «Enviar a este correo» (#764, 24/11).
 import EnvioFacturaCampos from '@/modules/factura-automatica/components/EnvioFacturaCampos';
 import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvioFacturaAlta';
-import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, faltanDatosFiscales, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
+import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 
 // Las notas y la dirección: la clase común, con la altura que pidan sus filas.
@@ -299,10 +299,8 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
     if (faltaEnvio) { toast({ ...faltaEnvio, variant: 'destructive' }); return; }
     const pagadoNum = importePagado === '' ? totalNum : parseFloat(importePagado);
     // «Por enviar» (ISEIE): con cobro, la factura sale con estos datos y administración la verifica.
-    const faltanFiscales = porEnviar === true && pagadoNum > 0 ? faltanDatosFiscales(fiscales) : [];
-    if (faltanFiscales.length) {
-      toast({ title: 'Faltan datos de la persona para la factura', description: `Completa ${faltanFiscales.join(', ')}.`, variant: 'destructive' }); return;
-    }
+    // Sin los datos fiscales (DNI, dirección…) el cobro se carga igual (Diego,
+    // 09/12/2026): la factura se emite y pide «Completar datos» antes de salir.
     if (pagadoNum < 0 || pagadoNum > totalNum) {
       toast({ title: 'El importe pagado no cuadra', description: `Tiene que estar entre 0 y el importe total (${totalNum.toFixed(2)}). Si lo dejas vacío, se toma el total.`, variant: 'destructive' }); return;
     }

@@ -1,5 +1,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
+import { fechaEs } from '../../shared/utils/fechaEs.js';
+import { conMoneda } from '../facturas-colaborador/moneda.js';
 
 /**
  * El registro del sistema, con vista «general» y «todos» (#111).
@@ -291,6 +293,33 @@ export function detalleQueSePuedeVer(action, details, verTodo) {
 }
 
 /**
+ * Los roles añadidos como de tutora ({ roles, origen }, CRM-ISEIE#1001, gemela de CRM#1393):
+ * «Profesor y Profesor sin edición, más manager», y de dónde salen. null si no hay nada que contar.
+ */
+function rolesDeTutora(r) {
+  if (!r || typeof r !== 'object') return null;
+  const lista = Array.isArray(r.roles) && r.roles.length ? r.roles.join(', ') : null;
+  const base = lista ? `Profesor y Profesor sin edición, más ${lista}` : 'solo Profesor y Profesor sin edición';
+  if (r.origen === 'servidor') return `${base} (del servidor)`;
+  return base;
+}
+
+/**
+ * El cambio de los roles que cuentan como tutora en el Moodle de un campus (Integraciones ›
+ * Moodle, CRM-ISEIE#1001), con el antes y el después.
+ */
+export function contarRolesDeTutora(details) {
+  const d = details || {};
+  const campus = d.project_id != null ? ` (campus ${d.project_id})` : '';
+  const despues = rolesDeTutora(d.despues) || '—';
+  const antes = rolesDeTutora(d.antes);
+  const que = d.despues?.origen === 'pantalla'
+    ? `Cambió los roles que cuentan como tutora en Moodle${campus}: ${despues}`
+    : `Dejó en su valor de serie los roles que cuentan como tutora en Moodle${campus}: ${despues}`;
+  return antes ? `${que} (antes: ${antes})` : que;
+}
+
+/**
  * Un `action` como `credencial.ver`, contado en cristiano.
  *
  * Se traduce lo que hay hoy y lo que no, se enseña tal cual — un `action` nuevo
@@ -299,6 +328,7 @@ export function detalleQueSePuedeVer(action, details, verTodo) {
  */
 function enCristiano(action, details) {
   const d = details || {};
+  if (action === 'integracion.moodle.roles_tutora') return contarRolesDeTutora(d);
   const M = {
     login: 'Inició sesión',
     logout: 'Cerró sesión',
@@ -325,12 +355,17 @@ function enCristiano(action, details) {
     'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
+    // CRM-ISEIE#876 (gemela de CRM#1258): Productos › Formaciones › «Ordenar 1…n». Una fila por campus.
+    'products.ordenar_modulos': `Ordenó 1…n los módulos de ${d.formaciones ?? '—'} ${d.formaciones === 1 ? 'formación' : 'formaciones'} (${d.modulos ?? '—'} ${d.modulos === 1 ? 'módulo' : 'módulos'} renumerados)${d.campus ? ` en ${d.campus}` : ''}`,
     // CRM-ISEIE#882: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.
     'moodle.enlazar_cuenta': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id})`,
     'moodle.enlazar_cuenta_admin': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de ADMINISTRACIÓN DEL SITIO de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id}), como excepción confirmada`,
     'moodle.desenlazar_cuenta': `Desenlazó la cuenta de Moodle de ${d.nombre || `usuario ${d.usuario_id}`} (campus ${d.project_id})`,
     password_changed: 'Cambió su contraseña',
     change_password: 'Cambió su contraseña',
+    // Al borrar un cobro («Eliminar pago» o «Deshacer el pago», CRM-ISEIE#858).
+    cobro_borrado: `Borró un cobro de ${d.importe != null ? conMoneda(d.importe) : '—'} del ${fechaEs(d.fecha)}`
+      + `${Array.isArray(d.facturas) && d.facturas.length ? ` (factura anulada ${d.facturas.join(', ')})` : ''}`,
   };
   return M[action] || action;
 }

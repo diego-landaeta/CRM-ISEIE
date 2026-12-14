@@ -3,7 +3,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { sendEmail } from '../../shared/services/brevo.service.js';
 import { correo, parrafo, boton, nota, esc, enlace } from '../../shared/services/email-plantilla.service.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 
 /**
  * Los correos de «Cursos pendientes» (#336): la tutora y el admin se enteran sin
@@ -30,7 +30,7 @@ export const correosActivos = () => {
 
 /**
  * A quién le llega: activos, con correo y sin el aviso apagado. Y, mientras
- * siga puesto el freno de los tutores (NO_ESCRIBIR_A_TUTORES, desde el 15/09), a
+ * siga puesto el freno de los tutores (noEscribirATutores(), desde el 15/09), a
  * nadie que sea tutor o tutor redactor, sea su rol principal o uno añadido
  * (#770). Les queda la campana; el correo, cuando se levante el freno.
  */
@@ -43,7 +43,7 @@ async function conCorreo(userIds) {
         AND NOT EXISTS (SELECT 1 FROM avisos_apagados a WHERE a.user_id = u.id AND a.aviso = $2)
         AND NOT ($3::boolean AND (u.role::text IN ('tutor', 'tutor_redactor')
                                   OR COALESCE(u.roles_extra, '{}')::text[] && ARRAY['tutor', 'tutor_redactor']))`,
-    [userIds, AVISO_CURSOS_PENDIENTES, NO_ESCRIBIR_A_TUTORES]
+    [userIds, AVISO_CURSOS_PENDIENTES, noEscribirATutores()]
   );
   return rows;
 }

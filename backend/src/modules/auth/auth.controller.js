@@ -13,6 +13,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
 import {
   pluginMoodleActivo, linksPagoActivos, suspensionesMoodleActivas, seguimientoLinksActivo,
+  contenidoMoodleActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
@@ -236,6 +237,10 @@ export async function me(req, res, next) {
             // decide qué rutas se montan (PLUGIN_MOODLE_EN_PRODUCCION). El frontal lo lee de
             // aquí y no de la compilación: para encenderlo en producción basta con el `.env`.
             plugin_moodle: pluginMoodleActivo(),
+            // Subir contenido a los módulos de Moodle (tutoras redactoras, plugin 1.19.0, gemela
+            // de CRM#1514): CONTENIDO_MOODLE_EN_PRODUCCION y, como todo lo que escribe en Moodle,
+            // el plugin.
+            contenido_moodle: contenidoMoodleActivo() && pluginMoodleActivo(),
             // Los links de pago (#407, gemela de CRM#680): la pantalla los enseña solo si
             // aquí dice que sí: en producción, con LINKS_PAGO_EN_PRODUCCION=1; en /staging y
             // en local, siempre. Quién los usa lo dicen después los permisos `links_pago.*`.

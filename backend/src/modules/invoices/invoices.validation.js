@@ -24,6 +24,16 @@ export const devolverAColaSchema = z.object({
     .max(500, 'El motivo no puede pasar de 500 caracteres'),
 });
 
+// «Cambiar fecha» (PATCH /:id/fechas). `arrastrarAnteriores` (09/12/2026): si la
+// fecha nueva choca con facturas anteriores de la serie, moverlas también a esa
+// fecha, en la misma transacción.
+const fechaIso = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha inválida (formato YYYY-MM-DD).').nullable().optional();
+export const fechasSchema = z.object({
+  fechaEmision: fechaIso,
+  fechaPago: fechaIso,
+  arrastrarAnteriores: z.boolean().optional().default(false),
+});
+
 const itemSchema = z.object({
   descripcion: z.string().min(1),
   cantidad: z.number().positive().default(1),
@@ -97,17 +107,10 @@ export const createInvoiceSchema = z.object({
   }
   if (d.tipo === 'proforma') return; // presupuesto: datos fiscales opcionales
   if (d.borrador === true) return;   // borrador: se completa antes de emitir
-  for (const [field, msg] of [
-    ['clienteNif', 'NIF/CIF requerido'],
-    ['clienteDireccion', 'Dirección requerida'],
-    ['clienteCiudad', 'Ciudad requerida'],
-    ['clienteCp', 'Código postal requerido'],
-    ['clientePais', 'País requerido'],
-  ]) {
-    if (!d[field] || !String(d[field]).trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: [field], message: msg });
-    }
-  }
+  // Ni el NIF/DNI ni la dirección son obligatorios para emitir (Diego,
+  // 09/12/2026): las gestoras registran la venta sin la solicitud de admisión.
+  // Sin ellos la factura se emite, pero no se descarga ni se envía hasta
+  // completarlos (nif-para-salir.js y INVOICE_INCOMPLETE en el controlador).
 });
 
 export const issuerSchema = z.object({

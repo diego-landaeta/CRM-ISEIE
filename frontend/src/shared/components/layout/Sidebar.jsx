@@ -12,7 +12,7 @@ import {
   GraduationCap, Warning, Certificate, ClipboardText, ChatsCircle, Kanban, ClockCounterClockwise, SlidersHorizontal, Key, Timer, WarningDiamond, ArrowsLeftRight,
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
   Books, ChalkboardTeacher, ChartBar, ChartPieSlice, Code, CurrencyEur, Funnel, HandCoins, House, ListChecks, Megaphone, QrCode, Student, Tree, TrendDown, TrendUp,
-  MoneyWavy,
+  MoneyWavy, UploadSimple,
 } from '@phosphor-icons/react';
 import { linksPagoEncendidos } from '@/shared/lib/linksPago';
 import { funcionEncendida } from '@/shared/lib/funcionesDelServidor';
@@ -223,6 +223,10 @@ export const SECCIONES_DE_ANTES = [
       // «Mis cursos» (sus cursos y su parte) ya no va en el menú: desde la #1392 es una
       // pestaña de «Mi campus», como en el 360 (Diego, 08/12). /mis-cursos sigue
       // abriéndola, porque los correos enlazan ahí.
+      // Subir a los módulos de un curso de Moodle lo que hace la tutora redactora (archivos,
+      // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12,
+      // gemela de CRM#1514. Va al bloque «Moodle» (bloquesDelMenu.js).
+      { to: '/moodle/subir', label: 'Subir al campus', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
       { to: '/consultas', label: 'Consultas', icon: ChatCircleText, roles: ['admin', 'superadmin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', sectionPrefixes: ['/consultas'], permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { to: '/tutores/sin-tutor', label: 'Sin tutor', icon: Warning, roles: ['admin', 'superadmin'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -356,7 +360,10 @@ export const SECCIONES_DE_ANTES = [
       // El chat interno del equipo, como en MultiCRM.
       { to: '/mensajes', label: 'Mensajes', icon: ChatsCircle, permiso: 'mensajes.usar' },
       { to: '/solicitudes-cambio', label: 'Solicitudes de cambio', icon: GitMerge, permiso: 'change_requests.view' },
-      { to: '/notificaciones', label: 'Notificaciones',   icon: Bell },
+      // Para todos. También para quien es SOLO tutora, redactora o colaborador, a
+      // quienes el menú solo enseña lo que les nombra (gemela de CRM#1420): la campana
+      // ya la tenían y «Ver todas» no les llevaba a ningún sitio.
+      { to: '/notificaciones', label: 'Notificaciones',   icon: Bell, tambienRolesRecortados: true },
       // El tutor entra aqui: es donde cambia su contraseña.
       { to: '/preferencias',    label: 'Mis preferencias', icon: Sliders, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'tutor', 'colaborador', 'tutor_redactor'] },
       { to: '/soporte',        label: 'Soporte',          icon: Headset },
@@ -454,6 +461,10 @@ export function canSeeItem(item, role, soloColaboraciones, permisos, can) {
   // Al reves —listar lo prohibido— se olvida siempre algo, y lo que se olvida
   // es un tutor paseandose por Prospectos o por Finanzas.
   // El recorte del tutor es para quien es SOLO tutor.
+  // Lo que es de todos de verdad (Notificaciones) lo ven también ellos.
+  const recortado = (roles.length === 1 && roles[0] === 'tutor')
+    || (roles.length > 0 && (roles.every((r) => r === 'colaborador') || roles.every((r) => r === 'tutor_redactor')));
+  if (recortado && item.tambienRolesRecortados) return true;
   if (roles.length === 1 && roles[0] === 'tutor') {
     return Array.isArray(item.roles) && item.roles.includes('tutor');
   }

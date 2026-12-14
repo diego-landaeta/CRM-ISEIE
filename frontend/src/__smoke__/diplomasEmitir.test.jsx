@@ -78,6 +78,8 @@ vi.mock('@/modules/certifex/api/certifex.api', () => ({
     pedir: vi.fn(async (d) => ({ data: { matriculaId: d.matriculaId, centro: d.centro, curso: 'Diplomado en Danzaterapia', nombre: 'Marta Terminó Sinpedir', yaPedido: false } })),
     formaciones: async () => ({ data: { proyecto: null, motivo: null, formaciones: [] } }),
     firma: vi.fn(),
+    corregirNombre: vi.fn(async () => ({ data: { ok: true } })),
+    corregirTitulo: vi.fn(async () => ({ data: { ok: true } })),
   },
 }));
 
@@ -145,6 +147,43 @@ describe('Diplomas para quien emite sin ser admin', () => {
     await screen.findByText('Rosa Emitida');
     expect(screen.getByRole('button', { name: 'Corregir nombre' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Revocar' })).toBeTruthy();
+  });
+
+  // Diego, 10/12/2026: «que en el título del diploma se pueda cambiar el nombre».
+  it('corrige el título de un emitido: mismo número, con motivo, y no deja guardar el mismo', async () => {
+    datos.toasts.length = 0;
+    diplomasApi.corregirTitulo.mockClear();
+    await abrir({}, '/?pestana=enviados');
+    await screen.findByText('Rosa Emitida');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Corregir título' })[0]);
+    const dialogo = await screen.findByRole('dialog', { name: 'Corregir el título' });
+    const titulo = within(dialogo).getByLabelText(/Título correcto/);
+    expect(titulo.value).toBe('Diplomado en Prueba');
+    const corregir = within(dialogo).getByRole('button', { name: 'Corregir' });
+    fireEvent.change(within(dialogo).getByLabelText(/Motivo/), { target: { value: 'El curso cambió de nombre' } });
+    // El mismo título que ya tiene: no se puede.
+    expect(corregir.disabled).toBe(true);
+    fireEvent.change(titulo, { target: { value: '  Diplomado en   Prueba Avanzada ' } });
+    expect(corregir.disabled).toBe(false);
+    fireEvent.click(corregir);
+    await waitFor(() => expect(diplomasApi.corregirTitulo).toHaveBeenCalledTimes(1));
+    const [nexp, valor, motivo] = diplomasApi.corregirTitulo.mock.calls[0];
+    expect(nexp).toBe(datos.diplomas[0].nexpediente);
+    expect(valor).toBe('Diplomado en Prueba Avanzada');
+    expect(motivo).toBe('El curso cambió de nombre');
+    expect(diplomasApi.corregirNombre).not.toHaveBeenCalled();
+    await waitFor(() => expect(datos.toasts.some((t) => t.title === 'Título corregido')).toBe(true));
+  });
+
+  it('el título no pasa de 300 caracteres', async () => {
+    await abrir({}, '/?pestana=enviados');
+    await screen.findByText('Rosa Emitida');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Corregir título' })[0]);
+    const dialogo = await screen.findByRole('dialog', { name: 'Corregir el título' });
+    fireEvent.change(within(dialogo).getByLabelText(/Título correcto/), { target: { value: 'x'.repeat(301) } });
+    fireEvent.change(within(dialogo).getByLabelText(/Motivo/), { target: { value: 'Motivo de prueba' } });
+    expect(within(dialogo).getByText('El título no puede pasar de 300 caracteres.')).toBeTruthy();
+    expect(within(dialogo).getByRole('button', { name: 'Corregir' }).disabled).toBe(true);
   });
 });
 

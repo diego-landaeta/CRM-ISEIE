@@ -33,7 +33,7 @@ vi.mock('@/shared/api/client', () => ({
 // Convocatorias y Revisión de duplicados leen la cabecera de `useAuth`; las otras dos, de `useProjectContext`.
 // (Aquí Convocatorias va siempre con el campus de arriba: no hay vista de empresa que probar.)
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: yo.current, ...ambito.current }) }));
-vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ambito.current }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => ambito.current }));
 vi.mock('@/shared/hooks/useAmbito', () => ({
   useIdsDelAmbito: () => ambito.current.projects.map((p) => p.id),
   useProyectosDelAmbito: () => ambito.current.projects,

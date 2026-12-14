@@ -83,7 +83,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
   const [sugerido, setSugerido] = useState('');
   const [serie, setSerie] = useState<SerieConHuecos | null>(null);
   const [emitiendo, setEmitiendo] = useState(false);
-  const [emitida, setEmitida] = useState<{ id?: number; codigo?: string } | null>(null);
+  const [emitida, setEmitida] = useState<{ id?: number; codigo?: string; aviso_fecha?: string } | null>(null);
 
   const cargar = useCallback(async () => {
     if (!puedeCola || !conversionId) return;
@@ -121,7 +121,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
     if (!cobro || !projectId) return;
     setEmitiendo(true);
     try {
-      const r = await client.post<{ id?: number; codigo?: string }>('/invoices/cola/generar', {
+      const r = await client.post<{ id?: number; codigo?: string; aviso_fecha?: string }>('/invoices/cola/generar', {
         projectId, paymentId: cobro.payment_id,
         ...(forzar ? { forzar: true } : {}),
         ...(numero ? { numero: Number(numero) } : {}),
@@ -129,7 +129,8 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       });
       if (r?.success) {
         setEmitida(r.data || {});
-        toast({ title: 'Factura generada', description: r.data?.codigo || '' });
+        // Sale con la fecha del pago; si la serie obliga a otra, se dice (09/12/2026).
+        toast({ title: 'Factura generada', description: [r.data?.codigo, r.data?.aviso_fecha].filter(Boolean).join(' · ') });
         onEmitida?.(r.data || {});
       }
     } catch (err) {
@@ -188,6 +189,9 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
           <CheckCircle size={16} weight="fill" className="text-success" />
           {emitida ? `Factura ${f?.codigo || ''} emitida` : `Este cobro ya tiene su factura${f?.codigo ? ` ${f.codigo}` : ''}`}
         </p>
+        {emitida?.aviso_fecha ? (
+          <p role="note" className="mt-1 text-xs text-warning-soft-foreground">{emitida.aviso_fecha}</p>
+        ) : null}
         {f?.id ? (
           <button type="button" onClick={() => verPdf(f.id)}
             className="mt-2 h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
