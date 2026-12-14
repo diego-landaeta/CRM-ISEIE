@@ -138,8 +138,27 @@ export interface TutorPanel extends DatosReales {
   empresas: string[] | null;
   carga: { nivel: NivelCarga; texto: string | null; created_at: string } | null;
   desactualizada: boolean;
+  /** #1019: su última entrada a uno de sus cursos de Moodle (la lee la vuelta diaria de alumnos). */
+  ultimo_acceso_moodle?: string | null;
+  /** #1019: sus consultas abiertas que pasan el plazo de administración. */
+  consultas_fuera_de_plazo?: number;
 }
 export interface CampusSinTutor { id: number; campus: string; empresa: string | null }
+
+/** El aviso de tutores inactivos (#1019): lo de la pantalla. */
+export interface AjustesAvisoInactivos {
+  activo: boolean;
+  dias_sin_entrar: number;
+  dias_entre_avisos: number;
+  correo: boolean;
+  /** Falta la migración 385 en la base: el aviso no sale y no se puede cambiar. */
+  sinMigracion?: boolean;
+  cambiadoPor?: string | null;
+  cambiadoAt?: string | null;
+}
+export interface TutorInactivo {
+  id: number; nombre: string; dias_sin_entrar: number | null; consultas_fuera_de_plazo: number; campus: string[];
+}
 
 export interface MediaMediana { media: number | null; mediana: number | null }
 export interface FilaRanking { id: number; nombre: string; consultas: number; pendientes: number; primeraRespuestaHoras: MediaMediana; enPlazoPct: number | null }
@@ -238,7 +257,16 @@ export const consultasApi = {
   panelDeTutores: (ambito: Ambito) =>
     client.get(`/consultas/tutores-panel${qs({
       projectId: ambito.projectId && ambito.projectId > 0 ? ambito.projectId : undefined, issuerId: ambito.issuerId || undefined,
-    })}`) as Promise<ApiResponse<{ tutores: TutorPanel[]; campusSinTutor: CampusSinTutor[]; diasPlazoCarga: number }>>,
+    })}`) as Promise<ApiResponse<{
+      tutores: TutorPanel[]; campusSinTutor: CampusSinTutor[]; diasPlazoCarga: number; avisoInactivos?: AjustesAvisoInactivos;
+    }>>,
+  /** El aviso de tutores inactivos (#1019): los ajustes y a quién se avisa ahora en ese ámbito. */
+  avisoInactivos: (ambito: Ambito) =>
+    client.get(`/consultas/aviso-inactivos${qs({
+      projectId: ambito.projectId && ambito.projectId > 0 ? ambito.projectId : undefined, issuerId: ambito.issuerId || undefined,
+    })}`) as Promise<ApiResponse<{ ajustes: AjustesAvisoInactivos; tutores: TutorInactivo[]; puedeCambiar: boolean }>>,
+  guardarAvisoInactivos: (datos: Pick<AjustesAvisoInactivos, 'activo' | 'dias_sin_entrar' | 'dias_entre_avisos' | 'correo'>) =>
+    client.put('/consultas/aviso-inactivos', datos) as Promise<ApiResponse<AjustesAvisoInactivos>>,
   campusSinTutor: (ambito: Ambito) =>
     client.get(`/consultas/campus-sin-tutor${qs({
       projectId: ambito.projectId && ambito.projectId > 0 ? ambito.projectId : undefined, issuerId: ambito.issuerId || undefined,

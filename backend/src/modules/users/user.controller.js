@@ -419,6 +419,9 @@ const AVISOS = [
   // Entregas sin corregir (#457), en tutores/tutor.entregasAdministracion.js. Solo administración.
   { aviso: 'entregas_fuera_de_plazo', titulo: 'Entregas sin corregir fuera de plazo',
     detalle: 'Cuando una entrega de un alumno de tus campus sigue sin corregir pasado el plazo, o es de un curso sin tutora en el CRM. Solo administración.' },
+  // Tutor inactivo (#1019), en consultas/consultas.tutorInactivo.js. Administración y supervisores.
+  { aviso: 'tutor_inactivo', titulo: 'Tutor inactivo',
+    detalle: 'Cuando un tutor de tus campus lleva días sin entrar en Moodle o tiene consultas fuera de plazo (el correo, solo si está encendido en Consultas › Tutores). Administración y quien supervisa tutores.' },
 ];
 
 export async function misAvisos(req, res, next) {

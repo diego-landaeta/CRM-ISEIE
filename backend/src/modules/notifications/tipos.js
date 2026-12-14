@@ -274,6 +274,13 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Entregas sin corregir fuera de plazo', agrupa: false,
     descripcion: 'Entregas de alumnos de tus campus que siguen sin corregir pasado el plazo, o de cursos sin tutora en el CRM',
   },
+  // CRM-ISEIE#1019 (gemela de CRM#1427): a administración y a quien supervisa tutores, un
+  // tutor que lleva días sin entrar en Moodle o con consultas fuera de plazo. Uno por tutor
+  // y semana; se retira solo (consultas/consultas.tutorInactivo.js).
+  tutor_inactivo: {
+    clase: ACCION, etiqueta: 'Tutor inactivo', agrupa: false,
+    descripcion: 'Un tutor de tus campus lleva días sin entrar en Moodle o tiene consultas fuera de plazo',
+  },
   carga_desactualizada: {
     clase: ACCION, etiqueta: 'Carga de trabajo sin actualizar', agrupa: false,
     descripcion: 'Llevas más de una semana sin actualizar tu carga de trabajo',

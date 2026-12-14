@@ -315,6 +315,10 @@ export const SECCIONES = [
           a('view', 'Ver el panel de consultas', 'Las consultas de los alumnos de sus campus, la carga de cada tutor y las métricas de todos.', yPM(ADMIN_SOPORTE)),
           a('gestionar', 'Gestionar consultas', 'Reasignar una consulta a otro tutor, leer los campus ahora, sincronizar alumnos y el token de cada tutor.', ADMIN_SOPORTE),
           a('atender', 'Atender sus consultas', 'Su bandeja: responder y cerrar sus consultas, escribir a sus alumnos, su carga de trabajo y sus métricas.', ['tutor', 'tutor_redactor'], { independiente: true, propia: true }),
+          // CRM-ISEIE#1019 (gemela de CRM#1427): el aviso de tutores inactivos. Lo recibe quien
+          // tiene esta y, además, quien supervisa tutores (`tutores.supervisar`), con su alcance.
+          a('aviso_inactivos', 'Avisos de tutores inactivos', 'Recibir en la campana (y por correo si está encendido) el aviso de los tutores de sus campus que llevan días sin entrar en Moodle o tienen consultas fuera de plazo, y ver en Consultas › Tutores a quién se avisa. Quien supervisa tutores lo recibe también.', ADMIN),
+          a('aviso_inactivos_ajustes', 'Ajustes del aviso de tutores inactivos', 'Encender o apagar el aviso de tutores inactivos, los días sin entrar en Moodle que lo disparan, cada cuántos días puede repetirse y si sale también por correo. Vale para todos los campus: de serie, solo el super admin.', NADIE, { requiere: ['consultas.aviso_inactivos'] }),
         ],
       },
     ],
