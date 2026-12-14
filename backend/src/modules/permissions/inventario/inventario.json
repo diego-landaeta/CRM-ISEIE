@@ -10063,6 +10063,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/leads/:id/merge-preview",
+  "tipo": "ruta",
+  "modulo": "leads",
+  "metodo": "GET",
+  "ruta": "/api/leads/:id/merge-preview",
+  "relativa": "GET /:id/merge-preview",
+  "controlador": "previewMerge",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/leads/:id/merge",
   "tipo": "ruta",
   "modulo": "leads",

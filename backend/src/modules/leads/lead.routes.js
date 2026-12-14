@@ -58,6 +58,8 @@ router.get('/:id', puede('leads.view'), leadController.getById);
 router.get('/:id/campus', puede('leads.view'), leadController.avanceEnMoodle);
 // Sus suspensiones y reactivaciones en Moodle (gemela de CRM#531): estado e historial. Solo lee el CRM.
 router.get('/:id/suspensiones-moodle', puede('leads.view'), leadController.suspensionesEnMoodle);
+// CRM-ISEIE#1005: vista previa de la fusion (solo lee), antes del POST real.
+router.get('/:id/merge-preview', puede('leads.edit'), leadController.previewMerge);
 router.post('/:id/merge', puede('leads.edit'), leadController.mergeLeads);
 
 // Creacion manual (formulario interno)

@@ -704,6 +704,11 @@ export async function reassignPending(projectId) {
   return await leadModel.reassignPendingRoundRobin(projectId);
 }
 
+// CRM-ISEIE#1005: vista previa de la fusion para el dialogo (no escribe nada).
+export async function previsualizarFusion({ winnerId, loserId }) {
+  return await leadModel.previsualizarFusion({ winnerId, loserId });
+}
+
 // Fusiona dos leads (winner + loser). Validaciones de negocio antes de llamar al model.
 export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId }) {
   if (!comment || comment.trim().length < 3) {
