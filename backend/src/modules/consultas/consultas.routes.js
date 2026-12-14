@@ -64,6 +64,11 @@ router.get('/tutores-panel', administracion, ctrl.panelDeTutores);
 router.get('/campus-sin-tutor', administracion, ctrl.campusSinTutor);
 router.post('/sincronizar-alumnos', gestion, ctrl.sincronizarAlumnosAhora);
 router.get('/metricas', suyasOTodas, ctrl.verMetricas);
+// Avisos del campus (CRM-ISEIE#1057): las notificaciones de Moodle de cada tutora. Las suyas
+// (`consultas.atender`) o las de sus campus con `?todas=1` (`consultas.view`); marcar leídas,
+// solo las suyas.
+router.get('/avisos-campus', suyasOTodas, ctrl.avisosDelCampus);
+router.post('/avisos-campus/leidas', atiende, ctrl.marcarAvisosLeidos);
 
 /*
   EL PLUGIN DEL CRM EN EL MOODLE DE CADA CAMPUS (#679), SOLO EN PRUEBAS.

@@ -308,6 +308,13 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Moodle con actualización pendiente', agrupa: false,
     descripcion: 'El Moodle de un campus espera a que un administrador complete una actualización',
   },
+  // CRM-ISEIE#1057: las notificaciones del campus de la tutora (entregas, foros, cuestionarios).
+  // UNA por tutora, campus y curso con cuántas tiene sin leer, que se pone al día sola y se
+  // retira al marcarlas leídas (consultas.notificacionesCampus.js): no una por notificación.
+  moodle_avisos_campus: {
+    clase: ACCION, etiqueta: 'Avisos del campus', agrupa: false,
+    descripcion: 'Entregas, mensajes en foros y cuestionarios de tus cursos en Moodle, agrupados por curso',
+  },
   // Matrícula automática (#767): a administración del campus (sus admins y los super admin).
   // Una por alumno: cada una es una matrícula que hacer o que arreglar.
   matricula_moodle_lista: {

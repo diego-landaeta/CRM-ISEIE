@@ -38,6 +38,7 @@ import { claveDelCampus, firmaValida, apuntarAviso } from './consultas.plugin.js
 import { anotarActualizacion, leerEstado } from './consultas.actualizacion.js';
 import { avisoSchema, estadoAlumnoSchema } from './consultas.validation.js';
 import { procesarEstadoAlumno } from './consultas.estadoAlumno.js';
+import { recibirNotificacion } from './consultas.notificacionesCampus.js';
 import { suspensionesMoodleActivas } from '../../shared/config/soloEnPruebas.js';
 import { suspensionesListas } from '../leads/suspensiones-moodle.js';
 
@@ -65,6 +66,8 @@ export async function recibirAviso(projectId, cuerpo, cabecera, { ahoraMs = Date
   }
   await apuntarAviso(projectId);
   if (aviso?.evento === 'estado_alumno') return recibirEstadoAlumno(projectId, aviso);
+  // Las notificaciones del campus de la tutora (CRM-ISEIE#1057): entregas, foros, cuestionarios.
+  if (aviso?.evento === 'notificacion') return recibirNotificacion(projectId, aviso);
   return procesarAviso(projectId, aviso);
 }
 
