@@ -21,7 +21,7 @@ const { query } = await import('../src/shared/config/db.js');
 const { list, unreadCount } = await import('../src/modules/notifications/notifications.service.js');
 const model = await import('../src/modules/consultas/consultas.model.js');
 const { revisarPlazos } = await import('../src/modules/consultas/consultas.plazos.js');
-const { NO_ESCRIBIR_A_TUTORES } = await import('../src/shared/config/frenoTutores.js');
+const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
 
 const { PLAZO_HORAS } = model;
 const marca = `t1254${Date.now()}`;
@@ -140,7 +140,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     expect(avisos[0].metadata.total).toBe(3);
     expect(avisos[0].message).toContain(a.nombre);
     expect(avisos[0].target_user_ids.map(Number)).toEqual([t]);
-    expect((await unreadCount(t, 'tutor'))).toBe(1);
+    expect((await unreadCount(t, 'tutor')).total).toBe(1);
     const enCampana = (await list({ userId: t, role: 'tutor' })).filter((x) => x.type === 'consulta_cerca_del_plazo');
     expect(enCampana).toHaveLength(1);
 
@@ -157,7 +157,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     expect(ahora[0].retirado).toBe(false);
     expect(ahora[0].title).toBe('Tienes 2 consultas cerca del plazo');
     expect(ahora[0].message).not.toContain(a.nombre);
-    expect((await unreadCount(t, 'tutor'))).toBe(1);
+    expect((await unreadCount(t, 'tutor')).total).toBe(1);
 
     // Responde otra: pasa a 1 (y enlaza a esa consulta).
     await model.guardarRespuestaDelCrm(b.id, t, 'Listo también');
@@ -172,7 +172,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     expect(ahora).toHaveLength(1);
     expect(ahora[0].retirado).toBe(true);
     expect(ahora[0].motivo).toBe('respondida');
-    expect((await unreadCount(t, 'tutor'))).toBe(0);
+    expect((await unreadCount(t, 'tutor')).total).toBe(0);
 
     // Y la vuelta siguiente no lo resucita.
     await revisarPlazos({ projectIds: [p], enviar: correoSimulado() });
@@ -188,7 +188,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     const [antes] = await abiertos('consulta_cerca_del_plazo', p, t);
     // La tutora lo lee.
     await query('UPDATE admin_notifications SET read_by_user_ids = ARRAY[$2::int] WHERE id = $1', [antes.id, t]);
-    expect((await unreadCount(t, 'tutor'))).toBe(0);
+    expect((await unreadCount(t, 'tutor')).total).toBe(0);
 
     await pasada(p, t);
     await revisarPlazos({ projectIds: [p], enviar: correoSimulado() });
@@ -196,7 +196,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     expect(despues).toHaveLength(1);
     expect(despues[0].id).toBe(antes.id);
     expect(despues[0].title).toBe('Tienes 4 consultas cerca del plazo');
-    expect((await unreadCount(t, 'tutor'))).toBe(1);
+    expect((await unreadCount(t, 'tutor')).total).toBe(1);
   });
 
   it('cada tutora tiene el suyo; otro campus, otro aviso', async () => {
@@ -222,7 +222,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     const cs = [await pasada(p, t), await pasada(p, t), await pasada(p, t)];
     const enviar = correoSimulado();
     await revisarPlazos({ projectIds: [p], enviar });
-    if (NO_ESCRIBIR_A_TUTORES) {
+    if (noEscribirATutores()) {
       expect(enviar).not.toHaveBeenCalled();
     } else {
       expect(enviar).toHaveBeenCalledTimes(1);
@@ -265,7 +265,7 @@ describe('#1254 · un aviso por tutora con todas sus consultas cerca del plazo',
     const viejo = await query(`SELECT metadata->>'resuelta' AS m FROM admin_notifications WHERE id = $1`, [rows[0].id]);
     expect(viejo.rows[0].m).toBe('agrupado');
     expect(await abiertos('consulta_cerca_del_plazo', p, t)).toHaveLength(1);
-    expect((await unreadCount(t, 'tutor'))).toBe(1);
+    expect((await unreadCount(t, 'tutor')).total).toBe(1);
   });
 });
 

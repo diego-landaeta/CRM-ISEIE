@@ -127,6 +127,7 @@ const { default: usuarios } = await import('../src/modules/users/index.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
 const { revisar, _olvidarTabla } = await import('../src/modules/users/brevo-bloqueos.js');
 const { startBrevoBloqueadosScheduler } = await import('../src/jobs/brevoBloqueadosScheduler.js');
+const latido = await import('../src/jobs/latido.js');
 
 const app = express();
 app.use(express.json());
@@ -286,8 +287,15 @@ describe('la marca y el botón «Desbloquear en Brevo»', () => {
 describe('interruptor apagado (de serie)', () => {
   beforeEach(() => { delete process.env.BREVO_BLOQUEADOS_ACTIVO; });
 
-  it('la tarea no arranca y una vuelta no pregunta nada a Brevo', async () => {
+  it('la tarea queda programada pero apagada, y una vuelta no pregunta nada a Brevo', async () => {
+    // Desde la #1276 se programa siempre: con el interruptor apagado no da la vuelta,
+    // y al encenderlo en la pantalla vuelve sola, sin reiniciar. Devuelve si está encendida.
     expect(startBrevoBloqueadosScheduler()).toBe(false);
+    const t = latido._internos.tareas.get('brevo_bloqueados');
+    expect(t?.modulo?.clave).toBe('BREVO_BLOQUEADOS_ACTIVO');
+    expect(t.modulo.encendido()).toBe(false);
+    clearInterval(t.timer); clearTimeout(t.timer);
+    latido._internos.tareas.delete('brevo_bloqueados');
     expect(await revisar()).toEqual({ apagado: true });
     expect(fetchFalso).not.toHaveBeenCalled();
     expect(campana).toHaveLength(0);

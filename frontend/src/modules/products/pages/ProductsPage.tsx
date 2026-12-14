@@ -14,6 +14,7 @@ import { rutaPermitida } from '@/shared/components/layout/Sidebar';
 import { RUTA_FORMACIONES } from '../lib/rutasFormacion';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 const ProductFormDialog = lazy(() => import('../components/ProductFormDialog'));
 
@@ -98,14 +99,16 @@ export default function ProductsPage() {
     /* El margen de scroll de lo que señala el recorrido (#619, tanda I): que la
        barra fija de arriba no tape el principio de lo señalado. */
     <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Catálogo</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {activeProject?.nombre ? `${activeProject.nombre} · ` : ''}Productos, cursos o servicios que vendes.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <PageHeader
+        title="Catálogo"
+        subtitle={(
+          <>
+          {activeProject?.nombre ? `${activeProject.nombre} · ` : ''}Productos, cursos o servicios que vendes.
+          </>
+        )}
+        actions={(
+          <>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
           <VerRecorrido id="productos" listo={!loading} />
           {/* Gemela de CRM#1113: la formación entera (datos, módulos y tutoras) en una ficha.
               La entrada sale con su permiso (`rutaPermitida`, SIN_ENTRADA del Sidebar). */}
@@ -128,7 +131,9 @@ export default function ProductsPage() {
             Nuevo producto
           </button>
         </div>
-      </header>
+          </>
+        )}
+      />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div data-recorrido="productos-buscar" className="relative flex-1 max-w-md">

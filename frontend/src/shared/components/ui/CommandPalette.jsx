@@ -160,6 +160,8 @@ const VACIO = {
   tutores: [], facturasColaborador: [], diplomas: [], cursosMoodle: [],
 };
 
+
+const ES_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 export default function CommandPalette() {
   const { user, logout, permissions } = useAuth();
   const navigate = useNavigate();
@@ -493,7 +495,8 @@ export default function CommandPalette() {
 
         <div className="border-t border-border px-4 py-2 flex items-center justify-between text-[10px] text-muted-foreground/70 bg-muted/30">
           <span className="inline-flex items-center gap-1.5">
-            <Command size={10} /> + K  para abrir/cerrar
+            {/* «⌘» solo en Mac; en Windows y Linux es Ctrl (QA, 07/12). */}
+            {ES_MAC ? <Command size={10} /> : 'Ctrl'} + K  para abrir/cerrar
           </span>
           <span className="hidden sm:inline-flex items-center gap-2">
             <span>↑ ↓ navegar</span>

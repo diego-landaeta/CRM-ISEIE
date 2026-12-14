@@ -73,6 +73,8 @@ import installationModule from './modules/installation/index.js';
 import credentialsModule from './modules/credentials/index.js';
 import dossiersModule from './modules/dossiers/index.js';
 import reportsModule from './modules/reports/index.js';
+// Configuración › Módulos y tareas programadas (gemela de CRM#1276): solo super admin.
+import tareasProgramadasModule from './modules/tareas-programadas/index.js';
 import clientErrorsModule from './modules/client-errors/index.js';
 import copiaDiariaModule from './modules/copia-diaria/index.js';
 import informeMensualModule from './modules/informe-mensual/index.js';
@@ -130,6 +132,7 @@ import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncSched
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
+import { startImpagoScheduler } from './jobs/impagoScheduler.js';
 import { startTutorCommissionsScheduler } from './jobs/tutorCommissionsScheduler.js';
 import { startTutoresCampusScheduler } from './jobs/tutoresCampusScheduler.js';
 import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.js';
@@ -155,13 +158,19 @@ import { startMoodleAvisosScheduler } from './jobs/moodleAvisosScheduler.js';
 import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 // Tablero de tareas del equipo (#210, paridad con MultiCRM): solo en pruebas.
 import tasksModule from './modules/tasks/index.js';
+import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
 import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js';
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
 // el aviso de entregas sin corregir (#457) y el plugin del CRM en cada Moodle (#406).
-import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo, cobroAutomaticoActivo, seguimientoLinksActivo } from './shared/config/soloEnPruebas.js';
+import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo } from './shared/config/soloEnPruebas.js';
+// El encendido de cada módulo desde la pantalla (gemela de CRM#1276, segunda parte).
+import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
+import { soloConModulo } from './shared/middleware/soloConModulo.js';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas también en el servidor, hasta que Diego lo apruebe.
 import linksPagoModule from './modules/links-pago/index.js';
+// Impago: aviso del vencimiento, suspensión en Moodle y reactivación (#1028, gemela de CRM#1439).
+import impagosModule from './modules/impagos/index.js';
 import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook-tokens/portero.js';
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
@@ -207,14 +216,14 @@ app.use('/api/woocommerce/webhook', wcWebhook);
 // El aviso del plugin del CRM en cada Moodle (#406, gemela de MultiCRM #679): cada mensaje
 // del campus, firmado. Solo en pruebas hasta aprobarlo (PLUGIN_MOODLE_EN_PRODUCCION): sin
 // montar, responde 404 y ningún campus puede conectarse ni avisar al CRM de producción.
-if (pluginMoodleActivo()) app.use('/api/moodle-avisos', moodleAvisos);
-else logger.info('Rutas SKIP (solo en pruebas): /api/moodle-avisos (plugin del CRM en Moodle)');
+// Siempre montado (gemela de CRM#1276): con el plugin apagado, 404 en cada petición.
+app.use('/api/moodle-avisos', soloConModulo(pluginMoodleActivo), moodleAvisos);
 
 // El aviso de GitHub (CRM-ISEIE#435): las issues del repositorio, al tablero. Firmado
 // (X-Hub-Signature-256), con su parser en bruto. Solo con el tablero montado y
 // GITHUB_TABLERO_ACTIVO encendido (apagado de serie): si no, 404.
-if (tareasActivas() && githubTableroActivo()) app.use('/api/github/webhook', githubWebhook);
-else logger.info('Rutas SKIP (GITHUB_TABLERO_ACTIVO apagado): /api/github/webhook');
+// Siempre montado (gemela de CRM#1276): se mira en cada petición, así se enciende sin reiniciar.
+app.use('/api/github/webhook', soloConModulo(() => tareasActivas() && githubTableroActivo()), githubWebhook);
 
 // El aviso de Stripe (CRM#680), igual: en bruto y ANTES del express.json general. La firma
 // se calcula sobre el cuerpo tal cual llega; el express.json de abajo lo convertía en
@@ -349,6 +358,11 @@ app.get('/api/health/detailed', async (_req, res) => {
 });
 
 // Catálogo de módulos a montar.
+// Un módulo con interruptor (gemela de CRM#1276): se monta siempre y contesta 404 mientras
+// esté apagado; se enciende en Configuración › Módulos y tareas programadas sin reiniciar.
+// `siFalla`: qué hacer si el interruptor falla (apagado si mueve dinero, CRM#1299).
+const conInterruptor = (mod, encendido, { siFalla = true } = {}) => ({ ...mod, encendido, siFalla });
+
 const MODULES = [
   authModule,
   whatsappModule,
@@ -373,7 +387,7 @@ const MODULES = [
   conciliacionModule,
   // Facturas de colaboradores (#202): la lista, el enlace del mes y «Mi factura».
   // Solo en pruebas también en el servidor: en producción ni la API ni la tarea del mes.
-  ...(facturasColaboradorActivas() ? [facturasColaboradorModule] : []),
+  conInterruptor(facturasColaboradorModule, facturasColaboradorActivas),
   // Cobros de PayPal y extractos del banco (#766): cada ruta contesta 404 con su interruptor apagado.
   cobrosExternosModule,
   // Monitask (#236): cada ruta contesta 404 con MONITASK_ACTIVO apagado.
@@ -443,26 +457,29 @@ const MODULES = [
   // «Pregunta a tus datos» (#30): sin clave de Claude contesta 503 SIN_CLAVE.
   iaAnalisisModule,
   // El tablero aún no está aprobado para producción: solo en local y /staging.
-  ...(tareasActivas() ? [tasksModule] : []),
+  conInterruptor(tasksModule, tareasActivas),
   // Links de pago (#407): solo en pruebas también en el servidor, hasta que Diego lo apruebe.
-  ...(linksPagoActivos() ? [linksPagoModule] : []),
+  // Mueve dinero: si el interruptor falla, apagado (CRM#1299).
+  conInterruptor(linksPagoModule, linksPagoActivos, { siFalla: false }),
+  // Configuración › Módulos y tareas programadas (gemela de CRM#1276): solo super admin.
+  tareasProgramadasModule,
+  // Impagos y suspensiones (#1028, gemela de CRM#1439). Cada campus empieza apagado.
+  impagosModule,
 ];
-if (!linksPagoActivos()) logger.info('Modulo SKIP (solo en pruebas): /api/links-pago');
-if (!tareasActivas()) logger.info('Modulo SKIP (solo en pruebas): /api/tasks');
-
-if (!facturasColaboradorActivas()) logger.info('Modulo SKIP (solo en pruebas): /api/facturas-colaborador');
 
 for (const mod of MODULES) {
-  app.use(mod.prefix, mod.router);
-  logger.info(`Modulo registrado: ${mod.prefix}`);
+  // Un módulo con interruptor: el filtro va delante de todas sus rutas (también alias y públicas).
+  const puerta = mod.encendido ? [soloConModulo(mod.encendido, { siFalla: mod.siFalla })] : [];
+  app.use(mod.prefix, ...puerta, mod.router);
+  logger.info(`Modulo registrado: ${mod.prefix}${mod.encendido ? ` (con interruptor; ahora ${mod.encendido() ? 'encendido' : 'apagado'})` : ''}`);
   // Un modulo puede responder tambien por su nombre anterior. Sirve para
   // renombrar sin romper lo que ya apuntaba al viejo.
   if (mod.alias) {
-    app.use(mod.alias, mod.router);
+    app.use(mod.alias, ...puerta, mod.router);
     logger.info(`Modulo registrado (alias): ${mod.alias}`);
   }
   if (mod.publicMount) {
-    app.use(mod.publicMount.prefix, mod.publicMount.router);
+    app.use(mod.publicMount.prefix, ...puerta, mod.publicMount.router);
     logger.info(`Modulo registrado (public): ${mod.publicMount.prefix}`);
   }
 }
@@ -539,8 +556,15 @@ process.on('uncaughtException', (err) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
+  app.listen(PORT, async () => {
     logger.info(`CRM-ISEIE API corriendo en puerto ${PORT}`);
+    // Gemela de CRM#1276: lo puesto en «Módulos y tareas programadas», antes de la primera
+    // vuelta de ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
+    await refrescarTareas();
+    iniciarAjustesTareas();
+    // Y el encendido de cada módulo (gemela de CRM#1276, segunda parte).
+    await refrescarModulos();
+    iniciarModulos();
     if (process.env.EMAIL_SEQ_DISABLED !== '1') {
       try {
         startEmailSequenceScheduler();
@@ -646,6 +670,12 @@ if (process.env.NODE_ENV !== 'test') {
     } catch (err) {
       logger.error({ err }, 'Disputas de Stripe: el sondeo falló al arrancar');
     }
+    // Impago (#1028, gemela de CRM#1439): cada hora; cada campus decide en Finanzas › Impagos.
+    try {
+      startImpagoScheduler();
+    } catch (err) {
+      logger.error({ err }, 'Impago: la vuelta falló al arrancar');
+    }
     // Seguridad del MCP (#237, desde #194 y #195): fuera del bloque de Stripe
     // a propósito, para que apagar la sincronización de Stripe no la apague.
     // Cada uno con su interruptor en el .env, como los demás trabajos.
@@ -671,8 +701,8 @@ if (process.env.NODE_ENV !== 'test') {
       ['cursos pendientes', startCursosPendientesScheduler],
       ['avisos del Moodle', startMoodleAvisosScheduler],
       ['diplomas revertidos', startCertifexReversionesScheduler],
-      // El repaso de los campus con el plugin: solo con el plugin aprobado (PLUGIN_MOODLE_EN_PRODUCCION).
-      ...(pluginMoodleActivo() ? [['repaso de los campus con el plugin', startMoodleSincronizacionScheduler]] : []),
+      // El repaso de los campus con el plugin: siempre programado, mira su módulo en cada vuelta (CRM#1276).
+      ['repaso de los campus con el plugin', startMoodleSincronizacionScheduler],
     ]) {
       try {
         arrancar();
@@ -683,13 +713,14 @@ if (process.env.NODE_ENV !== 'test') {
     // Entregas sin corregir (#457): lee Moodle y escribe a tutoras y administración.
     // Apagado en producción hasta aprobarlo (PLUGIN_MOODLE_EN_PRODUCCION=1), como en el 360.
     try {
-      if (pluginMoodleActivo()) startEntregasSinCorregirScheduler();
+      startEntregasSinCorregirScheduler(); // mira su módulo en cada vuelta (CRM#1276)
     } catch (err) {
       logger.error({ err }, 'entregas sin corregir: el trabajo falló al arrancar');
     }
     // Links de pago (#407, gemela de CRM#680): desactivar en Stripe los que caducan sin
     // pagar. Solo con los links encendidos (LINKS_PAGO_EN_PRODUCCION); sin interruptor propio.
-    if (linksPagoActivos()) {
+    // Siempre programadas: cada una mira su módulo en cada vuelta (gemela de CRM#1276).
+    {
       try {
         startLinksPagoCaducidadScheduler();
       } catch (err) {
@@ -703,9 +734,9 @@ if (process.env.NODE_ENV !== 'test') {
       }
     }
     // Cobro automático de las cuotas (gemela de CRM 309): el reintento y el repaso del plan en Stripe.
-    if (cobroAutomaticoActivo()) startCobroAutomaticoScheduler();
+    startCobroAutomaticoScheduler();
     // Seguimiento de los links sin pagar (gemela de CRM#984): aperturas, aviso a la gestora y recordatorios.
-    if (seguimientoLinksActivo()) startLinksPagoSeguimientoScheduler();
+    startLinksPagoSeguimientoScheduler();
     if (process.env.MCP_VIGILANCIA_DISABLED !== '1') {
       try {
         startMcpVigilanciaScheduler();   // alertas de uso raro
@@ -714,7 +745,7 @@ if (process.env.NODE_ENV !== 'test') {
       }
     }
     // Facturas de colaboradores (#202): el correo del mes y el recordatorio del día 5.
-    if (facturasColaboradorActivas()) {
+    {
       try {
         startFacturasColaboradorScheduler();
       } catch (err) {
@@ -780,7 +811,7 @@ if (process.env.NODE_ENV !== 'test') {
     // Los adjuntos de WhatsApp que se quedaron a medias con el reinicio (como en MultiCRM).
     recuperarAdjuntosDeWhatsapp();
     // El correo de cada mañana del tablero (se apaga con TAREAS_DIARIO_DISABLED=1).
-    if (tareasActivas()) {
+    {
       try {
         startTasksDailySummaryScheduler();
       } catch (err) {

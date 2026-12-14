@@ -5,13 +5,33 @@ import { monitaskActivo } from './interruptor.js';
 import * as servicio from './monitask.service.js';
 import {
   guardarAppSchema, desconectarSchema, sincronizarSchema, actividadSchema, diasSchema,
-  cotejoSchema, idSchema, emparejarSchema, callbackSchema,
+  cotejoSchema, idSchema, emparejarSchema, callbackSchema, conexionIdSchema, conexionSchema,
 } from './monitask.validation.js';
 
 function validar(schema, datos) {
   const r = schema.safeParse(datos);
   if (!r.success) throw new AppError(r.error.errors[0].message, 400, 'VALIDATION_ERROR');
   return r.data;
+}
+
+/** La conexión de la petición (cuerpo `conexion_id` o `?conexion=`), o la 1 (CRM-ISEIE#1064). */
+const conexionDe = (req) => validar(conexionIdSchema, {
+  conexion_id: req.body?.conexion_id ?? req.query?.conexion ?? null,
+}).conexion_id || 1;
+
+export async function crearConexion(req, res, next) {
+  try {
+    const b = validar(conexionSchema, req.body || {});
+    res.status(201).json({ success: true, data: await servicio.crearConexion({ nombre: b.nombre, issuerId: b.issuer_id || null }, req.user.userId) });
+  } catch (err) { next(err); }
+}
+
+export async function renombrarConexion(req, res, next) {
+  try {
+    const { id } = validar(idSchema, req.params);
+    const b = validar(conexionSchema, req.body || {});
+    res.json({ success: true, data: await servicio.renombrarConexion(id, { nombre: b.nombre, issuerId: b.issuer_id || null }, req.user.userId) });
+  } catch (err) { next(err); }
 }
 
 // GET /api/monitask/estado — la tarjeta de Integraciones y la cabecera de Actividad.
@@ -26,7 +46,7 @@ export async function guardarApp(req, res, next) {
   try {
     const b = validar(guardarAppSchema, req.body || {});
     const data = await servicio.guardarApp(
-      { clientId: b.client_id, clientSecret: b.client_secret || null, margenPct: b.margen_pct ?? null },
+      { clientId: b.client_id, clientSecret: b.client_secret || null, margenPct: b.margen_pct ?? null, conexionId: conexionDe(req) },
       req.user.userId,
     );
     res.json({ success: true, data });
@@ -37,7 +57,7 @@ export async function guardarApp(req, res, next) {
 export async function desconectar(req, res, next) {
   try {
     const q = validar(desconectarSchema, req.query || {});
-    const data = await servicio.desconectar({ todo: q.todo === '1' || q.todo === 'true' });
+    const data = await servicio.desconectar({ todo: q.todo === '1' || q.todo === 'true', conexionId: conexionDe(req) });
     res.json({ success: true, data });
   } catch (err) { next(err); }
 }
@@ -45,7 +65,7 @@ export async function desconectar(req, res, next) {
 // POST /api/monitask/conexion/autorizar — la dirección de Monitask a la que ir.
 export async function autorizar(req, res, next) {
   try {
-    res.json({ success: true, data: await servicio.iniciarConexion(req.user.userId) });
+    res.json({ success: true, data: await servicio.iniciarConexion(req.user.userId, process.env, conexionDe(req)) });
   } catch (err) { next(err); }
 }
 
@@ -55,8 +75,12 @@ export async function sincronizar(req, res, next) {
     const b = validar(sincronizarSchema, req.body || {});
     const rango = b.desde && b.hasta ? { desde: b.desde, hasta: b.hasta } : servicio.ultimosDias(servicio.diasNocturnos());
     // Que esté conectado se comprueba antes de responder: si no, el botón diría «en marcha» y nada.
-    await servicio.tokenVigente();
-    servicio.sincronizarEnSegundoPlano(rango);
+    // Una conexión pedida, o todas las conectadas (CRM-ISEIE#1064); sin ninguna, el token
+    // de la 1 dice por qué, como antes.
+    const pedida = req.body?.conexion_id != null ? conexionDe(req) : null;
+    if (pedida) await servicio.tokenVigente({ conexionId: pedida });
+    else if (!(await servicio.estado()).conexiones.some((c) => c.conectada)) await servicio.tokenVigente();
+    servicio.sincronizarEnSegundoPlano({ ...rango, ...(pedida ? { conexionId: pedida } : {}) });
     res.status(202).json({ success: true, data: { en_marcha: true, ...rango } });
   } catch (err) { next(err); }
 }
@@ -127,7 +151,7 @@ export async function vueltaOAuth(req, res) {
   if (r.ok) {
     // La primera carga: el último mes, que es lo que Monitask suele guardar.
     try {
-      servicio.sincronizarEnSegundoPlano(servicio.ultimosDias(31));
+      servicio.sincronizarEnSegundoPlano({ ...servicio.ultimosDias(31), conexionId: r.conexionId || 1 });
     } catch { /* ya había una en marcha */ }
   }
   res.redirect(302, servicio.urlDeVuelta(r.ok ? 'conectado' : 'error', r.ok ? null : r.motivo));

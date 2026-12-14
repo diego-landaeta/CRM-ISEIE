@@ -2,6 +2,8 @@ import { query, getClient } from '../../shared/config/db.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { COBRADO_DE } from './cobrado.js';
 import { textoMotivoBaja } from './baja-alumno.motivos.js';
+import { ESTADOS_ABIERTOS } from '../stripe-payments/disputas.model.js';
+import { logger } from '../../shared/utils/logger.js';
 
 /*
   LA BAJA DEL ALUMNO EN LA VENTA (sobre CRM#1113 / CRM-ISEIE#767, alumnos activos).
@@ -10,9 +12,15 @@ import { textoMotivoBaja } from './baja-alumno.motivos.js';
   motivo y nota. Desde esa fecha la venta deja de contar como activa en
   Productos › Formaciones › Alumnos (formacion-alumnos.reglas.js).
 
+  Desde CRM-ISEIE#1066 (Diego, 07/12/2026) también se da desde la ficha del cliente,
+  enseña las DISPUTAS abiertas de sus cargos (`disputas`) y, si se marca «No
+  pagará más» (`dejarDeCobrar`), apaga el cobro automático y cancela la
+  suscripción de Stripe de la venta. Sin esa casilla, como siempre: no toca cobros.
+
   Lo que NO hace, a propósito:
-    · no anula facturas ni toca cobros, cuotas ni el cobro automático: si quedan
-      cuotas por cobrar, solo lo AVISA (`avisos`) para que se decida aparte;
+    · no anula facturas ni toca cobros ni cuotas: si quedan cuotas por cobrar,
+      solo lo AVISA (`avisos`) para que se decida aparte;
+    · deshacer la baja NO vuelve a encender lo que se paró: se dice en el aviso;
     · no da de baja en Moodle: lo hacen las tutoras o Make;
     · no es CRM#531 (impagos y suspensiones de Make), que sigue en espera.
 
@@ -66,6 +74,39 @@ async function avisosDe(conversionId) {
   };
 }
 
+/**
+ * Las disputas ABIERTAS de los cargos de Stripe de la venta (CRM-ISEIE#1066): importe,
+ * motivo, fecha límite para responder y lo decidido. Solo avisa; no impide la baja.
+ */
+async function disputasDe(conversionId) {
+  try {
+    const { rows } = await query(
+      `SELECT sp.id, sp.stripe_id, sp.dispute_id, sp.dispute_status, sp.dispute_reason,
+              COALESCE(sp.dispute_amount, sp.amount) AS importe, sp.currency,
+              sp.dispute_evidence_due_by, sp.dispute_my_decision, sp.stripe_created_at
+         FROM stripe_payments sp
+        WHERE sp.conversion_id = $1 AND sp.disputed = true AND sp.dispute_status = ANY($2::text[])
+        ORDER BY sp.dispute_evidence_due_by NULLS LAST, sp.id`,
+      [conversionId, ESTADOS_ABIERTOS]
+    );
+    return rows.map((d) => ({
+      id: Number(d.id),
+      cargo: d.stripe_id,
+      disputa: d.dispute_id || null,
+      estado: d.dispute_status,
+      motivo: d.dispute_reason || null,
+      importe: Number(d.importe || 0),
+      moneda: String(d.currency || 'EUR').toUpperCase(),
+      responder_antes_de: d.dispute_evidence_due_by || null,
+      decision: d.dispute_my_decision || null,
+      cargo_el: d.stripe_created_at || null,
+    }));
+  } catch (err) {
+    if (sinMigracion(err)) return [];
+    throw err;
+  }
+}
+
 const conTexto = (b) => (b ? { ...b, motivo_texto: textoMotivoBaja(b.motivo) } : null);
 
 /** La baja de la venta (o null), su historial y los avisos de cobro. */
@@ -87,7 +128,7 @@ export async function leerBaja(conversionId) {
       [conversionId]
     ));
   } catch (err) {
-    if (sinMigracion(err)) return { disponible: false, baja: null, historial: [], avisos: await avisosDe(conversionId) };
+    if (sinMigracion(err)) return { disponible: false, baja: null, historial: [], avisos: await avisosDe(conversionId), disputas: await disputasDe(conversionId) };
     throw err;
   }
   if (!venta) throw new AppError('Venta no encontrada', 404, 'CONVERSION_NOT_FOUND');
@@ -111,6 +152,7 @@ export async function leerBaja(conversionId) {
       at: h.created_at,
     })),
     avisos: await avisosDe(conversionId),
+    disputas: await disputasDe(conversionId),
   };
 }
 
@@ -130,12 +172,66 @@ async function rastroEnLaFicha(leadId, texto, userId) {
   } catch { /* el rastro no debe tumbar nada */ }
 }
 
+const TEXTO_PARO = {
+  cobro_automatico: { apagado: 'cobro automático apagado', no_habia: null },
+  suscripcion: { cancelada: 'suscripción de Stripe cancelada', ya_cerrada: null, no_habia: null },
+};
+
+/**
+ * «No pagará más» (CRM-ISEIE#1066): apaga el cobro automático de las cuotas y cancela
+ * la suscripción de Stripe de la venta. Cada parte por su lado: si una falla, la
+ * otra se hace igual y se dice cuál falló. Nunca lanza.
+ */
+async function pararCobros(conversionId, userId) {
+  const r = { cobro_automatico: 'no_habia', suscripcion: 'no_habia', errores: [] };
+  try {
+    const { rows: [ca] } = await query(
+      `SELECT c.id, c.project_id, ca.activo
+         FROM conversions c LEFT JOIN conversion_cobro_auto ca ON ca.conversion_id = c.id
+        WHERE c.id = $1`, [conversionId]);
+    if (ca?.activo) {
+      // Import perezoso: links-pago tira de ventas y no queremos un ciclo al cargar.
+      const cobroAuto = await import('../links-pago/links-pago.cobro-auto.js');
+      await cobroAuto.desactivar({ venta: { id: ca.id, project_id: ca.project_id }, userId });
+      r.cobro_automatico = 'apagado';
+    }
+  } catch (err) {
+    if (err?.code !== SIN_TABLA) {
+      r.cobro_automatico = 'error';
+      r.errores.push(`El cobro automático no se pudo apagar: ${err.message}`);
+      logger.error({ conversionId, err: err.message }, 'baja: no se pudo apagar el cobro automático');
+    }
+  }
+  try {
+    const { cancelarPorBaja } = await import('../stripe-payments/suscripciones.service.js');
+    const s = await cancelarPorBaja(conversionId);
+    r.suscripcion = { sin_suscripcion: 'no_habia', ya_cerrada: 'ya_cerrada', cancelada: 'cancelada' }[s.resultado] || 'error';
+    if (r.suscripcion === 'error') r.errores.push(`La suscripción de Stripe no se pudo cancelar: ${s.error || 'error desconocido'}. Cancélala a mano en Stripe.`);
+  } catch (err) {
+    r.suscripcion = 'error';
+    r.errores.push(`La suscripción de Stripe no se pudo cancelar: ${err.message}. Cancélala a mano en Stripe.`);
+  }
+  return r;
+}
+
+/** La frase de lo que se paró, para la nota de la baja y la ficha. null si no se paró nada. */
+export function textoDelParo(r) {
+  if (!r) return null;
+  const hechos = [TEXTO_PARO.cobro_automatico[r.cobro_automatico], TEXTO_PARO.suscripcion[r.suscripcion]].filter(Boolean);
+  const partes = [];
+  if (hechos.length) partes.push(`No pagará más: ${hechos.join(' y ')}.`);
+  else if (!r.errores?.length) partes.push('No pagará más: no había cobro automático ni suscripción que parar.');
+  if (r.errores?.length) partes.push(r.errores.join(' '));
+  return partes.join(' ');
+}
+
 /**
  * Da de baja al alumno de esta venta, o cambia la baja que ya tiene.
- *   datos = { fecha: 'AAAA-MM-DD', motivo, nota }
- * La fecha no puede ser anterior a la de la venta.
+ *   datos = { fecha: 'AAAA-MM-DD', motivo, nota, dejarDeCobrar }
+ * La fecha no puede ser anterior a la de la venta. Con `dejarDeCobrar`, después
+ * de guardar la baja se para lo que cobra solo (ver `pararCobros`).
  */
-export async function darDeBaja(conversionId, { fecha, motivo, nota = null }, { userId = null } = {}) {
+export async function darDeBaja(conversionId, { fecha, motivo, nota = null, dejarDeCobrar = false }, { userId = null } = {}) {
   const client = await getClient();
   let venta;
   let accion;
@@ -179,7 +275,25 @@ export async function darDeBaja(conversionId, { fecha, motivo, nota = null }, { 
       + `${textoMotivoBaja(motivo)}, desde el ${fechaLegible(fecha)}${nota ? `. ${nota}` : ''}`,
     userId
   );
-  return leerBaja(conversionId);
+
+  let paro = null;
+  if (dejarDeCobrar) {
+    paro = await pararCobros(conversionId, userId);
+    const texto = textoDelParo(paro);
+    if (texto) {
+      // En la entrada del historial que se acaba de escribir y en la ficha del cliente.
+      try {
+        await query(
+          `UPDATE conversion_bajas_historial
+              SET nota = CASE WHEN nota IS NULL OR nota = '' THEN $2 ELSE nota || E'\n' || $2 END
+            WHERE id = (SELECT MAX(id) FROM conversion_bajas_historial WHERE conversion_id = $1)`,
+          [conversionId, texto]);
+      } catch { /* el rastro no debe tumbar nada */ }
+      await rastroEnLaFicha(venta.lead_id, `${venta.producto_contratado || `Venta ${conversionId}`} — ${texto}`, userId);
+    }
+  }
+  const leida = await leerBaja(conversionId);
+  return paro ? { ...leida, cobros_parados: { ...paro, texto: textoDelParo(paro) } } : leida;
 }
 
 /** Deshace la baja: la venta vuelve a contar como antes. Queda en el historial. */

@@ -38,7 +38,6 @@ export function startPaypalCobrosSyncScheduler() {
     logger.info('PayPal: sondeo de cobros APAGADO (PAYPAL_COBROS_ACTIVO)');
     return;
   }
-  setTimeout(vuelta, 60_000).unref?.();
-  vigilar('paypal', 'Sincronización de cobros de PayPal', vuelta, TICK_MS);
+  vigilar('paypal', 'Sincronización de cobros de PayPal', vuelta, TICK_MS, { cadaCon: 'PAYPAL_SYNC_TICK_MS', alArrancarMs: 60_000 });
   logger.info({ tickMs: TICK_MS }, 'PayPal: sondeo de cobros iniciado');
 }

@@ -22,10 +22,6 @@ export async function vuelta() {
 }
 
 export function startMcpVigilanciaScheduler() {
-  if (process.env.MCP_VIGILANCIA_DISABLED === '1') {
-    logger.info('Vigilancia del MCP desactivada (MCP_VIGILANCIA_DISABLED=1)');
-    return;
-  }
-  vigilar('mcp_vigilancia', 'Alertas y limpieza de la auditoría del MCP de Claude', vuelta, TICK_MS);
+  vigilar('mcp_vigilancia', 'Alertas y limpieza de la auditoría del MCP de Claude', vuelta, TICK_MS, { apagadaCon: 'MCP_VIGILANCIA_DISABLED', cadaCon: 'MCP_ALERTAS_TICK_MS' });
   logger.info({ tickMs: TICK_MS, ...configAlertas() }, 'Vigilancia del MCP iniciada');
 }

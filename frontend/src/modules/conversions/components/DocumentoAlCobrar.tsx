@@ -69,6 +69,12 @@ export default function DocumentoAlCobrar({ conversionId, importe, fecha }: {
       <p className="text-sm font-semibold flex items-start gap-1.5"><Icono d={doc} /> <span>{doc.titulo}</span></p>
       {doc.porque && <p className="mt-0.5 text-[12px] leading-snug">{doc.porque}</p>}
       {doc.que_hacer && <p className="mt-1 text-[12px] leading-snug font-medium">{doc.que_hacer}</p>}
+      {doc.hueco_antes && (
+        <p data-testid="documento-al-cobrar-hueco"
+          className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-[12px] leading-snug font-medium text-warning-soft-foreground">
+          ⚠ {doc.hueco_antes.texto}
+        </p>
+      )}
     </div>
   );
 }

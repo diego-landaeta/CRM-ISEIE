@@ -13,6 +13,7 @@ import { getAccessToken } from '@/shared/api/client';
 import PreviewModal from './PreviewModal';
 import { downloadDoc } from '../lib/downloadDoc';
 import DatePickerInput from './DatePickerInput';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const inp = 'w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all';
 
@@ -61,7 +62,7 @@ interface InvoiceFormProps {
   initialValues?: Partial<InvoiceFormValues>;
 }
 
-const todayLocal = (): string => new Date().toISOString().slice(0, 10);
+const todayLocal = (): string => hoyEnMadrid();
 
 const fmtMoney = (n: number): string =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(n);

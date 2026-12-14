@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Trash, ArrowCounterClockwise, Users, MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowCounterClockwise, Users, MagnifyingGlass } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 interface ArchivedLead {
   id: number;
@@ -57,7 +58,7 @@ export default function LeadsArchivedPage() {
     setRestoring(lead.id);
     try {
       await client.patch(`/leads/${lead.id}/restore`, {});
-      toast({ title: 'Lead restaurado', description: lead.nombre });
+      toast({ title: 'Prospecto restaurado', description: lead.nombre });
       await load();
     } catch (err: any) {
       toast({ title: 'No se pudo restaurar', description: err?.message || 'Error', variant: 'destructive' });
@@ -68,20 +69,17 @@ export default function LeadsArchivedPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div className="min-w-0">
-          <button onClick={() => navigate('/leads')} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mb-1">
-            <ArrowLeft size={12} weight="bold" /> Volver a Prospectos
+      {/* Con PageHeader, como las demás pantallas de Prospectos: el título va en
+          la barra de arriba (03/12/2026, las pantallas iguales en los dos CRM). */}
+      <PageHeader
+        title="Papelera de prospectos"
+        subtitle={`Prospectos eliminados de ${activeProject?.nombre || '—'}. Solo superadmin puede restaurarlos.`}
+        actions={(
+          <button onClick={() => navigate('/leads')} className="h-9 inline-flex items-center gap-1.5 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors">
+            <ArrowLeft size={14} weight="bold" /> Volver a Prospectos
           </button>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight inline-flex items-center gap-2">
-            <Trash size={22} weight="duotone" className="text-muted-foreground" />
-            Papelera de prospectos
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Leads eliminados (soft-delete) del proyecto {activeProject?.nombre || '—'}. Sólo superadmin puede restaurarlos.
-          </p>
-        </div>
-      </header>
+        )}
+      />
 
       <div className="relative max-w-md">
         <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -94,7 +92,7 @@ export default function LeadsArchivedPage() {
         />
       </div>
 
-      <div className="rounded-2xl border border-border bg-card overflow-hidden">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <div className="hidden md:grid grid-cols-[1.5fr_1fr_1fr_1.2fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
           <div>Prospecto</div>
           <div>Estado al borrar</div>

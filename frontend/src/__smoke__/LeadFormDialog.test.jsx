@@ -86,17 +86,17 @@ describe('LeadFormDialog', () => {
   // Los dos titulos van en minuscula y sin la palabra «Lead»: la pantalla se
   // llama Prospectos desde el repaso de vocabulario, y el dialogo tiene que
   // decir lo mismo que la pantalla desde la que se abre.
-  // Los títulos de ISEIE («Nuevo Prospecto» / «Editar Lead») son los suyos.
-  it('renderiza titulo "Nuevo Prospecto" cuando no hay lead', async () => {
+  // Igual en ISEIE desde el 03/12/2026: «Nuevo prospecto» / «Editar prospecto», como el 360.
+  it('renderiza titulo "Nuevo prospecto" cuando no hay lead', async () => {
     render(<LeadFormDialog open onClose={vi.fn()} onSubmit={vi.fn()} />);
-    expect(await screen.findByText('Nuevo Prospecto')).toBeInTheDocument();
+    expect(await screen.findByText('Nuevo prospecto')).toBeInTheDocument();
     // Espera el useEffect de carga de custom_fields para evitar warning de act()
     await act(async () => { await Promise.resolve(); });
   });
 
-  it('renderiza titulo "Editar Lead" cuando hay un lead', async () => {
+  it('renderiza titulo "Editar prospecto" cuando hay un lead', async () => {
     render(<LeadFormDialog open onClose={vi.fn()} onSubmit={vi.fn()} lead={{ id: 1, nombre: 'X', email: 'x@y.com' }} />);
-    expect(await screen.findByText('Editar Lead')).toBeInTheDocument();
+    expect(await screen.findByText('Editar prospecto')).toBeInTheDocument();
     await act(async () => { await Promise.resolve(); });
   });
 
@@ -263,7 +263,42 @@ describe('LeadFormDialog', () => {
 
   it('cada etiqueta enlazada a su campo (#106)', async () => {
     const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={vi.fn()} />);
-    await screen.findAllByText(/Nuevo Prospecto/);
+    await screen.findAllByText(/Nuevo prospecto/);
     expect(etiquetasSueltas(container)).toEqual([]);
+  });
+
+  // Los mismos tres casos que la QA de CRM#1382 (07/12) encontró en el 360.
+  it('sin la casilla, una sola letra no vale como nombre', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.input(container.querySelector('input[name="nombre"]'), { target: { value: 'A' } });
+    fireEvent.input(container.querySelector('input[name="telefono"]'), { target: { value: '600123456' } });
+    fireEvent.submit(container.querySelector('form'));
+    expect(await screen.findByText('El nombre debe tener al menos 2 caracteres')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('si se escribió algo y luego se marca la casilla, manda la casilla', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.input(container.querySelector('input[name="nombre"]'), { target: { value: 'A' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: /No tiene nombre/ }));
+    fireEvent.input(container.querySelector('input[name="telefono"]'), { target: { value: '600123456' } });
+    fireEvent.submit(container.querySelector('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].nombre).toBe('Anónimo (tel 600123456)');
+  });
+
+  it('sin teléfono, el anónimo lleva el correo', async () => {
+    const onSubmit = vi.fn().mockResolvedValue();
+    const { container } = render(<LeadFormDialog open onClose={vi.fn()} onSubmit={onSubmit} />);
+    await act(async () => { await Promise.resolve(); });
+    fireEvent.click(screen.getByRole('checkbox', { name: /No tiene nombre/ }));
+    fireEvent.input(container.querySelector('input[name="email"]'), { target: { value: 'sin.nombre@ejemplo.test' } });
+    fireEvent.submit(container.querySelector('form'));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].nombre).toBe('Anónimo (sin.nombre@ejemplo.test)');
   });
 });

@@ -1,4 +1,5 @@
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { ROUTE_TITLES } from '@/shared/lib/rutasTitulos';
 import { Suspense, useEffect } from 'react';
 // `lazy` que recarga UNA vez si la pieza ya no existe tras un despliegue (23/11).
 import { lazyConRecarga as lazy } from '@/shared/lib/piezaNueva';
@@ -44,6 +45,8 @@ const CobrosExternosPage = lazy(() => import('./modules/accounting/pages/CobrosE
 // Equipo › Actividad (#236): lo que registra Monitask y el cotejo con las facturas.
 const MonitaskActividadPage = lazy(() => import('./modules/monitask/pages/MonitaskActividadPage'));
 const DisputasStripePage = lazy(() => import('./modules/accounting/pages/DisputasStripePage'));
+// Impagos y suspensiones (#1028, gemela de CRM#1439): aviso del vencimiento, suspensión en Moodle y reactivación.
+const ImpagosPage = lazy(() => import('./modules/impagos/pages/ImpagosPage'));
 // Finanzas › Conciliación (gemela de CRM#949 / CRM#905): el contenedor con sus pestañas y «Facturas y cobros».
 const ConciliacionLayout = lazy(() => import('./modules/accounting/pages/ConciliacionLayout'));
 const ConciliacionInicio = lazy(() => import('./modules/accounting/pages/ConciliacionLayout').then((m) => ({ default: m.ConciliacionInicio })));
@@ -65,7 +68,6 @@ const AyudaWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AyudaPage'
 const TutoresPage = lazy(() => import('./modules/tutores/pages/TutoresPage'));
 const ComisionesTutoresPage = lazy(() => import('./modules/tutores/pages/ComisionesTutoresPage'));
 const FormacionesSinTutorPage = lazy(() => import('./modules/tutores/pages/FormacionesSinTutorPage'));
-const MisCursosPage = lazy(() => import('./modules/tutores/pages/MisCursosPage'));
 // «Mi campus» (#408, gemela de CRM#681): lo que la tutora tiene por hacer en Moodle.
 const MiCampusPage = lazy(() => import('./modules/tutores/pages/MiCampusPage'));
 // Corregir desde el CRM y el curso completo (#408, gemela de CRM#681).
@@ -146,12 +148,15 @@ const RolesPage = lazy(() => import('./modules/permissions/pages/RolesPage'));
 const FieldDefinitionsPage = lazy(() => import('./modules/field-definitions/pages/FieldDefinitionsPage'));
 const CategoriesTreePage = lazy(() => import('./modules/product-categories/pages/CategoriesTreePage'));
 const MatriculasPage = lazy(() => import('./modules/matriculas/pages/MatriculasPage'));
+const TareasProgramadasPage = lazy(() => import('./modules/tareas-programadas/pages/TareasProgramadasPage'));
 const McpPage = lazy(() => import('./modules/mcp/pages/McpPage'));
 // Conexión → Moodle (#335): cursos, alumnos y recursos de cada campus, como en MultiCRM.
 const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
 const MoodleCampusPage = lazy(() => import('./modules/moodle/pages/MoodleCampusPage'));
 // Gemela de CRM#976 (CRM#957): qué curso de Moodle es cada producto (lo lee la matrícula automática).
 const CursosDeProductosPage = lazy(() => import('./modules/moodle/pages/CursosDeProductosPage'));
+// Subir al campus (tutoras redactoras; Diego, 11/12, gemela de CRM#1514): archivos, vídeos, tareas… a cada módulo.
+const SubirContenidoPage = lazy(() => import('./modules/moodle/pages/SubirContenidoPage'));
 // Gemela de CRM#1113 (CRM-ISEIE#767): crear y editar una formación con sus módulos.
 const FormacionesPage = lazy(() => import('./modules/products/pages/FormacionesPage'));
 const FormacionEditorPage = lazy(() => import('./modules/products/pages/FormacionEditorPage'));
@@ -189,84 +194,6 @@ const ConvocatoriasPage = lazy(() => import('./modules/convocatorias/pages/Convo
 const TasksPage = lazy(() => import('./modules/tasks/pages/TasksPage'));
 const TaskBoardConfigPage = lazy(() => import('./modules/tasks/pages/TaskBoardConfigPage'));
 const TasksHistoryPage = lazy(() => import('./modules/tasks/pages/TasksHistoryPage'));
-
-const ROUTE_TITLES = {
-  '/dashboard':                       'Dashboard',
-  '/leads':                           'Prospectos',
-
-  '/whatsapp': 'Chat de WhatsApp',
-  '/whatsapp/chat': 'Chat de WhatsApp',
-  '/whatsapp/conexion': 'Conexión de WhatsApp',
-  '/whatsapp/ayuda': 'Cómo se usa WhatsApp',
-  '/products':                        'Productos',
-  '/ventas/analisis':                  'Análisis de ventas',
-  '/ventas':                           'Ventas',
-  '/commissions':                     'Comisiones',
-  '/expenses':                        'Egresos',
-  '/accounting/payable':              'Cuentas por pagar',
-  '/accounting/integrations':         'Integraciones',
-  '/google-analytics':                'Google Analytics',
-  '/trafico-organico':                'Tráfico orgánico',
-  '/accounting/pendiente-facturar':   'Pendientes de facturar',
-  '/accounting/pagos-stripe':         'Pagos Stripe',
-  '/accounting/disputas':             'Disputas de Stripe',
-  '/accounting/conciliacion':         'Conciliación',
-  '/accounting/conciliacion/facturas': 'Conciliación · Facturas y cobros',
-  '/accounting/conciliacion/cargos-stripe': 'Conciliación · Cargos de Stripe',
-  '/accounting/facturas':             'Facturas',
-  '/accounting/facturas/configuracion':'Configuración de facturación',
-  '/accounting/facturas-colaboradores': 'Facturas de colaboradores',
-  '/mi-factura':                      'Mi factura',
-  '/equipo/actividad':                'Actividad del equipo',
-  '/payroll':                         'Nóminas',
-  '/matriculas':                      'Solicitud de admisión',
-  '/conexion/mcp':                    'MCP',
-  '/conexion/moodle':                 'Cursos y alumnos',
-  '/mis-cursos/campus':               'Mi campus',
-  '/consultas':                       'Consultas',
-  '/consultas/alumnos':               'Alumnos sin mensajes',
-  '/consultas/carga':                 'Mi carga',
-  '/consultas/tutores':               'Tutores de consultas',
-  '/consultas/metricas':              'Métricas de consultas',
-  '/informes/preguntar':              'Pregunta a tus datos',
-  '/ventas/sin-formacion':            'Ventas sin formación',
-  '/products/pending':                'Cursos pendientes',
-  '/products/cursos-moodle':          'Cursos de Moodle',
-  '/products/formaciones':           'Formaciones',
-  '/soporte':                         'Soporte',
-  '/incidencias':                     'Incidencias',
-  '/conexion/conectores':             'Conectores',
-  '/conexion/webhooks':                'Webhooks',
-  '/conexion/webhooks/prospectos':     'Webhooks de prospectos',
-  '/conexion/webhooks/make':           'Make',
-  '/conexion/webhooks/transferencias': 'Webhook de transferencias',
-  '/conexion/asignacion-leads':       'Asignación de leads',
-  '/matriculas/certificaciones':      'Certificaciones',
-  '/matriculas/diplomas':            'Diplomas',
-  '/forms':                           'Formularios',
-  '/accounting':                      'Dashboard de finanzas',
-  '/woocommerce':                     'WooCommerce',
-  '/secuencias-email':                 'Secuencias de email',
-  '/email-templates':                 'Plantillas de email',
-  '/documentos':                      'Documentos',
-  '/configuracion/categorias-arbol':  'Categorías',
-  '/configuracion/campos':            'Campos personalizados',
-  '/roles':                           'Roles',
-  '/tareas':                          'Tablero',
-  '/tareas/historial':                'Historial de tareas',
-  '/tareas/configurar':               'Configurar tablero',
-  '/status':                          'Status',
-  '/registro':                        'Registro',
-  '/correos':                         'Correos',
-  '/mensajes':                        'Mensajes',
-  '/informes':                         'Reportes',
-  '/notificaciones':                  'Notificaciones',
-  '/activity':                        'Actividad',
-  '/perfil':                         'Mi cuenta',
-  '/configuracion':                        'Configuración',
-  '/login':                           'Iniciar sesión',
-  '/set-password':                    'Establecer contraseña',
-};
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -365,6 +292,7 @@ function App() {
           <Route path="/accounting" element={<AccountingDashboardPage />} />
           <Route path="/accounting/income" element={<IncomePage />} />
           <Route path="/accounting/receivable" element={<ReceivablePage />} />
+          <Route path="/accounting/impagos" element={<ImpagosPage />} />
           <Route path="/accounting/payable" element={<AccountsPayablePage />} />
           <Route path="/accounting/integrations" element={<IntegrationsPage />} />
           <Route path="/accounting/pendiente-facturar" element={<PendienteFacturarPage />} />
@@ -414,6 +342,8 @@ function App() {
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />
           {/* Moodle › Conexión del campus (apartado Moodle, Diego 25/11): la tarjeta Moodle de Integraciones. */}
           <Route path="/moodle/conexion" element={<Navigate to="/accounting/integrations?seccion=moodle" replace />} />
+          {/* Subir al campus (plugin local_crm 1.19.0): quien tiene «Subir contenido a los módulos». */}
+          <Route path="/moodle/subir" element={<ConPermiso permiso="moodle.subir_contenido"><SubirContenidoPage /></ConPermiso>} />
           <Route path="/conexion/conectores" element={<ConnectorsPage />} />
           {/* Conexión → Webhooks (gemela de CRM#755): el resumen por función y, en
               pestañas, las pantallas que estaban sueltas. Cada una la corta el
@@ -449,7 +379,9 @@ function App() {
           <Route path="/tutores" element={<TutoresPage />} />
           <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />
           <Route path="/tutores/sin-tutor" element={<FormacionesSinTutorPage />} />
-          <Route path="/mis-cursos" element={<MisCursosPage />} />
+          {/* «Mis cursos» es una pestaña de «Mi campus» (#1392, como en el 360). La dirección
+              vieja sigue viva para los enlaces de los correos. */}
+          <Route path="/mis-cursos" element={<Navigate to="/mis-cursos/campus?vista=cursos" replace />} />
           {/* «Mi campus» (#408): bajo /mis-cursos para que el tutor ya pueda abrirlo (ProtectedRoute, betaConfig). */}
           <Route path="/mis-cursos/campus" element={<MiCampusPage />} />
           <Route path="/mis-cursos/campus/tarea/:projectId/:cursoId/:tareaId" element={<CorregirTareaPage />} />
@@ -477,6 +409,8 @@ function App() {
           <Route path="/configuracion/categorias-arbol" element={<CategoriesTreePage />} />
           <Route path="/configuracion/campos" element={<FieldDefinitionsPage />} />
           <Route path="/roles" element={<RolesPage />} />
+          {/* Módulos y tareas programadas (gemela de CRM#1276): solo super admin; lo corta el servidor. */}
+          <Route path="/configuracion/tareas-programadas" element={<TareasProgramadasPage />} />
           <Route path="/informes" element={<ReportsPage />} />
           {/* Las pantallas de IA del CRM (#30) están apagadas (Diego, 10/11/2026:
               se usa Claude por el MCP). Quien entre por su dirección va al

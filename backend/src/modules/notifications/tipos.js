@@ -128,6 +128,27 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Tope de gasto de IA', agrupa: false,
     descripcion: 'El gasto de IA del mes llega al 80 % o al 100 % del tope; al 100 % la IA se para hasta el día 1',
   },
+  // Impago (#1028, gemela de CRM#1439): el día que vence una cuota sin pagar, la suspensión en Moodle y la reactivación.
+  cuota_vence_hoy: {
+    clase: ACCION, etiqueta: 'Cuota que vence hoy', agrupa: false,
+    descripcion: 'Una cuota de una venta tuya vence hoy sin pagar: cóbrala o acuerda otra fecha',
+  },
+  impago_sin_suspender: {
+    clase: ACCION, etiqueta: 'Impago sin suspender', agrupa: false,
+    descripcion: 'Tocaba suspender a un alumno tuyo por impago y no se ha hecho (o se haría): mira por qué',
+  },
+  impago_reactivar_a_mano: {
+    clase: ACCION, etiqueta: 'Reactivar a mano', agrupa: false,
+    descripcion: 'Un alumno tuyo ya no debe nada, pero su suspensión en Moodle la tocó una persona',
+  },
+  alumno_suspendido_impago: {
+    clase: AVISO, etiqueta: 'Suspendido por impago', agrupa: false,
+    descripcion: 'El CRM ha suspendido en Moodle a un alumno tuyo por impago',
+  },
+  alumno_reactivado: {
+    clase: AVISO, etiqueta: 'Alumno reactivado', agrupa: false,
+    descripcion: 'Un alumno tuyo ya no tiene cuotas vencidas y su cuenta vuelve a estar activa',
+  },
   // Disputas de Stripe (#396): a los admins de la empresa del campus y a los
   // super admin. Una por disputa; la respuesta se da en Stripe.
   stripe_disputa: {
@@ -368,6 +389,11 @@ export const TIPOS = {
   venta_automatica: {
     clase: AVISO, etiqueta: 'Venta automática', agrupa: false,
     descripcion: 'Un cobro de Stripe crea o cierra una venta solo',
+  },
+  // CRM#1438: un cargo de Stripe sin asociar que parece de una venta suya.
+  pago_sin_asociar: {
+    clase: ACCION, etiqueta: 'Pago que parece tuyo', agrupa: false,
+    descripcion: 'Un pago de Stripe sin asociar parece de una venta tuya: apúntalo con un clic',
   },
   catalogo_revision: {
     clase: AVISO, etiqueta: 'Revisión diaria', agrupa: true,

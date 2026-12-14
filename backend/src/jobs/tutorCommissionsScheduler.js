@@ -58,14 +58,10 @@ export async function calcularComisionesTutores() {
 }
 
 export function startTutorCommissionsScheduler() {
-  if (process.env.TUTOR_COMMISSIONS_DISABLED === '1') {
-    logger.info('Comisiones de tutores: scheduler desactivado (TUTOR_COMMISSIONS_DISABLED=1)');
-    return;
-  }
   // Un minuto de margen al arrancar: si el proceso se reinicia varias veces
   // seguidas —un despliegue, por ejemplo— no se dispara una consulta pesada en
   // cada arranque.
   setTimeout(calcularComisionesTutores, 60 * 1000);
-  vigilar('comisiones_tutores', 'Comisiones de tutores', calcularComisionesTutores, TICK_MS);
+  vigilar('comisiones_tutores', 'Comisiones de tutores', calcularComisionesTutores, TICK_MS, { apagadaCon: 'TUTOR_COMMISSIONS_DISABLED', cadaCon: 'TUTOR_COMMISSIONS_TICK_MS' });
   logger.info({ tickMs: TICK_MS, mesesAtras: MESES_ATRAS }, 'Comisiones de tutores: scheduler iniciado');
 }

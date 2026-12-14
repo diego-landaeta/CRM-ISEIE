@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Toaster from './Toaster';
 import ErrorBoundary from './ErrorBoundary';
-import { List, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 import CommandPalette from '@/shared/components/ui/CommandPalette';
 import OfflineBanner from '@/shared/components/ui/OfflineBanner';
@@ -11,7 +11,8 @@ import PwaInstallPrompt from '@/shared/components/ui/PwaInstallPrompt';
 import ShortcutsFAB from '@/shared/components/ui/ShortcutsFAB';
 import SectionTabs from './SectionTabs';
 // «Recorrido» arriba y el recorrido que se pide con él (#681, gemela de CRM#1012).
-import BotonRecorrido from './BotonRecorrido';
+import Topbar from './Topbar';
+import { CabeceraProvider } from './CabeceraContext';
 import PresentadorRecorrido from './PresentadorRecorrido';
 import RecorridoDeLaDireccion from './RecorridoDeLaDireccion';
 import BetaDisclaimer from '@/shared/components/ui/BetaDisclaimer';
@@ -92,6 +93,20 @@ export default function AppLayout() {
     });
   }
 
+  // Ctrl/Cmd + B pliega y despliega el menú, como en el 360: el botón ya lo
+  // anunciaba («Contraer (Ctrl+B)») y aquí no hacía nada (QA, 07/12).
+  useEffect(() => {
+    function onKey(e) {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'b' || e.shiftKey || e.altKey) return;
+      const t = e.target;
+      if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+      e.preventDefault();
+      toggleCollapsed();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // Cerrar drawer mobile al cambiar de ruta + al pulsar Escape.
   useEffect(() => { setMobileOpen(false); }, [pathname]);
   // El recorrido general en el móvil abre antes el menú (#681, gemela de CRM#1012).
@@ -112,29 +127,13 @@ export default function AppLayout() {
   }, [mobileOpen]);
 
   return (
+    <CabeceraProvider>
     <div className="min-h-screen bg-background">
       <OfflineBanner />
       <CommandPalette />
       <PwaInstallPrompt />
-      <ShortcutsFAB />
-      {/* Topbar mobile */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-card border-b border-border flex items-center px-4 z-30">
-        <button
-          type="button"
-          onClick={() => setMobileOpen(true)}
-          aria-label="Abrir menú"
-          className="p-2 rounded-md hover:bg-muted transition-colors"
-        >
-          <List size={22} weight="bold" />
-        </button>
-        <div className="ml-3 flex items-center">
-          <img src="/iseie-logo-color.png" alt="ISEIE" className="h-6 w-auto object-contain dark:hidden" />
-          <img src="/iseie-logo.png"       alt="ISEIE" className="h-6 w-auto object-contain hidden dark:block" />
-        </div>
-        {/* «Recorrido» (#681): en el móvil, en la barra de arriba. Ninguno se abre solo. */}
-        <BotonRecorrido className="ml-auto" />
-      </div>
-
+      {/* Con el cajón del móvil abierto se pintaba encima del menú; el 360 lo esconde (QA, 07/12). */}
+      {!mobileOpen && <ShortcutsFAB />}
       {/* Drawer mobile */}
       <div
         className={cn(
@@ -176,23 +175,20 @@ export default function AppLayout() {
       </div>
 
       {/* Main */}
-      {/* El relleno del movil (`p-3`, y arriba la barra fija de 56 px + 12) lo
-          anula a mano el chat de WhatsApp para ir de borde a borde (chat.css,
-          `.wa-pagina { margin: -12px }`). Si cambia este relleno, hay que
-          cambiar aquel margen tambien. */}
+      {/* La cabecera de cada pantalla, arriba y fija, como en el CRM del 360
+          (03/12/2026). La pinta `PageHeader` en el hueco de la barra; antes
+          iba dentro del contenido y cada pantalla la ponía a su manera. La
+          barra va dentro del margen del menú y es `sticky`: al bajar por una
+          tabla larga sigues viendo dónde estás. Lleva el botón del menú en el
+          móvil, «Recorrido» y la campana (antes, abajo del menú lateral).
+          El `p-4` del móvil lo anulan a mano el chat de WhatsApp (chat.css,
+          `margin: -16px`) y Mensajes (`-m-4`): si cambia, cambiarlos también. */}
+      <div className={cn('transition-[margin] duration-200', collapsed ? 'lg:ml-16' : 'lg:ml-60 xl:ml-64')}>
+      <Topbar onAbrirMenu={() => setMobileOpen(true)} />
       <main
         id="main-content"
-        className={cn(
-          'p-3 pt-[68px] sm:p-4 sm:pt-[72px] lg:p-6 lg:pt-6 xl:p-8 transition-[margin] duration-200',
-          collapsed ? 'lg:ml-16' : 'lg:ml-60 xl:ml-64'
-        )}
+        className="p-4 lg:p-6 xl:p-8"
       >
-        {/* «Recorrido» (#681, gemela de CRM#1012): en el PC, arriba a la derecha de
-            todas las pantallas (ISEIE no tiene la cabecera del 360). El de esta
-            pantalla, o el general según el rol. Ninguno se abre solo. */}
-        <div className="hidden lg:flex justify-end mb-2">
-          <BotonRecorrido />
-        </div>
         <SectionTabs />
         {/* El aviso de la facturación pausada (#765). Fuera del `key` de la ruta:
             no parpadea al cambiar de pantalla. Sin permiso o apagada, no pinta nada. */}
@@ -215,6 +211,7 @@ export default function AppLayout() {
           </div>
         </Suspense>
       </main>
+      </div>
       {/* El recorrido que se pide con «Recorrido» (#681). */}
       <PresentadorRecorrido />
       {/* «Ver recorrido» desde Novedades: abre el de ?recorrido= al llegar (3.0.0). */}
@@ -239,5 +236,6 @@ export default function AppLayout() {
       </Suspense>
       <Toaster />
     </div>
+    </CabeceraProvider>
   );
 }

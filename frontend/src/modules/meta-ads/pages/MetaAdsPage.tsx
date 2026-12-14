@@ -8,6 +8,7 @@ import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { ErrorDeCarga, datosDe, mensajeDe } from '../components/EstadoDeCarga';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 /** Lo que se pide a la vez para el rango: cada uno puede fallar por su cuenta. */
 type Bloque = 'dashboard' | 'campaigns' | 'roi' | 'products';
@@ -76,7 +77,7 @@ export default function MetaAdsPage() {
   const [associateAdSetOpen, setAssociateAdSetOpen] = useState<MetaAdSet | null>(null);
 
   // Rango de fechas — default últimos 30 días
-  const today = new Date().toISOString().slice(0, 10);
+  const today = hoyEnMadrid();
   const def30 = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
   const [dateFrom, setDateFrom] = useState(def30);
   const [dateTo, setDateTo] = useState(today);

@@ -13,6 +13,7 @@ import {
   chatApi,
   type MensajeDelBanco, type NumeroDelBanco, type FiltrosBanco,
 } from '../api/whatsapp.api';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 /**
  * El banco de mensajes: todo lo guardado, en tabla y con copia (#101).
@@ -152,7 +153,7 @@ export default function BancoPage() {
       const cols = columnas();
       await runExport({
         context: 'whatsapp-banco',
-        filename: `whatsapp-mensajes-${new Date().toISOString().slice(0, 10)}`,
+        filename: `whatsapp-mensajes-${hoyEnMadrid()}`,
         format: formato,
         columns: cols,
         config: cols.map((c) => ({ key: c.key, label: c.label, included: true })),

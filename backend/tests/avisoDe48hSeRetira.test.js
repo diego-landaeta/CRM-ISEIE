@@ -23,7 +23,7 @@ import {
  *     ninguno.
  *
  * Contra la base LOCAL y un Moodle de mentira. Gemela de la prueba del CRM 360 (mismo
- * nombre); aquí `unreadCount` devuelve un número.
+ * nombre). Desde la CRM#1420, `unreadCount` devuelve aquí lo mismo que allí: total, accion y aviso.
  */
 
 vi.mock('../src/modules/tutores/tutor.campus.js', async (importOriginal) => ({
@@ -156,13 +156,13 @@ describe('el aviso de 48 h se retira cuando ya está corregido', () => {
     // 2.ª vuelta: la 47 pasa de las 48 h → aviso del curso 8; el del curso 7 se retira.
     await vuelta(new Date(AHORA.getTime() + 2 * H));
     expect((await campana()).map((n) => n.message)).toEqual(['Análisis forense de dispositivos móviles']);
-    expect(await unreadCount(TUTORA, 'tutor')).toBe(1);
+    expect((await unreadCount(TUTORA, 'tutor')).total).toBe(1);
     // Corrige la 47. 3.ª vuelta: ya no queda nada. Antes, aquí seguían los dos avisos.
     corregir(47, 12, new Date(AHORA.getTime() + 2.5 * H));
     const r = await vuelta(new Date(AHORA.getTime() + 4 * H));
     expect(r.retirados).toBe(1);
     expect(await campana()).toEqual([]);
-    expect(await unreadCount(TUTORA, 'tutor')).toBe(0);
+    expect((await unreadCount(TUTORA, 'tutor')).total).toBe(0);
     // No se borra: queda resuelto, leído y con el motivo.
     const filas = await enLaBase();
     expect(filas).toHaveLength(2);

@@ -71,7 +71,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
       <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div role="dialog" className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col">
         <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-          <div className="w-9 h-9 rounded-md bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 rounded-md bg-destructive-soft text-destructive flex items-center justify-center flex-shrink-0">
             <Trash size={18} weight="regular" />
           </div>
           <div className="min-w-0 flex-1">
@@ -88,7 +88,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
                   key={r.value}
                   type="button"
                   onClick={() => setReason(r.value)}
-                  className={`h-9 rounded-md border text-xs font-medium ${reason === r.value ? 'bg-red-600 text-white border-red-600' : 'border-border bg-card hover:bg-muted'}`}
+                  className={`h-9 rounded-md border text-xs font-medium ${reason === r.value ? 'bg-destructive text-destructive-foreground border-destructive/30' : 'border-border bg-card hover:bg-muted'}`}
                 >
                   {r.label}
                 </button>
@@ -107,9 +107,9 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
             />
           </div>
 
-          <div className="flex items-start gap-2 p-3 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-            <Warning size={16} className="text-amber-600 flex-shrink-0 mt-0.5" weight="duotone" />
-            <p className="text-[11px] text-amber-800 dark:text-amber-300">
+          <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/30">
+            <Warning size={16} className="text-warning flex-shrink-0 mt-0.5" weight="duotone" />
+            <p className="text-[11px] text-warning">
               El prospecto deja de salir en las listas y en las cifras, pero se guarda y se puede recuperar.
             </p>
           </div>
@@ -120,7 +120,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
             Cancelar
           </button>
           <button onClick={handleDelete} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-50">
+            className="inline-flex items-center h-9 px-4 rounded-md bg-destructive text-destructive-foreground text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50">
             {saving ? 'Eliminando...' : 'Eliminar'}
           </button>
         </div>

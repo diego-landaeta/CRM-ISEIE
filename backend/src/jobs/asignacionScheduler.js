@@ -32,10 +32,6 @@ async function vuelta() {
 }
 
 export function startAsignacionScheduler() {
-  if (process.env.ASIGNACION_DISABLED === '1') {
-    logger.info('Reintentos de la asignación de leads desactivados (ASIGNACION_DISABLED=1)');
-    return;
-  }
-  vigilar('asignacion_leads', 'Asignación de leads: reintentos', vuelta, TICK_MS);
+  vigilar('asignacion_leads', 'Asignación de leads: reintentos', vuelta, TICK_MS, { apagadaCon: 'ASIGNACION_DISABLED', cadaCon: 'ASIGNACION_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Reintentos de la asignación de leads iniciados');
 }

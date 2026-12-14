@@ -1,5 +1,6 @@
 import client from '@/shared/api/client';
 import type { ApiResponse } from '@/shared/types';
+import type { CamposBloqueoCobro } from './cobroBloqueo';
 
 /** Qué saldrá al guardar un cobro (CRM#1338). */
 export interface DocumentoAlCobrar {
@@ -9,6 +10,8 @@ export interface DocumentoAlCobrar {
   porque: string | null;
   que_hacer: string | null;
   numero_previsto: string | null;
+  /** CRM#1454: la factura iría después de un número que falta en la serie. */
+  hueco_antes?: { numeros: string[]; texto: string } | null;
   proforma?: { id: number; codigo: string } | null;
   factura?: { id: number; codigo: string } | null;
 }
@@ -30,7 +33,7 @@ export type MetodoPago = 'tarjeta' | 'tarjeta_stripe' | 'transferencia' | 'depos
 /** Las formas de cobro que llevan referencia del banco (y disparan el webhook de transferencias). */
 export const METODOS_BANCARIOS: ReadonlyArray<string> = ['transferencia', 'deposito'];
 
-export interface Payment {
+export interface Payment extends CamposBloqueoCobro {
   id: number;
   conversion_id?: number;
   importe: number | string;
@@ -61,6 +64,8 @@ export interface Conversion {
   project_id?: number;
   producto_contratado: string;
   producto_contratado_id?: number | null;
+  /** La baja del alumno en esta venta (CRM#1113 / #1455), si la tiene. */
+  baja_fecha?: string | null;
   importe_total: number | string;
   importe_pagado: number | string;
   metodo_pago?: MetodoPago | null;
@@ -90,7 +95,7 @@ export interface Conversion {
 
 // Cuota de un plan de pago fraccionado. Cuando se cobra, se enlaza a un pago
 // (payment_id) y ese pago genera su factura (factura_*).
-export interface Installment {
+export interface Installment extends CamposBloqueoCobro {
   id: number;
   numero: number;
   importe_previsto: number | string;
@@ -100,6 +105,9 @@ export interface Installment {
   metodo?: string | null;
   pagado_por_stripe?: boolean;
   concepto?: string | null;
+  /** CRM#1438: devuelta, en disputa o disputa perdida/ganada, con su nota. */
+  incidencia?: string | null;
+  incidencia_nota?: string | null;
   payment_id?: number | null;
   factura_id?: number | null;
   factura_codigo?: string | null;
@@ -185,7 +193,8 @@ export const conversionsApi = {
     client.delete(`/conversions/${id}`, { data } as any),
   addPayment: (id: number, data: AddPaymentInput): Promise<ApiResponse<Payment>> =>
     client.post(`/conversions/${id}/payments`, data),
-  removePayment: (paymentId: number): Promise<ApiResponse<void>> =>
+  // aviso: la comisión de la gestora ya estaba pagada y no se ha rebajado (CRM#1230).
+  removePayment: (paymentId: number): Promise<ApiResponse<{ message: string; aviso?: string | null }>> =>
     client.delete(`/conversions/payments/${paymentId}`),
   generateInstallments: (
     id: number,

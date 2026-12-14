@@ -5,6 +5,7 @@ import {
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import client from '@/shared/api/client';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 const RegisterSaleDialog = lazy(() => import('@/modules/sales/components/RegisterSaleDialog'));
 const TopProductsCard = lazy(() => import('@/modules/sales/components/TopProductsCard'));
@@ -171,7 +172,7 @@ export default function SalesPage() {
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
               a.href = url;
-              a.download = `ventas_${activeProject?.slug || 'crm'}_${new Date().toISOString().slice(0, 10)}.csv`;
+              a.download = `ventas_${activeProject?.slug || 'crm'}_${hoyEnMadrid()}.csv`;
               a.click();
               URL.revokeObjectURL(url);
             }}

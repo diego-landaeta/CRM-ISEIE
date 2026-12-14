@@ -22,10 +22,12 @@ export async function vueltaNocturna({ ahora = new Date(), env = process.env } =
   if (!monitaskActivo(env)) return { omitido: 'apagado' };
   const hora = Number.parseInt(env.MONITASK_HORA, 10);
   if (enMadrid(ahora).hora < (Number.isFinite(hora) ? hora : 3)) return { omitido: 'fuera de hora' };
-  const c = await model.conexion();
-  if (!c?.refresh_cifrado && !c?.access_cifrado) return { omitido: 'sin conectar' };
+  // Todas las conexiones (una por sociedad, CRM-ISEIE#1064): se da la vuelta si alguna
+  // conectada no la tiene hecha hoy, y `sincronizar` las recorre todas.
+  const conectadas = (await model.conexiones()).filter((c) => c.refresh_cifrado || c.access_cifrado);
+  if (!conectadas.length) return { omitido: 'sin conectar' };
   const hoy = diaEn(ahora, zona(env));
-  if (c.ultima_nocturna_txt === hoy) return { omitido: 'ya hecha hoy' };
+  if (conectadas.every((c) => c.ultima_nocturna_txt === hoy)) return { omitido: 'ya hecha hoy' };
   if (sincronizando()) return { omitido: 'ya hay una en marcha' };
   const r = await sincronizar({ ...ultimosDias(diasNocturnos(env), ahora, env), nocturna: hoy }, env);
   logger.info({ personas: r.personas, dias: r.dias, avisos: r.avisos, errores: r.errores?.length || 0 }, 'Monitask: vuelta nocturna');
@@ -33,10 +35,9 @@ export async function vueltaNocturna({ ahora = new Date(), env = process.env } =
 }
 
 export function startMonitaskSyncScheduler() {
-  if (!monitaskActivo()) {
-    logger.info('Monitask: sincronización nocturna APAGADA (MONITASK_ACTIVO)');
-    return;
-  }
-  vigilar('monitask', 'Monitask: horas y actividad de cada noche', () => vueltaNocturna(), TICK_MS);
-  logger.info('Monitask: sincronización nocturna iniciada');
+  // Siempre programada: con MONITASK_ACTIVO apagado (en la pantalla o en el
+  // `.env`) no da la vuelta, y al encenderlo vuelve sola sin reiniciar (CRM#1276).
+  vigilar('monitask', 'Monitask: horas y actividad de cada noche', () => vueltaNocturna(), TICK_MS,
+    { modulo: { clave: 'MONITASK_ACTIVO', encendido: () => monitaskActivo() } });
+  logger.info({ encendido: monitaskActivo() }, 'Monitask: sincronización nocturna programada');
 }

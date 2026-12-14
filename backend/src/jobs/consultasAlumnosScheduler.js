@@ -27,9 +27,5 @@ async function vuelta() {
 }
 
 export function startConsultasAlumnosScheduler() {
-  if (process.env.CONSULTAS_ALUMNOS_DISABLED === '1') {
-    logger.info('Sincronización de alumnos de los campus desactivada (CONSULTAS_ALUMNOS_DISABLED=1)');
-    return;
-  }
-  vigilar('consultas_alumnos', 'Alumnos matriculados de cada tutor', vuelta, CADA_MS, { alArrancarMs: 3 * 60 * 1000 });
+  vigilar('consultas_alumnos', 'Alumnos matriculados de cada tutor', vuelta, CADA_MS, { apagadaCon: 'CONSULTAS_ALUMNOS_DISABLED', cadaCon: 'CONSULTAS_ALUMNOS_TICK_MS', alArrancarMs: 3 * 60 * 1000 });
 }

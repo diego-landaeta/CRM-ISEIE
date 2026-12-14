@@ -86,6 +86,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
     reset,
     watch,
     getValues,
+    setValue,
     control,
     formState: { errors, isSubmitting },
   } = useForm<LeadFormData>({
@@ -108,8 +109,13 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
   const avisoContacto = errorSinCampo && !(watchedEmail || watchedTelefono || watchedUsuario)
     ? errorSinCampo : undefined;
   const sinNombreMarcado = (customValues as any)?._sin_nombre === true;
-  const avisoNombre = faltaNombre && !sinNombreMarcado && !(watchedNombre || '').trim()
-    ? 'Falta el nombre' : undefined;
+  // Sin la casilla, el nombre sigue pidiendo al menos 2 letras (QA de CRM#1382:
+  // «A» se creaba al dejar el nombre opcional en el esquema).
+  const nombreEscrito = (watchedNombre || '').trim();
+  const avisoNombre = !faltaNombre || sinNombreMarcado ? undefined
+    : !nombreEscrito ? 'Falta el nombre'
+    : nombreEscrito.length < 2 ? 'El nombre debe tener al menos 2 caracteres'
+    : undefined;
 
   // Que se esta escribiendo: el numero, el usuario, o los dos.
   //
@@ -180,7 +186,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
   // El nombre vacío, sin la casilla «No tiene nombre». Se mira también cuando
   // el esquema falla por otra cosa: así salen todos los avisos a la vez.
   function nombreQueFalta(): boolean {
-    const falta = !sinNombreMarcado && !String(getValues('nombre') || '').trim();
+    const falta = !sinNombreMarcado && String(getValues('nombre') || '').trim().length < 2;
     setFaltaNombre(falta);
     return falta;
   }
@@ -201,8 +207,10 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
     if (sinNombre || faltan.length || malos.length) return;
     let nombre = data.nombre;
     const sinNombreFlag = (customValues as any)?._sin_nombre === true;
-    if (sinNombreFlag && (!nombre || !nombre.trim() || /^sin nombre$/i.test(nombre.trim()))) {
-      const tag = data.telefono ? `tel ${data.telefono}` : `${Date.now().toString().slice(-6)}`;
+    // Con la casilla marcada manda ella, aunque quedara algo escrito; y sin
+    // teléfono, el correo: un número al azar no dice de quién es (QA de CRM#1382).
+    if (sinNombreFlag) {
+      const tag = data.telefono ? `tel ${data.telefono}` : data.email ? data.email : `${Date.now().toString().slice(-6)}`;
       nombre = `Anónimo (${tag})`;
     }
 
@@ -234,14 +242,14 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
 
   return (
     <Portal>
-      <div role="dialog" aria-label={isEdit ? 'Editar Lead' : 'Nuevo Prospecto'} className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
+      <div role="dialog" aria-label={isEdit ? 'Editar prospecto' : 'Nuevo prospecto'} className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
         <div className="relative bg-card rounded-lg border border-border shadow-[0_20px_25px_-5px_rgb(0_0_0/0.1)] w-full max-w-2xl mx-4 p-4 sm:p-6 overflow-y-auto max-h-[90vh]">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold">{isEdit ? 'Editar Lead' : 'Nuevo Prospecto'}</h2>
-              <p className="text-muted-foreground text-sm mt-0.5">{isEdit ? 'Actualiza la información del lead' : 'Registra un nuevo lead manualmente'}</p>
+              <h2 className="text-lg font-semibold">{isEdit ? 'Editar prospecto' : 'Nuevo prospecto'}</h2>
+              <p className="text-muted-foreground text-sm mt-0.5">{isEdit ? 'Actualiza la información del prospecto' : 'Registra un nuevo prospecto manualmente'}</p>
             </div>
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted">
               <X size={18} weight="bold" />
@@ -252,36 +260,42 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
               el globo del navegador (#106). */}
           <form onSubmit={handleSubmit(handleFormSubmit, () => { nombreQueFalta(); })} noValidate className="space-y-3">
             <FilaCampos>
-              <Field label={sinNombreMarcado ? 'Nombre (se generará automáticamente)' : 'Nombre'}
-                required={!sinNombreMarcado} error={avisoNombre || errors.nombre?.message} htmlFor="prospecto-nombre">
-                <input autoComplete="off" id="prospecto-nombre"
-                  {...register('nombre')}
-                  placeholder={(customValues as any)?._sin_nombre ? 'Se autorellenará como Anónimo (tel ...)' : 'Nombre completo'}
-                  className={inputClass}
-                  disabled={(customValues as any)?._sin_nombre === true}
-                />
-              </Field>
+              {/* La casilla, pegada al Nombre: en móvil quedaba bajo el Email (QA de CRM#1382). */}
+              <div className="space-y-2">
+                <Field label="Nombre"
+                  required={!sinNombreMarcado} error={avisoNombre || errors.nombre?.message} htmlFor="prospecto-nombre">
+                  <input autoComplete="off" id="prospecto-nombre"
+                    {...register('nombre')}
+                    placeholder={sinNombreMarcado ? 'Se guardará como «Anónimo»' : 'Nombre completo'}
+                    className={inputClass}
+                    disabled={sinNombreMarcado}
+                  />
+                </Field>
+                {/* Para quien llega sin nombre: evita juntar a todos los «Sin nombre» como duplicados. */}
+                <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={sinNombreMarcado}
+                    onChange={(e) => {
+                      const marcado = e.target.checked;
+                      setCustomValues((v) => ({ ...(v as any), _sin_nombre: marcado }));
+                      if (marcado) { setValue('nombre', ''); setFaltaNombre(false); }
+                    }}
+                    className="accent-primary"
+                  />
+                  <span><strong>No tiene nombre</strong>: se guarda como «Anónimo» con su teléfono o su correo.</span>
+                </label>
+              </div>
               <Field label="Email" error={errors.email?.message} hint="Opcional si pones teléfono" htmlFor="prospecto-email">
                 <input autoComplete="off" id="prospecto-email" {...register('email')} type="email" placeholder="correo@ejemplo.com (opcional)" className={inputClass} />
               </Field>
             </FilaCampos>
 
-            {/* Checkbox para personas que llegan sin nombre — evita duplicados por colision de "Sin nombre" */}
-            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={(customValues as any)?._sin_nombre === true}
-                onChange={(e) => setCustomValues((v) => ({ ...(v as any), _sin_nombre: e.target.checked }))}
-                className="accent-primary"
-              />
-              <span><strong>No tiene nombre</strong> — el contacto no proporcionó nombre. Se generará un identificador único tipo "Anónimo (tel XXX)" para evitar duplicados.</span>
-            </label>
-
             {duplicates.length > 0 && (
-              <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-md p-3 flex gap-3 items-start">
-                <Warning size={16} weight="fill" className="text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+              <div className="bg-warning-soft border border-warning/30 rounded-md p-3 flex gap-3 items-start">
+                <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-amber-800 dark:text-amber-200">
+                  <p className="text-xs font-bold text-warning dark:text-warning">
                     Ya existe {duplicates.length} lead{duplicates.length > 1 ? 's' : ''} con ese email
                   </p>
                   {duplicates.slice(0, 3).map(d => {
@@ -296,16 +310,16 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
                     );
                     return isMine ? (
                       <a key={d.id} href={rutaApp(`/leads/${d.id}`)} target="_blank" rel="noopener noreferrer"
-                        className="text-[11px] text-amber-700 dark:text-amber-300 hover:underline flex items-center gap-1 mt-0.5"
+                        className="text-secundario text-warning hover:underline flex items-center gap-1 mt-0.5"
                       >{inner}</a>
                     ) : (
-                      <div key={d.id} className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1 mt-0.5"
+                      <div key={d.id} className="text-secundario text-warning flex items-center gap-1 mt-0.5"
                         title="Este lead pertenece a otra asesora — contacta con ella para coordinar"
                       >{inner}</div>
                     );
                   })}
                   {isGestor && duplicates.some(d => d.responsable_id !== user?.id) && (
-                    <p className="text-[10px] text-amber-700 dark:text-amber-400 mt-1.5 italic">
+                    <p className="text-secundario text-warning mt-1.5 italic">
                       Hay duplicados asignados a otras asesoras. Coordina con ellas antes de crear un registro nuevo.
                     </p>
                   )}
@@ -495,7 +509,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
               <textarea autoComplete="off"
                 id="prospecto-notas"
                 {...register('notas')}
-                placeholder="Notas adicionales sobre el lead..."
+                placeholder="Notas adicionales sobre el prospecto..."
                 rows={3}
                 className={`${inputClass} h-auto py-2 resize-none`}
               />
@@ -513,8 +527,8 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
                 className="h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors"
               >Cancelar</button>
               <button type="submit" disabled={isSubmitting}
-                className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-              >{isSubmitting ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear lead'}</button>
+                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+              >{isSubmitting ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear prospecto'}</button>
             </div>
           </form>
         </div>
@@ -523,7 +537,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
       {pendingDup && (
         <div role="dialog" aria-label="Lead duplicado detectado" className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setPendingDup(null)} />
-          <div className="relative bg-card border border-border rounded-xl shadow-2xl w-full max-w-md p-6 space-y-4">
+          <div className="relative bg-card border border-border rounded-xl shadow-dialog w-full max-w-md p-6 space-y-4">
             <div>
               <h3 className="text-base font-semibold mb-1">Ya existe un lead con estos datos</h3>
               <p className="text-sm text-muted-foreground">
@@ -554,7 +568,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
                 <button
                   type="button"
                   onClick={() => { const id = pendingDup.lead.id; setPendingDup(null); onClose(); const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, ''); window.location.href = `${base}/leads/${id}`; }}
-                  className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90"
+                  className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
                 >Ver lead existente</button>
               )}
               <button

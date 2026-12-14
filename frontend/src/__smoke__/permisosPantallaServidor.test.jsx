@@ -115,7 +115,7 @@ describe('El tutor abre «Mi tablero», que el menú le enseña', () => {
       <Routes>
         <Route path="/tareas" element={<ProtectedRoute><p>El tablero</p></ProtectedRoute>} />
         <Route path="/leads" element={<ProtectedRoute><p>Prospectos</p></ProtectedRoute>} />
-        <Route path="/mis-cursos" element={<p>Mi campus</p>} />
+        <Route path="/mis-cursos/campus" element={<p>Mi campus</p>} />
       </Routes>
     </MemoryRouter>,
   );

@@ -1,6 +1,7 @@
 import { logger } from '../shared/utils/logger.js';
 import { vigilar } from './latido.js';
 import { vuelta } from '../modules/links-pago/links-pago.seguimiento.js';
+import { deModulo } from '../shared/config/soloEnPruebas.js';
 
 /**
  * Seguimiento de los links de pago que no se pagan (CRM#984). Cada 15 minutos:
@@ -15,6 +16,6 @@ const TICK_MS = 15 * 60 * 1000;
 
 export function startLinksPagoSeguimientoScheduler() {
   vigilar('links_pago_seguimiento', 'Links de pago: aperturas, aviso a la gestora y recordatorios', () => vuelta(), TICK_MS,
-    { alArrancarMs: 3 * 60 * 1000 });
+    { alArrancarMs: 3 * 60 * 1000, modulo: deModulo('LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION') });
   logger.info({ tickMs: TICK_MS }, 'Links de pago: seguimiento iniciado');
 }

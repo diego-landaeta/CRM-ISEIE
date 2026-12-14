@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import { dniValido } from './helpers/dniValido.js';
 
 /**
  * 25/11 · Ana (gestora con «Emitir desde la cola») y la venta 540.
@@ -74,7 +75,7 @@ async function venta(P, nombre, { total = 900, cobros = [] } = {}) {
 
 const factura = (P, V, total, extra = {}) => request.post('/api/invoices').set(como(SUPER)).send({
   projectId: P, conversionId: V.venta, leadId: V.lead,
-  clienteNombre: `${MARCA} cliente`, clienteNif: `T${MARCA.slice(-6).toUpperCase()}${total}`,
+  clienteNombre: `${MARCA} cliente`, clienteNif: dniValido(),
   clienteDireccion: 'Calle 1', clienteCiudad: 'Madrid', clienteCp: '28001', clientePais: 'España',
   items: [{ descripcion: 'Curso', cantidad: 1, precio_unitario: total }], ivaPct: 0,
   metodoPago: 'tarjeta', confirmar_duplicada: true, ...extra,
@@ -156,8 +157,11 @@ describe('2 · HAY_ANTERIORES dice qué cobro para el turno', () => {
   });
 });
 
-describe('3 · con la automática encendida, lo que se facturaba a mano sigue a mano', () => {
-  it('cobro de una venta que ya tenía factura: alCobrar no lo toma, sigue en la cola y la cola dice «a mano»', async () => {
+// CRM#1451 (Diego, 07/12/2026): ya no «sigue a mano». La automática toma el cobro
+// con los datos que hay (ficha y última factura); aquí no valen (NIF de prueba), así
+// que va a revisión: sigue en la cola, se dice por qué y se puede emitir a mano.
+describe('3 · con la automática encendida, una venta que ya se facturaba', () => {
+  it('cobro de una venta que ya tenía factura y sin datos válidos: a revisión, sigue en la cola y se emite a mano', async () => {
     const P = await nuevoCampus();
     process.env.FACTURA_AUTOMATICA_ACTIVA = '1';
     process.env.FACTURA_AUTOMATICA_CAMPUS = String(P);
@@ -170,15 +174,15 @@ describe('3 · con la automática encendida, lo que se facturaba a mano sigue a 
         .send({ projectId: P, paymentId: V.cobros[0], forzar: true });
       expect(r.status, JSON.stringify(r.body)).toBe(200);
 
-      expect(await FA.alCobrar({ conversionId: V.venta, paymentId: V.cobros[1] })).toBe(false);
-      const filas = await q('SELECT id FROM factura_datos_fiscales WHERE conversion_id = $1', [V.venta]);
-      expect(filas).toEqual([]);
+      expect(await FA.alCobrar({ conversionId: V.venta, paymentId: V.cobros[1] })).toBe(true);
+      const filas = await q('SELECT estado FROM factura_datos_fiscales WHERE conversion_id = $1', [V.venta]);
+      expect(filas.map((f) => f.estado)).toEqual(['revision']);
 
       const e = await request.get(`/api/invoices/facturacion-al-dia?projectId=${P}`).set(como(SUPER));
       expect(e.status, JSON.stringify(e.body)).toBe(200);
       const fila = e.body.data.cola.find((c) => c.payment_id === V.cobros[1]);
       expect(fila, 'el cobro tiene que seguir en la cola').toBeTruthy();
-      expect(fila.datos_fiscales).toMatchObject({ estado: 'a_mano', sale_sola: false, motivo_codigo: 'A_MANO' });
+      expect(fila.datos_fiscales).toMatchObject({ estado: 'revision', sale_sola: false, motivo_codigo: 'REVISION' });
 
       // Y se emite a mano desde la cola, como antes.
       const g = await request.post('/api/invoices/cola/generar').set(como(SUPER))

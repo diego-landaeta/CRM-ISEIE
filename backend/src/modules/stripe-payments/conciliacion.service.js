@@ -4,6 +4,7 @@ import { query } from '../../shared/config/db.js';
 import * as model from './stripe-payments.model.js';
 import * as conciliacion from './conciliacion.model.js';
 import { conElCargoReservado, enlazarConCobro, manualLink } from './stripe-payments.service.js';
+import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 
 /*
   CONCILIACIÓN › CARGOS DE STRIPE (CRM#906). Las acciones.
@@ -16,7 +17,7 @@ import { conElCargoReservado, enlazarConCobro, manualLink } from './stripe-payme
 */
 
 const OCUPADO = Symbol('ocupado');
-const fechaDelCargo = (c) => new Date(c.stripe_created_at).toISOString().slice(0, 10);
+const fechaDelCargo = (c) => diaDeMadrid(c.stripe_created_at);
 
 /**
  * «Enlazar todos los seguros» de UN campus y UN mes. Los seguros se vuelven a

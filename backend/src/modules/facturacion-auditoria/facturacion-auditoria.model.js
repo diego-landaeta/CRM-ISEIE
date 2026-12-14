@@ -83,7 +83,7 @@ export async function facturasEmitidas({ desde, hasta }) {
     `SELECT i.id, i.codigo, i.serie, i.ano, i.numero, i.tipo, i.project_id,
             i.fecha_emision::text AS fecha, i.issuer_nif, i.issuer_id,
             i.cliente_nombre, i.cliente_nif, i.cliente_direccion, i.cliente_ciudad,
-            i.cliente_cp, i.cliente_pais, i.items, p.nombre AS campus
+            i.cliente_cp, i.cliente_pais, i.items, i.created_at, p.nombre AS campus
        FROM invoices i
        JOIN projects p ON p.id = i.project_id
       WHERE i.numero IS NOT NULL

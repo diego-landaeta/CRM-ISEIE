@@ -11,7 +11,7 @@ import { query } from '../../shared/config/db.js';
 export async function venta(conversionId) {
   const { rows } = await query(
     `SELECT c.id, c.project_id, c.lead_id, c.producto_contratado,
-            c.factura_envio_auto, c.factura_envio_email,
+            c.factura_envio_auto, c.factura_envio_email, c.factura_no_requerida,
             l.nombre, l.email, l.cliente_tipo, l.custom_fields,
             l.identificacion_fiscal, l.direccion_fiscal, l.ciudad_fiscal,
             l.codigo_postal_fiscal, l.pais_fiscal, l.responsable_id,
@@ -248,14 +248,38 @@ export async function conCobrosSinFactura(limite = 50) {
 
 /** Los cobros de la venta que aún no tienen factura, por orden de fecha. */
 export async function cobrosSinFactura(conversionId) {
+  // Los de la COLA de facturación de su campus, en su orden (CRM#1451): la cola
+  // ya deja fuera lo que no lleva factura nunca (cobros de un ejercicio cerrado,
+  // anteriores a «al día hasta», o que ya cubre otra factura de la venta). Antes
+  // la factura automática los facturaba todos, también los de antes del CRM.
+  const campus = await campusDeLaVenta(conversionId);
+  if (!campus) return [];
+  const { listPagosSinFactura } = await import('../invoices/invoices.model.js');
+  return (await listPagosSinFactura(campus.id))
+    .filter((p) => Number(p.conversion_id) === Number(conversionId) && Number(p.importe) > 0)
+    .map((p) => ({ id: p.payment_id, importe: p.importe, fecha: String(p.fecha) }));
+}
+
+/**
+ * Los datos fiscales con los que salió la última factura de la venta, con la
+ * forma de `deLaFicha`. Para una venta que ya se facturaba antes de la factura
+ * automática: lo que le falte a la ficha se toma de aquí (CRM#1451).
+ */
+export async function datosDeLaUltimaFactura(conversionId) {
   const { rows } = await query(
-    `SELECT cp.id, cp.importe, cp.fecha::text AS fecha
-       FROM conversion_payments cp
-      WHERE cp.conversion_id = $1 AND cp.importe > 0
-        AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.payment_id = cp.id AND i.estado <> 'cancelada')
-      ORDER BY cp.fecha, cp.id`,
+    `SELECT cliente_tipo, cliente_nombre, cliente_nif, cliente_direccion, cliente_cp,
+            cliente_ciudad, cliente_pais, cliente_email
+       FROM invoices
+      WHERE conversion_id = $1 AND tipo = 'normal' AND estado NOT IN ('cancelada', 'borrador')
+        AND numero IS NOT NULL
+      ORDER BY fecha_emision DESC, id DESC LIMIT 1`,
     [conversionId]);
-  return rows;
+  const i = rows[0];
+  if (!i) return null;
+  return {
+    tipo: i.cliente_tipo, nombre: i.cliente_nombre, nif: i.cliente_nif, direccion: i.cliente_direccion,
+    codigo_postal: i.cliente_cp, ciudad: i.cliente_ciudad, pais: i.cliente_pais, email: i.cliente_email,
+  };
 }
 
 /**

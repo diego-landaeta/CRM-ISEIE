@@ -47,8 +47,10 @@ interface Props {
    *
    * Antes esto vivia en un boton «Refrescar» aparte, arriba: dos botones de
    * recargar en la misma pantalla, que es lo que Diego marco (#125). El aviso
-   * no se pierde —es lo unico que aquel hacia de mas—, se muda aqui.
-   */
+   * no se pierde —es lo unico que aquel hacia de mas—, se muda aqui.
+
+   */
+
   nuevos?: number;
   /** Píldoras de lo que está filtrado ahora mismo, debajo de la fila. */
   activos?: ReactNode;
@@ -85,7 +87,8 @@ export default function BarraFiltros({
   return (
     <Card padding="sm" className={cn('space-y-3', className)}>
       <div>
-        <div className={cn('grid gap-3', REJILLA)}>
+        {/* items-start: si los botones bajan de línea, la lupa no se descuelga del buscador. */}
+        <div className={cn('grid items-start gap-3', REJILLA)}>
           <label className="relative min-w-0">
             <span className="sr-only">{placeholder}</span>
             <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -114,7 +117,9 @@ export default function BarraFiltros({
             </select>
           ))}
 
-          <div className="flex items-center justify-end gap-2">
+          {/* flex-wrap: con tres desplegables y un `extra` la fila no cabía a 1280 px
+              con el menú abierto y la página se salía (QA del 360, 07/12). */}
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {extra}
             {onLimpiar && hayFiltros && (
               <button

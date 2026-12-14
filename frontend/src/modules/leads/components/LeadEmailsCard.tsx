@@ -83,7 +83,7 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSe
       </div>
 
       {error && (
-        <div className="text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-md p-3">
+        <div className="text-xs text-destructive bg-destructive-soft border border-destructive/50 rounded-md p-3">
           {error}
         </div>
       )}

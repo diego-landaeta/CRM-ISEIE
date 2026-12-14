@@ -9,6 +9,10 @@ import { query } from '../../shared/config/db.js';
 export const ESTADOS_ABIERTOS = ['warning_needs_response', 'warning_under_review', 'needs_response', 'under_review'];
 /** Los que piden respuesta en Stripe: los unicos que merecen el segundo aviso. */
 export const ESTADOS_SIN_RESPONDER = ['warning_needs_response', 'needs_response'];
+/** Resueltas: el tercer aviso (CRM#1437). */
+export const ESTADOS_RESUELTOS = ['won', 'lost'];
+/** Al entrar, a pocos dias y al resolverse. */
+const COLUMNAS_DE_AVISO = ['avisada_at', 'recordada_at', 'resuelta_avisada_at'];
 
 /**
  * Guarda una disputa (nueva o al dia). Devuelve la fila y si era nueva.
@@ -56,7 +60,7 @@ export async function upsertDisputa(d) {
 export async function cargoDelCrm(projectId, chargeId) {
   if (!chargeId) return null;
   const { rows } = await query(
-    `SELECT id, customer_email, customer_name, metadata
+    `SELECT id, customer_email, customer_name, metadata, conversion_payment_id
        FROM stripe_payments WHERE project_id = $1 AND stripe_id = $2`,
     [projectId, chargeId]
   );
@@ -78,7 +82,7 @@ export async function abiertasAnterioresA(projectId, desde) {
  * sondeo pueden ver la misma disputa nueva a la vez; solo uno avisa.
  */
 export async function reservarAviso(id, columna) {
-  if (!['avisada_at', 'recordada_at'].includes(columna)) throw new Error(`columna de aviso no valida: ${columna}`);
+  if (!COLUMNAS_DE_AVISO.includes(columna)) throw new Error(`columna de aviso no valida: ${columna}`);
   const { rows } = await query(
     `UPDATE stripe_disputes SET ${columna} = NOW() WHERE id = $1 AND ${columna} IS NULL RETURNING id`,
     [id]
@@ -88,7 +92,7 @@ export async function reservarAviso(id, columna) {
 
 /** Si el aviso no pudo salir, se suelta para que la siguiente vuelta lo reintente. */
 export async function soltarAviso(id, columna) {
-  if (!['avisada_at', 'recordada_at'].includes(columna)) return;
+  if (!COLUMNAS_DE_AVISO.includes(columna)) return;
   await query(`UPDATE stripe_disputes SET ${columna} = NULL WHERE id = $1`, [id]);
 }
 
@@ -103,6 +107,8 @@ export async function porRecordar(dias) {
        JOIN projects p ON p.id = d.project_id
       WHERE d.status = ANY($1::text[])
         AND d.recordada_at IS NULL
+        -- Marcada como respondida en el CRM (CRM#1437): no se recuerda.
+        AND d.respondida_at IS NULL
         AND d.evidence_due_by IS NOT NULL
         AND d.evidence_due_by > NOW()
         AND d.evidence_due_by <= NOW() + make_interval(days => $2)`,
@@ -149,9 +155,12 @@ export async function campus(projectId) {
  * Cada disputa con su campus, su empresa y, si el CRM tiene el cargo, su venta,
  * su prospecto y la formacion.
  */
-export async function listar({ projectId = null, projectIds = null, estado = 'abiertas', limit = 500 }) {
+export async function listar({ projectId = null, projectIds = null, estado = 'abiertas', desde = null, hasta = null, limit = 500 }) {
   const params = [];
   const where = [];
+  // Fechas de entrada de la disputa (CRM#1437), dia de Madrid, ambas incluidas.
+  if (desde) { params.push(desde); where.push(`(d.stripe_created_at AT TIME ZONE 'Europe/Madrid')::date >= $${params.length}::date`); }
+  if (hasta) { params.push(hasta); where.push(`(d.stripe_created_at AT TIME ZONE 'Europe/Madrid')::date <= $${params.length}::date`); }
   if (projectId) { params.push(projectId); where.push(`d.project_id = $${params.length}`); }
   else if (projectIds) { params.push(projectIds); where.push(`d.project_id = ANY($${params.length}::int[])`); }
   if (estado === 'abiertas') { params.push(ESTADOS_ABIERTOS); where.push(`d.status = ANY($${params.length}::text[])`); }
@@ -167,8 +176,14 @@ export async function listar({ projectId = null, projectIds = null, estado = 'ab
             sp.id AS stripe_payment_id, sp.amount AS pago_importe, sp.stripe_created_at AS pago_fecha,
             sp.dispute_my_decision, sp.dispute_notes,
             COALESCE(sp.lead_id, cv.lead_id) AS lead_id,
-            cv.id AS conversion_id, cv.producto_contratado AS formacion
+            cv.id AS conversion_id, cv.producto_contratado AS formacion,
+            -- Lo que lleva el CRM (CRM#1437): quien, si ya se respondio y las notas.
+            d.responsable_id, ur.nombre AS responsable,
+            d.respondida_at, uq.nombre AS respondida_por,
+            (SELECT COUNT(*)::int FROM stripe_dispute_eventos e WHERE e.disputa_id = d.id AND e.tipo = 'nota') AS notas
        FROM stripe_disputes d
+       LEFT JOIN users ur ON ur.id = d.responsable_id
+       LEFT JOIN users uq ON uq.id = d.respondida_por
        JOIN projects p ON p.id = d.project_id
        LEFT JOIN invoice_issuers ii ON ii.id = p.sociedad_emisora_id
        LEFT JOIN stripe_payments sp ON sp.project_id = d.project_id AND sp.stripe_id = d.charge_id
@@ -185,17 +200,103 @@ export async function listar({ projectId = null, projectIds = null, estado = 'ab
 /** Cuando se miraron por ultima vez las disputas de cada campus del ambito. */
 export async function estadoDelSondeo(projectIds) {
   const params = [];
-  let where = `i.provider = 'stripe' AND i.active AND i.encrypted_value IS NOT NULL`;
+  // Tambien las desconectadas (CRM#1437): una cuenta sin clave o apagada se
+  // ve como error en la pantalla, no como «0 disputas».
+  let where = `i.provider = 'stripe'`;
   if (projectIds) { params.push(projectIds); where += ` AND i.project_id = ANY($1::int[])`; }
   const { rows } = await query(
-    `SELECT i.project_id, p.nombre AS proyecto, s.disputes_synced_at, s.disputes_last_error,
+    `SELECT DISTINCT ON (p.nombre, i.project_id) i.project_id, p.nombre AS proyecto,
+            p.sociedad_emisora_id AS empresa_id, COALESCE(ii.alias, ii.razon_social) AS empresa,
+            (i.active AND i.encrypted_value IS NOT NULL) AS conectada,
+            s.disputes_synced_at, s.disputes_last_error,
             (COALESCE(i.config_public->>'webhook_secret_encrypted', i.config_public->>'webhook_secret') IS NOT NULL) AS tiene_webhook
        FROM project_integrations i
        JOIN projects p ON p.id = i.project_id
+       LEFT JOIN invoice_issuers ii ON ii.id = p.sociedad_emisora_id
        LEFT JOIN stripe_sync_state s ON s.project_id = i.project_id
-      WHERE ${where}
-      ORDER BY p.nombre`,
+      WHERE ${where} AND p.active
+      ORDER BY p.nombre, i.project_id, (i.active AND i.encrypted_value IS NOT NULL) DESC`,
     params
   );
   return rows;
+}
+
+/* ─── Lo que lleva el CRM de cada disputa (CRM#1437) ─────────────────────── */
+
+/** Una disputa por su id del CRM, con su campus (para saber si es del ambito). */
+export async function porId(id) {
+  const { rows } = await query('SELECT * FROM stripe_disputes WHERE id = $1', [id]);
+  return rows[0] || null;
+}
+
+/** El historial: notas y cambios, del mas nuevo al mas viejo. */
+export async function historial(disputaId) {
+  const { rows } = await query(
+    `SELECT e.id, e.tipo, e.texto, e.created_at, e.user_id, u.nombre AS quien
+       FROM stripe_dispute_eventos e
+       LEFT JOIN users u ON u.id = e.user_id
+      WHERE e.disputa_id = $1
+      ORDER BY e.created_at DESC, e.id DESC`,
+    [disputaId]
+  );
+  return rows;
+}
+
+export async function anotar(disputaId, userId, tipo, texto = null, client = null) {
+  const q = client ? client.query.bind(client) : query;
+  await q(`INSERT INTO stripe_dispute_eventos (disputa_id, user_id, tipo, texto) VALUES ($1, $2, $3, $4)`,
+    [disputaId, userId, tipo, texto]);
+}
+
+export async function ponerResponsable(id, responsableId) {
+  await query('UPDATE stripe_disputes SET responsable_id = $2, updated_at = NOW() WHERE id = $1', [id, responsableId]);
+}
+
+export async function ponerRespondida(id, userId, respondida) {
+  await query(
+    `UPDATE stripe_disputes
+        SET respondida_at = CASE WHEN $2 THEN NOW() ELSE NULL END,
+            respondida_por = CASE WHEN $2 THEN $3::int ELSE NULL END,
+            updated_at = NOW()
+      WHERE id = $1`,
+    [id, respondida, userId]
+  );
+}
+
+/** Quien puede llevar una disputa: personas activas con el permiso de las disputas en ese campus. */
+export async function candidatos(projectId) {
+  const { rows } = await query(
+    `SELECT DISTINCT u.id, u.nombre FROM users u
+      WHERE u.active AND (u.role IN ('superadmin', 'soporte')
+         OR (u.role = 'admin' AND EXISTS (
+               SELECT 1 FROM user_projects up
+                WHERE up.user_id = u.id AND up.project_id = $1 AND up.active)))
+      ORDER BY u.nombre`,
+    [projectId]
+  );
+  return rows;
+}
+
+/** Los correos de direccion (una sola fila; sin fila, ninguno). */
+export async function ajustes() {
+  try {
+    const { rows } = await query(
+      `SELECT a.correos, a.updated_at, u.nombre AS cambiado_por
+         FROM disputas_ajustes a LEFT JOIN users u ON u.id = a.updated_by WHERE a.id = 1`
+    );
+    return rows[0] || { correos: [], updated_at: null, cambiado_por: null };
+  } catch (err) {
+    // Sin la migracion 360 todavia: como si no hubiera ninguno.
+    if (err?.code === '42P01') return { correos: [], updated_at: null, cambiado_por: null };
+    throw err;
+  }
+}
+
+export async function guardarAjustes(correos, userId) {
+  await query(
+    `INSERT INTO disputas_ajustes (id, correos, updated_by, updated_at) VALUES (1, $1, $2, NOW())
+     ON CONFLICT (id) DO UPDATE SET correos = EXCLUDED.correos, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+    [correos, userId]
+  );
+  return ajustes();
 }

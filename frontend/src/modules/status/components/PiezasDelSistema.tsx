@@ -22,7 +22,8 @@ type Estado = 'bien' | 'atencion' | 'caida' | 'sin_datos' | 'sin_configurar';
 interface Tarea {
   nombre: string;
   titulo: string;
-  estado: 'bien' | 'fallando' | 'caida' | 'esperando';
+  // 'apagada': apagada a propósito en Módulos y tareas programadas (#1276).
+  estado: 'bien' | 'fallando' | 'caida' | 'esperando' | 'apagada';
   cadaMs: number;
   ultima: string | null;
   duracionMs: number | null;
@@ -125,6 +126,7 @@ function Tareas({ tareas }: { tareas: Tarea[] }) {
                 <span className="text-muted-foreground shrink-0 tabular-nums">
                   {t.corriendo ? 'ahora mismo'
                     : t.estado === 'esperando' ? 'aún no le toca'
+                    : t.estado === 'apagada' ? 'apagada'
                     : hace(t.ultima) ?? 'nunca'}
                 </span>
               </li>

@@ -6,7 +6,9 @@ import { AppError } from '../../shared/utils/AppError.js';
 import * as ctrl from './integrations.controller.js';
 import * as salud from './salud.controller.js';
 import * as categoriasMoodle from './moodle-categorias.controller.js';
+import * as rolesTutoraMoodle from './moodle-roles-tutora.controller.js';
 import * as google from './google.controller.js';
+import * as conexiones from './conexiones.js';
 
 const router = Router();
 
@@ -30,6 +32,8 @@ router.use(function projectIdConFormato(req, _res, next) {
 });
 
 router.get('/',                puede('integrations.view'), projectAccess, ctrl.list);
+// Panel de conexiones (04/12): el estado de todas las conexiones de cada campus de quien mira.
+router.get('/conexiones',      puede('integrations.view'), conexiones.panel);
 // La salud de las conexiones de cada campus (CRM#533). Antes de `/:provider`,
 // que si no se la come. Sin `projectAccess`: el controlador recorta por el
 // ámbito de quien pide. Solo superadmin y admin (`integrations.salud`).
@@ -39,6 +43,10 @@ router.post('/salud/comprobar', puede('integrations.salud'), salud.comprobar);
 // Leer lee el Moodle del campus; guardar solo escribe en `config_public`. Antes de `/:provider`.
 router.get('/moodle/categorias', puede('integrations.view'), projectAccess, categoriasMoodle.ver);
 router.put('/moodle/categorias', puede('integrations.edit'), projectAccess, categoriasMoodle.guardar);
+// Qué roles del curso cuentan como tutora en el campus (CRM-ISEIE#1001): solo escribe en
+// `config_public` y manda sobre `MOODLE_ROLES_TUTORA` del `.env`. Antes de `/:provider`.
+router.get('/moodle/roles-tutora', puede('integrations.view'), projectAccess, rolesTutoraMoodle.ver);
+router.put('/moodle/roles-tutora', puede('integrations.edit'), projectAccess, rolesTutoraMoodle.guardar);
 // Google Analytics 4 y Search Console del campus (CRM-ISEIE#899, gemela de CRM#1099): la
 // cuenta de servicio y la propiedad, guardadas en `api_credentials` como las lee el módulo
 // de cada uno. Ver, quien ve Integraciones; guardar, probar y quitar, solo admin y

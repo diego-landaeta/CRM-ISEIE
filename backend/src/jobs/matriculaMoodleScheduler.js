@@ -31,6 +31,6 @@ export function startMatriculaMoodleScheduler() {
     logger.info('Matrícula automática en Moodle apagada (MATRICULA_MOODLE_ACTIVA)');
     return;
   }
-  vigilar('matricula_moodle', 'Matrícula automática en Moodle (cada hora)', tick, TICK_MS);
+  vigilar('matricula_moodle', 'Matrícula automática en Moodle (cada hora)', tick, TICK_MS, { cadaCon: 'MATRICULA_MOODLE_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'Matrícula automática en Moodle iniciada');
 }

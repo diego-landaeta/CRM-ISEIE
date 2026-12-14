@@ -82,10 +82,6 @@ async function tick() {
 }
 
 export function startWooCommerceSyncScheduler() {
-  if (process.env.WC_SYNC_DISABLED === '1') {
-    logger.warn('WooCommerce sync scheduler deshabilitado por WC_SYNC_DISABLED=1');
-    return;
-  }
-  vigilar('woocommerce', 'Sincronización de WooCommerce', tick, TICK_MS);
+  vigilar('woocommerce', 'Sincronización de WooCommerce', tick, TICK_MS, { apagadaCon: 'WC_SYNC_DISABLED', cadaCon: 'WC_SYNC_TICK_MS' });
   logger.info({ tickMs: TICK_MS }, 'WooCommerce sync scheduler iniciado');
 }

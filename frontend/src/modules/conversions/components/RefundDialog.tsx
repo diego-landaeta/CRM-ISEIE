@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowCounterClockwise, Warning } from '@phosphor-icons/react';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 interface Props {
   open: boolean;
@@ -13,14 +14,14 @@ interface Props {
 // FASE DE PRUEBA — diálogo para registrar una devolución sobre una conversión.
 export default function RefundDialog({ open, conversion, onClose, onSaved }: Props) {
   const [importe, setImporte] = useState('');
-  const [fecha, setFecha] = useState(new Date().toISOString().slice(0, 10));
+  const [fecha, setFecha] = useState(hoyEnMadrid());
   const [motivo, setMotivo] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (open) {
       setImporte('');
-      setFecha(new Date().toISOString().slice(0, 10));
+      setFecha(hoyEnMadrid());
       setMotivo('');
     }
   }, [open]);

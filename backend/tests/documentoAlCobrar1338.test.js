@@ -31,7 +31,7 @@ async function factura({ tipo = 'normal', total, paymentId = null, numero }) {
     `INSERT INTO invoices (project_id, conversion_id, payment_id, tipo, estado, serie, ano, numero, codigo,
                            cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais,
                            items, base_imponible, total)
-     VALUES ($1, $2, $3, $4, 'emitida', 'T1338', 2098, $5, $6, 'Ana', '12345678Z', 'Calle Mayor 1', 'Madrid', '28001', 'España',
+     VALUES ($1, $2, $3, $4, 'emitida', 'T1338', 2098, $5, $6, 'Ana', '48392017V', 'Calle Mayor 1', 'Madrid', '28001', 'España',
              '[]'::jsonb, $7, $7) RETURNING id, codigo`,
     [P, V, paymentId, tipo, numero, `2098/${numero}`, total]);
   facturas.push(f.id);
@@ -122,7 +122,7 @@ describe('qué documento sale al cobrar una cuota (#1338)', () => {
   it('encendida, «No» y la ficha completa: sale ya la factura con su número y su importe', async () => {
     process.env.FACTURA_AUTOMATICA_ACTIVA = '1';
     await q(`UPDATE conversions SET factura_envio_auto = false WHERE id = $1`, [V]);
-    await ficha({ nif: '12345678Z', direccion: 'Calle Mayor 1', ciudad: 'Madrid', cp: '28001', pais: 'España' });
+    await ficha({ nif: '48392017V', direccion: 'Calle Mayor 1', ciudad: 'Madrid', cp: '28001', pais: 'España' });
     const r = await documentoAlCobrar(V, { importe: 307.5, fecha: '2099-01-01' });
     expect(r.documento).toBe('factura');
     expect(r.cuando).toBe('ya');

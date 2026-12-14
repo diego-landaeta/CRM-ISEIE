@@ -29,6 +29,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { UsersThree, CaretDown, CaretRight } from '@phosphor-icons/react';
 import DetalleMetricaDialog from '@/shared/components/DetalleMetricaDialog';
 import RankingGestoras from '@/modules/reports/components/RankingGestoras';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmtMoney(n) {
   // Con decimales: sin ellos los importes no cuadraban con las facturas.
@@ -89,7 +90,7 @@ export default function AsesorasPanel({ from, to }) {
   const [base, setBase] = useState('cerrado');
   const anio = new Date().getFullYear();
   const desde = ambito === 'anio' ? `${anio}-01-01` : from;
-  const hasta = ambito === 'anio' ? new Date().toISOString().slice(0, 10) : to;
+  const hasta = ambito === 'anio' ? hoyEnMadrid() : to;
   const fechas = FECHAS[base] || FECHAS.cobro;
 
   useEffect(() => {

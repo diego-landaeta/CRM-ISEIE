@@ -726,6 +726,7 @@ export async function listarPagosStripe(filtros) {
                    WHEN 'auto_email' THEN 'por el correo'
                    WHEN 'auto_dedup' THEN 'por el correo (cobro ya apuntado)'
                    WHEN 'auto_suscripcion' THEN 'por la suscripción'
+                   WHEN 'auto_pagador' THEN 'por otro pagador de la ficha'
                    WHEN 'auto_compra_directa' THEN 'compra directa en la web (venta creada por el CRM)'
                    WHEN 'manual' THEN 'a mano'
                    WHEN 'manual_dedup' THEN 'a mano (cobro ya apuntado)'

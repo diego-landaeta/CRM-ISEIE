@@ -8,6 +8,7 @@ import client from '@/shared/api/client';
 import type { Lead } from '@/shared/types';
 import type { ExportColumn } from '@/shared/lib/export';
 import { getLeadExportColumns } from '@/modules/leads/lib/leadFormat';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 export interface ReportLeadFilters {
   projectId?: number;
@@ -127,7 +128,7 @@ export async function downloadVentasReport(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${opts.filename || `ventas-${new Date().toISOString().slice(0, 10)}`}.csv`;
+  a.download = `${opts.filename || `ventas-${hoyEnMadrid()}`}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   return rows.length;
@@ -145,7 +146,7 @@ export async function downloadLeadsReport(
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${opts.filename || `prospectos-ventas-${new Date().toISOString().slice(0, 10)}`}.csv`;
+  a.download = `${opts.filename || `prospectos-ventas-${hoyEnMadrid()}`}.csv`;
   a.click();
   URL.revokeObjectURL(url);
   return rows.length;

@@ -169,14 +169,9 @@ async function tick() {
 }
 
 export function startGoogleAdsTokenScheduler() {
-  if (process.env.GOOGLE_TOKEN_DISABLED === '1') {
-    logger.info('Google Ads token scheduler desactivado (GOOGLE_TOKEN_DISABLED=1)');
-    return;
-  }
   // Primer tick a los 10 min (la app debe estar estable),
   // luego cada TICK_MS (default 24h).
-  setTimeout(tick, 10 * 60 * 1000);
-  vigilar('token_google_ads', 'Token de Google Ads', tick, TICK_MS);
+  vigilar('token_google_ads', 'Token de Google Ads', tick, TICK_MS, { apagadaCon: 'GOOGLE_TOKEN_DISABLED', cadaCon: 'GOOGLE_TOKEN_TICK_MS', alArrancarMs: 10 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Google Ads token scheduler iniciado');
 }
 

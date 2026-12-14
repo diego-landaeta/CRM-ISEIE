@@ -18,15 +18,17 @@ const { completarReversiones } = await import('../src/modules/certifex/certifex.
 afterEach(() => { vi.unstubAllEnvs(); latido.vigilar.mockClear(); });
 
 describe('#351 · la tarea del repaso de reversiones', () => {
-  it('con CERTIFEX_REVERSIONES_DISABLED=1, o sin Certifex conectado, no arranca', () => {
+  // Gemela de CRM#1276: CERTIFEX_REVERSIONES_DISABLED ya no la deja sin programar: es el
+  // interruptor de vigilar(), y se enciende o apaga desde la pantalla.
+  it('sin Certifex conectado no arranca; su *_DISABLED va a vigilar()', () => {
+    vi.stubEnv('CERTIFEX_API_URL', '');
+    startCertifexReversionesScheduler();
+    expect(latido.vigilar).not.toHaveBeenCalled();
     vi.stubEnv('CERTIFEX_API_URL', 'https://certifex.test');
     vi.stubEnv('CERTIFEX_CRM_CLAVE', 'cfx_crm_x');
     vi.stubEnv('CERTIFEX_REVERSIONES_DISABLED', '1');
     startCertifexReversionesScheduler();
-    vi.stubEnv('CERTIFEX_REVERSIONES_DISABLED', '');
-    vi.stubEnv('CERTIFEX_API_URL', '');
-    startCertifexReversionesScheduler();
-    expect(latido.vigilar).not.toHaveBeenCalled();
+    expect(latido.vigilar.mock.calls[0][4]).toMatchObject({ apagadaCon: 'CERTIFEX_REVERSIONES_DISABLED' });
   });
 
   it('con Certifex: cada 10 minutos, la primera a los 2 de arrancar, y la vuelta es el repaso', async () => {
@@ -37,7 +39,7 @@ describe('#351 · la tarea del repaso de reversiones', () => {
     const [nombre, , vuelta, cada, opts] = latido.vigilar.mock.calls[0];
     expect(nombre).toBe('certifex_reversiones');
     expect(cada).toBe(10 * 60 * 1000);
-    expect(opts).toEqual({ alArrancarMs: 2 * 60 * 1000 });
+    expect(opts).toEqual({ apagadaCon: 'CERTIFEX_REVERSIONES_DISABLED', cadaCon: 'CERTIFEX_REVERSIONES_TICK_MS', alArrancarMs: 2 * 60 * 1000 });
     expect(await vuelta()).toEqual({ apuntadas: 0 });
     expect(completarReversiones).toHaveBeenCalledTimes(1);
   });

@@ -24,6 +24,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, L
 import { formatDate } from '@/shared/lib/format';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmt(n) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
@@ -31,8 +32,10 @@ function fmt(n) {
 
 
 // Defaults para filtros persistidos en URL (refresh-safe + compartible)
-const DEFAULT_FROM = new Date(new Date().getFullYear(), 0, 1).toISOString().slice(0, 10);
-const DEFAULT_TO = new Date().toISOString().slice(0, 10);
+// 1 de enero del año de Madrid, escrito tal cual: `new Date(año, 0, 1).toISOString()` en
+// España daba el 31/12 del año anterior (medianoche local = 23:00 UTC). CRM-ISEIE#1060.
+const DEFAULT_FROM = `${hoyEnMadrid().slice(0, 4)}-01-01`;
+const DEFAULT_TO = hoyEnMadrid();
 
 export default function AccountingDashboardPage() {
   const navigate = useNavigate();

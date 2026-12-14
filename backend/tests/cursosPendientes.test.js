@@ -533,9 +533,9 @@ describe('el resumen de la semana, a los super admin', () => {
     expect(r).toMatchObject({ enviado: true });
     const [aviso] = await q(DEL_TIPO);
     expect(aviso.target_user_ids).toContain(SUPER.id);
-    expect(aviso.title).toMatch(/^Cursos pendientes: \d+ abiertos, \d+ retrasados$/);
+    expect(aviso.title).toMatch(/^Cursos pendientes: \d+ abiertos?, \d+ retrasados?$/);
     expect(aviso.message).toContain(`${MARCA} a: `);
-    expect(aviso.message).toMatch(/\d+ alumnas esperando/);
+    expect(aviso.message).toMatch(/\d+ alumnas? esperando/);
   });
 
   it('repetir la vuelta (o reiniciar) no lo duplica', async () => {
@@ -547,5 +547,51 @@ describe('el resumen de la semana, a los super admin', () => {
   it('la semana siguiente sí vuelve a mandarlo', async () => {
     const dentroDeOcho = new Date(Date.now() + 8 * 86400000);
     expect(await resumenDeLaSemana({ ahora: dentroDeOcho })).toMatchObject({ enviado: true });
+  });
+
+  // La prueba de arriba («no lo duplica») fallaba en el CI cada semana, del
+  // domingo a las 23:00 UTC al lunes a la 01:00 UTC: `$1::date AT TIME ZONE`
+  // pasa la fecha por la zona de la SESIÓN antes de llevarla a la de la
+  // aplicación, y el lunes empezaba dos horas tarde. El resumen mandado el lunes
+  // entre las 00:00 y las 02:00 de Madrid no contaba, y repetir la vuelta lo
+  // duplicaba. Aquí con horas fijas, para que no dependa de cuándo corre.
+  describe('el lunes empieza a las 00:00 de la zona de la aplicación', () => {
+    const zonaAntes = process.env.APP_TIMEZONE;
+    const ponerHora = (cuando) => q(`UPDATE admin_notifications SET created_at = $1::timestamptz WHERE type = 'curso_pendiente_semana'`, [cuando]);
+    beforeAll(async () => {
+      process.env.APP_TIMEZONE = 'Europe/Madrid';
+      await q(`DELETE FROM admin_notifications WHERE type = 'curso_pendiente_semana'`);
+      expect(await resumenDeLaSemana()).toMatchObject({ enviado: true });
+    });
+    afterAll(() => { if (zonaAntes === undefined) delete process.env.APP_TIMEZONE; else process.env.APP_TIMEZONE = zonaAntes; });
+
+    // Lunes 7/12/2026, 00:30 en Madrid = domingo 6, 23:30 UTC.
+    it('el mandado el lunes a las 00:30 de Madrid ya es de esta semana', async () => {
+      await ponerHora('2026-12-06T23:30:00Z');
+      const antes = (await q(DEL_TIPO)).length;
+      for (const ahora of ['2026-12-06T23:40:00Z', '2026-12-07T00:30:00Z', '2026-12-07T09:00:00Z']) {
+        expect(await resumenDeLaSemana({ ahora: new Date(ahora) })).toMatchObject({ enviado: false, motivo: 'ya enviado esta semana' });
+      }
+      expect((await q(DEL_TIPO)).length).toBe(antes);
+    });
+
+    // Las horas de verdad del job: manda el lunes a partir de las 08:00 de Madrid
+    // y da una vuelta cada hora. Con la sesión de la base al oeste de Madrid (en
+    // local, America/Caracas) el lunes «empezaba» a las 10:00 de Madrid, y la
+    // vuelta de las 09:00 repetía el resumen de las 08:00.
+    it('el mandado el lunes a las 08:05 de Madrid no se repite en las vueltas de las 09:05 y las 10:05', async () => {
+      await ponerHora('2026-12-07T07:05:00Z');
+      const antes = (await q(DEL_TIPO)).length;
+      for (const ahora of ['2026-12-07T08:05:00Z', '2026-12-07T09:05:00Z', '2026-12-13T22:30:00Z']) {
+        expect(await resumenDeLaSemana({ ahora: new Date(ahora) })).toMatchObject({ enviado: false, motivo: 'ya enviado esta semana' });
+      }
+      expect((await q(DEL_TIPO)).length).toBe(antes);
+    });
+
+    // Domingo 6/12/2026, 23:30 en Madrid = 22:30 UTC: es de la semana anterior.
+    it('el mandado el domingo a las 23:30 de Madrid es de la semana pasada', async () => {
+      await ponerHora('2026-12-06T22:30:00Z');
+      expect(await resumenDeLaSemana({ ahora: new Date('2026-12-07T09:00:00Z') })).toMatchObject({ enviado: true });
+    });
   });
 });

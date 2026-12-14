@@ -1,3 +1,4 @@
+import { conPantalla } from '../../shared/config/modulosPantalla.js';
 /**
  * EL INTERRUPTOR DE LAS REGLAS NUEVAS (puerta 6, #487; gemela de CRM#848).
  *
@@ -14,5 +15,6 @@
  * Se lee en cada llamada, no al cargar el módulo: las pruebas lo cambian.
  */
 export function asociacionV2Activa(env = process.env) {
-  return ['1', 'true'].includes(String(env.STRIPE_ASOCIACION_V2_ACTIVA || '').trim().toLowerCase());
+  return conPantalla('STRIPE_ASOCIACION_V2_ACTIVA',
+    () => ['1', 'true'].includes(String(env.STRIPE_ASOCIACION_V2_ACTIVA || '').trim().toLowerCase()));
 }

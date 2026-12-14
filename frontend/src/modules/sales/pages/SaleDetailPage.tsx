@@ -2,6 +2,7 @@
 // el plan de cuotas y cada pago con su factura. Todo lo que hay que mirar cuando
 // alguien pregunta "¿esta persona qué debe?".
 import { useEffect, useState } from 'react';
+import { incidenciaDe } from '@/modules/conversions/lib/incidenciaCuota';
 import { useNavigate, useParams } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { formatDate } from '@/shared/lib/format';
@@ -54,6 +55,8 @@ type Cuota = {
   factura_id?: number | null; factura_codigo?: string | null; factura_estado?: string | null;
   /** CRM#1103: Stripe canceló (o dio por perdido) su cobro automático. Sigue pendiente. */
   cobro_auto_cancelado_el?: string | null; cobro_auto_cancelado_motivo?: string | null;
+  /** CRM#1438: devuelta, en disputa o disputa perdida/ganada, con su nota. */
+  incidencia?: string | null; incidencia_nota?: string | null;
 };
 type Pago = {
   id: number; importe: string | number; fecha: string; notas: string | null; metodo: string | null;
@@ -311,6 +314,11 @@ export default function SaleDetailPage() {
                               ? <Chip tone="ok">Cobrada {fecha(c.fecha_cobro)}</Chip>
                               : vencida ? <Chip tone="bad">Vencida</Chip> : <Chip tone="warn">Pendiente</Chip>}
                             {c.pagado_por_stripe && <Chip tone="mute">Stripe</Chip>}
+                            {cobrada && incidenciaDe(c.incidencia) && (
+                              <span title={c.incidencia_nota || undefined} data-testid="incidencia-cuota">
+                                <Chip tone={incidenciaDe(c.incidencia)!.tono}>{incidenciaDe(c.incidencia)!.texto}</Chip>
+                              </span>
+                            )}
                             {anterior && <Chip tone="mute">Facturación anterior</Chip>}
                             {!cobrada && c.cobro_auto_cancelado_el && (
                               <span title={c.cobro_auto_cancelado_motivo || undefined}>
@@ -318,6 +326,9 @@ export default function SaleDetailPage() {
                               </span>
                             )}
                           </div>
+                          {cobrada && incidenciaDe(c.incidencia) && c.incidencia_nota && (
+                            <p className="mt-1 text-[11px] text-muted-foreground">{c.incidencia_nota}</p>
+                          )}
                           {/* En el móvil la columna «Factura» quedaba fuera, tras desplazar la
                               tabla: el documento va aquí, debajo del estado (CRM#1338). */}
                           {documentos.get(c.id) && (
@@ -341,7 +352,7 @@ export default function SaleDetailPage() {
                             ? <DocumentoCuota doc={documentos.get(c.id)!} conversionId={venta.id} primera={i === 0}
                                 onEmitida={() => setRecarga((n) => n + 1)} />
                             : c.factura_codigo
-                              ? <span className="font-mono text-[11px]">{c.factura_codigo}</span>
+                              ? <span className="font-mono text-[11px] whitespace-nowrap">{c.factura_codigo}</span>
                               : <span className="text-muted-foreground text-[11px]">—</span>}
                         </td>
                       </tr>
@@ -387,7 +398,7 @@ export default function SaleDetailPage() {
                     </td>
                     <td className="py-2">
                       {pg.factura_codigo
-                        ? <span className="font-mono text-[11px]">{pg.factura_codigo}</span>
+                        ? <span className="font-mono text-[11px] whitespace-nowrap">{pg.factura_codigo}</span>
                         : <Chip tone="warn">Sin factura</Chip>}
                       {pg.factura_envio_nota && (
                         <span className="block text-[10px] text-warning-soft-foreground">{pg.factura_envio_nota}</span>

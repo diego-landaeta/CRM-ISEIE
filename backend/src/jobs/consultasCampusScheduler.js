@@ -28,9 +28,5 @@ async function vuelta() {
 }
 
 export function startConsultasCampusScheduler() {
-  if (process.env.CONSULTAS_CAMPUS_DISABLED === '1') {
-    logger.info('Lectura de consultas de los campus desactivada (CONSULTAS_CAMPUS_DISABLED=1)');
-    return;
-  }
-  vigilar('consultas_campus', 'Consultas de alumnos desde el campus', vuelta, CADA_MS, { alArrancarMs: 60 * 1000 });
+  vigilar('consultas_campus', 'Consultas de alumnos desde el campus', vuelta, CADA_MS, { apagadaCon: 'CONSULTAS_CAMPUS_DISABLED', cadaCon: 'CONSULTAS_CAMPUS_TICK_MS', alArrancarMs: 60 * 1000 });
 }

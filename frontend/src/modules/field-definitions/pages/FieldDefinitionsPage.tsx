@@ -194,7 +194,7 @@ export default function FieldDefinitionsPage() {
       ) : fields.length === 0 ? (
         <EmptyState
           icon={ListChecks}
-          title={`Sin campos custom para ${tabMeta?.label.toLowerCase()}`}
+          title={`Sin campos personalizados para ${tabMeta?.label.toLowerCase()}`}
           description="Crea campos extra para capturar datos especificos del proyecto."
           action={
             <button onClick={startCreate} className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold">

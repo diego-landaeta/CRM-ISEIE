@@ -40,6 +40,7 @@ beforeAll(async () => {
 const casos = CAMBIOS_DE_MENU.flatMap((c) => Object.entries(c.perfiles).flatMap(([perfil, lineas]) =>
   lineas.map((l) => ({
     id: c.id, acompanaA: c.acompanaA, perfil, signo: l[0], entrada: l.slice(2), ruta: c.rutas[l.slice(2)],
+    movidaA: c.seMueve?.[l.slice(2)] || null,
     soloMenu: Boolean(c.soloMenu),
     quitada: (c.quitadas || []).includes(l.slice(2)) && !!c.aprobadoPor,
   }))));
@@ -95,6 +96,10 @@ describe('los cambios del menú no cambian el acceso (#423, punto 6)', () => {
       const regla = CAMBIOS_DE_REGLA.find((c) => c.id === x.id && c.aprobadoPor
         && c.roles.some((r) => [p.role, ...(p.roles_extra || [])].includes(r)));
       if (regla && !antes && esperado) continue;
+      // Sale del menú pero se abre desde otra entrada que sigue (`seMueve`, como en el
+      // 360): no pierde nada, siempre que ese perfil siga entrando y vea la de destino.
+      if (x.signo === '-' && x.movidaA && despues === true
+        && casos.some((o) => o.perfil === x.perfil && o.signo === '+' && o.entrada === x.movidaA)) continue;
       if (antes !== esperado || despues !== esperado) mal.push(`${x.perfil} ${x.signo} ${x.entrada} (${x.ruta}): antes ${antes}, ahora ${despues}`);
     }
     expect(mal).toEqual([]);

@@ -1,4 +1,5 @@
 import client, { API_BASE_URL, getAccessToken } from '@/shared/api/client';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 /** Una fila del registro, ya contada en cristiano por el servidor. */
 export interface SucesoDelRegistro {
@@ -76,7 +77,7 @@ export const registroApi = {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `registro-${f.vista || 'general'}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `registro-${f.vista || 'general'}-${hoyEnMadrid()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

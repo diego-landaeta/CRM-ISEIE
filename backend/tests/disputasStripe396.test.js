@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 const modelo = vi.hoisted(() => ({
   ESTADOS_ABIERTOS: ['warning_needs_response', 'warning_under_review', 'needs_response', 'under_review'],
   ESTADOS_SIN_RESPONDER: ['warning_needs_response', 'needs_response'],
+  ESTADOS_RESUELTOS: ['won', 'lost'],
   upsertDisputa: vi.fn(),
   cargoDelCrm: vi.fn(),
   abiertasAnterioresA: vi.fn(),
@@ -32,6 +33,8 @@ const modelo = vi.hoisted(() => ({
   campus: vi.fn(),
   listar: vi.fn(),
   estadoDelSondeo: vi.fn(),
+  // CRM#1437: los correos de dirección (aquí, ninguno).
+  ajustes: vi.fn(),
 }));
 const pagos = vi.hoisted(() => ({
   upsertSyncState: vi.fn(),
@@ -84,6 +87,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   delete process.env.DISPUTAS_CORREO_ACTIVO;
   modelo.reservarAviso.mockResolvedValue(true);
+  modelo.ajustes.mockResolvedValue({ correos: [] });
   modelo.destinatarios.mockResolvedValue([
     { id: 1, email: 'admin.uno@empresa.test', nombre: 'Admin Uno' },
     { id: 5, email: 'admin.dos@empresa.test', nombre: 'Admin Dos' },
@@ -310,7 +314,7 @@ describe('la lista, dentro de lo de quien mira', () => {
     const r = res(); const next = vi.fn();
     await ctrl.listar({ query: { issuerId: '9' }, user: { userId: 5, role: 'admin' } }, r, next);
     expect(next).not.toHaveBeenCalled();
-    expect(modelo.listar).toHaveBeenCalledWith({ projectId: null, projectIds: [1, 2], estado: 'abiertas' });
+    expect(modelo.listar).toHaveBeenCalledWith({ projectId: null, projectIds: [1, 2], estado: 'abiertas', desde: null, hasta: null });
     expect(modelo.estadoDelSondeo).toHaveBeenCalledWith([1, 2]);
   });
 
@@ -321,7 +325,7 @@ describe('la lista, dentro de lo de quien mira', () => {
     modelo.estadoDelSondeo.mockResolvedValue([]);
     const r = res();
     await ctrl.listar({ query: {}, user: { userId: 1, role: 'superadmin' } }, r, vi.fn());
-    expect(modelo.listar).toHaveBeenCalledWith({ projectId: null, projectIds: [1, 2, 3, 4], estado: 'abiertas' });
+    expect(modelo.listar).toHaveBeenCalledWith({ projectId: null, projectIds: [1, 2, 3, 4], estado: 'abiertas', desde: null, hasta: null });
     expect(r.json.mock.calls[0][0].data.disputas[0].stripe_url).toBe('https://dashboard.stripe.com/disputes/dp_1');
   });
 

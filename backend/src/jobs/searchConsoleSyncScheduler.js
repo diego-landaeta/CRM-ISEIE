@@ -14,10 +14,17 @@
 import { logger } from '../shared/utils/logger.js';
 import { proyectosConGSC, ponerAlDia, syncActivo } from '../modules/search-console/search-console.service.js';
 import { revisarCaidas, enMadrid } from '../modules/search-console/search-console.aviso.js';
-import { vigilar } from './latido.js';
+import { vigilar, proximaVueltaDe } from './latido.js';
 
 const TICK_MS = parseInt(process.env.GSC_SYNC_TICK_MS || String(6 * 60 * 60 * 1000), 10); // 6h
 let enMarcha = false;
+
+/**
+ * Cuándo será la próxima vuelta (null si la tarea no está en marcha en este proceso o
+ * está apagada). La da `latido`, que sabe el ritmo de verdad, también si se cambió en
+ * «Módulos y tareas programadas» (CRM#1276).
+ */
+export const proximaVuelta = (ahora) => proximaVueltaDe('search_console', ahora);
 
 export async function vuelta({ ahora = new Date() } = {}) {
   if (!syncActivo()) return { apagado: true };
@@ -48,6 +55,6 @@ export function startSearchConsoleSyncScheduler() {
     return;
   }
   vigilar('search_console', 'Sincronización de Search Console', () => vuelta(), TICK_MS,
-    { alArrancarMs: 3 * 60 * 1000 });
+    { cadaCon: 'GSC_SYNC_TICK_MS', alArrancarMs: 3 * 60 * 1000 });
   logger.info({ tickMs: TICK_MS }, 'Sincronización de Search Console iniciada');
 }
