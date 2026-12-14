@@ -10,6 +10,7 @@ router.use(verifyToken);
 router.get('/resumen', puede('impagos.view'), ctrl.resumen);
 router.get('/ajustes', puede('impagos.view'), ctrl.verAjustes);
 router.put('/ajustes/:projectId', puede('impagos.ajustes'), ctrl.guardarAjustes);
+router.get('/ajustes/:projectId/correo', puede('impagos.view'), ctrl.verCorreo);
 router.get('/ficha/:leadId', puede('leads.view'), ctrl.verFicha);
 router.post('/cuotas/:id/acuerdo', puede('impagos.acuerdo'), ctrl.acordar);
 router.delete('/cuotas/:id/acuerdo', puede('impagos.acuerdo'), ctrl.quitarAcuerdo);

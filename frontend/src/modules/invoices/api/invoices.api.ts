@@ -91,6 +91,7 @@ export interface Invoice {
   fecha_pago: string | null;
   /** Entre qué fechas puede ir la de emisión (la serie va en orden). Solo en GET /invoices/:id. */
   margen_fecha?: import('../components/AvisoFechaEnOrden').MargenFecha;
+  huecos_serie?: import('../components/AvisoFechaEnOrden').HuecoSerie[];
   cliente_nombre: string;
   /** 'empresa' o 'particular'. Decide el rótulo del cliente en el PDF. */
   cliente_tipo?: string | null;
@@ -371,12 +372,15 @@ export const invoicesApi = {
     clienteEmail?: string; clienteTelefono?: string;
   }) => client.patch<Invoice>(`/invoices/${id}/corregir`, body),
   /** Cambiar SOLO las fechas (emisión y/o pago) de una factura — admin o permiso editar_fechas_factura. */
-  updateFechas: (id: number, body: { fechaEmision?: string; fechaPago?: string }) => client.patch<Invoice>(`/invoices/${id}/fechas`, body),
+  // `arrastrarAnteriores` (09/12/2026): mover también a esa fecha las anteriores de la serie que lo impiden.
+  updateFechas: (id: number, body: { fechaEmision?: string; fechaPago?: string; arrastrarAnteriores?: boolean }) =>
+    client.patch<Invoice & { arrastradas?: Array<{ id: number; codigo: string; fechaAntes: string }> }>(`/invoices/${id}/fechas`, body),
   /** Asociar una factura existente a una venta (conversión) del cliente — Opción B. */
   asociarVenta: (id: number, conversionId: number) => client.patch<Invoice>(`/invoices/${id}/asociar`, { conversionId }),
   /** Validar y emitir un borrador (opcionalmente completando datos del cliente). */
   emitir: (id: number, patch?: Partial<{ clienteNombre: string; clienteNif: string; clienteDireccion: string; clienteCiudad: string; clienteCp: string; clientePais: string; clienteEmail: string | null; clienteTelefono: string | null; permitirMasDeLoCobrado: boolean; confirmar_duplicada: boolean }>) => client.post<Invoice>(`/invoices/${id}/emitir`, patch || {}),
-  getOne: (id: number) => client.get<Invoice>(`/invoices/${id}`),
+  // `numero`: el margen de fechas de ese otro número (al cambiarlo en la edición).
+  getOne: (id: number, numero?: number) => client.get<Invoice>(`/invoices/${id}${numero ? `?numero=${numero}` : ''}`),
   /** Completar datos fiscales del cliente en una factura YA emitida (auto-emitida al pagar). */
   completarDatos: (id: number, patch: Partial<{ clienteNombre: string; clienteNif: string; clienteDireccion: string; clienteCiudad: string; clienteCp: string; clientePais: string; clienteEmail: string | null; clienteTelefono: string | null }>) => client.post<Invoice>(`/invoices/${id}/completar-datos`, patch),
   listIssuers: (projectId?: number) => client.get<Issuer[]>(`/invoices/issuers${projectId ? `?projectId=${projectId}` : ''}`),
@@ -413,6 +417,20 @@ export const invoicesApi = {
   listSequences: (projectId: number) => client.get<InvoiceSequence[]>(`/invoices/sequences?projectId=${projectId}`),
   setSequence: (body: { projectId: number; ano: number; serie: string; ultimoNumero: number }) => client.post('/invoices/sequences', body),
 };
+
+/*
+  Sin DNI se trabaja; sin DNI no sale (Diego, 09/12/2026). La misma regla que
+  `backend/src/modules/invoices/nif-para-salir.js`: el DNI/NIF no impide emitir,
+  editar ni cambiar fechas, solo descargar el PDF definitivo o enviarla.
+*/
+export const AVISO_FALTAN_DATOS_FISCALES = 'Faltan los datos fiscales del cliente (DNI/NIF): complétalos para descargarla o enviarla.';
+
+/** ¿Le falta el DNI/NIF del cliente para poder salir? Vacío siempre; en las nuevas, también uno que no vale. */
+export function faltaNifCliente(inv: Partial<Invoice>): boolean {
+  const nif = String(inv.cliente_nif ?? '').trim();
+  if (!nif || nif === '—') return true;
+  return nifEstrictoPara(inv) && motivoNifNoValido(inv.cliente_nif, inv.cliente_pais) !== null;
+}
 
 // Helper (frontend): campos fiscales del cliente que faltan en una factura.
 // Espeja invoiceFaltantes del backend ('—' = placeholder de vacio). En las

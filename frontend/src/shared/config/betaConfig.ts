@@ -41,6 +41,7 @@ export const BETA_ROUTES: readonly string[] = [
   '/mis-cursos',                    // La pantalla del propio tutor
   '/moodle',                        // Moodle › Conexión del campus (apartado Moodle, Diego 25/11)
   '/consultas',                     // Consultas de alumnos (#187–#190): bandeja, carga, tutores y métricas (2.6.0)
+  '/moodle/subir',                  // Subir al campus: las redactoras suben a los módulos de Moodle (11/12)
   '/secuencias-email',               // Email
   '/email-templates',
   '/documentos',                    // Documentos PDF

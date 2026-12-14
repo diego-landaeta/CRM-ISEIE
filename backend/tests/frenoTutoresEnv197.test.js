@@ -13,7 +13,7 @@ const cargar = async (valor) => {
   else process.env.CORREOS_A_TUTORES = valor;
   vi.resetModules();
   return {
-    freno: (await import('../src/shared/config/frenoTutores.js')).NO_ESCRIBIR_A_TUTORES,
+    freno: (await import('../src/shared/config/frenoTutores.js')).noEscribirATutores(),
     correo: await import('../src/modules/users/cambio-de-correo.js'),
   };
 };

@@ -43,6 +43,7 @@ export const ROUTE_TITLES = {
   '/conexion/moodle':                 'Cursos y alumnos',
   '/mis-cursos/campus':               'Mi campus',
   '/consultas':                       'Consultas',
+  '/moodle/subir':                    'Subir al campus',
   '/consultas/alumnos':               'Alumnos sin mensajes',
   '/consultas/carga':                 'Mi carga',
   '/consultas/tutores':               'Tutores de consultas',

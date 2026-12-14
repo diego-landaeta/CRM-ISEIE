@@ -57,9 +57,13 @@ export default function CobrarProformaDialog({ invoice, onClose, onSaved }: {
       if (res.success) {
         const pagada = res.data?.estado === 'pagada';
         toast({
-          title: `✓ ${invoice.codigo} ya es factura`,
+          title: `${invoice.codigo} ya es factura`,
           description: pagada ? 'Pagada: el cobro cubre la venta.' : 'Emitida: queda parte de la venta por cobrar.',
         });
+        // El cobro entra por el mismo `addPayment`: si la comisión de la gestora ya
+        // estaba pagada y no se ha subido, se avisa igual (CRM-ISEIE#858).
+        const aviso = (res.data as { aviso?: string | null } | undefined)?.aviso;
+        if (aviso) toast({ title: 'Comisión ya pagada', description: aviso, variant: 'warning', duration: 10000 });
         onSaved();
       } else {
         toast({ title: 'No se pudo', description: (res as { error?: string }).error, variant: 'destructive' });
