@@ -17,6 +17,7 @@ import {
   traerNovedades, traerEnvios, bajarPdf, enviarNovedades,
   type Novedades, type Envio,
 } from '../api/novedades.api';
+import { PARA_OPCIONES } from '../para';
 
 /**
  * Novedades: todo lo que trae cada versión (Diego, 28/09: «que tenga su
@@ -55,6 +56,9 @@ export default function NovedadesPage() {
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [correo, setCorreo] = useState('');
   const [yendo, setYendo] = useState<null | 'pdf' | 'prueba' | 'equipo'>(null);
+  // «Para…»: el PDF y la prueba, como los recibiría ese rol. Solo quien dirige o administra elige.
+  const [para, setPara] = useState('');
+  const eligePara = roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r));
 
   useEffect(() => {
     traerNovedades().then((d) => { setDatos(d); setVersion(d?.actual ?? null); });
@@ -96,7 +100,7 @@ export default function NovedadesPage() {
   async function pdf() {
     if (!v || !datos) return;
     setYendo('pdf');
-    try { await bajarPdf(v.version, datos.crm.nombre); } catch (e) {
+    try { await bajarPdf(v.version, datos.crm.nombre, para); } catch (e) {
       toast({ title: 'No se ha podido bajar el PDF', description: (e as Error).message, variant: 'destructive' });
     } finally { setYendo(null); }
   }
@@ -106,10 +110,10 @@ export default function NovedadesPage() {
     if (alcance === 'equipo' && !window.confirm(`Se manda la versión ${v.version} a TODO el equipo: aviso en la campana y correo con el PDF. Solo se puede hacer una vez. ¿Seguro?`)) return;
     setYendo(alcance);
     try {
-      const r = await enviarNovedades(v.version, { alcance, correo: alcance === 'prueba' ? correo.trim() || null : null });
+      const r = await enviarNovedades(v.version, { alcance, correo: alcance === 'prueba' ? correo.trim() || null : null, para: alcance === 'prueba' ? para || null : null });
       toast({
         title: alcance === 'prueba' ? `Prueba: correo ${r?.correo || '¿?'}` : `Mandado a ${r?.personas} personas`,
-        description: alcance === 'prueba' ? `A ${r?.a}. También tienes el aviso en la campana.` : `${r?.correos} correos enviados.`,
+        description: alcance === 'prueba' ? `A ${r?.a}, como la recibe: ${r?.para || 'tu rol'}. También tienes el aviso en la campana.` : `${r?.correos} correos enviados, cada uno con lo de su rol.`,
       });
       setEnvios(await traerEnvios(v.version));
     } catch (e) {
@@ -138,6 +142,12 @@ export default function NovedadesPage() {
               <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
                 className="h-9 rounded-md border border-border bg-card px-2 text-sm">
                 {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
+              </select>
+            )}
+            {eligePara && (
+              <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
+                data-testid="novedades-para" className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+                {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
               </select>
             )}
             <button type="button" onClick={pdf} disabled={yendo === 'pdf'}
@@ -183,7 +193,7 @@ export default function NovedadesPage() {
                   <PaperPlaneTilt size={15} weight="bold" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
                 </button>
               )}
-              <p className="mt-1 text-xs text-muted-foreground">En producción se manda sola al equipo al subir la versión, una vez.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>
           </div>
         )}

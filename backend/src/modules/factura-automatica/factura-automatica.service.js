@@ -384,10 +384,17 @@ async function emitirDeLaFila(filaId) {
     }
     try {
       const inv = await invModel.emitirFacturaDePago(
-        f.conversion_id, { paymentId: cp.id, importe: Number(cp.importe), datosFiscales: f }, null);
+        f.conversion_id, { paymentId: cp.id, importe: Number(cp.importe), datosFiscales: f, fechaDelCobro: true }, null);
       if (!inv?.id) {
         error = 'El cobro es anterior a la primera factura de la sociedad';
         codigo = 'ANTES_DEL_ARRANQUE';
+        break;
+      }
+      // Una anulada nunca se manda al alumno (CRM#1230): si por lo que sea
+      // vuelve una, el cobro se queda en la cola para que lo mire una persona.
+      if (inv.anulada_at) {
+        error = `La factura ${inv.codigo || ''} que cubría este cobro está anulada: revísalo a mano`;
+        codigo = 'FACTURA_ANULADA';
         break;
       }
       if (Number(inv.datos_fiscales_id) === Number(f.id)) {
@@ -431,8 +438,11 @@ async function mandarFactura(inv, v, f) {
   // (CRM#1396, Diego 08/12): queda «Por enviar» y pide «Completar datos».
   {
     const invModel = await import('../invoices/invoices.model.js');
+    const { faltaNifCliente } = await import('../invoices/nif-para-salir.js');
     const faltan = invModel.invoiceFaltantes(inv);
-    if (faltan.length > 0) {
+    // Sin DNI/NIF no sale nunca, tampoco sola (Diego, 09/12/2026): queda emitida,
+    // «Por enviar» y con «Completar datos», como las demás.
+    if (faltan.length > 0 || faltaNifCliente(inv)) {
       logger.info({ invoiceId: inv.id, faltan }, 'factura automática: no se envía hasta completar los datos');
       try { await anotarEnLaFactura(inv.id, NOTA_POR_ENVIAR); } catch (err) {
         logger.warn({ err: err.message, invoiceId: inv.id }, 'factura automática: no se pudo dejar «Por enviar»');
@@ -547,6 +557,7 @@ export const MOTIVOS_CORTOS = {
   ANTES_DEL_ARRANQUE: 'el cobro es anterior a la primera factura de la sociedad',
   TOTAL_CORTO: 'lo facturado no cuadra con lo cobrado',
   TIENE_PROFORMA: 'la venta tiene una proforma',
+  FACTURA_ANULADA: 'la factura que cubría el cobro está anulada',
   // CRM#1301: devuelta a la cola por mal emitida; la automática no la saca hasta que se corrija.
   DEVUELTA_A_COLA: 'En pausa: corrige los datos y emítela',
 };

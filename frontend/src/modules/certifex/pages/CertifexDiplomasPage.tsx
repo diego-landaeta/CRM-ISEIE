@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowClockwise, ArrowCounterClockwise, ArrowSquareOut, BookOpenText, Certificate, CheckCircle, DownloadSimple, Envelope, Eye, FileXls, FilePdf,
-  FlagCheckered, HourglassMedium, LinkSimple, NotePencil, PaperPlaneTilt, PencilSimple, PlugsConnected, Plus, Printer, Prohibit, SealCheck, Signature, Trash, UploadSimple, Warning, X, XCircle,
+  FlagCheckered, HourglassMedium, LinkSimple, NotePencil, PaperPlaneTilt, PencilSimple, PlugsConnected, Plus, Printer, Prohibit, SealCheck, Signature, TextT, Trash, UploadSimple, Warning, X, XCircle,
 } from '@phosphor-icons/react';
 import { toast, useToast } from '@/shared/hooks/useToast';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
@@ -20,6 +20,8 @@ import { cn } from '@/shared/lib/utils';
 import { copyToClipboard } from '@/shared/lib/clipboard';
 import { runExport, type ExportColumn } from '@/shared/lib/export';
 import client from '@/shared/api/client';
+import { useProjectContextOpcional } from '@/contexts/ProjectContext';
+import { centroDelProyecto } from '../lib/centroDelProyecto';
 import {
   diplomasApi, emisionesApi,
   type CambiosSolicitud, type CampusCertifex, type CatalogoDelCampus, type ConexionCertifex, type CursoCertifex, type Diploma, type FiltroAviso,
@@ -152,7 +154,8 @@ type Dialogo =
   | { tipo: 'revocar'; d: Diploma }
   // #351: un diploma de «Emitidos, falta enviarlos» (la fila trae la matrícula y el diploma).
   | { tipo: 'revertir'; nexpediente: string; quien: string }
-  | { tipo: 'corregir'; d: Diploma };
+  // `campo` (10/12/2026): el nombre del alumno o el título del diploma.
+  | { tipo: 'corregir'; d: Diploma; campo: CampoCorregible };
 
 const ROTULO_AVISO: Record<string, string> = {
   enviado: 'enviado',
@@ -640,6 +643,25 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const [comprobar, setComprobar] = useState(0);
   const [campus, setCampus] = useState<CampusCertifex[] | null>(null);
   const [centro, setCentro] = useState('');
+  // El campus elegido arriba manda al abrir (Diego, 10/12/2026: en Academia IA salía
+  // «todo Psiko Aprende», porque el panel abría con «Todos los campus»). Solo una vez:
+  // después, el filtro es de quien lo usa. Con «Todos» o una empresa, todos.
+  const proyectoCtx = useProjectContextOpcional() as { activeProject?: { id?: number | null } | null; projects?: { id: number; nombre?: string; slug?: string }[]; isAllProjects?: boolean } | null;
+  const centroInicialPuesto = useRef(false);
+  useEffect(() => {
+    if (centroInicialPuesto.current || !campus?.length) return;
+    centroInicialPuesto.current = true;
+    if (!proyectoCtx || proyectoCtx.isAllProjects || !proyectoCtx.activeProject?.id) return;
+    const c = centroDelProyecto(campus, proyectoCtx.activeProject.id, proyectoCtx.projects ?? []);
+    if (c) setCentro(c.codigo);
+  }, [campus, proyectoCtx]);
+  // «Nuevo diploma» (Diego, 10/12/2026: «salen todos los campus»): con un campus elegido
+  // arriba, solo ese. Con «Todos» o una empresa, todos los que ve quien lo crea.
+  const campusDelNuevo = (lista: CampusCertifex[]) => {
+    if (!proyectoCtx || proyectoCtx.isAllProjects || !proyectoCtx.activeProject?.id) return lista;
+    const c = centroDelProyecto(lista, proyectoCtx.activeProject.id, proyectoCtx.projects ?? []);
+    return c ? [c] : lista;
+  };
   const [cursos, setCursos] = useState<CursoCertifex[]>([]);
   const [curso, setCurso] = useState('');
   const [desde, setDesde] = useState('');
@@ -1125,11 +1147,12 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     toast({ title: 'Diploma revocado', description: `${d.nexpediente}: la verificación pública ya dice «revocado». No se ha avisado al alumno.` });
   });
 
-  const corregir = (d: Diploma, valor: string, motivo: string) => ejecutarEnDialogo(async () => {
-    await diplomasApi.corregirNombre(d.nexpediente, valor, motivo);
+  const corregir = (d: Diploma, campo: CampoCorregible, valor: string, motivo: string) => ejecutarEnDialogo(async () => {
+    if (campo === 'titulacion') await diplomasApi.corregirTitulo(d.nexpediente, valor, motivo);
+    else await diplomasApi.corregirNombre(d.nexpediente, valor, motivo);
     setVersiones((v) => ({ ...v, [d.nexpediente]: Date.now() }));
     toast({
-      title: 'Nombre corregido',
+      title: campo === 'titulacion' ? 'Título corregido' : 'Nombre corregido',
       description: d.aviso ? 'Mismo número y mismo QR. El alumno ya recibió el anterior: usa «Reenviar» si quieres mandarle el corregido.' : 'Mismo número y mismo QR. Revisa el PDF antes de enviarlo.',
     });
   });
@@ -1858,7 +1881,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                           )}
                           {pestana === 'enviados' && administra && (
                             <>
-                              <IconoAccion etiqueta="Corregir nombre" disabled={trabajando} onClick={() => abrir({ tipo: 'corregir', d })}><PencilSimple size={15} /></IconoAccion>
+                              <IconoAccion etiqueta="Corregir nombre" disabled={trabajando} onClick={() => abrir({ tipo: 'corregir', d, campo: 'alumno_nombre' })}><PencilSimple size={15} /></IconoAccion>
+                              <IconoAccion etiqueta="Corregir título" disabled={trabajando} onClick={() => abrir({ tipo: 'corregir', d, campo: 'titulacion' })}><TextT size={15} /></IconoAccion>
                               <IconoAccion etiqueta="Revocar" peligro disabled={trabajando} onClick={() => abrir({ tipo: 'revocar', d })}><Prohibit size={15} /></IconoAccion>
                             </>
                           )}
@@ -2162,16 +2186,17 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       {dialogo?.tipo === 'corregir' && (
         <DialogoCorregir
           d={dialogo.d}
+          campo={dialogo.campo}
           ocupado={trabajando}
           error={errorDialogo}
           alCancelar={() => !trabajando && setDialogo(null)}
-          alConfirmar={(valor, motivo) => { void corregir(dialogo.d, valor, motivo); }}
+          alConfirmar={(valor, motivo) => { void corregir(dialogo.d, dialogo.campo, valor, motivo); }}
         />
       )}
 
       {creandoNuevo && campus && (
         <DialogoNuevoDiploma
-          campus={campus}
+          campus={campusDelNuevo(campus)}
           alCerrar={() => setCreandoNuevo(false)}
           alCrear={(r) => {
             setCreandoNuevo(false);
@@ -2379,7 +2404,10 @@ export async function buscarParaDiploma(proyectoId: number, q: string): Promise<
   return out.slice(0, 10);
 }
 
-interface ClienteLite { id: number; nombre: string | null; email: string | null; telefono?: string | null }
+export interface ClienteLite { id: number; nombre: string | null; email: string | null; telefono?: string | null }
+
+/** El nombre de la ficha, sin lo que no puede ir en un diploma (paréntesis, cifras, símbolos). */
+const nombreParaDiploma = (n: string | null | undefined) => (n ?? '').replace(/[()[\]{}0-9_@#*]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /**
  * «Nuevo diploma» (Diego, 19/10: «Academia IA está sin Moodle, así que tiene que crear el
@@ -2387,19 +2415,24 @@ interface ClienteLite { id: number; nombre: string | null; email: string | null;
  * campus), formación del catálogo y el nombre que se imprimirá. Crea la solicitud en
  * Certifex: queda en «Por decidir» para aprobarla y emitirla como las de Moodle.
  */
-function DialogoNuevoDiploma({ campus, alCerrar, alCrear }: {
-  campus: CampusCertifex[]; alCerrar: () => void;
+/** Lo que llega ya puesto al abrirlo desde la ficha del cliente (10/12/2026). */
+export interface NuevoDiplomaInicial { centro: string; cliente: ClienteLite; productoId?: number | null }
+
+export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null }: {
+  campus: CampusCertifex[]; alCerrar: () => void; inicial?: NuevoDiplomaInicial | null;
   alCrear: (r: { matriculaId: number; yaExistia: boolean; curso: string; nombre: string; vinculadaMoodle?: boolean; avisoDni?: string | null }) => void;
 }) {
-  const [centro, setCentro] = useState(campus.length === 1 ? campus[0]!.codigo : '');
+  const [centro, setCentro] = useState(inicial?.centro ?? (campus.length === 1 ? campus[0]!.codigo : ''));
   const [catalogo, setCatalogo] = useState<CatalogoDelCampus | null>(null);
   const [errorCatalogo, setErrorCatalogo] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [resultados, setResultados] = useState<ClienteLite[]>([]);
   const [buscando, setBuscando] = useState(false);
-  const [cliente, setCliente] = useState<ClienteLite | null>(null);
-  const [producto, setProducto] = useState('');
-  const [nombreD, setNombreD] = useState('');
+  const [cliente, setCliente] = useState<ClienteLite | null>(inicial?.cliente ?? null);
+  const [producto, setProducto] = useState(inicial?.productoId ? String(inicial.productoId) : '');
+  const [nombreD, setNombreD] = useState(inicial?.cliente ? nombreParaDiploma(inicial.cliente.nombre) : '');
+  // Lo que vino de la ficha no se borra al cargar el catálogo de su campus (sí si se cambia de campus).
+  const conservarInicial = useRef(!!inicial);
   // El DNI que se imprimirá: obligatorio (Diego, 20/10), como en «Revisar datos».
   const [dniD, setDniD] = useState('');
   const [creando, setCreando] = useState(false);
@@ -2407,7 +2440,9 @@ function DialogoNuevoDiploma({ campus, alCerrar, alCrear }: {
 
   // El catálogo (y el proyecto del CRM) del campus elegido.
   useEffect(() => {
-    setCatalogo(null); setErrorCatalogo(null); setCliente(null); setResultados([]); setProducto('');
+    setCatalogo(null); setErrorCatalogo(null); setResultados([]);
+    if (conservarInicial.current) conservarInicial.current = false;
+    else { setCliente(null); setProducto(''); }
     if (!centro) return;
     let vivo = true;
     diplomasApi.formaciones(centro)
@@ -2437,7 +2472,7 @@ function DialogoNuevoDiploma({ campus, alCerrar, alCrear }: {
     setCliente(c);
     setResultados([]);
     // El nombre impreso arranca con el de la ficha (sin lo que no puede ir en un diploma).
-    setNombreD((c.nombre ?? '').replace(/[()[\]{}0-9_@#*]+/g, ' ').replace(/\s+/g, ' ').trim());
+    setNombreD(nombreParaDiploma(c.nombre));
   };
 
   const errorNombre = !cliente ? null : !nombreD.trim() ? 'Falta el nombre: es el que se imprimirá en el diploma.' : !nombreValido(nombreD) ? MSG_NOMBRE : null;
@@ -2908,23 +2943,37 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
   );
 }
 
+/** Lo que se puede corregir de un diploma ya emitido (Certifex: `/api/crm/v1/corregir`). */
+type CampoCorregible = 'alumno_nombre' | 'titulacion';
+
+/** El título del diploma: hasta 300 caracteres, como Certifex. */
+export const MAX_TITULO = 300;
+/** El título como lo guarda el servidor: sin espacios de más. */
+export const limpiarTitulo = (t: string) => t.replace(/\s+/g, ' ').trim();
+
 /**
- * Corregir el nombre: mismo número y mismo QR, con motivo. La misma regla que Certifex
- * (nombre y apellido, solo letras, de 3 a 160) y el motivo de 3 a 500. Si el servidor
- * dice que no (p. ej. «Es el mismo valor…»), el diálogo sigue abierto con lo escrito.
+ * Corregir el nombre o el título (Diego, 10/12/2026): mismo número y mismo QR, con motivo.
+ * El nombre, con la regla de Certifex (nombre y apellido, solo letras, de 3 a 160); el título,
+ * hasta 300 caracteres; el motivo, de 3 a 500. Si el servidor dice que no (p. ej. «Es el mismo
+ * valor…»), el diálogo sigue abierto con lo escrito.
  */
-function DialogoCorregir({ d, ocupado, error, alCancelar, alConfirmar }: {
-  d: Diploma; ocupado: boolean; error: string | null; alCancelar: () => void; alConfirmar: (valor: string, motivo: string) => void;
+export function DialogoCorregir({ d, campo = 'alumno_nombre', ocupado, error, alCancelar, alConfirmar }: {
+  d: Pick<Diploma, 'nexpediente' | 'alumno' | 'titulacion'>; campo?: CampoCorregible; ocupado: boolean; error: string | null;
+  alCancelar: () => void; alConfirmar: (valor: string, motivo: string) => void;
 }) {
-  const [valor, setValor] = useState(d.alumno);
+  const esTitulo = campo === 'titulacion';
+  const actual = (esTitulo ? d.titulacion : d.alumno) ?? '';
+  const [valor, setValor] = useState(actual);
   const [motivo, setMotivo] = useState('');
   const ref = useRef<HTMLFormElement>(null);
   useModalAccesible(ref, { onClose: alCancelar, bloqueado: ocupado });
-  const limpio = nombreValido(valor);
-  const errorNombre = !valor.trim() ? 'Falta el nombre.' : !limpio ? MSG_NOMBRE : limpio === d.alumno.trim() ? 'Es el mismo nombre que ya tiene.' : null;
+  const limpio = esTitulo ? (limpiarTitulo(valor) || null) : nombreValido(valor);
+  const errorValor = esTitulo
+    ? (!valor.trim() ? 'Falta el título.' : limpiarTitulo(valor).length > MAX_TITULO ? `El título no puede pasar de ${MAX_TITULO} caracteres.` : limpio === limpiarTitulo(actual) ? 'Es el mismo título que ya tiene.' : null)
+    : (!valor.trim() ? 'Falta el nombre.' : !limpio ? MSG_NOMBRE : limpio === actual.trim() ? 'Es el mismo nombre que ya tiene.' : null);
   const m = motivo.trim();
   const errorMotivo = m && m.length < MOTIVO_MIN ? `Escribe al menos ${MOTIVO_MIN} caracteres.` : null;
-  const listo = !ocupado && !errorNombre && m.length >= MOTIVO_MIN && m.length <= MOTIVO_MAX;
+  const listo = !ocupado && !errorValor && m.length >= MOTIVO_MIN && m.length <= MOTIVO_MAX;
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
@@ -2939,9 +2988,9 @@ function DialogoCorregir({ d, ocupado, error, alCancelar, alConfirmar }: {
         >
           <div className="space-y-3 px-5 pb-3 pt-5">
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><PencilSimple size={20} /></div>
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">{esTitulo ? <TextT size={20} /> : <PencilSimple size={20} />}</div>
               <div className="min-w-0 flex-1">
-                <h2 id="corregir-titulo" className="text-base font-semibold">Corregir el nombre</h2>
+                <h2 id="corregir-titulo" className="text-base font-semibold">{esTitulo ? 'Corregir el título' : 'Corregir el nombre'}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   <span className="font-mono text-xs">{d.nexpediente}</span>. Mismo número y mismo QR; queda registrado quién, cuándo y por qué. No se avisa al alumno.
                 </p>
@@ -2949,15 +2998,21 @@ function DialogoCorregir({ d, ocupado, error, alCancelar, alConfirmar }: {
               <button type="button" onClick={alCancelar} disabled={ocupado} aria-label="Cerrar" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><X size={16} /></button>
             </div>
             <label className="block text-sm">
-              <span className="text-xs font-medium text-muted-foreground">Nombre correcto</span>
-              <input data-autofocus value={valor} onChange={(e) => setValor(e.target.value)} maxLength={160} aria-invalid={!!errorNombre}
-                className="mt-1 h-10 w-full rounded-md border border-border bg-muted/30 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
-              {errorNombre && valor !== d.alumno && <span className="mt-0.5 block text-xs text-destructive">{errorNombre}</span>}
+              <span className="text-xs font-medium text-muted-foreground">{esTitulo ? 'Título correcto (el que se imprime en el diploma)' : 'Nombre correcto'}</span>
+              {esTitulo ? (
+                <textarea data-autofocus value={valor} onChange={(e) => setValor(e.target.value)} rows={3} maxLength={MAX_TITULO + 20} aria-invalid={!!errorValor}
+                  className="mt-1 w-full rounded-md border border-border bg-muted/30 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
+              ) : (
+                <input data-autofocus value={valor} onChange={(e) => setValor(e.target.value)} maxLength={160} aria-invalid={!!errorValor}
+                  className="mt-1 h-10 w-full rounded-md border border-border bg-muted/30 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
+              )}
+              {errorValor && valor !== actual && <span className="mt-0.5 block text-xs text-destructive">{errorValor}</span>}
+              {esTitulo && <span className="mt-0.5 block text-right text-xs tabular-nums text-muted-foreground">{limpiarTitulo(valor).length}/{MAX_TITULO}</span>}
             </label>
             <label className="block text-sm">
               <span className="text-xs font-medium text-muted-foreground">Motivo (obligatorio)</span>
               <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={MOTIVO_MAX} aria-invalid={!!errorMotivo}
-                placeholder="Ej.: faltaba una tilde, el segundo apellido estaba mal…"
+                placeholder={esTitulo ? 'Ej.: el curso cambió de nombre, faltaba «Máster en»…' : 'Ej.: faltaba una tilde, el segundo apellido estaba mal…'}
                 className="mt-1 w-full rounded-md border border-border bg-muted/30 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
               <span className="mt-0.5 flex justify-between gap-2 text-xs">
                 <span className={errorMotivo ? 'text-destructive' : 'text-muted-foreground'}>{errorMotivo || (!m ? `Mínimo ${MOTIVO_MIN} caracteres.` : '')}</span>

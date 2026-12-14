@@ -4,7 +4,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import { logActivity } from '../auth/auth.model.js';
 import { sendCodigoCambioCorreoEmail } from '../../shared/services/brevo.service.js';
-import { NO_ESCRIBIR_A_TUTORES } from '../../shared/config/frenoTutores.js';
+import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { ROLES_DE_TUTOR } from '../../shared/utils/roles.js';
 import * as userModel from './user.model.js';
 import { cambiarCorreo } from './user.service.js';
@@ -35,8 +35,9 @@ import { cambiarCorreo } from './user.service.js';
       superadmin al momento, sin código (`cambiarCorreo`, desde Usuarios o
       Tutores): este fichero no lo usa nadie más.
     - A un tutor no se le manda el código mientras siga el freno
-      (NO_ESCRIBIR_A_TUTORES): `pedirCodigo` responde `frenado` sin error y la
-      pantalla lo explica. Se levanta con CORREOS_A_TUTORES=1 en el .env.
+      (noEscribirATutores()): `pedirCodigo` responde `frenado` sin error y la
+      pantalla lo explica. Se levanta en Configuración › Módulos y tareas
+      programadas (CRM#1252); si allí no dice nada, CORREOS_A_TUTORES=1 en el .env.
 */
 
 export const MINUTOS = 15;
@@ -62,7 +63,7 @@ export const MENSAJE_FRENADO = 'Ahora mismo el CRM no manda correos a los tutore
 
 /** ¿Le sale a esta persona el código, o lo para el freno? Lo usa también /auth/me. */
 export function codigoFrenadoPara(user) {
-  return NO_ESCRIBIR_A_TUTORES && esTutor(user);
+  return noEscribirATutores() && esTutor(user);
 }
 const anotar = (porUserId, action, details, ip) => (porUserId
   ? logActivity(porUserId, action, details, ip || null).catch((err) => logger.error({ err: err.message, action }, 'No se pudo anotar en el registro'))

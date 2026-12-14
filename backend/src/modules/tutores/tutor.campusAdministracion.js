@@ -180,8 +180,8 @@ export async function leerCampusEntero(c, opciones = {}) {
       base.entregas.push(...porCurso.get(cursoId));
       return;
     }
-    const alumnos = new Map(gente.filter(esAlumno).map((g) => [g.id, g.nombre]));
-    profesorasDe.set(cursoId, gente.filter((g) => g.roles.some((r) => esRolDeTutora(r)))
+    const alumnos = new Map(gente.filter((g) => esAlumno(g, conexion)).map((g) => [g.id, g.nombre]));
+    profesorasDe.set(cursoId, gente.filter((g) => g.roles.some((r) => esRolDeTutora(r, conexion)))
       .map((g) => ({ id: g.id, nombre: g.nombre })));
     // Solo matrículas activas de alumno, como «Mi campus» de la tutora.
     for (const e of porCurso.get(cursoId)) {
@@ -377,8 +377,8 @@ async function leerCurso(c, curso, conexion, opciones) {
   } catch (err) {
     return { ...base, error: mensaje(err, 'No se han podido leer sus alumnos.') };
   }
-  const alumnos = gente.filter(esAlumno);
-  base.profesoras = gente.filter((g) => g.roles.some((r) => esRolDeTutora(r))).map((g) => ({ id: g.id, nombre: g.nombre }));
+  const alumnos = gente.filter((g) => esAlumno(g, conexion));
+  base.profesoras = gente.filter((g) => g.roles.some((r) => esRolDeTutora(r, conexion))).map((g) => ({ id: g.id, nombre: g.nombre }));
   // El seguimiento de finalización lo da la lista de cursos; si no viene, se pregunta igual.
   const seguimiento = curso.seguimiento !== false;
   const { porAlumno, aviso } = await progresoDeAlumnos(conexion, [{ id: curso.id, seguimiento, alumnos }], opciones);

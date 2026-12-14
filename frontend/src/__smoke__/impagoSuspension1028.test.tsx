@@ -130,8 +130,20 @@ const FILA = {
   alumno: 'Alumna Inventada', project_id: 3, campus: 'Campus Inventado', modo: 'suspender', comercial: 'Gestora Inventada',
 };
 
+const CORREO = (url: string) => {
+  const reactivado = url.includes('tipo=reactivado');
+  return {
+    tipo: reactivado ? 'reactivado' : 'suspendido',
+    asunto: reactivado ? 'Tu acceso al campus vuelve a estar activo' : 'Tu acceso al campus está suspendido temporalmente',
+    html: '<p>Hola, Laura:</p>', texto: 'Hola, Laura:', de: 'Campus Inventado',
+    responderA: 'facturacion@ejemplo.test', sinCorreoFacturacion: false, diasGracia: 2, modo: 'apagado',
+  };
+};
+
 function respuestas(resumen: Record<string, unknown>, ajustes = [AJUSTE]) {
-  red.get.mockImplementation((url: string) => Promise.resolve(url.startsWith('/impagos/ajustes')
+  red.get.mockImplementation((url: string) => Promise.resolve(url.includes('/correo?')
+    ? { success: true, data: CORREO(url) }
+    : url.startsWith('/impagos/ajustes')
     ? { success: true, data: ajustes }
     : { success: true, data: { hoy: HOY, vencenHoy: [], mananaSuspende: [], suspendidos: [], reactivados: [], sinSuspender: [], ...resumen } }));
 }
@@ -245,6 +257,31 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
     for (const n of ['impago-cuota', 'impago-acordar', 'impago-historial']) {
       expect(document.querySelector(`[data-recorrido="${n}"]`), n).not.toBeNull();
     }
+  });
+  /* Diego, 09/12: «un aviso de mail al estudiante, como llegaría». */
+  it('«Ver el correo» enseña el correo al alumno al suspender y al reactivar, con lo que se está escribiendo', async () => {
+    respuestas({});
+    pagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
+    fireEvent.change(screen.getByLabelText('Correo de facturación que ve el alumno'), { target: { value: 'cobros@ejemplo.test' } });
+    await act(async () => { fireEvent.click(screen.getByTestId('ver-correo-alumno')); });
+    const d = screen.getByTestId('correo-alumno');
+    expect(red.get).toHaveBeenCalledWith('/impagos/ajustes/3/correo?tipo=suspendido&correo=cobros%40ejemplo.test');
+    expect(await within(d).findByText('Tu acceso al campus está suspendido temporalmente')).toBeInTheDocument();
+    expect(within(d).getByTestId('correo-cabecera')).toHaveTextContent('a los 2 días de vencer');
+    expect(d.querySelector('iframe')?.getAttribute('sandbox')).toBe('');
+    await act(async () => { fireEvent.click(within(d).getByRole('tab', { name: 'Al reactivar' })); });
+    expect(await within(d).findByText('Tu acceso al campus vuelve a estar activo')).toBeInTheDocument();
+    fireEvent.click(within(d).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByTestId('correo-alumno')).toBeNull();
+  });
+
+  it('quien solo mira los campus también puede ver el correo', async () => {
+    permisos.mapa = { 'impagos.view': true };
+    respuestas({});
+    pagina();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver cada campus' }));
+    expect(screen.getByTestId('ver-correo-alumno')).toBeInTheDocument();
   });
 });
 

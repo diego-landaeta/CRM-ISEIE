@@ -1,6 +1,8 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { AppError } from '../../shared/utils/AppError.js';
+import { errorFaltaPermiso } from '../../shared/utils/faltaPermiso.js';
+import { tienePermiso } from '../../shared/middleware/permissions.js';
 import { ajustesDeTareas, tareaRegistrada, tareasProgramadas, MAX_MINUTOS_CON_HORA } from '../../jobs/latido.js';
 import * as ajustes from '../../jobs/tareas.ajustes.js';
 import { nombreSchema, cambiosSchema, claveModuloSchema, cambioModuloSchema } from './tareas-programadas.validation.js';
@@ -108,6 +110,11 @@ export async function cambiarModulo(req, res, next) {
     const { encendido } = validar(cambioModuloSchema, req.body);
     const m = moduloDe(clave);
     if (!m) throw new AppError('Ese módulo no se puede encender desde aquí.', 404, 'NOT_FOUND');
+    // Con su permiso propio (CRM#1252, el freno de correos a tutores), ese y no
+    // el general: poder encender Monitask no basta para escribir a los tutores.
+    if (m.permiso && !(await tienePermiso(req, m.permiso))) {
+      throw errorFaltaPermiso(m.permiso, { para: `cambiar «${m.titulo}»` });
+    }
     // A producción, solo lo que Diego revisó (CRM#1299): desde aquí se apaga,
     // pero encenderlo es desplegar su `=1`.
     if (encendido === true && estadoDe(m).solo_apagar) {
