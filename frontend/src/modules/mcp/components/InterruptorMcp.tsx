@@ -38,18 +38,19 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
 
   if (!estado.apagado && !puedeApagar) return null;
 
+  // Rediseño CRM#1441: una franja de borde a borde; en rojo suave si está apagado.
   return (
-    <div className={`rounded-lg p-4 flex flex-wrap items-center gap-3 border ${estado.apagado
-      ? 'border-destructive/30 bg-destructive-soft'
-      : 'border-border bg-card'}`}>
+    <div className={`flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 lg:px-6 ${estado.apagado
+      ? 'bg-destructive-soft'
+      : 'bg-card'}`}>
       {estado.apagado
-        ? <WarningOctagon size={22} weight="fill" className="text-destructive flex-shrink-0" />
-        : <Power size={20} weight="bold" className="text-success flex-shrink-0" />}
+        ? <WarningOctagon size={20} weight="fill" className="text-destructive flex-shrink-0" />
+        : <Power size={18} weight="bold" className="text-success flex-shrink-0" />}
       <div className="flex-1 min-w-[240px]">
-        <p className="font-semibold text-sm">
+        <p className="text-sm font-semibold">
           {estado.apagado ? 'El MCP está APAGADO: Claude no puede consultar el CRM' : 'Interruptor de emergencia · el MCP está encendido'}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12.5px] text-muted-foreground">
           {estado.porEnv
             ? 'Apagado desde el servidor (MCP_DISABLED=1). Para encenderlo hay que quitarlo del .env y reiniciar.'
             : estado.apagado
@@ -61,7 +62,7 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
         <button
           onClick={() => cambiar(!estado.apagado)}
           disabled={cambiando}
-          className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-semibold disabled:opacity-50 ${estado.apagado
+          className={`inline-flex items-center gap-1.5 disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium ${estado.apagado
             ? 'bg-success text-success-foreground hover:bg-success/90'
             : 'bg-destructive text-destructive-foreground hover:bg-destructive/90'}`}
         ><Power size={14} weight="bold" /> {estado.apagado ? 'Encender el MCP' : 'Apagar el MCP'}</button>

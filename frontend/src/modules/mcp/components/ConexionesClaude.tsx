@@ -116,28 +116,29 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
   const visibles = new Set<number>([...urlsSueltas, ...conexiones.map((c) => c.mcp_mio?.id).filter((id): id is number => !!id)]);
   const enOtroAmbito = cargando ? [] : (todasSusUrls || []).filter((u) => !visibles.has(u.id));
 
+  // Rediseño CRM#1441: un bloque de borde a borde, con la tabla al borde.
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="p-4 border-b border-border flex flex-wrap items-center gap-2">
-        <PlugsConnected size={18} weight="bold" className="text-primary" />
-        <div className="flex-1 min-w-[200px]">
-          <h2 className="font-semibold text-sm">Conexiones de Claude</h2>
-          <p className="text-xs text-muted-foreground">
+    <div className="border-b border-border bg-card">
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-2.5 pt-4 lg:px-6">
+        <PlugsConnected size={16} weight="bold" className="text-primary" />
+        <div className="min-w-[200px] flex-1">
+          <h2 className="text-sm font-semibold">Conexiones de Claude</h2>
+          <p className="mt-0.5 text-[12.5px] text-muted-foreground">
             {ambito} · para quién es cada una, quién la creó y quién tiene su URL
           </p>
         </div>
         <button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar"
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-bold hover:bg-muted disabled:opacity-50">
+          className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
           <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
         </button>
         <button type="button" onClick={() => setEditando(null)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+          className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
           <Plus size={14} weight="bold" /> Nueva conexión con Claude
         </button>
       </div>
 
       {enOtroAmbito.length > 0 && (
-        <p className="flex items-start gap-1.5 border-b border-border bg-muted/40 px-4 py-2 text-xs text-muted-foreground" role="status">
+        <p className="flex items-start gap-1.5 border-y border-border/60 bg-info-soft px-4 py-2 text-[13px] text-info-soft-foreground lg:px-6" role="status">
           <Info size={14} weight="bold" className="mt-0.5 shrink-0 text-primary" />
           <span>
             Tienes {enOtroAmbito.length} {enOtroAmbito.length === 1 ? 'URL' : 'URLs'} en {enOtroAmbito.length === 1 ? 'una conexión' : 'conexiones'} de otro ámbito
@@ -154,48 +155,48 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
           description="Una conexión da a cada persona una URL para Claude acotada a un campus, a una empresa entera o, si eres super admin, a todo el sistema." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50">
-              <tr className="text-[11px] uppercase text-muted-foreground">
-                <th className="text-left font-bold px-4 py-2.5">Conexión</th>
-                <th className="text-left font-bold px-4 py-2.5">Para quién</th>
-                <th className="text-left font-bold px-4 py-2.5">Creada por</th>
-                <th className="text-left font-bold px-4 py-2.5">Con URL</th>
-                <th className="text-left font-bold px-4 py-2.5">Último uso</th>
-                <th className="text-left font-bold px-4 py-2.5">Tu URL</th>
-                <th className="px-4 py-2.5"></th>
+          <table className="w-full border-collapse text-[13.5px]">
+            <thead>
+              <tr className="text-[12px] text-muted-foreground">
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Conexión</th>
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Para quién</th>
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Creada por</th>
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Con URL</th>
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Último uso</th>
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Tu URL</th>
+                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"></th>
               </tr>
             </thead>
             <tbody>
               {conexiones.map((c) => (
-                <tr key={c.id} className={`border-b border-border last:border-0 ${c.active ? '' : 'opacity-60'}`}>
-                  <td className="px-4 py-3">
-                    <p className="font-semibold">{c.label}</p>
-                    {!c.active && <p className="text-[11px] text-muted-foreground">Apagada: sus URLs no traen nada</p>}
+                <tr key={c.id} className={`transition-colors hover:bg-muted/40 ${c.active ? '' : 'opacity-60'}`}>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
+                    <p className="font-medium">{c.label}</p>
+                    {!c.active && <p className="text-[12px] text-muted-foreground">Apagada: sus URLs no traen nada</p>}
                   </td>
-                  <td className="px-4 py-3"><ParaQuien c={c} /></td>
-                  <td className="px-4 py-3">
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"><ParaQuien c={c} /></td>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
                     <p>{c.creado_por || '—'}</p>
-                    <p className="text-[11px] text-muted-foreground">{fecha(c.created_at)}</p>
+                    <p className="text-[12px] text-muted-foreground">{fecha(c.created_at)}</p>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
                     {c.personas_con_url
-                      ? <>{c.personas_con_url} · <span className="text-xs">{(c.con_url || []).slice(0, 3).join(', ')}{(c.con_url || []).length > 3 ? '…' : ''}</span></>
+                      ? <>{c.personas_con_url} · <span className="text-[12.5px]">{(c.con_url || []).slice(0, 3).join(', ')}{(c.con_url || []).length > 3 ? '…' : ''}</span></>
                       : 'Nadie'}
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{fecha(c.ultimo_uso_claude)}</td>
-                  <td className="px-4 py-3">
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">{fecha(c.ultimo_uso_claude)}</td>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
                     <div className="flex items-center gap-2">
                       {c.mcp_mio && <code className="text-[12px] text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
                       <button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
-                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                        className="inline-flex shrink-0 items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
                         <Robot size={12} /> {c.mcp_mio ? 'URL nueva' : 'Sacar mi URL'}
                       </button>
                     </div>
                     {/* Los dos tiempos de la URL (#192 y #194, Diego 05/10). */}
                     {c.mcp_mio && (
                       <div className="mt-1 space-y-0.5">
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[12px] text-muted-foreground">
                           {!c.mcp_mio.vivo ? 'Caducada: saca una URL nueva'
                             : c.mcp_mio.expires_at ? `La URL caduca el ${fecha(c.mcp_mio.expires_at)}` : 'La URL no caduca'}
                         </p>
@@ -203,15 +204,15 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right whitespace-nowrap">
                     {c.puede_tocar && (
                       <>
                         <button type="button" title="Editar" aria-label={`Editar ${c.label}`} onClick={() => setEditando(c)}
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+                          className="rounded-[7px] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                           <PencilSimple size={15} />
                         </button>
                         <button type="button" title="Borrar" aria-label={`Borrar ${c.label}`} onClick={() => borrar(c)}
-                        className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted">
+                        className="rounded-[7px] p-1.5 text-muted-foreground hover:bg-destructive-soft hover:text-destructive">
                           <Trash size={15} />
                         </button>
                       </>
