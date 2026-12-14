@@ -19,6 +19,7 @@ import { listarTodos, anularLink, conectarStripe, type LinkDePago, type EstadoLi
 import AvisoConectarStripe, { AvisoCobroAutoApagado } from '../components/AvisoConectarStripe';
 // Los links creados directamente en Stripe y sus cobros por vincular (CRM#1019).
 import LinksDeStripe from '../components/LinksDeStripe';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 
 /*
   LA PANTALLA «LINKS DE PAGO» (Comercial › Links de pago; Diego, 19/11).
@@ -115,7 +116,7 @@ export default function LinksDePagoPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <Pantalla>
       <PageHeader
         title="Links de pago"
         subtitle="Elige el curso y si paga de una vez o en cuotas, y manda el link. Al pagarlo, el CRM crea la ficha y la venta solo."
@@ -124,7 +125,7 @@ export default function LinksDePagoPage() {
             <VerRecorrido id="links-pago" listo={!cargando} compacto />
             {puedeCrear && (
               <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-crear"
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 whitespace-nowrap justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
                 <Plus size={16} weight="bold" aria-hidden="true" /> Crear link de pago
               </button>
             )}
@@ -142,14 +143,14 @@ export default function LinksDePagoPage() {
         hacerlos»): abren el asistente con el pago ya elegido.
       */}
       {puedeCrear && (
-        <div className="grid gap-2 sm:grid-cols-2" role="group" aria-label="Formas de cobrar con un link">
+        <div className="grid sm:grid-cols-2 border-b border-border md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60" role="group" aria-label="Formas de cobrar con un link">
           <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-unico"
-            className="text-left rounded-lg border border-border bg-card p-3 hover:bg-muted">
+            className="text-left hover:bg-muted border-b border-border/60 py-3 px-4 lg:px-6">
             <span className="block text-sm font-semibold">Pago único, con otro importe o descuento</span>
             <span className="block text-xs text-muted-foreground">Sale el precio del curso: cámbialo o descuenta en € o en %. El link cobra el total.</span>
           </button>
           <button type="button" onClick={() => setCreando('cuotas')} data-recorrido="links-pantalla-inicial"
-            className="text-left rounded-lg border border-border bg-card p-3 hover:bg-muted">
+            className="text-left hover:bg-muted border-b border-border/60 py-3 px-4 lg:px-6">
             <span className="block text-sm font-semibold">Inicial + cuotas</span>
             <span className="block text-xs text-muted-foreground">El link cobra la inicial y Stripe cobra lo que queda en cuotas iguales, una al mes.</span>
           </button>
@@ -159,11 +160,11 @@ export default function LinksDePagoPage() {
       {/* El resumen por gestora y por campus (CRM#987). */}
       <EmbudoLinks ambito={ambitoComoObjeto({ activeIssuerId: activeIssuerId ?? null, activeProject: { id: proyectoId } })} />
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrar por estado" data-recorrido="links-pantalla-filtros">
+      <div className="flex flex-wrap gap-1.5 border-b border-border/60 px-4 py-2.5 lg:px-6" role="group" aria-label="Filtrar por estado" data-recorrido="links-pantalla-filtros">
         {FILTROS.map((f) => (
           <button key={f.v || 'todos'} type="button" onClick={() => { setEstado(f.v); setPagina(1); }}
             aria-pressed={estado === f.v}
-            className={`h-8 px-3 rounded-full text-xs font-semibold border ${estado === f.v ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted'}`}>
+            className={`inline-flex border items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium ${estado === f.v ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted'}`}>
             {f.t}
           </button>
         ))}
@@ -171,7 +172,7 @@ export default function LinksDePagoPage() {
 
       {error && <p role="alert" className="text-sm rounded-md border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground px-3 py-2">{error}</p>}
 
-      <div className="bg-card rounded-lg border border-border" data-recorrido="links-pantalla-lista">
+      <div data-recorrido="links-pantalla-lista">
         {cargando && <p className="p-4 text-sm text-muted-foreground">Cargando…</p>}
         {!cargando && links.length === 0 && !error && (
           <div className="p-8 text-center space-y-3">
@@ -181,7 +182,7 @@ export default function LinksDePagoPage() {
             </p>
             {puedeCrear && !estado && (
               <button type="button" onClick={() => setCreando('unico')}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
                 <Plus size={14} weight="bold" aria-hidden="true" /> Crear el primero
               </button>
             )}
@@ -194,7 +195,7 @@ export default function LinksDePagoPage() {
               const est = ESTADOS[l.estado] || ESTADOS.creado;
               return (
                 <li key={l.id} className="p-3 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-id={l.id}>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${est.tono}`} data-recorrido="links-pantalla-estado">{est.texto}</span>
+                  <span className={`px-2 py-0.5 rounded text-[12px] font-semibold whitespace-nowrap ${est.tono}`} data-recorrido="links-pantalla-estado">{est.texto}</span>
                   <span className="font-semibold tabular-nums">
                     {dinero(l.importe, l.moneda)}
                     {/* Con descuento (CRM#982), el precio de antes, tachado. */}
@@ -234,22 +235,22 @@ export default function LinksDePagoPage() {
                   <DatosDeSeguimiento link={l} />
                   <span className="ml-auto flex flex-wrap items-center gap-1.5" data-recorrido="links-pantalla-acciones">
                     {vivo && l.url && (
-                      <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[240px]" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</span>
+                      <span className="font-mono text-[12px] text-muted-foreground truncate max-w-[240px]" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</span>
                     )}
                     <BotonRenovar link={l} onRenovado={() => cargar()} />
                     <EnviarLink link={l} />
                     {vivo && l.url && (
                       <>
                         <button type="button" onClick={() => copiarLink(l.url!)}
-                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
+                          className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
                           <Copy size={13} weight="bold" aria-hidden="true" /> Copiar
                         </button>
                         <a href={l.url} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
+                          className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
                           <ArrowSquareOut size={13} weight="bold" aria-hidden="true" /> Abrir
                         </a>
                         <button type="button" onClick={() => { setErrorAnular(null); setAnulando(l); }}
-                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold text-destructive hover:bg-destructive-soft">
+                          className="inline-flex items-center gap-1 border border-border bg-card text-destructive hover:bg-destructive-soft justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
                           <XCircle size={13} weight="bold" aria-hidden="true" /> Anular
                         </button>
                       </>
@@ -289,6 +290,6 @@ export default function LinksDePagoPage() {
         onConfirm={confirmarAnular}
         onCancel={() => setAnulando(null)}
       />
-    </div>
+    </Pantalla>
   );
 }
