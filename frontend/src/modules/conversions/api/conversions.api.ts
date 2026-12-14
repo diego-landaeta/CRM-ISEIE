@@ -196,6 +196,9 @@ export const conversionsApi = {
   // aviso: la comisión de la gestora ya estaba pagada y no se ha rebajado (CRM#1230).
   removePayment: (paymentId: number): Promise<ApiResponse<{ message: string; aviso?: string | null }>> =>
     client.delete(`/conversions/payments/${paymentId}`),
+  // Unir un cobro suelto a otra venta (CRM#1433 / CRM-ISEIE#1024).
+  movePayment: (paymentId: number, conversionId: number): Promise<ApiResponse<{ payment_id: number; importe: number; origen_id: number; destino_id: number }>> =>
+    client.patch(`/conversions/payments/${paymentId}/mover`, { conversion_id: conversionId }),
   generateInstallments: (
     id: number,
     data: {

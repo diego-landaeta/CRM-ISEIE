@@ -5,6 +5,7 @@ import {
   createConversionSchema,
   updateConversionSchema,
   createPaymentSchema,
+  movePaymentSchema,
   listConversionsSchema,
   payInstallmentSchema,
   editPaidInstallmentSchema,
@@ -20,6 +21,7 @@ import { documentoAlCobrar, documentosDeLasCuotas } from './documento-del-cobro.
 import { alcanceComercial, personasDentro, dentroDelAlcance } from '../../shared/utils/roles.js';
 import { campusParaRecortar, proyectosDelAmbito } from '../../shared/utils/ambito.js';
 import { posiblesRepetidas as gruposRepetidos } from './venta-repetida.js';
+import { cobradasDeMas as ventasCobradasDeMas } from './cobrado-de-mas.js';
 import { leerCompartidas } from './compartidas.js';
 import { exigirFechaSiTieneCurso, exigirAlQuitarla, productosConCurso, ventasSinFecha } from './fecha-inicio.js';
 
@@ -109,6 +111,26 @@ export async function posiblesRepetidas(req, res, next) {
     const personas = await alcanceComercial(req.user);
     const grupos = await gruposRepetidos({ campus, personas });
     res.json({ success: true, data: grupos });
+  } catch (err) { next(err); }
+}
+
+// GET /api/conversions/cobradas-de-mas?projectId=
+//
+// Ventas con más cobrado que su importe total, para revisarlas a mano
+// (CRM#1433 / CRM-ISEIE#1024). Mismo recorte de campus/alcance que
+// posiblesRepetidas: quien edita ventas, en sus propios campus.
+export async function cobradasDeMas(req, res, next) {
+  try {
+    const pid = /^[1-9]\d{0,9}$/.test(String(req.query.projectId ?? '')) ? Number(req.query.projectId) : null;
+    if (req.query.projectId != null && req.query.projectId !== '' && !pid) {
+      throw new AppError('projectId no válido', 400, 'VALIDATION_ERROR');
+    }
+    const suyos = await campusParaRecortar(req);
+    let campus = suyos;
+    if (pid) campus = !suyos || suyos.includes(pid) ? [pid] : [-1];
+    const personas = await alcanceComercial(req.user);
+    const data = await ventasCobradasDeMas({ campus, personas });
+    res.json({ success: true, data });
   } catch (err) { next(err); }
 }
 
@@ -242,6 +264,38 @@ export async function removePayment(req, res, next) {
       }
     }
     const result = await conversionService.removePayment(paymentId, { userId: req.user?.userId ?? null, ip: req.ip || null });
+    res.json({ success: true, data: result });
+  } catch (err) { next(err); }
+}
+
+// «Unir el cobro a otra venta» (CRM#1433 / CRM-ISEIE#1024). El `:paymentId`
+// ya valida el acceso a la venta de ORIGEN (router.param → pagoPorId); aquí,
+// igual que en removePayment, se repite explícito, y además se valida la
+// venta DESTINO (no tiene su propio parámetro de ruta).
+export async function movePayment(req, res, next) {
+  try {
+    const paymentId = parseInt(req.params.paymentId);
+    if (isNaN(paymentId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    const parsed = movePaymentSchema.safeParse(req.body);
+    if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
+    const { conversion_id: nuevaConversionId } = parsed.data;
+
+    const alcance = await alcanceComercial(req.user);
+    if (alcance) {
+      const { getPaymentOwnership, getConversionOwnership } = await import('./conversion.model.js');
+      const own = await getPaymentOwnership(paymentId);
+      if (!own) throw new AppError('Pago no encontrado', 404, 'PAYMENT_NOT_FOUND');
+      if (!dentroDelAlcance(alcance, own.responsable_id)) {
+        throw new AppError('Solo puedes mover pagos de tus propios clientes', 403, 'FORBIDDEN_PAYMENT');
+      }
+      const destino = await getConversionOwnership(nuevaConversionId);
+      if (!destino) throw new AppError('La venta destino no existe', 404, 'CONVERSION_NOT_FOUND');
+      if (!dentroDelAlcance(alcance, destino.responsable_id) && !dentroDelAlcance(alcance, destino.vendedora_id)) {
+        throw new AppError('Solo puedes mover cobros a tus propias ventas', 403, 'FORBIDDEN_CONVERSION');
+      }
+    }
+
+    const result = await conversionService.movePayment(paymentId, nuevaConversionId, { userId: req.user?.userId ?? null });
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
 }

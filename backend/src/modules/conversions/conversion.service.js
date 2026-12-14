@@ -389,11 +389,19 @@ export async function update(id, fields) {
 
 // `userId`: quien apunta el cobro (va como `registrado_por` en el webhook).
 export async function addPayment(conversionId, data, { userId = null } = {}) {
-  const { permitir_duplicado, ...pago } = data || {};
+  const { permitir_duplicado, permitir_cobrar_de_mas, ...pago } = data || {};
   const result = await conversionModel.addPayment(conversionId, pago,
-    { allowDuplicate: !!permitir_duplicado, manual: true });
+    { allowDuplicate: !!permitir_duplicado, allowOverpay: !!permitir_cobrar_de_mas, manual: true });
   if (result.error === 'NOT_FOUND') throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
-  if (result.error === 'OVERPAY') throw new AppError('El importe excede el pendiente', 400, 'OVERPAY');
+  // CRM#1433 / CRM-ISEIE#1024: antes bloqueaba sin salida (400 OVERPAY). Ahora
+  // avisa, como el duplicado: con `permitir_cobrar_de_mas` se puede apuntar igual.
+  if (result.error === 'OVERPAY') {
+    const demas = (Number(result.cobrado) + Number(pago.importe)) - Number(result.total);
+    throw new AppError(
+      `Este cobro deja la venta con ${demas.toFixed(2)} EUR de más (total ${Number(result.total).toFixed(2)} EUR, ya cobrado ${Number(result.cobrado).toFixed(2)} EUR). `
+      + '¿Seguro que quieres apuntarlo igual?',
+      409, 'COBRO_DE_MAS', { total: result.total, cobrado: result.cobrado });
+  }
   if (result.error === 'DUPLICATE') {
     const d = result.existing;
     throw new AppError(
@@ -457,6 +465,19 @@ async function recalcularComisionTrasBorrar(conversionId) {
   } catch (err) {
     logger.warn({ err: err.message, conversionId }, 'recalculateCommission failed (non-blocking)');
   }
+}
+
+// CRM#1433 / CRM-ISEIE#1024: «unir el cobro a otra venta». La comisión de
+// las dos ventas se recalcula (la ya pagada no se toca, igual que al borrar
+// o apuntar un cobro).
+export async function movePayment(paymentId, nuevaConversionId) {
+  const result = await conversionModel.movePayment(paymentId, nuevaConversionId);
+  if (result.error === 'PAYMENT_NOT_FOUND') throw new AppError('Pago no encontrado', 404, 'PAYMENT_NOT_FOUND');
+  if (result.error === 'DESTINATION_NOT_FOUND') throw new AppError('La venta destino no existe', 404, 'CONVERSION_NOT_FOUND');
+  if (result.error === 'SAME_CONVERSION') throw new AppError('Ese cobro ya es de esa venta', 400, 'SAME_CONVERSION');
+  await recalcularComisionTrasBorrar(result.origen_id);
+  await recalcularComisionTrasBorrar(result.destino_id);
+  return result;
 }
 
 // «Deshacer el pago» de una cuota: borra su cobro con la misma regla que
