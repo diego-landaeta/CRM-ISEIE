@@ -1,7 +1,8 @@
 import { useEffect, useState, type DragEvent } from 'react';
 import { Plus, PencilSimple, EyeSlash, Eye, DotsSixVertical, Info, ArrowRight, ListChecks, ChatText, CaretDown } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import Card from '@/shared/components/ui/Card';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -167,43 +168,41 @@ export default function ProcesoPage() {
   }
 
   return (
-    /* El margen de scroll de lo que señala el recorrido (#619, tanda F): que la
-       barra fija de arriba no tape el principio de lo señalado. */
-    <div className="space-y-bloque [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    /* De borde a borde, sin tarjetas (rediseño CRM#1441). Pantalla ya pone el margen
+       de scroll de lo que señala el recorrido (#619, tanda F); en el móvil, más. */
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Proceso comercial"
         subtitle="Los pasos por los que pasa cada prospecto, en orden."
         actions={<>
           <VerRecorrido id="proceso-comercial" listo={!cargando} />
           {admin && (
-          <button
-            type="button"
+          <Button
             data-recorrido="proceso-nuevo"
             onClick={() => { setErrorDialogo(null); setCreando(true); }}
-            className="h-9 inline-flex items-center gap-1.5 px-3 rounded-md bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-colors whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
           >
-            <Plus size={14} weight="bold" />
+            <Plus size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Nuevo paso</span>
             <span className="sm:hidden">Nuevo</span>
-          </button>
+          </Button>
           )}
         </>}
       />
 
       {/* Lo que hay que saber antes de tocar nada. Va en la pantalla y no solo
           en la tarea: quien la abre no ha leido la tarea. */}
-      <Card data-recorrido="proceso-dias" className="flex items-start gap-2.5">
-        <Info size={17} weight="regular" className="mt-0.5 shrink-0 text-info" />
-        <p className="text-normal text-muted-foreground">
+      <div data-recorrido="proceso-dias" className="flex items-start gap-2.5 border-b border-border bg-card px-4 py-3 lg:px-6">
+        <Info size={16} weight="regular" aria-hidden="true" className="mt-0.5 shrink-0 text-info" />
+        <p className="text-[13px] text-muted-foreground">
           Los días son <strong className="text-foreground">días desde que entra el prospecto</strong>, no días de la
           semana. Quien entra un jueves hace su primer paso el jueves o el viernes; no espera al lunes. El documento
           comercial los cuenta por día de la semana porque describe a alguien que entró un lunes.
         </p>
-      </Card>
+      </div>
 
-      <div data-recorrido="proceso-ambito" className="flex items-center justify-between gap-3 flex-wrap">
+      <div data-recorrido="proceso-ambito" className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5 lg:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-secundario text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {deQuien ? `Proceso de ${deQuien}` : 'Elige un proyecto'}
             {issuerId && campus.length > 1 && (
               <span className="ml-1">
@@ -215,7 +214,7 @@ export default function ProcesoPage() {
             <select
               value={soloCampus ?? ''}
               onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
-              className="h-8 px-2 rounded-md border border-border bg-card text-normal focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               aria-label={activeIssuer ? `A qué campus de ${activeIssuer.nombre} afecta lo que edites` : 'De qué campus es el proceso'}
             >
               <option value="">{activeIssuer ? `Toda la empresa · los ${campus.length} campus` : 'Elige un campus…'}</option>
@@ -223,7 +222,7 @@ export default function ProcesoPage() {
             </select>
           )}
         </div>
-        <label className="inline-flex items-center gap-2 text-normal">
+        <label className="inline-flex items-center gap-2 text-[13px]">
           <input
             type="checkbox"
             checked={verInactivos}
@@ -235,7 +234,7 @@ export default function ProcesoPage() {
       </div>
 
       {separados.length > 0 && (
-        <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-normal text-warning-soft-foreground">
+        <p className="border-b border-border bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6">
           Hay {separados.length} paso{separados.length === 1 ? '' : 's'} que no está
           {separados.length === 1 ? '' : 'n'} en los {campus.length} campus de esta empresa
           ({separados.map((p) => p.nombre).join(', ')}). Lo que cambies aquí se aplica solo
@@ -244,15 +243,15 @@ export default function ProcesoPage() {
       )}
 
       {error && (
-        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-normal text-destructive-soft-foreground">
+        <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">
           {error}
         </p>
       )}
 
       {cargando ? (
-        <ul className="space-y-fila" aria-busy="true">
+        <ul aria-busy="true">
           {[0, 1, 2, 3, 4].map((i) => (
-            <li key={i} className="h-24 animate-pulse rounded-lg border border-border bg-muted/40" />
+            <li key={i} className="h-24 animate-pulse border-b border-border/60 bg-muted/40" />
           ))}
         </ul>
       ) : !projectId && !issuerId ? (
@@ -270,7 +269,8 @@ export default function ProcesoPage() {
           description={admin ? 'Crea el primero para empezar a ordenar el proceso.' : 'Cuando un administrador los cree, aparecerán aquí.'}
         />
       ) : (
-        <ol data-recorrido="proceso-pasos" aria-label="Pasos del proceso" className="space-y-fila">
+        // Un paso por fila, de borde a borde, separados por una línea fina.
+        <ol data-recorrido="proceso-pasos" aria-label="Pasos del proceso" className="bg-card">
           {pasos.map((paso, i) => {
             return (
               <li
@@ -284,7 +284,7 @@ export default function ProcesoPage() {
                 onDrop={(e: DragEvent<HTMLLIElement>) => { e.preventDefault(); soltarEn(i); }}
                 onDragEnd={() => setArrastrando(null)}
                 className={cn(
-                  'rounded-lg border border-border bg-card p-tarjeta shadow-sm transition-colors',
+                  'border-b border-border/60 px-4 py-3.5 transition-colors hover:bg-muted/40 lg:px-6',
                   admin && 'cursor-grab active:cursor-grabbing',
                   arrastrando === i && 'opacity-50',
                   !paso.activo && 'opacity-60',
@@ -296,42 +296,42 @@ export default function ProcesoPage() {
                       size={18}
                       weight="regular"
                       aria-hidden="true"
-                      className="mt-0.5 shrink-0 text-muted-foreground/50"
+                      className="mt-0.5 shrink-0 text-tenue"
                     />
                   )}
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted text-secundario font-semibold tabular-nums text-muted-foreground">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-muted text-[12.5px] font-semibold tabular-nums text-muted-foreground">
                     {i + 1}
                   </span>
 
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <h2 className="text-normal font-semibold">
+                      <h2 className="text-sm font-semibold">
                         <button
                           type="button"
                           onClick={() => setConPlantillas((x) => (x === paso.id ? null : paso.id))}
-                          className="text-left hover:underline focus:outline-none focus:ring-2 focus:ring-ring/40 rounded"
+                          className="rounded text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                         >
                           {paso.nombre}
                         </button>
                       </h2>
                       {/* La clave, apagada: hace falta para entenderse con
                           quien toca el codigo, y no se edita. */}
-                      <code className="rounded bg-muted px-1 py-0.5 text-secundario text-muted-foreground">
+                      <code className="rounded bg-muted px-1 py-0.5 text-xs text-muted-foreground">
                         {paso.clave}
                       </code>
                       {paso.es_seguimiento && (
-                        <span className="rounded bg-info-soft px-1.5 py-0.5 text-secundario font-semibold text-info-soft-foreground">
+                        <span className="rounded bg-info-soft px-1.5 py-0.5 text-xs font-medium text-info-soft-foreground">
                           Seguimiento
                         </span>
                       )}
                       {!paso.activo && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-secundario font-semibold text-muted-foreground">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                           Inactivo
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-secundario text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
                       {/* La ventana se DICE a partir de los números, no se escribe
                           aparte. Antes había un campo de texto al lado —«Lunes o
                           martes»— que repetía lo mismo y acabó contradiciéndolo:
@@ -360,8 +360,8 @@ export default function ProcesoPage() {
                           const IconoCanal = iconoDeCanal(canal);
                           return (
                             <li key={canal} className="flex items-center gap-1">
-                              {j > 0 && <ArrowRight size={10} weight="bold" className="text-muted-foreground/50" />}
-                              <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-secundario">
+                              {j > 0 && <ArrowRight size={10} weight="bold" className="text-tenue" />}
+                              <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-xs">
                                 {IconoCanal && <IconoCanal size={12} weight="regular" className="text-muted-foreground" />}
                                 {nombreDeCanal(canal)}
                               </span>
@@ -371,7 +371,7 @@ export default function ProcesoPage() {
                       </ol>
                     )}
 
-                    {paso.nota && <p className="text-secundario text-muted-foreground">{paso.nota}</p>}
+                    {paso.nota && <p className="text-[12.5px] text-muted-foreground">{paso.nota}</p>}
 
                     <button
                       type="button"
@@ -379,16 +379,16 @@ export default function ProcesoPage() {
                       data-recorrido={i === 0 ? 'proceso-plantillas' : undefined}
                       onClick={() => setConPlantillas((x) => (x === paso.id ? null : paso.id))}
                       aria-expanded={conPlantillas === paso.id}
-                      className="inline-flex items-center gap-1 text-secundario font-semibold text-primary hover:underline"
+                      className="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline"
                     >
-                      <ChatText size={13} /> Plantillas de este paso
-                      <CaretDown size={11} weight="bold" className={cn('transition-transform', conPlantillas === paso.id && 'rotate-180')} />
+                      <ChatText size={13} aria-hidden="true" /> Plantillas de este paso
+                      <CaretDown size={11} weight="bold" aria-hidden="true" className={cn('transition-transform', conPlantillas === paso.id && 'rotate-180')} />
                     </button>
                     {/* Las de WhatsApp (de la casa y las propias) y el correo del paso,
                         para copiar. Aquí no hay alumno: van con un nombre de ejemplo y
                         los demás huecos a la vista, para ver qué se rellena solo. */}
                     {conPlantillas === paso.id && (
-                      <div className="mt-1 rounded-md border border-border bg-muted/30 p-2">
+                      <div className="mt-1 rounded-[7px] border border-border bg-muted/30 p-2">
                         <PlantillaDelPaso
                           projectId={projectId}
                           issuerId={issuerId}
@@ -397,7 +397,7 @@ export default function ProcesoPage() {
                           datos={{ nombre: 'María' }}
                           compacto
                         />
-                        <p className="mt-1 text-[11px] text-muted-foreground">Con «María» de ejemplo: en la cola y en la ficha salen los datos de cada persona.</p>
+                        <p className="mt-1 text-xs text-muted-foreground">Con «María» de ejemplo: en la cola y en la ficha salen los datos de cada persona.</p>
                       </div>
                     )}
                   </div>
@@ -408,18 +408,18 @@ export default function ProcesoPage() {
                         type="button"
                         onClick={() => { setErrorDialogo(null); setEditando(paso); }}
                         aria-label={`Editar ${paso.nombre}`}
-                        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                        className="grid h-8 w-8 place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                       >
-                        <PencilSimple size={15} weight="regular" />
+                        <PencilSimple size={16} weight="regular" />
                       </button>
                       <button
                         type="button"
                         onClick={() => cambiarActivo(paso)}
                         aria-label={paso.activo ? `Desactivar ${paso.nombre}` : `Reactivar ${paso.nombre}`}
                         title={paso.activo ? 'Desactivar — no se borra, deja de verse' : 'Reactivar'}
-                        className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40"
+                        className="grid h-8 w-8 place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                       >
-                        {paso.activo ? <EyeSlash size={15} weight="regular" /> : <Eye size={15} weight="regular" />}
+                        {paso.activo ? <EyeSlash size={16} weight="regular" /> : <Eye size={16} weight="regular" />}
                       </button>
                     </div>
                   )}
@@ -438,6 +438,6 @@ export default function ProcesoPage() {
         onGuardar={guardar}
         onCerrar={() => { setCreando(false); setEditando(null); setErrorDialogo(null); }}
       />
-    </div>
+    </Pantalla>
   );
 }
