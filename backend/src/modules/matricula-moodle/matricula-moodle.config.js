@@ -25,14 +25,43 @@
   (`matricula-moodle.service.js`, `hacerEnMoodle`).
 */
 
-const si = (v) => ['1', 'true', 'si', 'sí', 'yes'].includes(String(v || '').trim().toLowerCase());
+/*
+  CRM-ISEIE#840 (gemela de CRM#1207): desde la pantalla, campus a campus
+  (Integraciones › Moodle › «Ajustes del campus», `moodleAjustesCampus.js`).
+  Lo puesto allí manda; si un campus no tiene nada, el `.env` de arriba, como
+  antes (queda de reserva); y si tampoco, apagado. Se sigue leyendo en cada
+  llamada: un cambio en la pantalla vale en la siguiente vuelta, sin reiniciar.
+*/
+import {
+  ajusteDelCampus, campusConAjuste, listaDeCampusDelServidor, siNo,
+} from '../../shared/config/moodleAjustesCampus.js';
 
-export const activa = () => si(process.env.MATRICULA_MOODLE_ACTIVA);
+/** ¿El `.env` enciende la matrícula (en los campus de su lista)? */
+export const activaEnElServidor = (env = process.env) => siNo(env.MATRICULA_MOODLE_ACTIVA) === true;
 
-/** La lista de campus del interruptor, en minúsculas. Vacía = todos. */
-export function campusDeLaLista() {
-  return String(process.env.MATRICULA_MOODLE_CAMPUS || '')
-    .split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+/**
+ * ¿Hay matrícula automática en ALGÚN campus? La preguntan el cobro y la vuelta
+ * de cada hora antes de hacer ninguna consulta: apagada en el `.env` y en todos
+ * los campus de la pantalla, no se hace nada (ni una consulta de más).
+ */
+export const activa = (env = process.env) => activaEnElServidor(env)
+  || campusConAjuste('MATRICULA_MOODLE_ACTIVA').some(([, v]) => v === true);
+
+/** ¿Va en ESE campus (`{ id, slug }` o un id)? Pantalla → `.env` (con su lista) → no. */
+export const activaEnCampus = (campus, env = process.env) => ajusteDelCampus('MATRICULA_MOODLE_ACTIVA', campus, env) === true;
+
+/** La lista de campus del interruptor del `.env`, en minúsculas. Vacía = todos. */
+export function campusDeLaLista(env = process.env) {
+  return listaDeCampusDelServidor(env);
+}
+
+/** Lo que dice la pantalla: los campus encendidos y los apagados en ella (ids). El resto, el `.env`. */
+export function campusEnPantalla() {
+  const filas = campusConAjuste('MATRICULA_MOODLE_ACTIVA');
+  return {
+    encendidos: filas.filter(([, v]) => v === true).map(([id]) => id),
+    apagados: filas.filter(([, v]) => v === false).map(([id]) => id),
+  };
 }
 
 const entero = (v, def, min, max) => {
@@ -41,7 +70,15 @@ const entero = (v, def, min, max) => {
 };
 
 export const intentosMaximos = () => entero(process.env.MATRICULA_MOODLE_INTENTOS, 5, 1, 50);
+/** La hora del servidor (`.env` o las 8). La de cada campus, con `horaDelCampus`. */
 export const horaDelDiaAnterior = () => entero(process.env.MATRICULA_MOODLE_HORA, 8, 0, 23);
+
+/** La hora de ESE campus: pantalla → `.env` → las 8. */
+export const horaDelCampus = (campus, env = process.env) => ajusteDelCampus('MATRICULA_MOODLE_HORA', campus, env);
+
+/** Los campus con su hora puesta en la pantalla: [[projectId, hora], …], enteros 0-23 (van dentro del SQL). */
+export const horasEnPantalla = () => campusConAjuste('MATRICULA_MOODLE_HORA')
+  .filter(([id, h]) => Number.isInteger(id) && Number.isInteger(h) && h >= 0 && h <= 23);
 
 /** Zona de la oficina, como en Ventas (#693). Validada: va dentro del SQL. */
 export const ZONA = /^[A-Za-z_+\-/]+$/.test(process.env.APP_TIMEZONE || '')
@@ -61,4 +98,5 @@ export const ZONA = /^[A-Za-z_+\-/]+$/.test(process.env.APP_TIMEZONE || '')
                                         alumno nuevo se le manda siempre: sin
                                         ese correo no puede entrar.
 */
-export const correoExistentes = () => si(process.env.MATRICULA_MOODLE_CORREO_EXISTENTES);
+// Desde la #840, por campus: pantalla → `.env` → apagado.
+export const correoExistentes = (campus = null, env = process.env) => ajusteDelCampus('MATRICULA_MOODLE_CORREO_EXISTENTES', campus, env) === true;
