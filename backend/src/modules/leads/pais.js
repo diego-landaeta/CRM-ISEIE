@@ -83,7 +83,7 @@ const ALIAS_PAIS = {
   'ee uu': 'US', eeuu: 'US', usa: 'US', 'u s a': 'US', 'estados unidos de america': 'US',
   espanya: 'ES', holanda: 'NL', inglaterra: 'GB', escocia: 'GB', gales: 'GB',
   'republica dominica': 'DO', 'rep dominicana': 'DO', corea: 'KR',
-  'republica checa': 'CZ', myanmar: 'MM', birmania: 'MM', uk: 'GB',
+  'republica checa': 'CZ', myanmar: 'MM', birmania: 'MM', uk: 'GB', 'costa de marfil': 'CI',
 };
 const clavePais = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .toLowerCase().replace(/[^a-z]/g, '');

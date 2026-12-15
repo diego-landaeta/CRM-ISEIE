@@ -26,6 +26,7 @@ describe('el país escrito a mano, a su código', () => {
     expect(codigoDePais('Espanya')).toBe('ES');
     expect(codigoDePais('Holanda')).toBe('NL');
     expect(codigoDePais('UK')).toBe('GB');
+    expect(codigoDePais('Costa de Marfil')).toBe('CI');
   });
 
   it('un código ISO de dos letras vale tal cual', () => {
