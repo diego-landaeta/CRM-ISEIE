@@ -13,6 +13,64 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.1",
+    "fecha": "2026-12-15",
+    "titulo": "Versión 3.1.1",
+    "intro": "De qué web entró cada prospecto, en su ficha y en Reportes; el país del formulario cuando la dirección no lo dice, y una fecha propuesta cuando se teclea mal el mes de una factura.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "De qué web entró",
+            "texto": "En la ficha del prospecto, debajo del nombre, pone por qué web entró: «entró por mxn.iseie.com». Sale de la dirección del formulario; si no la hay (Make, WhatsApp o la carga inicial), no se pone nada.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Reportes por subdominio",
+            "texto": "En Reportes, «Por subdominio de entrada» cuenta prospectos, convertidos, ventas, vendido y cobrado de cada web (iseie.com, mxn.iseie.com…). Con el botón de al lado se vuelve a verlo por país.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/informes",
+            "boton": "Ir a Reportes"
+          },
+          {
+            "titulo": "El país, también desde el formulario",
+            "texto": "Si la dirección por la que entró no dice el país, se toma el que puso el prospecto en el formulario.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "«¿Querías poner…?» al cambiar la fecha",
+            "texto": "Si al cambiar la fecha de una factura se teclea mal el mes (13/02 en vez de 13/12) y no cabe en la serie, el CRM propone la fecha que sí cabe y la pone con un botón. También en la última factura de la serie.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.0",
     "fecha": "2026-12-09",
     "titulo": "Versión 3.1.0",
