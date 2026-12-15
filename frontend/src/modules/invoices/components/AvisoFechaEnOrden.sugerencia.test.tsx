@@ -4,7 +4,7 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import AvisoFechaEnOrden, { sugerenciaDeFecha } from './AvisoFechaEnOrden';
 afterEach(() => cleanup());
 
-// CRM-ISEIE#1168: Bárbara tecleó 13/02/2026 queriendo poner 13/12/2026 (margen 12/12–14/12)
+// CRM-ISEIE#1168: alguien tecleó 13/02/2026 queriendo poner 13/12/2026 (margen 12/12–14/12)
 // y el CRM solo decía «no se puede guardar», sin ayudar a ver la errata de mes.
 const margen = { desde: { codigo: '2026/0360', fecha: '2026-12-12' }, hasta: { codigo: '2026/0361', fecha: '2026-12-14' } };
 

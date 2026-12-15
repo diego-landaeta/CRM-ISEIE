@@ -36,7 +36,7 @@ const diasEnMes = (anio: number, mes: number) => new Date(anio, mes, 0).getDate(
 /**
  * Si `fecha` no cabe por una errata de mes (o de año) — mismo día, mes equivocado —
  * la única fecha con ese día que sí cabe en el margen, o null si no hay ninguna o
- * hay varias (CRM-ISEIE#1168: Bárbara tecleó 13/02/2026 queriendo poner 13/12/2026).
+ * hay varias (CRM-ISEIE#1168: alguien tecleó 13/02/2026 queriendo poner 13/12/2026).
  */
 export function sugerenciaDeFecha(margen: MargenFecha, fecha: string): string | null {
   if (!margen || !fecha) return null;
