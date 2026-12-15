@@ -62,9 +62,9 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
           <GlobeHemisphereWest size={16} /> Por país de entrada
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">
-          El país del subdominio por el que entró cada prospecto (cl., mx.…). Las ventas cuentan en el país de su prospecto.
+          El país del subdominio por el que entró cada prospecto (cl., mx.…) o, si no lo da, el que puso en el formulario. Las ventas cuentan en el país de su prospecto.
           {total.leads > 0 && sinPais > 0 && (
-            <> {' '}{num(sinPais)} de {num(total.leads)} prospectos sin país: dominio raíz, prefijo sin configurar o sin dirección de entrada.</>
+            <> {' '}{num(sinPais)} de {num(total.leads)} prospectos sin país: ni el subdominio ni el formulario lo dicen.</>
           )}
         </p>
       </div>
