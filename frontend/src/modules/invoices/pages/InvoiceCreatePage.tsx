@@ -919,7 +919,8 @@ export default function InvoiceCreatePage() {
           {editId && puedeFechas && (
             <AvisoFechaEnOrden margen={margenFecha} fecha={fechaEmision} original={fechasIniciales.emision}
               huecos={huecosSerie} numeroActual={Number(numeroManual) || numeroEditado}
-              onUsarHueco={esProforma || esRect ? undefined : (n) => setNumeroManual(String(n))} />
+              onUsarHueco={esProforma || esRect ? undefined : (n) => setNumeroManual(String(n))}
+              onUsarFecha={(f) => setFechaEmision(f)} />
           )}
           <Field label="Pie de pago" htmlFor="factura-pie">
             <textarea autoComplete="off" id="factura-pie" value={piePago} onChange={(e) => setPiePago(e.target.value)} rows={2} placeholder="IBAN, vencimiento…" className={`${inputClass} h-auto py-2 resize-none`} />
