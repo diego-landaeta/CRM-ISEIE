@@ -19229,6 +19229,72 @@
   ]
  },
  {
+  "id": "GET /api/tutores/ajustes/remitentes",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/ajustes/remitentes",
+  "relativa": "GET /ajustes/remitentes",
+  "controlador": "remitentesDelAviso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.gestionar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/tutores/ajustes/remitentes/:issuerId",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "PUT",
+  "ruta": "/api/tutores/ajustes/remitentes/:issuerId",
+  "relativa": "PUT /ajustes/remitentes/:issuerId",
+  "controlador": "guardarRemitenteDelAviso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/tutores/ajustes/remitentes/:issuerId/probar",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "POST",
+  "ruta": "/api/tutores/ajustes/remitentes/:issuerId/probar",
+  "relativa": "POST /ajustes/remitentes/:issuerId/probar",
+  "controlador": "probarRemitenteDelAviso",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.ajustes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/simulacion",
   "tipo": "ruta",
   "modulo": "tutores",
