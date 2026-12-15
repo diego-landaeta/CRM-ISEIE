@@ -314,7 +314,8 @@ export default function FormacionEditorPage() {
                 const distinto = conAvisosDeMoodle ? distintoDelModulo(desbloqueo, m.id, i) : null;
                 return (
                 <li key={m.clave} className="space-y-2 rounded-md border border-border p-3">
-                  {/* En el móvil, las horas y los botones bajan a otra línea: si no, el título se queda en nada. */}
+                  {/* En el móvil no caben título, horas y flechas en una línea: el título se
+                      encogía hasta una cajita de 20 px. Ahora las horas y los botones bajan. */}
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
                     <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => { tocado(m.clave); cambiarModulo(i, { titulo: e.target.value }); }}

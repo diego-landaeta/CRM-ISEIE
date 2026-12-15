@@ -56,12 +56,24 @@ export async function listarAvisos(limit = 100): Promise<Aviso[] | null> {
 }
 
 /** Marca leída una fila entera, no solo la última del grupo. */
+/**
+ * Lo que oye la campana para volver a contar (#1420). Sin esto, abrir un aviso
+ * en Notificaciones o «Marcar todas» dejaba el globo como estaba hasta la
+ * siguiente vuelta de la campana, un minuto después.
+ */
+export const AVISOS_LEIDOS = 'crm:avisos-leidos';
+function avisarALaCampana() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(AVISOS_LEIDOS));
+}
+
 export async function marcarGrupoLeido(grupo: string): Promise<void> {
   await client.patch('/notifications/read-group', { grupo });
+  avisarALaCampana();
 }
 
 export async function marcarTodasLeidas(): Promise<void> {
   await client.patch('/notifications/mark-all-read');
+  avisarALaCampana();
 }
 
 export async function leerPreferencias(): Promise<Preferencias | null> {

@@ -1243,6 +1243,13 @@ export async function usuarios(req, res, next) {
   try {
     const yo = req.user.userId;
     const soloMio = !(await puedeWa(req, 'whatsapp.supervisar'));
+    // Quien ya no trabaja aqui no sale para elegirla ni para traspasarle un
+    // chat (CRM-ISEIE#1008, gemela de CRM#1401): se cae del selector igual
+    // que de un reparto. Pero un admin puede seguir necesitando ABRIR su
+    // sesion vieja para leer un chat antiguo, asi que con ?conBajas=1 (y solo
+    // si ya puede supervisar) vuelve a aparecer.
+    const conBajas = !soloMio && req.query.conBajas === '1';
+    const excluirBajas = conBajas ? '' : 'AND NOT u.ya_no_trabaja_aqui';
 
     // El selector se acota a la EMPRESA elegida. Diego, 15/09: «el whatsapp es
     // por empresa, no puedo tener de varias alli».
@@ -1282,9 +1289,11 @@ export async function usuarios(req, res, next) {
             // que, y no salir es la peor forma de negar algo: parece un fallo.
             // Ahora salen todos y cada uno dice si puede tener WhatsApp y, si no,
             // por que. Quien decide es `roles.js`, en un solo sitio.
-            ? `SELECT u.id, u.nombre, u.email, u.role, u.active, u.gestor_colaboraciones
+            ? `SELECT u.id, u.nombre, u.email, u.role, u.active, u.gestor_colaboraciones,
+                      u.ya_no_trabaja_aqui
                  FROM users u
                 WHERE u.active
+                  ${excluirBajas}
                   ${deLaEmpresa}
                   ${delEquipo}
                 ORDER BY (u.id = $1) DESC, u.nombre`
@@ -1299,7 +1308,8 @@ export async function usuarios(req, res, next) {
             //
             // Con EXISTS no hacen falta ni el DISTINCT ni la deduplicacion: se
             // pregunta si comparte algun proyecto y se para en el primero.
-            : `SELECT u.id, u.nombre, u.email, u.role, u.active, u.gestor_colaboraciones
+            : `SELECT u.id, u.nombre, u.email, u.role, u.active, u.gestor_colaboraciones,
+                      u.ya_no_trabaja_aqui
                  FROM users u
                 WHERE u.active
                   AND EXISTS (
@@ -1308,6 +1318,7 @@ export async function usuarios(req, res, next) {
                                           AND a.active AND a.user_id = $1
                      WHERE b.user_id = u.id AND b.active
                   )
+                  ${excluirBajas}
                   ${deLaEmpresa}
                   ${delEquipo}
                 ORDER BY (u.id = $1) DESC, u.nombre`),
@@ -1355,6 +1366,7 @@ export async function usuarios(req, res, next) {
         puede: motivo === null,
         motivo,
         usa,
+        yaNoTrabajaAqui: Boolean(u.ya_no_trabaja_aqui),
       };
     })) });
   } catch (err) { next(err); }
