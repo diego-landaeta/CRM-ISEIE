@@ -102,7 +102,7 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
             <input id="cambiar-fecha-emision" type="date" value={fechaEmision} onChange={(e) => { setFechaEmision(e.target.value); setError(null); }}
               className="w-full h-9 px-2 rounded border border-border bg-background text-sm" />
             {!chocaConAnterior && (
-              <div className="mt-1.5"><AvisoFechaEnOrden margen={margen} fecha={fechaEmision} original={d10(invoice.fecha_emision)} /></div>
+              <div className="mt-1.5"><AvisoFechaEnOrden margen={margen} fecha={fechaEmision} original={d10(invoice.fecha_emision)} onUsarFecha={setFechaEmision} /></div>
             )}
             {chocaConAnterior && !ofertaVigente && margen?.desde && (
               <p role="status" className="mt-1.5 rounded-md border border-warning/40 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
