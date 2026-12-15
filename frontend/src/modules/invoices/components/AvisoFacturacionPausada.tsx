@@ -84,59 +84,64 @@ export default function AvisoFacturacionPausada() {
     }
   }
 
+  // Una sola línea (#1441): qué pasa, desde cuándo y los tres botones. La
+  // explicación larga, la cola y la lista de errores van en «Detalles», que se
+  // abre igual que antes «Ver los N error(es)». Mismos datos y mismas anclas.
+  // El margen de abajo es el relleno de <main>: las barras de pestañas (SubNav)
+  // suben eso mismo con margen negativo y, con menos, tapaban el aviso.
+  const boton = 'inline-flex items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10';
   return (
-    <div role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive-soft p-3 sm:p-4" data-recorrido="facturacion-pausada">
-      <div className="flex items-start gap-3">
-        <PauseCircle size={20} weight="fill" className="text-destructive flex-none mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-destructive-soft-foreground text-sm">
-            Facturación pausada por la auditoría
-          </p>
-          <p className="text-sm text-destructive-soft-foreground mt-1 break-words">
-            {pendientes ? `Sigue habiendo ${pendientes.length} error(es).` : estado.pausa.motivo}
-            {' · '}desde el {fecha(estado.pausa.pausada_at)}
-          </p>
-          <p className="text-xs text-destructive-soft-foreground mt-1.5">
+    <div role="alert" className="mb-4 lg:mb-6 xl:mb-8 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2" data-recorrido="facturacion-pausada">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <PauseCircle size={18} weight="fill" className="text-destructive flex-none" />
+        <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground">
+          <span className="font-semibold">Facturación pausada</span>
+          <span className="hidden sm:inline">
+            {' · '}{pendientes ? `Sigue habiendo ${pendientes.length} error(es)` : estado.pausa.motivo}
+          </span>
+          <span className="text-xs opacity-80">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setAbierto((v) => !v)}
+            data-recorrido="facturacion-errores"
+            aria-expanded={abierto}
+            className={boton}
+          >
+            {abierto ? <CaretUp size={12} /> : <CaretDown size={12} />}
+            {abierto ? 'Ocultar' : lista.length > 0 ? `Ver los ${lista.length} error(es)` : 'Detalles'}
+          </button>
+          <Link to="/accounting/facturas" className={boton}>Ir a Facturación</Link>
+          <button
+            type="button"
+            onClick={solucionado}
+            disabled={trabajando}
+            data-recorrido="facturacion-solucionado"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-destructive text-destructive-foreground text-xs font-semibold hover:bg-destructive/90 disabled:opacity-50"
+          >
+            {trabajando ? <ArrowClockwise size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
+            Marcar como solucionado
+          </button>
+        </div>
+      </div>
+      {abierto && (
+        <div className="mt-2 border-t border-destructive/20 pt-2 text-xs text-destructive-soft-foreground space-y-1.5">
+          <p className="sm:hidden break-words">{pendientes ? `Sigue habiendo ${pendientes.length} error(es).` : estado.pausa.motivo}</p>
+          <p>
             No se emiten facturas nuevas. La auditoría no corrige nada: arréglalo y pulsa «Marcar como solucionado»;
             solo se reanuda si vuelve a salir limpia.
             {estado.cola?.cobros
               ? ` Esperan ${estado.cola.cobros} cobro(s) (${euros(estado.cola.importe)}) que se facturarán en orden al reanudar.`
               : ''}
           </p>
-          {abierto && lista.length > 0 && (
-            <ul className="mt-2 space-y-1 text-xs text-destructive-soft-foreground max-h-48 overflow-y-auto">
+          {lista.length > 0 && (
+            <ul className="space-y-1 max-h-48 overflow-y-auto">
               {lista.map((i, n) => <li key={n} className="break-words">· {i.texto}</li>)}
             </ul>
           )}
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            <button
-              type="button"
-              onClick={solucionado}
-              disabled={trabajando}
-              data-recorrido="facturacion-solucionado"
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-destructive text-destructive-foreground text-xs font-semibold hover:bg-destructive/90 disabled:opacity-50"
-            >
-              {trabajando ? <ArrowClockwise size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
-              Marcar como solucionado
-            </button>
-            {lista.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setAbierto((v) => !v)}
-                data-recorrido="facturacion-errores"
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10"
-              >
-                {abierto ? <CaretUp size={12} /> : <CaretDown size={12} />}
-                {abierto ? 'Ocultar' : `Ver los ${lista.length} error(es)`}
-              </button>
-            )}
-            <Link to="/accounting/facturas"
-              className="inline-flex items-center h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10">
-              Ir a Facturación
-            </Link>
-          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
