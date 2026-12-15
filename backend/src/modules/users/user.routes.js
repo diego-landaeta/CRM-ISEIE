@@ -43,6 +43,7 @@ router.get('/activity-log', puede('users.view'), userController.activityLog);
 router.get('/brevo-bloqueos', puede('users.view'), userController.brevoBloqueos);
 router.get('/availability', puede('users.view'), availabilityController.listAvailability);
 router.delete('/availability-blocks/:blockId', puede('users.edit'), availabilityController.deleteBlock);
+router.get('/ya-no-trabajan', availabilityController.listYaNoTrabajan);
 
 router.get('/:id', puede('users.view'), userController.getById);
 router.post('/', puede('users.create'), userController.create);
@@ -58,6 +59,7 @@ router.post('/:id/cambios-de-correo/anular', puede('users.cambios_correo'), user
 // «Desbloquear en Brevo»: solo superadmin y admin (catálogo).
 router.delete('/:id/brevo-bloqueo', puede('users.brevo_desbloquear'), userController.desbloquearBrevo);
 router.patch('/:id/availability', puede('users.edit'), availabilityController.setAvailability);
+router.patch('/:id/ya-no-trabaja', puede('users.edit'), availabilityController.setYaNoTrabaja);
 router.get('/:id/availability-blocks', puede('users.view'), availabilityController.listBlocks);
 // El equipo comercial de una administradora (09/11/2026, migración 274).
 router.get('/:id/equipo-comercial', puede('users.view'), userController.getEquipoComercial);

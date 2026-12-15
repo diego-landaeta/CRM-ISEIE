@@ -9,6 +9,7 @@ import { useCabecera } from '@/shared/components/layout/CabeceraContext';
 import MenuAcciones, { OpcionMenu, SeparadorMenu } from '@/shared/components/ui/MenuAcciones';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 import usePermission from '@/shared/hooks/usePermission';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
@@ -74,6 +75,10 @@ export default function FichaCabecera({
 
   const campus = lead.proyecto_nombre ? etiquetaCampusPais(lead.proyecto_nombre, lead.pais_origen) : null;
   const responsable = lead.responsable_nombre ? `asignado a ${lead.responsable_nombre}` : 'sin asignar';
+  // En gris y con «Ya no trabaja aquí» si la gestora ya no está (CRM-ISEIE#1022).
+  const verResponsable = lead.responsable_nombre
+    ? <>asignado a <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /></>
+    : responsable;
 
   const volver = (
     <button
@@ -147,9 +152,9 @@ export default function FichaCabecera({
         {reasigna ? (
           <button type="button" onClick={onReasignar} aria-label={`Reasignar (${responsable})`} title="Reasignar a otra gestora"
             className="rounded hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            {responsable}
+            {verResponsable}
           </button>
-        ) : responsable}
+        ) : verResponsable}
       </span>
       <span className="flex-1" />
       <div className="flex flex-none items-center gap-2">

@@ -10,6 +10,7 @@ import { rutaDeFormacion } from '../lib/rutasFormacion';
 import { alumnosApi, type ResumenDelCampus } from '../api/alumnos.api';
 import { ordenarFormaciones, totalesDelCampus, type OrdenFormaciones } from '../lib/alumnosFormacion';
 import AccesoAlumnosCampus from '../components/AccesoAlumnosCampus';
+import ModulosFueraDeOrden from '../components/ModulosFueraDeOrden';
 
 /**
  * Productos › Formaciones (CRM-ISEIE#767, gemela de CRM#1113): las formaciones del catálogo de un campus,
@@ -102,6 +103,9 @@ export default function FormacionesPage() {
       <p className="text-sm text-muted-foreground">
         Cada formación con sus módulos (título, horas y temario), sus horas, precio, fechas y tutoras. Los módulos son los que imprime el diploma.
       </p>
+
+      {/* CRM-ISEIE#876 (gemela de CRM#1258): de todos sus campus, no solo del elegido: va antes de elegir. */}
+      <ModulosFueraDeOrden />
 
       <ElegirCampus campus={campus} que="las formaciones" />
 

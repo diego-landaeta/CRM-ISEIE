@@ -1,7 +1,7 @@
 import { cn } from '@/shared/lib/utils';
 
 /*
-  #1135 (gemela CRM-ISEIE#791) · En qué está el diploma de un alumno, dicho igual en
+  #791 (gemela de CRM#1135) · En qué está el diploma de un alumno, dicho igual en
   Diplomas › Pendientes y en la ficha del alumno: datos pedidos, contestados o emitido.
 
   Sale de la confirmación de datos del diploma (#768, `diploma_confirmaciones`). Las
@@ -127,7 +127,7 @@ const COLOR: Record<Tono, string> = {
 /** La etiqueta, con la frase entera al pasar por encima (y para el lector de pantalla). */
 export function EtiquetaDiploma({ lectura, className }: { lectura: Lectura; className?: string }) {
   return (
-    <span title={lectura.detalle} className={cn('inline-flex items-center rounded-full px-2 py-px text-xs font-medium whitespace-nowrap', COLOR[lectura.tono], className)}>
+    <span title={lectura.detalle} className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', COLOR[lectura.tono], className)}>
       {lectura.rotulo}
       <span className="sr-only">: {lectura.detalle}</span>
     </span>

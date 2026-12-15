@@ -377,6 +377,9 @@ export async function avisoCambioCorreo(id) {
   return aviso;
 }
 
+/** Un prospecto que sigue abierto: ni venta cerrada ni descartado (como «Sin gestora» de Prospectos). */
+const ABIERTO = `status NOT IN ('convertido', 'no_interesado')`;
+
 export async function deactivate(id) {
   const user = await userModel.findById(id);
   if (!user) throw new AppError('Usuario no encontrado', 404, 'USER_NOT_FOUND');
@@ -399,13 +402,17 @@ export async function deactivate(id) {
   let reassigned = 0, orphaned = 0;
   try {
     const { rows: affectedProjects } = await query(
-      `SELECT DISTINCT project_id FROM leads WHERE responsable_id = $1`,
+      `SELECT DISTINCT project_id FROM leads WHERE responsable_id = $1 AND ${ABIERTO}`,
       [id]
     );
     if (affectedProjects.length > 0) {
-      // Quitarles el responsable a TODOS los leads que el user dejó atrás
+      // Quitarle los prospectos ABIERTOS que dejó atrás (14/12/2026). Sus ventas
+      // y sus descartados siguen siendo suyos: son historia, no trabajo. Antes se
+      // le quitaban TODOS y el reparto de pendientes se los daba a otra (en
+      // ICTESS, 9 ventas de una gestora que se fue pasaron a su compañera).
       const upd = await query(
-        `UPDATE leads SET responsable_id = NULL, updated_at = NOW() WHERE responsable_id = $1 RETURNING project_id`,
+        `UPDATE leads SET responsable_id = NULL, updated_at = NOW()
+          WHERE responsable_id = $1 AND ${ABIERTO} RETURNING project_id`,
         [id]
       );
       orphaned = upd.rowCount;
