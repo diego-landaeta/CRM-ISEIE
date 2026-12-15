@@ -184,23 +184,23 @@ export default function AsesorasPanel({ from, to }) {
   // Una cabecera con su fecha debajo y la explicación entera en el tooltip.
   function Th({ children, fecha, title, left = false }) {
     return (
-      <th className={`h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 align-bottom ${left ? 'text-left' : 'text-right'}`} title={title}>
+      <th className={`${left ? 'text-left' : 'text-right'} px-3 py-2 font-bold align-bottom`} title={title}>
         {children}
-        {fecha && <span className="block text-[11px] font-normal normal-case">{fecha}</span>}
+        {fecha && <span className="block text-[9px] font-normal normal-case">{fecha}</span>}
       </th>
     );
   }
 
   if (cargando) {
     return (
-      <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
+      <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
         <p className="text-sm text-muted-foreground">Cargando datos de asesoras…</p>
       </section>
     );
   }
   if (!meses.length) {
     return (
-      <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
+      <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
         <h2 className="text-base font-semibold">Asesoras</h2>
         <p className="text-xs text-muted-foreground mt-1">No hay datos en el rango seleccionado.</p>
       </section>
@@ -208,7 +208,7 @@ export default function AsesorasPanel({ from, to }) {
   }
 
   return (
-    <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="mb-3">
         <h2 className="text-base font-semibold flex items-center gap-2">
           <UsersThree size={18} weight="regular" /> Asesoras, mes a mes
@@ -222,10 +222,10 @@ export default function AsesorasPanel({ from, to }) {
         <p className="text-xs text-primary font-medium mt-1">
           Pulsa cualquier número para ver los registros que hay detrás, con buscador.
         </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[12px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-success" /> de ventas del mes</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-warning" /> de ventas anteriores</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-info" /> cuotas (plan de pago o mensualidad)</span>
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-emerald-500" /> de ventas del mes</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-500" /> de ventas anteriores</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-sky-500" /> cuotas (plan de pago o mensualidad)</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-md border border-border overflow-hidden">
@@ -234,7 +234,7 @@ export default function AsesorasPanel({ from, to }) {
                 key={k}
                 type="button"
                 onClick={() => { setAmbito(k); setAbierto(null); }}
-                className={`px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                className={`px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   ambito === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
                 }`}
               >
@@ -248,7 +248,7 @@ export default function AsesorasPanel({ from, to }) {
                 key={k}
                 type="button"
                 onClick={() => { setBase(k); setAbierto(null); }}
-                className={`px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                className={`px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                   base === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
                 }`}
               >
@@ -257,14 +257,14 @@ export default function AsesorasPanel({ from, to }) {
             ))}
           </div>
         </div>
-        <p className="text-[12px] text-muted-foreground mt-1.5">
+        <p className="text-[10px] text-muted-foreground mt-1.5">
           <strong>Contabilidad</strong> cuenta cada factura en el mes en que queda cobrada —el
           más tardío entre emitirla y cobrarla—: es la que cuadra con las hojas de facturación.
           «Por cobro» cuenta el dinero en el mes en que entró. «Por factura», en el mes en que se
           emitió. Un mismo pago cae en un mes o en otro según cuál mires: julio 2026 son 38.128 €
           en Contabilidad, 36.931 € por cobro y 38.808 € por factura.
         </p>
-        <p className="text-[12px] text-muted-foreground mt-1">
+        <p className="text-[10px] text-muted-foreground mt-1">
           Lo cobrado se parte en tres. <strong>De ventas del mes</strong>: cobros de ventas hechas
           ese mismo mes. <strong>De ventas anteriores</strong>: cobros de ventas de antes, sin las
           cuotas; los de 300 € o más salen con su nº de venta y su fecha. <strong>Cuotas</strong>:
@@ -274,15 +274,14 @@ export default function AsesorasPanel({ from, to }) {
         </p>
       </div>
 
-      {/* Rediseño CRM#1441: los meses como filas de borde a borde, sin tarjetas. */}
-      <div className="-mx-4 -mb-4 border-t border-border/60 lg:-mx-6">
+      <div className="space-y-2">
         {meses.map((m) => {
           const open = abierto === m.mes;
           // Tasa = de los leads que entraron ese mes, cuantos convirtieron.
           // No se divide por ventas: ahi se colaba quien solo pago una mensualidad.
           const tasa = m.leads > 0 ? (m.convertidos * 100 / m.leads) : 0;
           return (
-            <div key={m.mes} className="border-b border-border/60 last:border-b-0">
+            <div key={m.mes} className="rounded-lg border border-border overflow-hidden">
               {/* La cabecera es pulsable para plegar; los números de dentro
                   abren su detalle y paran la propagación. */}
               <div
@@ -290,31 +289,31 @@ export default function AsesorasPanel({ from, to }) {
                 tabIndex={0}
                 onClick={() => setAbierto(open ? null : m.mes)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setAbierto(open ? null : m.mes); } }}
-                className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-muted/40 text-left cursor-pointer lg:px-6"
+                className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 text-left cursor-pointer"
               >
                 {open ? <CaretDown size={13} weight="bold" /> : <CaretRight size={13} weight="bold" />}
                 <span className="font-semibold text-sm capitalize flex-1">{nombreMes(m.mes)}</span>
-                <span className="hidden sm:inline text-[12px] text-muted-foreground">
+                <span className="hidden sm:inline text-[11px] text-muted-foreground">
                   <Num tipo="leads" mes={m.mes}>{m.leads.toLocaleString('es-ES')}</Num> leads
                 </span>
-                <span className="text-[12px] text-muted-foreground">
+                <span className="text-[11px] text-muted-foreground">
                   <Num tipo="ventas" mes={m.mes}>{m.ventas.toLocaleString('es-ES')}</Num> ventas
                 </span>
-                <span className="text-[12px] text-info">
+                <span className="text-[11px] text-sky-600 dark:text-sky-400">
                   <Num tipo="cobros-cuotas" mes={m.mes}>{m.cuotas.toLocaleString('es-ES')}</Num> cuotas
                 </span>
-                <span className="text-[12px] text-muted-foreground tabular-nums">{tasa.toFixed(2)}%</span>
+                <span className="text-[11px] text-muted-foreground tabular-nums">{tasa.toFixed(2)}%</span>
                 {/* De dónde viene lo cobrado del mes: ventas del mes, ventas
                     anteriores y cuotas. */}
                 {m.cobrado > 0 && (
                   <span className="hidden md:flex h-2 w-28 rounded-full overflow-hidden bg-muted"
                     title={`${fmtMoney(m.cobradoPeriodo)} de ventas del mes · ${fmtMoney(m.cobradoAnteriores)} de ventas anteriores · ${fmtMoney(m.cobradoEnCuotas)} de cuotas`}>
-                    <span className="bg-success" style={{ width: `${Math.max(0, m.cobradoPeriodo / m.cobrado) * 100}%` }} />
-                    <span className="bg-warning" style={{ width: `${Math.max(0, m.cobradoAnteriores / m.cobrado) * 100}%` }} />
-                    <span className="bg-info" style={{ width: `${Math.max(0, m.cobradoEnCuotas / m.cobrado) * 100}%` }} />
+                    <span className="bg-emerald-500" style={{ width: `${Math.max(0, m.cobradoPeriodo / m.cobrado) * 100}%` }} />
+                    <span className="bg-amber-500" style={{ width: `${Math.max(0, m.cobradoAnteriores / m.cobrado) * 100}%` }} />
+                    <span className="bg-sky-500" style={{ width: `${Math.max(0, m.cobradoEnCuotas / m.cobrado) * 100}%` }} />
                   </span>
                 )}
-                <span className="text-sm font-semibold text-success w-28 text-right">
+                <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 w-28 text-right">
                   <Num tipo="cobros" mes={m.mes}>{fmtMoney(m.cobrado)}</Num>
                 </span>
               </div>
@@ -331,9 +330,9 @@ export default function AsesorasPanel({ from, to }) {
               */}
 
               {open && (
-                <div className="overflow-x-auto border-t border-border/60">
-                  <table className="w-full border-collapse text-[13.5px]">
-                    <thead>
+                <div className="overflow-x-auto border-t border-border">
+                  <table className="w-full text-[11px]">
+                    <thead className="bg-muted/50 text-muted-foreground">
                       <tr>
                         <Th left>Asesora</Th>
                         <Th fecha="por fecha de entrada" title="Los leads, por su fecha de solicitud.">Leads recibidos</Th>
@@ -355,84 +354,84 @@ export default function AsesorasPanel({ from, to }) {
                         const sin = a.asesora_id == null;
                         const grandes = Array.isArray(a.anteriores_grandes) ? a.anteriores_grandes : [];
                         return (
-                          <tr key={`${m.mes}-${a.asesora_id ?? 'sin'}`} className={`transition-colors hover:bg-muted/40 ${sin ? 'text-muted-foreground' : ''}`}>
-                            <td className={`h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-medium ${sin ? 'italic' : ''}`}
+                          <tr key={`${m.mes}-${a.asesora_id ?? 'sin'}`} className={`border-b border-border/50 last:border-0 ${sin ? 'text-muted-foreground' : ''}`}>
+                            <td className={`px-3 py-2 font-medium ${sin ? 'italic' : ''}`}
                               title={sin ? 'Ventas sin vendedora de prospectos sin responsable: no compiten, pero cuentan en el total.' : undefined}>
                               {nombreDe(a)}
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                            <td className="px-3 py-2 text-right">
                               <Num tipo="leads" mes={m.mes} asesora={a}>{Number(a.leads).toLocaleString('es-ES')}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-success">
+                            <td className="px-3 py-2 text-right text-emerald-600 dark:text-emerald-400">
                               <Num tipo="leads-convertidos" mes={m.mes} asesora={a}>{Number(a.leads_convertidos || 0).toLocaleString('es-ES')}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right font-semibold">
+                            <td className="px-3 py-2 text-right font-semibold">
                               <Num tipo="ventas" mes={m.mes} asesora={a}>{Number(a.ventas || 0).toLocaleString('es-ES')}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{Number(a.tasa_conversion).toFixed(2)}%</td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                            <td className="px-3 py-2 text-right tabular-nums">{Number(a.tasa_conversion).toFixed(2)}%</td>
+                            <td className="px-3 py-2 text-right">
                               <Num tipo="ventas" mes={m.mes} asesora={a}>{fmtMoney(a.vendido)}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{fmtMoney(a.facturado)}</td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right font-semibold text-success">
+                            <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(a.facturado)}</td>
+                            <td className="px-3 py-2 text-right font-semibold text-emerald-600 dark:text-emerald-400">
                               <Num tipo="cobros" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado)}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                            <td className="px-3 py-2 text-right">
                               <Num tipo="cobros-periodo" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_del_periodo)}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-warning-soft-foreground">
+                            <td className="px-3 py-2 text-right text-amber-700 dark:text-amber-400">
                               <Num tipo="cobros-anteriores" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_anteriores)}</Num>
                               {grandes.map((g) => (
-                                <span key={g.venta_id} className="block whitespace-nowrap text-[12px] text-muted-foreground">
+                                <span key={g.venta_id} className="block whitespace-nowrap text-[10px] text-muted-foreground">
                                   {fmtMoney(g.importe)} · venta #{g.venta_id} del {diaMes(g.fecha_venta)}
                                 </span>
                               ))}
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-info">
+                            <td className="px-3 py-2 text-right text-sky-600 dark:text-sky-400">
                               <Num tipo="cobros-cuotas" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_en_cuotas)}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                            <td className="px-3 py-2 text-right">
                               <Num tipo="ventas" mes={m.mes} asesora={a} title="Las ventas del mes, con lo cobrado de cada una">{fmtMoney(a.pendiente)}</Num>
                             </td>
-                            <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums text-muted-foreground">{fmtMoney(a.ticket_medio)}</td>
+                            <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{fmtMoney(a.ticket_medio)}</td>
                           </tr>
                         );
                       })}
-                      <tr className="bg-muted/40 font-semibold">
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"
+                      <tr className="bg-muted/40 font-bold">
+                        <td className="px-3 py-2"
                           title="Suma de todas las filas, «Sin gestora» incluida. Con «Por cobro» y «Solo el rango de arriba», los meses suman la tarjeta «Ingresos» de arriba; con «Contabilidad» o «Por factura» un mismo cobro puede caer en otro mes. Con ventas compartidas puede haber un céntimo de redondeo.">
                           Total del mes
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                        <td className="px-3 py-2 text-right">
                           <Num tipo="leads" mes={m.mes}>{m.leads.toLocaleString('es-ES')}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-success">
+                        <td className="px-3 py-2 text-right text-emerald-600 dark:text-emerald-400">
                           <Num tipo="leads-convertidos" mes={m.mes}>{m.convertidos.toLocaleString('es-ES')}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                        <td className="px-3 py-2 text-right">
                           <Num tipo="ventas" mes={m.mes}>{m.ventas.toLocaleString('es-ES')}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{tasa.toFixed(2)}%</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                        <td className="px-3 py-2 text-right tabular-nums">{tasa.toFixed(2)}%</td>
+                        <td className="px-3 py-2 text-right">
                           <Num tipo="ventas" mes={m.mes}>{fmtMoney(m.vendido)}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{fmtMoney(m.facturado)}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-success">
+                        <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(m.facturado)}</td>
+                        <td className="px-3 py-2 text-right text-emerald-600 dark:text-emerald-400">
                           <Num tipo="cobros" mes={m.mes}>{fmtMoney(m.cobrado)}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                        <td className="px-3 py-2 text-right">
                           <Num tipo="cobros-periodo" mes={m.mes}>{fmtMoney(m.cobradoPeriodo)}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-warning-soft-foreground">
+                        <td className="px-3 py-2 text-right text-amber-700 dark:text-amber-400">
                           <Num tipo="cobros-anteriores" mes={m.mes}>{fmtMoney(m.cobradoAnteriores)}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right text-info">
+                        <td className="px-3 py-2 text-right text-sky-600 dark:text-sky-400">
                           <Num tipo="cobros-cuotas" mes={m.mes}>{fmtMoney(m.cobradoEnCuotas)}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                        <td className="px-3 py-2 text-right">
                           <Num tipo="ventas" mes={m.mes}>{fmtMoney(m.pendiente)}</Num>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"></td>
+                        <td className="px-3 py-2"></td>
                       </tr>
                     </tbody>
                   </table>
@@ -443,7 +442,7 @@ export default function AsesorasPanel({ from, to }) {
         })}
       </div>
 
-      <p className="text-[12px] text-muted-foreground mt-3">
+      <p className="text-[10px] text-muted-foreground mt-3">
         El detalle venta a venta —cliente, contacto, importe y estado del cobro— también se
         descarga entero en «Ventas por asesora (detalle)», justo debajo.
       </p>

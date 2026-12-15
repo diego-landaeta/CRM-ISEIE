@@ -20,9 +20,6 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { FranjaCifras } from '@/shared/components/ui/FranjaCifras';
-import Chip from '@/shared/components/ui/Chip';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
@@ -59,10 +56,6 @@ function fechaCorta(iso: string) {
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 }
 
-/**
- * Un tramo de la cola: una cifra de la franja que, al pulsarla, filtra la lista.
- * Rediseño CRM#1441: celda de la franja, no tarjeta; puesto, en azul suave.
- */
 function Contador({ icon: Icon, etiqueta, valor, tono, activo, onClick }: any) {
   return (
     <button
@@ -70,14 +63,14 @@ function Contador({ icon: Icon, etiqueta, valor, tono, activo, onClick }: any) {
       onClick={onClick}
       aria-pressed={activo}
       className={
-        'min-w-0 px-4 py-3.5 text-left transition-colors lg:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring '
-        + (activo ? 'bg-info-soft' : 'hover:bg-muted/40')
+        'rounded-lg border p-3 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 '
+        + (activo ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted/50')
       }
     >
-      <span className={'flex items-center gap-1.5 truncate text-[12.5px] ' + (activo ? 'text-primary' : 'text-muted-foreground')}>
-        <Icon size={13} aria-hidden="true" /> {etiqueta}
-      </span>
-      <span className={'mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em] ' + tono}>{valor}</span>
+      <div className={'flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide ' + tono}>
+        <Icon size={13} /> {etiqueta}
+      </div>
+      <div className="mt-1 text-2xl font-bold tabular-nums">{valor}</div>
     </button>
   );
 }
@@ -312,15 +305,10 @@ export default function ColaDelDiaPage() {
   const titulo = esAdmin && !gestoraId ? 'La cola del equipo' : 'Tu día';
   const hayFiltros = Boolean(busca || producto || estado || desdeFecha || hastaFecha);
 
-  // Rediseño CRM#1441: de borde a borde, sin tarjetas. Los campos, con la medida de
-  // los de Cobros.
-  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-  const botonPagina = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium transition-colors hover:bg-muted disabled:opacity-40';
-
   return (
-    // El margen de scroll de lo que señala el recorrido (#619): Pantalla ya lo
-    // pone; en el móvil la cabecera con los filtros mide más.
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-72">
+    // El margen de scroll de lo que señala el recorrido (#619): al ir hasta lo
+    // señalado, la barra fija de arriba no le tapa el principio.
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-72">
       <PageHeader
         title={titulo}
         subtitle="A quién le toca hoy, y quién viene arrastrado. Una fila por persona."
@@ -331,7 +319,7 @@ export default function ColaDelDiaPage() {
                 data-recorrido="cola-equipo"
                 value={gestoraId ?? ''}
                 onChange={(e) => setGestoraId(e.target.value ? Number(e.target.value) : null)}
-                className={campo}
+                className="h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
                 aria-label="Filtrar por gestora"
               >
                 <option value="">Todo el equipo</option>
@@ -351,12 +339,12 @@ export default function ColaDelDiaPage() {
           (En ISEIE no existen `text-normal` ni `text-secundario`: aquí van
           `text-sm` y `text-xs`, que son su mismo tamaño en MultiCRM.) */}
       {resumen && totalDeLaCola(resumen) > 0 && (
-        <section aria-label="Cómo va la cola" data-recorrido="cola-salud" className="border-b border-border bg-card px-4 py-3 lg:px-6">
+        <section aria-label="Cómo va la cola" data-recorrido="cola-salud" className="rounded-lg border border-border bg-card p-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p className={`text-sm font-semibold ${fraseDeSalud(resumen).alerta ? 'text-destructive' : 'text-success'}`}>
               {fraseDeSalud(resumen).texto}
             </p>
-            <p className="text-[12.5px] text-muted-foreground tabular-nums">
+            <p className="text-xs text-muted-foreground tabular-nums">
               {totalDeLaCola(resumen)} en la cola
             </p>
           </div>
@@ -380,7 +368,7 @@ export default function ColaDelDiaPage() {
               barra que hay que adivinar es peor que una lista. */}
           <ul className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
             {tramosDeSalud(resumen).filter((t) => t.valor > 0).map((t) => (
-              <li key={t.clave} className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+              <li key={t.clave} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                 <span className={`h-2 w-2 rounded-full ${{
                   destructive: 'bg-destructive',
                   warning: 'bg-warning',
@@ -394,27 +382,24 @@ export default function ColaDelDiaPage() {
         </section>
       )}
 
-      {/* Los tramos, en la franja de cifras: cada uno filtra la lista. */}
       {resumen && (
-        <div data-recorrido="cola-tramos">
-          <FranjaCifras etiqueta="Los tramos de la cola">
-            <Contador icon={Warning} etiqueta="Atrasados" valor={resumen.atrasados}
-              tono={resumen.atrasados > 0 ? 'text-destructive' : ''}
-              activo={tramo === 'atrasados'}
-              onClick={() => setTramo(tramo === 'atrasados' ? 'pendiente' : 'atrasados')} />
-            <Contador icon={CalendarCheck} etiqueta="Para hoy" valor={resumen.hoy}
-              tono=""
-              activo={tramo === 'hoy'}
-              onClick={() => setTramo(tramo === 'hoy' ? 'pendiente' : 'hoy')} />
-            <Contador icon={ArrowRight} etiqueta="Para mañana" valor={resumen.manana}
-              tono=""
-              activo={tramo === 'manana'}
-              onClick={() => setTramo(tramo === 'manana' ? 'pendiente' : 'manana')} />
-            <Contador icon={ClockCounterClockwise} etiqueta="Esta semana" valor={resumen.esta_semana}
-              tono=""
-              activo={tramo === 'semana'}
-              onClick={() => setTramo(tramo === 'semana' ? 'pendiente' : 'semana')} />
-          </FranjaCifras>
+        <div data-recorrido="cola-tramos" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Contador icon={Warning} etiqueta="Atrasados" valor={resumen.atrasados}
+            tono="text-destructive"
+            activo={tramo === 'atrasados'}
+            onClick={() => setTramo(tramo === 'atrasados' ? 'pendiente' : 'atrasados')} />
+          <Contador icon={CalendarCheck} etiqueta="Para hoy" valor={resumen.hoy}
+            tono="text-success"
+            activo={tramo === 'hoy'}
+            onClick={() => setTramo(tramo === 'hoy' ? 'pendiente' : 'hoy')} />
+          <Contador icon={ArrowRight} etiqueta="Para mañana" valor={resumen.manana}
+            tono="text-muted-foreground"
+            activo={tramo === 'manana'}
+            onClick={() => setTramo(tramo === 'manana' ? 'pendiente' : 'manana')} />
+          <Contador icon={ClockCounterClockwise} etiqueta="Esta semana" valor={resumen.esta_semana}
+            tono="text-muted-foreground"
+            activo={tramo === 'semana'}
+            onClick={() => setTramo(tramo === 'semana' ? 'pendiente' : 'semana')} />
         </div>
       )}
 
@@ -432,23 +417,23 @@ export default function ColaDelDiaPage() {
 
           Todos los hace el SERVIDOR. Filtrar las 100 filas que se ven diría
           «no hay nadie» teniendo a la persona en la página cuatro. */}
-      <div data-recorrido="cola-filtros" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-        <label className="relative min-w-[220px] flex-1">
-          <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
+      <div data-recorrido="cola-filtros" className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-1">
+          <MagnifyingGlass size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por nombre, correo o teléfono…"
             aria-label="Buscar en la cola"
-            className={`${campo} w-full pl-8 placeholder:text-tenue`}
+            className="h-9 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm"
           />
-        </label>
+        </div>
 
         <select
           value={producto}
           onChange={(e) => setProducto(e.target.value)}
           aria-label="Filtrar por formación"
-          className={campo}
+          className="h-9 rounded-md border border-border bg-card px-2 text-sm"
         >
           <option value="">Cualquier formación</option>
           {productos.map((p) => (
@@ -463,7 +448,7 @@ export default function ColaDelDiaPage() {
           value={estado}
           onChange={(e) => setEstado(e.target.value)}
           aria-label="Filtrar por estado"
-          className={campo}
+          className="h-9 rounded-md border border-border bg-card px-2 text-sm"
         >
           <option value="">Cualquier estado</option>
           {ESTADOS_DE_LA_COLA.map((e) => (
@@ -474,24 +459,24 @@ export default function ColaDelDiaPage() {
         {/* LAS FECHAS del paso. El tramo de arriba es de brocha gorda
             —atrasados, hoy, esta semana—; esto sirve para pedir un día suelto o
             un trozo de mes. El «hasta» manda sobre el tramo. */}
-        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+        <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
           Del
           <input
             type="date"
             value={desdeFecha}
             onChange={(e) => setDesdeFecha(e.target.value)}
             aria-label="Desde qué día"
-            className={campo}
+            className="h-9 rounded-md border border-border bg-card px-2 text-sm"
           />
         </label>
-        <label className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+        <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
           al
           <input
             type="date"
             value={hastaFecha}
             onChange={(e) => setHastaFecha(e.target.value)}
             aria-label="Hasta qué día"
-            className={campo}
+            className="h-9 rounded-md border border-border bg-card px-2 text-sm"
           />
         </label>
 
@@ -501,9 +486,9 @@ export default function ColaDelDiaPage() {
             onClick={() => {
               setBusca(''); setProducto(''); setEstado(''); setDesdeFecha(''); setHastaFecha('');
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-[7px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <X size={13} aria-hidden="true" /> Quitar filtros
+            <X size={13} /> Quitar filtros
           </button>
         )}
       </div>
@@ -511,54 +496,61 @@ export default function ColaDelDiaPage() {
       {/* Con un filtro puesto, los contadores de arriba siguen contando el
           tramo entero: dicen una cosa y la lista otra, y callarlo es peor. */}
       {hayFiltros && !cargando && (
-        <p className="border-b border-border/60 px-4 py-2 text-[12.5px] text-muted-foreground lg:px-6">
+        <p className="text-[11px] text-muted-foreground">
           Filtrando: <strong className="text-foreground">{total}</strong>{' '}
           {total === 1 ? 'persona' : 'personas'}. Los contadores de arriba cuentan el tramo entero.
         </p>
       )}
 
       {!cargando && grupos.length > 1 && (
-        <div data-recorrido="cola-por-paso" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-          <span className="mr-1 text-[12.5px] text-tenue">
+        <div data-recorrido="cola-por-paso" className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/60">
             Por paso
           </span>
-          <Chip
+          <button
+            type="button"
             onClick={() => setPaso(null)}
-            activo={paso === null}
             aria-pressed={paso === null}
             aria-label={`Ver todos los pasos, ${porTramo.length}`}
-            cuenta={porTramo.length}
+            className={
+              'rounded-md border px-2.5 py-1 text-normal transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 '
+              + (paso === null ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-border hover:bg-muted')
+            }
           >
-            Todos
-          </Chip>
+            Todos <span className="tabular-nums opacity-70">{porTramo.length}</span>
+          </button>
           {grupos.map((g) => (
-            <Chip
+            <button
               key={g.clave}
+              type="button"
               onClick={() => setPaso(paso === g.clave ? null : g.clave)}
-              activo={paso === g.clave}
               aria-pressed={paso === g.clave}
               title={g.nombre}
               // «Paso 2» a secas se repite en cada fila de la lista y no dice
               // de qué paso habla. Leído tiene que bastar por sí solo.
               aria-label={`Ver solo ${g.nombre}: ${g.cuantos}${g.atrasados > 0 ? `, ${g.atrasados} con retraso` : ''}`}
+              className={
+                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-normal transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 '
+                + (paso === g.clave ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-border hover:bg-muted')
+              }
             >
               <span>Paso {g.orden}</span>
-              <b className="font-semibold tabular-nums">{g.cuantos}</b>
+              <span className="tabular-nums opacity-70">{g.cuantos}</span>
               {/* Cuántos de ese paso llegan tarde. Un «14» a secas no dice si
                   ese grupo urge o simplemente es grande. */}
               {g.atrasados > 0 && (
-                <span className="rounded bg-destructive-soft px-1 text-[11px] font-semibold tabular-nums text-destructive-soft-foreground">
+                <span className="rounded bg-destructive-soft px-1 text-[10px] font-bold tabular-nums text-destructive-soft-foreground">
                   {g.atrasados} tarde
                 </span>
               )}
-            </Chip>
+            </button>
           ))}
         </div>
       )}
 
       {cargando ? (
-        <div aria-busy="true" aria-label="Cargando la cola">
-          {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-20 animate-pulse border-b border-border/60 bg-muted/40" />)}
+        <div className="space-y-2">
+          {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-20 rounded-lg bg-muted animate-pulse" />)}
         </div>
       ) : visibles.length === 0 ? (
         <EmptyState
@@ -571,9 +563,7 @@ export default function ColaDelDiaPage() {
           }
         />
       ) : (
-        // Una fila por persona, de borde a borde (rediseño CRM#1441). La que llega
-        // tarde lleva la raya roja a la izquierda.
-        <div data-recorrido="cola-lista" className="bg-card">
+        <div data-recorrido="cola-lista" className="space-y-2">
           {visibles.map((p, i) => {
             const c = cuando(p.fecha_prevista, p.dias_de_retraso);
             return (
@@ -585,9 +575,9 @@ export default function ColaDelDiaPage() {
                 // dónde ibas. La ficha entera sigue a un clic, dentro.
                 onClick={() => setEnFoco(i)}
                 className={
-                  'block w-full border-b border-border/60 px-4 py-3 text-left transition-colors hover:bg-muted/40 lg:px-6 '
-                  + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring '
-                  + (c.urgente ? 'shadow-[inset_3px_0_0_hsl(var(--destructive))]' : '')
+                  'w-full text-left rounded-lg border bg-card p-3 transition-colors hover:bg-muted/50 '
+                  + 'focus:outline-none focus:ring-2 focus:ring-primary/40 '
+                  + (c.urgente ? 'border-l-4 border-l-destructive border-border' : 'border-border')
                 }
               >
                 <div className="flex items-start gap-3">
@@ -595,14 +585,14 @@ export default function ColaDelDiaPage() {
                       seguimiento numero 2, y debajo cuantos lleva hechos.
                       Diego: «esto no se entiende de los pasos · falta poner la
                       cantidad de seguimiento que es». */}
-                  <span className="mt-0.5 flex w-14 shrink-0 flex-col items-center justify-center rounded-[7px] bg-muted px-1.5 py-1 text-muted-foreground">
-                    <span className="text-[11px] leading-none">Paso</span>
-                    <span className="text-sm font-semibold tabular-nums leading-tight">{p.orden}</span>
+                  <span className="mt-0.5 flex w-[4.5rem] shrink-0 flex-col items-center justify-center rounded-md bg-muted px-1.5 py-1 text-muted-foreground">
+                    <span className="text-[9px] font-semibold uppercase tracking-wide leading-none">Paso</span>
+                    <span className="text-sm font-bold tabular-nums leading-tight">{p.orden}</span>
                   </span>
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="truncate text-sm font-medium">{p.lead_nombre || 'Sin nombre'}</span>
+                      <span className="font-semibold truncate">{p.lead_nombre || 'Sin nombre'}</span>
                       {/* El paso, en pastilla y no en gris pegado al nombre.
                           Diego, 15/09: «no se distingue qué paso es». Con
                           veinte filas iguales, un texto secundario del mismo
@@ -610,11 +600,11 @@ export default function ColaDelDiaPage() {
                           La pastilla del campus que lleva MultiCRM al lado no
                           va aquí: ISEIE es una sola marca y la cola nunca
                           mezcla campus. */}
-                      <span className="rounded bg-info-soft px-1.5 py-0.5 text-xs font-medium text-info-soft-foreground">
+                      <span className="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info-soft-foreground">
                         {p.paso_nombre || p.clave}
                       </span>
                       <span className={
-                        'rounded px-1.5 py-0.5 text-xs font-medium '
+                        'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide '
                         + (c.urgente
                           ? 'bg-destructive-soft text-destructive-soft-foreground'
                           : 'bg-muted text-muted-foreground')
@@ -624,7 +614,7 @@ export default function ColaDelDiaPage() {
                       {/* La fecha de verdad al lado del relativo, y en qué
                           estado está. Sin esto se filtra por «contactado» y la
                           lista no dice cuál es cuál. */}
-                      <span className="text-xs tabular-nums text-tenue">
+                      <span className="text-[11px] tabular-nums text-muted-foreground">
                         {fechaCorta(p.fecha_prevista)}
                       </span>
                       <StatusBadge status={p.lead_estado} showIcon className="shrink-0" />
@@ -638,8 +628,8 @@ export default function ColaDelDiaPage() {
                           const Icono = iconoDeCanal(canal);
                           return (
                             <li key={canal} className="flex items-center gap-1">
-                              {i > 0 && <CaretRight size={9} weight="bold" className="text-tenue" />}
-                              <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-xs">
+                              {i > 0 && <CaretRight size={9} weight="bold" className="text-muted-foreground/50" />}
+                              <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[11px]">
                                 {Icono && <Icono size={11} />} {nombreDeCanal(canal)}
                               </span>
                             </li>
@@ -654,7 +644,7 @@ export default function ColaDelDiaPage() {
                         de cada envío y nunca se arrastra el del mensaje
                         anterior. Aquí solo se recuerda. */}
                     {(p.producto || p.avisa_plazas) && (
-                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
                         {p.producto && (
                           <span className="text-muted-foreground truncate max-w-[22rem]">{p.producto}</span>
                         )}
@@ -675,11 +665,11 @@ export default function ColaDelDiaPage() {
                     {/* La chuleta. Va aquí y no escondida detrás de un clic:
                         es lo que hace falta MIENTRAS se escribe el mensaje. */}
                     {p.paso_nota && (
-                      <p className="text-xs text-muted-foreground">{p.paso_nota}</p>
+                      <p className="text-[11px] text-muted-foreground">{p.paso_nota}</p>
                     )}
                   </div>
 
-                  <div className="shrink-0 text-right text-xs text-muted-foreground">
+                  <div className="shrink-0 text-right text-[11px] text-muted-foreground">
                     {/* DE QUIÉN ES (#1392, como en el 360; Diego, 24/09: «debe salir
                         su nombre de la gestora claramente»). Antes solo salía
                         a quien miraba «Todo el equipo»: en «Tu día» y al
@@ -706,8 +696,8 @@ export default function ColaDelDiaPage() {
           contadores de arriba contaban todas, así que quien la trabajaba de
           arriba abajo creía haberla terminado con gente sin tocar. */}
       {totalPaginas > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-          <span className="text-[12.5px] tabular-nums text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="text-secundario tabular-nums text-muted-foreground">
             Página {pagina} de {totalPaginas} · {total} en la cola
           </span>
           <div className="flex items-center gap-1">
@@ -715,7 +705,7 @@ export default function ColaDelDiaPage() {
               type="button"
               disabled={pagina <= 1 || cargando}
               onClick={() => setPagina((n) => Math.max(1, n - 1))}
-              className={botonPagina}
+              className="rounded-md border border-border px-2.5 py-1.5 text-normal font-semibold hover:bg-muted disabled:opacity-40"
             >
               Anterior
             </button>
@@ -723,7 +713,7 @@ export default function ColaDelDiaPage() {
               type="button"
               disabled={pagina >= totalPaginas || cargando}
               onClick={() => setPagina((n) => Math.min(totalPaginas, n + 1))}
-              className={botonPagina}
+              className="rounded-md border border-border px-2.5 py-1.5 text-normal font-semibold hover:bg-muted disabled:opacity-40"
             >
               Siguiente
             </button>
@@ -731,7 +721,7 @@ export default function ColaDelDiaPage() {
         </div>
       )}
 
-      <p className="px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+      <p className="text-[11px] text-muted-foreground">
         Un contacto con la persona <strong className="text-foreground">cierra el paso que toca</strong> si ya ha
         llegado su día, y solo uno por día: apuntar varios no adelanta los siguientes. Para mover una fecha o
         saltarse un paso, entra en su ficha.
@@ -752,6 +742,6 @@ export default function ColaDelDiaPage() {
           onCerrar={() => setEnFoco(null)}
         />
       )}
-    </Pantalla>
+    </div>
   );
 }

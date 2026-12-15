@@ -84,7 +84,7 @@ export default function CorreosEnviados() {
   useEffect(() => { cargar(); }, [cargar]);
 
   return (
-    <section>
+    <section className="rounded-lg border border-border bg-card">
       <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
         <div className="min-w-0">
           <h2 className="font-semibold text-foreground flex items-center gap-2">
@@ -99,7 +99,9 @@ export default function CorreosEnviados() {
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="shrink-0 flex items-center gap-1.5 border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+          className="shrink-0 flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border
+                     hover:bg-muted text-sm font-medium text-muted-foreground disabled:opacity-50
+                     focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Actualizar
@@ -118,7 +120,8 @@ export default function CorreosEnviados() {
               type="button"
               onClick={() => setFiltro(puesto ? '' : e)}
               aria-pressed={puesto}
-              className={`p-3 text-center hover:bg-muted/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ${puesto ? 'bg-muted' : ''}`}
+              className={`p-3 text-center hover:bg-muted/50 transition-colors ${puesto ? 'bg-muted' : ''}
+                          focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}
             >
               <span className={`block text-2xl font-semibold tabular-nums ${E.color}`}>
                 {resumen[e]}
@@ -173,11 +176,11 @@ export default function CorreosEnviados() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-sm font-medium text-foreground break-words">{e.asunto}</span>
-                  <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${E.fondo}`}>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${E.fondo}`}>
                     {E.texto}
                   </span>
                   {e.intentos > 1 && (
-                    <span className="text-[12px] text-muted-foreground">{e.intentos} intentos</span>
+                    <span className="text-[10px] text-muted-foreground">{e.intentos} intentos</span>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground break-all mt-0.5">{e.destinatarios}</p>

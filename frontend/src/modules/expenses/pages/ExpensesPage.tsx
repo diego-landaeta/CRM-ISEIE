@@ -25,10 +25,7 @@ import { lista } from '@/shared/lib/lista';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 import { ATAJOS, atajoDe } from '@/shared/lib/rangosDeFecha';
 import { inputClass, EXPENSE_CATEGORY_COLORS } from '@/shared/lib/ui';
-import { cn } from '@/shared/lib/utils';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -259,7 +256,7 @@ export default function ExpensesPage() {
   return (
     /* Margen de scroll en lo que señala el recorrido (#619): la barra fija de
        arriba no tapa el principio al subir hasta ello. */
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-5 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
       <PageHeader
         title="Egresos"
         subtitle={`${ambitoNombre} · ${resumen?.num ?? 0} registros · Total: ${fmt(resumen?.total ?? 0)}`}
@@ -271,7 +268,7 @@ export default function ExpensesPage() {
               onClick={handleExport}
               aria-label="Exportar a CSV"
               disabled={!resumen?.num}
-              className="inline-flex items-center gap-2 border border-border bg-card hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
             </button>
@@ -279,7 +276,7 @@ export default function ExpensesPage() {
               data-recorrido="egresos-nuevo"
               onClick={() => { setEditing(null); setDialogOpen(true); }}
               aria-label="Nuevo egreso"
-              className="inline-flex items-center gap-2 sm:px-4 bg-primary text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+              className="inline-flex items-center gap-2 h-9 px-3 sm:px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo egreso</span>
             </button>
@@ -288,25 +285,34 @@ export default function ExpensesPage() {
       />
 
       {/* Cifras del filtro entero, calculadas en el servidor. */}
-      <div data-recorrido="egresos-cifras">
-        <FranjaCifras etiqueta="Los egresos del filtro">
-          <CifraFranja titulo="Total" cifra={fmt(resumen?.total ?? 0)} detalle={`${resumen?.num ?? 0} registros`} />
-          <CifraFranja titulo="Sin campus (de empresa o generales)" cifra={fmt(resumen?.sin_campus?.total ?? 0)} detalle={`${resumen?.sin_campus?.num ?? 0} registros`} />
-          <CifraFranja titulo="Categoría con más gasto" cifra={<span className="block truncate">{mayor ? etiquetaCategoria(mayor.categoria) : '—'}</span>}
-            detalle={mayor ? `${fmt(mayor.total)} · ${mayor.num} registros` : 'Sin datos'} />
-        </FranjaCifras>
+      <div data-recorrido="egresos-cifras" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-card border border-border rounded-lg p-4">
+          <p className="text-xs text-muted-foreground">Total</p>
+          <p className="text-xl font-bold tabular-nums">{fmt(resumen?.total ?? 0)}</p>
+          <p className="text-[11px] text-muted-foreground">{resumen?.num ?? 0} registros</p>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <p className="text-xs text-muted-foreground">Sin campus (de empresa o generales)</p>
+          <p className="text-xl font-bold tabular-nums">{fmt(resumen?.sin_campus?.total ?? 0)}</p>
+          <p className="text-[11px] text-muted-foreground">{resumen?.sin_campus?.num ?? 0} registros</p>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <p className="text-xs text-muted-foreground">Categoría con más gasto</p>
+          <p className="text-xl font-bold truncate">{mayor ? etiquetaCategoria(mayor.categoria) : '—'}</p>
+          <p className="text-[11px] text-muted-foreground tabular-nums">{mayor ? `${fmt(mayor.total)} · ${mayor.num} registros` : 'Sin datos'}</p>
+        </div>
       </div>
 
       {/* Reparto por categoría: un clic filtra. */}
       {!!resumen?.por_categoria?.length && (
-        <div data-recorrido="egresos-categorias" className="flex flex-wrap gap-1.5 border-b border-border/60 px-4 py-2.5 lg:px-6" aria-label="Total por categoría">
+        <div data-recorrido="egresos-categorias" className="flex flex-wrap gap-1.5" aria-label="Total por categoría">
           {resumen.por_categoria.map((c) => (
             <button
               key={c.categoria}
               type="button"
               onClick={() => setFiltros({ cat: filtros.cat === c.categoria ? '' : c.categoria })}
               aria-pressed={filtros.cat === c.categoria}
-              className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium gap-1.5 ${CAT_COLORS[c.categoria] || CAT_COLORS.otros} ${filtros.cat === c.categoria ? 'ring-2 ring-primary/50' : ''}`}
+              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-semibold ${CAT_COLORS[c.categoria] || CAT_COLORS.otros} ${filtros.cat === c.categoria ? 'ring-2 ring-primary/50' : ''}`}
             >
               {etiquetaCategoria(c.categoria)} <span className="tabular-nums opacity-80">{fmt(c.total)}</span>
             </button>
@@ -315,7 +321,7 @@ export default function ExpensesPage() {
       )}
 
       {/* Filtros */}
-      <div data-recorrido="egresos-filtros" className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2.5 lg:px-6">
+      <div data-recorrido="egresos-filtros" className="flex flex-wrap items-center gap-2">
         <label className="relative">
           <span className="sr-only">Buscar en concepto y notas</span>
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -323,7 +329,7 @@ export default function ExpensesPage() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar concepto o nota…"
-            className={cn(inputClass, 'pl-8 w-56')}
+            className={inputClass + ' pl-8 w-56'}
           />
         </label>
         <Select<string>
@@ -348,40 +354,40 @@ export default function ExpensesPage() {
           className="w-48"
         />
         <input type="date" value={filtros.desde} onChange={(e) => setFiltros({ desde: e.target.value })}
-          aria-label="Desde" className={cn(inputClass, 'w-40')} />
+          aria-label="Desde" className={inputClass + ' w-40'} />
         <input type="date" value={filtros.hasta} onChange={(e) => setFiltros({ hasta: e.target.value })}
-          aria-label="Hasta" className={cn(inputClass, 'w-40')} />
+          aria-label="Hasta" className={inputClass + ' w-40'} />
         {hayFiltros && (
           <button type="button" onClick={() => { setBusqueda(''); setFiltros.reset(); }}
-            className="inline-flex text-muted-foreground hover:bg-muted items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">
+            className="h-9 px-3 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-muted">
             Quitar filtros
           </button>
         )}
       </div>
-      <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5 lg:px-6" aria-label="Atajos de fecha">
+      <div className="flex flex-wrap gap-1.5" aria-label="Atajos de fecha">
         {ATAJOS.filter((a) => ['este_mes', 'mes_pasado', 'este_ano'].includes(a.clave)).map((a) => (
           <button
             key={a.clave}
             type="button"
             onClick={() => { const r = a.calcular(new Date()); setFiltros({ desde: r.from, hasta: r.to }); }}
             aria-pressed={atajo === a.clave}
-            className={`inline-flex border items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium ${atajo === a.clave ? 'border-primary bg-info-soft text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}
+            className={`h-7 px-2.5 rounded-md border text-xs ${atajo === a.clave ? 'border-primary bg-primary/10 text-primary font-semibold' : 'border-border bg-card hover:bg-muted'}`}
           >
             {a.etiqueta}
           </button>
         ))}
         {(filtros.desde || filtros.hasta) && (
           <button type="button" onClick={() => setFiltros({ desde: '', hasta: '' })}
-            className="inline-flex border border-border bg-card hover:bg-muted items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
+            className="h-7 px-2.5 rounded-md border border-border bg-card text-xs hover:bg-muted">
             Todas las fechas
           </button>
         )}
       </div>
 
       {loading ? (
-        <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={5} columns={6} className="border-0" /></div>
+        <SkeletonTable rows={5} columns={6} />
       ) : expenses.length === 0 ? (
-        <div>
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
           <EmptyState
             icon={Receipt}
             title="Sin egresos"
@@ -389,7 +395,7 @@ export default function ExpensesPage() {
             action={
               <button
                 onClick={() => { setEditing(null); setDialogOpen(true); }}
-                className="inline-flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+                className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 <Plus size={14} weight="bold" /> Nuevo egreso
               </button>
@@ -401,30 +407,30 @@ export default function ExpensesPage() {
           {/* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido. */}
           <div data-recorrido="egresos-lista">
           {/* Tabla escritorio */}
-          <div className="hidden lg:block overflow-x-auto">
-            <table className="w-full tabular-nums border-collapse text-[13.5px]">
-              <thead>
+          <div className="hidden lg:block bg-card border border-border rounded-lg overflow-x-auto">
+            <table className="w-full text-sm tabular-nums">
+              <thead className="bg-muted/50 text-[11px] text-muted-foreground">
                 <tr>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Fecha</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Concepto</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Categoría</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">De quién</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-center" title="Comprobante adjunto"><Paperclip size={14} aria-hidden="true" className="inline" /><span className="sr-only">Comprobante adjunto</span></th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Importe</th>
-                  <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"><span className="sr-only">Acciones</span></th>
+                  <th className="text-left px-5 py-2.5 font-bold">Fecha</th>
+                  <th className="text-left px-5 py-2.5 font-bold">Concepto</th>
+                  <th className="text-left px-5 py-2.5 font-bold">Categoría</th>
+                  <th className="text-left px-5 py-2.5 font-bold">De quién</th>
+                  <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">📎</th>
+                  <th className="text-right px-5 py-2.5 font-bold">Importe</th>
+                  <th className="px-5 py-2.5"><span className="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
                 {expenses.map((e) => (
-                  <tr key={e.id} className="transition-colors hover:bg-muted/40">
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 whitespace-nowrap">{formatDate(e.fecha)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-semibold">
+                  <tr key={e.id} className="border-b last:border-0 hover:bg-muted/30">
+                    <td className="px-5 py-3 whitespace-nowrap">{formatDate(e.fecha)}</td>
+                    <td className="px-5 py-3 font-semibold">
                       {e.concepto}
                       {e.notas && <div className="text-xs text-muted-foreground font-normal mt-0.5">{e.notas}</div>}
                     </td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
+                    <td className="px-5 py-3">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
                           {etiquetaCategoria(e.categoria)}
                         </span>
                         {isAutoGenerated(e) && (
@@ -434,8 +440,8 @@ export default function ExpensesPage() {
                         )}
                       </div>
                     </td>
-                    <td className={`h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 ${e.project_id ? 'text-muted-foreground' : 'italic text-muted-foreground'}`}>{deQuien(e)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-center">
+                    <td className={`px-5 py-3 ${e.project_id ? 'text-muted-foreground' : 'italic text-muted-foreground'}`}>{deQuien(e)}</td>
+                    <td className="px-2 py-3 text-center">
                       {e.comprobante_url ? (
                         <button type="button" onClick={() => abrirComprobante(e.comprobante_url!)}
                           aria-label="Ver comprobante"
@@ -444,8 +450,8 @@ export default function ExpensesPage() {
                         </button>
                       ) : <span className="text-muted-foreground/40 text-xs">—</span>}
                     </td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right font-semibold">{fmt(e.importe)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
+                    <td className="px-5 py-3 text-right font-bold">{fmt(e.importe)}</td>
+                    <td className="px-5 py-3 text-right">
                       <div className="inline-flex gap-1">
                         <button
                           onClick={() => { setEditing(e); setDialogOpen(true); }}
@@ -474,12 +480,12 @@ export default function ExpensesPage() {
           </div>
 
           {/* Tarjetas móvil */}
-          <div className="lg:hidden">
+          <div className="lg:hidden space-y-2">
             {expenses.map((e) => (
-              <div key={e.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
+              <div key={e.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
                       {etiquetaCategoria(e.categoria)}
                     </span>
                     {isAutoGenerated(e) && (
@@ -489,19 +495,19 @@ export default function ExpensesPage() {
                     )}
                     {e.comprobante_url && (
                       <button type="button" onClick={() => abrirComprobante(e.comprobante_url!)}
-                        className="inline-flex items-center gap-0.5 text-[9px] bg-primary/10 text-primary justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary">
                         <Paperclip size={9} weight="bold" /> ver
                       </button>
                     )}
-                    <span className="text-[12px] text-muted-foreground">{formatDate(e.fecha)}</span>
+                    <span className="text-[11px] text-muted-foreground">{formatDate(e.fecha)}</span>
                   </div>
                   <p className="text-sm font-semibold truncate">{e.concepto}</p>
-                  <p className="text-[12px] text-muted-foreground truncate">
+                  <p className="text-[11px] text-muted-foreground truncate">
                     {deQuien(e)}{e.notas ? ` · ${e.notas}` : ''}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                  <span className="text-sm font-semibold tabular-nums">{fmt(e.importe)}</span>
+                  <span className="text-sm font-bold tabular-nums">{fmt(e.importe)}</span>
                   <div className="flex gap-1">
                     <button
                       onClick={() => { setEditing(e); setDialogOpen(true); }}
@@ -534,10 +540,10 @@ export default function ExpensesPage() {
               </span>
               <div className="flex items-center gap-1">
                 <button onClick={() => setPage((x) => Math.max(1, x - 1))} disabled={page === 1 || loading}
-                  className="inline-flex border border-border bg-card hover:bg-muted disabled:opacity-40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">‹ Anterior</button>
+                  className="h-8 px-2.5 rounded-md border border-border bg-card text-xs hover:bg-muted disabled:opacity-40">‹ Anterior</button>
                 <span className="px-2 text-xs tabular-nums">{page} / {totalPaginas}</span>
                 <button onClick={() => setPage((x) => Math.min(totalPaginas, x + 1))} disabled={page >= totalPaginas || loading}
-                  className="inline-flex border border-border bg-card hover:bg-muted disabled:opacity-40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">Siguiente ›</button>
+                  className="h-8 px-2.5 rounded-md border border-border bg-card text-xs hover:bg-muted disabled:opacity-40">Siguiente ›</button>
               </div>
             </div>
           )}
@@ -567,7 +573,7 @@ export default function ExpensesPage() {
           />
         </Suspense>
       )}
-    </Pantalla>
+    </div>
   );
 }
 
@@ -794,7 +800,7 @@ function ExpenseDialog({ open, onClose, expense, activeProjectId, activeIssuer, 
                 options={opciones}
                 ariaLabel="De quién es el egreso"
               />
-              <p className="mt-1 px-1 text-[12px] text-muted-foreground">
+              <p className="mt-1 px-1 text-[11px] text-muted-foreground">
                 Un gasto de toda la empresa (alquiler, gestoría…) cuenta en la empresa y en cada uno de sus campus.
               </p>
             </div>
@@ -839,21 +845,21 @@ function ExpenseDialog({ open, onClose, expense, activeProjectId, activeIssuer, 
 
             <div>
               <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">Notas</label>
-              <textarea value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} rows={2} className="rounded-[7px] bg-card px-2.5 text-[13px] w-full py-2 border border-border outline-none resize-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              <textarea value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} rows={2} className="w-full px-3 py-2 rounded-lg border border-border bg-muted/50 text-sm outline-none resize-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex border border-border bg-card hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium"
+                className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || uploading || !opciones.length}
-                className="inline-flex bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium"
+                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 {saving ? 'Guardando...' : (expense ? 'Guardar' : 'Crear egreso')}
               </button>

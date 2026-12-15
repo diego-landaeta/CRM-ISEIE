@@ -15,10 +15,6 @@ import client from '@/shared/api/client';
 // Faltaba: los botones de PDF y Excel llamaban a `toast` sin importarlo y, al acabar,
 // reventaban con un ReferenceError (lo cazó el linter de la CI).
 import { toast } from '@/shared/hooks/useToast';
-import PageHeader from '@/shared/components/ui/PageHeader';
-import { Button } from '@/shared/components/ui/button';
-import Chip from '@/shared/components/ui/Chip';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import ReportsDownloadSection from '@/shared/components/ReportsDownloadSection';
 import AsesorasPanel from '@/shared/components/AsesorasPanel';
 import RankingsPanel from '@/shared/components/RankingsPanel';
@@ -132,7 +128,7 @@ function HeroTooltip({ active, payload, label, fmt, color, prevValue }) {
   const delta = prevValue > 0 ? Math.round(((v - prevValue) / prevValue) * 100) : null;
   return (
     <div className="rounded-lg border border-border bg-card/95 backdrop-blur shadow-lg px-3 py-2 min-w-[140px]">
-      <div className="mb-0.5 truncate text-[12.5px] text-muted-foreground">{label}</div>
+      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{fmt(v)}</span>
         {delta != null && delta !== 0 && (
@@ -293,16 +289,16 @@ function Kpi({ icon: Icon, label, value, trend, spark, accent = 'sky' }) {
   const c = ACCENT[accent];
   const TrendIcon = trend >= 0 ? TrendUp : TrendDown;
   const trendCls = trend >= 0
-    ? 'bg-success-soft text-success-soft-foreground'
-    : 'bg-destructive-soft text-destructive-soft-foreground';
+    ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400'
+    : 'text-rose-600 bg-rose-50 dark:bg-rose-950/30 dark:text-rose-400';
   return (
-    <div className="rounded-[7px] border border-border/60 bg-card p-3.5">
-      <div className="mb-2 flex items-center justify-between">
-        <div className={`flex h-7 w-7 items-center justify-center rounded-[7px] ${c.bg} ${c.text}`}>
+    <div className="rounded-xl border border-border bg-card p-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className={`w-8 h-8 rounded-md ${c.bg} ${c.text} flex items-center justify-center`}>
           <Icon size={15} weight="duotone" />
         </div>
         {trend != null && (
-          <span className={`inline-flex h-[22px] items-center gap-0.5 rounded-[6px] px-1.5 text-[12px] font-medium ${trendCls}`}>
+          <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
             <TrendIcon size={9} weight="bold" />
             {Math.abs(trend)}%
           </span>
@@ -476,73 +472,79 @@ function PantallaDeReportes() {
     } finally { setBajando(false); }
   }
 
-  // Rediseño CRM#1441: de borde a borde, sin tarjetas. Cada bloque en su sección;
-  // los paneles compartidos con otras pantallas (Seguimiento, el resumen del
-  // periodo, Rankings y Apostillas) van dentro de una banda, tal cual.
-  const campoFecha = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-  const banda = 'border-b border-border px-4 py-4 empty:hidden lg:px-6';
-
   return (
-    <Pantalla>
-      <PageHeader
-        title="Reportes"
-        subtitle="Métricas de negocio del CRM. Genera, descarga y comparte."
-        actions={(
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex flex-wrap items-center gap-1" role="group" aria-label="Periodos rápidos">
-              {ATAJOS.map((a) => (
-                <Chip
-                  key={a.clave}
-                  activo={atajoActivo === a.clave}
-                  onClick={() => setRango(a.calcular(new Date()))}
-                  aria-pressed={atajoActivo === a.clave}
-                >
-                  {a.etiqueta}
-                </Chip>
-              ))}
-            </div>
-            {/* Las fechas mandan: los presets solo las rellenan. */}
-            <input
-              type="date"
-              value={rango.from}
-              max={rango.to || undefined}
-              onChange={(e) => setRango((v) => ({ ...v, from: e.target.value }))}
-              className={campoFecha}
-              aria-label="Desde"
-            />
-            <input
-              type="date"
-              value={rango.to}
-              min={rango.from || undefined}
-              onChange={(e) => setRango((v) => ({ ...v, to: e.target.value }))}
-              className={campoFecha}
-              aria-label="Hasta"
-            />
-            <Button
-              onClick={descargarPanel}
-              disabled={bajando || !panel}
-              title="Descarga en Excel el resumen, la evolucion y el detalle por asesora"
-            >
-              <Download size={14} weight="bold" />
-              {bajando ? 'Generando…' : 'Descargar Excel'}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={descargarPdf}
-              disabled={bajandoPdf || !panel}
-              title="Descarga el resumen, la evolución y las asesoras en PDF"
-            >
-              <Download size={14} weight="bold" />
-              {bajandoPdf ? 'Generando…' : 'Descargar PDF'}
-            </Button>
+    <div className="space-y-6">
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Reportes</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Métricas de negocio del CRM. Genera, descarga y comparte.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1 flex-wrap" role="group" aria-label="Periodos rápidos">
+            {ATAJOS.map((a) => (
+              <button
+                key={a.clave}
+                type="button"
+                onClick={() => setRango(a.calcular(new Date()))}
+                aria-pressed={atajoActivo === a.clave}
+                className={
+                  'h-8 px-2.5 rounded-md border text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ' +
+                  (atajoActivo === a.clave
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')
+                }
+              >
+                {a.etiqueta}
+              </button>
+            ))}
           </div>
-        )}
-      />
+          {/* Las fechas mandan: los presets solo las rellenan. */}
+          <input
+            type="date"
+            value={rango.from}
+            max={rango.to || undefined}
+            onChange={(e) => setRango((v) => ({ ...v, from: e.target.value }))}
+            className="h-9 px-2 rounded-md bg-card border border-border text-sm"
+            aria-label="Desde"
+          />
+          <input
+            type="date"
+            value={rango.to}
+            min={rango.from || undefined}
+            onChange={(e) => setRango((v) => ({ ...v, to: e.target.value }))}
+            className="h-9 px-2 rounded-md bg-card border border-border text-sm"
+            aria-label="Hasta"
+          />
+          <button
+            type="button"
+            onClick={descargarPanel}
+            disabled={bajando || !panel}
+            title="Descarga en Excel el resumen, la evolucion y el detalle por asesora"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-40"
+          >
+            <Download size={14} weight="bold" />
+            {bajando ? 'Generando…' : 'Descargar Excel'}
+          </button>
+          <button
+            type="button"
+            onClick={descargarPdf}
+            disabled={bajandoPdf || !panel}
+            title="Descarga el resumen, la evolución y las asesoras en PDF"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground"
+          >
+            <Download size={14} weight="bold" />
+            {bajandoPdf ? 'Generando…' : 'Descargar PDF'}
+          </button>
+        </div>
+      </header>
 
       {/* Qué periodo se está viendo, dicho con palabras (#325): cada cifra de
           abajo es de este periodo, no del histórico. */}
       {rango.from && rango.to && (
-        <p className="border-b border-border px-4 py-2 text-[12.5px] text-muted-foreground lg:px-6" data-testid="periodo-del-informe">
+        <p className="text-xs text-muted-foreground" data-testid="periodo-del-informe">
           Periodo que estás viendo: <strong className="text-foreground">
             {new Date(`${rango.from}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
             {' – '}
@@ -562,32 +564,32 @@ function PantallaDeReportes() {
       <TasaDeCierre activeProject={activeProject} from={rango.from} to={rango.to} />
 
       {/* Seguimiento y tiempos: el mismo bloque que el CRM hermano. */}
-      <div className={banda}>
-        <PanelSeguimiento projectId={activeProject?.id} from={rango.from} to={rango.to}
-          onDatos={setPanelSeguimiento} />
-      </div>
+      <PanelSeguimiento projectId={activeProject?.id} from={rango.from} to={rango.to}
+        onDatos={setPanelSeguimiento} />
 
       {/* Hero — Resumen del periodo cableado a /leads/dashboard-summary */}
-      <Seccion
-        titulo="Resumen del periodo"
-        detalle={(
-          <>
-            {atajoActivo
-              ? ATAJOS.find((a) => a.clave === atajoActivo).etiqueta
-              : `${rango.from} – ${rango.to}`}
-            {activeProject?.nombre ? ` · ${activeProject.nombre}` : ''}
-          </>
-        )}
-      >
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <h2 className="font-semibold tracking-tight">Resumen del periodo</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {atajoActivo
+                ? ATAJOS.find((a) => a.clave === atajoActivo).etiqueta
+                : `${rango.from} – ${rango.to}`}
+              {activeProject?.nombre ? ` · ${activeProject.nombre}` : ''}
+            </p>
+          </div>
+        </div>
+
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-32 animate-pulse rounded-[7px] bg-muted/40" />
+              <div key={i} className="h-32 rounded-xl bg-muted/40 animate-pulse" />
             ))}
           </div>
         ) : (
           <>
-            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
               <Kpi icon={Users}       label="Prospectos"  value={fmt(leads.value)}        trend={leads.trend}        spark={leads.spark}        accent="sky" />
               <Kpi icon={Receipt}     label="Ventas"      value={fmt(conversiones.value)} trend={conversiones.trend} spark={conversiones.spark} accent="emerald" />
               <Kpi icon={CurrencyEur} label="Ingresos"    value={fmtMoney(ingresos.value)} trend={ingresos.trend}    spark={ingresos.spark}     accent="violet" />
@@ -613,7 +615,7 @@ function PantallaDeReportes() {
           />
           </>
         )}
-      </Seccion>
+      </div>
 
       {!isAdmin && veGestoras && <AsesorasPanel from={rango.from} to={rango.to} />}
 
@@ -624,7 +626,7 @@ function PantallaDeReportes() {
           <AsesorasPanel from={rango.from} to={rango.to} />
 
           {/* Paises y formaciones: en pantalla, no solo descargables. */}
-          <div className={banda}><RankingsPanel from={rango.from} to={rango.to} /></div>
+          <RankingsPanel from={rango.from} to={rango.to} />
 
           {/* Por campus y país de entrada (#221): solo si algún campus separa por país. */}
           <PaisesDeEntrada from={rango.from} to={rango.to} project={activeProject} />
@@ -640,9 +642,7 @@ function PantallaDeReportes() {
 
           {/* Apostillas de La Haya (gemela de CRM#1130): las del rango. Sin ninguna, no se pinta. */}
           {can('apostillas.view') && (
-            <div className={banda}>
-              <CifrasApostillas conTitulo from={rango.from} to={rango.to} ambito={ambitoComoObjeto({ activeProject })} />
-            </div>
+            <CifrasApostillas conTitulo from={rango.from} to={rango.to} ambito={ambitoComoObjeto({ activeProject })} />
           )}
 
           <ReportsDownloadSection projectId={activeProject?.id} projectName={activeProject?.nombre} from={rango.from} to={rango.to} />
@@ -653,42 +653,41 @@ function PantallaDeReportes() {
       )}
 
       {/* Categorías de reportes */}
-      <Seccion
-        titulo="Reportes disponibles"
-        sinRelleno
-        accion={(
-          <Button
-            variant="ghost"
-            size="sm"
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold tracking-tight">Reportes disponibles</h2>
+          <button
+            type="button"
             onClick={() => window.location.reload()}
             title="Refrescar todos los datos del reporte"
+            className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
           >
             <ArrowsClockwise size={12} />
             Actualizar
-          </Button>
-        )}
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-3 max-lg:[&>*+*]:border-t lg:[&>*+*]:border-l [&>*]:border-border/60">
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {REPORT_CATEGORIES.map((cat) => {
             const c = ACCENT[cat.accent];
             return (
-              <div key={cat.title} className="min-w-0">
-                <div className="px-4 pb-2 pt-3 lg:px-6">
-                  <div className={`mb-2 flex h-8 w-8 items-center justify-center rounded-[7px] ${c.bg} ${c.text}`}>
-                    <cat.icon size={16} weight="duotone" />
+              <div key={cat.title} className="rounded-2xl border border-border bg-card overflow-hidden">
+                <div className="p-5 border-b border-border">
+                  <div className={`w-10 h-10 rounded-lg ${c.bg} ${c.text} flex items-center justify-center mb-3`}>
+                    <cat.icon size={20} weight="duotone" />
                   </div>
-                  <h3 className="text-sm font-semibold text-foreground">{cat.title}</h3>
-                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{cat.description}</p>
+                  <h3 className="font-semibold text-foreground">{cat.title}</h3>
+                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{cat.description}</p>
                 </div>
-                <div className="px-2 pb-3 lg:px-4">
+                <div className="p-2">
                   {cat.reports.map((r) => (
                     <button
                       key={r.label}
-                      className="group flex w-full items-center gap-3 rounded-[7px] px-2 py-2 text-left text-sm transition-colors hover:bg-muted/40"
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted text-sm text-left transition-colors group"
                     >
-                      <r.icon size={15} weight="duotone" className="text-muted-foreground transition-colors group-hover:text-primary" />
+                      <r.icon size={15} weight="duotone" className="text-muted-foreground group-hover:text-primary transition-colors" />
                       <span className="flex-1 text-foreground">{r.label}</span>
-                      <span className="text-[12px] text-tenue opacity-0 transition-opacity group-hover:opacity-100">
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity">
                         Ver
                       </span>
                     </button>
@@ -698,31 +697,36 @@ function PantallaDeReportes() {
             );
           })}
         </div>
-      </Seccion>
-
-      <section aria-label="Reportes IA" className="flex items-start gap-3 border-b border-border bg-card px-4 py-4 lg:px-6">
-        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-[7px] bg-primary/10 text-primary">
-          <Sparkle size={16} weight="duotone" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-            Reportes IA
-            {claudeConfigured && (
-              <span className="inline-flex h-[22px] items-center gap-1 rounded-[6px] bg-success-soft px-2 text-[12px] font-medium text-success-soft-foreground">
-                <CheckCircle size={10} weight="fill" /> Conectado
-              </span>
-            )}
-          </h3>
-          <p className="mb-3 mt-1 max-w-lg text-[12.5px] leading-relaxed text-muted-foreground">
-            Genera reportes ejecutivos mensuales analizados con Claude AI — qué funcionó, qué bajó, qué requiere atención.
-            {!claudeConfigured && ' Requiere configurar API key de Anthropic.'}
-          </p>
-          <Button variant="outline" size="sm" onClick={() => setIaModal(true)} className="text-primary">
-            <Sparkle size={12} weight="duotone" />
-            {claudeConfigured ? 'Generar reporte' : 'Activar reportes IA'}
-          </Button>
-        </div>
       </section>
+
+      <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card p-5">
+        <div className="flex items-start gap-4">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+            <Sparkle size={20} weight="duotone" />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-semibold tracking-tight flex items-center gap-2">
+              Reportes IA
+              {claudeConfigured && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <CheckCircle size={10} weight="fill" /> Conectado
+                </span>
+              )}
+            </h3>
+            <p className="text-xs text-muted-foreground mt-1 mb-3 max-w-lg leading-relaxed">
+              Genera reportes ejecutivos mensuales analizados con Claude AI — qué funcionó, qué bajó, qué requiere atención.
+              {!claudeConfigured && ' Requiere configurar API key de Anthropic.'}
+            </p>
+            <button
+              onClick={() => setIaModal(true)}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-card border border-primary/30 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+            >
+              <Sparkle size={12} weight="duotone" />
+              {claudeConfigured ? 'Generar reporte' : 'Activar reportes IA'}
+            </button>
+          </div>
+        </div>
+      </div>
 
       {iaModal && (
         <div
@@ -787,6 +791,6 @@ function PantallaDeReportes() {
           </div>
         </div>
       )}
-    </Pantalla>
+    </div>
   );
 }

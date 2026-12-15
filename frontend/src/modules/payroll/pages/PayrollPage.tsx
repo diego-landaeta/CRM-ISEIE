@@ -3,8 +3,6 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import Pestanas from '@/shared/components/ui/Pestanas';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -80,22 +78,27 @@ export default function PayrollPage() {
   const [tab, setTab] = useState<TabId>('plans');
 
   return (
-    /* Rediseño CRM#1441: de borde a borde. Margen de scroll del recorrido (#619):
-       lo pone Pantalla; en el móvil, más. */
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
+    // fija de arriba (h-14), no escondida detrás (#619).
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
       <PageHeader
         title="Nominas"
         subtitle={`Plantilla y pagos en ${activeProject?.nombre || 'este proyecto'}`}
         actions={<VerRecorrido id="nominas" />}
       />
-      <div data-recorrido="nominas-pestanas">
-        <Pestanas<TabId> etiqueta="Nóminas" className="px-2 lg:px-4" activa={tab} onCambiar={setTab}
-          pestanas={TABS.map((t) => ({ clave: t.id, texto: t.label }))} />
+      {/* De borde a borde en el móvil: -mx-3, el relleno del <main> (p-3). Con -mx-4
+          la página desbordaba 4 px a 375 (#619). */}
+      <div data-recorrido="nominas-pestanas" className="flex border-b border-border overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0">
+        {TABS.map(t => (
+          <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`px-4 py-2 text-sm font-bold border-b-2 whitespace-nowrap ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}>
+            {t.label}
+          </button>
+        ))}
       </div>
       {tab === 'plans' && <PlansTab project={activeProject} ambito={ambito} deUnCampus={deUnCampus} />}
       {tab === 'periods' && <PeriodsTab project={activeProject} ambito={ambito} deUnCampus={deUnCampus} />}
       {tab === 'hours' && <HoursTab project={activeProject} ambito={ambito} deUnCampus={deUnCampus} />}
-    </Pantalla>
+    </div>
   );
 }
 
@@ -149,8 +152,8 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
   const usersWithoutPlan = users.filter(u => !plans.find(p => p.user_id === u.id));
 
   return (
-    <div>
-      <div className="flex justify-end gap-2 border-b border-border px-4 py-2.5 empty:hidden lg:px-6">
+    <div className="space-y-3">
+      <div className="flex justify-end gap-2">
         {usersWithoutPlan.length > 0 && (
           <div data-recorrido="nominas-anadir">
           <Select<string>
@@ -167,32 +170,32 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
         )}
       </div>
 
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} className="border-0" /></div> : plans.length === 0 ? (
+      {loading ? <SkeletonTable rows={4} columns={5} /> : plans.length === 0 ? (
         <EmptyState icon={Coins} title="Sin planes" description="Configura cuanto cobra cada usuario" />
       ) : (
         // Envuelve la tabla (escritorio) y las tarjetas (móvil): el recorrido
         // señala los planes en los dos (#619).
         <div data-recorrido="nominas-planes">
           {/* Desktop table */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full border-collapse text-[13.5px]">
-              <thead><tr>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Usuario</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Fijo €/mes</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">€/hora</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-center">Comisiones</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"></th>
+          <div className="hidden md:block bg-card border border-border rounded-2xl overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground"><tr>
+                <th className="text-left px-4 py-2.5 font-bold">Usuario</th>
+                <th className="text-right px-4 py-2.5 font-bold">Fijo €/mes</th>
+                <th className="text-right px-4 py-2.5 font-bold">€/hora</th>
+                <th className="text-center px-4 py-2.5 font-bold">Comisiones</th>
+                <th className="px-4 py-2.5"></th>
               </tr></thead>
               <tbody>
                 {plans.map(p => (
-                  <tr key={p.id} className="transition-colors hover:bg-muted/40">
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"><div className="font-semibold">{p.user_nombre}</div><div className="text-xs text-muted-foreground">{p.user_email}</div></td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{p.modo_fijo != null && p.modo_fijo !== '' ? Number(p.modo_fijo).toFixed(2) : '—'}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{p.modo_horas != null && p.modo_horas !== '' ? Number(p.modo_horas).toFixed(2) : '—'}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-center">{p.modo_comisiones ? '✓' : '—'}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
-                      <button onClick={() => setEditing(p)} className="inline-flex bg-muted mr-1 items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Editar</button>
-                      <button onClick={() => handleDelete(p)} className="inline-flex text-destructive hover:bg-destructive-soft items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Eliminar</button>
+                  <tr key={p.id} className="border-b last:border-0">
+                    <td className="px-4 py-3"><div className="font-semibold">{p.user_nombre}</div><div className="text-xs text-muted-foreground">{p.user_email}</div></td>
+                    <td className="px-4 py-3 text-right tabular-nums">{p.modo_fijo != null && p.modo_fijo !== '' ? Number(p.modo_fijo).toFixed(2) : '—'}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{p.modo_horas != null && p.modo_horas !== '' ? Number(p.modo_horas).toFixed(2) : '—'}</td>
+                    <td className="px-4 py-3 text-center">{p.modo_comisiones ? '✓' : '—'}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button onClick={() => setEditing(p)} className="px-2 py-1 rounded bg-muted text-xs font-bold mr-1">Editar</button>
+                      <button onClick={() => handleDelete(p)} className="px-2 py-1 rounded text-destructive hover:bg-destructive-soft text-xs font-bold">Eliminar</button>
                     </td>
                   </tr>
                 ))}
@@ -201,21 +204,21 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
           </div>
 
           {/* Mobile cards */}
-          <div className="md:hidden">
+          <div className="md:hidden space-y-2">
             {plans.map(p => (
-              <div key={p.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
+              <div key={p.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-semibold truncate">{p.user_nombre}</p>
-                  <p className="text-[12px] text-muted-foreground truncate">{p.user_email}</p>
-                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[12px]">
+                  <p className="text-[11px] text-muted-foreground truncate">{p.user_email}</p>
+                  <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[11px]">
                     <span><span className="text-muted-foreground">Fijo:</span> <span className="tabular-nums font-semibold">{p.modo_fijo != null && p.modo_fijo !== '' ? Number(p.modo_fijo).toFixed(2) + ' €' : '—'}</span></span>
                     <span><span className="text-muted-foreground">€/h:</span> <span className="tabular-nums font-semibold">{p.modo_horas != null && p.modo_horas !== '' ? Number(p.modo_horas).toFixed(2) : '—'}</span></span>
                     <span><span className="text-muted-foreground">Comis:</span> <span className="font-semibold">{p.modo_comisiones ? '✓' : '—'}</span></span>
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  <button onClick={() => setEditing(p)} className="inline-flex bg-muted w-full items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Editar</button>
-                  <button onClick={() => handleDelete(p)} className="inline-flex text-destructive hover:bg-destructive-soft w-full items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Eliminar</button>
+                  <button onClick={() => setEditing(p)} className="px-2 py-1 rounded bg-muted text-[11px] font-bold w-full">Editar</button>
+                  <button onClick={() => handleDelete(p)} className="px-2 py-1 rounded text-destructive hover:bg-destructive-soft text-[11px] font-bold w-full">Eliminar</button>
                 </div>
               </div>
             ))}
@@ -248,12 +251,12 @@ function PlanEditor({ plan, users, onSave, onClose }: PlanEditorProps) {
         </div>
         <div className="p-5 space-y-3">
           <label className="block text-xs">
-            <span className="font-medium text-muted-foreground">Fijo €/mes (opcional)</span>
-            <input type="number" step="0.01" value={p.modo_fijo ?? ''} onChange={e => setP({ ...p, modo_fijo: e.target.value === '' ? null : Number(e.target.value) })} className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] mt-1 w-full border border-border" />
+            <span className="font-bold uppercase text-muted-foreground">Fijo €/mes (opcional)</span>
+            <input type="number" step="0.01" value={p.modo_fijo ?? ''} onChange={e => setP({ ...p, modo_fijo: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
           </label>
           <label className="block text-xs">
-            <span className="font-medium text-muted-foreground">€/hora (opcional)</span>
-            <input type="number" step="0.01" value={p.modo_horas ?? ''} onChange={e => setP({ ...p, modo_horas: e.target.value === '' ? null : Number(e.target.value) })} className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] mt-1 w-full border border-border" />
+            <span className="font-bold uppercase text-muted-foreground">€/hora (opcional)</span>
+            <input type="number" step="0.01" value={p.modo_horas ?? ''} onChange={e => setP({ ...p, modo_horas: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={!!p.modo_comisiones} onChange={e => setP({ ...p, modo_comisiones: e.target.checked })} />
@@ -263,12 +266,12 @@ function PlanEditor({ plan, users, onSave, onClose }: PlanEditorProps) {
           <p className="text-xs text-warning bg-warning-soft p-2 rounded">Combinacion fijo+horas es poco comun, asegurate de que es lo que quieres</p>
           )}
           <label className="block text-xs">
-            <span className="font-medium text-muted-foreground">Notas</span>
-            <textarea value={p.notas || ''} onChange={e => setP({ ...p, notas: e.target.value })} rows={2} className="rounded-[7px] bg-card px-2.5 text-[13px] mt-1 w-full py-2 border border-border" />
+            <span className="font-bold uppercase text-muted-foreground">Notas</span>
+            <textarea value={p.notas || ''} onChange={e => setP({ ...p, notas: e.target.value })} rows={2} className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm" />
           </label>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
-            <button onClick={onClose} className="inline-flex items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">Cancelar</button>
-            <button onClick={() => onSave(p)} className="flex items-center gap-1 bg-primary text-primary-foreground justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"><FloppyDisk size={14} weight="bold" /> Guardar</button>
+            <button onClick={onClose} className="px-4 py-2 rounded-lg text-xs font-bold">Cancelar</button>
+            <button onClick={() => onSave(p)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold"><FloppyDisk size={14} weight="bold" /> Guardar</button>
           </div>
         </div>
       </div>
@@ -312,9 +315,9 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
   async function pay(p: PayrollPeriod): Promise<void> { await client.post(`/payroll/periods/${p.id}/pay`, { fecha_pago: hoyEnMadrid() }); load(); }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-        <input type="number" value={year} onChange={e => setYear(Number(e.target.value))} className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] w-24 border border-border" />
+    <div className="space-y-3">
+      <div className="flex gap-2 items-center">
+        <input type="number" value={year} onChange={e => setYear(Number(e.target.value))} className="h-9 w-24 px-2 rounded border border-border bg-card text-sm" />
         <Select<number>
           value={month}
           onChange={setMonth}
@@ -322,40 +325,40 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
           ariaLabel="Mes"
           className="w-20"
         />
-        <button onClick={generateAll} className="inline-flex ml-auto bg-primary text-primary-foreground items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">Generar/recalcular periodos</button>
+        <button onClick={generateAll} className="ml-auto px-3 py-1.5 rounded bg-primary text-white text-xs font-bold">Generar/recalcular periodos</button>
       </div>
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={8} className="border-0" /></div> : periods.length === 0 ? (
+      {loading ? <SkeletonTable rows={4} columns={8} /> : periods.length === 0 ? (
         <EmptyState icon={Calendar} title="Sin periodos" description="Genera los periodos del mes" />
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden lg:block overflow-x-auto">
-            <table className="w-full border-collapse text-[13.5px]">
-              <thead><tr>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Usuario</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Fijo</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Horas</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Comisiones</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Ajustes</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Total</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-center">Estado</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"></th>
+          <div className="hidden lg:block bg-card border border-border rounded-2xl overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground"><tr>
+                <th className="text-left px-4 py-2.5 font-bold">Usuario</th>
+                <th className="text-right px-4 py-2.5 font-bold">Fijo</th>
+                <th className="text-right px-4 py-2.5 font-bold">Horas</th>
+                <th className="text-right px-4 py-2.5 font-bold">Comisiones</th>
+                <th className="text-right px-4 py-2.5 font-bold">Ajustes</th>
+                <th className="text-right px-4 py-2.5 font-bold">Total</th>
+                <th className="text-center px-4 py-2.5 font-bold">Estado</th>
+                <th className="px-4 py-2.5"></th>
               </tr></thead>
               <tbody>
                 {periods.map(p => (
-                  <tr key={p.id} className="transition-colors hover:bg-muted/40">
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-semibold">{p.user_nombre}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{Number(p.fijo).toFixed(2)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{Number(p.monto_horas).toFixed(2)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{Number(p.monto_comisiones).toFixed(2)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{Number(p.ajustes).toFixed(2)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums font-semibold">{Number(p.total).toFixed(2)} €</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-center"> 
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${p.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' : p.estado === 'cerrado' ? 'bg-info-soft text-info-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{p.estado}</span>
+                  <tr key={p.id} className="border-b last:border-0">
+                    <td className="px-4 py-3 font-semibold">{p.user_nombre}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(p.fijo).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(p.monto_horas).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(p.monto_comisiones).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(p.ajustes).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums font-bold">{Number(p.total).toFixed(2)} €</td>
+                    <td className="px-4 py-3 text-center"> 
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' : p.estado === 'cerrado' ? 'bg-info-soft text-info-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{p.estado}</span>
                     </td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right">
-                      {p.estado === 'abierto' && <button onClick={() => close(p)} className="inline-flex bg-info text-info-foreground mr-1 items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Cerrar</button>}
-                      {p.estado === 'cerrado' && <button onClick={() => pay(p)} className="inline-flex bg-success text-success-foreground items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Pagar</button>} </td>
+                    <td className="px-4 py-3 text-right">
+                      {p.estado === 'abierto' && <button onClick={() => close(p)} className="px-2 py-1 rounded bg-info text-info-foreground text-xs font-bold mr-1">Cerrar</button>}
+                      {p.estado === 'cerrado' && <button onClick={() => pay(p)} className="px-2 py-1 rounded bg-success text-success-foreground text-xs font-bold">Pagar</button>} </td>
                   </tr>
                 ))}
               </tbody>
@@ -363,15 +366,15 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
           </div>
 
           {/* Mobile cards */}
-          <div className="lg:hidden">
+          <div className="lg:hidden space-y-2">
             {periods.map(p => (
-              <div key={p.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
+              <div key={p.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${p.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' : p.estado === 'cerrado' ? 'bg-info-soft text-info-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{p.estado}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${p.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' : p.estado === 'cerrado' ? 'bg-info-soft text-info-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{p.estado}</span>
                     <span className="text-sm font-semibold truncate">{p.user_nombre}</span>
                   </div>
-                  <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[12px] mt-1">
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] mt-1">
                     <span><span className="text-muted-foreground">Fijo:</span> <span className="tabular-nums font-semibold">{Number(p.fijo).toFixed(2)}</span></span>
                     <span><span className="text-muted-foreground">Horas:</span> <span className="tabular-nums font-semibold">{Number(p.monto_horas).toFixed(2)}</span></span>
                     <span><span className="text-muted-foreground">Comis:</span> <span className="tabular-nums font-semibold">{Number(p.monto_comisiones).toFixed(2)}</span></span>
@@ -379,9 +382,9 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
                   </div>
                 </div>
                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  <span className="text-sm font-semibold tabular-nums">{Number(p.total).toFixed(2)} €</span>
-                  {p.estado === 'abierto' && <button onClick={() => close(p)} className="inline-flex bg-info text-info-foreground w-full items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Cerrar</button>}
-                  {p.estado === 'cerrado' && <button onClick={() => pay(p)} className="inline-flex bg-success text-success-foreground w-full items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Pagar</button>}
+                  <span className="text-sm font-bold tabular-nums">{Number(p.total).toFixed(2)} €</span>
+                  {p.estado === 'abierto' && <button onClick={() => close(p)} className="px-2 py-1 rounded bg-info text-info-foreground text-[11px] font-bold w-full">Cerrar</button>}
+                  {p.estado === 'cerrado' && <button onClick={() => pay(p)} className="px-2 py-1 rounded bg-success text-success-foreground text-[11px] font-bold w-full">Pagar</button>}
                 </div>
               </div>
             ))}
@@ -426,8 +429,8 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
   async function del(h: PayrollHour): Promise<void> { await client.delete(`/payroll/hours/${h.id}`); load(); }
 
   return (
-    <div>
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-2 border-b border-border py-4 px-4 lg:px-6">
+    <div className="space-y-3">
+      <div className="bg-card border border-border rounded-2xl p-4 grid grid-cols-1 md:grid-cols-5 gap-2">
         <Select<string>
           value={form.user_id}
           onChange={(v) => setForm({ ...form, user_id: v })}
@@ -437,34 +440,34 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
           ]}
           ariaLabel="Usuario"
         />
-        <input type="date" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })} className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-border" />
-        <input type="number" step="0.25" placeholder="Horas" value={form.horas} onChange={e => setForm({ ...form, horas: e.target.value })} className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-border" />
-        <input placeholder="Notas" value={form.notas} onChange={e => setForm({ ...form, notas: e.target.value })} className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-border md:col-span-1" />
-        <button onClick={add} className="bg-primary text-primary-foreground flex items-center justify-center gap-1 h-8 px-3 rounded-[7px] text-[13px] font-medium"><Plus size={14} weight="bold" /> Registrar</button>
+        <input type="date" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })} className="h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
+        <input type="number" step="0.25" placeholder="Horas" value={form.horas} onChange={e => setForm({ ...form, horas: e.target.value })} className="h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
+        <input placeholder="Notas" value={form.notas} onChange={e => setForm({ ...form, notas: e.target.value })} className="h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm md:col-span-1" />
+        <button onClick={add} className="h-10 px-4 rounded-lg bg-primary text-white text-sm font-bold flex items-center justify-center gap-1"><Plus size={14} weight="bold" /> Registrar</button>
       </div>
 
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} className="border-0" /></div> : hours.length === 0 ? (
+      {loading ? <SkeletonTable rows={4} columns={5} /> : hours.length === 0 ? (
         <EmptyState icon={Clock} title="Sin horas registradas" description="Registra horas trabajadas para los usuarios con plan por hora" />
       ) : (
         <>
           {/* Desktop table */}
-          <div className="hidden md:block overflow-x-auto">
-            <table className="w-full border-collapse text-[13.5px]">
-              <thead><tr>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Fecha</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Usuario</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Horas</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Notas</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"></th>
+          <div className="hidden md:block bg-card border border-border rounded-2xl overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground"><tr>
+                <th className="text-left px-4 py-2.5 font-bold">Fecha</th>
+                <th className="text-left px-4 py-2.5 font-bold">Usuario</th>
+                <th className="text-right px-4 py-2.5 font-bold">Horas</th>
+                <th className="text-left px-4 py-2.5 font-bold">Notas</th>
+                <th className="px-4 py-2.5"></th>
               </tr></thead>
               <tbody>
                 {hours.map(h => (
-                  <tr key={h.id} className="transition-colors hover:bg-muted/40">
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{h.fecha}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-semibold">{h.user_nombre}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{Number(h.horas).toFixed(2)}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs text-muted-foreground">{h.notas || ''}</td>
-                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right"><button onClick={() => del(h)} className="inline-flex text-destructive hover:bg-destructive-soft items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Eliminar</button></td>
+                  <tr key={h.id} className="border-b last:border-0">
+                    <td className="px-4 py-3">{h.fecha}</td>
+                    <td className="px-4 py-3 font-semibold">{h.user_nombre}</td>
+                    <td className="px-4 py-3 text-right tabular-nums">{Number(h.horas).toFixed(2)}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{h.notas || ''}</td>
+                    <td className="px-4 py-3 text-right"><button onClick={() => del(h)} className="px-2 py-1 rounded text-destructive hover:bg-destructive-soft text-xs font-bold">Eliminar</button></td>
                     </tr>
                 ))}
               </tbody>
@@ -472,19 +475,19 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
           </div>
 
           {/* Mobile cards */}
-          <div className="md:hidden">
+          <div className="md:hidden space-y-2">
             {hours.map(h => (
-              <div key={h.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
+              <div key={h.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="text-[12px] text-muted-foreground">{h.fecha}</span>
+                    <span className="text-[11px] text-muted-foreground">{h.fecha}</span>
                     <span className="text-sm font-semibold truncate">{h.user_nombre}</span>
                   </div>
-                  {h.notas && <p className="text-[12px] text-muted-foreground truncate">{h.notas}</p>}
+                  {h.notas && <p className="text-[11px] text-muted-foreground truncate">{h.notas}</p>}
                 </div>
                 <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                  <span className="text-sm font-semibold tabular-nums">{Number(h.horas).toFixed(2)} h</span>
-                  <button onClick={() => del(h)} className="inline-flex text-destructive hover:bg-destructive-soft items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Eliminar</button>
+                  <span className="text-sm font-bold tabular-nums">{Number(h.horas).toFixed(2)} h</span>
+                  <button onClick={() => del(h)} className="px-2 py-1 rounded text-destructive hover:bg-destructive-soft text-[11px] font-bold">Eliminar</button>
                 </div>
               </div>
             ))}

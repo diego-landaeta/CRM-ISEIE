@@ -280,7 +280,7 @@ export default function ReportsDownloadSection({ projectId, projectName, from: d
   }
 
   return (
-    <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
           <h2 className="text-base font-semibold text-foreground">Reportes descargables</h2>
@@ -294,7 +294,7 @@ export default function ReportsDownloadSection({ projectId, projectName, from: d
             <select
               value={paisEntrada}
               onChange={(e) => setPaisEntrada(e.target.value)}
-              className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-border text-foreground"
+              className="h-9 px-2 rounded-md border border-border bg-card text-sm text-foreground"
               aria-label="País de entrada de las descargas"
             >
               <option value="">Todos</option>
@@ -306,7 +306,7 @@ export default function ReportsDownloadSection({ projectId, projectName, from: d
           type="button"
           onClick={bajarTodo}
           disabled={bajandoTodo}
-          className="inline-flex items-center gap-2 bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+          className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50"
           title="Un solo Excel con resumen, evolución, asesoras, países, formaciones y el detalle de ventas"
         >
           <DownloadSimple size={16} weight="bold" />
@@ -325,20 +325,20 @@ export default function ReportsDownloadSection({ projectId, projectName, from: d
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-sm font-semibold text-foreground">{r.label}</h3>
-                  <p className="text-[12px] leading-snug text-muted-foreground">{r.desc}</p>
+                  <p className="text-[11px] leading-snug text-muted-foreground">{r.desc}</p>
                 </div>
               </div>
               <div className="mt-3 flex items-center gap-2">
                 <button type="button" disabled={busy !== null || !ready} onClick={() => openPreview(r)}
-                  className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 text-xs font-medium">
                   <Eye size={13} weight="bold" /> {busy === `${r.key}:preview` ? 'Cargando…' : 'Vista previa'}
                 </button>
                 <button type="button" disabled={busy !== null || !ready} onClick={() => run(r, 'xlsx')}
-                  className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold">
                   <FileXls size={13} weight="bold" /> {busy === `${r.key}:xlsx` ? 'Generando…' : 'Excel'}
                 </button>
                 <button type="button" disabled={busy !== null || !ready} onClick={() => run(r, 'csv')}
-                  className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-60 text-xs font-medium">
                   <FileCsv size={13} weight="bold" /> {busy === `${r.key}:csv` ? 'Generando…' : 'CSV'}
                 </button>
               </div>
@@ -354,31 +354,31 @@ export default function ReportsDownloadSection({ projectId, projectName, from: d
           <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-4 h-12 border-b border-border">
               <div className="min-w-0">
-                <h3 className="text-sm font-semibold truncate">{preview.report.label}</h3>
-                <p className="text-[12px] text-muted-foreground">{preview.rows.length} fila{preview.rows.length === 1 ? '' : 's'} · mostrando las primeras {Math.min(50, preview.rows.length)}</p>
+                <h3 className="text-sm font-bold truncate">{preview.report.label}</h3>
+                <p className="text-[11px] text-muted-foreground">{preview.rows.length} fila{preview.rows.length === 1 ? '' : 's'} · mostrando las primeras {Math.min(50, preview.rows.length)}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={() => run(preview.report, 'xlsx', preview)} disabled={busy !== null}
-                  className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60 text-xs font-semibold">
                   <FileXls size={13} weight="bold" /> Excel
                 </button>
                 <button onClick={() => run(preview.report, 'csv', preview)} disabled={busy !== null}
-                  className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted text-xs font-medium">
                   <FileCsv size={13} weight="bold" /> CSV
                 </button>
                 <button onClick={() => setPreview(null)} className="p-1 rounded hover:bg-muted text-muted-foreground"><X size={16} weight="bold" /></button>
               </div>
             </div>
             <div className="overflow-auto">
-              <table className="w-full border-collapse text-[13.5px]">
-                <thead className="sticky top-0 bg-card">
-                  <tr>{preview.report.cols.map((c) => <th key={c.k} className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">{c.h}</th>)}</tr>
+              <table className="w-full text-xs">
+                <thead className="bg-muted/50 sticky top-0">
+                  <tr>{preview.report.cols.map((c) => <th key={c.k} className="text-left px-3 py-2 font-bold whitespace-nowrap">{c.h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {preview.rows.slice(0, 50).map((row, i) => (
-                    <tr key={i} className="transition-colors hover:bg-muted/40">
+                    <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/30">
                       {preview.report.cols.map((c) => (
-                        <td key={c.k} className={`h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 whitespace-nowrap ${c.t === 'number' ? 'text-right tabular-nums' : ''} ${SIN_ASIGNAR.has(c.k) && (row[c.k] == null || row[c.k] === '') ? 'text-warning italic' : ''}`}>
+                        <td key={c.k} className={`px-3 py-1.5 whitespace-nowrap ${c.t === 'number' ? 'text-right tabular-nums' : ''} ${SIN_ASIGNAR.has(c.k) && (row[c.k] == null || row[c.k] === '') ? 'text-amber-600 dark:text-amber-500 italic' : ''}`}>
                           {cellText(c, row)}
                         </td>
                       ))}

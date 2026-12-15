@@ -4,8 +4,6 @@ import client from '@/shared/api/client';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
 import DialogoRepartoVenta, { eur, type Reparto } from './DialogoRepartoVenta';
-import Portal from '@/shared/components/ui/portal';
-import { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 
 /**
  * «Compartir» desde la ficha del prospecto.
@@ -26,7 +24,7 @@ interface VentaDelLead {
   importe_total: string | number;
 }
 
-export default function CompartirVentaBoton({ leadId, comoOpcion = false }: { leadId: number; comoOpcion?: boolean }) {
+export default function CompartirVentaBoton({ leadId }: { leadId: number }) {
   const [cargando, setCargando] = useState(false);
   const [aElegir, setAElegir] = useState<VentaDelLead[] | null>(null);
   const [reparto, setReparto] = useState<Reparto | null>(null);
@@ -71,27 +69,17 @@ export default function CompartirVentaBoton({ leadId, comoOpcion = false }: { le
 
   return (
     <>
-      {comoOpcion ? (
-        // Dentro del menú «⋮» de la ficha. Sus diálogos van en un portal: el menú se
-        // cierra al elegir y no se los puede llevar con él.
-        <OpcionMenu icono={<UsersThree size={16} aria-hidden="true" />} onClick={alPulsar} disabled={cargando}
-          title="Atendida entre dos: repartir la venta">
-          {cargando ? 'Abriendo…' : 'Compartir la venta'}
-        </OpcionMenu>
-      ) : (
-        <button
-          onClick={alPulsar}
-          disabled={cargando}
-          aria-label="Compartir la venta con otra gestora"
-          title="Atendida entre dos: repartir la venta"
-          className="h-9 px-3 rounded-lg border border-border bg-secondary text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 disabled:opacity-50"
-        >
-          <UsersThree size={14} weight="bold" className="text-primary" />
-          <span className="hidden sm:inline">{cargando ? 'Abriendo…' : 'Compartir'}</span>
-        </button>
-      )}
+      <button
+        onClick={alPulsar}
+        disabled={cargando}
+        aria-label="Compartir la venta con otra gestora"
+        title="Atendida entre dos: repartir la venta"
+        className="h-9 px-3 rounded-lg border border-border bg-secondary text-sm font-medium hover:bg-muted transition-colors flex items-center gap-2 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2 disabled:opacity-50"
+      >
+        <UsersThree size={14} weight="bold" className="text-violet-600" />
+        <span className="hidden sm:inline">{cargando ? 'Abriendo…' : 'Compartir'}</span>
+      </button>
 
-      <Portal>
       {aElegir && (
         <div role="dialog" aria-modal="true" aria-label="Elegir la venta a repartir"
           className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
@@ -138,7 +126,6 @@ export default function CompartirVentaBoton({ leadId, comoOpcion = false }: { le
           onGuardado={() => setReparto(null)}
         />
       )}
-      </Portal>
     </>
   );
 }

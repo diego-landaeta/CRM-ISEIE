@@ -56,7 +56,7 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
   const sinPais = filas.filter((f) => !f.pais).reduce((n, f) => n + f.leads, 0);
 
   return (
-    <section className="border-b border-border bg-card px-4 py-4 lg:px-6" data-testid="paises-de-entrada">
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5" data-testid="paises-de-entrada">
       <div className="mb-3">
         <h3 className="font-semibold text-sm flex items-center gap-2">
           <GlobeHemisphereWest size={16} /> Por país de entrada
@@ -71,31 +71,31 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       {error ? (
         <p className="text-sm text-destructive">{error}</p>
       ) : (
-        <div className="-mx-4 overflow-x-auto lg:-mx-6">
-          <table className="w-full border-collapse text-[13.5px]">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-muted-foreground transition-colors hover:bg-muted/40">
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6">Campus · País</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Prospectos</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Convertidos</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Tasa</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Ventas</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Vendido</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Cobrado</th>
+              <tr className="text-left text-xs text-muted-foreground border-b border-border">
+                <th className="py-2 pr-3 font-medium">Campus · País</th>
+                <th className="py-2 px-3 font-medium text-right">Prospectos</th>
+                <th className="py-2 px-3 font-medium text-right">Convertidos</th>
+                <th className="py-2 px-3 font-medium text-right">Tasa</th>
+                <th className="py-2 px-3 font-medium text-right">Ventas</th>
+                <th className="py-2 px-3 font-medium text-right">Vendido</th>
+                <th className="py-2 pl-3 font-medium text-right">Cobrado</th>
               </tr>
             </thead>
             <tbody>
               {filas.map((f) => (
-                <tr key={`${f.project_id}-${f.pais || 'sin'}`} className="border-border/60 transition-colors hover:bg-muted/40">
-                  <td className={`h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 pr-3 ${f.pais ? '' : 'text-muted-foreground'}`}>
+                <tr key={`${f.project_id}-${f.pais || 'sin'}`} className="border-b border-border/60 last:border-0">
+                  <td className={`py-2 pr-3 ${f.pais ? '' : 'text-muted-foreground'}`}>
                     {f.pais ? etiquetaCampusPais(f.campus, f.pais) : `${f.campus || '—'} · sin país`}
                   </td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(f.leads)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(f.leads_convertidos)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{f.leads ? `${f.tasa_conversion}%` : '—'}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(f.ventas)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(f.vendido)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 pl-3 text-right tabular-nums">{eur(f.cobrado)}</td>
+                  <td className="py-2 px-3 text-right tabular-nums">{num(f.leads)}</td>
+                  <td className="py-2 px-3 text-right tabular-nums">{num(f.leads_convertidos)}</td>
+                  <td className="py-2 px-3 text-right tabular-nums">{f.leads ? `${f.tasa_conversion}%` : '—'}</td>
+                  <td className="py-2 px-3 text-right tabular-nums">{num(f.ventas)}</td>
+                  <td className="py-2 px-3 text-right tabular-nums">{eur(f.vendido)}</td>
+                  <td className="py-2 pl-3 text-right tabular-nums">{eur(f.cobrado)}</td>
                 </tr>
               ))}
             </tbody>

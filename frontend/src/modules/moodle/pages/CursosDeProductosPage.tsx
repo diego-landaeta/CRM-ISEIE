@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowClockwise, LinkSimple, MagnifyingGlass, PencilSimple, Warning, X } from '@phosphor-icons/react';
+import { ArrowClockwise, GraduationCap, LinkSimple, MagnifyingGlass, PencilSimple, Warning, X } from '@phosphor-icons/react';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import BuscadorEnLista from '@/shared/components/ui/BuscadorEnLista';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import PageHeader from '@/shared/components/ui/PageHeader';
-import { Button } from '@/shared/components/ui/button';
-import Chip from '@/shared/components/ui/Chip';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import { casaPorTrozos } from '@/shared/lib/buscarPorTrozos';
 import { toast } from '@/shared/hooks/useToast';
@@ -145,46 +141,49 @@ export default function CursosDeProductosPage() {
   const sinMoodle = !!errorMoodle;
 
   return (
-    // Rediseño CRM#1441: de borde a borde, sin tarjetas. Avisos como franjas, filtros
-    // con Chip en una barra y la lista en filas de borde a borde.
-    <Pantalla>
-      <PageHeader
-        title="Cursos de Moodle"
-        detalle={resumen ? `${resumen.con_curso} de ${resumen.total} con curso` : null}
-        actions={
-          <>
-            {campus.id && (
-              <Button variant="outline" onClick={() => campus.id && cargarCursos(campus.id, true)} disabled={cargandoCursos}
-                title="Volver a pedir la lista de cursos a Moodle" aria-label="Actualizar cursos"
-                data-recorrido="cursos-producto-actualizar">
-                <ArrowClockwise size={13} weight="bold" aria-hidden="true" className={cargandoCursos ? 'animate-spin' : ''} />
-                <span className="hidden sm:inline">Actualizar cursos</span>
-              </Button>
-            )}
-            <VerRecorrido id="cursos-producto" listo={!!campus.id && !cargando && productos.length > 0} compacto />
-          </>
-        }
-      />
-
-      <div className="border-b border-border px-4 py-2.5 empty:hidden lg:px-6">
-        <ElegirCampus campus={campus} que="los productos" />
+    <div className="space-y-3 pb-8">
+      {/* Cabecera: una línea. */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <h1 className="flex min-w-0 items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
+          <GraduationCap size={20} weight="duotone" aria-hidden="true" className="shrink-0 text-primary" />
+          <span className="truncate">Cursos de Moodle</span>
+        </h1>
+        {resumen && (
+          <span className="hidden shrink-0 text-sm text-muted-foreground tabular-nums sm:inline">
+            {resumen.con_curso} de {resumen.total} con curso
+          </span>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          {campus.id && (
+            <button type="button" onClick={() => campus.id && cargarCursos(campus.id, true)} disabled={cargandoCursos}
+              title="Volver a pedir la lista de cursos a Moodle" aria-label="Actualizar cursos"
+              className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted disabled:opacity-60"
+              data-recorrido="cursos-producto-actualizar">
+              <ArrowClockwise size={13} weight="bold" aria-hidden="true" className={cargandoCursos ? 'animate-spin' : ''} />
+              <span className="hidden sm:inline">Actualizar cursos</span>
+            </button>
+          )}
+          <VerRecorrido id="cursos-producto" listo={!!campus.id && !cargando && productos.length > 0} compacto />
+        </div>
       </div>
 
+      <ElegirCampus campus={campus} que="los productos" />
+
       {!campus.id ? (
-        <p className="border-b border-border px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">
+        <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
           Elige un campus para ver sus productos.
         </p>
       ) : (
         <>
           {errorMoodle && (
-            <p className="flex items-center gap-2 border-b border-border bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6" role="status">
+            <p className="flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground" role="status">
               <Warning size={15} weight="bold" aria-hidden="true" className="shrink-0" />
               <span className="min-w-0">{errorMoodle}</span>
             </p>
           )}
           {resumen && resumen.vendidos_sin_curso > 0 && (
             <button type="button" onClick={() => setFiltro('vendidos_sin_curso')}
-              className="flex w-full items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2 text-left text-[13px] text-destructive-soft-foreground hover:opacity-90 lg:px-6"
+              className="flex w-full items-center gap-2 rounded-md bg-destructive-soft px-3 py-2 text-left text-sm text-destructive-soft-foreground hover:opacity-90"
               data-recorrido="cursos-producto-aviso">
               <Warning size={15} weight="bold" aria-hidden="true" className="shrink-0" />
               <span className="min-w-0 flex-1">
@@ -192,77 +191,80 @@ export default function CursosDeProductosPage() {
                 {resumen.vendidos_sin_curso === 1 ? ' producto vendido sin curso' : ' productos vendidos sin curso'}
                 <span className="hidden sm:inline">: la matrícula automática no puede matricular a sus alumnos</span>
               </span>
-              <span className="shrink-0 text-[12.5px] font-medium underline">Ver</span>
+              <span className="shrink-0 text-xs font-semibold underline">Ver</span>
             </button>
           )}
           {/* Las ventas ya hechas de productos con curso que no tienen fecha de inicio (CRM#1036). */}
           <VentasSinFechaInicio projectId={campus.id} />
 
           {/* Buscar y filtrar. */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6" data-recorrido="cursos-producto-filtros">
-            <label className="flex h-8 min-w-0 flex-1 basis-56 items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 focus-within:border-primary sm:max-w-sm">
+          <div className="flex flex-wrap items-center gap-2" data-recorrido="cursos-producto-filtros">
+            <label className="flex h-8 min-w-0 flex-1 basis-56 items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary">
               <MagnifyingGlass size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
               <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar producto o curso…"
                 aria-label="Buscar producto o curso" autoComplete="off"
-                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
               {texto && (
                 <button type="button" onClick={() => setTexto('')} aria-label="Limpiar búsqueda" className="text-muted-foreground hover:text-foreground">
                   <X size={13} weight="bold" />
                 </button>
               )}
             </label>
-            <div className="flex max-w-full gap-1.5 overflow-x-auto" role="group" aria-label="Filtrar productos">
+            <div className="flex max-w-full gap-1 overflow-x-auto" role="group" aria-label="Filtrar productos">
               {FILTROS.map((f) => (
-                <Chip key={f.id} onClick={() => setFiltro(f.id)} activo={filtro === f.id} aria-pressed={filtro === f.id} title={f.label}
-                  cuenta={resumen ? cuenta(f.id, resumen) : null}>
+                <button key={f.id} type="button" onClick={() => setFiltro(f.id)} aria-pressed={filtro === f.id} title={f.label}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-xs font-semibold sm:px-2.5 ${filtro === f.id
+                    ? 'border-primary bg-primary/10 text-primary'
+                    : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
                   <span className="sm:hidden">{f.corto ?? f.label}</span>
                   <span className="hidden sm:inline">{f.label}</span>
-                </Chip>
+                  {resumen && <span className="tabular-nums opacity-70">{cuenta(f.id, resumen)}</span>}
+                </button>
               ))}
             </div>
           </div>
 
           {error ? (
-            <p className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>
+            <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" role="alert">{error}</p>
           ) : cargando ? (
-            <div aria-busy="true" aria-label="Cargando productos">
-              {[0, 1, 2, 3].map((i) => <div key={i} className="h-11 animate-pulse border-b border-border/60 bg-muted/40" />)}
+            <div className="space-y-1" aria-busy="true" aria-label="Cargando productos">
+              {[0, 1, 2, 3].map((i) => <div key={i} className="h-10 rounded-md bg-muted/60 animate-pulse" />)}
             </div>
           ) : visibles.length === 0 ? (
-            <p className="border-b border-border px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">
+            <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
               {productos.length === 0 ? 'Este campus no tiene productos en el catálogo.' : 'Ningún producto con ese filtro.'}
             </p>
           ) : (
             // Sin overflow-hidden: recortaba el buscador de cursos, que se abre por debajo de la
             // fila; en la última no se veía ningún curso.
-            <ul className="border-b border-border bg-card" data-recorrido="cursos-producto-lista">
+            <ul className="divide-y divide-border rounded-lg border border-border bg-card" data-recorrido="cursos-producto-lista">
               {visibles.map((p) => {
                 const curso = p.cursos[0];
                 const abierto = editando === p.id;
                 const ocupado = guardando === p.id;
                 return (
-                  <li key={p.id} data-producto={p.id} className="border-b border-border/60 last:border-b-0">
-                    <div className="flex items-center gap-2 px-4 py-2 transition-colors hover:bg-muted/40 sm:gap-3 lg:px-6">
+                  <li key={p.id} data-producto={p.id}>
+                    <div className="flex items-center gap-2 px-3 py-2 sm:gap-3">
                       <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                         <div className="flex min-w-0 items-center gap-1.5 sm:w-[45%] sm:shrink-0">
                           <span className="truncate text-sm font-medium text-foreground" title={p.nombre}>{p.nombre}</span>
-                          {!p.activo && <span className="inline-flex h-[20px] shrink-0 items-center rounded-[6px] bg-muted px-1.5 text-[12px] text-muted-foreground">desactivado</span>}
+                          {!p.activo && <span className="shrink-0 rounded bg-muted px-1.5 text-[11px] text-muted-foreground">desactivado</span>}
                           {p.ventas > 0 && (
-                            <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums" title="Ventas de este producto en el campus">
+                            <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums" title="Ventas de este producto en el campus">
                               {p.ventas} {p.ventas === 1 ? 'venta' : 'ventas'}
                             </span>
                           )}
                         </div>
-                        <div className="flex min-w-0 items-center gap-1.5 text-[13px] sm:text-sm">
+                        <div className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
                           {curso ? (
                             <>
                               <LinkSimple size={13} aria-hidden="true" className="shrink-0 text-success" />
                               <span className="truncate text-foreground" title={nombreCurso(curso, curso.curso_moodle_id)}>
                                 {nombreCurso(curso, curso.curso_moodle_id)}
                               </span>
-                              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">#{curso.curso_moodle_id}</span>
+                              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">#{curso.curso_moodle_id}</span>
                               {p.cursos.length > 1 && (
-                                <span className="shrink-0 text-[12px] text-muted-foreground" title={p.cursos.map((c) => nombreCurso(c, c.curso_moodle_id)).join(' · ')}>
+                                <span className="shrink-0 text-[11px] text-muted-foreground" title={p.cursos.map((c) => nombreCurso(c, c.curso_moodle_id)).join(' · ')}>
                                   +{p.cursos.length - 1}
                                 </span>
                               )}
@@ -273,22 +275,23 @@ export default function CursosDeProductosPage() {
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <Button variant="outline" onClick={() => setEditando(abierto ? null : p.id)} disabled={sinMoodle || ocupado}
-                          title={sinMoodle ? 'El Moodle del campus no responde' : undefined}>
+                        <button type="button" onClick={() => setEditando(abierto ? null : p.id)} disabled={sinMoodle || ocupado}
+                          title={sinMoodle ? 'El Moodle del campus no responde' : undefined}
+                          className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
                           <PencilSimple size={13} weight="bold" aria-hidden="true" />
                           {curso ? 'Cambiar' : 'Elegir'}
-                        </Button>
+                        </button>
                         {curso && (
                           <button type="button" onClick={() => setQuitando(p)} disabled={ocupado}
                             aria-label={`Quitar el curso de ${p.nombre}`} title="Quitar el curso"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground hover:bg-destructive-soft hover:text-destructive-soft-foreground disabled:opacity-50">
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive-soft hover:text-destructive-soft-foreground disabled:opacity-50">
                             <X size={14} weight="bold" />
                           </button>
                         )}
                       </div>
                     </div>
                     {abierto && (
-                      <div className="flex items-center gap-2 border-t border-border/60 bg-muted/30 px-4 py-2 lg:px-6">
+                      <div className="flex items-center gap-2 border-t border-border bg-muted/30 px-3 py-2">
                         <div className="min-w-0 flex-1">
                           <BuscadorEnLista
                             opciones={opciones}
@@ -301,9 +304,10 @@ export default function CursosDeProductosPage() {
                             yaEstaFuera="«{nombre}» ya es su curso."
                           />
                         </div>
-                        <Button variant="ghost" onClick={() => setEditando(null)} disabled={ocupado} className="shrink-0">
+                        <button type="button" onClick={() => setEditando(null)} disabled={ocupado}
+                          className="h-9 shrink-0 rounded-md px-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
                           {ocupado ? 'Guardando…' : 'Cancelar'}
-                        </Button>
+                        </button>
                       </div>
                     )}
                   </li>
@@ -324,6 +328,6 @@ export default function CursosDeProductosPage() {
         onConfirm={quitar}
         onCancel={() => setQuitando(null)}
       />
-    </Pantalla>
+    </div>
   );
 }

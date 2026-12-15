@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { X, PhoneCall, ArrowRight } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
-import Chip from '@/shared/components/ui/Chip';
 import { ATAJOS } from '@/shared/lib/rangosDeFecha';
 import {
   getActividad, getDetalleActividad,
@@ -186,23 +185,28 @@ export default function ActividadPorComercial({ ambito }: { ambito: Ambito }) {
   const abrir = (fila: FilaActividad, tipo: TipoDeDetalle) => (fila.user_id ? () => setPulsado({ fila, tipo }) : undefined);
 
   return (
-    // Rediseño CRM#1441: un bloque de borde a borde con los atajos en chips (la tarjeta de Hoy, más abajo, no cambia).
-    <section className="border-b border-border bg-card px-4 py-4 lg:px-6" aria-labelledby="actividad-comercial-titulo">
+    <section className="bg-card border border-border rounded-lg p-4" aria-labelledby="actividad-comercial-titulo">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
         <div className="min-w-0">
-          <h2 id="actividad-comercial-titulo" className="flex items-center gap-2 text-sm font-semibold">
+          <h2 id="actividad-comercial-titulo" className="font-semibold text-base flex items-center gap-2">
             <PhoneCall size={16} /> Actividad por comercial
             {datos && <span className="font-normal text-muted-foreground">· {rotuloDelPeriodo(clave, datos.desde, datos.hasta)}</span>}
           </h2>
-          <p className="text-[12.5px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Contado por quien hizo el contacto, también en fichas de otra, con el día de Madrid.
           </p>
         </div>
         <div className="inline-flex items-center gap-1 flex-wrap" role="group" aria-label="Periodo de la actividad">
           {ATAJOS_ACTIVIDAD.map((a) => (
-            <Chip key={a.clave} activo={clave === a.clave} onClick={() => setClave(a.clave)} aria-pressed={clave === a.clave}>
+            <button key={a.clave} type="button" onClick={() => setClave(a.clave)} aria-pressed={clave === a.clave}
+              className={
+                'h-8 px-2.5 rounded-md border text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 '
+                + (clave === a.clave
+                  ? 'border-primary bg-primary/10 text-primary'
+                  : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')
+              }>
               {a.etiqueta}
-            </Chip>
+            </button>
           ))}
         </div>
       </div>
@@ -210,20 +214,20 @@ export default function ActividadPorComercial({ ambito }: { ambito: Ambito }) {
       {fallo ? (
         <p className="text-sm text-muted-foreground">No se pudo cargar la actividad.</p>
       ) : !datos || (cargando && !datos) ? (
-        <div className="h-24 animate-pulse rounded-[7px] bg-muted/50" />
+        <div className="h-24 bg-muted/50 rounded-md animate-pulse" />
       ) : !filas.length ? (
         <p className="text-sm text-muted-foreground">Nadie registró actividad en este periodo.</p>
       ) : (
         <div className={'overflow-x-auto' + (cargando ? ' opacity-60' : '')}>
-          <table className="w-full text-[13.5px]">
+          <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-border text-left">
-                <th className="h-9 whitespace-nowrap pr-3">Comercial</th>
-                <th className="h-9 whitespace-nowrap px-3">Llamadas registradas</th>
-                <th className="h-9 whitespace-nowrap px-3 text-right">WhatsApp</th>
-                <th className="h-9 whitespace-nowrap px-3 text-right">Correos</th>
-                <th className="h-9 whitespace-nowrap px-3 text-right">Personas</th>
-                <th className="h-9 whitespace-nowrap pl-3 text-right">Toques</th>
+              <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">Comercial</th>
+                <th className="py-2 px-3 font-medium">Llamadas registradas</th>
+                <th className="py-2 px-3 font-medium text-right">WhatsApp</th>
+                <th className="py-2 px-3 font-medium text-right">Correos</th>
+                <th className="py-2 px-3 font-medium text-right">Personas</th>
+                <th className="py-2 pl-3 font-medium text-right">Toques</th>
               </tr>
             </thead>
             <tbody className="tabular-nums">
