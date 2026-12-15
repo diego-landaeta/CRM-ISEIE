@@ -908,6 +908,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | pdf | `GET /api/novedades/:version/pdf` | sesión | superadmin, admin, gestor, soporte, project_manager, tutor | `novedades.view` |
 | envios | `GET /api/novedades/:version/envios` | sesión · roleGuard(superadmin, soporte, admin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `novedades.envios` |
 | enviar | `POST /api/novedades/:version/enviar` | sesión · roleGuard(superadmin, soporte) +superadmin +soporte por el atajo | superadmin, soporte | `novedades.enviar` |
+| gestoras | `GET /api/novedades/:version/gestoras` | (no existía) | (ruta nueva) | `novedades.enviar` |
+| previsualizarGestoras | `POST /api/novedades/:version/gestoras/preview` | (no existía) | (ruta nueva) | `novedades.enviar` |
+| enviarGestoras | `POST /api/novedades/:version/gestoras/enviar` | (no existía) | (ruta nueva) | `novedades.enviar` |
 
 ## payroll
 

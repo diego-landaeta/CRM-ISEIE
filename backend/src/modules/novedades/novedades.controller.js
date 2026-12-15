@@ -33,12 +33,38 @@ const enviarSchema = z.object({
   para: z.enum(Object.keys(PARA)).optional().nullable(),
 });
 
+const idsSchema = z.object({ ids: z.array(z.number().int().positive()).min(1) });
+
 // POST /api/novedades/:version/enviar — «mándamelo a mí» o «al equipo».
 export async function enviar(req, res, next) {
   try {
     const parsed = enviarSchema.safeParse(req.body || {});
     if (!parsed.success) throw new AppError('Datos no válidos', 400, 'VALIDATION_ERROR');
     const r = await service.enviar(req.params.version, { ...parsed.data, userId: req.user.userId });
+    res.json({ success: true, data: r });
+  } catch (e) { next(e); }
+}
+
+// GET /api/novedades/:version/gestoras — gestoras y líderes activas, para elegir a quién mandárselo.
+export async function gestoras(req, res, next) {
+  try { res.json({ success: true, data: await service.candidatasGestoras(req.params.version) }); } catch (e) { next(e); }
+}
+
+// POST /api/novedades/:version/gestoras/preview — la vista previa, una por marca.
+export async function previsualizarGestoras(req, res, next) {
+  try {
+    const parsed = idsSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError('Datos no válidos', 400, 'VALIDATION_ERROR');
+    res.json({ success: true, data: await service.previsualizarGestoras(req.params.version, parsed.data.ids) });
+  } catch (e) { next(e); }
+}
+
+// POST /api/novedades/:version/gestoras/enviar — a las elegidas que no lo tengan ya.
+export async function enviarGestoras(req, res, next) {
+  try {
+    const parsed = idsSchema.safeParse(req.body || {});
+    if (!parsed.success) throw new AppError('Datos no válidos', 400, 'VALIDATION_ERROR');
+    const r = await service.enviarGestoras(req.params.version, { ids: parsed.data.ids, userId: req.user.userId });
     res.json({ success: true, data: r });
   } catch (e) { next(e); }
 }

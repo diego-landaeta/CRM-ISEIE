@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle, Wrench } from '@phosphor-icons/react';
+import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle, Users, Wrench } from '@phosphor-icons/react';
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
@@ -15,7 +15,8 @@ import { rolesDe } from '@/shared/lib/roles';
 import { toast } from '@/shared/hooks/useToast';
 import {
   traerNovedades, traerEnvios, bajarPdf, enviarNovedades,
-  type Novedades, type Envio,
+  traerGestoras, previsualizarGestoras as previsualizarGestorasApi, enviarGestoras as enviarGestorasApi,
+  type Novedades, type Envio, type Candidata, type VistaGestora,
 } from '../api/novedades.api';
 import { PARA_OPCIONES } from '../para';
 
@@ -56,6 +57,12 @@ export default function NovedadesPage() {
   const [envios, setEnvios] = useState<Envio[]>([]);
   const [correo, setCorreo] = useState('');
   const [yendo, setYendo] = useState<null | 'pdf' | 'prueba' | 'equipo'>(null);
+  // «Enviar a las gestoras» (CRM-ISEIE#1007): lista con casillas, vista previa por marca y envío.
+  const [gestorasAbierto, setGestorasAbierto] = useState(false);
+  const [candidatas, setCandidatas] = useState<Candidata[]>([]);
+  const [elegidas, setElegidas] = useState<Set<number>>(new Set());
+  const [vistas, setVistas] = useState<VistaGestora[] | null>(null);
+  const [yendoGestoras, setYendoGestoras] = useState<null | 'cargar' | 'preview' | 'enviar'>(null);
   // «Para…»: el PDF y la prueba, como los recibiría ese rol. Solo quien dirige o administra elige.
   const [para, setPara] = useState('');
   const eligePara = roles.some((r) => ['superadmin', 'soporte', 'admin'].includes(r));
@@ -122,6 +129,58 @@ export default function NovedadesPage() {
     } finally { setYendo(null); }
   }
 
+  async function abrirGestoras() {
+    if (gestorasAbierto) { setGestorasAbierto(false); return; }
+    if (!v) return;
+    setYendoGestoras('cargar');
+    try {
+      const lista = await traerGestoras(v.version);
+      setCandidatas(lista);
+      setElegidas(new Set(lista.filter((c) => !c.yaEnviado).map((c) => c.id)));
+      setVistas(null);
+      setGestorasAbierto(true);
+    } catch (e) {
+      toast({ title: 'No se pudo cargar la lista', description: (e as Error).message, variant: 'destructive' });
+    } finally { setYendoGestoras(null); }
+  }
+
+  function alternar(id: number) {
+    setElegidas((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+    setVistas(null);
+  }
+
+  async function verVistaPrevia() {
+    if (!v || !elegidas.size) return;
+    setYendoGestoras('preview');
+    try { setVistas(await previsualizarGestorasApi(v.version, [...elegidas])); } catch (e) {
+      toast({ title: 'No se pudo armar la vista previa', description: (e as Error).message, variant: 'destructive' });
+    } finally { setYendoGestoras(null); }
+  }
+
+  async function mandarGestoras() {
+    if (!v || !elegidas.size) return;
+    if (!window.confirm(`Se manda la versión ${v.version} a ${elegidas.size} persona${elegidas.size === 1 ? '' : 's'}. ¿Seguro?`)) return;
+    setYendoGestoras('enviar');
+    try {
+      const r = await enviarGestorasApi(v.version, [...elegidas]);
+      toast({
+        title: `Mandado a ${r?.personas ?? 0} personas`,
+        description: `${r?.correos ?? 0} correos enviados, cada una con la marca de su campus.`,
+      });
+      const lista = await traerGestoras(v.version);
+      setCandidatas(lista);
+      setElegidas(new Set(lista.filter((c) => !c.yaEnviado).map((c) => c.id)));
+      setVistas(null);
+    } catch (e) {
+      const err = e as { data?: { error?: string }; message?: string };
+      toast({ title: 'No se ha mandado', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally { setYendoGestoras(null); }
+  }
+
   if (!datos || !v) {
     return (
       <div className="space-y-5">
@@ -169,7 +228,7 @@ export default function NovedadesPage() {
           </div>
         </div>
 
-        {dirige && (
+        {dirige && (<>
           <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-wrap items-end gap-2">
               <label className="block">
@@ -196,9 +255,64 @@ export default function NovedadesPage() {
               <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>
           </div>
-        )}
-      </section>
 
+          <div className="mt-4 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold">Enviar a las gestoras</p>
+                <p className="text-xs text-muted-foreground">Gestoras y líderes de equipo activas. Cada una la recibe con la marca de su campus.</p>
+              </div>
+              <button type="button" onClick={abrirGestoras} disabled={yendoGestoras === 'cargar'}
+                className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                <Users size={15} /> {gestorasAbierto ? 'Ocultar' : (yendoGestoras === 'cargar' ? 'Cargando…' : 'Elegir y mandar')}
+              </button>
+            </div>
+
+            {gestorasAbierto && (
+              <div className="mt-3 space-y-3 rounded-lg border border-border bg-muted/30 p-3">
+                {candidatas.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No hay gestoras ni líderes activas.</p>
+                ) : (
+                  <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                    {candidatas.map((c) => (
+                      <li key={c.id} className="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked={elegidas.has(c.id)} disabled={c.yaEnviado}
+                          onChange={() => alternar(c.id)} aria-label={`Mandar a ${c.nombre}`} />
+                        <span className={c.yaEnviado ? 'text-muted-foreground line-through' : ''}>{c.nombre}</span>
+                        {c.yaEnviado && <span className="text-xs text-muted-foreground">(ya la tiene)</span>}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={verVistaPrevia} disabled={!elegidas.size || yendoGestoras === 'preview'}
+                    className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                    {yendoGestoras === 'preview' ? 'Preparando…' : 'Ver cómo les llega'}
+                  </button>
+                  <button type="button" onClick={mandarGestoras} disabled={!elegidas.size || yendoGestoras === 'enviar'}
+                    className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                    <PaperPlaneTilt size={15} weight="bold" /> {yendoGestoras === 'enviar' ? 'Mandando…' : `Mandar a ${elegidas.size}`}
+                  </button>
+                </div>
+
+                {vistas && (
+                  <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                    {vistas.map((vi) => (
+                      <div key={vi.nombre} className="overflow-hidden rounded-lg border border-border">
+                        <p className="border-b border-border bg-card px-3 py-1.5 text-xs font-semibold">
+                          {vi.nombre} · {vi.personas} persona{vi.personas === 1 ? '' : 's'}
+                        </p>
+                        <iframe title={`Vista previa ${vi.nombre}`} srcDoc={vi.html} className="h-80 w-full bg-white" />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </>)}
+      </section>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
         {/* Índice: los atajos a cada apartado. */}
         <nav aria-label="Apartados" className="lg:sticky lg:top-4 lg:self-start">

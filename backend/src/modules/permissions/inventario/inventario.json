@@ -13372,6 +13372,72 @@
   "puertas": []
  },
  {
+  "id": "GET /api/novedades/:version/gestoras",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "GET",
+  "ruta": "/api/novedades/:version/gestoras",
+  "relativa": "GET /:version/gestoras",
+  "controlador": "gestoras",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/novedades/:version/gestoras/preview",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "POST",
+  "ruta": "/api/novedades/:version/gestoras/preview",
+  "relativa": "POST /:version/gestoras/preview",
+  "controlador": "previsualizarGestoras",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/novedades/:version/gestoras/enviar",
+  "tipo": "ruta",
+  "modulo": "novedades",
+  "metodo": "POST",
+  "ruta": "/api/novedades/:version/gestoras/enviar",
+  "relativa": "POST /:version/gestoras/enviar",
+  "controlador": "enviarGestoras",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "novedades.enviar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/payroll/plans",
   "tipo": "ruta",
   "modulo": "payroll",

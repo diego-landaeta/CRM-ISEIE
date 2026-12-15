@@ -11,5 +11,9 @@ router.get('/:version/pdf', puede('novedades.view'), ctrl.pdf);
 // Mandarlas: solo quien dirige el CRM.
 router.get('/:version/envios', puede('novedades.envios'), ctrl.envios);
 router.post('/:version/enviar', puede('novedades.enviar'), ctrl.enviar);
+// Lo mismo que mandar al equipo (CRM-ISEIE#1007): elegir destinatarias y mandárselo.
+router.get('/:version/gestoras', puede('novedades.enviar'), ctrl.gestoras);
+router.post('/:version/gestoras/preview', puede('novedades.enviar'), ctrl.previsualizarGestoras);
+router.post('/:version/gestoras/enviar', puede('novedades.enviar'), ctrl.enviarGestoras);
 
 export default router;
