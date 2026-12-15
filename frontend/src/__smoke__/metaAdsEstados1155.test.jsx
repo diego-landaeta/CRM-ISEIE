@@ -26,6 +26,7 @@ vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k) => !
 vi.mock('@/shared/hooks/useCampusDeLaPantalla', () => ({ useCampusDeLaPantalla: () => auth.campus }));
 vi.mock('@/shared/components/ui/ElegirCampus', () => ({ default: () => null }));
 vi.mock('@/modules/meta-ads/components/ConnectWizard', () => ({ default: () => <p>Asistente para conectar Meta</p> }));
+vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams(), vi.fn()] }));
 
 import MetaAdsPage from '@/modules/meta-ads/pages/MetaAdsPage';
 
