@@ -56,7 +56,7 @@ function moodleFalso(usuariosPorCorreo = {}, { funciones = ['core_webservice_get
       return json({ exception: 'moodle_exception', errorcode: 'invalidtoken', message: 'Invalid token' });
     }
     if (p.get('wsfunction') === 'core_webservice_get_site_info') {
-      return json({ sitename: 'Campus de prueba', release: '4.5.12 (Build: 20260101)', functions: funciones.map((name) => ({ name })) });
+      return json({ sitename: 'Campus de prueba', release: '4.5.12 (Build: 20260101)', userid: 2, functions: funciones.map((name) => ({ name })) });
     }
     if (p.get('wsfunction') === 'core_user_get_users_by_field') {
       const u = usuariosPorCorreo[p.get('values[0]')];

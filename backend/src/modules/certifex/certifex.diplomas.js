@@ -7,9 +7,10 @@ import { formacionesDeCentro, proyectoDeCentro } from './certifex.programa.js';
 import { sincronizarTemario } from '../products/temario.js';
 import { certifex, certifexPuede, recorrer } from './certifex.cliente.js';
 import { alcanceDe, acotar, exigirCentro, exigirExpedientes, NO_ENCONTRADA } from './certifex.alcance.js';
-import { prepararEmision, emitirConPrograma, emitirMatriculas, resultadoBloqueado } from './certifex.emision.js';
+import { prepararEmision, emitirConPrograma, emitirMatriculas, resultadoBloqueado, tituloAlEmitir } from './certifex.emision.js';
 import { aprobarAvisos, conDestinatario, soltarEnvio, tomarEnvio } from './certifex.envios.js';
 import { pasarAPendientes, REF_CURSO_CRM } from './certifex.pendientes.js';
+import { conConfirmacion } from '../diploma-confirmacion/diploma-confirmacion.puerta.js';
 import { conReversiones } from './certifex.revertir.js';
 import { conEdicion, conProgramaCrm } from './certifex.enriquecer.js';
 import { emitidoPorElCrm, revertiblePorEsteCrm } from './certifex.marcas.js';
@@ -131,6 +132,8 @@ export async function solicitudes(req, res, next) {
     if ((f.estado ?? 'pendiente') !== 'rechazada') {
       await conProgramaCrm(data.filas);
       await conFirma(data.filas);
+      // #791: a quién ya se le pidieron los datos del diploma (y en qué está).
+      await conConfirmacion(data.filas);
     }
     res.json({ success: true, data });
   } catch (err) { next(err); }
@@ -465,10 +468,24 @@ async function matriculaParaEditar(matriculaId, centro, q) {
  *    quien imprime, y alli queda quien lo reviso. Se manda primero: si Certifex dice
  *    que ya hay diploma o que el nombre no vale, no se guarda nada mas.
  *  · `emailCrm`, `productoId`, `programa`: van a certifex_solicitudes, con quien y cuando.
+ *  · `titulo`: el título que se imprimirá (#1124), también ahí; null vuelve al del curso.
+ *    Solo si el Certifex conectado lo imprime (`titulacion` en su `/yo`): si no, guardarlo
+ *    haría creer que el diploma saldrá con él.
  *
  * Con diploma emitido no se edita (409): lo que cambia entonces es el diploma, y eso es
  * «Corregir» (mismo numero, auditado). Devuelve la fila como la ve el panel.
  */
+/**
+ * Un Certifex anterior al tipo de documento (0046) ignora el campo sin decir nada: el panel
+ * creería que el diploma saldrá con «CURP» y saldría con «DNI». Si se mandó un tipo y la
+ * respuesta no lo trae, se dice.
+ */
+function exigirTipoGuardado(tipo, r) {
+  if (tipo !== undefined && !(r && Object.prototype.hasOwnProperty.call(r, 'tipoDocumento'))) {
+    throw new AppError('El Certifex conectado todavía no guarda el tipo de documento: el diploma saldría con «DNI». El DNI sí se ha guardado.', 409, 'TIPO_DOCUMENTO_NO_DISPONIBLE');
+  }
+}
+
 export async function editar(req, res, next) {
   try {
     const d = parsear(editarSchema, req.body);
@@ -483,10 +500,14 @@ export async function editar(req, res, next) {
     // decide qué se imprime en vez de lo de Moodle. Su nombre, su DNI y su correo no se tocan
     // desde aquí (7.ª auditoría): no hay solicitud que revisar.
     if (!c.solicitud) {
-      const otros = ['nombre', 'dni', 'emailCrm'].filter((k) => d[k] !== undefined);
+      const otros = ['nombre', 'dni', 'tipoDocumento', 'emailCrm'].filter((k) => d[k] !== undefined);
       if (otros.length) {
         throw new AppError('En una matrícula que el alumno no ha pedido solo se elige la formación vendida y su programa: el nombre, el DNI y el correo no se cambian desde aquí.', 400, 'VALIDATION_ERROR');
       }
+    }
+    // Quitarlo (null) siempre se puede; ponerlo, solo si el Certifex conectado lo imprime.
+    if (d.titulo != null && !(await tituloAlEmitir())) {
+      throw new AppError('El Certifex conectado todavía no imprime un título distinto del curso: de momento se corrige después de emitir, con «Corregir título».', 400, 'TITULO_NO_DISPONIBLE');
     }
     if (d.productoId != null) {
       const { formaciones: lista, motivo } = await formacionesDeCentro(c.centro);
@@ -498,9 +519,16 @@ export async function editar(req, res, next) {
     // El DNI vive en Certifex, en el alumno, como el nombre: es quien lo imprime (Carlos,
     // 20/10). Va antes que el resto: si Certifex lo rechaza (otro alumno ya lo tiene, o ya hay
     // diploma), no se guarda nada más.
-    if (d.dni !== undefined) {
-      const r = await certifex('POST', '/solicitudes/dni', { matriculaId: d.matriculaId, dni: d.dni, editadoPor: quien(req) });
-      c.titular = { ...(c.titular ?? {}), dni: r?.dni ?? d.dni };
+    // El tipo de documento (14/12: CURP, Pasaporte…) va en la misma llamada; si solo cambia el
+    // tipo, se manda el DNI que ya tiene.
+    if (d.dni !== undefined || d.tipoDocumento !== undefined) {
+      const dni = d.dni !== undefined ? d.dni : (c.titular?.dni ?? null);
+      const r = await certifex('POST', '/solicitudes/dni', {
+        matriculaId: d.matriculaId, dni, editadoPor: quien(req),
+        ...(d.tipoDocumento !== undefined ? { tipoDocumento: d.tipoDocumento } : {}),
+      });
+      exigirTipoGuardado(d.tipoDocumento, r);
+      c.titular = { ...(c.titular ?? {}), dni: r?.dni ?? dni, ...(d.tipoDocumento !== undefined ? { tipoDocumento: d.tipoDocumento } : {}) };
     }
 
     if (d.nombre !== undefined) {
@@ -513,7 +541,7 @@ export async function editar(req, res, next) {
       };
     }
 
-    const cambios = { emailCrm: d.emailCrm, productoId: d.productoId, programa: d.programa };
+    const cambios = { emailCrm: d.emailCrm, productoId: d.productoId, programa: d.programa, titulo: d.titulo };
     if (Object.values(cambios).some((v) => v !== undefined)) {
       await model.guardarEdicion(d.matriculaId, cambios, quien(req), {
         centro: c.centro,
@@ -532,7 +560,7 @@ export async function editar(req, res, next) {
     await conFirma([c]);
     logger.info({
       userId: req.user.userId, matriculaId: d.matriculaId,
-      campos: ['nombre', 'dni', 'emailCrm', 'productoId', 'programa'].filter((k) => d[k] !== undefined),
+      campos: ['nombre', 'dni', 'emailCrm', 'productoId', 'programa', 'titulo'].filter((k) => d[k] !== undefined),
     }, 'Certifex: solicitud revisada antes de aprobar');
     res.json({ success: true, data: c });
   } catch (err) { next(err); }
@@ -657,8 +685,14 @@ export async function nuevo(req, res, next) {
     let avisoDni = null;
     if (!r.nexpediente) {
       try {
-        const rd = await certifex('POST', '/solicitudes/dni', { matriculaId: r.matriculaId, dni: d.dni, editadoPor: quien(req) });
+        const rd = await certifex('POST', '/solicitudes/dni', {
+          matriculaId: r.matriculaId, dni: d.dni, editadoPor: quien(req),
+          ...(d.tipoDocumento ? { tipoDocumento: d.tipoDocumento } : {}),
+        });
         dni = rd?.dni ?? d.dni;
+        if (d.tipoDocumento && !(rd && Object.prototype.hasOwnProperty.call(rd, 'tipoDocumento'))) {
+          avisoDni = `El diploma se ha creado con su documento, pero el Certifex conectado todavía no guarda el tipo (${d.tipoDocumento}): saldría «DNI». Cámbialo con «Editar» cuando se pueda.`;
+        }
       } catch (e) {
         logger.warn({ err: e.message, matriculaId: r.matriculaId }, 'Certifex: el DNI del nuevo diploma no se pudo guardar');
         avisoDni = `El diploma se ha creado, pero Certifex no ha guardado su DNI: ${String(e.message || 'no contesta').replace(/\.\s*$/, '')}. Ponlo con «Sin DNI · Poner»: sin él no se puede emitir.`;
@@ -741,7 +775,8 @@ export async function formaciones(req, res, next) {
   try {
     const { centro } = parsear(formacionesSchema, req.query);
     exigirCentro(await alcanceDe(req.user), centro, 'Campus no encontrado.');
-    res.json({ success: true, data: await formacionesDeCentro(centro.toUpperCase()) });
+    // `tituloAlEmitir`: si «Revisar datos antes de aprobar» deja cambiar el título (#1124).
+    res.json({ success: true, data: { ...(await formacionesDeCentro(centro.toUpperCase())), tituloAlEmitir: await tituloAlEmitir() } });
   } catch (err) { next(err); }
 }
 

@@ -10085,6 +10085,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/leads/:id/diploma",
+  "tipo": "ruta",
+  "modulo": "leads",
+  "metodo": "GET",
+  "ruta": "/api/leads/:id/diploma",
+  "relativa": "GET /:id/diploma",
+  "controlador": "diplomaDelAlumno",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/leads/:id/suspensiones-moodle",
   "tipo": "ruta",
   "modulo": "leads",
@@ -15251,6 +15273,50 @@
    {
     "tipo": "alcance",
     "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/products/formaciones/orden-modulos",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "GET",
+  "ruta": "/api/products/formaciones/orden-modulos",
+  "relativa": "GET /formaciones/orden-modulos",
+  "controlador": "verFueraDeOrden",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.ordenar_modulos"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/products/formaciones/orden-modulos",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/formaciones/orden-modulos",
+  "relativa": "POST /formaciones/orden-modulos",
+  "controlador": "ordenarModulos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.ordenar_modulos"
+    ]
    }
   ],
   "puertas": []
@@ -20568,6 +20634,22 @@
   "puertas": []
  },
  {
+  "id": "GET /api/users/ya-no-trabajan",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "GET",
+  "ruta": "/api/users/ya-no-trabajan",
+  "relativa": "GET /ya-no-trabajan",
+  "controlador": "listYaNoTrabajan",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/users/:id",
   "tipo": "ruta",
   "modulo": "users",
@@ -20797,6 +20879,28 @@
   "ruta": "/api/users/:id/availability",
   "relativa": "PATCH /:id/availability",
   "controlador": "setAvailability",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/users/:id/ya-no-trabaja",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "PATCH",
+  "ruta": "/api/users/:id/ya-no-trabaja",
+  "relativa": "PATCH /:id/ya-no-trabaja",
+  "controlador": "setYaNoTrabaja",
   "publica": false,
   "guardias": [
    {

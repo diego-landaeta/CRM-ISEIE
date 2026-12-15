@@ -654,17 +654,33 @@ export function alCambiarElCampus(projectId) {
 /**
  * Antes de borrar una venta: si tiene calendario en Stripe, se cancela. Si Stripe
  * no deja, NO se borra (lanza): borrada, nadie sabría que Stripe sigue cobrando.
+ *
+ * Si Stripe no contesta a tiempo (QA de CRM-ISEIE#862, 30/11), 409 «Stripe no
+ * responde» y no se borra nada. Si se cortó al cancelar, quizá Stripe sí lo
+ * canceló: el reintento lo mira antes y, ya cancelado, no lo repite y borra.
+ *
+ * Devuelve true si ha CANCELADO las cuotas en Stripe (lo que no tiene vuelta
+ * atrás): si el borrado falla después, quien llama lo dice en el 409. Solo estas
+ * dos llamadas llevan tiempo límite; el resto de llamadas a Stripe, no.
  */
 export async function antesDeBorrarLaVenta(conversionId) {
   const ca = await model.deLaVenta(conversionId);
-  if (!ca?.stripe_schedule_id) return;
+  if (!ca?.stripe_schedule_id) return false;
   const clave = await linksService.claveDeEscritura(ca.project_id);
   try {
     if (!clave) throw new Error('el campus no tiene la clave de links de pago');
-    const s = await stripe.verCalendario(clave, ca.stripe_schedule_id);
-    if (['not_started', 'active'].includes(s.status)) await stripe.cancelarCalendario(clave, ca.stripe_schedule_id);
+    const limiteMs = stripe.limiteDelBorrado();
+    const s = await stripe.verCalendario(clave, ca.stripe_schedule_id, { limiteMs });
+    if (['not_started', 'active'].includes(s.status)) {
+      await stripe.cancelarCalendario(clave, ca.stripe_schedule_id, { limiteMs });
+      return true;
+    }
+    return false;
   } catch (err) {
-    if (err instanceof stripe.ErrorDeStripe && err.status === 404) return;
+    if (err instanceof stripe.ErrorDeStripe && err.status === 404) return false;
+    if (stripe.esTiempoAgotado(err)) {
+      throw new AppError('Stripe no responde, inténtalo de nuevo en un momento. La venta no se ha borrado.', 409, 'STRIPE_NO_RESPONDE');
+    }
     throw new AppError(`Esta venta tiene cuotas programadas en Stripe y no se han podido cancelar (${err.message}). `
       + 'Desactiva antes su cobro automático o cancélalo en Stripe.', 409, 'COBRO_AUTO_SIN_CANCELAR');
   }
