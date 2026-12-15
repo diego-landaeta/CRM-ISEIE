@@ -9,6 +9,7 @@ import Field from '@/shared/components/ui/Field';
 import FilaCampos from '@/shared/components/ui/FilaCampos';
 import Select from '@/shared/components/ui/Select';
 import type { Lead } from '@/shared/types';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 interface LeadInfoCardProps {
   lead: Lead;
@@ -219,7 +220,7 @@ export default function LeadInfoCard({ lead, onUpdate, onLlamada, onWhatsapp }: 
             )}
           </InfoField>
           <InfoField label="Producto de interés">{lead.producto_nombre || lead.producto_interes || 'Sin producto'}</InfoField>
-          <InfoField label="Gestor asignado">{lead.responsable_nombre || 'Sin asignar'}</InfoField>
+              <InfoField label="Gestor asignado">{lead.responsable_nombre ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : 'Sin asignar'}</InfoField>
           <InfoField label="Fecha de solicitud">
             {lead.fecha_solicitud ? new Date(lead.fecha_solicitud).toLocaleString('es-ES') : '--'}
           </InfoField>

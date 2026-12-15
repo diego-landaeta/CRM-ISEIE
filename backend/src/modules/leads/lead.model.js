@@ -313,6 +313,20 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
         `UPDATE leads SET lead_duplicado_de = $1 WHERE lead_duplicado_de = $2 AND id <> $1`,
         [winnerId, id]
       );
+      // ...y si la que se queda era la «duplicada» de esta, deja de serlo: su
+      // original es ella misma ahora. Sin esto seguía con la etiqueta «Duplicado»
+      // apuntando a una ficha de la papelera, y su aviso de la cola de revisión
+      // seguía pendiente para siempre (14/12: 18 fichas así en producción).
+      await c.query(
+        `UPDATE leads SET lead_duplicado_de = NULL WHERE id = $1 AND lead_duplicado_de = $2`,
+        [winnerId, id]
+      );
+      await c.query(
+        `UPDATE lead_duplicate_review_queue
+            SET status = 'merged', decided_by_user_id = $3, decided_at = NOW()
+          WHERE status = 'pending' AND lead_id = $1 AND original_lead_id = $2`,
+        [winnerId, id, userId || null]
+      );
 
       await c.query(
         `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
@@ -477,7 +491,7 @@ export async function deleteProductAlias(aliasId, projectId) {
 // Si forcedResponsableId viene, valida que el user tenga acceso al proyecto
 // y está disponible; si todo OK, salta el round-robin y le asigna directo.
 // Si no viene, ejecuta round-robin tradicional.
-export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null }) {
+export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false }) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -518,11 +532,37 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     let responsableId = null;
     let assignmentSource = 'round_robin';
 
+    // LA MISMA PERSONA, LA MISMA GESTORA (Diego, 14/12/2026).
+    //
+    // Si quien entra por un formulario ya tiene ficha en este campus, el
+    // prospecto es para la gestora de esa ficha: va por delante de la rueda, de
+    // lo que mande Make y de la asignación por actividad. En un campus, una gestora
+    // daba de alta a quien le escribía por WhatsApp; al rellenar luego el
+    // formulario, el turno se lo daba a otra, y la misma persona acababa con dos
+    // fichas y dos gestoras escribiéndole.
+    //
+    // Solo si esa gestora sigue en el reparto de hoy (activa, disponible, sin
+    // ausencia, no de colaboraciones): si no, se reparte como siempre. Y la
+    // rueda no se mueve: a la siguiente no se le quita su turno.
+    //
+    // Solo las altas automáticas lo piden (`preferirGestoraDelDuplicado`); la que
+    // crea una gestora a mano se queda con ella.
+    if (preferirGestoraDelDuplicado && duplicadoDe && !skipRoundRobin) {
+      const { rows: orig } = await client.query(
+        `SELECT responsable_id FROM leads WHERE id = $1`, [duplicadoDe]
+      );
+      const suya = orig[0]?.responsable_id ? Number(orig[0].responsable_id) : null;
+      if (suya && gestorRows.some((g) => Number(g.id) === suya)) {
+        responsableId = suya;
+        assignmentSource = 'misma_gestora_que_su_ficha';
+      }
+    }
+
     // Asignación forzada (Make ya decidió quién lo recibe).
     // Validamos que el user tenga acceso ACTIVO al proyecto. No exigimos
     // disponibilidad porque Make decidió a propósito y a veces se quiere
     // asignar a alguien aunque esté de baja (queda en su cola pendiente).
-    if (forcedResponsableId) {
+    if (forcedResponsableId && !responsableId) {
       const { rows: access } = await client.query(
         `SELECT u.id FROM users u
          JOIN user_projects up ON up.user_id = u.id AND up.project_id = $1 AND up.active = true
@@ -547,7 +587,7 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
         `UPDATE project_queue_state SET last_assigned_index = $1, last_assigned_user_id = $2, updated_at = NOW() WHERE project_id = $3`,
         [nextIndex, responsableId, projectId]
       );
-    } else if (advanceRoundRobinAnyway && gestorRows.length > 0) {
+    } else if (advanceRoundRobinAnyway && assignmentSource !== 'misma_gestora_que_su_ficha' && gestorRows.length > 0) {
       // Lead manual creado por gestor: se queda con quien lo creó (forcedResponsableId)
       // pero avanzamos la cola igual para que el siguiente lead automatico no le toque otra vez.
       const gestores = gestorRows.map(r => r.id);
@@ -613,7 +653,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
 export async function findUserByEmail(email) {
   if (!email) return null;
   const { rows } = await query(
-    `SELECT id, email, nombre, role, active FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    // CRM-ISEIE#1008/CRM#1401: quien ya no trabaja aquí no puede ser responsable forzado por Make.
+    `SELECT id, email, nombre, role, active FROM users
+      WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
   return rows[0] || null;
@@ -634,6 +676,7 @@ export async function findProjectUserByName(name, projectId) {
      JOIN user_projects up ON up.user_id = u.id AND up.active = true
      WHERE up.project_id = $1
        AND u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND (u.nombre ILIKE $2 || ' %' OR u.nombre ILIKE $2 OR SPLIT_PART(u.nombre, ' ', 1) ILIKE $2)
      ORDER BY (CASE WHEN SPLIT_PART(u.nombre, ' ', 1) ILIKE $2 THEN 0 ELSE 1 END)
      LIMIT 1`,
@@ -1121,6 +1164,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
             proj.nombre AS proyecto_nombre,
             proj.slug AS proyecto_slug,
             u.nombre as responsable_nombre,
+            u.active as responsable_activo,
             lu.canal_detectado, lu.utm_source, lu.utm_campaign,
             prod.nombre as producto_interes,
             l.producto_interes_id,

@@ -45,13 +45,79 @@ const haceCuanto = (iso: string | null) => {
   return `hace ${Math.round(h / 24)} días`;
 };
 
+/** «3 dic, 10:30». */
+const fechaCorta = (iso: string) => new Date(iso).toLocaleString('es-ES', {
+  day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+});
+/** «10:30» si es hoy; si no, «4 dic, 10:30». */
+const horaOFecha = (iso: string) => {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })
+    : fechaCorta(iso);
+};
+
+/** Si el buzón no se está leyendo (CRM-ISEIE#879). */
+const falla = (b: Buzon) => b.ultimo_resultado === 'error';
+
+/**
+ * Cómo va la lectura del buzón (CRM-ISEIE#879): «Leyendo» o «Falla desde … · motivo», con la
+ * última lectura buena, cuándo se reintenta y qué hacer. Lo mismo que dice el aviso de la
+ * campana, que trae hasta aquí.
+ */
+function EstadoLectura({ b, onCambiar }: { b: Buzon; onCambiar: () => void }) {
+  if (falla(b)) {
+    const desde = b.falla_desde || b.ultima_lectura_at;
+    return (
+      <div className="basis-full space-y-0.5" role="status">
+        <p className="text-xs font-semibold text-destructive flex items-start gap-1">
+          <WarningCircle size={13} weight="fill" className="shrink-0 mt-px" />
+          <span>Falla{desde ? ` desde el ${fechaCorta(desde)}` : ''} · {b.ultimo_error || 'No se pudo leer'}</span>
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          Última lectura buena: {b.ultima_lectura_ok_at ? haceCuanto(b.ultima_lectura_ok_at) : 'ninguna todavía'}
+          {b.proximo_intento_at ? ` · próximo intento: ${horaOFecha(b.proximo_intento_at)}` : ''}
+        </p>
+        <p className="text-[11px] text-muted-foreground">
+          {b.tipo_fallo === 'clave' ? (
+            <>
+              Si cambió la contraseña en Hostinger,{' '}
+              <button type="button" onClick={onCambiar}
+                className="font-semibold text-primary underline underline-offset-2 hover:no-underline">
+                escribe la nueva
+              </button>
+              {' '}y pulsa «Probar conexión».
+            </>
+          ) : (
+            <>Pulsa «Probar». Si no conecta, mira si Hostinger tiene una incidencia o si cambió el servidor o el puerto (en «Cambiar»).</>
+          )}
+        </p>
+      </div>
+    );
+  }
+  if (b.ultimo_resultado === 'ok' && b.ultima_lectura_at) {
+    return (
+      <span className="text-[11px] inline-flex items-center gap-1 text-success">
+        <CheckCircle size={12} weight="fill" /> Leyendo · última lectura {haceCuanto(b.ultima_lectura_at)}
+      </span>
+    );
+  }
+  return (
+    <span className="text-[11px] text-muted-foreground">
+      {b.ultima_lectura_at ? 'Datos cambiados: se comprueban en la próxima lectura' : 'Aún no se ha leído'}
+    </span>
+  );
+}
+
 interface Props {
   onCerrar: () => void;
   /** Para que la Bandeja recargue su selector de buzones. */
   onCambio: () => void;
+  /** El buzón que hay que señalar al abrir: el del aviso de la campana (CRM-ISEIE#879). */
+  senalado?: number | null;
 }
 
-export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
+export default function BuzonesDialog({ onCerrar, onCambio, senalado = null }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const tituloId = useId();
   const [buzones, setBuzones] = useState<Buzon[]>([]);
@@ -76,6 +142,12 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
   }, []);
 
   useEffect(() => { cargar(); }, [cargar]);
+
+  // Desde el aviso de la campana: el buzón que falla, a la vista (CRM-ISEIE#879).
+  useEffect(() => {
+    if (!senalado || !buzones.length) return;
+    document.getElementById(`buzon-${senalado}`)?.scrollIntoView?.({ block: 'center' });
+  }, [senalado, buzones.length]);
 
   async function probarGuardado(b: Buzon) {
     setProbando(b.id);
@@ -167,7 +239,10 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                     </p>
                   </div>
                 ) : buzones.map((b) => (
-                  <div key={b.id} className="border border-border rounded-lg p-3 flex flex-wrap items-start gap-x-3 gap-y-2">
+                  <div key={b.id} id={`buzon-${b.id}`}
+                    className={`border rounded-lg p-3 flex flex-wrap items-start gap-x-3 gap-y-2 ${
+                      falla(b) ? 'border-destructive/40 bg-destructive/5' : 'border-border'} ${
+                      senalado === b.id ? 'ring-2 ring-primary/50' : ''}`}>
                     <div className="min-w-0 flex-1 basis-60">
                       <p className="text-sm font-semibold truncate">{b.nombre}</p>
                       <p className="text-xs text-muted-foreground truncate">{b.direccion}</p>
@@ -180,17 +255,7 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                             Facturación · {b.empresa_nombre}
                           </span>
                         )}
-                        {b.ultimo_resultado === 'error' ? (
-                          <span className="text-[11px] inline-flex items-center gap-1 text-destructive" title={b.ultimo_error || ''}>
-                            <WarningCircle size={12} weight="fill" /> {b.ultimo_error || 'No se pudo leer'}
-                          </span>
-                        ) : b.ultima_lectura_at ? (
-                          <span className="text-[11px] inline-flex items-center gap-1 text-success">
-                            <CheckCircle size={12} weight="fill" /> Leído {haceCuanto(b.ultima_lectura_at)}
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-muted-foreground">Aún no se ha leído</span>
-                        )}
+                        {!falla(b) && <EstadoLectura b={b} onCambiar={() => setEditando(b)} />}
                         <span className="text-[11px] text-muted-foreground">· {b.recibidos} recibidos</span>
                       </div>
                     </div>
@@ -208,6 +273,7 @@ export default function BuzonesDialog({ onCerrar, onCambio }: Props) {
                         <Trash size={13} weight="bold" />
                       </button>
                     </div>
+                    {falla(b) && <EstadoLectura b={b} onCambiar={() => setEditando(b)} />}
                   </div>
                 ))}
               </div>
