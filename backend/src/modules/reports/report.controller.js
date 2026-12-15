@@ -201,10 +201,12 @@ export async function paises(req, res, next) {
 }
 
 // GET /api/informes/paises-entrada -> prospectos y ventas por campus y país de
-// entrada, el del subdominio por el que entró el prospecto (#221).
+// entrada (#221); con `?por=entrada`, por la web por la que entró (15/12/2026).
 export async function paisesEntrada(req, res, next) {
   try {
-    res.json({ success: true, data: await model.paisesDeEntrada(await rangoDeQuery(req)) });
+    // `?por=entrada`: por la web (subdominio) por la que entró, no por país.
+    const por = req.query.por === 'entrada' ? 'entrada' : 'pais';
+    res.json({ success: true, data: await model.paisesDeEntrada({ ...(await rangoDeQuery(req)), por }) });
   } catch (err) { next(err); }
 }
 
