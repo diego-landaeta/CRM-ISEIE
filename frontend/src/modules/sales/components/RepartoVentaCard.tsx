@@ -83,6 +83,12 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
               <span className="text-muted-foreground">Vendedora</span>
               <span className="font-medium">{data.titular?.nombre || '—'}</span>
             </div>
+            {data.titular && (
+              <p className={`mt-0.5 text-[11px] ${data.titular.activo === false ? 'text-destructive' : 'text-muted-foreground'}`}>
+                {data.titular.de_la_venta ? 'Fijada en esta venta' : 'Heredada del prospecto actual'}
+                {data.titular.activo === false ? ' · inactiva' : ''}
+              </p>
+            )}
             <p className="mt-2 text-[11px] text-muted-foreground">
               La venta cuenta entera para {data.titular?.nombre || 'su vendedora'}.
             </p>

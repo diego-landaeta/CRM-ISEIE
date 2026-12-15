@@ -1161,6 +1161,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
             proj.nombre AS proyecto_nombre,
             proj.slug AS proyecto_slug,
             u.nombre as responsable_nombre,
+            u.active as responsable_activo,
             lu.canal_detectado, lu.utm_source, lu.utm_campaign,
             prod.nombre as producto_interes,
             l.producto_interes_id,
