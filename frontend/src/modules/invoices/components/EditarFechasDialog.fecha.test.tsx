@@ -94,6 +94,27 @@ describe('09/12 · «Cambiar fecha» sin DNI', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: /Guardar fecha/ }) as HTMLButtonElement).disabled).toBe(true));
   });
 
+
+  it('CRM#1168: errata de mes antes de la anterior — sugiere corregir, no arrastrar', async () => {
+    get.mockResolvedValue({ success: true, data: { ...FACTURA, margen_fecha: { desde: { codigo: '2026/0360', fecha: '2026-12-12' }, hasta: { codigo: '2026/0362', fecha: '2026-12-14' } } } });
+    render(<EditarFechasDialog invoice={{ ...FACTURA, fecha_emision: '2026-12-13' }} onClose={vi.fn()} onSaved={vi.fn()} />);
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    cambiarA('2026-02-13');
+    expect(await screen.findByText('¿Querías poner el 13/12/2026?')).toBeTruthy();
+    expect(screen.queryByText(/Pulsa «Guardar fecha»: te diremos qué facturas anteriores/)).toBeNull();
+    fireEvent.click(screen.getByTestId('usar-sugerencia'));
+    expect((screen.getByLabelText('Fecha de emisión') as HTMLInputElement).value).toBe('2026-12-13');
+  });
+
+  it('CRM#1168: antes de la anterior sin sugerencia posible — sigue ofreciendo arrastrar', async () => {
+    get.mockResolvedValue({ success: true, data: { ...FACTURA, margen_fecha: { desde: { codigo: '2026/0360', fecha: '2026-12-12' }, hasta: { codigo: '2026/0362', fecha: '2026-12-14' } } } });
+    render(<EditarFechasDialog invoice={{ ...FACTURA, fecha_emision: '2026-12-13' }} onClose={vi.fn()} onSaved={vi.fn()} />);
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    cambiarA('2026-02-25');
+    expect(await screen.findByText(/anterior en la serie, es del 12\/12\/2026/)).toBeTruthy();
+    expect(screen.queryByText(/¿Querías poner el/)).toBeNull();
+  });
+
   it('nombra varias anteriores en castellano', () => {
     expect(listaDeCodigos([{ codigo: '2026/0345' }])).toBe('la 2026/0345');
     expect(listaDeCodigos([{ codigo: 'A' }, { codigo: 'B' }, { codigo: 'C' }])).toBe('la A, la B y la C');
