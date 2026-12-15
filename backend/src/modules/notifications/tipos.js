@@ -302,6 +302,13 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Token de Moodle rechazado', agrupa: false,
     descripcion: 'El Moodle de un campus ya no acepta el token del CRM y hay que renovarlo en Integraciones',
   },
+  // CRM-ISEIE#879: un buzón de correo conectado deja de leerse (contraseña cambiada o servidor caído).
+  // A quien gestiona los buzones de su campus (`correos.buzones`), a los dos fallos seguidos y una
+  // sola vez; se retira solo cuando el buzón vuelve a leerse.
+  buzon_sin_leer: {
+    clase: ACCION, etiqueta: 'Buzón de correo sin leer', agrupa: false,
+    descripcion: 'Un buzón de correo conectado no se puede leer (contraseña cambiada o servidor caído)',
+  },
   // Campus-Moodle#24: el Moodle de un campus se ha quedado con una actualización pendiente
   // («Comprobación de plugins») y puede no dejar entrar. A los super admin, una vez por vez.
   moodle_actualizacion_pendiente: {

@@ -5,6 +5,7 @@
 // migración completa de los componentes UI compartidos es follow-up.
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import client from '@/shared/api/client';
@@ -25,6 +26,8 @@ import {
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import { useAvanceMoodle } from '../hooks/useAvanceMoodle';
 import AvanceMoodleBloque from '../components/AvanceMoodle';
+// #791: el diploma (datos pedidos, contestados o emitido).
+import DiplomaDelAlumno from '../components/DiplomaDelAlumno';
 // Apostilla de La Haya (gemela de CRM#1130): el bloque sale solo si el cliente tiene alguna.
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import { esRolDeGestora } from '@/shared/lib/roles';
@@ -265,7 +268,7 @@ export default function ClientDetailPage() {
             {lead.telefono && <span>{lead.telefono}</span>}
             {lead.responsable_nombre && (
               <span className="flex items-center gap-1">
-                <User size={12} /> {lead.responsable_nombre}
+                <User size={12} /> <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} />
               </span>
             )}
           </div>
@@ -472,6 +475,8 @@ export default function ClientDetailPage() {
         <div className="space-y-4">
           {/* Campus sin Moodle: el diploma se genera desde aquí (gemela de CRM#1510, Diego 10/12/2026). */}
           <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
+
+          <DiplomaDelAlumno leadId={lead?.id} />
 
           {/* Datos de contacto */}
           <div className="bg-card border border-border rounded-xl p-4 space-y-3">
