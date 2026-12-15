@@ -16,6 +16,7 @@ import productsModule from './modules/products/index.js';
 import conversionsModule from './modules/conversions/index.js';
 import salesModule from './modules/sales/index.js';
 import whatsappModule from './modules/whatsapp/index.js';
+import zadarmaModule from './modules/zadarma/index.js';
 import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
 import notificationsModule from './modules/notifications/index.js';
@@ -366,6 +367,9 @@ const conInterruptor = (mod, encendido, { siFalla = true } = {}) => ({ ...mod, e
 const MODULES = [
   authModule,
   whatsappModule,
+  // Zadarma (gemela de CRM#137): llamar por la centralita, el registro de cada llamada y su
+  // reporte. Migración 388. Apagado en cada campus sin credenciales.
+  zadarmaModule,
   tutoresModule,
   usersModule,
   projectsModule,
