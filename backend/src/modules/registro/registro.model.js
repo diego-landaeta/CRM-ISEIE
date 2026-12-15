@@ -343,6 +343,10 @@ function enCristiano(action, details) {
     // #833 (gemela de CRM#1199): desde la ficha de Usuarios. La dirección es la que había pedido.
     'usuario.anular_cambio_correo': `Anuló el cambio de correo pendiente de ${d.nombre || `usuario ${d.usuario_id}`} (a ${d.a || '—'})`,
     'usuario.cambiar_contrasena': `Cambió la contraseña de ${d.nombre || `usuario ${d.usuario_id}`}`,
+    // CRM-ISEIE#1008/CRM#1401: marcar o deshacer la baja de un gestor.
+    'usuario.ya_no_trabaja_aqui': d.marcado
+      ? `Marcó a ${d.nombre || `usuario ${d.usuario_id}`} como que ya no trabaja aquí`
+      : `Deshizo la baja de ${d.nombre || `usuario ${d.usuario_id}`}`,
     // La suya, desde «Mi perfil» (POST /auth/change-password). `change_password`
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.

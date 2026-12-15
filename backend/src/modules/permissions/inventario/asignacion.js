@@ -47,7 +47,10 @@ export const PROPIAS = {
   // como en Consultas: no hay una clave de catálogo por detrás, el comportamiento es el de antes de #423.
   soporte: ['GET /', 'POST /', 'GET /tiempos', 'GET /adjuntos/:adjuntoId', 'GET /:id', 'POST /:id/mensajes',
     'PATCH /:id/estado', 'POST /:id/adjuntos', 'DELETE /:id'],
-  users: ['POST /:id/avatar', 'DELETE /:id/avatar', 'GET /:id/views', 'PATCH /:id/views', 'GET /mis-avisos', 'PATCH /mis-avisos'],
+  // GET /ya-no-trabajan (#1401/#1008, extendida por #1431/#1022): sin roleGuard a
+  // propósito, como /mis-avisos — solo expone ids ya visibles donde se use (el
+  // nombre), no datos nuevos.
+  users: ['POST /:id/avatar', 'DELETE /:id/avatar', 'GET /:id/views', 'PATCH /:id/views', 'GET /mis-avisos', 'PATCH /mis-avisos', 'GET /ya-no-trabajan'],
   whatsapp: ['GET /usuarios', 'GET /sonando'],
 };
 
