@@ -17,7 +17,10 @@ const gasto = {
 vi.mock('../src/shared/services/gastoIA.service.js', () => gasto);
 
 const clave = vi.fn(async () => 'clave-falsa-de-prueba');
-vi.mock('../src/modules/credentials/credentials.model.js', () => ({ getDecryptedValue: (...a) => clave(...a) }));
+vi.mock('../src/modules/credentials/credentials.model.js', () => ({
+  getDecryptedValue: (...a) => clave(...a),
+  list: vi.fn(async () => []),
+}));
 
 const { lecturaDeLaSemana, variacion, datosDeLaSemana } =
   await import('../src/modules/ia-analisis/lectura.js');

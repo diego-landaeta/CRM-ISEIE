@@ -1,7 +1,7 @@
 import * as consultas from './consultas.js';
 import { cifrasSinRespaldo } from './cifras.js';
 import * as gasto from '../../shared/services/gastoIA.service.js';
-import { soloLaClave } from '../credentials/clave-ia.js';
+import { soloLaClave, ajustesDeIAConDb } from '../credentials/clave-ia.js';
 import { logger } from '../../shared/utils/logger.js';
 
 /**
@@ -34,7 +34,6 @@ import { logger } from '../../shared/utils/logger.js';
  * respuesta dice «julio» pero se ejecuto sin fechas, se ve ahi.
  */
 
-const MODELO = () => process.env.CLAUDE_MODEL || 'claude-sonnet-4-5';
 
 /** Una pregunta no puede dar vueltas sin fin: cada vuelta es una llamada que se paga. */
 export const MAX_VUELTAS = 4;
@@ -91,7 +90,7 @@ export function recortar(valor, max) {
 }
 
 /** La llamada de verdad a Anthropic. Se inyecta en las pruebas para no gastar. */
-export async function llamarAnthropic({ apiKey, system, tools, messages }) {
+export async function llamarAnthropic({ apiKey, system, tools, messages, modelo }) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -99,7 +98,7 @@ export async function llamarAnthropic({ apiKey, system, tools, messages }) {
       'x-api-key': apiKey,
       'anthropic-version': '2023-06-01',
     },
-    body: JSON.stringify({ model: MODELO(), max_tokens: MAX_TOKENS, system, tools, messages }),
+    body: JSON.stringify({ model: modelo, max_tokens: MAX_TOKENS, system, tools, messages }),
     signal: AbortSignal.timeout(TIEMPO_MAX_MS),
   });
   if (!res.ok) {
@@ -156,6 +155,7 @@ export async function preguntar({
       mensaje: 'Falta la clave de Anthropic. Se configura en Ajustes → APIs, o en el servidor.',
     };
   }
+  const ajustes = await ajustesDeIAConDb();
 
   const system = instruccion(hoy);
   const tools = consultas.herramientasParaClaude();
@@ -173,11 +173,11 @@ export async function preguntar({
 
     let r;
     try {
-      r = await llamar({ apiKey, system, tools, messages });
+      r = await llamar({ apiKey, system, tools, messages, modelo: ajustes.modelo });
     } catch (err) {
       // Se apunta el intento fallido: un 4xx o 5xx puede haber consumido entrada.
       await gasto.registrar({
-        projectId, userId, origen: 'ia-analisis', modelo: MODELO(),
+        projectId, userId, origen: 'ia-analisis', modelo: ajustes.modelo,
         fallo: String(err.message).slice(0, 300),
       });
       logger.warn({ err: err.message }, 'IA análisis: Anthropic no respondió');
@@ -189,7 +189,7 @@ export async function preguntar({
 
     const u = r.usage || {};
     await gasto.registrar({
-      projectId, userId, origen: 'ia-analisis', modelo: MODELO(),
+      projectId, userId, origen: 'ia-analisis', modelo: ajustes.modelo,
       entrada: u.input_tokens || 0,
       salida: u.output_tokens || 0,
       cacheLectura: u.cache_read_input_tokens || 0,

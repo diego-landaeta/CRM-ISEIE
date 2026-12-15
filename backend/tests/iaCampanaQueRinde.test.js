@@ -28,8 +28,11 @@ const gasto = {
   estado: vi.fn(async () => ({ porcentaje: 1, cerca: false, queda: 19, tope: 20, gastado: 1 })),
 };
 vi.mock('../src/shared/services/gastoIA.service.js', () => gasto);
-vi.mock('../src/modules/credentials/credentials.model.js', () => ({ getDecryptedValue: async () => 'clave-falsa-de-prueba' }));
 
+vi.mock('../src/modules/credentials/credentials.model.js', () => ({
+  getDecryptedValue: async () => 'clave-falsa-de-prueba',
+  list: vi.fn(async () => []),
+}));
 const { default: pool } = await import('../src/shared/config/db.js');
 const consultas = await import('../src/modules/ia-analisis/consultas.js');
 const { cifrasSinRespaldo } = await import('../src/modules/ia-analisis/cifras.js');

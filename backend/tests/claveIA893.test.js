@@ -39,7 +39,10 @@ vi.mock('../src/modules/credentials/credentials.model.js', () => ({
 }));
 vi.mock('../src/shared/utils/crypto.js', () => ({ decrypt: vi.fn((v) => `descifrada:${v}`), encrypt: vi.fn() }));
 vi.mock('../src/shared/config/db.js', () => ({ query: vi.fn(async () => ({ rows: [] })), getClient: vi.fn() }));
-vi.mock('../src/shared/services/gastoIA.service.js', () => ({ estado: vi.fn(async () => ({ puede: true })) }));
+vi.mock('../src/shared/services/gastoIA.service.js', () => ({
+  estado: vi.fn(async () => ({ puede: true })),
+  MODELOS_CONOCIDOS: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-2'],
+}));
 vi.mock('../src/modules/status/status.model.js', () => ({
   getComponents: vi.fn(async () => [{ slug: 'ia', status: 'operational' }]),
   getActiveIncidents: vi.fn(async () => []),

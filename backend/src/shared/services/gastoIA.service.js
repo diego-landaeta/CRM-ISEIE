@@ -1,6 +1,7 @@
 import { query } from '../config/db.js';
 import { logger } from '../utils/logger.js';
 import { avisaSiCruzaUmbral } from './gastoIAAviso.service.js';
+import { ajustesDeIAConDb } from '../../modules/credentials/clave-ia.js';
 
 /**
  * Cuanto llevamos gastado en IA este mes, y cuando hay que parar (#22, #30).
@@ -40,16 +41,27 @@ import { avisaSiCruzaUmbral } from './gastoIAAviso.service.js';
 
 /** USD por millon de tokens. Solo modelos comprobados contra la documentacion. */
 const PRECIOS = {
+  'claude-opus-5-5': { entrada: 5, salida: 25 },
   'claude-opus-5': { entrada: 5, salida: 25 },
   'claude-opus-4-8': { entrada: 5, salida: 25 },
   'claude-opus-4-7': { entrada: 5, salida: 25 },
   'claude-opus-4-6': { entrada: 5, salida: 25 },
+  'claude-sonnet-5-5': { entrada: 3, salida: 15 },
   'claude-sonnet-5': { entrada: 3, salida: 15 },
   'claude-sonnet-4-6': { entrada: 3, salida: 15 },
   'claude-sonnet-4-5': { entrada: 3, salida: 15 },
+  'claude-haiku-5-5': { entrada: 1, salida: 5 },
   'claude-haiku-4-5': { entrada: 1, salida: 5 },
+  'claude-fable-5-2': { entrada: 10, salida: 50 },
   'claude-fable-5': { entrada: 10, salida: 50 },
 };
+
+/**
+ * Los modelos que sabemos cobrar, en el mismo orden que PRECIOS (gemela de
+ * CRM#1211 / #843). Única lista: ni la pantalla ni la validación guardan una
+ * copia aparte — las dos la piden aquí, así no se desparejan.
+ */
+export const MODELOS_CONOCIDOS = Object.keys(PRECIOS);
 
 /** Si no sabemos el modelo exacto pero si la familia, se cobra por familia. */
 const POR_FAMILIA = {
@@ -110,6 +122,17 @@ export function topeMensual() {
     return 20;
   }
   return n;
+} 
+
+/**
+ * El tope del mes, con lo guardado desde la pantalla primero (gemela de
+ * CRM#1211 / #843) y el `.env` de siempre como reserva. `topeMensual()` se
+ * deja igual —las pruebas existentes la llaman en síncrono— y esta es la que
+ * de verdad manda en `estado()`.
+ */
+export async function topeMensualConDb() {
+  const { tope_mensual_usd } = await ajustesDeIAConDb();
+  return tope_mensual_usd;
 }
 
 // ─── ¿esta puesta la tabla? ──────────────────────────────────────────────────
@@ -180,7 +203,7 @@ function principioDelMes() {
  * «no hay tope», que no es lo mismo que «el tope esta a cero».
  */
 export async function estado() {
-  const tope = topeMensual();
+  const tope = await topeMensualConDb();
   if (!(await hayTabla())) {
     return {
       instalado: false,
@@ -321,5 +344,5 @@ export async function registrar({
 }
 
 export default {
-  precioDe, costeDe, topeMensual, hayTabla, estado, compruebaAntesDeGastar, registrar,
+  precioDe, costeDe, topeMensual, topeMensualConDb, hayTabla, estado, compruebaAntesDeGastar, registrar,
 };

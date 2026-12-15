@@ -12,6 +12,9 @@ router.use(verifyToken);
 router.get('/', puede('credentials.view'), ctrl.list);
 // Qué clave de IA se usa (campus, global o servidor), sin enseñarla (CRM#893).
 router.get('/ia', puede('credentials.view'), ctrl.iaEnUso);
+// Los ajustes de la IA: tope, limites, modelo (gemela de CRM#1211 / #843).
+router.get('/ia/ajustes', puede('credentials.view'), ctrl.ajustesIA);
+router.patch('/ia/ajustes', puede('credentials.edit'), ctrl.ajustarIA);
 router.post('/', puede('credentials.edit'), ctrl.upsert);
 router.post('/:id/test', puede('credentials.edit'), ctrl.test);
 router.delete('/:id', puede('credentials.edit'), ctrl.remove);
