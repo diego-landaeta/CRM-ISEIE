@@ -97,10 +97,11 @@ export default function AvisoFacturacionPausada() {
     <div role="alert" className="mb-4 lg:mb-6 xl:mb-8 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2" data-recorrido="facturacion-pausada">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <PauseCircle size={18} weight="fill" className="text-destructive flex-none" />
-        <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground sm:truncate" title={`Facturación pausada · ${motivo}`}>
+        {/* La fecha antes del motivo: si la línea se corta, se corta el motivo, que sale entero al abrir (QA ronda 6). */}
+        <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground sm:truncate" title={`Facturación pausada desde el ${fecha(estado.pausa.pausada_at)} · ${motivo}`}>
           <span className="font-semibold">Facturación pausada</span>
-          <span className="hidden sm:inline">{' · '}{motivo}</span>
           <span className="text-xs opacity-80">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
+          <span className="hidden sm:inline">{' · '}{motivo}</span>
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
