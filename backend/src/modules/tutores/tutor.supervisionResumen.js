@@ -20,14 +20,21 @@
   tutor.supervision.js con el usuario del supervisor, así que lo que no ve en Supervisión
   tampoco le llega por correo. Ni IBAN ni DNI ni el correo de los tutores: solo su nombre.
 
-  A QUIÉN. A cada persona activa con `tutores.supervisar` y correo, salvo quien lo haya
-  apagado en «Mis preferencias» (aviso `resumen_supervision`, la casilla «No quiero el
-  resumen»). Nunca se habla de uno mismo. Si no hay nada atrasado, no se manda.
+  A QUIÉN. A cada persona activa y con correo que tiene `tutores.supervisar` POR SU ROL
+  (el fijo, uno de más, lo cambiado en Roles o su rol a medida) O POR EXCEPCIÓN, salvo
+  quien lo haya apagado en «Mis preferencias» (aviso `resumen_supervision`, la casilla
+  «No quiero el resumen»). Al superadmin el permiso le viene por serlo («todo, siempre»)
+  y eso NO cuenta (revisión de la PR, 16/12): de serie no le llega; si lo quiere, se le
+  pone la excepción en su ficha, como a cualquiera. Soporte, como el resto: el catálogo
+  no se lo da a ningún rol. Nunca se habla de uno mismo. Si no hay nada atrasado, no se
+  manda.
 
-  FRENOS. El correo solo sale con SUPERVISION_RESUMEN_CORREOS_ACTIVOS=true (apagado de
-  serie: se arma y se anota en el registro, sin llamar a Brevo). Un supervisor que es
-  tutor tampoco lo recibe mientras esté puesto el freno de correos a tutores. La clave
-  del correo lleva el lunes: ni un reinicio ni dos vueltas lo repiten.
+  FRENOS. El correo solo sale con el interruptor encendido: Configuración › Módulos y
+  tareas programadas («Resumen semanal de tutores») y, si la pantalla no dice nada,
+  SUPERVISION_RESUMEN_CORREOS_ACTIVOS=true en el `.env` (supervisionResumen.interruptor.js).
+  Apagado de serie: se arma y se anota en el registro, sin llamar a Brevo. Un supervisor
+  que es tutor tampoco lo recibe mientras esté puesto el freno de correos a tutores. La
+  clave del correo lleva el lunes: ni un reinicio ni dos vueltas lo repiten.
 
   La vista previa (GET /api/tutores/supervision/resumen-semanal) arma el mismo correo para
   quien mira, con sus datos de ahora, y dice si le saldría y por qué no.
@@ -48,6 +55,7 @@ import { ESPERA } from '../consultas/consultas.avisosAgrupados.js';
 import { existeEquipos, existeTipos } from '../tasks/tasks.equipos.model.js';
 import { diasAvisoAdmin } from './tutor.entregasAdministracion.js';
 import { horaDe } from '../../jobs/latido.js';
+import { correosActivos, CLAVE_CORREOS_RESUMEN } from './supervisionResumen.interruptor.js';
 import {
   lista, campusQueMira, sqlTareaDeTutora, VIVA,
 } from './tutor.supervision.js';
@@ -67,10 +75,19 @@ const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 /** La hora de los lunes (Madrid): la de la pantalla de tareas programadas, SUPERVISION_RESUMEN_HORA o las 8. */
 export const horaDelResumen = (env = process.env) => horaDe('supervision_resumen', 'SUPERVISION_RESUMEN_HORA', 8, env);
 
-/** El interruptor del correo (SUPERVISION_RESUMEN_CORREOS_ACTIVOS). Apagado de serie. */
-export function correosActivos(env = process.env) {
-  const v = String(env.SUPERVISION_RESUMEN_CORREOS_ACTIVOS || '').toLowerCase();
-  return v === 'true' || v === '1';
+/** El interruptor del correo: la pantalla de módulos y, si no dice nada, el `.env`. Apagado de serie. */
+export { correosActivos, CLAVE_CORREOS_RESUMEN };
+
+/**
+ * Si a esa persona le llega de serie, con lo que devuelve `explicarPermisos`: tiene
+ * `tutores.supervisar` por su rol o por excepción. Al superadmin todo le viene por serlo
+ * (permissions/resolver.js), así que a él solo le cuenta la excepción puesta en su ficha.
+ */
+export function loRecibeDeSerie(e) {
+  if (e?.mapa?.[PERMISO] !== true) return false;
+  // Le viene por ser superadmin, no por su rol ni por excepción: solo cuenta si además se la han puesto.
+  if (e.origenes?.[PERMISO]?.tipo === 'superadmin') return e.excepciones?.[PERMISO] === true;
+  return true;
 }
 
 /** La ficha del tutor en Supervisión (Mi campus › Supervisión de tutores). */
@@ -286,16 +303,18 @@ export async function loTieneApagado(userId) {
  */
 export async function destinatarios() {
   // Antes de preguntar a los permisos de cada uno (lo que manda), se descarta en la base a
-  // quien no puede tenerlo por ningún lado: ni por su rol (el del catálogo, o super admin y
-  // soporte), ni por un rol personalizado, ni por un ajuste de su rol, ni por excepción.
-  const rolesDeSerie = ['superadmin', 'soporte', ...(POR_CLAVE[PERMISO]?.roles || [])];
+  // quien no puede tenerlo por ningún lado: ni por su rol (el del catálogo, principal o de
+  // más), ni por un rol a medida, ni por un ajuste de su rol, ni por excepción. Superadmin
+  // y soporte no entran por serlo: solo por esas mismas vías (`loRecibeDeSerie`).
+  const rolesDeSerie = POR_CLAVE[PERMISO]?.roles || [];
   const { rows } = await query(
     `SELECT u.id, u.nombre, u.email, u.role, ${ES_TUTOR} AS es_tutor
        FROM users u
       WHERE u.active AND NOT COALESCE(u.ya_no_trabaja_aqui, false)
         AND u.email IS NOT NULL AND u.email <> ''
         AND NOT EXISTS (SELECT 1 FROM avisos_apagados a WHERE a.user_id = u.id AND a.aviso = $1)
-        AND (u.role::text = ANY($2::text[]) OR u.custom_role_id IS NOT NULL
+        AND (u.role::text = ANY($2::text[]) OR COALESCE(u.roles_extra, '{}')::text[] && $2::text[]
+             OR u.custom_role_id IS NOT NULL
              OR EXISTS (SELECT 1 FROM user_permission_overrides o
                          WHERE o.user_id = u.id AND o.resource = 'tutores' AND o.action = 'supervisar' AND o.allowed)
              OR EXISTS (SELECT 1 FROM role_permission_overrides r
@@ -305,7 +324,7 @@ export async function destinatarios() {
   const out = [];
   for (const r of rows) {
     try {
-      if ((await explicarPermisos(r.id))?.mapa?.[PERMISO] === true) out.push({ ...r, id: Number(r.id) });
+      if (loRecibeDeSerie(await explicarPermisos(r.id))) out.push({ ...r, id: Number(r.id) });
     } catch (err) {
       logger.warn({ err: err.message, userId: r.id }, 'resumen de supervisión: no se pudieron leer los permisos de una persona');
     }
@@ -342,7 +361,7 @@ export async function enviarResumenes({ ahora = new Date(), enviar = sendEmail, 
       }
       if (!activos) {
         r.apagado += 1;
-        logger.info({ userId: p.id, subject: c.asunto }, 'resumen de supervisión armado sin enviar (SUPERVISION_RESUMEN_CORREOS_ACTIVOS apagado)');
+        logger.info({ userId: p.id, subject: c.asunto }, 'resumen de supervisión armado sin enviar (el interruptor del correo está apagado)');
         continue;
       }
       const e = await enviar({
@@ -371,13 +390,17 @@ export async function vistaPrevia(req, { ahora = new Date(), env = process.env }
   const marca = await marcaDeSusCampus(datos.campus);
   const c = cuerpoDelResumen({ persona: p, datos, marca });
   const apagadoPorMi = await loTieneApagado(userId);
+  const recibe = loRecibeDeSerie(await explicarPermisos(userId));
   const frenoTutores = Boolean(p.es_tutor) && noEscribirATutores();
   const activos = correosActivos(env);
   let motivo = null;
-  if (apagadoPorMi) motivo = 'Lo tienes apagado en «Mis preferencias».';
+  if (!recibe) {
+    motivo = 'Ves todos los campus por ser superadmin, pero el resumen solo llega a quien tiene «Supervisar tutores» '
+      + 'por su rol o por excepción. Si lo quieres, que te pongan esa excepción en tu ficha.';
+  } else if (apagadoPorMi) motivo = 'Lo tienes apagado en «Mis preferencias».';
   else if (!c) motivo = 'Esta semana no hay nada atrasado: no saldría.';
   else if (frenoTutores) motivo = 'Está puesto el freno de correos a tutores.';
-  else if (!activos) motivo = 'El envío está apagado en este CRM (SUPERVISION_RESUMEN_CORREOS_ACTIVOS).';
+  else if (!activos) motivo = 'El envío está apagado en este CRM: se enciende en Configuración › Módulos y tareas programadas («Resumen semanal de tutores»).';
   return {
     asunto: c?.asunto || null,
     html: c?.htmlContent || null,
@@ -385,6 +408,6 @@ export async function vistaPrevia(req, { ahora = new Date(), env = process.env }
     conAtrasos: datos.conAtrasos.map(({ enlace: _e, ...f }) => f),
     totales: datos.totales,
     umbrales: datos.umbrales,
-    envio: { saldria: !motivo, motivo, apagadoPorMi, frenoTutores, correosActivos: activos, hora: horaDelResumen(env) },
+    envio: { saldria: !motivo, motivo, recibe, apagadoPorMi, frenoTutores, correosActivos: activos, hora: horaDelResumen(env) },
   };
 }

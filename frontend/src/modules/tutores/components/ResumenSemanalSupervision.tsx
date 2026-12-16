@@ -9,11 +9,12 @@ import { VistaPrevia } from './AvisarTutorDialog';
 /*
   El resumen de los lunes al supervisor (CRM-ISEIE#877, gemela de CRM#1259), en la pestaña de Supervisión.
 
-  Los lunes por la mañana, a quien tiene `tutores.supervisar`, le llega un correo con lo
-  atrasado de cada tutor de sus campus. Aquí se ve ese mismo correo con los datos de ahora
-  (lo arma el servidor con la plantilla común) y se dice si le saldría y, si no, por qué:
-  apagado en «Mis preferencias», nada atrasado, el freno de correos a tutores o el envío
-  apagado en este CRM.
+  Los lunes por la mañana, a quien tiene `tutores.supervisar` por su rol o por excepción,
+  le llega un correo con lo atrasado de cada tutor de sus campus. Aquí se ve ese mismo
+  correo con los datos de ahora (lo arma el servidor con la plantilla común) y se dice si
+  le saldría y, si no, por qué: superadmin sin la excepción (ve la pantalla, pero el correo
+  no le llega por serlo), apagado en «Mis preferencias», nada atrasado, el freno de correos
+  a tutores o el envío apagado en Módulos y tareas programadas.
 
   Cerrado de serie: el servidor recorre todos los tutores de sus campus, y eso solo se
   pide al abrirlo. Solo lee.
@@ -90,10 +91,11 @@ export default function ResumenDeLosLunes({ elegir }: { elegir: (id: number) => 
                 {envio.saldria
                   ? `Te llegaría el lunes a partir de las ${envio.hora}:00.`
                   : <>No te saldría: {envio.motivo}</>}
-                {' '}
-                {envio.apagadoPorMi
+                {/* Sin la casilla (no le llega de serie), no hay nada que tocar en Mis preferencias. */}
+                {envio.recibe && ' '}
+                {envio.recibe && (envio.apagadoPorMi
                   ? <Link to="/preferencias" className="font-medium text-primary underline-offset-2 hover:underline">Encenderlo en Mis preferencias</Link>
-                  : <Link to="/preferencias" className="font-medium text-primary underline-offset-2 hover:underline">«No quiero el resumen», en Mis preferencias</Link>}
+                  : <Link to="/preferencias" className="font-medium text-primary underline-offset-2 hover:underline">«No quiero el resumen», en Mis preferencias</Link>)}
               </p>
 
               <p className="text-xs text-muted-foreground">

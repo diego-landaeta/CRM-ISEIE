@@ -674,5 +674,6 @@ export interface ResumenSemanalSupervision {
   tutores: number; conAtrasos: TutorConAtrasos[];
   totales: { consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number };
   umbrales: { horasConsultas: number; diasEntregas: number; conEntregas: boolean };
-  envio: { saldria: boolean; motivo: string | null; apagadoPorMi: boolean; frenoTutores: boolean; correosActivos: boolean; hora: number };
+  /** `recibe`: le llega de serie (`tutores.supervisar` por su rol o por excepción; al superadmin, no por serlo). */
+  envio: { saldria: boolean; motivo: string | null; recibe: boolean; apagadoPorMi: boolean; frenoTutores: boolean; correosActivos: boolean; hora: number };
 }

@@ -12,6 +12,13 @@ import jwt from 'jsonwebtoken';
  * pantalla, sin IBAN ni DNI, con el interruptor del envío apagado de serie y la casilla de
  * «Mis preferencias». La vista previa, en GET /api/tutores/supervision/resumen-semanal.
  *
+ * Revisión del 16/12:
+ *   · el interruptor del correo, desde Configuración › Módulos y tareas programadas
+ *     (PATCH /api/tareas-programadas/modulos/SUPERVISION_RESUMEN_CORREOS_ACTIVOS); el
+ *     `.env`, solo de serie;
+ *   · de serie solo a quien tiene `tutores.supervisar` por su rol (también a medida) o
+ *     por excepción: ni al superadmin por serlo ni a soporte.
+ *
  * Con base de verdad (la local de las pruebas), como supervisionTutores.
  *   npx vitest run tests/supervisionResumen877.test.js
  */
@@ -23,11 +30,15 @@ const { errorHandler } = await import('../src/shared/middleware/errorHandler.js'
 const R = await import('../src/modules/tutores/tutor.supervisionResumen.js');
 const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
 const { _internos: job } = await import('../src/jobs/supervisionResumenScheduler.js');
+const { default: tareasProgramadas } = await import('../src/modules/tareas-programadas/index.js');
+const { moduloDe } = await import('../src/modules/tareas-programadas/modulos.catalogo.js');
+const { refrescarModulos, ponerModulos } = await import('../src/shared/config/modulosPantalla.js');
 
 const app = express();
 app.use(express.json());
 app.use(tutores.prefix, tutores.router);
 app.use(users.prefix, users.router);
+app.use(tareasProgramadas.prefix, tareasProgramadas.router);
 app.use(errorHandler);
 const request = supertest(app);
 
@@ -37,6 +48,7 @@ const ids = { users: [], projects: [], issuers: [] };
 const AHORA = new Date();
 const DIA = 86_400_000;
 const hace = (dias) => new Date(AHORA.getTime() - dias * DIA);
+let SOPORTE; let A_MEDIDA; let ROL_A_MEDIDA;
 let P; let OTRO; let SUPER; let SUPERVISOR; let SUPERVISORA_ADMIN; let ADMIN; let TUTOR; let REDACTORA; let AJENA; let AL_DIA;
 
 const como = (u) => ({ Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u.role }, process.env.JWT_SECRET, { expiresIn: '10m' })}` });
@@ -80,6 +92,13 @@ beforeAll(async () => {
   REDACTORA = await persona('Redactora dos empresas', 'tutor_redactor', [P, OTRO]);
   AJENA = await persona('Ajena', 'tutor', [OTRO]);
   AL_DIA = await persona('Tutora al dia', 'tutor', [P]);
+  // Soporte ve todos los campus, pero el permiso no se lo da su rol.
+  SOPORTE = await persona('Soporte', 'soporte');
+  // Por su rol: un rol a medida que trae «Supervisar tutores».
+  [ROL_A_MEDIDA] = await q(`INSERT INTO custom_roles (label, base_role, permissions) VALUES ($1, 'tutor', $2) RETURNING id`,
+    [`${MARCA} supervisora`, JSON.stringify({ 'tutores.supervisar': true })]);
+  A_MEDIDA = await persona('Supervisora a medida', 'tutor', [P]);
+  await q('UPDATE users SET custom_role_id = $2 WHERE id = $1', [A_MEDIDA.id, ROL_A_MEDIDA.id]);
 
   // Consultas: una de su campus fuera de plazo, una reciente (en plazo) y, de la redactora,
   // una fuera de plazo en el OTRO campus (el supervisor no la ve).
@@ -129,6 +148,9 @@ afterAll(async () => {
   await q('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::int[])', [ids.users]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [ids.users]);
   await q('DELETE FROM users WHERE id = ANY($1::int[])', [ids.users]);
+  if (ROL_A_MEDIDA) await q('DELETE FROM custom_roles WHERE id = $1', [ROL_A_MEDIDA.id]);
+  await q('DELETE FROM modulos_ajustes WHERE clave = $1', [R.CLAVE_CORREOS_RESUMEN]);
+  await refrescarModulos();
   await q('DELETE FROM projects WHERE id = ANY($1::int[])', [ids.projects]);
   await q('DELETE FROM invoice_issuers WHERE id = ANY($1::int[])', [ids.issuers]);
   await pool.end();
@@ -182,11 +204,37 @@ describe('lo atrasado de cada tutor, con el alcance de su Supervisión', () => {
 });
 
 describe('a quién le llega', () => {
-  it('a quien tiene el permiso; no al admin sin él ni a los tutores', async () => {
+  it('a quien tiene el permiso por excepción o por su rol; no al admin sin él ni a los tutores', async () => {
     const lista = (await R.destinatarios()).map((p) => p.id);
-    expect(lista).toEqual(expect.arrayContaining([SUPERVISOR.id, SUPERVISORA_ADMIN.id]));
+    expect(lista).toEqual(expect.arrayContaining([SUPERVISOR.id, SUPERVISORA_ADMIN.id, A_MEDIDA.id]));
     expect(lista).not.toContain(ADMIN.id);
     expect(lista).not.toContain(TUTOR.id);
+  });
+
+  it('ni al superadmin por serlo ni a soporte: de serie no les llega', async () => {
+    const lista = (await R.destinatarios()).map((p) => p.id);
+    expect(lista).not.toContain(SUPER.id);
+    expect(lista).not.toContain(SOPORTE.id);
+  });
+
+  it('al superadmin con la excepción puesta en su ficha, sí', async () => {
+    await darSupervisar(SUPER);
+    try {
+      expect((await R.destinatarios()).map((p) => p.id)).toContain(SUPER.id);
+    } finally {
+      await q(`DELETE FROM user_permission_overrides WHERE user_id = $1 AND resource = 'tutores' AND action = 'supervisar'`, [SUPER.id]);
+    }
+  });
+
+  it('loRecibeDeSerie: el origen manda, no el rol', () => {
+    const K = 'tutores.supervisar';
+    expect(R.loRecibeDeSerie({ mapa: { [K]: true }, origenes: { [K]: { tipo: 'superadmin' } }, excepciones: {} })).toBe(false);
+    expect(R.loRecibeDeSerie({ mapa: { [K]: true }, origenes: { [K]: { tipo: 'superadmin' } }, excepciones: { [K]: true } })).toBe(true);
+    expect(R.loRecibeDeSerie({ mapa: { [K]: true }, origenes: { [K]: { tipo: 'excepcion' } }, excepciones: { [K]: true } })).toBe(true);
+    expect(R.loRecibeDeSerie({ mapa: { [K]: true }, origenes: { [K]: { tipo: 'ajuste_rol', rol: 'soporte' } }, excepciones: {} })).toBe(true);
+    expect(R.loRecibeDeSerie({ mapa: { [K]: true }, origenes: { [K]: { tipo: 'rol_a_medida' } }, excepciones: {} })).toBe(true);
+    expect(R.loRecibeDeSerie({ mapa: { [K]: false }, origenes: { [K]: { tipo: 'ninguno' } }, excepciones: {} })).toBe(false);
+    expect(R.loRecibeDeSerie(null)).toBe(false);
   });
 
   it('«No quiero el resumen» en Mis preferencias: sale de la lista, y vuelve al encenderlo', async () => {
@@ -203,6 +251,20 @@ describe('a quién le llega', () => {
     expect(suyo.body.data.find((a) => a.aviso === 'resumen_supervision')).not.toHaveProperty('permiso');
     const otro = await request.get('/api/users/mis-avisos').set(como(TUTOR));
     expect(otro.body.data.map((a) => a.aviso)).not.toContain('resumen_supervision');
+  });
+
+  it('el superadmin sin la excepción no tiene la casilla (no le llega); con ella, sí', async () => {
+    const sin = await request.get('/api/users/mis-avisos').set(como(SUPER));
+    expect(sin.status).toBe(200);
+    expect(sin.body.data.map((a) => a.aviso)).not.toContain('resumen_supervision');
+    await darSupervisar(SUPER);
+    try {
+      const con = await request.get('/api/users/mis-avisos').set(como(SUPER));
+      expect(con.body.data.map((a) => a.aviso)).toContain('resumen_supervision');
+      expect(con.body.data.find((a) => a.aviso === 'resumen_supervision')).not.toHaveProperty('soloSi');
+    } finally {
+      await q(`DELETE FROM user_permission_overrides WHERE user_id = $1 AND resource = 'tutores' AND action = 'supervisar'`, [SUPER.id]);
+    }
   });
 });
 
@@ -235,9 +297,16 @@ describe('la vista previa', () => {
     expect(r.status).toBe(200);
     expect(r.body.data.html).toContain(TUTOR.nombre);
     expect(r.body.data.conAtrasos.find((f) => f.id === TUTOR.id)).toMatchObject({ total: 4 });
-    expect(r.body.data.envio).toMatchObject({ saldria: false, correosActivos: false, apagadoPorMi: false, hora: R.horaDelResumen() });
+    expect(r.body.data.envio).toMatchObject({ saldria: false, recibe: true, correosActivos: false, apagadoPorMi: false, hora: R.horaDelResumen() });
     expect(Number.isInteger(r.body.data.envio.hora)).toBe(true);
-    expect(r.body.data.envio.motivo).toMatch(/SUPERVISION_RESUMEN_CORREOS_ACTIVOS/);
+    expect(r.body.data.envio.motivo).toMatch(/Módulos y tareas programadas/);
+  });
+
+  it('el superadmin ve la vista previa, y le dice que no le llega por serlo', async () => {
+    const r = await request.get('/api/tutores/supervision/resumen-semanal').set(como(SUPER));
+    expect(r.status).toBe(200);
+    expect(r.body.data.envio).toMatchObject({ saldria: false, recibe: false });
+    expect(r.body.data.envio.motivo).toMatch(/superadmin/);
   });
 
   it('sin el permiso, 403', async () => {
@@ -245,6 +314,59 @@ describe('la vista previa', () => {
     expect(r.status).toBe(403);
     const a = await request.get('/api/tutores/supervision/resumen-semanal').set(como(ADMIN));
     expect(a.status).toBe(403);
+  });
+});
+
+describe('el interruptor del correo, desde la pantalla (Módulos y tareas programadas)', () => {
+  const CLAVE = 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS';
+  const nuestros = (enviar) => enviar.mock.calls.map(([c]) => c).filter((c) => c.to === SUPERVISORA_ADMIN.email);
+  const limpiar = async () => { await q('DELETE FROM modulos_ajustes WHERE clave = $1', [CLAVE]); await refrescarModulos(); };
+
+  it('está en el catálogo de módulos, en Correos, apagado de serie', () => {
+    expect(R.CLAVE_CORREOS_RESUMEN).toBe(CLAVE);
+    expect(moduloDe(CLAVE)).toMatchObject({ grupo: 'correos', tipo: 'interruptor', deSerie: false });
+  });
+
+  it('la pantalla manda; sin nada en ella, el .env; sin nada, apagado', () => {
+    try {
+      ponerModulos([]);
+      expect(R.correosActivos({})).toBe(false);
+      expect(R.correosActivos({ [CLAVE]: 'true' })).toBe(true);
+      expect(R.correosActivos({ [CLAVE]: '1' })).toBe(true);
+      ponerModulos([{ clave: CLAVE, encendido: true }]);
+      expect(R.correosActivos({})).toBe(true);
+      ponerModulos([{ clave: CLAVE, encendido: false }]);
+      expect(R.correosActivos({ [CLAVE]: 'true' })).toBe(false);
+    } finally {
+      ponerModulos([]);
+    }
+  });
+
+  it('encenderlo en la pantalla hace salir el correo sin tocar el .env, y apagarlo lo para', async () => {
+    try {
+      const on = await request.patch(`/api/tareas-programadas/modulos/${CLAVE}`).set(como(SUPER)).send({ encendido: true });
+      expect(on.status).toBe(200);
+      expect(on.body.data.modulo).toMatchObject({ clave: CLAVE, encendido: true, origen: 'pantalla' });
+      const enviar = vi.fn(async () => ({ sent: true }));
+      await R.enviarResumenes({ ahora: AHORA, enviar, env: {} });
+      expect(nuestros(enviar)).toHaveLength(1);
+      const vista = await request.get('/api/tutores/supervision/resumen-semanal').set(como(SUPERVISORA_ADMIN));
+      expect(vista.body.data.envio).toMatchObject({ correosActivos: true, saldria: true });
+
+      const off = await request.patch(`/api/tareas-programadas/modulos/${CLAVE}`).set(como(SUPER)).send({ encendido: false });
+      expect(off.body.data.modulo).toMatchObject({ encendido: false, origen: 'pantalla' });
+      const enviar2 = vi.fn(async () => ({ sent: true }));
+      await R.enviarResumenes({ ahora: AHORA, enviar: enviar2, env: { [CLAVE]: 'true' } });
+      expect(nuestros(enviar2)).toHaveLength(0);
+    } finally {
+      await limpiar();
+    }
+  });
+
+  it('cambiarlo pide el permiso de la pantalla: un admin sin él, 403', async () => {
+    const r = await request.patch(`/api/tareas-programadas/modulos/${CLAVE}`).set(como(ADMIN)).send({ encendido: true });
+    expect(r.status).toBe(403);
+    expect(R.correosActivos({})).toBe(false);
   });
 });
 

@@ -7,8 +7,9 @@ import { vigilar } from './latido.js';
  * atrasado de cada tutor de sus campus (tutores/tutor.supervisionResumen.js).
  *
  * Una vez por lunes, desde su hora de Madrid. La clave de cada correo lleva el lunes, así
- * que ni un reinicio el mismo día lo repite. El correo solo sale con
- * SUPERVISION_RESUMEN_CORREOS_ACTIVOS=true; la tarea se apaga con
+ * que ni un reinicio el mismo día lo repite. El correo solo sale con su interruptor
+ * encendido (Módulos y tareas programadas; el .env, SUPERVISION_RESUMEN_CORREOS_ACTIVOS,
+ * de serie); la tarea se apaga con
  * SUPERVISION_RESUMEN_DISABLED=1 o desde la pantalla de tareas programadas.
  */
 

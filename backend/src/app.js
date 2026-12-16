@@ -698,7 +698,7 @@ if (process.env.NODE_ENV !== 'test') {
       ['consultas de los campus', startConsultasCampusScheduler],
       ['alumnos de los campus', startConsultasAlumnosScheduler],
       ['resumen semanal de consultas', startConsultasResumenScheduler],
-      // El resumen de los lunes al supervisor de tutores (#877). El correo, solo con SUPERVISION_RESUMEN_CORREOS_ACTIVOS.
+      // El resumen de los lunes al supervisor de tutores (#877). El correo, solo con su interruptor (Módulos y tareas programadas).
       ['resumen semanal al supervisor de tutores', startSupervisionResumenScheduler],
       // El seguimiento de WhatsApp de cada mañana (CRM-ISEIE#1186): WHATSAPP_SEGUIMIENTO_DISABLED.
       ['seguimiento de WhatsApp', startWhatsappSeguimientoScheduler],

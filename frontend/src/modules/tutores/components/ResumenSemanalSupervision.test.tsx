@@ -25,7 +25,7 @@ const BASE = {
   }],
   totales: { consultasFueraDePlazo: 1, entregasAtrasadas: 2, alumnosSinMensajes: 0, tareasVencidas: 1 },
   umbrales: { horasConsultas: 48, diasEntregas: 5, conEntregas: true },
-  envio: { saldria: false, motivo: 'El envío está apagado en este CRM (SUPERVISION_RESUMEN_CORREOS_ACTIVOS).', apagadoPorMi: false, frenoTutores: false, correosActivos: false, hora: 8 },
+  envio: { saldria: false, motivo: 'El envío está apagado en este CRM: se enciende en Configuración › Módulos y tareas programadas («Resumen semanal de tutores»).', recibe: true, apagadoPorMi: false, frenoTutores: false, correosActivos: false, hora: 8 },
 };
 
 vi.mock('@/shared/api/client', () => ({
@@ -60,7 +60,7 @@ describe('el resumen de los lunes en Supervisión', () => {
     pintar();
     abrir();
     expect(await screen.findByText(/No te saldría/)).toBeTruthy();
-    expect(screen.getByText(/SUPERVISION_RESUMEN_CORREOS_ACTIVOS/)).toBeTruthy();
+    expect(screen.getByText(/Módulos y tareas programadas/)).toBeTruthy();
     expect(pedidas).toEqual(['/tutores/supervision/resumen-semanal']);
     expect(screen.getByText('Tutor Atrasado')).toBeTruthy();
     expect(screen.getByText('1 consulta fuera de plazo · 2 entregas sin corregir hace más de 5 días · 1 tarea vencida')).toBeTruthy();
@@ -81,6 +81,16 @@ describe('el resumen de los lunes en Supervisión', () => {
     pintar();
     abrir();
     expect(await screen.findByRole('link', { name: 'Encenderlo en Mis preferencias' })).toBeTruthy();
+  });
+
+  it('al superadmin sin la excepción: por qué no le llega y sin enlace a Mis preferencias (no tiene la casilla)', async () => {
+    respuesta = { ...BASE, envio: { ...BASE.envio, recibe: false, motivo: 'Ves todos los campus por ser superadmin, pero el resumen solo llega a quien tiene «Supervisar tutores» por su rol o por excepción.' } };
+    pintar();
+    abrir();
+    expect(await screen.findByText(/por ser superadmin/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /Mis preferencias/ })).toBeNull();
+    // El correo se puede ver igual: es lo que le llegaría con la excepción.
+    expect(screen.getByRole('button', { name: 'Ver el correo' })).toBeTruthy();
   });
 
   it('el correo tal cual, en un iframe sin permisos, con su asunto', async () => {
