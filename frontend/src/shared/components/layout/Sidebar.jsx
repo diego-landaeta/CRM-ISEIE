@@ -633,9 +633,11 @@ export function entradasDeSeccion(section, { user, can, soloColab }) {
   return section.items
     .map((it) => {
       if (it.sectionPrefixes?.includes('/informes') && it.sectionPrefixes?.includes('/activity')) {
-        // Tal cual estaba en el componente (`role` es la lista de roles).
-        const isAdmin = role === 'admin' || role === 'superadmin' || role === 'soporte';
-        return { ...it, to: isAdmin ? '/informes' : '/activity' };
+        // #1184: lo decide el permiso, no el rol (antes comparaba la lista de roles con un
+        // texto y nunca coincidía: todos iban a Actividad). Quien ve informes (todos los
+        // roles traen al menos los suyos) va a Reportes; si no, a Actividad.
+        const veInformes = can?.('reports.view') || can?.('reports.mis_informes');
+        return { ...it, to: veInformes ? '/informes' : '/activity' };
       }
       return it;
     })
