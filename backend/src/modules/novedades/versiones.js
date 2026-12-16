@@ -13,6 +13,28 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.4",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.4",
+    "intro": "El cobro automático de ventas con muchas cuotas ya se programa en Stripe.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "Ventas con más de 8 cuotas en el cobro automático",
+            "texto": "Stripe no admite planes tan largos y rechazaba la venta entera. Ahora se programan las 8 próximas cuotas y las demás entran solas a medida que se van cobrando. En la ficha de la venta, esas cuotas dicen «Se programa sola más adelante».",
+            "roles": [
+              "admin",
+              "superadmin",
+              "gestor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.3",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.3",

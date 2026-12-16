@@ -66,6 +66,13 @@ export const HORA_DE_COBRO = 9;
 const MAX_DIAS = 365;
 /** Stripe no cobra menos de 0,50 €. */
 const MINIMO = 0.5;
+/**
+ * Stripe admite como mucho 10 fases por calendario. Al actualizar uno en curso, el
+ * CRM añade la fase de ahora y, a veces, un hueco de 0 €: quedan 8 para cuotas. Las
+ * demás entran solas cuando se cobra una (la vuelta de cada hora rehace la ventana).
+ * Con más, Stripe rechazaba el plan entero (ISEIE, venta 767, 16/12).
+ */
+export const MAX_FASES = 8;
 
 /*
   Rechazos que no se arreglan esperando unos días: no se reintentan. El alumno
@@ -145,7 +152,12 @@ export function planificar({ cuotas, pendiente, hoy, yaEnStripe = new Set() }) {
     }
     buenas.push({ ...f, dias });
   }
-  return { fases: buenas, problemas };
+  // La última que entra dura hasta la siguiente cuota (no un día): así el calendario
+  // sigue vivo hasta que la ventana avance y la añada.
+  for (const r of buenas.slice(MAX_FASES)) {
+    problemas.push({ installmentId: r.installmentId, numero: r.numero, motivo: `Se programa sola más adelante: Stripe lleva como mucho ${MAX_FASES} cuotas por delante y esta entra cuando se cobre una de las anteriores.` });
+  }
+  return { fases: buenas.slice(0, MAX_FASES), problemas };
 }
 
 /** El texto que el alumno lee junto al botón de pagar: su consentimiento. */
