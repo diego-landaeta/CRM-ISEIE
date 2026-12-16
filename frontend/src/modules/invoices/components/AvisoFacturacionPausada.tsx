@@ -89,16 +89,17 @@ export default function AvisoFacturacionPausada() {
   // abre igual que antes «Ver los N error(es)». Mismos datos y mismas anclas.
   // El margen de abajo es el relleno de <main>: las barras de pestañas (SubNav)
   // suben eso mismo con margen negativo y, con menos, tapaban el aviso.
+  // Desde 640 px la línea no baja: si el motivo no cabe, se corta con «…» y
+  // entero va en el título y al abrir (QA ronda 1: a 1280 ocupaba dos líneas).
+  const motivo = pendientes ? `Sigue habiendo ${pendientes.length} error(es)` : estado.pausa.motivo;
   const boton = 'inline-flex items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10';
   return (
     <div role="alert" className="mb-4 lg:mb-6 xl:mb-8 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2" data-recorrido="facturacion-pausada">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <PauseCircle size={18} weight="fill" className="text-destructive flex-none" />
-        <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground">
+        <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground sm:truncate" title={`Facturación pausada · ${motivo}`}>
           <span className="font-semibold">Facturación pausada</span>
-          <span className="hidden sm:inline">
-            {' · '}{pendientes ? `Sigue habiendo ${pendientes.length} error(es)` : estado.pausa.motivo}
-          </span>
+          <span className="hidden sm:inline">{' · '}{motivo}</span>
           <span className="text-xs opacity-80">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -127,7 +128,7 @@ export default function AvisoFacturacionPausada() {
       </div>
       {abierto && (
         <div className="mt-2 border-t border-destructive/20 pt-2 text-xs text-destructive-soft-foreground space-y-1.5">
-          <p className="sm:hidden break-words">{pendientes ? `Sigue habiendo ${pendientes.length} error(es).` : estado.pausa.motivo}</p>
+          <p className="break-words font-semibold">{motivo}{pendientes ? '.' : ''}</p>
           <p>
             No se emiten facturas nuevas. La auditoría no corrige nada: arréglalo y pulsa «Marcar como solucionado»;
             solo se reanuda si vuelve a salir limpia.
