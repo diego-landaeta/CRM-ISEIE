@@ -14,7 +14,7 @@ import QuickStatusChange from '../QuickStatusChange';
 import type { TimelineItem } from '../../hooks/useLeads';
 import { DIPLOMA_EN_LA_FICHA, cuotaCobrada, cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
 import { useContactarDesdeLaFicha } from '../../hooks/useContactarDesdeLaFicha';
-import { ActividadEnMovil, loQuePende } from './FichaActividad';
+import { ActividadEnMovil, loQuePende, quePosponer, type QuePosponer } from './FichaActividad';
 import { DiplomasDeLaFicha, SeccionDuplicados } from './FichaColumnaDatos';
 import { getInitials } from './InfoField';
 import { euros, haceCuanto } from './fechasDeLaFicha';
@@ -107,12 +107,15 @@ function Redondo({ icono, texto, onClick, disabled, primario, etiqueta, title }:
 }
 
 /** Lo que toca hacer ya: la cuota vencida o el recordatorio que pasó. Si no hay nada, no sale. */
-function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer, onHecho }: {
+function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer: posponer, onHecho }: {
   resumen: ResumenDeLaFicha; reminders: Reminder[];
-  onIrACobrar: () => void; onPosponer: () => void; onHecho: (id: number) => void;
+  onIrACobrar: () => void; onPosponer: (que: QuePosponer) => void; onHecho: (id: number) => void;
 }) {
-  const { vencida, recordatorio } = loQuePende(resumen, reminders);
+  const pende = loQuePende(resumen, reminders);
+  const { vencida, recordatorio } = pende;
   if (!vencida && !recordatorio) return null;
+  // Lo mismo que en el PC: aparta lo que se ve (CLICK-PATH-002).
+  const onPosponer = () => posponer(quePosponer(pende));
   let titulo: string;
   let detalle: string;
   let principal: ReactNode;
@@ -181,7 +184,7 @@ export default function FichaMovil({
   onEstadoCambiado: () => void;
   onConvertir: () => void;
   onNota: () => void;
-  onPosponer: () => void;
+  onPosponer: (que: QuePosponer) => void;
   onRecordatorioHecho: (id: number) => void;
   onFusionar: () => void;
   onLlamada: (nota: string) => Promise<unknown> | unknown;

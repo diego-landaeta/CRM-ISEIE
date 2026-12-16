@@ -5,7 +5,7 @@ import {
 } from '@phosphor-icons/react';
 import type { Interaction, Reminder } from '@/shared/types';
 import Pestanas, { PanelPestana } from '@/shared/components/ui/Pestanas';
-import { diasHasta, formatDia, yaPaso } from '@/shared/lib/fechas';
+import { diasHasta, formatDia } from '@/shared/lib/fechas';
 import type { TimelineItem } from '../../hooks/useLeads';
 import { cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
 import { diaYMes, euros, haceCuanto } from './fechasDeLaFicha';
@@ -82,28 +82,67 @@ function FilaSuceso({ s }: { s: Suceso }) {
   );
 }
 
+/** La nota con la que se pospone una cuota: así se sabe que ese recordatorio es de ella. */
+export const notaDeCuota = (numero: number | string) => `Cobrar la cuota ${numero}`;
+
+/**
+ * Lo que «Posponer» aparta (CLICK-PATH-002, QA de CRM#1523). Antes solo abría el
+ * diálogo y creaba un recordatorio NUEVO: el viejo seguía sin hacer y el bloque
+ * decía lo mismo. Ahora el recordatorio que se pospone se da por hecho al guardar el
+ * nuevo (no hay forma de cambiarle la fecha en el servidor), y la nota viene escrita.
+ */
+export interface QuePosponer {
+  /** El recordatorio que se cierra al programar el nuevo, si lo hay. */
+  recordatorioId: number | null;
+  /** La nota con la que se abre el diálogo. */
+  nota: string;
+  /** Si es una cuota, su nota: el recordatorio nuevo la lleva delante sí o sí. */
+  cuota?: string;
+}
+
 /**
  * Lo que toca hacer ya con esta persona: la primera cuota vencida o, si no hay, el
- * recordatorio que ya pasó (o es de hoy) más antiguo. Lo usan el «Pendiente» del PC
- * y el del móvil.
+ * recordatorio de hoy o de antes más antiguo. Lo usan el «Pendiente» del PC y el del
+ * móvil.
+ *
+ * Una cuota vencida con un recordatorio suyo para otro día («Cobrar la cuota 2…»,
+ * lo que deja «Posponer») sale del bloque hasta ese día: ya se ha decidido cuándo
+ * volver a ella. Un recordatorio de otra cosa no la esconde. Lo que aún no ha llegado
+ * no está pendiente: antes se miraba `haceCuanto(...) === 'hoy'`, que también dice
+ * «hoy» de los días que vienen, y el recordatorio recién pospuesto volvía a salir.
  */
-export function loQuePende(resumen: ResumenDeLaFicha, reminders: Reminder[]) {
-  const vencida = resumen.cuotas.find((c) => cuotaVencida(c));
-  const recordatorio = reminders.filter((r) => !r.completado && (yaPaso(r.fecha_recordatorio) || haceCuanto(r.fecha_recordatorio) === 'hoy'))
+export function loQuePende(resumen: Pick<ResumenDeLaFicha, 'cuotas'>, reminders: Reminder[]) {
+  const porHacer = reminders.filter((r) => !r.completado);
+  const yaToca = (r: Reminder) => (diasHasta(r.fecha_recordatorio) ?? 0) <= 0;
+  const pospuesta = (n: number | string) => porHacer.some((r) => !yaToca(r) && (r.nota || '').startsWith(notaDeCuota(n)));
+  const vencida = resumen.cuotas.find((c) => cuotaVencida(c) && !pospuesta(c.numero));
+  const recordatorio = porHacer.filter(yaToca)
     .sort((a, b) => ts(a.fecha_recordatorio) - ts(b.fecha_recordatorio))[0];
   return { vencida, recordatorio };
+}
+
+/** Qué pospone el botón del bloque: el recordatorio que sale, o la cuota (y su recordatorio de hoy, si lo hay). */
+export function quePosponer({ vencida, recordatorio }: ReturnType<typeof loQuePende>): QuePosponer {
+  if (vencida) {
+    const cuota = notaDeCuota(vencida.numero);
+    const suyo = recordatorio && (recordatorio.nota || '').startsWith(cuota) ? recordatorio.id : null;
+    return { recordatorioId: suyo, nota: cuota, cuota };
+  }
+  return { recordatorioId: recordatorio?.id ?? null, nota: recordatorio?.nota || '' };
 }
 
 /**
  * Lo que toca hacer ya con esta persona, encima de todo: una cuota vencida o un
  * recordatorio que ya pasó. Solo uno, el más urgente; si no hay nada, no sale.
  */
-function Pendiente({ resumen, reminders, onIrAPagos, onPosponer, onHecho }: {
+function Pendiente({ resumen, reminders, onIrAPagos, onPosponer: posponer, onHecho }: {
   resumen: ResumenDeLaFicha; reminders: Reminder[];
-  onIrAPagos: () => void; onPosponer: () => void; onHecho: (id: number) => void;
+  onIrAPagos: () => void; onPosponer: (que: QuePosponer) => void; onHecho: (id: number) => void;
 }) {
-  const { vencida, recordatorio } = loQuePende(resumen, reminders);
+  const pende = loQuePende(resumen, reminders);
+  const { vencida, recordatorio } = pende;
   if (!vencida && !recordatorio) return null;
+  const onPosponer = () => posponer(quePosponer(pende));
   const caja = 'mx-7 mb-1 mt-4 flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5';
   const ghost = 'inline-flex h-7 items-center gap-[7px] rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
   const primario = 'inline-flex h-7 items-center rounded-[7px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90';
@@ -149,7 +188,7 @@ export default function FichaActividad({
   /** Lo de la pestaña «Campus». */
   campus: ReactNode;
   onNuevaInteraccion: () => void;
-  onPosponer: () => void;
+  onPosponer: (que: QuePosponer) => void;
   onRecordatorioHecho: (id: number) => void;
 }) {
   const sucesos = useMemo(() => sucesosDeLaFicha(interacciones, timeline, resumen), [interacciones, timeline, resumen]);

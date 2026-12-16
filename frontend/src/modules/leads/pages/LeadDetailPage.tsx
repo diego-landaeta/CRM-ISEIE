@@ -10,7 +10,7 @@ import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import FichaCabecera from '../components/lead-detail/FichaCabecera';
 import FichaEtapas from '../components/lead-detail/FichaEtapas';
-import FichaActividad, { type PestanaFicha } from '../components/lead-detail/FichaActividad';
+import FichaActividad, { type PestanaFicha, type QuePosponer } from '../components/lead-detail/FichaActividad';
 import FichaColumnaDatos, { SinMarco } from '../components/lead-detail/FichaColumnaDatos';
 import FichaMovil, { type PestanaMovil } from '../components/lead-detail/FichaMovil';
 import useEsMovil from '@/shared/hooks/useEsMovil';
@@ -120,6 +120,18 @@ export default function LeadDetailPage() {
 
   const [interactionOpen, setInteractionOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
+  // Lo que se pospone desde «Pendiente» (CLICK-PATH-002): con qué nota se abre el
+  // recordatorio y cuál se da por hecho al guardarlo. Null: «Programar recordatorio».
+  const [posponiendo, setPosponiendo] = useState<QuePosponer | null>(null);
+  function posponer(que: QuePosponer) { setPosponiendo(que); setReminderOpen(true); }
+  async function guardarRecordatorio(fecha: string, nota: string) {
+    const que = posponiendo;
+    // El de una cuota lleva su nota delante, aunque se haya cambiado: es lo que la aparta del bloque.
+    const texto = que?.cuota && !nota.startsWith(que.cuota) ? `${que.cuota}${nota.trim() ? ` · ${nota.trim()}` : ''}` : nota;
+    const res = await addReminder(fecha, texto);
+    if (res?.success === false) throw new Error(res?.error || 'No se pudo programar el recordatorio');
+    if (que?.recordatorioId) await completeReminder(que.recordatorioId);
+  }
   const [reassignOpen, setReassignOpen] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
@@ -282,8 +294,9 @@ export default function LeadDetailPage() {
       />
       <ReminderDialog
         open={reminderOpen}
-        onClose={() => setReminderOpen(false)}
-        onSubmit={addReminder}
+        onClose={() => { setReminderOpen(false); setPosponiendo(null); }}
+        onSubmit={guardarRecordatorio}
+        notaInicial={posponiendo?.nota}
       />
       <LeadReassignDialog
         open={reassignOpen}
@@ -345,7 +358,7 @@ export default function LeadDetailPage() {
           onEstadoCambiado={() => refetch?.()}
           onConvertir={irARegistrarVenta}
           onNota={() => setInteractionOpen(true)}
-          onPosponer={() => setReminderOpen(true)}
+          onPosponer={posponer}
           onRecordatorioHecho={completeReminder}
           onFusionar={() => setMergeOpen(true)}
           onLlamada={(nota) => addInteraction('llamada', nota)}
@@ -392,7 +405,7 @@ export default function LeadDetailPage() {
             pagos={pagos}
             campus={campus}
             onNuevaInteraccion={() => setInteractionOpen(true)}
-            onPosponer={() => setReminderOpen(true)}
+            onPosponer={posponer}
             onRecordatorioHecho={completeReminder}
           />
         </div>

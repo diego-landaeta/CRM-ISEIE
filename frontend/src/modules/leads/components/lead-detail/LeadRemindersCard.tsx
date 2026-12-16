@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarCheck, Check } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
@@ -74,12 +74,16 @@ interface ReminderDialogProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (fecha: string, nota: string) => Promise<void> | void;
+  /** La nota con la que se abre: la de lo que se pospone (CLICK-PATH-002). */
+  notaInicial?: string;
 }
 
-export function ReminderDialog({ open, onClose, onSubmit }: ReminderDialogProps) {
+export function ReminderDialog({ open, onClose, onSubmit, notaInicial = '' }: ReminderDialogProps) {
   const [fecha, setFecha] = useState('');
   const [nota, setNota] = useState('');
   const [loading, setLoading] = useState(false);
+  // Cada vez que se abre, con su nota: la de lo que se pospone o en blanco.
+  useEffect(() => { if (open) setNota(notaInicial); }, [open, notaInicial]);
 
   if (!open) return null;
 
