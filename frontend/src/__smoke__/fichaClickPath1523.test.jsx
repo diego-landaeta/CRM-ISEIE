@@ -173,3 +173,24 @@ describe('CLICK-PATH-005 · lo que se hace en «Pagos» llega al resumen de la f
     expect(ficha.resumen.recargar).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('CLICK-PATH-006 · recargar la ficha no la vuelve a montar', () => {
+  it('con la persona ya pintada, `loading` no pone el esqueleto', () => {
+    preparar({ loading: true });
+    pintar();
+    expect(screen.getByRole('tablist', { name: 'Actividad de la ficha' })).toBeInTheDocument();
+  });
+
+  it('una sección abierta sigue abierta tras recargar', () => {
+    preparar({ reminders: [{ id: 5, lead_id: 900, fecha_recordatorio: dia(4), nota: 'Llamar', completado: false }] });
+    const { rerender } = pintar();
+    fireEvent.click(screen.getByRole('button', { name: /Recordatorios/ }));
+    expect(screen.getByRole('button', { name: /Recordatorios/ })).toHaveAttribute('aria-expanded', 'true');
+    // Lo que hace `fetchLead` tras apuntar algo: `loading` a true y, luego, a false.
+    ficha.detalle = { ...ficha.detalle, loading: true };
+    rerender(<MemoryRouter initialEntries={['/prospectos/900']}><Routes><Route path="/prospectos/:id" element={<LeadDetailPage />} /></Routes></MemoryRouter>);
+    ficha.detalle = { ...ficha.detalle, loading: false };
+    rerender(<MemoryRouter initialEntries={['/prospectos/900']}><Routes><Route path="/prospectos/:id" element={<LeadDetailPage />} /></Routes></MemoryRouter>);
+    expect(screen.getByRole('button', { name: /Recordatorios/ })).toHaveAttribute('aria-expanded', 'true');
+  });
+});

@@ -169,7 +169,10 @@ export default function LeadDetailPage() {
     toast({ title: 'Registra la compra', description: 'En «Pagos», registra la venta con su importe y la forma de pago.' });
   }
 
-  if (loading) return <LoadingSkeleton />;
+  // El esqueleto solo mientras no hay persona (CLICK-PATH-006): cada nota, llamada,
+  // recordatorio o cambio de estado vuelve a pedir la ficha, y con el esqueleto se
+  // desmontaba entera (se plegaban las secciones y se volvía arriba).
+  if (loading && !lead) return <LoadingSkeleton />;
 
   if (error || !lead) {
     // Un 403 es que el prospecto es de otra gestora: «Reintentar» no lo cambia
