@@ -95,6 +95,12 @@ function EsqueletoDelAcceso() {
  * que abre su hueco y se sacude si se repite, esqueleto en vez de spinner
  * mientras se comprueba la sesión y las líneas de la forma trazándose al entrar.
  */
+/** Lo mismo que pide el servidor, en grueso: algo@dominio.tld, 64 antes de la @, 254 en total. */
+function correoPlausible(valor) {
+  const v = String(valor || '').trim();
+  return v.length <= 254 && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]+$/.test(v);
+}
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -128,6 +134,14 @@ export default function LoginPage() {
 
     if (!email.trim() || !password.trim()) {
       fallo('Completa todos los campos');
+      return;
+    }
+
+    // Un correo que el servidor no va a aceptar (más de 64 letras antes de la @,
+    // sin @ o sin dominio) se dice aquí y en claro: antes salía «Email invalido»
+    // del servidor, sin tilde y sin decir qué hacer (QA del acceso, ronda 9).
+    if (!correoPlausible(email)) {
+      fallo('Ese correo no parece válido. Revísalo: suele faltar la @ o el dominio.');
       return;
     }
 
