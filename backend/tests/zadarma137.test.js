@@ -7,7 +7,7 @@ import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
 
 /**
- * Zadarma en el CRM (#137), fase 1, contra la base local y con la API de
+ * Zadarma en el CRM (CRM#137), fase 1, contra la base local y con la API de
  * Zadarma SIMULADA (no sale nada a internet: `fetch` es de mentira).
  *
  * Lo que se defiende:
@@ -148,7 +148,7 @@ afterAll(async () => {
   await q('DELETE FROM projects WHERE id = ANY($1::int[])', [ids.projects]);
 });
 
-describe('la firma de Zadarma (#137)', () => {
+describe('la firma de Zadarma (CRM#137)', () => {
   it('es base64 del HMAC-SHA1 en hexadecimal, como hash_hmac de PHP', () => {
     // Hecho a mano, sin el código del módulo: lo que haría la librería oficial.
     const hex = crypto.createHmac('sha1', 'abc').update('hola').digest('hex');

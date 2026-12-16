@@ -27,6 +27,7 @@ import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 // Lo nuevo de Reportes en MultiCRM (2.6.0): actividad por comercial (#203),
 // tasa de cierre con su baremo (#39) y «¿Dónde ponemos el dinero?» (#56).
 import ActividadPorComercial from '@/modules/reports/components/ActividadPorComercial';
+import LlamadasZadarma from '@/modules/zadarma/components/LlamadasZadarma';
 import TasaDeCierre from '@/modules/reports/components/TasaDeCierre';
 import DondePonerElDinero from '@/modules/reports/components/DondePonerElDinero';
 import PaisesDeEntrada from '@/modules/reports/components/PaisesDeEntrada';
@@ -559,6 +560,8 @@ function PantallaDeReportes() {
           primero que se mira por la mañana». Con sus propios atajos (Ayer por
           defecto), aparte del periodo del resto del informe. */}
       <ActividadPorComercial ambito={ambitoComoObjeto({ activeProject })} />
+      {/* Las llamadas de la centralita (gemela de CRM#137): solo si algún campus del ámbito tiene Zadarma. */}
+      <LlamadasZadarma ambito={ambitoComoObjeto({ activeProject })} />
 
       {/* La tasa de cierre (#39), con su «¿de dónde sale?» y su baremo. */}
       <TasaDeCierre activeProject={activeProject} from={rango.from} to={rango.to} />

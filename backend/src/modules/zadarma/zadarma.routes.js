@@ -8,7 +8,7 @@ import * as ctrl from './zadarma.controller.js';
 
 const router = Router();
 
-// ── Público: los avisos de Zadarma (#137) ──────────────────────────────────
+// ── Público: los avisos de Zadarma (CRM#137) ──────────────────────────────────
 // ANTES del `verifyToken`: no traen sesión del CRM. Los autentica la firma
 // (`Signature`) con el secreto de un campus conectado; sin firma buena, 401.
 // Con tope por IP: es una puerta abierta y cada aviso descifra secretos.

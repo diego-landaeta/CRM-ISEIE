@@ -11,7 +11,7 @@ function comoIds(v) {
 }
 
 /*
-  Zadarma (#137): lo que se lee y se escribe en la base. SQL directo.
+  Zadarma (CRM#137): lo que se lee y se escribe en la base. SQL directo.
 
   Las credenciales viven en `project_integrations` (provider = 'zadarma'), con
   el mismo cifrado que Stripe: la CLAVE en las columnas de la fila y el SECRETO

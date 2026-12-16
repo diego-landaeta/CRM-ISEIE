@@ -9,7 +9,7 @@ import { alcanceComercial, dentroDelAlcance as enElAlcance } from '../../shared/
 import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 
 /*
-  Zadarma en el CRM (#137), fase 1.
+  Zadarma en el CRM (CRM#137), fase 1.
 
   · LLAMAR: la gestora pulsa «Llamar con Zadarma» en un prospecto suyo. El CRM
     pide a Zadarma un callback: Zadarma llama primero a SU extensión y, cuando

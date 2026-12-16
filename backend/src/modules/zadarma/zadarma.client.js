@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 /*
-  ZADARMA: LA FIRMA DE LAS PETICIONES Y DE LOS AVISOS (#137).
+  ZADARMA: LA FIRMA DE LAS PETICIONES Y DE LOS AVISOS (CRM#137).
 
   Fuentes, las dos oficiales de Zadarma:
     · https://zadarma.com/en/support/api/  («Authorization» y los métodos
