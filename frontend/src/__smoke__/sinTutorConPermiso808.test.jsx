@@ -73,6 +73,12 @@ beforeEach(() => {
 });
 
 describe('«Sin tutor» pide tutores.gestionar (ISEIE#808)', () => {
+  it('las otras dos de Tutores (lista y Comisiones) también esperan al permiso: misma carrera al entrar por la dirección', () => {
+    const app = readFileSync(resolve(process.cwd(), 'src/App.jsx'), 'utf8');
+    expect(app).toMatch(/<Route path="\/tutores" element=\{<ConPermiso permiso="tutores\.gestionar"><TutoresPage \/><\/ConPermiso>\} \/>/);
+    expect(app).toMatch(/<Route path="\/tutores\/comisiones" element=\{<ConPermiso permiso="tutores\.gestionar"><ComisionesTutoresPage \/><\/ConPermiso>\} \/>/);
+  });
+
   it('App.jsx pone la ruta dentro de ConPermiso con tutores.gestionar', () => {
     const app = readFileSync(resolve(process.cwd(), 'src/App.jsx'), 'utf8');
     expect(app).toMatch(/<Route path="\/tutores\/sin-tutor" element=\{<ConPermiso permiso="tutores\.gestionar"><FormacionesSinTutorPage \/><\/ConPermiso>\} \/>/);
