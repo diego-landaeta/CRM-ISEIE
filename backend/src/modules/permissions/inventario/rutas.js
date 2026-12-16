@@ -26,7 +26,7 @@ export const TECNICOS = new Set([
   'recibirArchivoSubido', 'guardarCuerpoCrudo',
   // Guardas de ALCANCE POR CAMPUS de facturas (IDOR): no deciden quien tiene el permiso (lo dice el
   // `puede(...)` de la misma ruta), solo recortan a SUS campus lo que ya tenia permiso para tocar.
-  'facturaDeSuCampus', 'campusDelCuerpo', 'formularioDeSuCampus', 'prospectoDelParametro', 'ventaDelParametro',
+  'facturaDeSuCampus', 'campusDelCuerpo', 'formularioDeSuCampus', 'prospectoDelParametro', 'ventaDelParametro', 'ventaParaLeerFacturas',
   // Subida de archivos (multer) de las consultas y del webhook de admisión.
   'conAdjuntos', 'conArchivos',
   // Y la de «Subir al campus» (el archivo que va al Moodle del módulo; plugin local_crm 1.19.0).
