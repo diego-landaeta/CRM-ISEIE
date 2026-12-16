@@ -185,15 +185,15 @@ export default function StripePaymentsPage() {
           <option value="yes">Asociados</option>
           <option value="no">Sin asociar</option>
         </select>
-        <div className="flex items-center gap-1 text-xs">
-          <label className="text-muted-foreground">Desde</label>
-          <input type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          <label className="text-muted-foreground" htmlFor="stripe-desde">Desde</label>
+          <input id="stripe-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-muted-foreground ml-1">Hasta</label>
-          <input type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
+          <label className="text-muted-foreground ml-1" htmlFor="stripe-hasta">Hasta</label>
+          <input id="stripe-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           {(filters.from || filters.to) && (
-            <button onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
+            <button type="button" aria-label="Quitar las fechas" title="Quitar las fechas" onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
               className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground">×</button>
           )}
         </div>
