@@ -13,6 +13,39 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.5",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.5",
+    "intro": "Arreglos de lo que fallaba según el rol de cada persona, encontrados al revisar producción.",
+    "grupos": [
+      {
+        "titulo": "Arreglos por rol",
+        "items": [
+          {
+            "titulo": "Facturas de la venta de una compañera",
+            "texto": "Desde la ficha de una venta de tu campus, aunque sea de otra gestora, el botón de facturas ya las enseña en vez de decir «Venta no encontrada».",
+            "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Gestoras: el resumen de Ventas",
+            "texto": "Una gestora con permiso para ver Ventas ya no recibe «no tienes permiso» al abrir el resumen de arriba de la pantalla.",
+            "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Soporte: Actividad comercial y Moodle de todos los campus",
+            "texto": "Soporte ya ve «Actividad comercial» en Reportes y los cursos de Moodle de todos los campus, en vez de «No tienes ningún campus asignado».",
+            "roles": ["soporte", "superadmin"]
+          },
+          {
+            "titulo": "Vista previa de plantillas y mensajes de error claros",
+            "texto": "La vista previa de una plantilla de correo con un prospecto vuelve a funcionar. Y cuando falta un dato en un formulario, el aviso dice cuál falta en vez de «Error interno del servidor».",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.4",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.4",
