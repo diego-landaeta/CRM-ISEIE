@@ -6,7 +6,7 @@ import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
-import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion } from './canal.js';
+import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
 import { resolverOrigenMeta, formacionDeLaPublicidad, guardarOrigenMeta } from './origen-meta.js';
@@ -265,6 +265,9 @@ async function _createLeadCore(project, leadData) {
       landing_url: leadData.landing_url || null,
       referrer: leadData.referrer || null,
       ...clicsDelOrigen(leadData),
+      // IP, navegador y _fbp, para Meta (CRM#1571).
+      ...navegadorDelAlta(leadData),
+      fbp: limpiarFbp(leadData.fbp),
       canal_detectado: canalDetectado,
     },
   });
