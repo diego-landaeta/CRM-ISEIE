@@ -13,6 +13,8 @@ import {
 } from '@phosphor-icons/react';
 import { MARCA } from '@/shared/config/marca';
 import { ETIQUETA_VERSION } from '@/shared/config/version';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /* ─── Navigation ──────────────────────────────────────────── */
 const SECTIONS = [
@@ -208,10 +210,11 @@ export default function ManualPage() {
   ];
 
   return (
-    <div className="flex gap-10 max-w-[1240px] pb-24">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda M). */
+    <div className="flex gap-10 max-w-[1240px] pb-24 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
 
       {/* ── Sidebar ── */}
-      <aside className="hidden lg:block w-56 flex-shrink-0">
+      <aside className="hidden lg:block w-56 flex-shrink-0" data-recorrido="manual-indice">
         <div className="sticky top-4 max-h-[calc(100vh-2rem)] overflow-y-auto pr-2">
           <p className="text-[10px] font-mono font-semibold tracking-[0.18em] uppercase text-muted-foreground/70 px-2 mb-4">
             Manual{ETIQUETA_VERSION && <> · <span className="normal-case">{ETIQUETA_VERSION}</span></>}
@@ -261,6 +264,7 @@ export default function ManualPage() {
             <span className="text-[11px] font-mono font-semibold uppercase tracking-[0.2em] text-primary">Documentación</span>
             <span className="h-px flex-1 bg-border" />
             <span className="text-[11px] font-mono text-muted-foreground/70 tabular-nums">{ETIQUETA_VERSION}</span>
+            <VerRecorrido id="manual" compacto />
           </div>
           <h1 className="text-[44px] sm:text-[52px] font-bold tracking-tight leading-[1.05] text-foreground">
             Manual del CRM.
@@ -270,7 +274,7 @@ export default function ManualPage() {
             organizados para que encuentres lo que buscas en menos de 30 segundos.
           </p>
 
-          <div className="mt-8 flex flex-wrap gap-2">
+          <div className="mt-8 flex flex-wrap gap-2" data-recorrido="manual-accesos">
             {[
               { id: 'prospectos',   label: 'Empezar con prospectos' },
               { id: 'documentos',   label: 'Emitir factura' },
@@ -314,7 +318,7 @@ export default function ManualPage() {
         </P>
 
         <SubHeader id="roles">Roles de acceso</SubHeader>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-3" data-recorrido="manual-roles">
           {[
             { role: 'Superadmin', color: 'violet', desc: 'Acceso total al sistema. Crea y desactiva usuarios, ve todos los proyectos y toda la configuración.', icon: ShieldCheck },
             { role: 'Admin', color: 'blue', desc: 'Acceso operativo completo dentro de sus proyectos. Puede crear usuarios pero no gestionarlos globalmente.', icon: LockKey },
@@ -1066,7 +1070,7 @@ export default function ManualPage() {
         <SectionHeader id="atajos" icon={Keyboard} label="Atajos de teclado" color="indigo"
           description="Navega el CRM sin levantar las manos del teclado" />
         <p className="text-xs font-bold uppercase text-muted-foreground/60 mt-3 mb-1.5">Generales</p>
-        <div className="rounded-xl border border-border overflow-hidden mb-3">
+        <div className="rounded-xl border border-border overflow-hidden mb-3" data-recorrido="manual-atajos">
           {[
             { keys: ['Ctrl', 'K'], desc: 'Abre la paleta de búsqueda rápida — navega a cualquier sección o busca un prospecto, cliente o producto' },
             { keys: ['Ctrl', 'B'], desc: 'Contrae o expande la barra lateral — modo compacto solo iconos vs. modo expandido' },
@@ -1140,7 +1144,7 @@ export default function ManualPage() {
         </Callout>
 
         {/* Footer — editorial */}
-        <footer className="mt-20 pt-8 border-t border-border">
+        <footer className="mt-20 pt-8 border-t border-border" data-recorrido="manual-fin">
           <div className="flex items-start justify-between gap-6 flex-wrap">
             <div>
               <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-muted-foreground/70 mb-2">

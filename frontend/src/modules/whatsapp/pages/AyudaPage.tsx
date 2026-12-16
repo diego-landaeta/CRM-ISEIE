@@ -1,5 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { reiniciarTour } from '../components/Tour';
+// El recorrido guiado de esta guía (#619, tanda M); el del chat sigue siendo el de su botón.
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import {
   DeviceMobile, QrCode, WarningCircle, Prohibit, ChatText, PaperPlaneTilt,
   Microphone, Paperclip, ArrowBendUpLeft, DownloadSimple, PlugsConnected,
@@ -75,9 +77,13 @@ function CaminoEnElMovil() {
   );
 }
 
-function Bloque({ icono, titulo, children }: { icono: React.ReactNode; titulo: string; children: React.ReactNode }) {
+function Bloque({ icono, titulo, children, ...resto }: {
+  icono: React.ReactNode; titulo: string; children: React.ReactNode;
+  /** Lo que señala el recorrido de la guía (#619, tanda M). */
+  'data-recorrido'?: string;
+}) {
   return (
-    <section className="bg-card border border-border rounded-lg p-5">
+    <section className="bg-card border border-border rounded-lg p-5" {...resto}>
       <h2 className="font-bold flex items-center gap-2 mb-3">
         <span className="text-success">{icono}</span> {titulo}
       </h2>
@@ -89,7 +95,8 @@ function Bloque({ icono, titulo, children }: { icono: React.ReactNode; titulo: s
 export default function AyudaPage() {
   const navigate = useNavigate();
   return (
-    <div className="max-w-3xl space-y-4 pb-8">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda M). */
+    <div className="max-w-3xl space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <div className="bg-card border border-border rounded-lg p-5">
         <h1 className="text-lg font-bold">Cómo se usa el WhatsApp del CRM</h1>
         <p className="text-sm text-muted-foreground mt-1">
@@ -101,14 +108,18 @@ export default function AyudaPage() {
             navigate() y no window.location: lo segundo recarga la aplicacion
             entera y ademas depende de la ruta relativa, asi que se rompe segun
             de donde cuelgue el CRM (/crm, /testeo). */}
-        <button type="button" onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}
-          className="mt-3 h-9 px-3 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90">
-          Ver el recorrido por el chat
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}
+            className="h-9 px-3 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90">
+            Ver el recorrido por el chat
+          </button>
+          {/* El de esta guía, bloque a bloque. */}
+          <VerRecorrido id="whatsapp-ayuda" />
+        </div>
       </div>
 
       {/* ── Enlazar ─────────────────────────────────────────────────────── */}
-      <Bloque icono={<QrCode size={20} weight="duotone" />} titulo="1 · Enlazar tu número">
+      <Bloque icono={<QrCode size={20} weight="duotone" />} titulo="1 · Enlazar tu número" data-recorrido="whatsapp-ayuda-enlazar">
         <p className="text-sm text-muted-foreground mb-3">
           Se hace <strong className="text-foreground">una vez</strong>. Necesitas el móvil de ese
           número en la mano.
@@ -151,7 +162,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Se desconecto ───────────────────────────────────────────────── */}
-      <Bloque icono={<PlugsConnected size={20} weight="duotone" />} titulo="2 · Si se desconecta">
+      <Bloque icono={<PlugsConnected size={20} weight="duotone" />} titulo="2 · Si se desconecta" data-recorrido="whatsapp-ayuda-desconecta">
         <p className="text-sm text-muted-foreground mb-3">
           Pasa, sobre todo si el móvil se queda sin internet o sin bateria mucho rato. No es que
           se haya roto nada.
@@ -186,7 +197,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── El dia a dia ────────────────────────────────────────────────── */}
-      <Bloque icono={<ChatText size={20} weight="duotone" />} titulo="3 · El día a día">
+      <Bloque icono={<ChatText size={20} weight="duotone" />} titulo="3 · El día a día" data-recorrido="whatsapp-ayuda-dia">
         <ul className="text-sm text-muted-foreground space-y-2.5 leading-relaxed">
           <li className="flex gap-2">
             <PaperPlaneTilt size={16} className="shrink-0 mt-0.5" />
@@ -278,7 +289,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Llamadas ────────────────────────────────────────────────────── */}
-      <Bloque icono={<PhoneCall size={20} weight="duotone" />} titulo="5 · Llamadas">
+      <Bloque icono={<PhoneCall size={20} weight="duotone" />} titulo="5 · Llamadas" data-recorrido="whatsapp-ayuda-llamadas">
         {/* Lo primero y bien claro: lo que NO se puede. Si alguien busca el
             boton de descolgar durante diez minutos, el manual ha fallado. */}
         <p className="text-sm text-muted-foreground mb-3">
@@ -337,7 +348,7 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Lo que no hay que hacer ─────────────────────────────────────── */}
-      <section className="border border-warning/30 bg-warning-soft rounded-lg p-5">
+      <section className="border border-warning/30 bg-warning-soft rounded-lg p-5" data-recorrido="whatsapp-ayuda-bloqueo">
         <h2 className="font-bold flex items-center gap-2 mb-1 text-warning-soft-foreground">
           <Prohibit size={20} weight="duotone" /> 6 · Lo que hace que bloqueen un número
         </h2>
@@ -365,7 +376,7 @@ export default function AyudaPage() {
       </section>
 
       {/* ── Privacidad ──────────────────────────────────────────────────── */}
-      <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones">
+      <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones" data-recorrido="whatsapp-ayuda-privacidad">
         <ul className="text-sm text-muted-foreground space-y-2 leading-relaxed">
           <li>· <strong className="text-foreground">Tus companeros, no.</strong> Cada persona ve solo su
             propio WhatsApp.</li>

@@ -14,6 +14,8 @@ import {
   X,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 interface Product {
   id: number;
@@ -138,14 +140,16 @@ export default function ProductsTreePage() {
   const totalProducts = products.length;
 
   return (
-    <div className="container mx-auto py-6">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda M). */
+    <div className="container mx-auto py-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Productos por categoría"
+        actions={<VerRecorrido id="productos-arbol" />}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
         {/* Sidebar árbol */}
-        <aside className="border rounded-lg bg-card">
+        <aside className="border rounded-lg bg-card" data-recorrido="productos-arbol-categorias">
           <div className="flex items-center gap-2 p-3 border-b">
             <Tree size={16} className="text-primary" />
             <span className="font-medium text-sm">Categorías</span>
@@ -158,7 +162,7 @@ export default function ProductsTreePage() {
               </button>
             )}
           </div>
-          <div className="p-2 border-b">
+          <div className="p-2 border-b" data-recorrido="productos-arbol-buscar-categoria">
             <div className="flex items-center gap-2">
               <MagnifyingGlass size={14} className="text-muted-foreground" />
               <input
@@ -207,7 +211,7 @@ export default function ProductsTreePage() {
                   ` · ${filteredProducts.length} coinciden con "${productSearch}"`}
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" data-recorrido="productos-arbol-buscar">
               <MagnifyingGlass size={14} className="text-muted-foreground" />
               <input
                 type="text"
@@ -230,7 +234,7 @@ export default function ProductsTreePage() {
           )}
 
           {!loadingProducts && filteredProducts.length > 0 && (
-            <table className="w-full text-sm">
+            <table className="w-full text-sm" data-recorrido="productos-arbol-lista">
               <thead className="bg-muted/30 border-b">
                 <tr>
                   <th className="text-left px-3 py-2 font-medium">Nombre</th>
