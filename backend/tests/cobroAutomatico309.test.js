@@ -271,6 +271,8 @@ describe('activarlo al generar el plan de pago', { timeout: 60_000 }, () => {
     expect(cal['default_settings[default_payment_method]']).toBe(`pm_${MARCA}_1`);
     expect(cal.end_behavior).toBe('cancel');
     expect(Number(cal.start_date)).toBe(cobroAuto.instanteDe(dentroDe(30)));
+    // Al crear, la fecha va solo arriba: Stripe rechaza phases[0][start_date] (360, venta 728, 16/12).
+    expect(cal['phases[0][start_date]']).toBeUndefined();
     expect(Number(cal['phases[0][end_date]'])).toBe(cobroAuto.instanteDe(dentroDe(60)));
     expect(cal['phases[0][billing_cycle_anchor]']).toBe('phase_start');
     expect(cal['phases[1][metadata][crm_installment_id]']).toBe(String(v.cuotas[2].id));
