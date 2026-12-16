@@ -13,6 +13,28 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.3",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.3",
+    "intro": "Arreglo del cobro automático de cuotas: el plan vuelve a llegar a Stripe.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "El cobro automático de cuotas vuelve a programarse en Stripe",
+            "texto": "Al encender el cobro automático de una venta con la tarjeta ya guardada, Stripe rechazaba el plan de cuotas y no se programaba ningún cobro. Ya se programa: las próximas cuotas se cobrarán solas en su fecha. Si dos cuotas vencen el mismo día, se programa la primera y la ficha avisa de la otra para que le cambies la fecha.",
+            "roles": [
+              "admin",
+              "superadmin",
+              "gestor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.2",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.2",

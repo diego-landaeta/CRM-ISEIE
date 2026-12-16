@@ -197,6 +197,16 @@ describe('qué se puede programar en Stripe (planificar)', () => {
     expect(r.fases.map((f) => f.installmentId)).toEqual([1]);
     expect(r.problemas[0]).toMatchObject({ installmentId: 2 });
   });
+  it('dos cuotas el mismo día: se programa la primera y la otra se dice (nunca una fase de 0 días)', () => {
+    const r = cobroAuto.planificar({ hoy: hoyF, pendiente: 600, cuotas: [
+      { id: 1, numero: 1, importe: 200, vence: '2026-12-27' },
+      { id: 2, numero: 2, importe: 200, vence: '2027-01-27' },
+      { id: 3, numero: 3, importe: 100, vence: '2027-01-27' },
+      { id: 4, numero: 4, importe: 100, vence: '2027-02-27' }] });
+    expect(r.fases.map((f) => [f.installmentId, f.dias])).toEqual([[1, 31], [2, 31], [4, 1]]);
+    expect(r.fases.every((f) => f.dias >= 1)).toBe(true);
+    expect(r.problemas).toEqual([expect.objectContaining({ installmentId: 3, motivo: expect.stringMatching(/mismo día/) })]);
+  });
   it('el instante de cobro es su fecha a las 9:00 de Madrid (hora de invierno)', () => {
     expect(new Date(cobroAuto.instanteDe('2026-12-25') * 1000).toISOString()).toBe('2026-12-25T08:00:00.000Z');
   });
@@ -271,6 +281,8 @@ describe('activarlo al generar el plan de pago', { timeout: 60_000 }, () => {
     expect(cal['default_settings[default_payment_method]']).toBe(`pm_${MARCA}_1`);
     expect(cal.end_behavior).toBe('cancel');
     expect(Number(cal.start_date)).toBe(cobroAuto.instanteDe(dentroDe(30)));
+    // Al crear, la fecha va solo arriba: Stripe rechaza phases[0][start_date] (360, venta 728, 16/12).
+    expect(cal['phases[0][start_date]']).toBeUndefined();
     expect(Number(cal['phases[0][end_date]'])).toBe(cobroAuto.instanteDe(dentroDe(60)));
     expect(cal['phases[0][billing_cycle_anchor]']).toBe('phase_start');
     expect(cal['phases[1][metadata][crm_installment_id]']).toBe(String(v.cuotas[2].id));
