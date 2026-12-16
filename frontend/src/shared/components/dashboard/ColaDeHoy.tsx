@@ -355,9 +355,15 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
         return;
       }
     }
-    const siguiente = { ...apartadas, [como]: [...apartadas[como], t.clave] };
-    guardarApartadas(siguiente);
-    setApartadas(siguiente);
+    // Sobre lo último guardado, no sobre lo de cuando se pulsó (CLICK-PATH-010): con
+    // dos pulsaciones seguidas, la segunda llega tras el `await` de la primera y
+    // pisaba lo que esa había apartado.
+    setApartadas((antes) => {
+      if (antes[como].includes(t.clave)) return antes;
+      const siguiente = { ...antes, [como]: [...antes[como], t.clave] };
+      guardarApartadas(siguiente);
+      return siguiente;
+    });
     toast({ title: como === 'hechas' ? `${t.nombre}: hecho` : `${t.nombre}: para mañana` });
   }
 

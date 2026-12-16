@@ -113,3 +113,23 @@ describe('CLICK-PATH-008 · un WhatsApp apartado vuelve si escribe otra vez', ()
     expect(await screen.findByText('Lucía Sanz')).toBeInTheDocument();
   });
 });
+
+describe('CLICK-PATH-010 · dos «Hecho»/«Posponer» seguidos', () => {
+  it('los dos quedan apartados aunque el primero tarde en guardarse', async () => {
+    const pendientes = [];
+    api.patch.mockImplementation(() => new Promise((ok) => pendientes.push(ok)));
+    render(<MemoryRouter><ColaDeHoy onAbrir={() => {}} /></MemoryRouter>);
+    await screen.findByText('Jorge Pérez');
+    // En el móvil, las dos primeras filas llevan sus botones.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Hecho: Jorge Pérez' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Posponer a mañana: Marta Ruiz' })[0]);
+    expect(pendientes).toHaveLength(2);
+    await act(async () => { pendientes[0]({ success: true, data: { id: 10 } }); });
+    await act(async () => { pendientes[1]({ success: true, data: { id: 20 } }); });
+    await waitFor(() => expect(screen.queryByText('Marta Ruiz')).toBeNull());
+    expect(screen.queryByText('Jorge Pérez')).toBeNull();
+    const guardadas = JSON.parse(localStorage.getItem('crm_hoy_apartadas'));
+    expect(guardadas.hechas).toEqual(['cola-1-10']);
+    expect(guardadas.pospuestas).toEqual(['cola-2-20']);
+  });
+});
