@@ -84,6 +84,10 @@ export interface UseLeadsResult {
   error: string | null;
   refetch: () => Promise<void>;
   fetchAllForExport: (opts?: { ignoreFilters?: boolean }) => Promise<Lead[]>;
+  /** Pone el estado y quita el filtro rápido, en un solo cambio de la dirección. */
+  setFilterEstadoSinRapido: (v: string) => void;
+  /** «Quitar todos»: todos los filtros fuera de una vez (el orden se queda). */
+  quitarFiltros: () => void;
 }
 
 // Backend devuelve `status` y `canal_detectado`; UI usa `estado` y `origen`.
@@ -111,7 +115,7 @@ export function useLeads(): UseLeadsResult {
   const sortDir = (dirRaw === 'asc' ? 'asc' : 'desc') as 'asc' | 'desc';
   // El filtro rápido lo maneja LeadsPage en la dirección (`?qf=`); solo los que
   // filtra el servidor (las alertas del Dashboard, gemela de CRM#884) van en la petición.
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const qfServidor = qfDelServidor(searchParams.get('qf'));
 
   const setSearch = useCallback((v: string) => setUrlFilters({ q: v, page: 1 }), [setUrlFilters]);
@@ -127,6 +131,24 @@ export function useLeads(): UseLeadsResult {
   const setSortDir = useCallback((d: 'asc' | 'desc') => setUrlFilters({ dir: d, page: 1 }), [setUrlFilters]);
   const setFilterDup = useCallback((v: boolean) => setUrlFilters({ dup: v ? '1' : '', page: 1 }), [setUrlFilters]);
   const setFilterReincidente = useCallback((v: boolean) => setUrlFilters({ rein: v ? '1' : '', page: 1 }), [setUrlFilters]);
+  // Varios cambios en un clic van en UN parche. `setSearchParams(prev => …)` de
+  // react-router 6.30 da como `prev` la dirección del último pintado, no la que
+  // acaba de escribir el setter anterior: con diez setters seguidos ganaba el
+  // último y «Quitar todos» quitaba uno (CRM#1523, QA ronda 1).
+  // En ISEIE `qf` no va en URL_DEFAULTS (lo lleva LeadsPage): estos dos van con la
+  // dirección directamente, para poder quitarlo en el mismo cambio.
+  const setFilterEstadoSinRapido = useCallback((v: string) => setSearchParams((prev) => {
+    const n = new URLSearchParams(prev);
+    if (v) n.set('estado', v); else n.delete('estado');
+    n.delete('qf');
+    n.delete('page');
+    return n;
+  }, { replace: true, preventScrollReset: true }), [setSearchParams]);
+  const quitarFiltros = useCallback(() => setSearchParams((prev) => {
+    const n = new URLSearchParams(prev);
+    for (const k of ['q', 'estado', 'paso', 'origen', 'pais', 'resp', 'prod', 'from', 'to', 'qf', 'dup', 'rein', 'page']) n.delete(k);
+    return n;
+  }, { replace: true, preventScrollReset: true }), [setSearchParams]);
   const setPage = useCallback((v: number | ((prev: number) => number)) => {
     const next = typeof v === 'function' ? v(page) : v;
     setUrlFilters({ page: Number(next) || 1 });
@@ -332,6 +354,8 @@ export function useLeads(): UseLeadsResult {
     error,
     refetch: fetchLeads,
     fetchAllForExport,
+    setFilterEstadoSinRapido,
+    quitarFiltros,
   };
 }
 
