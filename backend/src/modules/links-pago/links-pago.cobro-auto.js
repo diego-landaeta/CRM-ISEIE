@@ -124,6 +124,10 @@ export function planificar({ cuotas, pendiente, hoy, yaEnStripe = new Set() }) {
     if (fecha <= hoy) { p('Su fecha es hoy o ya pasó: Stripe no programa cobros en el pasado. Cóbrala con su link o cambia la fecha.'); continue; }
     if (importe <= 0) { p('Ya está cubierta por lo cobrado de la venta: no se programa.'); continue; }
     if (importe < MINIMO) { p('Stripe no cobra menos de 0,50 €.'); continue; }
+    // Dos cuotas el mismo día: la fase de la primera duraría 0 días y Stripe rechaza
+    // el precio («must be greater than or equal to 1»), lo que tumbaba el plan entero
+    // (ISEIE, venta 767, desde el 07/12). Se programa la primera; la otra se dice.
+    if (fases.some((x) => x.fecha === fecha)) { p('Otra cuota vence el mismo día: Stripe no programa dos cobros el mismo día. Cambia la fecha de una o cóbrala con su link.'); continue; }
     fases.push({ installmentId: Number(c.id), numero: c.numero, fecha, importe });
   }
   // Cuánto dura cada fase: hasta la siguiente cuota. La última, un día.
