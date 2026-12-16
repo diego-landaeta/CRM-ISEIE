@@ -10,6 +10,7 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import ConPermiso from '@/shared/components/layout/ConPermiso';
 import RedirigeA from '@/shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 
 // Layout y guardas
 const AppLayout = lazy(() => import('./shared/components/layout/AppLayout'));
@@ -224,15 +225,9 @@ function RootRedirect() {
   return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
 }
 
-const Spinner = () => (
-  <div className="flex h-screen items-center justify-center text-muted-foreground">
-    Cargando…
-  </div>
-);
-
 function App() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>

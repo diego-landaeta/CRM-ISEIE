@@ -21,6 +21,7 @@ import { tieneWhatsapp } from '@/shared/lib/roles';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { LockKey, Key } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
+import { EsqueletoDePantalla } from '@/shared/components/ui/EsqueletoDePantalla';
 import { rutaPermitida, permisoQueFalta } from './Sidebar';
 import { abrirPedirAcceso } from '@/modules/soporte/lib/accesos';
 
@@ -179,11 +180,7 @@ export default function AppLayout() {
         <Suspense fallback={null}>
           <AvisoFacturacionPausada />
         </Suspense>
-        <Suspense fallback={
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
-          </div>
-        }>
+        <Suspense fallback={<EsqueletoDePantalla />}>
           <div key={pathname} className="animate-in fade-in duration-200">
             {/* Una pantalla que revienta no se lleva el menú, y al cambiar de
                 pantalla el aviso se va: el `key` lo vuelve a montar (CRM#625). */}
