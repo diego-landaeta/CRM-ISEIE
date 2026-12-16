@@ -2,6 +2,7 @@ import {
   tareasActivas, facturasColaboradorActivas, linksPagoActivos,
   pluginMoodleActivo, formacionesMoodleActivas, cobroAutomaticoActivo, seguimientoLinksActivo,
   recordatorioWhatsappActivo, redactorasMoodleActivo, suspensionesMoodleActivas, origenEnProduccion, encendibleDesdePantalla,
+  zadarmaActiva,
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
@@ -98,6 +99,12 @@ export const MODULOS = [
     clave: 'LINKS_PAGO_RECORDATORIO_WHATSAPP', grupo: 'pruebas', tipo: 'interruptor', deSerie: false, titulo: 'Recordatorio de links por WhatsApp',
     frase: 'El recordatorio también por WhatsApp, por la conversación que la gestora ya tenga con el prospecto. Apagado en todos los servidores de serie: WhatsApp no tiene freno de pruebas.',
     encendido: recordatorioWhatsappActivo, requiere: 'LINKS_PAGO_SEGUIMIENTO_EN_PRODUCCION',
+  },
+  {
+    // Gemela de CRM#137.
+    clave: 'ZADARMA_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Zadarma (llamadas)',
+    frase: 'Llamar por la centralita desde la ficha y el chat, el aviso de fin de llamada que la apunta sola en la ficha, la tarjeta de Integraciones y «Llamadas por Zadarma» en Reportes. Apagado, todo contesta «no encontrado» y se llama por el móvil como siempre.',
+    encendido: zadarmaActiva,
   },
   {
     clave: 'PLUGIN_MOODLE_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Plugin del CRM en Moodle',

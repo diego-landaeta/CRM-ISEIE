@@ -401,3 +401,26 @@ describe('a quién se le puede dar extensión: por el permiso, no por el rol', (
     expect(salen).not.toContain(SIN_PERMISO.id);
   });
 });
+
+describe('el interruptor de producción (ZADARMA_EN_PRODUCCION, solo en ISEIE)', () => {
+  it('en producción, apagado de serie: ni el módulo ni el proveedor en Integraciones', async () => {
+    const { zadarmaActiva, moduloEncendido } = await import('../src/shared/config/soloEnPruebas.js');
+    const { proveedorSoportado } = await import('../src/modules/integrations/integrations.controller.js');
+    const produccion = { NODE_ENV: 'production', CRM_BASE_URL: 'https://crm.iseie.com' };
+    expect(zadarmaActiva(produccion)).toBe(false);
+    expect(moduloEncendido('ZADARMA_EN_PRODUCCION', produccion)).toBe(false);
+    expect(proveedorSoportado('zadarma', produccion)).toBe(false);
+    // Lo de al lado no se apaga con él.
+    expect(proveedorSoportado('stripe', produccion)).toBe(true);
+  });
+
+  it('se enciende con =1 en producción, y en /staging y en local siempre', async () => {
+    const { zadarmaActiva } = await import('../src/shared/config/soloEnPruebas.js');
+    const { proveedorSoportado } = await import('../src/modules/integrations/integrations.controller.js');
+    const aprobado = { NODE_ENV: 'production', CRM_BASE_URL: 'https://crm.iseie.com', ZADARMA_EN_PRODUCCION: '1' };
+    expect(zadarmaActiva(aprobado)).toBe(true);
+    expect(proveedorSoportado('zadarma', aprobado)).toBe(true);
+    expect(zadarmaActiva({ NODE_ENV: 'production', CRM_BASE_URL: 'https://crm.iseie.com/staging' })).toBe(true);
+    expect(zadarmaActiva({ NODE_ENV: 'development' })).toBe(true);
+  });
+});

@@ -10,7 +10,7 @@ import { urlDeStripe } from '../../shared/config/stripeApi.js';
 import { saldo as saldoDeZadarma } from '../zadarma/zadarma.client.js';
 import { paypalActivo } from '../cobros-externos/interruptores.js';
 import { probarCredenciales as probarPaypal } from '../cobros-externos/paypal.service.js';
-import { linksPagoActivos } from '../../shared/config/soloEnPruebas.js';
+import { linksPagoActivos, zadarmaActiva } from '../../shared/config/soloEnPruebas.js';
 import { prestadoDe } from '../stripe-payments/stripe-prestado.js';
 
 /*
@@ -67,11 +67,13 @@ function sinCifrado(config) {
  *
  *   paypal        los cobros de PayPal (#766)                  PAYPAL_COBROS_ACTIVO=1
  *   stripe_links  la clave de escritura de los links (#407)    LINKS_PAGO_EN_PRODUCCION=1
+ *   zadarma       la centralita (gemela de CRM#137)            ZADARMA_EN_PRODUCCION=1
  */
 export function proveedorSoportado(provider, env = process.env) {
   if (!SUPPORTED.includes(provider)) return false;
   if (provider === 'paypal') return paypalActivo(env);
   if (provider === 'stripe_links') return linksPagoActivos(env);
+  if (provider === 'zadarma') return zadarmaActiva(env);
   return true;
 }
 

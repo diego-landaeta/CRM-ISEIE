@@ -14,6 +14,7 @@ import ZadarmaCard from '@/modules/zadarma/components/ZadarmaCard';
 import { toast } from '@/shared/hooks/useToast';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
+import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import { ReglasDeLosLinks, WebhookDeLaCuentaBloque } from '@/modules/links-pago/components/ConfigLinksPago';
@@ -139,6 +140,8 @@ export default function IntegrationsPage() {
   // La salud de las conexiones de cada campus (CRM#533): superadmin y admin.
   const { can } = usePermission();
   const verSalud = can('integrations.salud');
+  // Zadarma (gemela de CRM#137): solo si el servidor lo tiene encendido (ZADARMA_EN_PRODUCCION).
+  const zadarma = useFuncionEncendida('zadarma');
   // Links de pago (CRM#680): si el servidor los tiene encendidos (`/auth/me`) y
   // quien mira puede poner la clave o las reglas.
   const linksPago = useLinksPagoEncendidos()
@@ -216,7 +219,7 @@ export default function IntegrationsPage() {
           <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>
           <div id="integracion-gsc" className={anillo('gsc')}><GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" /></div>
           {/* La centralita (gemela de CRM#137): llamar desde el CRM y el registro de llamadas. */}
-          <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard key={`zadarma-${pid}`} projectId={pid} /></div>
+          {zadarma && <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard key={`zadarma-${pid}`} projectId={pid} /></div>}
         </div>
       )}
     </div>

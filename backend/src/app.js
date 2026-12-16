@@ -164,7 +164,7 @@ import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js'
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
 // el aviso de entregas sin corregir (#457) y el plugin del CRM en cada Moodle (#406).
-import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo } from './shared/config/soloEnPruebas.js';
+import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo, zadarmaActiva } from './shared/config/soloEnPruebas.js';
 // El encendido de cada módulo desde la pantalla (gemela de CRM#1276, segunda parte).
 import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
@@ -368,8 +368,9 @@ const MODULES = [
   authModule,
   whatsappModule,
   // Zadarma (gemela de CRM#137): llamar por la centralita, el registro de cada llamada y su
-  // reporte. Migración 388. Apagado en cada campus sin credenciales.
-  zadarmaModule,
+  // reporte. Migración 392. En producción, apagado hasta ZADARMA_EN_PRODUCCION=1 (404,
+  // también el aviso); encendido, no hace nada en un campus sin credenciales.
+  conInterruptor(zadarmaModule, zadarmaActiva),
   tutoresModule,
   usersModule,
   projectsModule,

@@ -28,6 +28,7 @@ import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 // tasa de cierre con su baremo (#39) y «¿Dónde ponemos el dinero?» (#56).
 import ActividadPorComercial from '@/modules/reports/components/ActividadPorComercial';
 import LlamadasZadarma from '@/modules/zadarma/components/LlamadasZadarma';
+import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import TasaDeCierre from '@/modules/reports/components/TasaDeCierre';
 import DondePonerElDinero from '@/modules/reports/components/DondePonerElDinero';
 import PaisesDeEntrada from '@/modules/reports/components/PaisesDeEntrada';
@@ -335,6 +336,8 @@ export default function ReportsPage() {
 function PantallaDeReportes() {
   const { activeProject, user } = useAuth();
   const { can, veGestoras } = usePermission();
+  // Zadarma (gemela de CRM#137): solo si el servidor lo tiene encendido (ZADARMA_EN_PRODUCCION).
+  const zadarma = useFuncionEncendida('zadarma');
   // Arranca en el MES en curso, no en los ultimos 30 dias.
   const [rango, setRango] = useState(() => rangoPorDefecto());
   // Lo que trae el panel de seguimiento, para que la descarga se lo lleve.
@@ -561,7 +564,7 @@ function PantallaDeReportes() {
           defecto), aparte del periodo del resto del informe. */}
       <ActividadPorComercial ambito={ambitoComoObjeto({ activeProject })} />
       {/* Las llamadas de la centralita (gemela de CRM#137): solo si algún campus del ámbito tiene Zadarma. */}
-      <LlamadasZadarma ambito={ambitoComoObjeto({ activeProject })} />
+      {zadarma && <LlamadasZadarma ambito={ambitoComoObjeto({ activeProject })} />}
 
       {/* La tasa de cierre (#39), con su «¿de dónde sale?» y su baremo. */}
       <TasaDeCierre activeProject={activeProject} from={rango.from} to={rango.to} />
