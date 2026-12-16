@@ -376,9 +376,13 @@ function App() {
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
-          <Route path="/tutores" element={<TutoresPage />} />
-          <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />
-          <Route path="/tutores/sin-tutor" element={<FormacionesSinTutorPage />} />
+          <Route path="/tutores" element={<ConPermiso permiso="tutores.gestionar"><TutoresPage /></ConPermiso>} />
+          <Route path="/tutores/comisiones" element={<ConPermiso permiso="tutores.gestionar"><ComisionesTutoresPage /></ConPermiso>} />
+          {/* «Sin tutor» tras su permiso, como en el menú (QA de ISEIE#808 / CRM#1160): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /tutores/formaciones-sin-tutor, y el servidor daba 403. Así no se monta, y
+              sin `tutores.gestionar` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/tutores/sin-tutor" element={<ConPermiso permiso="tutores.gestionar"><FormacionesSinTutorPage /></ConPermiso>} />
           {/* «Mis cursos» es una pestaña de «Mi campus» (#1392, como en el 360). La dirección
               vieja sigue viva para los enlaces de los correos. */}
           <Route path="/mis-cursos" element={<Navigate to="/mis-cursos/campus?vista=cursos" replace />} />
