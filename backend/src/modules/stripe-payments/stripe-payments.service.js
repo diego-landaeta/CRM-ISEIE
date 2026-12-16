@@ -118,7 +118,13 @@ export function chargeToPayment(charge, projectId) {
         mes: charge.payment_method_details.card.exp_month || null,
         anio: charge.payment_method_details.card.exp_year || null,
       }
-      : null,
+      // Pagado con Stripe Link (la cartera de Stripe): no trae marca ni últimos 4,
+      // pero el método queda guardado en el cliente y sirve igual para cobrar las
+      // cuotas sin el alumno delante. Sin esto, el cobro automático lo descartaba
+      // («tarjeta_no_guardada»): 4 ventas de ISEIE pagaron así y se quedaron sin plan.
+      : charge.payment_method_details?.type === 'link'
+        ? { marca: 'link', ultimos4: null, mes: null, anio: null }
+        : null,
     disputed: !!charge.disputed,
     dispute_status: charge.dispute?.status || null,
     dispute_reason: charge.dispute?.reason || null,
