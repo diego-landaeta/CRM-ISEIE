@@ -22,6 +22,18 @@ export function publicarCuenta(clave, n) {
   for (const o of oyentes) o();
 }
 
+/**
+ * Borra cuentas (todas, sin claves). Al cerrar sesión, todas: quien entra después en
+ * ese navegador no ve las de la persona anterior. Al cambiar de campus o de empresa,
+ * la de Hoy, que es de ese ámbito: la vuelve a dar la cola al cargarse.
+ */
+export function borrarCuentas(claves = null) {
+  const lista = claves || [...valores.keys()];
+  if (!lista.some((c) => valores.has(c))) return;
+  for (const c of lista) valores.delete(c);
+  for (const o of oyentes) o();
+}
+
 /** La última cuenta publicada, o `undefined` si nadie la ha dado todavía. */
 export function cuentaPublicada(clave) {
   return valores.get(clave);
