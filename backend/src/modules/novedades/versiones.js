@@ -13,6 +13,24 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.8",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.8",
+    "intro": "Los chats que llegan desde un anuncio de WhatsApp recuerdan de qué anuncio vienen.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "El anuncio del que viene cada chat",
+            "texto": "Cuando alguien escribe pulsando un anuncio de Meta que abre WhatsApp, el CRM apunta de qué anuncio viene y lo pasa al origen del prospecto. Así se sabe qué anuncios traen conversaciones, y más adelante se le podrá contar a Meta qué ventas salieron de ellos.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.7",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.7",
