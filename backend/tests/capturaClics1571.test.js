@@ -22,7 +22,6 @@ const DOMINIO = 'test-captura1571.com';
 const SUFIJO = Date.now();
 let proyecto;
 let clave;
-let clavePuesta = false;
 let n = 0;
 const email = () => `c${(n += 1)}-${SUFIJO}@${DOMINIO}`;
 const FBCLID = 'IwAR0abcDEF_ghi-1571xyz';
@@ -33,15 +32,14 @@ const origen = async (correo) => (await pool.query(
   `SELECT lu.* FROM lead_utms lu JOIN leads l ON l.id = lu.lead_id WHERE l.email = $1`, [correo])).rows[0];
 
 beforeAll(async () => {
+  // La base de ISEIE (y la de la CI) no trae datos de ejemplo: un campus PROPIO,
+  // como en ttclid1246, que no se borra al acabar (otras pruebas en paralelo).
+  const slug = `captura1571-${Date.now().toString(36)}`;
   const { rows: [p] } = await pool.query(
-    `SELECT id, slug, webhook_api_key FROM projects WHERE active = true ORDER BY (slug = 'psiko-aprende') DESC, id LIMIT 1`);
+    'INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $1, $2) RETURNING id, slug, webhook_api_key',
+    [slug, `${slug}-key`]);
   proyecto = p;
   clave = p.webhook_api_key;
-  if (!clave) {
-    clave = 'wk_captura1571_prueba';
-    clavePuesta = true;
-    await pool.query('UPDATE projects SET webhook_api_key = $2 WHERE id = $1', [p.id, clave]);
-  }
 });
 
 afterAll(async () => {
@@ -50,7 +48,6 @@ afterAll(async () => {
     await pool.query(`DELETE FROM ${t} WHERE lead_id IN ${ids}`).catch(() => {});
   }
   await pool.query(`DELETE FROM leads WHERE email LIKE '%@${DOMINIO}'`).catch(() => {});
-  if (clavePuesta) await pool.query('UPDATE projects SET webhook_api_key = NULL WHERE id = $1', [proyecto.id]);
   await pool.end();
 });
 
