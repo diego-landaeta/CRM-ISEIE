@@ -3,6 +3,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import { campusDeLaPersona, veTodoElCrm } from '../../shared/utils/ambito.js';
 import { alcanceComercial } from '../../shared/utils/roles.js';
 import { esDeLaGestora } from './parteDeGestora.js';
+import { alcanceDeFacturas } from '../invoices/invoices.alcance.js';
 
 /**
  * Quién puede tocar UNA venta (y sus cuotas, pagos, devoluciones y reparto).
@@ -112,6 +113,31 @@ const primera = async (sql, id, columna = 'conversion_id') => {
 };
 
 export const ventaPorId = guardia(async (id) => id, 'Venta no encontrada', 'CONVERSION_NOT_FOUND');
+
+/**
+ * LA VENTA, PARA LEER SUS FACTURAS (16/12/2026). Las rutas de facturas por venta
+ * (`/invoices/by-conversion/:id`, `/invoices/cola/venta/:id`).
+ *
+ * Diego, 19/11: quien tiene acceso a facturación ve TODAS las facturas de su
+ * campus, no solo las suyas. La lista de Facturas ya lo hacía
+ * (`alcanceDeFacturas`), pero el botón de cada venta pasaba por `ventaPorId`,
+ * que recorta a la gestora a sus ventas: la lista le enseñaba la venta de una
+ * compañera y al pulsar salía «Venta no encontrada» (17 veces en producción).
+ * Con el mismo criterio que la lista: sin recorte por persona, basta con que
+ * la venta sea de su campus; con recorte, la guarda de siempre.
+ */
+export async function ventaParaFacturas(req, res, next, valor) {
+  try {
+    const id = numero(valor);
+    if (id === null) throw IDENTIFICADOR_NO_VALIDO();
+    if ((await alcanceDeFacturas(req.user)) !== null) return ventaPorId(req, res, next, valor);
+    const noEsta = () => new AppError('Venta no encontrada', 404, 'CONVERSION_NOT_FOUND');
+    const { rows: [v] } = await query('SELECT project_id FROM conversions WHERE id = $1', [id]);
+    if (!v) throw noEsta();
+    if (!veTodoElCrm(req.user) && !(await campusDeLaPersona(req.user?.userId)).includes(Number(v.project_id))) throw noEsta();
+    next();
+  } catch (err) { next(err); }
+}
 export const cuotaPorId = guardia((id) => primera('SELECT conversion_id FROM conversion_installments WHERE id = $1', id), 'Cuota no encontrada');
 export const pagoPorId = guardia((id) => primera('SELECT conversion_id FROM conversion_payments WHERE id = $1', id), 'Pago no encontrado');
 export const comisionPorId = guardia((id) => primera('SELECT conversion_id FROM commissions WHERE id = $1', id), 'Comisión no encontrada');
