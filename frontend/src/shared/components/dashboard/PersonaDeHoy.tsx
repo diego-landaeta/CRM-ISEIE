@@ -38,11 +38,21 @@ function cuotasParaVer(cuotas: Installment[]) {
   return lista.slice().sort((a, b) => Number(b.numero) - Number(a.numero)).slice(0, 3);
 }
 
-export default function PersonaDeHoy({ tarea }: { tarea: TareaDeHoy | null }) {
+/**
+ * `onContactado`: tras apuntar una llamada, un WhatsApp o una nota desde aquí, para
+ * que Hoy vuelva a pedir la cola (CLICK-PATH-007): el paso puede haberse cerrado.
+ */
+export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHoy | null; onContactado?: () => void }) {
   const leadId = tarea?.leadId ?? null;
   const { can } = usePermission();
   const linksEncendidos = useLinksPagoEncendidos();
-  const { lead, timeline, interacciones, addInteraction } = useLeadDetail(leadId);
+  const { lead, timeline, interacciones, addInteraction: apuntar } = useLeadDetail(leadId);
+  // Lo que se apunta aquí, y Hoy se entera.
+  const addInteraction = async (...datos: Parameters<typeof apuntar>) => {
+    const res = await apuntar(...datos);
+    onContactado?.();
+    return res;
+  };
   const resumen = useResumenDeLaFicha(leadId);
   const actual = lead && Number(lead.id) === leadId ? lead : null;
   const contacto = useContactarDesdeLaFicha(

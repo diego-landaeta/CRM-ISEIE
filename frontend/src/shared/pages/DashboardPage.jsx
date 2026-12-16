@@ -172,6 +172,9 @@ export default function DashboardPage() {
   const [resumenCola, setResumenCola] = useState(null);
   // La fila elegida de la cola, que se ve entera a la derecha en el PC.
   const [elegida, setElegida] = useState(null);
+  // Sube cada vez que se contacta desde «La persona»: la cola y lo hecho hoy se
+  // vuelven a pedir, que la llamada puede haber cerrado su paso (CLICK-PATH-007).
+  const [recargaCola, setRecargaCola] = useState(0);
 
   if (loading) {
     return (
@@ -313,11 +316,12 @@ export default function DashboardPage() {
           onAbrir={setDrawerLeadId}
           onResumen={setResumenCola}
           onElegir={setElegida}
+          recargar={recargaCola}
           lado={(
           <aside aria-label="Tu mes" className="min-w-0 border-border max-lg:border-t lg:border-l">
             {/* Arriba, la persona elegida de la cola; debajo, lo de siempre. */}
             <div className="max-lg:hidden">
-              <PersonaDeHoy tarea={elegida} />
+              <PersonaDeHoy tarea={elegida} onContactado={() => setRecargaCola((n) => n + 1)} />
             </div>
             <div className={COMO_VOY_EN_COLUMNA}>
               <ComoVoy />

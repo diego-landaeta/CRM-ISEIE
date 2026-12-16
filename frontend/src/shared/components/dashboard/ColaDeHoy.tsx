@@ -185,7 +185,7 @@ function deWhatsapp(c: ChatWhatsapp): TareaDeHoy {
 
 export interface ResumenDeLaCola { pendientes: number; hechas: number | null }
 
-export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir, onResumen, onElegir, lado, children }: {
+export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir, onResumen, onElegir, recargar = 0, lado, children }: {
   projectId?: number | null;
   projectIds?: string | null;
   /** Abre la ficha de esa persona. */
@@ -194,6 +194,13 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
   onResumen?: (r: ResumenDeLaCola) => void;
   /** La fila elegida, para enseñarla al lado en el PC. */
   onElegir?: (t: TareaDeHoy | null) => void;
+  /**
+   * Una señal: cuando cambia, la cola y lo hecho hoy se vuelven a pedir. La sube Hoy
+   * al contactar desde «La persona» (CLICK-PATH-007): una llamada o un WhatsApp
+   * apuntados cierran el paso que toca en el servidor (PASO_CERRADO) y suman a
+   * «Hechas».
+   */
+  recargar?: number;
   /** La columna de la derecha (420 px en el PC): las pestañas van por encima de las dos. */
   lado?: ReactNode;
   /** Lo que va debajo de la cola, en su misma columna. */
@@ -231,7 +238,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
       .then((c) => { if (vivo) { setCola(c.filas.map(deLaCola)); setTotalCola(c.total); } })
       .catch(() => { if (vivo) { setCola([]); setTotalCola(0); } });
     return () => { vivo = false; };
-  }, [puede, conPasos, projectId, projectIds]);
+  }, [puede, conPasos, projectId, projectIds, recargar]);
 
   // Los cobros vencidos: el servidor ya recorta a los suyos (a quien lleva equipo,
   // los de su equipo). Uno por persona, el más antiguo.
@@ -284,7 +291,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
       })
       .catch(() => { if (vivo) setHechas(null); });
     return () => { vivo = false; };
-  }, [conActividad, llevaEquipo, activeProject?.id]);
+  }, [conActividad, llevaEquipo, activeProject?.id, recargar]);
 
   // Primero lo que espera dinero, luego quien ha escrito, luego la cola (en su orden).
   const fuera = useMemo(() => new Set([...apartadas.pospuestas, ...apartadas.hechas]), [apartadas]);
