@@ -68,7 +68,6 @@ import LoQueTocaHoyYManana from '../components/LoQueTocaHoyYManana';
 // El recorrido guiado de la pantalla (#611, gemela de CRM#928): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
-import { qfDelServidor } from '../lib/filtrosRapidos';
 import useEsMovil from '@/shared/hooks/useEsMovil';
 import PageHeader from '@/shared/components/ui/PageHeader';
 
@@ -251,9 +250,9 @@ export default function LeadsPage() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (v) next.set('qf', v); else next.delete('qf');
-      // Un filtro del servidor cambia lo que hay en cada página: se vuelve a la primera.
-      if (qfDelServidor(v) || qfDelServidor(prev.get('qf'))) next.delete('page');
       if (clearEstado) next.delete('estado');
+      // Otro tramo, otra lista: a la página 1, como cualquier otro filtro (CRM#1523).
+      next.delete('page');
       return next;
     }, { replace: true, preventScrollReset: true });
     if (clearEstado) {

@@ -192,3 +192,14 @@ describe('CLICK-PATH-009 · volver a Prospectos desde el menú', () => {
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Lista' })).toHaveAttribute('aria-selected', 'true'));
   });
 });
+
+describe('CLICK-PATH-012 · los chips de «Cuándo toca» vuelven a la página 1', () => {
+  it('desde la página 3, «Vencidos» quita `page` de la dirección', async () => {
+    pintar('/prospectos?page=3');
+    await listaCargada('Prospecto 5');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Vencidos\b/ })[0]);
+    const d = direccion();
+    expect(d.get('qf')).toBe('overdue');
+    expect(d.get('page')).toBeNull();
+  });
+});
