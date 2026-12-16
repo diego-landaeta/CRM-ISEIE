@@ -207,6 +207,16 @@ describe('qué se puede programar en Stripe (planificar)', () => {
     expect(r.fases.every((f) => f.dias >= 1)).toBe(true);
     expect(r.problemas).toEqual([expect.objectContaining({ installmentId: 3, motivo: expect.stringMatching(/mismo día/) })]);
   });
+  it('más de 8 cuotas: Stripe admite 10 fases; se programan las 8 primeras y las demás se dicen', () => {
+    const meses = Array.from({ length: 12 }, (_, i) => `2027-${String(i + 1).padStart(2, '0')}-05`);
+    const r = cobroAuto.planificar({ hoy: hoyF, pendiente: 1200, cuotas: meses.map((vence, i) => ({ id: i + 1, numero: i + 2, importe: 100, vence })) });
+    expect(r.fases).toHaveLength(cobroAuto.MAX_FASES);
+    expect(cobroAuto.MAX_FASES).toBe(8);
+    // La octava dura hasta la novena (no un día): el calendario sigue vivo hasta que se añada.
+    expect(r.fases[7]).toMatchObject({ installmentId: 8, fecha: '2027-08-05', dias: 31 });
+    expect(r.problemas.map((p) => p.installmentId)).toEqual([9, 10, 11, 12]);
+    expect(r.problemas[0].motivo).toMatch(/más adelante/);
+  });
   it('el instante de cobro es su fecha a las 9:00 de Madrid (hora de invierno)', () => {
     expect(new Date(cobroAuto.instanteDe('2026-12-25') * 1000).toISOString()).toBe('2026-12-25T08:00:00.000Z');
   });
