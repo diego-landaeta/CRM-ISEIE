@@ -172,7 +172,9 @@ function deCobro(r: FilaPorCobrar): TareaDeHoy {
 function deWhatsapp(c: ChatWhatsapp): TareaDeHoy {
   const texto = (c.ultimo_texto || '').trim();
   return {
-    clave: `wa-${c.id}`,
+    // Con la hora del último mensaje (CLICK-PATH-008): «Hecho» o «Posponer» apartan
+    // ESE mensaje; si vuelve a escribir, es otra fila y sale.
+    clave: `wa-${c.id}-${c.ultimo_at || ''}`,
     leadId: Number(c.lead_id),
     nombre: c.lead_nombre || c.nombre_push || c.telefono,
     tipo: 'mensaje',

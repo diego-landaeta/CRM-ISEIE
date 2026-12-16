@@ -96,3 +96,20 @@ describe('CLICK-PATH-007 · contactar desde «La persona» mueve la cola', () =>
     expect(llamadasA('/informes/actividad-comercial')).toBe(actividadAntes + 1);
   });
 });
+
+describe('CLICK-PATH-008 · un WhatsApp apartado vuelve si escribe otra vez', () => {
+  it('«Hecho» lo aparta; un mensaje nuevo del mismo chat lo trae de vuelta', async () => {
+    cola = [];
+    const antes = new Date(Date.now() - 3600e3).toISOString();
+    chats = [{ id: 7, lead_id: 32, lead_nombre: 'Lucía Sanz', telefono: '34600', no_leidos: 1, ultimo_texto: 'hola', ultimo_at: antes, ultimo_direccion: 'entrante' }];
+    const { unmount } = render(<MemoryRouter><ColaDeHoy onAbrir={() => {}} /></MemoryRouter>);
+    await screen.findByText('Lucía Sanz');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Hecho: Lucía Sanz' })[0]);
+    await waitFor(() => expect(screen.queryByText('Lucía Sanz')).toBeNull());
+    unmount();
+    // Vuelve a escribir: el mismo chat, con un mensaje más nuevo.
+    chats = [{ ...chats[0], no_leidos: 2, ultimo_texto: '¿me llamas?', ultimo_at: new Date().toISOString() }];
+    render(<MemoryRouter><ColaDeHoy onAbrir={() => {}} /></MemoryRouter>);
+    expect(await screen.findByText('Lucía Sanz')).toBeInTheDocument();
+  });
+});
