@@ -139,6 +139,7 @@ import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.j
 import { startMoodleSincronizacionScheduler } from './jobs/moodleSincronizacionScheduler.js';
 import { startConsultasAlumnosScheduler } from './jobs/consultasAlumnosScheduler.js';
 import { startConsultasResumenScheduler } from './jobs/consultasResumenScheduler.js';
+import { startSupervisionResumenScheduler } from './jobs/supervisionResumenScheduler.js';
 import { startConsultasPlazoScheduler } from './jobs/consultasPlazoScheduler.js';
 import { startConsultasCargaScheduler } from './jobs/consultasCargaScheduler.js';
 import { startCertifexReversionesScheduler } from './jobs/certifexReversionesScheduler.js';
@@ -696,6 +697,8 @@ if (process.env.NODE_ENV !== 'test') {
       ['consultas de los campus', startConsultasCampusScheduler],
       ['alumnos de los campus', startConsultasAlumnosScheduler],
       ['resumen semanal de consultas', startConsultasResumenScheduler],
+      // El resumen de los lunes al supervisor de tutores (#877). El correo, solo con SUPERVISION_RESUMEN_CORREOS_ACTIVOS.
+      ['resumen semanal al supervisor de tutores', startSupervisionResumenScheduler],
       ['plazos de las consultas', startConsultasPlazoScheduler],
       ['carga de los tutores', startConsultasCargaScheduler],
       ['cursos pendientes', startCursosPendientesScheduler],

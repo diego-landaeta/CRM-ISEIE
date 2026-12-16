@@ -413,6 +413,9 @@ const AVISOS = [
     detalle: 'Cuando cambia de estado una tarea que llevas, supervisas o creaste (si se mueve varias veces seguidas, un solo correo).' },
   { aviso: 'tareas_resumen', titulo: 'Tu resumen de tareas',
     detalle: 'De lunes a viernes por la tarde: lo que hiciste hoy en el tablero y lo que te falta.' },
+  // Supervisión de tutores (#877), en tutores/tutor.supervisionResumen.js. Solo a quien supervisa.
+  { aviso: 'resumen_supervision', titulo: 'Resumen semanal de tutores (supervisión)', permiso: 'tutores.supervisar',
+    detalle: 'Los lunes por la mañana: lo atrasado de cada tutor de tus campus. Apágalo si no quieres el resumen.' },
   // Consultas de alumnos (#769), en consultas.plazos.js. Solo administración.
   { aviso: 'consulta_fuera_de_plazo', titulo: 'Consulta fuera de plazo',
     detalle: 'Cuando la consulta de un alumno de tus campus pasa el plazo sin respuesta del tutor. Solo administración.' },
@@ -427,10 +430,13 @@ export async function misAvisos(req, res, next) {
     const { rows } = await query(
       'SELECT aviso FROM avisos_apagados WHERE user_id = $1', [req.user.userId]);
     const apagados = new Set(rows.map((r) => r.aviso));
-    res.json({
-      success: true,
-      data: AVISOS.map((a) => ({ ...a, encendido: !apagados.has(a.aviso) })),
-    });
+    // Los que son de un permiso (el resumen de supervisión), solo a quien lo tiene.
+    const visibles = [];
+    for (const { permiso, ...a } of AVISOS) {
+      if (permiso && !(await tienePermiso(req, permiso))) continue;
+      visibles.push({ ...a, encendido: !apagados.has(a.aviso) });
+    }
+    res.json({ success: true, data: visibles });
   } catch (err) { next(err); }
 }
 
