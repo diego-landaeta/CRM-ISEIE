@@ -66,7 +66,7 @@ export default function ShortcutsFAB() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Cerrar atajos' : 'Abrir atajos rápidos'}
         title="Atajos rápidos"
-        className={`w-12 h-12 rounded-full bg-primary text-primary-foreground shadow-xl flex items-center justify-center hover:bg-primary/90 transition-all ${open ? 'rotate-45' : ''}`}
+        className={`w-10 h-10 rounded-full border border-border bg-card text-muted-foreground shadow-md flex items-center justify-center hover:text-foreground hover:bg-muted transition-all ${open ? 'rotate-45' : ''}`}
       >
         {open ? <X size={18} weight="bold" /> : <Lightning size={18} weight="fill" />}
       </button>
