@@ -41,6 +41,8 @@ const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', curr
 export default function AvisoFacturacionPausada() {
   const { can } = usePermission();
   const puede = can('facturas.auditoria');
+  // Sin `facturas.view` la pantalla de Facturas le sale vacía (todo 403): no se le ofrece (QA ronda 9).
+  const verFacturas = can('facturas.view');
   const [estado, setEstado] = useState<Estado | null>(null);
   const [pendientes, setPendientes] = useState<Incidencia[] | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -114,7 +116,7 @@ export default function AvisoFacturacionPausada() {
             {abierto ? <CaretUp size={12} /> : <CaretDown size={12} />}
             {abierto ? 'Ocultar' : lista.length > 0 ? `Ver los ${lista.length} error(es)` : 'Detalles'}
           </button>
-          <Link to="/accounting/facturas" className={boton}>Ir a Facturación</Link>
+          {verFacturas && <Link to="/accounting/facturas" className={boton}>Ir a Facturación</Link>}
           <button
             type="button"
             onClick={solucionado}
