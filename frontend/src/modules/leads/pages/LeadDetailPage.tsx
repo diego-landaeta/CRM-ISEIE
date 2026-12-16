@@ -244,10 +244,12 @@ export default function LeadDetailPage() {
           canManage={gestionaVentas}
           porQueNoBorrar={porQueNoDe('conversions.delete', 'borrar ventas')}
           porQueNo={gestionaVentas ? null : (porQueNoDe('conversions.edit', 'editar ventas') || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.')}
+          // Lo que se cobra o se borra aquí, a la cabecera y a la columna (CLICK-PATH-005).
+          alCambiar={resumen.recargar}
         />
       </div>
       <LinksDePagoCard projectId={lead.project_id} leadId={lead.id} productoId={lead.producto_interes_id} />
-      <ImpagoFichaCard leadId={lead.id} />
+      <ImpagoFichaCard leadId={lead.id} alCambiar={resumen.recargar} />
       <OtrosPagadoresCard leadId={lead.id} emailDeLaFicha={lead.email} />
       <ConvocatoriasDelProspecto leadId={lead.id} projectId={lead.project_id} />
     </>

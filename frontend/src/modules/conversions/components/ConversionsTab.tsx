@@ -37,9 +37,19 @@ interface ConversionsTabProps {
   porQueNo?: string | null;
   /** Con `canManage` pero sin poder borrar ventas: por qué (CRM#1341). «Eliminar» sale apagado y lo dice. */
   porQueNoBorrar?: string | null;
+  /**
+   * Tras cada cambio guardado aquí (no en la primera carga): la ficha vuelve a pedir
+   * su resumen, que es lo que enseñan la cabecera y la columna (CLICK-PATH-005).
+   */
+  alCambiar?: () => void;
 }
 
-export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar }: ConversionsTabProps) {
+export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar, alCambiar }: ConversionsTabProps) {
+  // En una referencia: `load` se queda guardado en el oyente de «ventas:cambiadas».
+  const alCambiarRef = useRef(alCambiar);
+  alCambiarRef.current = alCambiar;
+  // De quién fue la primera carga: las siguientes son recargas por un cambio.
+  const primeraDe = useRef<number | null>(null);
   const [conversions, setConversions] = useState<Conversion[]>([]);
   const [loading, setLoading] = useState(true);
   // De qué prospecto es la lista que hay pintada: al recargar no se vuelve al esqueleto.
@@ -94,6 +104,9 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   async function load(): Promise<void> {
     if (!lead?.id) return;
     const deQuien = lead.id;
+    // La primera carga de esta persona no cambia nada; las demás vienen de algo que se
+    // hizo aquí (cobrar, borrar, registrar…) y la ficha tiene que enterarse.
+    const esRecarga = primeraDe.current === deQuien;
     setLoading(true);
     try {
       const res = await conversionsApi.byLead(lead.id);
@@ -104,6 +117,8 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
       setLoading(false);
       setCargadasDe(deQuien);
       setRecarga((k) => k + 1);
+      primeraDe.current = deQuien;
+      if (esRecarga) alCambiarRef.current?.();
     }
   }
 

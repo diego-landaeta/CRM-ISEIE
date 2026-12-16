@@ -159,3 +159,17 @@ describe('CLICK-PATH-002 · «Posponer» del bloque «Pendiente»', () => {
     expect(loQuePende({ cuotas: [] }, [r(1, -2), r(2, 0)]).recordatorio?.id).toBe(1);
   });
 });
+
+describe('CLICK-PATH-005 · lo que se hace en «Pagos» llega al resumen de la ficha', () => {
+  it('ConversionsTab e ImpagoFichaCard reciben `alCambiar` y recargan el resumen', () => {
+    preparar();
+    pintar();
+    fireEvent.click(screen.getByRole('tab', { name: /Pagos/ }));
+    expect(typeof ficha.conversiones?.alCambiar).toBe('function');
+    ficha.conversiones.alCambiar();
+    expect(ficha.resumen.recargar).toHaveBeenCalledTimes(1);
+    expect(typeof ficha.impago?.alCambiar).toBe('function');
+    ficha.impago.alCambiar();
+    expect(ficha.resumen.recargar).toHaveBeenCalledTimes(2);
+  });
+});

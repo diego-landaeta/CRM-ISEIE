@@ -33,7 +33,11 @@ const TONO = {
   bad: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
-export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
+/**
+ * `alCambiar`: tras guardar o quitar un acuerdo, para que la ficha vuelva a pedir su
+ * resumen (las cuotas de la cabecera y la columna, CLICK-PATH-005).
+ */
+export default function ImpagoFichaCard({ leadId, alCambiar }: { leadId: number; alCambiar?: () => void }) {
   const { can } = usePermission();
   const puedeVer = can('leads.view');
   const puedeAcordar = can('impagos.acuerdo');
@@ -73,6 +77,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       if (r.success) {
         setDatos((prev) => ({ ...fichaCompleta(r.data as Partial<FichaImpago>), hoy: prev?.hoy }));
         setAcordando(null);
+        alCambiar?.();
         toast({ title: 'Acuerdo guardado', description: `La cuota ${acordando.numero} pasa a vencer el ${formatDate(fecha)}.${activa ? ' Si era la que debía, su acceso se reactiva.' : ''}` });
       }
     } catch (e) {
@@ -85,6 +90,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       const r = await impagosApi.quitarAcuerdo(c.id);
       if (r.success) {
         setDatos((prev) => ({ ...fichaCompleta(r.data as Partial<FichaImpago>), hoy: prev?.hoy }));
+        alCambiar?.();
         toast({ title: 'Acuerdo quitado', description: `La cuota ${c.numero} vuelve a su fecha (${formatDate(c.fecha_vencimiento)}).` });
       }
     } catch (e) {
