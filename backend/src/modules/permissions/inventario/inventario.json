@@ -16439,7 +16439,7 @@
    {
     "tipo": "puede",
     "claves": [
-     "ventas.view_equipo"
+     "ventas.view"
     ]
    }
   ],
@@ -21804,6 +21804,29 @@
   "puertas": [
    "whatsapp.usar"
   ]
+ },
+ {
+  "id": "GET /api/whatsapp/seguimiento",
+  "tipo": "ruta",
+  "modulo": "whatsapp",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp/seguimiento",
+  "relativa": "GET /seguimiento",
+  "controlador": "seguimiento",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar",
+     "whatsapp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
  },
  {
   "id": "GET /api/whatsapp/chats",
