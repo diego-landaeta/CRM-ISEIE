@@ -50,10 +50,13 @@ export default function KpiCard({
           <span className="truncate">{label}</span>
         </p>
         {showBadge && (
+          // Solo el color del texto: sin la píldora de fondo, que en una fila de
+          // tarjetas sumaba una mancha de color por cada una (QA ronda 5).
           <span
             className={cn(
-              'flex-shrink-0 text-xs font-medium px-1.5 py-0.5 rounded inline-flex items-center gap-1',
+              'flex-shrink-0 text-xs font-medium inline-flex items-center gap-1',
               badgeColor,
+              'bg-transparent',
             )}
           >
             <TrendIcon size={12} weight="bold" />
