@@ -1,6 +1,8 @@
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { usePreferences } from '../hooks/usePreferences';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Eye, Sliders } from '@phosphor-icons/react';
 import AvisosPorCorreo from '../components/AvisosPorCorreo';
 import MisEquipos from '../components/MisEquipos';
@@ -10,20 +12,22 @@ export default function PreferencesPage() {
   const { preferences, update, loading } = usePreferences(activeProject?.id);
 
   return (
-    <div className="space-y-6 pb-8 max-w-3xl">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda L). */
+    <div className="space-y-6 pb-8 max-w-3xl [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Mis preferencias"
         subtitle="Personaliza como ves el CRM. Solo afecta a tu cuenta."
+        actions={<VerRecorrido id="preferencias" listo={!loading} />}
       />
 
         {/* Los avisos por correo van los PRIMEROS: es lo unico de esta
             pantalla que cambia lo que le LLEGA a alguien, y por tanto lo
             que de verdad se viene a buscar aqui. El resto es como se ve. */}
-        <AvisosPorCorreo />
+        <div data-recorrido="preferencias-avisos"><AvisosPorCorreo /></div>
 
-      <MisEquipos />
+      <div data-recorrido="preferencias-equipos"><MisEquipos /></div>
 
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4" data-recorrido="preferencias-densidad">
         <div className="flex items-center gap-2">
           <Sliders size={18} weight="duotone" className="text-primary" />
           <h3 className="font-bold">Densidad de tablas</h3>
@@ -38,7 +42,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <div className="bg-card border border-border rounded-2xl p-5 space-y-4" data-recorrido="preferencias-tema">
         <div className="flex items-center gap-2">
           <Eye size={18} weight="duotone" className="text-primary" />
           <h3 className="font-bold">Tema preferido</h3>
