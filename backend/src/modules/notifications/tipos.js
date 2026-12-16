@@ -165,6 +165,12 @@ export const TIPOS = {
     clase: ACCION, etiqueta: 'Caída en Google', agrupa: false,
     descripcion: 'Los lunes, si los clics o las impresiones de una web caen más del umbral contra la semana anterior',
   },
+  // El seguimiento de WhatsApp (CRM-ISEIE#1186, gemela de CRM#1572): cada mañana,
+  // a quién contestar y a quién volver a escribir. Uno al día por persona, solo si hay algo.
+  whatsapp_seguimiento: {
+    clase: ACCION, etiqueta: 'Seguimientos de WhatsApp', agrupa: true,
+    descripcion: 'Cada mañana, los chats con prospectos que esperan respuesta o piden volver a escribir',
+  },
   task_asignada: {
     clase: ACCION, etiqueta: 'Tarea asignada', agrupa: false,
     descripcion: 'Cuando te asignan una tarea del equipo',
