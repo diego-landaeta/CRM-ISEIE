@@ -13,6 +13,24 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.6",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.6",
+    "intro": "El cobro automático acepta también los pagos hechos con Stripe Link.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "Cobro automático con Stripe Link",
+            "texto": "Si el alumno paga el link de la primera cuota con Stripe Link (la cartera de pago de Stripe) en vez de escribir la tarjeta, ahora también se guarda y las demás cuotas se cobran solas. En la ficha de la venta sale como «Stripe Link».",
+            "roles": ["admin", "superadmin", "gestor"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.5",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.5",
