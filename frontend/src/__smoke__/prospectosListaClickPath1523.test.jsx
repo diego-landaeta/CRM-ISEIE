@@ -132,3 +132,43 @@ describe('CLICK-PATH-003 · «Quitar todos» y «Estado» con un filtro rápido'
     expect(d.get('qf')).toBeNull();
   });
 });
+
+describe('CLICK-PATH-004 · la selección es de lo que se ve', () => {
+  it('se vacía al cambiar de página, y la casilla de arriba no dice «todos» con filas de otra página', async () => {
+    pintar();
+    await listaCargada('Prospecto 1');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Prospecto 1' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Prospecto 2' }));
+    expect(screen.getByText('2 seleccionados')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Página siguiente' }));
+    await listaCargada('Prospecto 3');
+    expect(screen.queryByText(/seleccionados?$/)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Seleccionar todos los de esta página' })).not.toBeChecked();
+  });
+
+  it('se vacía al poner un filtro o buscar', async () => {
+    pintar();
+    await listaCargada('Prospecto 1');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Prospecto 1' }));
+    expect(screen.getByText('1 seleccionado')).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Buscar en prospectos'), { target: { value: 'otra' } });
+    await waitFor(() => expect(screen.queryByText('1 seleccionado')).toBeNull());
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Prospecto 2' }));
+    expect(screen.getByText('1 seleccionado')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Más filtros/ }));
+    const panel = screen.getByRole('dialog', { name: 'Filtros' });
+    fireEvent.change(within(panel).getByRole('combobox', { name: 'Canal de entrada' }), { target: { value: 'meta_ads' } });
+    await waitFor(() => expect(screen.queryByText('1 seleccionado')).toBeNull());
+  });
+
+  // En ISEIE no se cambia de campus desde arriba: siempre hay uno activo.
+
+  it('la casilla de arriba solo dice «todos» si están marcadas TODAS las filas que se ven', async () => {
+    pintar();
+    await listaCargada('Prospecto 1');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Prospecto 1' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Seleccionar a Prospecto 2' }));
+    expect(screen.getByRole('checkbox', { name: 'Seleccionar todos los de esta página' })).toBeChecked();
+  });
+});

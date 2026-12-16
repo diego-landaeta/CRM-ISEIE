@@ -273,6 +273,17 @@ export default function LeadsPage() {
     setFilterEstado(v);
   }
 
+  // LA SELECCIÓN ES DE LO QUE SE VE (CRM#1523, QA ronda 1). Sobrevivía a cambiar
+  // de página o de filtro, y «Cambiar estado» o «Reasignar» en bloque
+  // tocaban filas que ya no estaban en pantalla. Cualquier cambio de lo que
+  // trae la lista la vacía.
+  const claveDeLaLista = [
+    page, search, filterEstado, filterPaso, filterOrigen, filterPais,
+    filterResponsable, filterProducto, dateFrom, dateTo,
+    sortMode, sortDir, filterDup, filterReincidente, quickFilter, activeProject?.id,
+  ].join('|');
+  useEffect(() => { setSelectedIds([]); }, [claveDeLaLista]);
+
   // PROSPECTOS ABRE CON LA LISTA (#534, parte 4; gemela de CRM#883). Manuel,
   // 29/10: antes de llegar a la lista salían el último lead de cada gestora, el
   // ranking, «Lo que toca» y las cifras. Esos paneles van a la pestaña «Equipo».
@@ -375,7 +386,7 @@ export default function LeadsPage() {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
   function toggleSelectAll() {
-    if (selectedIds.length === filteredLeads.length && filteredLeads.length > 0) setSelectedIds([]);
+    if (filteredLeads.length > 0 && filteredLeads.every((l) => selectedIds.includes(l.id))) setSelectedIds([]);
     else setSelectedIds(filteredLeads.map(l => l.id));
   }
   function clearSelection() {
@@ -595,7 +606,8 @@ export default function LeadsPage() {
   // El rango de la página que se ve: «1–20 de 46».
   const desde = Math.min((page - 1) * 20 + 1, total);
   const hasta = Math.min(page * 20, total);
-  const todosMarcados = filteredLeads.length > 0 && selectedIds.length === filteredLeads.length;
+  // Por las filas, no por la cuenta: dos marcadas de otra página no son «todas» las de esta.
+  const todosMarcados = filteredLeads.length > 0 && filteredLeads.every((l) => selectedIds.includes(l.id));
   const algunoMarcado = selectedIds.length > 0 && !todosMarcados;
   // Las columnas de la tabla, para que el estado vacío ocupe la fila entera.
   // Casilla, seis de datos y «⋮»; las tres de pantalla ancha; campus y gestora si salen.
