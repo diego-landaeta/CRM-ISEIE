@@ -133,6 +133,9 @@ describe('#631 · rutaPermitida', () => {
       '/tareas/historial': ['tasks.view_own'],
       // Y verlo (`whatsapp.banco`): el project manager, que ve todo (Diego, 04/11).
       '/whatsapp/banco': ['whatsapp.usar', 'whatsapp.supervisar', 'whatsapp.banco'],
+      // «Reportes» enruta aquí a quien no es admin (CRM-ISEIE#1055): sin entrada
+      // propia en el menú, rutaPermitida no la vigilaba y se abría vacía.
+      '/activity': ['users.view'],
     };
     for (const role of ROLES) {
       const can = canDe(role);
