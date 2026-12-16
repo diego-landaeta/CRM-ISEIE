@@ -1,4 +1,5 @@
 import * as model from './chat.model.js';
+import * as seguimientoModel from './seguimiento.model.js';
 import { vozOTextoDeLaPeticion } from './vozOTexto.js';
 import * as servicio from './chat.service.js';
 import * as politica from './politica.js';
@@ -1485,5 +1486,26 @@ export async function editarMensaje(req, res, next) {
 export async function vozOTextoCtrl(req, res, next) {
   try {
     res.json({ success: true, data: await vozOTextoDeLaPeticion(req) });
+  } catch (err) { next(err); }
+}
+
+/**
+ * La lista de seguimiento de WhatsApp de hoy (CRM-ISEIE#1186, gemela de CRM#1572):
+ * la suya o, con «Supervisar el WhatsApp de otros», la de una persona de su equipo
+ * o de sus campus. La guarda es la misma que la del chat (`usuarioObjetivo`), con
+ * su registro de quién mira a quién.
+ *
+ * Si la vuelta de la mañana aún no ha pasado (o el servidor estaba parado), la
+ * foto se hace ahora: una sola vez al día, la primera que entre.
+ */
+export async function seguimiento(req, res, next) {
+  try {
+    const usuarioId = await usuarioObjetivo(req);
+    const hoy = seguimientoModel.diaDeMadrid();
+    const pedida = String(req.query?.fecha || '');
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(pedida) && pedida <= hoy ? pedida : hoy;
+    if (fecha === hoy) await seguimientoModel.fotoDelDia(usuarioId);
+    const data = await seguimientoModel.lista(usuarioId, fecha);
+    res.json({ success: true, data: { ...data, usuarioId } });
   } catch (err) { next(err); }
 }
