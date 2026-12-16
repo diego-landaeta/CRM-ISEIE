@@ -13,6 +13,24 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.7",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.7",
+    "intro": "Se guarda mejor de qué anuncio viene cada prospecto.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "El origen de los que entran por el botón de WhatsApp",
+            "texto": "Cuando alguien llega desde un anuncio de Meta y pulsa el botón de WhatsApp de la web, ahora se guarda también el identificador del clic del anuncio. Con los formularios de la web se guardan además la IP y el navegador. Es el primer paso para contarle a Meta qué ventas salen de sus anuncios.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.6",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.6",
