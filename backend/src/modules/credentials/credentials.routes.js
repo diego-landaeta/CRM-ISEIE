@@ -12,8 +12,13 @@ router.use(verifyToken);
 router.get('/', puede('credentials.view'), ctrl.list);
 // Qué clave de IA se usa (campus, global o servidor), sin enseñarla (CRM#893).
 router.get('/ia', puede('credentials.view'), ctrl.iaEnUso);
+// CRM-ISEIE#894: los huecos entre producción y pruebas, y quién ha tocado qué.
+router.get('/paridad', puede('credentials.view'), ctrl.paridad);
+router.get('/registro', puede('credentials.view'), ctrl.registro);
 router.post('/', puede('credentials.edit'), ctrl.upsert);
 router.post('/:id/test', puede('credentials.edit'), ctrl.test);
+// CRM-ISEIE#894: ver el valor entero es de soporte (`credentials.revelar`), no de `edit`.
+router.get('/:id/revelar', puede('credentials.revelar'), ctrl.revelar);
 router.delete('/:id', puede('credentials.edit'), ctrl.remove);
 
 export default router;
