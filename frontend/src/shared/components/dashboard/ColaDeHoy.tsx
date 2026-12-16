@@ -36,9 +36,10 @@ import { diaYMes, euros } from '@/modules/leads/components/lead-detail/fechasDeL
  * (como «Para hoy y mañana»): en producción la lista lleva los cobros y los
  * WhatsApp, y la cola se suma el día que Diego la apruebe.
  *
- * En el PC, la fila elegida se ve a la derecha (`onElegir`, «La persona»). Marcar
- * hecho o posponer desde aquí no existe: el paso se cierra solo con el contacto
- * apuntado, como en la cola del día.
+ * En el PC, la fila elegida se ve a la derecha (`onElegir`, «La persona»). Desde
+ * ahí, una llamada, un WhatsApp o una nota avisan con `onContactado` y la cola se
+ * vuelve a pedir: el servidor cierra el paso que tocaba (`PASO_CERRADO`). «Hecho» y
+ * «Posponer» apartan la fila al momento y guardan después.
  */
 
 export type TipoDeTarea = 'llamada' | 'cobro' | 'mensaje';
