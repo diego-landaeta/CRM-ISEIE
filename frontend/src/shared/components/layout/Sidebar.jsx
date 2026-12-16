@@ -240,6 +240,10 @@ export const SECCIONES_DE_ANTES = [
       // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12,
       // gemela de CRM#1514. Va al bloque «Moodle» (bloquesDelMenu.js).
       { to: '/moodle/subir', label: 'Subir al campus', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
+      // Productos › Formaciones para la tutora redactora que crea cursos (Diego, 15/12):
+      // las demás la tienen en Productos; ella no ve Productos. Solo con el permiso
+      // dado a ella (crear o editar formaciones); sin él no sale.
+      { to: '/products/formaciones', label: 'Formaciones', icon: BookOpen, roles: ['tutor_redactor'], soloRedactora: true, permiso: ['products.edit', 'products.create'] },
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
       { to: '/consultas', label: 'Consultas', icon: ChatCircleText, roles: ['admin', 'superadmin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', sectionPrefixes: ['/consultas'], permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { to: '/tutores/sin-tutor', label: 'Sin tutor', icon: Warning, roles: ['admin', 'superadmin'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -494,6 +498,9 @@ export function canSeeItem(item, role, soloColaboraciones, permisos, can) {
   const porPermiso = Boolean(item.oPermiso && typeof can === 'function'
     && [].concat(item.oPermiso).some((p) => can(p) === true));
   if (item.apagable && APAGADOS.includes(item.apagable)) return false;
+  // Una entrada solo para quien es SOLO tutora redactora (Formaciones, 15/12): los demás
+  // con ese permiso ya la tienen en Productos y la verían dos veces.
+  if (item.soloRedactora && !(roles.length > 0 && roles.every((r) => r === 'tutor_redactor'))) return false;
   // Una función que enciende el servidor (`/auth/me` → `funciones`): apagada, no sale.
   if (item.funcion === 'links_pago' && !linksPagoEncendidos(permisos)) return false;
   if (item.funcion && item.funcion !== 'links_pago' && !funcionEncendida(permisos, item.funcion)) return false;
