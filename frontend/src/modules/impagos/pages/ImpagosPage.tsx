@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowClockwise, CalendarX, Prohibit, ArrowCounterClockwise, WarningCircle, Clock, GearSix, EnvelopeSimple } from '@phosphor-icons/react';
+import { ArrowClockwise, CalendarX, Prohibit, ArrowCounterClockwise, WarningCircle, Clock, GearSix, EnvelopeSimple, CaretDown } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
@@ -79,8 +79,20 @@ const PASOS_COMO = [
 
 function ComoFunciona() {
   return (
-    <section className="bg-card border border-border rounded-lg p-4" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
-      <h2 id="impagos-como-t" className="font-semibold text-sm mb-3">Cómo funciona</h2>
+    // Plegado: la explicación se lee una vez y, abierta, ocupaba la primera pantalla
+    // entera en el móvil. Cerrada, la línea de debajo del título ya dice los tres pasos.
+    <section className="bg-card border border-border rounded-lg" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
+      <details className="group">
+      <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-4 py-3 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+        <CaretDown size={12} weight="bold" aria-hidden="true" className="mt-1 shrink-0 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0" />
+        <span className="min-w-0">
+          <h2 id="impagos-como-t" className="font-semibold text-sm">Cómo funciona</h2>
+          <span className="block text-xs text-muted-foreground group-open:hidden">
+            {PASOS_COMO.map((p) => p.titulo).join(' · ')}
+          </span>
+        </span>
+      </summary>
+      <div className="px-4 pb-4 pt-1">
       <ol className="grid gap-3 sm:grid-cols-3">
         {PASOS_COMO.map((p) => (
           <li key={p.n} className="flex gap-2.5">
@@ -96,6 +108,8 @@ function ComoFunciona() {
         ¿El alumno pide más tiempo? En su ficha, en «Pagos y acceso al campus», pulsa «Acordar otra fecha»: hasta ese día no hay aviso ni suspensión.
         Nada de esto pasa en un campus <strong>apagado</strong>; cada campus se enciende aparte, en «Campus».
       </p>
+      </div>
+      </details>
     </section>
   );
 }
