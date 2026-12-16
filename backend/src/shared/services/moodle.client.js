@@ -933,8 +933,12 @@ export async function matriculadosDe(conexion, cursoId, opciones) {
     roles: (u.roles || []).map((x) => x.shortname),
     // Sus grupos en el curso (para los cursos con grupos separados).
     grupos: (u.groups || []).map((g) => Number(g.id)),
-    // 0 = nunca ha entrado.
-    ultimoAcceso: Number(u.lastcourseaccess || u.lastaccess) > 0 ? new Date(Number(u.lastcourseaccess || u.lastaccess) * 1000) : null,
+    // Al CURSO; 0 = nunca ha entrado, aunque haya entrado al campus (CRM#1053). Solo si Moodle
+    // no manda el campo del curso se usa el del sitio, como en el MCP.
+    ultimoAcceso: (() => {
+      const t = Number(u.lastcourseaccess !== undefined ? u.lastcourseaccess : u.lastaccess) || 0;
+      return t > 0 ? new Date(t * 1000) : null;
+    })(),
   }));
 }
 

@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1055 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
+1059 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1016,6 +1016,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | guardarFormacion | `PUT /api/products/:id/formacion` | (no existía) | (ruta nueva) | `products.edit` |
 | verMoodle | `GET /api/products/:id/formacion/moodle` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
 | llevarAMoodle | `POST /api/products/:id/formacion/moodle` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
+| comprobarDesbloqueoMoodle | `POST /api/products/:id/formacion/moodle/desbloqueo` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
+| traerDesbloqueoMoodle | `POST /api/products/:id/formacion/moodle/desbloqueo/traer` | (no existía) | (ruta nueva) | `products.edit` |
+| diferenciasDesbloqueoDelCampus | `GET /api/products/formaciones/desbloqueo` | (no existía) | (ruta nueva) | `moodle.crear_cursos` |
 | verFueraDeOrden | `GET /api/products/formaciones/orden-modulos` | (no existía) | (ruta nueva) | `products.ordenar_modulos` |
 | ordenarModulos | `POST /api/products/formaciones/orden-modulos` | (no existía) | (ruta nueva) | `products.ordenar_modulos` |
 | resumenDelCampus | `GET /api/products/formaciones/alumnos` | (no existía) | (ruta nueva) | `products.alumnos` |
@@ -1095,7 +1098,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
 | create | `POST /api/ventas/` | sesión · roleGuard(gestor, admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, gestor, soporte | `ventas.registrar` |
-| resumenVentas | `GET /api/ventas/resumen` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `ventas.view_equipo` |
+| resumenVentas | `GET /api/ventas/resumen` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `ventas.view` |
 | ventasPorAsesora | `GET /api/ventas/por-asesora` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `ventas.view_equipo` |
 | sinFormacion | `GET /api/ventas/sin-formacion` | (no existía) | (ruta nueva) | `ventas.view_equipo` |
 | ventasPorCliente | `GET /api/ventas/por-cliente` | sesión | superadmin, admin, gestor, soporte, project_manager | `ventas.view` |
@@ -1405,6 +1408,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | banco | `GET /api/whatsapp/banco` | sesión · a mano: chat.controller.js · sesionesQuePuedeMirar | superadmin, admin, gestor, soporte (salvo con «usa_whatsapp» apagado) | `whatsapp.usar` o `whatsapp.supervisar` o `whatsapp.banco` |
 | bancoNumeros | `GET /api/whatsapp/banco/numeros` | sesión · a mano: chat.controller.js · sesionesQuePuedeMirar | superadmin, admin, gestor, soporte (salvo con «usa_whatsapp» apagado) | `whatsapp.usar` o `whatsapp.supervisar` o `whatsapp.banco` |
 | etiquetasDeWhatsapp | `GET /api/whatsapp/etiquetas` | sesión · a mano: chat.controller.js · usuarioObjetivo (rol con WhatsApp + casilla usa_whatsapp) | superadmin, admin, gestor, soporte (salvo con «usa_whatsapp» apagado) | `whatsapp.usar` |
+| seguimiento | `GET /api/whatsapp/seguimiento` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | chats | `GET /api/whatsapp/chats` | sesión · a mano: chat.controller.js · usuarioObjetivo (rol con WhatsApp + casilla usa_whatsapp) | superadmin, admin, gestor, soporte (salvo con «usa_whatsapp» apagado) | `whatsapp.usar` |
 | abrirChat | `POST /api/whatsapp/chats` | sesión · a mano: chat.controller.js · usuarioObjetivo (rol con WhatsApp + casilla usa_whatsapp) | superadmin, admin, gestor, soporte (salvo con «usa_whatsapp» apagado) | `whatsapp.usar` |
 | chat | `GET /api/whatsapp/chats/:id` | sesión · a mano: chat.controller.js · usuarioObjetivo (rol con WhatsApp + casilla usa_whatsapp) | superadmin, admin, gestor, soporte (salvo con «usa_whatsapp» apagado) | `whatsapp.usar` |
@@ -1536,7 +1540,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver sus ventas | `ventas.view` | Sus cifras: por cliente, por producto, facturado y su evolución. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Registrar una venta | `ventas.registrar` | Apuntar una venta nueva desde Ventas. | Admin, Gestora, Soporte, Líder de equipo | `ventas.view` |
-| Ver las ventas del equipo | `ventas.view_equipo` | El resumen y las ventas por asesora de todo el equipo. | Admin, Soporte, Project manager, Líder de equipo | `ventas.view` |
+| Ver las ventas del equipo | `ventas.view_equipo` | Las ventas por asesora y la tabla de todo el equipo (el resumen de arriba lo ve cada uno con lo suyo). | Admin, Soporte, Project manager, Líder de equipo | `ventas.view` |
 | Metas de venta | `ventas.metas` | Poner y quitar metas (una gestora, solo la suya; un admin, la de su gente). · nunca: Tutor, Soporte, Project manager, Colaborador | Admin, Gestora, Líder de equipo | `ventas.view` |
 
 ## Tareas

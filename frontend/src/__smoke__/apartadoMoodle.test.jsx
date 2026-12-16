@@ -128,6 +128,19 @@ describe('el apartado Moodle del menú (Diego, 25/11)', () => {
     expect(menu['Mis tareas']).toEqual(expect.arrayContaining(['Mi tablero', 'Historial de tareas']));
   });
 
+  // Diego, 15/12: la redactora que crea cursos. «Formaciones» solo si se le da a ella.
+  it('redactora con el permiso de formaciones: le sale «Formaciones»; sin él, no', () => {
+    const REDACTOR = ['tasks.view_own', 'tasks.create', 'tasks.edit', 'facturas_colaborador.subir', 'tutores.mis_cursos', 'consultas.atender'];
+    const todo = (m) => Object.values(m).flat();
+    expect(todo(menuDe('tutor_redactor', { permisos: REDACTOR }))).not.toContain('Formaciones');
+    expect(todo(menuDe('tutor_redactor', { permisos: [...REDACTOR, 'products.create', 'products.edit', 'moodle.crear_cursos'] }))).toContain('Formaciones');
+  });
+
+  it('admin y superadmin no la ven repetida: ya la tienen en Productos', () => {
+    expect(Object.values(menuDe('admin')).flat()).not.toContain('Formaciones');
+    expect(Object.values(menuDe('superadmin')).flat()).not.toContain('Formaciones');
+  });
+
   it('a quien no le queda ninguna entrada de Moodle, el bloque no le sale', () => {
     expect(menuDe('colaborador').Moodle).toBeUndefined();
   });

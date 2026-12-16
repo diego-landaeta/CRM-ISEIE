@@ -66,6 +66,13 @@ export const HORA_DE_COBRO = 9;
 const MAX_DIAS = 365;
 /** Stripe no cobra menos de 0,50 €. */
 const MINIMO = 0.5;
+/**
+ * Stripe admite como mucho 10 fases por calendario. Al actualizar uno en curso, el
+ * CRM añade la fase de ahora y, a veces, un hueco de 0 €: quedan 8 para cuotas. Las
+ * demás entran solas cuando se cobra una (la vuelta de cada hora rehace la ventana).
+ * Con más, Stripe rechazaba el plan entero (ISEIE, venta 767, 16/12).
+ */
+export const MAX_FASES = 8;
 
 /*
   Rechazos que no se arreglan esperando unos días: no se reintentan. El alumno
@@ -124,6 +131,10 @@ export function planificar({ cuotas, pendiente, hoy, yaEnStripe = new Set() }) {
     if (fecha <= hoy) { p('Su fecha es hoy o ya pasó: Stripe no programa cobros en el pasado. Cóbrala con su link o cambia la fecha.'); continue; }
     if (importe <= 0) { p('Ya está cubierta por lo cobrado de la venta: no se programa.'); continue; }
     if (importe < MINIMO) { p('Stripe no cobra menos de 0,50 €.'); continue; }
+    // Dos cuotas el mismo día: la fase de la primera duraría 0 días y Stripe rechaza
+    // el precio («must be greater than or equal to 1»), lo que tumbaba el plan entero
+    // (ISEIE, venta 767, desde el 07/12). Se programa la primera; la otra se dice.
+    if (fases.some((x) => x.fecha === fecha)) { p('Otra cuota vence el mismo día: Stripe no programa dos cobros el mismo día. Cambia la fecha de una o cóbrala con su link.'); continue; }
     fases.push({ installmentId: Number(c.id), numero: c.numero, fecha, importe });
   }
   // Cuánto dura cada fase: hasta la siguiente cuota. La última, un día.
@@ -141,7 +152,12 @@ export function planificar({ cuotas, pendiente, hoy, yaEnStripe = new Set() }) {
     }
     buenas.push({ ...f, dias });
   }
-  return { fases: buenas, problemas };
+  // La última que entra dura hasta la siguiente cuota (no un día): así el calendario
+  // sigue vivo hasta que la ventana avance y la añada.
+  for (const r of buenas.slice(MAX_FASES)) {
+    problemas.push({ installmentId: r.installmentId, numero: r.numero, motivo: `Se programa sola más adelante: Stripe lleva como mucho ${MAX_FASES} cuotas por delante y esta entra cuando se cobre una de las anteriores.` });
+  }
+  return { fases: buenas.slice(0, MAX_FASES), problemas };
 }
 
 /** El texto que el alumno lee junto al botón de pagar: su consentimiento. */
