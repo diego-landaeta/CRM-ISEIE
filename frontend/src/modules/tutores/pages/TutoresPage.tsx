@@ -20,6 +20,7 @@ import Entregables from '../components/Entregables';
 import CampoCobraDesde from '../components/CampoCobraDesde';
 import ConsultasDelTutor from '../components/ConsultasDelTutor';
 import RedaccionEnMoodle from '../components/RedaccionEnMoodle';
+import CursosMoodleDelTutor from '../components/CursosMoodleDelTutor';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { tutoresApi, type Tutor, type Colaboracion, type AjustesTutores } from '../api/tutores.api';
 import { avisoCambioCorreo, confirmacionCambioCorreo, problemaDeContrasena } from '@/shared/lib/credenciales';
@@ -1082,6 +1083,8 @@ export default function TutoresPage() {
               </div>
               {/* Consultas de alumnos (#187): campus, empresas y matrícula. */}
               <ConsultasDelTutor key={elegido.id} tutorId={elegido.id} puedeGestionar data-recorrido="tutor-consultas" />
+              {/* Sus cursos de Moodle, campus a campus, con su rol y si cuenta como tutora (#1018, gemela de CRM#1426). */}
+              {can('tutores.cursos_moodle') && <CursosMoodleDelTutor key={`cursos-moodle-${elegido.id}`} tutorId={elegido.id} />}
               {/* La redactora en Moodle (CRM#1026): su cuenta y su rol en los cursos que redacta. Aún en pruebas. */}
               {SOLO_EN_PRUEBAS && <RedaccionEnMoodle key={`redaccion-${elegido.id}`} tutorId={elegido.id} />}
             </>

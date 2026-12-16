@@ -41,7 +41,7 @@ async function comoProfesora(tutorId, projectId, cursoId) {
   let gente;
   try { gente = await matriculadosDe(conexion, cursoId); } catch (err) { throw comoAppError(err, 'No se ha podido leer el curso.'); }
   const yo = gente.find((g) => g.id === moodleId);
-  if (!yo || !yo.roles.some((r) => esRolDeTutora(r))) throw new AppError('No eres profesora de este curso', 403, 'FORBIDDEN');
+  if (!yo || !yo.roles.some((r) => esRolDeTutora(r, conexion))) throw new AppError('No eres profesora de este curso', 403, 'FORBIDDEN');
   // Los del curso y, en cada tarea, los de su modo de grupo: los mismos que «Mi campus» (CRM#1062).
   const { alumnos, deLaTarea } = await vistaDeLaProfesora(conexion, cursoId, gente, yo);
   return { conexion, moodleId, alumnos, deLaTarea, soloDesdeMoodle };

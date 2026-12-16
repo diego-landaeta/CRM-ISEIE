@@ -175,7 +175,7 @@ async function sinTutoraEnElCampus(c, { ahora, vistas, fallos, opciones }) {
   for (const [cursoId, lista] of candidatas) {
     try {
       const alumnos = new Map((await matriculadosDe(conexion, cursoId, opciones))
-        .filter(esAlumno).map((a) => [a.id, a.nombre]));
+        .filter((a) => esAlumno(a, conexion)).map((a) => [a.id, a.nombre]));
       for (const e of lista) if (alumnos.has(e.alumnoId)) salida.push({ ...e, alumno: alumnos.get(e.alumnoId) });
     } catch (err) {
       logger.warn({ projectId: c.projectId, cursoId, err: err.message }, 'tutores: no se han podido leer los alumnos de un curso sin tutora');

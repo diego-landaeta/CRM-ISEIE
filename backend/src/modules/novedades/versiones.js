@@ -13,6 +13,39 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.2",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.2",
+    "intro": "Qué roles de Moodle cuentan como tutora, elegido campus a campus desde la pantalla, y los cursos de Moodle de cada tutor en su ficha.",
+    "grupos": [
+      {
+        "titulo": "Moodle y tutores",
+        "items": [
+          {
+            "titulo": "Qué roles cuentan como tutora",
+            "texto": "En Integraciones › Moodle, cada campus elige qué roles de sus cursos cuentan como tutora, además de «Profesor» y «Profesor sin edición». Por ejemplo, «Gestor»: quien está así en un curso ya ve en «Mi campus» sus alumnos y lo que tiene por corregir.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/integrations?seccion=moodle",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Los cursos de Moodle de cada tutor",
+            "texto": "En la ficha de un tutor, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/tutores",
+            "boton": "Ir a Tutores"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.1",
     "fecha": "2026-12-15",
     "titulo": "Versión 3.1.1",
@@ -1453,7 +1486,7 @@ const LISTA = [
               "admin",
               "superadmin"
             ],
-            "ruta": "/finanzas/integraciones",
+            "ruta": "/accounting/integrations?seccion=moodle",
             "boton": "Ir a Integraciones"
           },
           {
@@ -1546,7 +1579,7 @@ const LISTA = [
               "admin",
               "superadmin"
             ],
-            "ruta": "/finanzas/integraciones",
+            "ruta": "/accounting/integrations?seccion=moodle",
             "boton": "Ver en Integraciones"
           },
           {
