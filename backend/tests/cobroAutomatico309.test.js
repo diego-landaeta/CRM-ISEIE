@@ -197,6 +197,16 @@ describe('qué se puede programar en Stripe (planificar)', () => {
     expect(r.fases.map((f) => f.installmentId)).toEqual([1]);
     expect(r.problemas[0]).toMatchObject({ installmentId: 2 });
   });
+  it('dos cuotas el mismo día: se programa la primera y la otra se dice (nunca una fase de 0 días)', () => {
+    const r = cobroAuto.planificar({ hoy: hoyF, pendiente: 600, cuotas: [
+      { id: 1, numero: 1, importe: 200, vence: '2026-12-27' },
+      { id: 2, numero: 2, importe: 200, vence: '2027-01-27' },
+      { id: 3, numero: 3, importe: 100, vence: '2027-01-27' },
+      { id: 4, numero: 4, importe: 100, vence: '2027-02-27' }] });
+    expect(r.fases.map((f) => [f.installmentId, f.dias])).toEqual([[1, 31], [2, 31], [4, 1]]);
+    expect(r.fases.every((f) => f.dias >= 1)).toBe(true);
+    expect(r.problemas).toEqual([expect.objectContaining({ installmentId: 3, motivo: expect.stringMatching(/mismo día/) })]);
+  });
   it('el instante de cobro es su fecha a las 9:00 de Madrid (hora de invierno)', () => {
     expect(new Date(cobroAuto.instanteDe('2026-12-25') * 1000).toISOString()).toBe('2026-12-25T08:00:00.000Z');
   });
