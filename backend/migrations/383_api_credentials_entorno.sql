@@ -20,3 +20,4 @@ ALTER TABLE api_credentials ADD CONSTRAINT uq_ac_project_service_entorno UNIQUE 
 COMMENT ON COLUMN api_credentials.entorno IS 'produccion o pruebas (CRM-ISEIE#894). Antes de esta columna, todas las filas eran, en la práctica, de producción.';
 
 COMMIT;
+

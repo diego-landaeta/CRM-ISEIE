@@ -22,12 +22,15 @@ const NO_SE_REVELAN = new Set(['google_ads']);
  * de sus campus. Superadmin y soporte, todo. El admin, las de SUS campus y que
  * existen las generales (la de Claude), sin los últimos caracteres de esas, que
  * no son suyas. Guardar, probar y borrar siguen siendo de soporte.
+ *
+ * `generales: false` (Diego, revisión del 16/12, como en CRM): para el Registro,
+ * donde una general de un campus no es asunto del admin de otro.
  */
-async function recortar(req, filas) {
+async function recortar(req, filas, { generales = true } = {}) {
   if (veTodoElCrm(req.user)) return filas;
   const mios = await campusDeLaPersona(req.user?.userId);
   return filas
-    .filter((c) => c.project_id == null || mios.includes(Number(c.project_id)))
+    .filter((c) => (c.project_id == null ? generales : mios.includes(Number(c.project_id))))
     .map((c) => (c.project_id == null ? { ...c, masked_value: '••••••••' } : c));
 }
 
@@ -74,6 +77,8 @@ export async function paridad(req, res, next) {
 }
 
 // CRM-ISEIE#894: quién ha tocado qué credencial, para la pantalla de Registro.
+// Diego, revisión del 16/12: igual que `list`, recortado por campus — un admin
+// de un campus no tiene por qué ver quién tocó la clave de otro.
 export async function registro(req, res, next) {
   try {
     const { servicio, userId, limite } = req.query;
@@ -82,7 +87,10 @@ export async function registro(req, res, next) {
       userId: userId ? Number(userId) : null,
       limite: limite ? Number(limite) : undefined,
     });
-    res.json({ success: true, data: filas });
+    // Cada apunte lleva el campus en `details.project_id` (lo pone `anotar`).
+    const conCampus = filas.map((f) => ({ ...f, project_id: f.details?.project_id ?? null }));
+    const quedan = await recortar(req, conCampus, { generales: false });
+    res.json({ success: true, data: quedan.map(({ project_id: _p, ...f }) => f) });
   } catch (err) { next(err); }
 }
 
@@ -90,7 +98,9 @@ export async function upsert(req, res, next) {
   try {
     const parsed = upsertCredentialSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
-    const { creado, ...cred } = await model.upsert(parsed.data);
+    // Diego, revisión del 16/12: quién lo guardó, para la columna «Quién y
+    // cuándo» de Claves y variables (como en CRM).
+    const { creado, ...cred } = await model.upsert({ ...parsed.data, updatedBy: req.user?.userId });
     await anotar(req, creado ? ACCIONES.CREAR : ACCIONES.CAMBIAR, {
       servicio: cred.service, projectId: cred.project_id, entorno: cred.entorno, id: cred.id,
     });
@@ -119,24 +129,18 @@ export async function revelar(req, res, next) {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
-    const { rows } = await query(
-      `SELECT id, project_id, service, entorno, encrypted_value, iv, auth_tag
-         FROM api_credentials WHERE id = $1 AND active = true`,
-      [id]
-    );
-    const row = rows[0];
-    if (!row) throw new AppError('Credencial no encontrada', 404, 'NOT_FOUND');
-    if (NO_SE_REVELAN.has(row.service)) {
+    // Diego, revisión del 16/12: `model.revelar` ya existía y no se usaba — el
+    // controller descifraba por su cuenta, con su propia consulta. Dos sitios
+    // que descifran son dos sitios que revisar.
+    const cred = await model.revelar(id);
+    if (!cred) throw new AppError('Credencial no encontrada', 404, 'NOT_FOUND');
+    if (NO_SE_REVELAN.has(cred.service)) {
       throw new AppError('Esta credencial nunca se revela: hay que reconectarla desde su pantalla.', 403, 'NO_SE_REVELA');
     }
     await anotar(req, ACCIONES.VER, {
-      servicio: row.service, projectId: row.project_id, entorno: row.entorno, id: row.id,
+      servicio: cred.service, projectId: cred.project_id, entorno: cred.entorno, id: cred.id,
     });
-    const value = decrypt(row.encrypted_value, row.iv, row.auth_tag);
-    res.json({
-      success: true,
-      data: { id: row.id, service: row.service, project_id: row.project_id, entorno: row.entorno, value },
-    });
+    res.json({ success: true, data: cred });
   } catch (err) { next(err); }
 }
 
@@ -227,3 +231,4 @@ export async function test(req, res, next) {
     next(err);
   }
 }
+

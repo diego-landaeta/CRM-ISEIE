@@ -40,6 +40,20 @@ describe('el modelo: entorno, paridad y revelar', () => {
     expect(params[2]).toBe('pruebas');
   });
 
+  it('upsert: con updatedBy, lo mete en metadata.updated_by sin perder lo que ya hubiera', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 9, project_id: null, service: 'brevo', entorno: 'produccion', metadata: null, active: true, created_at: new Date(), updated_at: new Date(), creado: true }] });
+    await model.upsert({ project_id: null, service: 'brevo', value: 'xkey-abc123', updatedBy: 7 });
+    const [, params] = db.query.mock.calls[0];
+    expect(JSON.parse(params[6])).toEqual({ updated_by: 7 });
+  });
+
+  it('upsert: el merge de metadata es con || (no pisa lo que ya había), no con COALESCE a secas', async () => {
+    db.query.mockResolvedValueOnce({ rows: [{ id: 9, project_id: null, service: 'brevo', entorno: 'produccion', metadata: null, active: true, created_at: new Date(), updated_at: new Date(), creado: true }] });
+    await model.upsert({ project_id: null, service: 'brevo', value: 'xkey-abc123', updatedBy: 7 });
+    const [sql] = db.query.mock.calls[0];
+    expect(sql).toMatch(/metadata = COALESCE\(api_credentials\.metadata, '\{\}'::jsonb\) \|\| COALESCE\(EXCLUDED\.metadata, '\{\}'::jsonb\)/);
+  });
+
   it('getDecryptedValue: soloProduccion filtra produccion de verdad', async () => {
     db.query.mockResolvedValueOnce({ rows: [{ encrypted_value: 'e', iv: 'i', auth_tag: 't' }] });
     await model.getDecryptedValue('claude', null, { soloProduccion: true });
@@ -53,6 +67,56 @@ describe('el modelo: entorno, paridad y revelar', () => {
     await model.getDecryptedValue('claude', null, {});
     const [, params] = db.query.mock.calls[0];
     expect(params[2]).toBe(false);
+  });
+
+  it('getDecryptedValue: en producción, exige produccion aunque no venga soloProduccion', async () => {
+    const antes = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      db.query.mockResolvedValueOnce({ rows: [{ encrypted_value: 'e', iv: 'i', auth_tag: 't' }] });
+      await model.getDecryptedValue('claude', null, {});
+      const [, params] = db.query.mock.calls[0];
+      expect(params[2]).toBe(true);
+    } finally { process.env.NODE_ENV = antes; }
+  });
+
+  it('getDecryptedValue: en producción, exige produccion aunque llegue soloProduccion: false', async () => {
+    const antes = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      db.query.mockResolvedValueOnce({ rows: [{ encrypted_value: 'e', iv: 'i', auth_tag: 't' }] });
+      await model.getDecryptedValue('claude', null, { soloProduccion: false });
+      const [, params] = db.query.mock.calls[0];
+      expect(params[2]).toBe(true);
+    } finally { process.env.NODE_ENV = antes; }
+  });
+
+  it('getDecryptedValue: en staging, SÍ cae a pruebas sin soloProduccion', async () => {
+    const antes = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'staging';
+    try {
+      db.query.mockResolvedValueOnce({ rows: [{ encrypted_value: 'e', iv: 'i', auth_tag: 't' }] });
+      await model.getDecryptedValue('claude', null, {});
+      const [, params] = db.query.mock.calls[0];
+      expect(params[2]).toBe(false);
+    } finally { process.env.NODE_ENV = antes; }
+  });
+
+  it('list: trae quién lo puso (JOIN a users) y cuándo se usó por última vez (de metadata)', async () => {
+    const cuando = new Date().toISOString();
+    db.query.mockResolvedValueOnce({
+      rows: [{
+        id: 1, project_id: null, service: 'brevo', entorno: 'produccion',
+        metadata: { updated_by: 7, last_used_at: cuando }, active: true,
+        last_tested_at: null, last_test_result: null, created_at: new Date(), updated_at: new Date(),
+        encrypted_value: 'e', iv: 'i', auth_tag: 't', project_nombre: null, puesta_por: 'Ana Soporte',
+      }],
+    });
+    const [r] = await model.list({});
+    const [sql] = db.query.mock.calls[0];
+    expect(sql).toMatch(/LEFT JOIN users quien ON quien\.id = \(ac\.metadata->>'updated_by'\)::int/);
+    expect(r.puesta_por).toBe('Ana Soporte');
+    expect(r.last_used_at).toBe(cuando);
   });
 
   it('paridad: falta_en y esta_en según qué entorno tiene', async () => {

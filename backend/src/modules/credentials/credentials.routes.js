@@ -22,3 +22,4 @@ router.get('/:id/revelar', puede('credentials.revelar'), ctrl.revelar);
 router.delete('/:id', puede('credentials.edit'), ctrl.remove);
 
 export default router;
+

@@ -16,9 +16,11 @@ export async function list({ projectId, service, entorno }) {
     `SELECT ac.id, ac.project_id, ac.service, ac.entorno, ac.metadata, ac.active,
             ac.last_tested_at, ac.last_test_result, ac.created_at, ac.updated_at,
             ac.encrypted_value, ac.iv, ac.auth_tag,
-            p.nombre as project_nombre
+            p.nombre as project_nombre,
+            quien.nombre AS puesta_por
      FROM api_credentials ac
      LEFT JOIN projects p ON p.id = ac.project_id
+     LEFT JOIN users quien ON quien.id = (ac.metadata->>'updated_by')::int
      WHERE ${conditions.join(' AND ')}
      ORDER BY ac.service, ac.project_id, ac.entorno`,
     params
@@ -35,6 +37,11 @@ export async function list({ projectId, service, entorno }) {
     last_tested_at: r.last_tested_at,
     last_test_result: r.last_test_result,
     masked_value: maskSecret(secretoVisible(decrypt(r.encrypted_value, r.iv, r.auth_tag))),
+    // CRM-ISEIE#894 (Diego, revisión del 16/12): quién lo puso (de metadata.updated_by,
+    // como en CRM) y cuándo se usó por última vez (de metadata.last_used_at), para
+    // la pantalla de Claves y variables.
+    puesta_por: r.puesta_por,
+    last_used_at: r.metadata?.last_used_at || null,
     created_at: r.created_at,
     updated_at: r.updated_at,
   }));
@@ -52,6 +59,10 @@ export async function list({ projectId, service, entorno }) {
  * hacía nada, porque no existía la columna `entorno`).
  */
 export async function getDecryptedValue(service, projectId = null, { marcar = false, soloProduccion = false } = {}) {
+  // Diego, revisión del 16/12: en producción (NODE_ENV=production) nunca se cae a
+  // una clave de 'pruebas', aunque nadie pida soloProduccion — sería usar sin darse
+  // cuenta una clave de prueba en el CRM de verdad. En staging sí se cae.
+  const exigirProduccion = soloProduccion || process.env.NODE_ENV === 'production';
   const { rows } = await query(
     `SELECT encrypted_value, iv, auth_tag FROM api_credentials
      WHERE service = $1 AND (project_id = $2 OR ($2::int IS NULL AND project_id IS NULL))
@@ -59,7 +70,7 @@ export async function getDecryptedValue(service, projectId = null, { marcar = fa
        AND ($3::boolean IS NOT TRUE OR entorno = 'produccion')
      ORDER BY (entorno = 'produccion') DESC
      LIMIT 1`,
-    [service, projectId, soloProduccion]
+    [service, projectId, exigirProduccion]
   );
   if (!rows[0]) return null;
   if (marcar) marcarUso(service, projectId);
@@ -109,9 +120,14 @@ export function marcarUso(service, projectId = null) {
 // para saber, en el mismo INSERT ... ON CONFLICT, si se creó una fila nueva o
 // se actualizó una que ya había — lo usa el Registro para anotar
 // `credencial.crear` o `credencial.cambiar` sin una segunda consulta.
-export async function upsert({ project_id, service, entorno = 'produccion', value, metadata }) {
+// `updatedBy` (Diego, revisión del 16/12, como en CRM): quién hizo este guardado,
+// para la columna «Quién y cuándo» de Claves y variables. Se MEZCLA dentro de
+// metadata con `||`, no se sobrescribe: un COALESCE a secas habría borrado
+// `last_used_at` del guardado anterior en cuanto alguien cambiara la clave.
+export async function upsert({ project_id, service, entorno = 'produccion', value, metadata, updatedBy = null }) {
   const { encrypted, iv, authTag } = encrypt(value);
   const pId = project_id || null;
+  const metaConQuien = { ...(metadata || {}), ...(updatedBy ? { updated_by: updatedBy } : {}) };
   const { rows } = await query(
     `INSERT INTO api_credentials (project_id, service, entorno, encrypted_value, iv, auth_tag, metadata)
      VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -119,11 +135,11 @@ export async function upsert({ project_id, service, entorno = 'produccion', valu
        SET encrypted_value = EXCLUDED.encrypted_value,
            iv = EXCLUDED.iv,
            auth_tag = EXCLUDED.auth_tag,
-           metadata = COALESCE(EXCLUDED.metadata, api_credentials.metadata),
+           metadata = COALESCE(api_credentials.metadata, '{}'::jsonb) || COALESCE(EXCLUDED.metadata, '{}'::jsonb),
            active = true,
            updated_at = NOW()
      RETURNING id, project_id, service, entorno, metadata, active, created_at, updated_at, (xmax = 0) AS creado`,
-    [pId, service, entorno, encrypted, iv, authTag, metadata ? JSON.stringify(metadata) : null]
+    [pId, service, entorno, encrypted, iv, authTag, Object.keys(metaConQuien).length ? JSON.stringify(metaConQuien) : null]
   );
   const r = rows[0];
   return { ...r, masked_value: maskSecret(secretoVisible(value)) };
@@ -194,3 +210,4 @@ export async function revelar(id) {
     value: decrypt(r.encrypted_value, r.iv, r.auth_tag),
   };
 }
+

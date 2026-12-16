@@ -27,6 +27,9 @@ vi.mock('../src/modules/credentials/credentials.model.js', () => ({
     created_at: new Date(), updated_at: new Date(), creado: true,
   })),
   remove: vi.fn(async () => ({ id: 1, project_id: null, service: 'brevo', entorno: 'produccion' })),
+  // CRM-ISEIE#894 (Diego, revisión del 16/12): el controller ya no descifra por su
+  // cuenta — llama a esto, como pasaba con `model.revelar` desde el principio y nadie usaba.
+  revelar: vi.fn(async () => null),
   recordTestResult: vi.fn(async () => {}),
 }));
 vi.mock('../src/modules/credentials/credentials.registro.js', () => ({
@@ -35,12 +38,18 @@ vi.mock('../src/modules/credentials/credentials.registro.js', () => ({
   historial: vi.fn(async () => []),
 }));
 vi.mock('../src/shared/utils/ambito.js', () => ({
-  veTodoElCrm: () => true,
+  // `vi.fn(...)` y no una función a secas: así las pruebas de registro pueden pisar
+  // el valor con `mockReturnValueOnce(false)` para simular un admin de campus.
+  // `vi.clearAllMocks()` del beforeEach no borra esta implementación por defecto.
+  veTodoElCrm: vi.fn(() => true),
   campusDeLaPersona: vi.fn(async () => []),
 }));
 
 const ctrl = await import('../src/modules/credentials/credentials.controller.js');
 const db = await import('../src/shared/config/db.js');
+const model = await import('../src/modules/credentials/credentials.model.js');
+const registroMod = await import('../src/modules/credentials/credentials.registro.js');
+const ambito = await import('../src/shared/utils/ambito.js');
 
 beforeEach(() => { anotadas.length = 0; vi.clearAllMocks(); });
 
@@ -54,9 +63,7 @@ async function llamar(fn, req) {
 
 describe('revelar: quién puede y qué queda anotado', () => {
   it('una credencial normal: descifra, contesta el valor, y queda anotado antes de responder', async () => {
-    db.query.mockResolvedValueOnce({
-      rows: [{ id: 5, project_id: 7, service: 'brevo', entorno: 'produccion', encrypted_value: 'e', iv: 'i', auth_tag: 't' }],
-    });
+    model.revelar.mockResolvedValueOnce({ id: 5, project_id: 7, service: 'brevo', entorno: 'produccion', value: 'descifrada:e' });
     const resultado = await llamar(ctrl.revelar, { params: { id: '5' }, user: { userId: 1 } });
     expect(resultado.data.value).toBe('descifrada:e');
     expect(resultado.data.service).toBe('brevo');
@@ -65,16 +72,14 @@ describe('revelar: quién puede y qué queda anotado', () => {
   });
 
   it('google_ads nunca se revela: 403, y no se anota (nunca llega a descifrar)', async () => {
-    db.query.mockResolvedValueOnce({
-      rows: [{ id: 6, project_id: null, service: 'google_ads', entorno: 'produccion', encrypted_value: 'e', iv: 'i', auth_tag: 't' }],
-    });
+    model.revelar.mockResolvedValueOnce({ id: 6, project_id: null, service: 'google_ads', entorno: 'produccion', value: 'descifrada:e' });
     await expect(llamar(ctrl.revelar, { params: { id: '6' }, user: { userId: 1 } }))
       .rejects.toMatchObject({ statusCode: 403, code: 'NO_SE_REVELA' });
     expect(anotadas).toHaveLength(0);
   });
 
   it('credencial que no existe: 404', async () => {
-    db.query.mockResolvedValueOnce({ rows: [] });
+    model.revelar.mockResolvedValueOnce(null);
     await expect(llamar(ctrl.revelar, { params: { id: '999' }, user: { userId: 1 } }))
       .rejects.toMatchObject({ statusCode: 404 });
   });
@@ -85,6 +90,30 @@ describe('revelar: quién puede y qué queda anotado', () => {
     const revelar = recurso.acciones.find((x) => x.accion === 'revelar');
     expect(revelar.roles).toEqual(['soporte']);
     expect(revelar.requiere).toEqual(['credentials.view']);
+  });
+});
+
+describe('registro: recortado por campus, como la lista', () => {
+  it('un admin de un campus no ve los apuntes de otro campus, ni los generales', async () => {
+    ambito.veTodoElCrm.mockReturnValueOnce(false);
+    ambito.campusDeLaPersona.mockResolvedValueOnce([1]);
+    registroMod.historial.mockResolvedValueOnce([
+      { id: 1, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'brevo', project_id: 1 } },
+      { id: 2, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'stripe', project_id: 2 } },
+      { id: 3, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'claude', project_id: null } },
+    ]);
+    const resultado = await llamar(ctrl.registro, { query: {}, user: { userId: 1 } });
+    expect(resultado.data.map((f) => f.id)).toEqual([1]);
+    expect(resultado.data[0]).not.toHaveProperty('project_id');
+  });
+
+  it('quien ve todo el CRM ve también los generales, sin recortar nada', async () => {
+    registroMod.historial.mockResolvedValueOnce([
+      { id: 1, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'brevo', project_id: 1 } },
+      { id: 3, action: 'credencial.ver', usuario: 'Ana', created_at: new Date(), details: { servicio: 'claude', project_id: null } },
+    ]);
+    const resultado = await llamar(ctrl.registro, { query: {}, user: { userId: 1 } });
+    expect(resultado.data.map((f) => f.id)).toEqual([1, 3]);
   });
 });
 
