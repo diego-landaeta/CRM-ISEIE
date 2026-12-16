@@ -1488,6 +1488,16 @@ function queDijoMoodle(codigo?: string): string {
 }
 
 /**
+ * Cuándo vuelve a probar. Pasada la espera ya no hay fecha que dar: lo hace la próxima tarea
+ * que lea el campus (antes decía «no antes de 03 dic» el 04/12, revisión de Novedades).
+ */
+export function proximoIntento(proximoAt?: string | null, ahora: Date = new Date()): string {
+  if (!proximoAt) return 'cuando se renueve el token';
+  if (new Date(proximoAt) <= ahora) return 'en la próxima lectura del campus';
+  return `no antes de ${fmt(proximoAt)}`;
+}
+
+/**
  * «Sin conexión: el token no vale». Desde cuándo, el último error, cuándo vuelve a probar y cómo renovarlo: lo mismo que
  * hace falta para conectar un campus (el plugin con su código, o el token a mano), no otro flujo.
  * El aviso de la campana lleva aquí (`?campus=N&seccion=moodle`) y se retira solo al volver a valer.
@@ -1497,7 +1507,7 @@ function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoD
     ['Desde', rechazo.desde ? fmt(rechazo.desde) : 'hace un tiempo'],
     ['Último error', queDijoMoodle(rechazo.codigo)],
     ['Último intento', rechazo.ultimo_at ? fmt(rechazo.ultimo_at) : '—'],
-    ['Próximo intento', rechazo.proximo_at ? `no antes de ${fmt(rechazo.proximo_at)}` : 'cuando se renueve el token'],
+    ['Próximo intento', proximoIntento(rechazo.proximo_at)],
   ];
   return (
     <div role="alert" data-testid="token-rechazado"
@@ -1507,7 +1517,7 @@ function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoD
         <div className="min-w-0 text-xs space-y-2">
           <p className="font-semibold">Sin conexión: el token no vale</p>
           <p className="break-words">
-            El CRM no puede entrar al Moodle de este campus, así que <strong>no lee sus consultas ni su campus</strong>. Ha dejado de insistir para no llenar el registro de Moodle.
+            El CRM no puede entrar al Moodle de este campus, así que <strong>no lee sus consultas ni su campus</strong>. Espera cada vez más entre intentos para no llenar el registro de Moodle.
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
             {datos.map(([k, v]) => (
