@@ -100,7 +100,7 @@ export default function AvisoFacturacionPausada() {
         {/* La fecha antes del motivo: si la línea se corta, se corta el motivo, que sale entero al abrir (QA ronda 6). */}
         <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground sm:truncate" title={`Facturación pausada desde el ${fecha(estado.pausa.pausada_at)} · ${motivo}`}>
           <span className="font-semibold">Facturación pausada</span>
-          <span className="text-xs opacity-80">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
+          <span className="text-xs">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
           <span className="hidden sm:inline">{' · '}{motivo}</span>
         </p>
         <div className="flex flex-wrap items-center gap-1.5">
