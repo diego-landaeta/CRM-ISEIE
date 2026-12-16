@@ -136,8 +136,9 @@ export default function AvisoFacturacionPausada() {
               ? ` Esperan ${estado.cola.cobros} cobro(s) (${euros(estado.cola.importe)}) que se facturarán en orden al reanudar.`
               : ''}
           </p>
+          {/* Sin caja con scroll propio (QA ronda 5): abierta, la lista baja con la página. */}
           {lista.length > 0 && (
-            <ul className="space-y-1 max-h-48 overflow-y-auto">
+            <ul className="space-y-1">
               {lista.map((i, n) => <li key={n} className="break-words">· {i.texto}</li>)}
             </ul>
           )}
