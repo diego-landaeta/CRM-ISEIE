@@ -5,6 +5,8 @@ import {
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 const ACTION_TYPES = [
   { id: 'all',    label: 'Todas',         icon: Pulse,   prefix: null },
@@ -84,7 +86,8 @@ export default function ActivityPage() {
   );
 
   return (
-    <div className="space-y-6">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda M). */
+    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Actividad</h1>
@@ -92,18 +95,22 @@ export default function ActivityPage() {
             Registro de auditoría: quién hizo qué y cuándo.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setRefreshKey((k) => k + 1)}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground"
-        >
-          <ArrowsClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
-          Actualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <VerRecorrido id="actividad" />
+          <button
+            type="button"
+            onClick={() => setRefreshKey((k) => k + 1)}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground"
+            data-recorrido="actividad-actualizar"
+          >
+            <ArrowsClockwise size={14} weight="bold" className={loading ? 'animate-spin' : ''} />
+            Actualizar
+          </button>
+        </div>
       </header>
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative flex-1 max-w-md" data-recorrido="actividad-buscar">
           <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -113,7 +120,7 @@ export default function ActivityPage() {
             className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
           />
         </div>
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto" data-recorrido="actividad-tipos">
           {ACTION_TYPES.map((t) => (
             <button
               key={t.id}
@@ -165,7 +172,7 @@ export default function ActivityPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-border" data-recorrido="actividad-lista">
             {filtered.map((it) => {
               const Icon = iconForAction(it.action);
               const colorClass = colorForAction(it.action);
