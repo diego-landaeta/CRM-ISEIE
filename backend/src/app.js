@@ -369,7 +369,7 @@ const MODULES = [
   authModule,
   whatsappModule,
   // Zadarma (gemela de CRM#137): llamar por la centralita, el registro de cada llamada y su
-  // reporte. Migración 392. En producción, apagado hasta ZADARMA_EN_PRODUCCION=1 (404,
+  // reporte. Migración 395. En producción, apagado hasta ZADARMA_EN_PRODUCCION=1 (404,
   // también el aviso); encendido, no hace nada en un campus sin credenciales.
   conInterruptor(zadarmaModule, zadarmaActiva),
   tutoresModule,

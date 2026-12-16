@@ -16,7 +16,7 @@ function comoIds(v) {
   Las credenciales viven en `project_integrations` (provider = 'zadarma'), con
   el mismo cifrado que Stripe: la CLAVE en las columnas de la fila y el SECRETO
   dentro de `config_public`, con su propio iv y su etiqueta (como el whsec_ de
-  Stripe; ver integrations.controller.js). Migración 392 para lo demás (la 383 en el 360).
+  Stripe; ver integrations.controller.js). Migración 395 para lo demás (la 384 en el 360).
 */
 
 const TZ_POR_DEFECTO = 'Europe/Madrid';
