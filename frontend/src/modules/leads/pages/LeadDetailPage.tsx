@@ -128,7 +128,8 @@ export default function LeadDetailPage() {
     const que = posponiendo;
     // El de una cuota lleva su nota delante, aunque se haya cambiado: es lo que la aparta del bloque.
     const texto = que?.cuota && !nota.startsWith(que.cuota) ? `${que.cuota}${nota.trim() ? ` · ${nota.trim()}` : ''}` : nota;
-    const res = await addReminder(fecha, texto);
+    // El de useLeadDetail, que devuelve la respuesta (el envoltorio de arriba la tira).
+    const res = await addReminderRaw(fecha, texto);
     if (res?.success === false) throw new Error(res?.error || 'No se pudo programar el recordatorio');
     if (que?.recordatorioId) await completeReminder(que.recordatorioId);
   }
