@@ -71,7 +71,7 @@ export default function SpamReportsSection() {
   if (loading) return <div className="text-sm text-muted-foreground p-4">Cargando reportes…</div>;
 
   return (
-    <section className="border border-warning/30 bg-warning-soft rounded-2xl p-5">
+    <section className="border border-warning/30 bg-warning-soft rounded-2xl p-5" data-recorrido="notificaciones-spam">
       <div className="flex items-center gap-3 mb-3">
         <div className="w-10 h-10 rounded-lg bg-warning-soft text-warning-soft-foreground flex items-center justify-center">
           <Flag size={18} weight="duotone" />

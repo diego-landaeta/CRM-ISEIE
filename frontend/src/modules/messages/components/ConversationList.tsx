@@ -3,6 +3,9 @@ import { useState } from 'react';
 import type { Conversation } from '../api/messages.api';
 import useOnlineUsers from '../hooks/useOnlineUsers';
 import ConversationItem from './ConversationItem';
+// El recorrido guiado de Mensajes (#619, tanda K): la pantalla no tiene cabecera,
+// así que el botón va en la de la lista.
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 interface Props {
   conversations: Conversation[];
@@ -22,19 +25,24 @@ export default function ConversationList({ conversations, activeId, onSelect, on
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-4 py-3.5 flex items-center justify-between">
+      <div className="px-4 py-3.5 flex items-center justify-between gap-2">
         <h2 className="text-base font-bold">Chats</h2>
-        <button
-          onClick={onNewChat}
-          title="Nueva conversación"
-          className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-        >
-          <Plus size={20} weight="bold" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <VerRecorrido id="mensajes" compacto listo={!loading} />
+          <button
+            onClick={onNewChat}
+            title="Nueva conversación"
+            aria-label="Nueva conversación"
+            data-recorrido="mensajes-nuevo"
+            className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+          >
+            <Plus size={20} weight="bold" />
+          </button>
+        </div>
       </div>
 
       <div className="px-3 pb-2">
-        <div className="relative">
+        <div className="relative" data-recorrido="mensajes-buscar">
           <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
@@ -45,7 +53,7 @@ export default function ConversationList({ conversations, activeId, onSelect, on
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto" data-recorrido="mensajes-lista">
         {loading && conversations.length === 0 && (
           <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
             <div className="w-6 h-6 border-2 border-muted-foreground/30 border-t-primary rounded-full animate-spin" />

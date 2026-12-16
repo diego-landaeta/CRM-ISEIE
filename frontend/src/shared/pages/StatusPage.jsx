@@ -6,6 +6,8 @@ import client from '@/shared/api/client';
 import PiezasDelSistema from '@/modules/status/components/PiezasDelSistema';
 import CorreosEnviados from '@/modules/status/components/CorreosEnviados';
 import usePermission from '@/shared/hooks/usePermission';
+// El recorrido guiado de la pantalla (#619, tanda K; gemela de CRM#941).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 const STATUS_META = {
   operational: { label: 'Operativo',    tone: 'green',  Icon: CheckCircle },
@@ -58,16 +60,21 @@ export default function StatusPage() {
   const allOperational = !loading && incidents.length === 0 && components.every((c) => c.status === 'operational');
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Estado del sistema</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Monitoreo en tiempo real de los servicios del CRM.
-        </p>
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda K): que la
+       barra fija de arriba no tape el principio de lo señalado. */
+    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Estado del sistema</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Monitoreo en tiempo real de los servicios del CRM.
+          </p>
+        </div>
+        <VerRecorrido id="status" />
       </header>
 
       {/* Banner resumen */}
-      <div className={`rounded-2xl border p-5 flex items-center gap-4 ${allOperational ? 'border-[hsl(var(--iseie-green))]/30 bg-[hsl(var(--iseie-green))]/5' : 'border-border bg-card'}`}>
+      <div data-recorrido="status-resumen" className={`rounded-2xl border p-5 flex items-center gap-4 ${allOperational ? 'border-[hsl(var(--iseie-green))]/30 bg-[hsl(var(--iseie-green))]/5' : 'border-border bg-card'}`}>
         <div className={`w-12 h-12 rounded-full flex items-center justify-center ring-2 ${allOperational ? TONE_CLASS.green : 'bg-muted text-muted-foreground ring-border'}`}>
           {allOperational ? <CheckCircle size={22} weight="fill" /> : <Pulse size={22} weight="duotone" />}
         </div>
@@ -82,7 +89,7 @@ export default function StatusPage() {
       </div>
 
       {/* Componentes */}
-      <section>
+      <section data-recorrido="status-componentes">
         <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Componentes</h2>
         <div className="rounded-2xl border border-border bg-card divide-y divide-border">
           {loading && (
@@ -116,7 +123,7 @@ export default function StatusPage() {
 
       {/* Incidencias activas */}
       {incidents.length > 0 && (
-        <section>
+        <section data-recorrido="status-incidencias">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-3">Incidencias activas</h2>
           <div className="space-y-2">
             {incidents.map((i) => (
@@ -131,9 +138,9 @@ export default function StatusPage() {
           </div>
         </section>
       )}
-      {veEstado && <PiezasDelSistema />}
+      {veEstado && <div data-recorrido="status-piezas"><PiezasDelSistema /></div>}
 
-      {veEstado && <CorreosEnviados />}
+      {veEstado && <div data-recorrido="status-correos"><CorreosEnviados /></div>}
     </div>
   );
 }
