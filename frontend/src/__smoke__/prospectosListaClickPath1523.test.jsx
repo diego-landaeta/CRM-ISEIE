@@ -172,3 +172,23 @@ describe('CLICK-PATH-004 · la selección es de lo que se ve', () => {
     expect(screen.getByRole('checkbox', { name: 'Seleccionar todos los de esta página' })).toBeChecked();
   });
 });
+
+describe('CLICK-PATH-009 · volver a Prospectos desde el menú', () => {
+  const chip = (nombre) => screen.getAllByRole('button', { name: new RegExp(`^${nombre}\\b`) })[0];
+
+  it('el chip de «Cuándo toca» sigue a la dirección: sin `qf`, marca «Todos»', async () => {
+    pintar('/prospectos?qf=today');
+    await listaCargada('Prospecto 1');
+    expect(chip('Hoy')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Menú: Prospectos' }));
+    await waitFor(() => expect(chip('Hoy')).toHaveAttribute('aria-pressed', 'false'));
+    expect(chip('Todos')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('la pestaña Lista/Equipo sigue a la dirección', async () => {
+    pintar('/prospectos?vista=equipo');
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Equipo' })).toHaveAttribute('aria-selected', 'true'));
+    fireEvent.click(screen.getByRole('button', { name: 'Menú: Prospectos' }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Lista' })).toHaveAttribute('aria-selected', 'true'));
+  });
+});

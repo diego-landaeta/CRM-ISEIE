@@ -233,7 +233,10 @@ export default function LeadsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const huecoPestanas = useContext(HuecoPestanas);
   const esMovil = useEsMovil();
-  const [quickFilter, setQuickFilterState] = useState(searchParams.get('qf') || ''); // '' | 'urgent' | 'overdue' | 'today' | 'no-contact'
+  // Se lee de la dirección, sin copia en un useState: volver a Prospectos desde el
+  // menú cambia solo la búsqueda (la pantalla no se monta otra vez) y la copia
+  // dejaba el chip marcado con la lista sin filtrar (CRM#1523, QA ronda 1).
+  const quickFilter = searchParams.get('qf') || ''; // '' | 'urgent' | 'overdue' | 'today' | 'no-contact'
 
   // Filtros rápidos que YA filtran por estado internamente → no se combinan
   // con el filtro "Estado" (se desactiva el otro y se avisa).
@@ -243,7 +246,6 @@ export default function LeadsPage() {
   // BUGFIX: antes hacía setSearchParams({qf}) y BORRABA el resto de filtros de
   // la URL (estado, gestor, fechas, búsqueda...) — por eso "se mezclaban".
   function setQuickFilter(v) {
-    setQuickFilterState(v);
     setSelectedIds([]);
     const clearEstado = !!(v && QF_INCOMPATIBLE_ESTADO[v] && filterEstado);
     setSearchParams((prev) => {
@@ -265,7 +267,6 @@ export default function LeadsPage() {
   function setFilterEstadoSafe(v) {
     if (v && QF_INCOMPATIBLE_ESTADO[quickFilter]) {
       const label = QF_INCOMPATIBLE_ESTADO[quickFilter];
-      setQuickFilterState('');
       setFilterEstadoSinRapido(v);
       toast({ title: `Filtro rápido "${label}" desactivado`, description: 'No puede estar activo junto al filtro "Estado".' });
       return;
@@ -294,11 +295,9 @@ export default function LeadsPage() {
   // (una cifra de «Equipo» filtra Y cambia de pestaña). Por eso la vista se
   // escribe partiendo de la dirección real (`window.location`), que ya lleva
   // lo que acaba de escribir el filtro, y no del `prev` del router, que aún no.
-  const [vista, setVistaState] = useState<'lista' | 'equipo'>(
-    searchParams.get('vista') === 'equipo' ? 'equipo' : 'lista',
-  );
+  // También de la dirección, sin useState, por lo mismo que el filtro rápido.
+  const vista: 'lista' | 'equipo' = searchParams.get('vista') === 'equipo' ? 'equipo' : 'lista';
   function setVista(v: 'lista' | 'equipo') {
-    setVistaState(v);
     setSearchParams(() => {
       const n = new URLSearchParams(window.location.search);
       if (v === 'equipo') n.set('vista', 'equipo'); else n.delete('vista');
@@ -846,7 +845,7 @@ export default function LeadsPage() {
         sortMode={sortMode} setSortMode={setSortMode}
         sortDir={sortDir} setSortDir={setSortDir}
         quickFilter={quickFilter} setQuickFilter={setQuickFilter}
-        quitarTodos={() => { setQuickFilterState(''); quitarFiltros(); }}
+        quitarTodos={quitarFiltros}
         quickCounts={quickCounts}
         filterDup={filterDup} setFilterDup={setFilterDup}
         filterReincidente={filterReincidente} setFilterReincidente={setFilterReincidente}
