@@ -143,7 +143,9 @@ export default function LeadDetailPage() {
   // Las secciones de abajo salen si tienen algo: cuántos programas y correos hay al cargar.
   const [cuentaInteres, setCuentaInteres] = useState<number | null>(null);
   const [cuentaCorreos, setCuentaCorreos] = useState<number | null>(null);
-  const [verInteres, setVerInteres] = useState(false);
+  // Cuántas veces se ha pedido desde el «⋮»: cada vez abre la sección otra vez, aunque
+  // se haya plegado entre medias (antes, la segunda vez no hacía nada).
+  const [verInteres, setVerInteres] = useState(0);
   // Desde el «⋮»: abre la sección y la trae a la vista, que está al final de la columna.
   useEffect(() => {
     if (verInteres) document.getElementById('ficha-interes')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -215,7 +217,7 @@ export default function LeadDetailPage() {
       {/* Montadas siempre (cargan solas), pero solo se ven si tienen algo. Añadir un
           programa se pide desde el «⋮» de la cabecera; un correo, desde «Enviar correo». */}
       <div id="ficha-interes" className={cuentaInteres || verInteres ? 'scroll-mt-40' : 'hidden'}>
-        <SeccionPlegable key={verInteres ? 'interes-abierto' : 'interes'} titulo="Interés y becas" abierta={verInteres}>
+        <SeccionPlegable key={`interes-${verInteres}`} titulo="Interés y becas" abierta={verInteres > 0}>
           <SinMarco><LeadProductsCard leadId={lead.id} projectId={lead.project_id} isAdmin={isAdmin} alCargar={setCuentaInteres} /></SinMarco>
         </SeccionPlegable>
       </div>
@@ -342,7 +344,7 @@ export default function LeadDetailPage() {
         onCorreo={() => setEmailOpen(true)}
         onReasignar={() => setReassignOpen(true)}
         onFusionar={() => setMergeOpen(true)}
-        onInteres={() => { setVerInteres(true); setPestanaMovil('resumen'); }}
+        onInteres={() => { setVerInteres((n) => n + 1); setPestanaMovil('resumen'); }}
         // Lo que hay que resolver ya sale en la píldora, en vez del estado.
         aviso={resumen.cuotas.some((c) => cuotaVencida(c)) ? { texto: 'Cuota vencida', clase: 'bg-destructive-soft text-destructive-soft-foreground' } : null}
         onLlamada={(nota) => addInteraction('llamada', nota)}

@@ -194,3 +194,17 @@ describe('CLICK-PATH-006 · recargar la ficha no la vuelve a montar', () => {
     expect(screen.getByRole('button', { name: /Recordatorios/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });
+
+describe('«⋮ › Añadir programa de interés», más de una vez', () => {
+  it('si se plegó la sección, la vuelve a abrir', () => {
+    preparar();
+    pintar();
+    const opcion = screen.getByRole('button', { name: 'Añadir programa de interés' });
+    fireEvent.click(opcion);
+    expect(screen.getByText('Lista de programas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Interés y becas' }));
+    expect(screen.queryByText('Lista de programas')).toBeNull();
+    fireEvent.click(opcion);
+    expect(screen.getByText('Lista de programas')).toBeInTheDocument();
+  });
+});
