@@ -7,14 +7,13 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { esRolDeGestora } from '@/shared/lib/roles';
 import {
-  CurrencyEur, WarningCircle, Wallet, Receipt, CaretLeft, CaretRight,
-  ListBullets, CalendarBlank, Coins,
+  CurrencyEur, WarningCircle, CaretLeft, CaretRight,
+  ListBullets, CalendarBlank,
 } from '@phosphor-icons/react';
 
 function fmt(n: number) {
@@ -140,10 +139,11 @@ export default function ReceivablePage() {
           <>
           <VerRecorrido id="por-cobrar" listo={!loading} />
           <div data-recorrido="cobrar-vista" className="inline-flex rounded-md border border-border overflow-hidden">
-            <button onClick={() => setView('lista')} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium ${view === 'lista' ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'}`}>
+            {/* Lo elegido, en gris marcado y no en azul: el azul queda para la acción principal. */}
+            <button onClick={() => setView('lista')} aria-pressed={view === 'lista'} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium ${view === 'lista' ? 'bg-muted text-foreground font-semibold' : 'bg-card text-muted-foreground hover:bg-muted'}`}>
               <ListBullets size={14} weight="bold" /> Lista
             </button>
-            <button onClick={verMesEnCalendario} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium border-l border-border ${view === 'calendario' ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'}`}>
+            <button onClick={verMesEnCalendario} aria-pressed={view === 'calendario'} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium border-l border-border ${view === 'calendario' ? 'bg-muted text-foreground font-semibold' : 'bg-card text-muted-foreground hover:bg-muted'}`}>
               <CalendarBlank size={14} weight="bold" /> Calendario
             </button>
           </div>
@@ -151,13 +151,21 @@ export default function ReceivablePage() {
         }
       />
 
-      {/* KPIs */}
-      <div data-recorrido="cobrar-tarjetas" className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard icon={Receipt} iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400" label="Cobros pendientes" numericValue={resumen?.count ?? visibles.length} />
-        <KpiCard icon={Wallet} iconBg="bg-orange-50 text-orange-600 dark:bg-orange-950/30 dark:text-orange-400" label="Total pendiente" numericValue={totalPend} format={fmt} />
-        <KpiCard icon={WarningCircle} iconBg={(resumen?.count_vencidas || 0) > 0 ? 'bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400' : 'bg-muted text-muted-foreground'} label="Vencidas" numericValue={resumen?.count_vencidas ?? 0} />
-        <KpiCard icon={Coins} iconBg="bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400" label="Importe vencido" numericValue={resumen?.total_vencido ?? 0} format={fmt} />
-      </div>
+      {/* Las cuatro cifras en una franja, sin cajas ni iconos de colores; lo vencido
+          solo se tiñe cuando lo hay. */}
+      <dl data-recorrido="cobrar-tarjetas" className="grid grid-cols-2 gap-x-8 gap-y-4 rounded-lg border border-border bg-card px-5 py-4 md:grid-cols-4">
+        {[
+          { l: 'Cobros pendientes', v: String(resumen?.count ?? visibles.length), alerta: false },
+          { l: 'Total pendiente', v: fmt(totalPend), alerta: false },
+          { l: 'Vencidas', v: String(resumen?.count_vencidas ?? 0), alerta: (resumen?.count_vencidas || 0) > 0 },
+          { l: 'Importe vencido', v: fmt(resumen?.total_vencido ?? 0), alerta: (resumen?.total_vencido || 0) > 0 },
+        ].map((c) => (
+          <div key={c.l} className="min-w-0">
+            <dt className="truncate text-xs text-muted-foreground">{c.l}</dt>
+            <dd className={`truncate text-xl font-semibold tabular-nums ${c.alerta ? 'text-destructive' : ''}`}>{c.v}</dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Filtros */}
       <div data-recorrido="cobrar-filtros" className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-end gap-3">
