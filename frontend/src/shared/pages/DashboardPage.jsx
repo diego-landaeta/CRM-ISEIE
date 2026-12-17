@@ -299,7 +299,8 @@ export default function DashboardPage() {
                   ranking como estaba en la versión anterior; eso no se tocaba»). Su puesto (y, a
                   quien dirige, el podio y el ranking de gestoras), por lo cobrado (Diego, 12/11). */}
               <div className={COMO_VOY_EN_COLUMNA}>
-                <ComoVoy />
+                {/* Sin los totales del mes: «CifrasDeHoy» ya los enseña arriba (pasada 1). */}
+                <ComoVoy sinTotales />
               </div>
             </aside>
           </div>
@@ -321,7 +322,8 @@ export default function DashboardPage() {
               <PersonaDeHoy tarea={elegida} onContactado={() => setRecargaCola((n) => n + 1)} />
             </div>
             <div className={COMO_VOY_EN_COLUMNA}>
-              <ComoVoy />
+              {/* Sin los totales del mes: «CifrasDeHoy» los enseña justo debajo (pasada 1). */}
+              <ComoVoy sinTotales />
             </div>
             <CifrasDeHoy stats={stats} today={today} enPanel />
             {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} enPanel />}
