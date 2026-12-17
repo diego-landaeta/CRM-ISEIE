@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react';
-import { Plus, Receipt, UsersThree, CaretDown, User, Users, Robot, GlobeHemisphereWest, Handshake } from '@phosphor-icons/react';
+import { Plus, UsersThree, CaretDown, User, Users, Robot, GlobeHemisphereWest, Handshake } from '@phosphor-icons/react';
 import { opcionesDePais } from '@/shared/lib/paises';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -124,7 +124,7 @@ export default function SalesPage() {
         )}
         subtitle={allProjects
               ? 'Vista agregada de todos los proyectos. Para registrar una venta entra en un proyecto concreto.'
-              : 'Registra ventas — del día o históricas. Crea cliente + conversión + pago en un solo paso.'}
+              : 'Registra ventas — del día o históricas. Crea cliente + conversión + pago en un solo paso. Por la fecha indicada se marca como histórica (anterior a hoy) o del día.'}
         actions={(
           <>
           <div className="flex flex-wrap items-center gap-2">
@@ -197,7 +197,7 @@ export default function SalesPage() {
                 disabled={!hasActiveCtx || allProjects}
                 aria-haspopup="menu"
                 aria-expanded={menuAbierto}
-                title={allProjects ? 'Selecciona un proyecto concreto para registrar una venta' : ''}
+                title={allProjects ? 'Selecciona un proyecto concreto para registrar una venta' : 'Por la fecha indicada se marca como histórica (anterior a hoy) o del día.'}
                 className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
               >
                 <Plus size={14} weight="bold" />
@@ -258,7 +258,7 @@ export default function SalesPage() {
               data-recorrido="ventas-repetidas-nueva"
               onClick={() => abrirVenta('existing')}
               disabled={!hasActiveCtx || allProjects}
-              title={allProjects ? 'Selecciona un proyecto concreto para registrar una venta' : ''}
+              title={allProjects ? 'Selecciona un proyecto concreto para registrar una venta' : 'Por la fecha indicada se marca como histórica (anterior a hoy) o del día.'}
               className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
             >
               <Plus size={14} weight="bold" />
@@ -343,13 +343,8 @@ export default function SalesPage() {
             </Suspense>
           )}
 
-          {!allProjects && (
-            <div className="bg-card border border-border rounded-lg p-6 text-center text-muted-foreground text-sm">
-              <Receipt size={32} weight="duotone" className="mx-auto mb-2 text-muted-foreground/50" />
-              Pulsa <strong>+ Nueva venta</strong> para registrar una sobre un cliente nuevo o existente.
-              <p className="text-xs mt-1 opacity-70">Por la fecha indicada se marca como histórica (anterior a hoy) o del día.</p>
-            </div>
-          )}
+          {/* Pasada 1: fuera la tarjeta final «Pulsa + Nueva venta…», que repetía el
+              subtítulo; lo de la fecha histórica va en el subtítulo y en el botón. */}
 
           {/* Los números de Análisis · Reportes, aquí abajo: se mira Ventas a
               diario y no debería hacer falta cambiar de sección para saber
