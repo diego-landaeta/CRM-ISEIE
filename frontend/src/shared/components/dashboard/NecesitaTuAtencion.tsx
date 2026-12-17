@@ -39,7 +39,12 @@ const plural = (n: number, uno: string, varios: string) => `${numero(n)} ${n ===
 
 const HORA = 3600 * 1000;
 
-export default function NecesitaTuAtencion() {
+interface Props {
+  /** Todo con borde: en el Hoy de la gestora el azul ya es el de la fila elegida de la cola (pasada 1). */
+  sinPrimario?: boolean;
+}
+
+export default function NecesitaTuAtencion({ sinPrimario = false }: Props = {}) {
   const navigate = useNavigate();
   const { activeProject } = useProjectContext();
   const { can } = usePermission();
@@ -168,8 +173,8 @@ export default function NecesitaTuAtencion() {
                 <p className="truncate text-sm font-semibold">{f.titulo}</p>
                 <p className="truncate text-[13px] text-muted-foreground">{f.detalle}</p>
               </div>
-              {/* Un solo botón azul por zona: el de la primera fila. */}
-              <Button type="button" size="sm" variant={i === 0 ? 'default' : 'outline'} onClick={() => navigate(f.a)}>
+              {/* Un solo botón azul por zona: el de la primera fila (ninguno con `sinPrimario`). */}
+              <Button type="button" size="sm" variant={i === 0 && !sinPrimario ? 'default' : 'outline'} onClick={() => navigate(f.a)}>
                 {f.boton}
               </Button>
             </li>

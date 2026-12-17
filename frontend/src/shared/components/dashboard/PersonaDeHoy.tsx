@@ -115,7 +115,9 @@ export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHo
           <Note size={16} aria-hidden="true" /> Nota
         </Button>
         {puedeCobrar && (
-          <Button type="button" size="sm" onClick={() => setCobrar(true)} aria-label="Cobrar: crear un link de pago">
+          // Con borde (pasada 1): el azul de esta persona es el de su fila en la
+          // cola, que hace lo mismo y está al lado. Un solo azul por zona.
+          <Button type="button" size="sm" variant="outline" onClick={() => setCobrar(true)} aria-label="Cobrar: crear un link de pago">
             <LinkSimple size={16} aria-hidden="true" /> Cobrar
           </Button>
         )}

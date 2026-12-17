@@ -329,7 +329,8 @@ export default function DashboardPage() {
           </aside>
           )}
         >
-          <NecesitaTuAtencion />
+          {/* Con borde: el azul de la gestora es el de su fila elegida (pasada 1). */}
+          <NecesitaTuAtencion sinPrimario />
         </ColaDeHoy>
       )}
 
