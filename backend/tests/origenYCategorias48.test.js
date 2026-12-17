@@ -190,7 +190,7 @@ describe('el botón de WhatsApp: las UTM y el gclid de la página, sin tocar el 
     const [sql, params] = db.query.mock.calls.at(-1);
     expect(sql).not.toMatch(/canal_detectado/);
     expect(sql).toMatch(/COALESCE\(NULLIF\(utm_source, ''\), \$2\)/);
-    expect(params).toEqual([7, 'fb', null, null, null, null, 'G9', 'https://web.test/curso/?utm_source=fb&gclid=G9', null]);
+    expect(params).toEqual([7, 'fb', null, null, null, null, 'G9', 'https://web.test/curso/?utm_source=fb&gclid=G9', null, null]);
   });
 
   it('una página sin UTM ni gclid no escribe nada', async () => {
