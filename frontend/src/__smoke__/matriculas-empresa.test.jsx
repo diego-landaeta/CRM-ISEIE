@@ -15,6 +15,9 @@ const { cabecera, get, roles } = vi.hoisted(() => ({ cabecera: { value: {} }, ge
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => null, useProjectContext: () => cabecera.value }));
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: (k) => k !== 'matriculas.cambiar_estado' || roles.value.some((x) => ['superadmin', 'admin', 'soporte'].includes(x)), tieneRol: (...r) => r.some((x) => roles.value.includes(x)) }) }));
 vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn(), patch: vi.fn() }, API_BASE_URL: '/crm/api' }));
+// #892: ya no es una constante suelta, es un hook que lee /auth/me (useAuth).
+// En producción está apagado hasta aprobarse; aquí, como en pruebas, true.
+vi.mock('@/shared/lib/certifexPanel', () => ({ useCertifexPanel: () => true }));
 
 import MatriculasPage from '@/modules/matriculas/pages/MatriculasPage';
 

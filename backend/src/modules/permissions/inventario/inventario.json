@@ -19915,6 +19915,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tutores/supervision/resumen-semanal",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision/resumen-semanal",
+  "relativa": "GET /supervision/resumen-semanal",
+  "controlador": "supervisionResumenSemanal",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/supervision/:id/mi-campus",
   "tipo": "ruta",
   "modulo": "tutores",

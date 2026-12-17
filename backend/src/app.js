@@ -139,6 +139,7 @@ import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.j
 import { startMoodleSincronizacionScheduler } from './jobs/moodleSincronizacionScheduler.js';
 import { startConsultasAlumnosScheduler } from './jobs/consultasAlumnosScheduler.js';
 import { startConsultasResumenScheduler } from './jobs/consultasResumenScheduler.js';
+import { startSupervisionResumenScheduler } from './jobs/supervisionResumenScheduler.js';
 import { startWhatsappSeguimientoScheduler } from './jobs/whatsappSeguimientoScheduler.js';
 import { startConsultasPlazoScheduler } from './jobs/consultasPlazoScheduler.js';
 import { startConsultasCargaScheduler } from './jobs/consultasCargaScheduler.js';
@@ -701,6 +702,8 @@ if (process.env.NODE_ENV !== 'test') {
       ['consultas de los campus', startConsultasCampusScheduler],
       ['alumnos de los campus', startConsultasAlumnosScheduler],
       ['resumen semanal de consultas', startConsultasResumenScheduler],
+      // El resumen de los lunes al supervisor de tutores (#877). El correo, solo con su interruptor (Módulos y tareas programadas).
+      ['resumen semanal al supervisor de tutores', startSupervisionResumenScheduler],
       // El seguimiento de WhatsApp de cada mañana (CRM-ISEIE#1186): WHATSAPP_SEGUIMIENTO_DISABLED.
       ['seguimiento de WhatsApp', startWhatsappSeguimientoScheduler],
       ['plazos de las consultas', startConsultasPlazoScheduler],
