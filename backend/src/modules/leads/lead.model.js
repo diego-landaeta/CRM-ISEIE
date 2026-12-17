@@ -119,6 +119,32 @@ export async function findDuplicateKeys(projectId) {
   return rows;
 }
 
+// #1006 - Pares de fichas del mismo campus, mismo nombre de pila y mismo
+// producto de interés, creadas con menos de 48h de diferencia. A diferencia
+// de findDuplicateKeys (clave exacta), esto es una condición de ventana de
+// tiempo: se calculan los pares directamente en SQL, de dos en dos.
+export async function findDuplicadosPorNombreYProducto(projectId) {
+  const { rows } = await query(
+    `SELECT a.id AS id_a, b.id AS id_b
+       FROM leads a
+       JOIN leads b
+         ON b.project_id = a.project_id
+        AND b.id > a.id
+        AND a.producto_interes_id IS NOT NULL
+        AND a.producto_interes_id = b.producto_interes_id
+        AND lower(unaccent(split_part(trim(a.nombre), ' ', 1))) <> ''
+        AND lower(unaccent(split_part(trim(a.nombre), ' ', 1)))
+          = lower(unaccent(split_part(trim(b.nombre), ' ', 1)))
+        AND abs(extract(epoch FROM (
+              COALESCE(a.fecha_solicitud, a.created_at)
+              - COALESCE(b.fecha_solicitud, b.created_at)
+            ))) < 48 * 3600
+      WHERE a.project_id = $1 AND a.deleted_at IS NULL AND b.deleted_at IS NULL`,
+    [projectId]
+  );
+  return rows;
+}
+
 // Los datos de las fichas repetidas, con lo que hace falta para decidir cual se
 // queda: quien la lleva, cuanto historial tiene y —lo que mas pesa— si tiene
 // alguna venta colgando.

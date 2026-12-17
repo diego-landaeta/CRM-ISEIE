@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowsClockwise, GitMerge, Warning, MagnifyingGlass, CheckCircle,
-  ArrowSquareOut, Phone, EnvelopeSimple, WhatsappLogo, Crown,
+  ArrowSquareOut, Phone, EnvelopeSimple, WhatsappLogo, Crown, Clock,
 } from '@phosphor-icons/react';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
@@ -51,6 +51,9 @@ const ETIQUETA_MOTIVO: Record<string, { texto: string; Icono: typeof Phone }> = 
   correo: { texto: 'mismo correo', Icono: EnvelopeSimple },
   telefono: { texto: 'mismo teléfono', Icono: Phone },
   whatsapp: { texto: 'mismo usuario de WhatsApp', Icono: WhatsappLogo },
+  // #1006: mismo campus, mismo nombre de pila y mismo producto de interés,
+  // creadas con menos de 48h de diferencia.
+  nombre_curso: { texto: 'mismo nombre y curso en menos de 48h', Icono: Clock },
 };
 
 function fecha(d: string | null): string {
