@@ -159,7 +159,7 @@ describe('el DNI es obligatorio para emitir el diploma', () => {
     expect(screen.queryByText(/Con firma/)).toBeNull();
     fireEvent.click(within(screen.getByText('Luis Sin Documento').closest('tr')).getByRole('button', { name: /Sin DNI · Poner/ }));
     const dialogo = await screen.findByRole('dialog');
-    expect(dialogo.textContent).toContain('DNI / NIE / pasaporte (obligatorio)');
+    expect(dialogo.textContent).toContain('Documento de identidad (obligatorio)');
     expect(dialogo.textContent).toContain('Es obligatorio: sin él no se puede aprobar ni emitir.');
     expect(dialogo.textContent).toContain('Todavía no lo tiene: escríbelo para poder emitir.');
     expect(dialogo.textContent).not.toContain('escríbelo si debe salir');

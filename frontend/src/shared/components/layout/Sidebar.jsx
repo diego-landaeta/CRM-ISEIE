@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   SquaresFour, Users, UserCheck, Stamp, Package, ChartLineUp, Gear, SignOut,
   Moon, Sun, CaretLeft, CaretRight, UserCircle,
@@ -27,7 +27,12 @@ import client from '@/shared/api/client';
 import { isBetaAllowed, BETA_MODE } from '@/shared/config/betaConfig';
 import { VERSION_APP, ETIQUETA_VERSION } from '@/shared/config/version';
 import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+// #892, segunda mitad: el menú ya se puede reconstruir con el valor real del
+// servidor (`construirNavSections`, más abajo). CERTIFEX_PANEL (el de
+// compilar) se queda como valor de serie para las funciones de aquí que no
+// viven dentro de un componente (permisos de ruta, «Mi vista», etiquetas):
+// esas no cambian hoy, no son pantalla.
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL, useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
@@ -66,7 +71,8 @@ export const PERMISOS_WEBHOOKS = ['webhooks.view', 'make.view', 'webhooks_salien
   de uso (gemela de CRM#900, `bloquesDelMenu.js`): ahí se dice adónde va cada
   una, y aquí sigue todo lo que decide quién la ve.
 */
-export const SECCIONES_DE_ANTES = [
+export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
+  return [
   {
     label: 'Principal',
     icon: House,
@@ -227,6 +233,10 @@ export const SECCIONES_DE_ANTES = [
       // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12,
       // gemela de CRM#1514. Va al bloque «Moodle» (bloquesDelMenu.js).
       { to: '/moodle/subir', label: 'Subir al campus', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
+      // Productos › Formaciones para la tutora redactora que crea cursos (Diego, 15/12):
+      // las demás la tienen en Productos; ella no ve Productos. Solo con el permiso
+      // dado a ella (crear o editar formaciones); sin él no sale.
+      { to: '/products/formaciones', label: 'Formaciones', icon: BookOpen, roles: ['tutor_redactor'], soloRedactora: true, permiso: ['products.edit', 'products.create'] },
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
       { to: '/consultas', label: 'Consultas', icon: ChatCircleText, roles: ['admin', 'superadmin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', sectionPrefixes: ['/consultas'], permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { to: '/tutores/sin-tutor', label: 'Sin tutor', icon: Warning, roles: ['admin', 'superadmin'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -308,7 +318,7 @@ export const SECCIONES_DE_ANTES = [
       // solo lectura, quien tenga `diplomas.view` (#223, `oPermiso`), y para emitir,
       // quien tenga `diplomas.emit` (Diego, 22/10/2026: «que Dayana pueda emitir»). Se
       // enciende por configuración, como Certificaciones (VITE_CERTIFEX_PANEL).
-      ...(CERTIFEX_PANEL ? [{ to: '/matriculas/diplomas', label: 'Diplomas', icon: Certificate, roles: ['superadmin', 'admin'], permiso: ['diplomas.view', 'diplomas.emit'], oPermiso: ['diplomas.view', 'diplomas.emit'] }] : []),
+      ...(certifexPanel ? [{ to: '/matriculas/diplomas', label: 'Diplomas', icon: Certificate, roles: ['superadmin', 'admin'], permiso: ['diplomas.view', 'diplomas.emit'], oPermiso: ['diplomas.view', 'diplomas.emit'] }] : []),
     ],
   },
   {
@@ -360,7 +370,10 @@ export const SECCIONES_DE_ANTES = [
       // El chat interno del equipo, como en MultiCRM.
       { to: '/mensajes', label: 'Mensajes', icon: ChatsCircle, permiso: 'mensajes.usar' },
       { to: '/solicitudes-cambio', label: 'Solicitudes de cambio', icon: GitMerge, permiso: 'change_requests.view' },
-      { to: '/notificaciones', label: 'Notificaciones',   icon: Bell },
+      // Para todos. También para quien es SOLO tutora, redactora o colaborador, a
+      // quienes el menú solo enseña lo que les nombra (gemela de CRM#1420): la campana
+      // ya la tenían y «Ver todas» no les llevaba a ningún sitio.
+      { to: '/notificaciones', label: 'Notificaciones',   icon: Bell, tambienRolesRecortados: true },
       // El tutor entra aqui: es donde cambia su contraseña.
       { to: '/preferencias',    label: 'Mis preferencias', icon: Sliders, roles: ['superadmin', 'admin', ...ROLES_DE_GESTORA, 'tutor', 'colaborador', 'tutor_redactor'] },
       { to: '/soporte',        label: 'Soporte',          icon: Headset },
@@ -379,17 +392,29 @@ export const SECCIONES_DE_ANTES = [
       { to: '/correos',        label: 'Correos',          icon: EnvelopeSimple, roles: ['superadmin', 'admin'], permiso: 'correos.view' },
     ],
   },
-];
+  ];
+}
+// Versión «tal como se sabe al compilar»: la siguen usando las funciones de
+// aquí que no viven dentro de un componente (permisos de ruta, etiquetas) —
+// #892 no cambia ésas, solo lo que se pinta.
+export const SECCIONES_DE_ANTES = construirSecciones();
 
 // El menú por bloques de uso (gemela de CRM#900 y #903). Las secciones del menú
 // de ISEIE no llevan icono: solo el nombre.
-export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, {
+const BLOQUES_DEL_MENU = {
   Hoy: { icon: House },
   Comercial: { icon: UsersThree },
   'Captación y publicidad': { icon: Funnel },
   Académico: { icon: ChalkboardTeacher },
   Configuración: { icon: SlidersHorizontal },
-});
+};
+
+/** La versión en vivo (#892): se le pasa el valor real del servidor. */
+export function construirNavSections(certifexPanel = CERTIFEX_PANEL) {
+  return reagruparMenu(construirSecciones(certifexPanel), BLOQUES_DEL_MENU);
+}
+
+export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, BLOQUES_DEL_MENU);
 
 /**
  * El `data-recorrido` de cada bloque del menú: «menu-» y su nombre sin tildes
@@ -432,6 +457,9 @@ export function canSeeItem(item, role, soloColaboraciones, permisos, can) {
   const porPermiso = Boolean(item.oPermiso && typeof can === 'function'
     && [].concat(item.oPermiso).some((p) => can(p) === true));
   if (item.apagable && APAGADOS.includes(item.apagable)) return false;
+  // Una entrada solo para quien es SOLO tutora redactora (Formaciones, 15/12): los demás
+  // con ese permiso ya la tienen en Productos y la verían dos veces.
+  if (item.soloRedactora && !(roles.length > 0 && roles.every((r) => r === 'tutor_redactor'))) return false;
   // Una función que enciende el servidor (`/auth/me` → `funciones`): apagada, no sale.
   if (item.funcion === 'links_pago' && !linksPagoEncendidos(permisos)) return false;
   if (item.funcion && item.funcion !== 'links_pago' && !funcionEncendida(permisos, item.funcion)) return false;
@@ -458,6 +486,10 @@ export function canSeeItem(item, role, soloColaboraciones, permisos, can) {
   // Al reves —listar lo prohibido— se olvida siempre algo, y lo que se olvida
   // es un tutor paseandose por Prospectos o por Finanzas.
   // El recorte del tutor es para quien es SOLO tutor.
+  // Lo que es de todos de verdad (Notificaciones) lo ven también ellos.
+  const recortado = (roles.length === 1 && roles[0] === 'tutor')
+    || (roles.length > 0 && (roles.every((r) => r === 'colaborador') || roles.every((r) => r === 'tutor_redactor')));
+  if (recortado && item.tambienRolesRecortados) return true;
   if (roles.length === 1 && roles[0] === 'tutor') {
     return Array.isArray(item.roles) && item.roles.includes('tutor');
   }
@@ -619,9 +651,11 @@ export function entradasDeSeccion(section, { user, can, soloColab }) {
   return section.items
     .map((it) => {
       if (it.sectionPrefixes?.includes('/informes') && it.sectionPrefixes?.includes('/activity')) {
-        // Tal cual estaba en el componente (`role` es la lista de roles).
-        const isAdmin = role === 'admin' || role === 'superadmin' || role === 'soporte';
-        return { ...it, to: isAdmin ? '/informes' : '/activity' };
+        // #1184: lo decide el permiso, no el rol (antes comparaba la lista de roles con un
+        // texto y nunca coincidía: todos iban a Actividad). Quien ve informes (todos los
+        // roles traen al menos los suyos) va a Reportes; si no, a Actividad.
+        const veInformes = can?.('reports.view') || can?.('reports.mis_informes');
+        return { ...it, to: veInformes ? '/informes' : '/activity' };
       }
       return it;
     })
@@ -984,6 +1018,8 @@ function useEsPC() {
 
 export default function Sidebar({ collapsed = false, onToggleCollapsed, onNavigate, visible = true }) {
   const { user, logout } = useAuth();
+  // El valor real del servidor (#892): esto sí es lo que se pinta.
+  const certifexPanel = useCertifexPanel();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   // El recorrido del menú (#611), solo en el menú que se ve: en el PC, el fijo;
@@ -1013,7 +1049,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   // Cada entrada con `permiso` la mira `canSeeItem` contra el mapa del servidor
   // (#230, gemela de CRM#423): lo que se cambia en Configuración › Roles manda aquí.
   const { can } = usePermission();
-  const secciones = NAV_SECTIONS;
+  const secciones = useMemo(() => construirNavSections(certifexPanel), [certifexPanel]);
   const initials = user?.nombre?.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '??';
   // Quien lleva las colaboraciones no es una gestora: se la llama por su trabajo,
   // que es dar de alta profesores y ajustarles el porcentaje.

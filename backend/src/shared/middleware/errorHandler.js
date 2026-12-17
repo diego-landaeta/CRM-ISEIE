@@ -1,4 +1,5 @@
 import { logger } from '../utils/logger.js';
+import { AppError } from '../utils/AppError.js';
 import { logError } from '../../modules/status/status.model.js';
 
 // Clasificamos los errores en 3 categorias para que el frontend pueda mostrar
@@ -27,7 +28,32 @@ function classifyError(err, statusCode) {
   return 'business';
 }
 
-export function errorHandler(err, req, res, _next) {
+/**
+ * Fallos de sistema previstos cuyo texto ya es el que hay que decir, a quien sea (#791).
+ * Un 5xx normal sale como «Error del sistema. Pasa esta referencia…» a quien no administra,
+ * y el plugin de Moodle (sin sesión) recibía eso cuando Certifex no contestaba. Estos dicen
+ * qué pasa y no llevan nada técnico; la referencia sigue en `ref` y en el registro.
+ */
+export const MENSAJE_PARA_TODOS = new Set(['CERTIFEX_NO_RESPONDE']);
+
+/**
+ * Un `schema.parse(...)` de Zod que no pasa lanza un ZodError, sin `statusCode`:
+ * salía como «Error interno del servidor» (500) en vez de decir qué falta. Lo
+ * hacían convocatorias, pasos del proceso, mensajes internos y canales, con
+ * cualquier dato incompleto (revisión por roles del 16/12/2026). Aquí se
+ * convierte en el 400 de siempre, con el primer motivo y el campo.
+ */
+export function desdeZod(err) {
+  if (err?.name !== 'ZodError' || !Array.isArray(err.issues)) return err;
+  const primero = err.issues[0] || {};
+  const campo = primero.path?.length ? ` (${primero.path.join('.')})` : '';
+  // El «Required» de Zod (en inglés) es que falta el dato.
+  const motivo = primero.message === 'Required' ? 'Falta un dato obligatorio' : (primero.message || 'Datos no válidos');
+  return new AppError(`${motivo}${campo}`, 400, 'VALIDATION_ERROR');
+}
+
+export function errorHandler(errRecibido, req, res, _next) {
+  const err = desdeZod(errRecibido);
   const statusCode = err.statusCode || 500;
   const message = err.isOperational ? err.message : 'Error interno del servidor';
   const errorType = classifyError(err, statusCode);
@@ -71,6 +97,8 @@ export function errorHandler(err, req, res, _next) {
   let displayMessage = message;
   if (errorType === 'validation') {
     displayMessage = message; // ya viene descriptivo de Zod
+  } else if (errorType === 'system' && err.isOperational && MENSAJE_PARA_TODOS.has(err.code)) {
+    displayMessage = message;
   } else if (errorType === 'system') {
     // A quien administra se le dice QUE ha fallado. Es informacion tecnica, pero
     // se la damos a quien puede hacer algo con ella: si no, un fallo de la base

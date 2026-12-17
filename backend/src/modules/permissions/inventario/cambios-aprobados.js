@@ -179,6 +179,16 @@ export const CAMBIOS = [
     sentido: 'gana',
     aprobadoPor: 'Diego, 06/11',
   },
+  {
+    // Gemela de CRM#1272 (Diego, 28/11, opción A); revisión de producción del 16/12.
+    id: 'resumen-ventas-gestora',
+    que: 'La gestora puede pedir el resumen de Ventas (las cinco tarjetas de arriba), recortado a lo suyo, como la serie, el desglose y los países. Las ventas por asesora, la tabla del equipo y las ventas sin formación siguen solo para el equipo de administración.',
+    motivo: 'A la gestora `/ventas/resumen` le daba 403 y las tarjetas se quedaban cargando para siempre (en producción, cinco gestoras distintas entre el 01/12 y el 16/12). El controlador ya la recortaba a lo suyo (`filtrosDeQuery` → `alcanceComercial`): no ve nada que no viera ya en la serie y el desglose.',
+    filas: ['GET /api/ventas/resumen'],
+    roles: ['gestor'],
+    sentido: 'gana',
+    aprobadoPor: 'Diego, 28/11',
+  },
 ];
 
 /** ¿Está aprobado (o pendiente de aprobar en esta lista) que esta fila cambie para este rol? */
@@ -679,6 +689,22 @@ export const CAMBIOS_DE_MENU = [
       .map((perfil) => [perfil, ['+ Moodle › Subir al campus']])),
     rutas: { 'Moodle › Subir al campus': 'GET /api/moodle/contenido/campus' },
     aprobadoPor: 'Diego, 11/12',
+  },
+  {
+    id: 'menu-notificaciones-tutora-1420',
+    que: '«Sistema › Notificaciones» para quien es SOLO tutora: la pantalla entera de sus avisos y «Qué avisos quiero». La campana ya la veía y el servidor ya le dejaba `/api/notifications`; faltaban la ruta (la echaba a «Mi campus») y la entrada del menú.',
+    motivo: 'Gemela de CRM#1420 (Diego, 08/12): «La tutora en Notificaciones: sí, que entre». Solo sus avisos: el servidor le devuelve los suyos y nada más.',
+    perfiles: { tutor: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 08/12',
+  },
+  {
+    id: 'menu-notificaciones-colaborador-1420',
+    que: '«Sistema › Notificaciones» también para quien es SOLO colaborador o SOLO tutora redactora, por lo mismo que la tutora: tienen la misma campana y «Ver todas» los devolvía al tablero.',
+    motivo: 'Gemela de CRM#1420: encontrado al hacer el de la tutora; Diego lo aprobó el 14/12 para colaborador y tutora redactora.',
+    perfiles: { colaborador: ['+ Sistema › Notificaciones'] },
+    rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
+    aprobadoPor: 'Diego, 14/12',
   },
 ];
 

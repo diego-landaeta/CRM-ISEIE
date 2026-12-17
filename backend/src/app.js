@@ -16,6 +16,7 @@ import productsModule from './modules/products/index.js';
 import conversionsModule from './modules/conversions/index.js';
 import salesModule from './modules/sales/index.js';
 import whatsappModule from './modules/whatsapp/index.js';
+import zadarmaModule from './modules/zadarma/index.js';
 import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
 import notificationsModule from './modules/notifications/index.js';
@@ -139,6 +140,8 @@ import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.j
 import { startMoodleSincronizacionScheduler } from './jobs/moodleSincronizacionScheduler.js';
 import { startConsultasAlumnosScheduler } from './jobs/consultasAlumnosScheduler.js';
 import { startConsultasResumenScheduler } from './jobs/consultasResumenScheduler.js';
+import { startSupervisionResumenScheduler } from './jobs/supervisionResumenScheduler.js';
+import { startWhatsappSeguimientoScheduler } from './jobs/whatsappSeguimientoScheduler.js';
 import { startConsultasPlazoScheduler } from './jobs/consultasPlazoScheduler.js';
 import { startConsultasCargaScheduler } from './jobs/consultasCargaScheduler.js';
 import { startCertifexReversionesScheduler } from './jobs/certifexReversionesScheduler.js';
@@ -163,7 +166,7 @@ import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js'
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
 // el aviso de entregas sin corregir (#457) y el plugin del CRM en cada Moodle (#406).
-import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo } from './shared/config/soloEnPruebas.js';
+import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo, zadarmaActiva } from './shared/config/soloEnPruebas.js';
 // El encendido de cada módulo desde la pantalla (gemela de CRM#1276, segunda parte).
 import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
@@ -175,6 +178,7 @@ import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
 import { ACTUAL as VERSION_ACTUAL } from './modules/novedades/versiones.js';
+import { iniciarAjustes as iniciarRitmoMoodle } from './shared/services/moodle.ritmo.js';
 
 const app = express();
 const PORT = process.env.PORT || 3005;
@@ -366,6 +370,10 @@ const conInterruptor = (mod, encendido, { siFalla = true } = {}) => ({ ...mod, e
 const MODULES = [
   authModule,
   whatsappModule,
+  // Zadarma (gemela de CRM#137): llamar por la centralita, el registro de cada llamada y su
+  // reporte. Migración 395. En producción, apagado hasta ZADARMA_EN_PRODUCCION=1 (404,
+  // también el aviso); encendido, no hace nada en un campus sin credenciales.
+  conInterruptor(zadarmaModule, zadarmaActiva),
   tutoresModule,
   usersModule,
   projectsModule,
@@ -556,6 +564,9 @@ process.on('uncaughtException', (err) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  // CRM-ISEIE#868: el ritmo de las llamadas a los Moodle puesto en la pantalla, antes de la
+  // primera llamada a un campus (y al día cada minuto).
+  await iniciarRitmoMoodle();
   app.listen(PORT, async () => {
     logger.info(`CRM-ISEIE API corriendo en puerto ${PORT}`);
     // Gemela de CRM#1276: lo puesto en «Módulos y tareas programadas», antes de la primera
@@ -696,6 +707,10 @@ if (process.env.NODE_ENV !== 'test') {
       ['consultas de los campus', startConsultasCampusScheduler],
       ['alumnos de los campus', startConsultasAlumnosScheduler],
       ['resumen semanal de consultas', startConsultasResumenScheduler],
+      // El resumen de los lunes al supervisor de tutores (#877). El correo, solo con su interruptor (Módulos y tareas programadas).
+      ['resumen semanal al supervisor de tutores', startSupervisionResumenScheduler],
+      // El seguimiento de WhatsApp de cada mañana (CRM-ISEIE#1186): WHATSAPP_SEGUIMIENTO_DISABLED.
+      ['seguimiento de WhatsApp', startWhatsappSeguimientoScheduler],
       ['plazos de las consultas', startConsultasPlazoScheduler],
       ['carga de los tutores', startConsultasCargaScheduler],
       ['cursos pendientes', startCursosPendientesScheduler],
