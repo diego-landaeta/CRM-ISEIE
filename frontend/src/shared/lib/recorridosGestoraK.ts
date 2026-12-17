@@ -68,12 +68,18 @@ export const RECORRIDOS_GESTORA_K: Record<IdRecorridoGestoraK, RecorridoGestoraK
       {
         donde: anclaje('manual-indice'),
         titulo: 'El índice',
-        texto: 'Las secciones, en cuatro grupos: Empezar, Operación, Análisis y Sistema. Pulsa una para bajar hasta ella; la que estás leyendo queda marcada.',
+        texto: 'Las secciones, en seis grupos: Empezar, Operación, Campus y tutores, Cobros, Análisis y Sistema. Pulsa una para bajar hasta ella; la que estás leyendo queda marcada.',
       },
       {
         donde: anclaje('manual-accesos'),
         titulo: 'Lo más buscado',
-        texto: 'Atajos a lo que más se consulta: empezar con prospectos, las facturas, crear un usuario y los atajos de teclado. Pulsa uno y baja hasta allí.',
+        texto: 'Atajos a lo que más se consulta: empezar con prospectos, las facturas, un link de pago, enlazar WhatsApp, crear un usuario y los atajos de teclado. Pulsa uno y baja hasta allí.',
+      },
+      {
+        // El buscador (#1584).
+        donde: anclaje('manual-buscador'),
+        titulo: 'Buscar en el manual',
+        texto: 'Escribe lo que buscas («link de pago», «disputa», «suspensión»…) y salen las secciones que lo explican, con tildes o sin ellas. Pulsa una y baja hasta allí.',
       },
       {
         donde: anclaje('manual-roles'),
