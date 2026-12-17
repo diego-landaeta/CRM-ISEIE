@@ -1084,7 +1084,11 @@ const FEC_VENTA = `(SELECT i.fecha_emision FROM invoices i
   definición; si se cambia esta línea, cambian el informe y el Dashboard a la vez.
 */
 export const IMPORTE_FACTURADO = 'i.total';
-export const FACTURA_QUE_CUENTA = `i.tipo IN ('normal', 'rectificativa')
+// Una proforma con número es una factura de la serie fiscal, pendiente de
+// cobro (Diego, 19/11): cuenta como facturado igual que una normal. Si no
+// paga, se anula con su abono, y entre las dos queda en cero. (CRM#1324 /
+// CRM-ISEIE#938, 15/12.)
+export const FACTURA_QUE_CUENTA = `i.tipo IN ('normal', 'rectificativa', 'proforma')
           AND i.estado NOT IN ('cancelada', 'borrador') AND i.numero IS NOT NULL`;
 
 /*

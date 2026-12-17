@@ -25,6 +25,7 @@ import jwt from 'jsonwebtoken';
 const { default: pool } = await import('../src/shared/config/db.js');
 const { default: modulo } = await import('../src/modules/invoices/index.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
+const { getStats } = await import('../src/modules/invoices/invoices.model.js');
 
 const app = express();
 app.use(express.json());
@@ -165,5 +166,30 @@ describe('#938 · se borra solo por «emitida por error»', () => {
     expect(r.status).toBe(409);
     expect(r.body.code).toBe('NO_SE_PUEDE_ELIMINAR');
     expect(await factura(id)).toBeTruthy();
+  });
+});
+
+describe('#938 · con número, cuenta como facturado (Diego, 15/12): Reportes, Dashboard y Facturación, por la misma regla', () => {
+  it('proforma de 500 €: +500 en «Facturado»; su abono: vuelve a 0', async () => {
+    const antes = await getStats({ projectId: P });
+    const id = (await one(
+      `INSERT INTO invoices (project_id, ano, serie, numero, codigo, tipo, estado, fecha_emision,
+                             cliente_nombre, cliente_nif, cliente_direccion, cliente_ciudad, cliente_cp, cliente_pais,
+                             items, base_imponible, iva_pct, iva_importe, total)
+       VALUES ($1, $2, $3, 50, $4, 'proforma', 'emitida', CURRENT_DATE,
+               $5, 'X1234567L', 'Calle 1', 'Madrid', '28001', 'España',
+               '[{"descripcion":"Curso","cantidad":1,"precio_unitario":500}]'::jsonb, 500, 0, 0, 500)
+       RETURNING id`,
+      [P, ANO, SERIE, `PRO-${ANO}/0050`, `${MARCA} Cliente 500`]
+    )).id;
+
+    const conNumero = await getStats({ projectId: P });
+    expect(Number(conNumero.total_facturado) - Number(antes.total_facturado)).toBe(500);
+
+    const r = await request.post(`/api/invoices/${id}/anular`).set(como(ADMIN)).send({ motivo: 'Cliente equivocado' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+
+    const conAbono = await getStats({ projectId: P });
+    expect(Number(conAbono.total_facturado) - Number(antes.total_facturado)).toBe(0);
   });
 });
