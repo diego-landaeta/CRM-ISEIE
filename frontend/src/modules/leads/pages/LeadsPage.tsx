@@ -810,6 +810,8 @@ export default function LeadsPage() {
             onClick={() => setQuickFilter(valor)}
             aria-pressed={quickFilter === valor}
             cuenta={typeof cuantos === 'number' ? cuantos : null}
+            // Un cero no pide nada: en gris, para que salten a la vista los que sí tienen gente.
+            cuentaTenue={cuantos === 0}
           >
             {texto}
           </Chip>
