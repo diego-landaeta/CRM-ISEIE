@@ -314,9 +314,9 @@ export default function ShortcutsConfigPage() {
         <div className="text-sm text-muted-foreground space-y-1.5">
           <p className="font-semibold text-foreground">Cómo aparecen</p>
           <p>
-            Los atajos activos se mostrarán en el botón flotante (FAB) de cada proyecto y en el
-            panel lateral. Los cambios surten efecto al cambiar de proyecto activo o tras un
-            refresh de la página.
+            Aquí se eligen los atajos de cada proyecto. El rayo del pie del menú lateral (en el móvil,
+            «Más» › «Atajos») todavía enseña cuatro fijos: buscar, nuevo prospecto, nueva venta y nueva
+            matrícula; lo que se active aquí no lo cambia aún.
           </p>
           <p>
             <span className="font-medium text-foreground">Visibilidad por rol:</span>{' '}
