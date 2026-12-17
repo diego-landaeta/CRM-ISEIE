@@ -31,6 +31,7 @@ export const GRUPOS = [
     ajustes: [
       { clave: 'SOPORTE_EMAIL', tipo: 'correos', defecto: '', etiqueta: 'Soporte', descripcion: 'Cada ticket nuevo de Soporte, además del aviso en la campana. Vacío: no sale ningún correo de soporte.' },
       { clave: 'SUSCRIPCION_AVISO_PARA', tipo: 'correos', defecto: '', etiqueta: 'Suscripciones', descripcion: 'El aviso de admisión del campus cuando el webhook de Stripe no trae a quién avisar. Vacío: no sale ningún correo de suscripciones.' },
+      { clave: 'MCP_AVISO_EMAIL', tipo: 'correos', defecto: '', etiqueta: 'Alertas del MCP', descripcion: 'A quién avisar de lo raro en el MCP de Claude (ráfagas, orígenes nuevos, fallos de desbloqueo). Vacío: avisa a los super admin activos.' },
     ],
   },
   {

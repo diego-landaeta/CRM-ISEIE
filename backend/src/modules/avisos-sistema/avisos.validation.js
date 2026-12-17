@@ -4,7 +4,8 @@ import { z } from 'zod';
 // Cada valor lo comprueba avisos.ajustes.js (validar), que sabe de qué tipo es.
 export const avisosSchema = z.object({
   cambios: z.record(
-    z.enum(['SOPORTE_EMAIL', 'SUSCRIPCION_AVISO_PARA', 'EMAIL_LISTA_BLANCA']),
+    z.enum(['SOPORTE_EMAIL', 'SUSCRIPCION_AVISO_PARA', 'EMAIL_LISTA_BLANCA', 'MCP_AVISO_EMAIL']),
     z.union([z.string().max(2000), z.boolean(), z.null()])
   ),
 });
+

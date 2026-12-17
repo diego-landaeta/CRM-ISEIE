@@ -13,10 +13,6 @@ import jwt from 'jsonwebtoken';
  * situaciones, que de verdad lo usa el freno de correos (EMAIL_LISTA_BLANCA),
  * quién puede tocarlo, y que quede en el Registro sin las direcciones.
  *
- * ISEIE no tiene pantalla propia para MCP_AVISO_EMAIL (se lee directo del
- * `.env` en mcp.alertas.js): a diferencia de CRM, aquí no hay fila de «solo
- * lectura» que probar.
- *
  * Contra la base LOCAL (tests/setup.js), con la migración 394.
  *
  *   npx vitest run tests/avisosSistema1275.test.js
@@ -29,6 +25,7 @@ const { default: avisosSistema } = await import('../src/modules/avisos-sistema/i
 const ajustes = await import('../src/modules/avisos-sistema/avisos.ajustes.js');
 const { textoAviso, ponerAjustesDePantalla } = await import('../src/modules/avisos-sistema/avisos.config.js');
 const { dejaPasar } = await import('../src/shared/services/email-freno.service.js');
+const { destinatariosVigilancia } = await import('../src/modules/mcp/mcp.alertas.js');
 
 const app = express();
 app.use(express.json());
@@ -47,7 +44,7 @@ const ver = (u) => request.get('/api/avisos-sistema').set(como(u));
 const poner = (u, cambios) => request.put('/api/avisos-sistema').set(como(u)).send({ cambios });
 const ajusteDe = (body, clave) => body.data.grupos.flatMap((g) => g.ajustes).find((a) => a.clave === clave);
 
-const VARIABLES = ['SOPORTE_EMAIL', 'SUSCRIPCION_AVISO_PARA', 'EMAIL_LISTA_BLANCA'];
+const VARIABLES = ['SOPORTE_EMAIL', 'SUSCRIPCION_AVISO_PARA', 'EMAIL_LISTA_BLANCA', 'MCP_AVISO_EMAIL'];
 const envAntes = Object.fromEntries(VARIABLES.map((k) => [k, process.env[k]]));
 
 beforeAll(async () => {
@@ -163,6 +160,20 @@ describe('queda en el Registro, sin las direcciones', () => {
     expect(fila).toBeTruthy();
     expect(fila.details.claves).toContain('SOPORTE_EMAIL');
     expect(JSON.stringify(fila.details)).not.toContain('secreto-que-no-debe-salir');
+  });
+});
+
+describe('se usa de verdad: a quién avisa el MCP', () => {
+  it('solo en el .env: avisa a quien diga el servidor', async () => {
+    process.env.MCP_AVISO_EMAIL = 'vigila@del-servidor.test';
+    await ajustes.refrescar();
+    expect(await destinatariosVigilancia()).toEqual(['vigila@del-servidor.test']);
+  });
+
+  it('puesto en el CRM: manda sobre el .env', async () => {
+    process.env.MCP_AVISO_EMAIL = 'del-servidor@test.test';
+    await poner(SUPER, { MCP_AVISO_EMAIL: 'del-crm@test.test' });
+    expect(await destinatariosVigilancia()).toEqual(['del-crm@test.test']);
   });
 });
 
