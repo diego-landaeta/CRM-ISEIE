@@ -16,6 +16,7 @@ vi.mock('@/modules/conversions/api/conversions.api', () => ({ conversionsApi: ap
 vi.mock('@/shared/hooks/useToast', () => ({ toast: api.toast }));
 vi.mock('@/modules/conversions/components/DocumentoAlCobrar', () => ({ default: () => null }));
 vi.mock('@/modules/invoices/components/EmitirFacturaCobro', () => ({ default: () => null }));
+vi.mock('@/shared/components/ui/useConfirm', () => ({ useConfirm: () => vi.fn() }));
 
 import InstallmentsDialog from '@/modules/conversions/components/InstallmentsDialog';
 
