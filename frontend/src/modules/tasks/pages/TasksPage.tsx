@@ -544,7 +544,8 @@ export default function TasksPage() {
               ariaLabel="Proyecto propio" size="sm" className="w-48"
             />
           )}
-          <Button type="button" variant={filtros.vencidas ? 'default' : 'outline'} size="sm" className="h-9" aria-pressed={filtros.vencidas}
+          {/* Pulsado, en gris marcado y no en azul lleno (pasada 1): es un filtro, no la acción. */}
+          <Button type="button" variant="outline" size="sm" className={filtros.vencidas ? 'h-9 bg-muted text-foreground font-semibold' : 'h-9'} aria-pressed={filtros.vencidas}
             onClick={() => setFiltros((f) => ({ ...f, vencidas: !f.vencidas }))}>
             <Warning size={14} className="mr-1.5" /> Solo vencidas
           </Button>
