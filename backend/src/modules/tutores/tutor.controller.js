@@ -1,5 +1,5 @@
 import * as model from './tutor.model.js';
-import { previsualizar, avisar } from './avisarTutor.js';
+import { previsualizar, avisar, cuentaDeLaFila } from './avisarTutor.js';
 import * as userService from '../users/user.service.js';
 import { adminSetPasswordSchema } from '../users/user.validation.js';
 import * as dossierService from '../dossiers/dossier.service.js';
@@ -533,13 +533,16 @@ export async function resumenComisiones(req, res, next) {
   try {
     const esTutor = ROLES_DE_TUTOR.includes(req.user.role);
     if (!esTutor) await exigirGestion(req);
-    res.json({ success: true, data: await model.resumenComisiones({
+    const filas = await model.resumenComisiones({
       periodo: /^\d{4}-\d{2}$/.test(req.query.periodo || '') ? req.query.periodo : null,
       tutorId: esTutor ? req.user.userId : (req.query.tutorId ? parseInt(req.query.tutorId) : null),
       // Con una EMPRESA elegida son SUS campus, no «todos». Diego, 14/09:
       // «puse empresa y tuve que entrar a un campus si o si».
       ...(esTutor ? { projectId: null, projectIds: null } : await proyectosDelAmbito(req)),
-    })});
+    });
+    // Lo que el tutor tiene que facturar, hecho aquí y no en el frontal
+    // (CRM#164): la misma cuenta que lleva el correo de «Avisar al tutor».
+    res.json({ success: true, data: filas.map((f) => ({ ...f, cuenta: cuentaDeLaFila(f) })) });
   } catch (err) { next(err); }
 }
 
