@@ -109,6 +109,20 @@ export async function findRefreshToken(tokenHash) {
   return rows[0] || null;
 }
 
+/**
+ * Al rotar, el token viejo no se revoca en el acto: caduca a los `segundos` (#1602).
+ * Así la otra pestaña que renueva a la vez, o una recarga cortada cuya respuesta con el
+ * token nuevo no llegó al navegador, no cierran la sesión. Nunca alarga la caducidad.
+ */
+export async function retireRefreshToken(tokenHash, segundos) {
+  await query(
+    `UPDATE user_refresh_tokens
+        SET expires_at = LEAST(expires_at, NOW() + make_interval(secs => $2))
+      WHERE token_hash = $1`,
+    [tokenHash, segundos]
+  );
+}
+
 export async function revokeRefreshToken(tokenHash) {
   await query(
     `UPDATE user_refresh_tokens SET revoked = true WHERE token_hash = $1`,
