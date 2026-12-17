@@ -128,6 +128,15 @@ export default function ReceivablePage() {
 
   const totalPend = resumen?.total_pendiente ?? visibles.reduce((s, r) => s + r.importe, 0);
 
+  // Los atajos de periodo, con el que está puesto marcado (pasada 1): las mismas
+  // fechas que ponían antes los tres botones sueltos.
+  const ahora = new Date();
+  const PERIODOS = [
+    { l: 'Este mes', desde: ymd(new Date(ahora.getFullYear(), ahora.getMonth(), 1)), hasta: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0)) },
+    { l: 'Próx. mes', desde: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 1)), hasta: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 2, 0)) },
+    { l: 'Todas', desde: '', hasta: '' },
+  ];
+
   return (
     // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
     // fija de arriba (h-14), no escondida detrás (#619).
@@ -168,7 +177,8 @@ export default function ReceivablePage() {
       </dl>
 
       {/* Filtros */}
-      <div data-recorrido="cobrar-filtros" className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-end gap-3">
+      {/* Sin recuadro propio (pasada 1): pesaba casi lo mismo que la tabla. */}
+      <div data-recorrido="cobrar-filtros" className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <label className="text-[11px] font-medium text-muted-foreground">Proyecto</label>
           <select value={projectId} onChange={e => setProjectId(e.target.value)} className="h-9 px-2 rounded-md border border-border bg-card text-sm min-w-[160px]">
@@ -195,15 +205,20 @@ export default function ReceivablePage() {
               <label className="text-[11px] font-medium text-muted-foreground">Hasta</label>
               <input type="date" value={to} onChange={e => setTo(e.target.value)} className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
             </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[
-                { l: 'Este mes', f: () => { const d = new Date(); setFrom(ymd(new Date(d.getFullYear(), d.getMonth(), 1))); setTo(ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))); } },
-                { l: 'Próx. mes', f: () => { const d = new Date(); setFrom(ymd(new Date(d.getFullYear(), d.getMonth() + 1, 1))); setTo(ymd(new Date(d.getFullYear(), d.getMonth() + 2, 0))); } },
-                { l: 'Todas', f: () => { setFrom(''); setTo(''); } },
-              ].map(b => (
-                <button key={b.l} onClick={b.f} className="h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted">{b.l}</button>
-              ))}
-              <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground ml-1 h-9">
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Un solo grupo, como Lista/Calendario: lo elegido en gris marcado. */}
+              <div role="group" aria-label="Periodo" className="inline-flex rounded-md border border-border overflow-hidden">
+                {PERIODOS.map((b, i) => {
+                  const activo = from === b.desde && to === b.hasta;
+                  return (
+                    <button key={b.l} type="button" onClick={() => { setFrom(b.desde); setTo(b.hasta); }} aria-pressed={activo}
+                      className={`h-9 px-3 text-xs ${i ? 'border-l border-border ' : ''}${activo ? 'bg-muted text-foreground font-semibold' : 'bg-card text-muted-foreground font-medium hover:bg-muted'}`}>
+                      {b.l}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground h-9">
                 <input type="checkbox" checked={soloVencidas} onChange={e => setSoloVencidas(e.target.checked)} /> Solo vencidas
               </label>
             </div>
@@ -294,15 +309,20 @@ export default function ReceivablePage() {
                       <div className="font-semibold">{r.cliente}</div>
                       <div className="text-xs text-muted-foreground">{r.cliente_email}</div>
                     </td>
+                    {/* Una línea por fila (pasada 1): el concepto largo se corta, con
+                        el texto entero al pasar el ratón; proyecto, gestora y fecha no
+                        se parten. Así caben el doble de cobros en la pantalla. */}
                     <td className="px-4 py-3">
-                      {r.producto}
-                      {r.cuota_numero ? <span className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Cuota {r.cuota_numero}</span> : null}
-                      <MarcaCancelada r={r} />
+                      <div className="flex max-w-[320px] items-center">
+                        <span className="min-w-0 truncate" title={r.producto || undefined}>{r.producto}</span>
+                        {r.cuota_numero ? <span className="ml-1.5 shrink-0 whitespace-nowrap text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Cuota {r.cuota_numero}</span> : null}
+                        <MarcaCancelada r={r} />
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.proyecto_nombre}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{r.proyecto_nombre}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</td>
                     <td className={`px-4 py-3 text-right tabular-nums font-semibold ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {r.vence ? (
                         <span className={r.vencido ? 'text-destructive font-semibold' : ''}>
                           {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-1" />}
