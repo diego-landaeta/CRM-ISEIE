@@ -9,6 +9,8 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 import { tutoresApi, type ActividadDelCurso, type CursoCompleto } from '../api/tutores.api';
+// El recorrido guiado de la pantalla (#619, tanda O).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /*
   EL CURSO COMPLETO (#408, gemela de CRM#681): lo que ve la profesora en Moodle, sin salir del CRM. Los
@@ -118,7 +120,8 @@ export default function CursoCompletoPage() {
   }, [datos]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda O). */
+    <div className="mx-auto max-w-5xl space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <div className="flex items-start gap-3">
         <Link to="/mis-cursos/campus" aria-label="Volver a Mi campus" title="Volver a Mi campus"
           className="-ml-1 mt-0.5 inline-grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -130,13 +133,14 @@ export default function CursoCompletoPage() {
             <EtiquetaEnPruebas />
           </div>
           {datos && (
-            <p className="text-secundario text-muted-foreground">
+            <p data-recorrido="curso-resumen" className="text-secundario text-muted-foreground">
               {datos.secciones.length} temas · {resumen.actividades} actividades · {datos.curso.alumnos} alumnos
               {resumen.porCorregir > 0 && <> · <span className="font-medium text-warning">{resumen.porCorregir} por corregir</span></>}
               {resumen.ocultas > 0 && <> · {resumen.ocultas} ocultas</>}
             </p>
           )}
         </div>
+        <VerRecorrido id="curso-completo" compacto />
         {datos && (
           <a href={datos.curso.url} target="_blank" rel="noopener noreferrer"
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-secundario font-medium text-foreground hover:bg-muted">
@@ -163,8 +167,8 @@ export default function CursoCompletoPage() {
         <p className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-secundario text-muted-foreground">Este curso todavía no tiene temas ni actividades.</p>
       )}
 
-      {datos?.secciones.map((s) => (
-        <details key={s.id} open={s.actividades.length > 0} className="group overflow-hidden rounded-lg border border-border bg-card">
+      {datos?.secciones.map((s, i) => (
+        <details key={s.id} open={s.actividades.length > 0} data-recorrido={i === 0 ? 'curso-tema' : undefined} className="group overflow-hidden rounded-lg border border-border bg-card">
           <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <CaretRight size={13} weight="bold" aria-hidden className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
             <span className="min-w-0 flex-1">
@@ -177,11 +181,11 @@ export default function CursoCompletoPage() {
               </span>
             </span>
             {s.actividades.some((a) => (a.tarea?.porCorregir ?? 0) > 0) && (
-              <span className="shrink-0 rounded-full bg-warning-soft dark:bg-warning/15 px-2 py-0.5 text-tabla font-medium text-warning-soft-foreground">Por corregir</span>
+              <span data-recorrido="curso-por-corregir" className="shrink-0 rounded-full bg-warning-soft dark:bg-warning/15 px-2 py-0.5 text-tabla font-medium text-warning-soft-foreground">Por corregir</span>
             )}
           </summary>
           {s.actividades.length > 0 ? (
-            <ul className="divide-y divide-border border-t border-border px-4">
+            <ul data-recorrido="curso-actividades" className="divide-y divide-border border-t border-border px-4">
               {s.actividades.map((a) => <Actividad key={a.cmid} a={a} projectId={projectId} cursoId={cursoId} />)}
             </ul>
           ) : (
