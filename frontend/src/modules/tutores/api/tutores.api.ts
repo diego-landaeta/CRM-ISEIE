@@ -657,4 +657,23 @@ export const supervisionApi = {
     client.get(`/tutores/supervision/${tutorId}/mi-campus${refrescar ? '?refrescar=1' : ''}`) as Promise<ApiResponse<MiCampus>>,
   tareas: (tutorId: number) =>
     client.get(`/tutores/supervision/${tutorId}/tareas`) as Promise<ApiResponse<TareaSupervisada[]>>,
+  /** El correo de los lunes (#877) con sus datos de ahora, y si le saldría. Solo lee. */
+  resumenSemanal: () =>
+    client.get('/tutores/supervision/resumen-semanal') as Promise<ApiResponse<ResumenSemanalSupervision>>,
 };
+
+// ─── El resumen de los lunes al supervisor (CRM-ISEIE#877) ──────────────────────────
+
+export interface TutorConAtrasos {
+  id: number; nombre: string; campus: string[]; disponible: boolean;
+  consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number; total: number;
+}
+export interface ResumenSemanalSupervision {
+  /** null: esta semana no hay nada atrasado y no saldría correo. */
+  asunto: string | null; html: string | null;
+  tutores: number; conAtrasos: TutorConAtrasos[];
+  totales: { consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number };
+  umbrales: { horasConsultas: number; diasEntregas: number; conEntregas: boolean };
+  /** `recibe`: le llega de serie (`tutores.supervisar` por su rol o por excepción; al superadmin, no por serlo). */
+  envio: { saldria: boolean; motivo: string | null; recibe: boolean; apagadoPorMi: boolean; frenoTutores: boolean; correosActivos: boolean; hora: number };
+}
