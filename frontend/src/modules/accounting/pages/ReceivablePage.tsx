@@ -239,7 +239,7 @@ export default function ReceivablePage() {
                   <div className={`text-[11px] font-semibold ${esHoy ? 'text-primary' : ''}`}>{c.date.getDate()}</div>
                   {b && (
                     <div className="mt-0.5 space-y-0.5">
-                      <div className={`text-[10px] font-bold tabular-nums leading-tight ${b.vencidas ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>{fmt0(b.total)}</div>
+                      <div className={`text-[10px] font-bold tabular-nums leading-tight ${b.vencidas ? 'text-destructive' : 'text-foreground'}`}>{fmt0(b.total)}</div>
                       <div className="text-[9px] text-muted-foreground">{b.count} cobro{b.count !== 1 ? 's' : ''}</div>
                     </div>
                   )}
@@ -260,7 +260,7 @@ export default function ReceivablePage() {
                           <div className="text-sm font-semibold truncate">{r.cliente} {r.cuota_numero ? <span className="text-[10px] font-bold text-primary">· Cuota {r.cuota_numero}</span> : ''}</div>
                           <div className="text-[11px] text-muted-foreground truncate">{r.producto} · {r.proyecto_nombre}{r.gestora_nombre ? <> · <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre} /></> : ''}</div>
                         </div>
-                        <span className={`tabular-nums font-bold text-sm ${r.vencido ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>{fmt(r.importe)}</span>
+                        <span className={`tabular-nums font-semibold text-sm ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</span>
                       </button>
                     </li>
                   ))}
@@ -296,15 +296,15 @@ export default function ReceivablePage() {
                     </td>
                     <td className="px-4 py-3">
                       {r.producto}
-                      {r.cuota_numero ? <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">Cuota {r.cuota_numero}</span> : null}
+                      {r.cuota_numero ? <span className="ml-1.5 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Cuota {r.cuota_numero}</span> : null}
                       <MarcaCancelada r={r} />
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{r.proyecto_nombre}</td>
                     <td className="px-4 py-3 text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</td>
-                    <td className="px-4 py-3 text-right tabular-nums font-bold text-orange-600 dark:text-orange-400">{fmt(r.importe)}</td>
+                    <td className={`px-4 py-3 text-right tabular-nums font-semibold ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</td>
                     <td className="px-4 py-3">
                       {r.vence ? (
-                        <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
+                        <span className={r.vencido ? 'text-destructive font-semibold' : ''}>
                           {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-1" />}
                           {formatDate(r.vence)}
                         </span>
@@ -325,12 +325,12 @@ export default function ReceivablePage() {
                     <div className="font-semibold truncate">{r.cliente} {r.cuota_numero ? <span className="text-[10px] font-bold text-primary">· Cuota {r.cuota_numero}</span> : ''}<MarcaCancelada r={r} /></div>
                     <div className="text-xs text-muted-foreground truncate">{r.producto} · {r.proyecto_nombre}</div>
                   </div>
-                  <span className="tabular-nums font-bold text-orange-600 dark:text-orange-400 flex-shrink-0">{fmt(r.importe)}</span>
+                  <span className={`tabular-nums font-semibold flex-shrink-0 ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</span>
                   {r.vence ? (
-                    <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-muted-foreground'}>
+                    <span className={r.vencido ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
                       {r.vencido && <WarningCircle size={11} weight="fill" className="inline mr-0.5" />}Vence {formatDate(r.vence)}
                     </span>
                   ) : <span className="text-muted-foreground">Sin fecha</span>}

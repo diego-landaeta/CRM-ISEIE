@@ -301,3 +301,26 @@ describe('el cartel, a 375 px', () => {
     }
   });
 });
+
+/* Pasada 1 del rediseño: en Por cobrar el naranja no estaba para nada. */
+describe('Por cobrar: el importe no vencido no va en naranja (pasada 1)', () => {
+  it('lo no vencido, en el color del texto; lo vencido, en rojo; la cuota, en gris', async () => {
+    const datos = respuestaFinanzas('/accounting/receivable').data;
+    const base = datos.items[0];
+    api.get.mockImplementation(async (url) => (url.startsWith('/accounting/receivable')
+      ? { success: true, data: { ...datos, items: [
+        { ...base, ref_id: 21, cliente: 'Cliente Al Dia', vencido: false, cuota_numero: 2 },
+        { ...base, ref_id: 22, cliente: 'Cliente Vencido', vencido: true, cuota_numero: 3 },
+      ] } }
+      : respuestaFinanzas(url) ?? { success: true, data: [] }));
+    const { default: Pantalla } = await PANTALLAS['por-cobrar']();
+    render(<MemoryRouter initialEntries={[RUTA_DE['por-cobrar']]}><Routes><Route path={RUTA_DE['por-cobrar']} element={<Pantalla />} /></Routes></MemoryRouter>);
+    const fila = (nombre) => screen.getAllByText(nombre).map((el) => el.closest('tr')).find(Boolean);
+    await waitFor(() => expect(fila('Cliente Al Dia')).toBeTruthy(), { timeout: 5000 });
+    const importe = (tr) => tr.querySelector('td.text-right');
+    expect(importe(fila('Cliente Al Dia')).className).not.toMatch(/warning|orange/);
+    expect(importe(fila('Cliente Al Dia'))).toHaveClass('text-foreground');
+    expect(importe(fila('Cliente Vencido'))).toHaveClass('text-destructive');
+    expect(within(fila('Cliente Al Dia')).getByText(/Cuota 2/)).toHaveClass('bg-muted');
+  });
+});
