@@ -28,8 +28,24 @@ const MODO_CORTO: Record<Modo, string> = { apagado: 'apagado', avisos: 'solo avi
 const FORMA_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: string; icono: React.ReactNode; n: number; vacio: string; ayuda: string; children: React.ReactNode; id: string }) {
+  const recorrido = id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined;
+  // Vacía, una sola línea (pasada 1): pesaba lo mismo que una con gente y había
+  // que leer las cinco para saber cuántas personas había. La explicación sigue
+  // al pasar el ratón y para el lector de pantalla.
+  if (n === 0) {
+    return (
+      <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={recorrido} title={ayuda}>
+        <div className="flex items-center gap-2 px-4 py-2.5">
+          <h2 id={id} className="flex shrink-0 items-center gap-2 text-sm font-semibold">{icono} {titulo}</h2>
+          <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">0</span>
+          <p className="min-w-0 truncate text-sm text-muted-foreground">{vacio}</p>
+          <span className="sr-only">{ayuda}</span>
+        </div>
+      </section>
+    );
+  }
   return (
-    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
+    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={recorrido}>
       <div className="px-4 py-3 border-b border-border">
         <h2 id={id} className="font-semibold text-sm flex items-center gap-2">
           {icono} {titulo} <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
@@ -291,11 +307,17 @@ export default function ImpagosPage() {
         <section className="bg-card border border-border rounded-lg" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
           <div className="px-4 py-3 flex flex-wrap items-center gap-2">
             <h2 id="impagos-ajustes" className="font-semibold text-sm flex items-center gap-2"><GearSix size={16} /> Campus</h2>
-            <span className="text-xs text-muted-foreground">
-              {encendidos.length
-                ? encendidos.map((a) => `${a.campus}: ${MODO_CORTO[a.modo]}`).join(' · ')
-                : 'Ningún campus encendido: no se avisa ni se suspende a nadie.'}
-            </span>
+            {/* Con todo apagado, esto explica la pantalla entera: se lee, no va en gris (pasada 1). */}
+            {encendidos.length ? (
+              <span className="text-xs text-muted-foreground">
+                {encendidos.map((a) => `${a.campus}: ${MODO_CORTO[a.modo]}`).join(' · ')}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
+                Ningún campus encendido: no se avisa ni se suspende a nadie.
+              </span>
+            )}
             <button type="button" onClick={() => setVerAjustes((v) => !v)} aria-expanded={verAjustes}
               className="ml-auto text-xs font-semibold text-primary hover:underline">
               {verAjustes ? 'Ocultar' : puedeAjustar ? 'Cambiar' : 'Ver cada campus'}
@@ -322,43 +344,59 @@ export default function ImpagosPage() {
       {!datos && !error && <div className="h-40 rounded-lg bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando los impagos" />}
 
       {datos && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <Seccion id="vencen-hoy" titulo="Vencen hoy sin pagar" icono={<Clock size={16} className="text-warning" />} n={datos.vencenHoy.length}
-            vacio="Hoy no vence ninguna cuota sin pagar."
-            ayuda="Cuotas que vencen hoy y no están pagadas. Su comercial ya tiene el aviso.">
-            {datos.vencenHoy.map((c) => <FilaCuota key={c.cuota_id} c={c} />)}
-          </Seccion>
-          <Seccion id="manana" titulo="Se suspenden mañana" icono={<CalendarX size={16} className="text-destructive" />} n={datos.mananaSuspende.length}
-            vacio="Mañana no se suspende a nadie."
-            ayuda="Se acaba el margen: si hoy no pagan ni se acuerda otra fecha, mañana se quedan sin acceso. Llama hoy.">
-            {datos.mananaSuspende.map((c) => (
-              <FilaCuota key={c.cuota_id} c={c}
-                extra={c.modo !== 'suspender' ? <span className="text-xs text-muted-foreground">{c.modo === 'avisos' ? 'Solo aviso' : 'Campus apagado'}</span> : null} />
-            ))}
-          </Seccion>
-          <Seccion id="suspendidos" titulo="Suspendidos por impago" icono={<Prohibit size={16} className="text-destructive" />} n={datos.suspendidos.length}
-            vacio="Nadie está suspendido por impago."
-            ayuda="Sin acceso al campus por impago. Vuelven a entrar solos al pagar.">
-            {datos.suspendidos.map((s) => <FilaSuspension key={s.id} s={s} />)}
-          </Seccion>
-          <Seccion id="reactivados" titulo="Reactivados (30 días)" icono={<ArrowCounterClockwise size={16} className="text-success" />} n={datos.reactivados.length}
-            vacio="Nadie reactivado en los últimos 30 días."
-            ayuda="Pagaron (o se acordó otra fecha) y ya vuelven a entrar al campus.">
-            {datos.reactivados.map((s) => <FilaSuspension key={s.id} s={s} reactivado />)}
-          </Seccion>
-          <div className="lg:col-span-2">
-            <Seccion id="sin-suspender" titulo="Sin suspender: míralo tú" icono={<WarningCircle size={16} className="text-warning" />} n={datos.sinSuspender.length}
-              vacio="Nada pendiente de revisar."
-              ayuda="El CRM no los suspendió porque algo no cuadra (un pago de Stripe sin asociar que puede ser suyo, un error del campus, el máximo del día…). Míralo; si está bien, «Volver a revisar».">
-              {datos.sinSuspender.map((c) => (
-                <FilaCuota key={c.cuota_id} c={c}
-                  extra={can('impagos.gestionar') ? (
-                    <button type="button" onClick={() => revisar(c)}
-                      className="h-8 px-2.5 rounded-md border border-border text-xs font-semibold hover:bg-muted">Volver a revisar</button>
-                  ) : null} />
-              ))}
-            </Seccion>
-          </div>
+        // Pasada 1: primero las listas con gente; las vacías, después y en una
+        // línea. Así se ve de un vistazo cuántas personas hay sin leer las cinco.
+        // `sort` es estable: entre las que tienen gente, el orden de siempre.
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          {[
+            { n: datos.vencenHoy.length, nodo: (
+              <Seccion key="vencen-hoy" id="vencen-hoy" titulo="Vencen hoy sin pagar" icono={<Clock size={16} className="text-muted-foreground" />} n={datos.vencenHoy.length}
+                vacio="Hoy no vence ninguna cuota sin pagar."
+                ayuda="Cuotas que vencen hoy y no están pagadas. Su comercial ya tiene el aviso.">
+                {datos.vencenHoy.map((c) => <FilaCuota key={c.cuota_id} c={c} />)}
+              </Seccion>
+            ) },
+            { n: datos.mananaSuspende.length, nodo: (
+              // El único icono en rojo, y solo si hay alguien: es lo que hay que hacer hoy.
+              <Seccion key="manana" id="manana" titulo="Se suspenden mañana" icono={<CalendarX size={16} className={datos.mananaSuspende.length ? 'text-destructive' : 'text-muted-foreground'} />} n={datos.mananaSuspende.length}
+                vacio="Mañana no se suspende a nadie."
+                ayuda="Se acaba el margen: si hoy no pagan ni se acuerda otra fecha, mañana se quedan sin acceso. Llama hoy.">
+                {datos.mananaSuspende.map((c) => (
+                  <FilaCuota key={c.cuota_id} c={c}
+                    extra={c.modo !== 'suspender' ? <span className="text-xs text-muted-foreground">{c.modo === 'avisos' ? 'Solo aviso' : 'Campus apagado'}</span> : null} />
+                ))}
+              </Seccion>
+            ) },
+            { n: datos.suspendidos.length, nodo: (
+              <Seccion key="suspendidos" id="suspendidos" titulo="Suspendidos por impago" icono={<Prohibit size={16} className="text-muted-foreground" />} n={datos.suspendidos.length}
+                vacio="Nadie está suspendido por impago."
+                ayuda="Sin acceso al campus por impago. Vuelven a entrar solos al pagar.">
+                {datos.suspendidos.map((s) => <FilaSuspension key={s.id} s={s} />)}
+              </Seccion>
+            ) },
+            { n: datos.reactivados.length, nodo: (
+              <Seccion key="reactivados" id="reactivados" titulo="Reactivados (30 días)" icono={<ArrowCounterClockwise size={16} className="text-muted-foreground" />} n={datos.reactivados.length}
+                vacio="Nadie reactivado en los últimos 30 días."
+                ayuda="Pagaron (o se acordó otra fecha) y ya vuelven a entrar al campus.">
+                {datos.reactivados.map((s) => <FilaSuspension key={s.id} s={s} reactivado />)}
+              </Seccion>
+            ) },
+            { n: datos.sinSuspender.length, nodo: (
+              <div key="sin-suspender" className="lg:col-span-2">
+                <Seccion id="sin-suspender" titulo="Sin suspender: míralo tú" icono={<WarningCircle size={16} className="text-muted-foreground" />} n={datos.sinSuspender.length}
+                  vacio="Nada pendiente de revisar."
+                  ayuda="El CRM no los suspendió porque algo no cuadra (un pago de Stripe sin asociar que puede ser suyo, un error del campus, el máximo del día…). Míralo; si está bien, «Volver a revisar».">
+                  {datos.sinSuspender.map((c) => (
+                    <FilaCuota key={c.cuota_id} c={c}
+                      extra={can('impagos.gestionar') ? (
+                        <button type="button" onClick={() => revisar(c)}
+                          className="h-8 px-2.5 rounded-md border border-border text-xs font-semibold hover:bg-muted">Volver a revisar</button>
+                      ) : null} />
+                  ))}
+                </Seccion>
+              </div>
+            ) },
+          ].sort((a, b) => Number(a.n === 0) - Number(b.n === 0)).map((s) => s.nodo)}
         </div>
       )}
     </div>
