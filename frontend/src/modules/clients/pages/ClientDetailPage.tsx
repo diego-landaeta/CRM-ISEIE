@@ -224,10 +224,10 @@ export default function ClientDetailPage() {
   const totalPendiente = totalFacturado - totalPagado;
   const interacciones = lead.interactions || [];
 
-  // pb-24: el botón flotante de atajos (el rayo, abajo a la derecha) no tapa lo último
-  // de la ficha, sobre todo en el móvil (QA del 25/11/2026). Como en Diplomas y Emisiones.
+  // Sin pb-24 (rediseño, 17/12): el rayo de atajos ya no flota (va en el pie del menú) y
+  // en el móvil el hueco de la barra de abajo lo deja AppLayout.
   return (
-    <div className="space-y-5 pb-24 max-w-[1100px]">
+    <div className="space-y-5 max-w-[1100px]">
 
       {/* Breadcrumb + back */}
       <div className="flex items-center gap-2 text-sm">
