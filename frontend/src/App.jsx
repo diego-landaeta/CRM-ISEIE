@@ -24,6 +24,8 @@ const SetPasswordPage = lazy(() => import('./shared/pages/SetPasswordPage'));
 const DashboardPage = lazy(() => import('./shared/pages/DashboardPage'));
 const NotFoundPage = lazy(() => import('./shared/pages/NotFoundPage'));
 const LeadsPage = lazy(() => import('./modules/leads/pages/LeadsPage'));
+// Una sola fila de pestañas en la lista: Lista · Equipo · Proceso comercial… (CRM-ISEIE#1141).
+const ProspectosLayout = lazy(() => import('./modules/leads/pages/ProspectosLayout'));
 const LeadsPipelinePage = lazy(() => import('./modules/leads/pages/LeadsPipelinePage'));
 const LeadDetailPage = lazy(() => import('./modules/leads/pages/LeadDetailPage'));
 const LeadsArchivedPage = lazy(() => import('./modules/leads/pages/LeadsArchivedPage'));
@@ -250,7 +252,7 @@ function App() {
         {/* Privadas (con layout) */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/leads" element={<ProspectosLayout><LeadsPage /></ProspectosLayout>} />
           <Route path="/leads/pipeline" element={<LeadsPipelinePage />} />
           <Route path="/leads/archived" element={<LeadsArchivedPage />} />
           {/* Antes que `:id`, para que «cola» y «proceso» no se lean como ids. */}
