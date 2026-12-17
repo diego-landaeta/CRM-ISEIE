@@ -218,9 +218,10 @@ describe('las del menú sin recorrido, en el modelo (#619, tanda J)', () => {
     expect(recorridosDeLaRuta('/informes')).toEqual(['reportes']);
     expect(recorridosDeLaRuta('/accounting/cobros-externos')).toEqual(['cobros-externos']);
     expect(recorridosDeLaRuta('/novedades')).toEqual(['novedades']);
-    // El tablero apunta el suyo al montarse (no va por ruta); el resto de Reportes no es esto.
+    // El tablero apunta el suyo al montarse (no va por ruta); el resto de Reportes
+    // no es esto (Feedback lleva el suyo desde la tanda K).
     expect(recorridosDeLaRuta('/tareas')).toEqual([]);
-    expect(recorridosDeLaRuta('/informes/feedback')).toEqual([]);
+    expect(recorridosDeLaRuta('/informes/feedback')).toEqual(['feedback']);
   });
 
   it('quien solo mira PayPal y banco no ve cómo sincronizar ni subir', () => {
