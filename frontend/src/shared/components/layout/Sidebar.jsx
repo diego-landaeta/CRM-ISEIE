@@ -30,6 +30,7 @@ import ContadorConsultas from './ContadorConsultas';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/shared/lib/utils';
 import client from '@/shared/api/client';
+import { getMarcaLocal, BASE_MARCAS } from '@/shared/lib/marcas';
 import { isBetaAllowed, BETA_MODE } from '@/shared/config/betaConfig';
 import { VERSION_APP, ETIQUETA_VERSION } from '@/shared/config/version';
 import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
@@ -1303,10 +1304,14 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
     );
   })();
 
-  // El logo de ISEIE, en su recuadro blanco (es de color sobre blanco también en oscuro).
+  // La marca de ISEIE (el escudo en color, gemela de las marcas de campus del 360),
+  // en su azulejo blanco con aro fino, también en oscuro. Si no carga, el icono de antes.
   const logo = (lado) => (
-    <span className={cn('flex flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/5 dark:ring-white/10', lado)}>
-      <img src="/iseie-icon-192.png" alt="ISEIE" width={28} height={28} className="h-full w-full object-contain p-[2px]" />
+    <span className={cn('flex flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/10 dark:ring-white/15', lado)} data-marca="campus">
+      <img
+        src={getMarcaLocal('iseie')} alt="ISEIE" width={28} height={28} className="h-full w-full object-contain p-[2px]"
+        onError={(e) => { if (!e.currentTarget.src.endsWith('/iseie-icon-192.png')) e.currentTarget.src = `${BASE_MARCAS}/iseie-icon-192.png`; }}
+      />
     </span>
   );
 
