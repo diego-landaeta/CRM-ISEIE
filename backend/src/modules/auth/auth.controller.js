@@ -13,7 +13,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
 import {
   pluginMoodleActivo, linksPagoActivos, suspensionesMoodleActivas, seguimientoLinksActivo,
-  contenidoMoodleActivo,
+  contenidoMoodleActivo, certifexPanelActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
@@ -256,6 +256,9 @@ export async function me(req, res, next) {
             // enseña «Actividad» y la pantalla y la tarjeta no piden /monitask/estado
             // (contestaría 404 y llenaba el registro de «Peticion rechazada»).
             monitask: monitaskActivo(),
+            // El panel de Certifex (#892, gemela de CRM#1278): el frontal lo lee de
+            // aquí y no de VITE_CERTIFEX_PANEL (al compilar).
+            certifex_panel: certifexPanelActivo(),
           },
         },
         permissions,
