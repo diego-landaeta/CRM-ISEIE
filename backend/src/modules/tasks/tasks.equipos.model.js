@@ -97,6 +97,36 @@ export async function veLaDelEquipo(task, userId) {
   return rows[0]?.ve === true;
 }
 
+/*
+  Supervisor por defecto (CRM-ISEIE#1011; José, encargado de las redactoras, 04/12/2026:
+  «lo ideal sería que yo pudiera ver sus tareas, revisarlas y aprobarlas»). En un
+  equipo de redactoras o de tutores, la tarea de alguien la supervisa sola quien tiene
+  el cargo más alto del equipo, si es UNA persona activa y está por encima de quien
+  la lleva. Con dos en lo más alto no se elige a ninguna. En los de colaboradores
+  (desarrollo, SEO…) no: ahí cada uno cierra lo suyo, como hasta ahora.
+*/
+export const TIPOS_CON_SUPERVISOR_POR_DEFECTO = ['redactoras', 'tutores'];
+
+/** El id de quien supervisa por defecto la tarea que lleva `responsableId` en `teamId`, o null. */
+export async function supervisorPorDefecto(teamId, responsableId) {
+  if (!teamId || !responsableId || !(await existeTipos())) return null;
+  const { rows } = await query(
+    `WITH equipo AS (
+       SELECT m.user_id, r.level
+         FROM task_team_members m
+         JOIN task_team_roles r ON r.id = m.team_role_id
+         JOIN task_teams tt ON tt.id = m.team_id AND tt.is_active AND tt.tipo = ANY($3::text[])
+         JOIN users u ON u.id = m.user_id AND u.active
+        WHERE m.team_id = $1)
+     SELECT user_id FROM equipo
+      WHERE level = (SELECT MAX(level) FROM equipo)
+        AND level > (SELECT r.level FROM task_team_members m JOIN task_team_roles r ON r.id = m.team_role_id
+                      WHERE m.team_id = $1 AND m.user_id = $2)`,
+    [teamId, responsableId, TIPOS_CON_SUPERVISOR_POR_DEFECTO]
+  );
+  return rows.length === 1 ? Number(rows[0].user_id) : null;
+}
+
 /** SQL: la tarea `t` es de un equipo del tipo `$n` ('colaboradores', 'tutores' o 'redactoras'). */
 export function sqlDeTipoDeEquipo(t, n) {
   return `EXISTS (SELECT 1 FROM task_teams tt_f WHERE tt_f.id = ${t}.team_id AND tt_f.tipo = ${n})`;

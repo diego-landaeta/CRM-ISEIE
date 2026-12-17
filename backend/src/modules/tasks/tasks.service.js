@@ -617,6 +617,18 @@ export async function createTask(data, user) {
   else delete data.team_id;
   const equipo = teamId ? { id: teamId } : null;
   await exigirAsignable(equipo?.id ?? null, user, p, responsable);
+  // El supervisor por defecto del equipo (CRM-ISEIE#1011): en uno de redactoras o de
+  // tutores, el cargo más alto supervisa sin que nadie lo elija. Lo pone el sistema,
+  // no quien la crea, así que no pasa por `validarSupervisor` (una redactora no puede
+  // poner supervisor). Quitarlo (`supervisor_id: null`) solo lo puede quien delega.
+  const sinElegir = !data.supervisor_id
+    && !(data.supervisor_id === null && await reglas.puedeDelegarEn(equipo?.id ?? null, user, p));
+  let supervisorDelEquipo = null;
+  if (sinElegir && equipo && await taskModel.existeSupervisor()) {
+    supervisorDelEquipo = await eqModel.supervisorPorDefecto(equipo.id, responsable);
+    if (supervisorDelEquipo && supervisorDelEquipo !== responsable) data.supervisor_id = supervisorDelEquipo;
+    else supervisorDelEquipo = null;
+  }
   // Crearla ya cerrada es cerrarla (CRM-ISEIE#419): la misma regla que al moverla.
   if (data.status === HECHA) {
     const nueva = { assigned_to: responsable, created_by: user.userId, supervisor_id: data.supervisor_id ?? null };
@@ -630,7 +642,7 @@ export async function createTask(data, user) {
     await validarResponsable(responsable);
     await exigirResponsableEnAmbito(responsable, user, undefined, equipo?.id ?? null);
   }
-  if (data.supervisor_id) await validarSupervisor(data.supervisor_id, responsable, user, p, equipo?.id ?? null);
+  if (data.supervisor_id && !supervisorDelEquipo) await validarSupervisor(data.supervisor_id, responsable, user, p, equipo?.id ?? null);
   if (data.project_id) await validarAccesoProyecto(data.project_id, user);
   await validarClasificacion(data);
 
