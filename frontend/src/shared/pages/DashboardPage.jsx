@@ -292,9 +292,11 @@ export default function DashboardPage() {
             <div className="min-w-0">
               <NecesitaTuAtencion />
               {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} />}
+              {/* El equipo, debajo de lo que toca (pasada 1): la columna de la derecha
+                  llegaba 225 px más abajo y dejaba un hueco vacío. */}
+              <EquipoHoy projectId={proyectoReal} enColumnaAncha />
             </div>
             <aside aria-label="El equipo" className="min-w-0 border-border max-lg:border-t lg:border-l">
-              <EquipoHoy projectId={proyectoReal} />
               {/* CÓMO VOY, ARRIBA Y A LA VISTA (Diego, 24/11/2026: «no pueden ver su posición de
                   ranking como estaba en la versión anterior; eso no se tocaba»). Su puesto (y, a
                   quien dirige, el podio y el ranking de gestoras), por lo cobrado (Diego, 12/11). */}
