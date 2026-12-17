@@ -28,13 +28,12 @@ const MODO_CORTO: Record<Modo, string> = { apagado: 'apagado', avisos: 'solo avi
 const FORMA_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: string; icono: React.ReactNode; n: number; vacio: string; ayuda: string; children: React.ReactNode; id: string }) {
-  const recorrido = id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined;
   // Vacía, una sola línea (pasada 1): pesaba lo mismo que una con gente y había
   // que leer las cinco para saber cuántas personas había. La explicación sigue
   // al pasar el ratón y para el lector de pantalla.
   if (n === 0) {
     return (
-      <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={recorrido} title={ayuda}>
+      <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined} title={ayuda}>
         <div className="flex items-center gap-2 px-4 py-2.5">
           <h2 id={id} className="flex shrink-0 items-center gap-2 text-sm font-semibold">{icono} {titulo}</h2>
           <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">0</span>
@@ -45,7 +44,7 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
     );
   }
   return (
-    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={recorrido}>
+    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
       <div className="px-4 py-3 border-b border-border">
         <h2 id={id} className="font-semibold text-sm flex items-center gap-2">
           {icono} {titulo} <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
