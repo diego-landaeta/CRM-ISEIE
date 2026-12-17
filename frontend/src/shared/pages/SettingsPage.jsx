@@ -1246,6 +1246,24 @@ export function IntegrationsSection() {
           label="Probadas con éxito" numericValue={probadasOk} />
       </div>
 
+      {puedeVer && (
+        <div className="flex gap-3 bg-card border border-border rounded-lg p-4">
+          <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 bg-muted text-muted-foreground">
+            <PlugsConnected size={16} weight="regular" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm">Anthropic Claude</p>
+            <p className="text-xs text-muted-foreground">Qué clave usa de verdad la IA del CRM ahora mismo (CRM-ISEIE#893).</p>
+            {iaEnUso && (
+              <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
+                className={`text-xs mt-1 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground font-semibold'}`}>
+                {iaEnUso.texto}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
       {huecos.length > 0 && (
         <div className="flex gap-3 bg-warning-soft border border-warning/30 rounded-lg p-4">
           <WarningCircle size={20} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
@@ -1324,12 +1342,6 @@ export function IntegrationsSection() {
                           {integ?.desc && <p className="text-xs text-muted-foreground truncate">{integ.desc}</p>}
                         </div>
                       </div>
-                      {c.service === 'claude' && iaEnUso && (
-                        <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
-                          className={`text-xs mt-1.5 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground'}`}>
-                          {iaEnUso.texto}
-                        </p>
-                      )}
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
