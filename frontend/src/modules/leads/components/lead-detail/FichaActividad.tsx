@@ -145,7 +145,8 @@ function Pendiente({ resumen, reminders, onIrAPagos, onPosponer: posponer, onHec
   const onPosponer = () => posponer(quePosponer(pende));
   const caja = 'mx-7 mb-1 mt-4 flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5';
   const ghost = 'inline-flex h-7 items-center gap-[7px] rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
-  const primario = 'inline-flex h-7 items-center rounded-[7px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-primary/90';
+  // Con borde, no azul: el único botón azul de la ficha es «Link de pago», arriba.
+  const primario = 'inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted';
   if (vencida) {
     const dias = -(diasHasta(vencida.fecha_vencimiento) ?? 0);
     return (
