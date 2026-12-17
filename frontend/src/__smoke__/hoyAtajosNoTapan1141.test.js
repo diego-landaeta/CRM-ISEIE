@@ -4,23 +4,24 @@ import { resolve } from 'node:path';
 
 /**
  * CRM-ISEIE#1141 · QA ronda 5: en «Hoy», el botón redondo de los atajos (fijo abajo
- * a la derecha) tapaba la última línea de lo que quedaba debajo, y al bajar del todo
- * no había forma de sacarlo de ahí. «Hoy» va de borde a borde y anula el relleno del
- * contenido; su último bloque tiene que dejar abajo, en el PC, al menos el sitio que
- * ocupa el botón (su distancia al borde más su alto), y un poco de aire.
- * En el móvil el botón queda detrás de la barra inferior, que ya tiene su hueco.
+ * a la derecha) tapaba la última línea de lo que quedaba debajo. Primero se le
+ * reservó sitio al final de Hoy (96 px en el PC); era un remedio a medias, porque
+ * seguía tapando la esquina de todas las pantallas y en el móvil quedaba detrás de la
+ * barra inferior. Ahora el rayo no flota: va en el pie del menú lateral y en el «Más»
+ * (lo prueba atajosEnElPie1141.test.jsx). Hoy ya no necesita el relleno de más.
  */
 const leer = (r) => readFileSync(resolve(__dirname, '..', r), 'utf8');
-const px = (n) => Number(n) * 4; // escala de Tailwind: 1 = 4 px
 
-describe('Hoy: los atajos flotantes no tapan nada al final', () => {
-  it('el último bloque reserva abajo el alto del botón y su margen', () => {
-    const fab = leer('shared/components/ui/ShortcutsFAB.jsx');
-    const abajo = px(/lg:bottom-(\d+)/.exec(fab)[1]);
-    const alto = px(/<button[\s\S]*?className=\{`[^`]*\bh-(\d+)\b/.exec(fab)[1]);
+describe('Hoy: los atajos no tapan nada al final', () => {
+  it('ningún botón de atajos flota en la esquina', () => {
+    expect(leer('shared/components/layout/AppLayout.jsx')).not.toMatch(/<ShortcutsFAB|<BotonAtajos/);
+    expect(leer('shared/components/layout/BotonAtajos.jsx')).not.toMatch(/\bfixed bottom-/);
+  });
+
+  it('el último bloque de Hoy ya no reserva el sitio del botón', () => {
     const hoy = leer('shared/pages/DashboardPage.jsx');
     const ultimo = /<div className="([^"]*)">\s*<div data-recorrido="hoy-plegados">/.exec(hoy)[1];
-    const pb = /(?:^|\s)lg:pb-(\d+)(?:\s|$)/.exec(ultimo) || /(?:^|\s)lg:p-(\d+)(?:\s|$)/.exec(ultimo);
-    expect(px(pb[1])).toBeGreaterThanOrEqual(abajo + alto + 16);
+    expect(ultimo).toMatch(/(?:^|\s)lg:p-6(?:\s|$)/);
+    expect(ultimo).not.toMatch(/(?:^|\s)lg:pb-\d+(?:\s|$)/);
   });
 });

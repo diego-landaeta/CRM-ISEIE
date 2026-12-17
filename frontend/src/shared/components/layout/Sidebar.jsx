@@ -13,6 +13,8 @@ import {
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
   Books, ChalkboardTeacher, ChartBar, ChartPieSlice, Code, CurrencyEur, Funnel, HandCoins, House, ListChecks, Megaphone, QrCode, Student, Tree, TrendDown, TrendUp,
   MoneyWavy, SidebarSimple, Question, GearSix,
+  // El rayo de los atajos, en el «Más» del móvil (gemela de CRM#1441, QA ronda 5).
+  Lightning,
   // Las entradas y los bloques del menú corto (gemela de CRM#1441).
   Tray, CheckSquare, DotsThreeCircle, Info,
   // Subir al campus (tutoras redactoras, 11/12).
@@ -38,6 +40,7 @@ import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
 import BotonRecorrido from './BotonRecorrido';
+import BotonAtajos, { useAtajos } from './BotonAtajos';
 import Portal from '@/shared/components/ui/portal';
 import useEsPC from '@/shared/hooks/useEsPC';
 import { publicarCuenta, useCuentaDelMenu } from '@/shared/lib/cuentasDelMenu';
@@ -969,6 +972,10 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   // «Ayuda y manual» y «Mi cuenta y preferencias» en el «Más» del móvil: cerradas al abrirlo.
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
+  // Los atajos (gemela de CRM#1441, QA ronda 5): en el PC, el rayo del pie; en el
+  // «Más» del móvil, una fila que los despliega. Ya no flotan sobre la pantalla.
+  const { atajos, ejecutar: ejecutarAtajo } = useAtajos();
+  const [atajosAbiertos, setAtajosAbiertos] = useState(false);
   const cuentaAvisos = useCuentaDelMenu('avisos') || 0;
 
   useEffect(() => {
@@ -1326,6 +1333,20 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
             <p id="mas-cuenta" className={ROTULO_MAS}>Cuenta</p>
             {/* Avisos: la entrada de la campana, con lo que hay sin leer. */}
             {entradaAvisos && pintarEntrada(entradaAvisos, { cuenta: cuentaAvisos })}
+            {/* «Atajos» (gemela de CRM#1441, QA ronda 5): el rayo, que flotaba abajo a la
+                derecha y quedaba detrás de la barra de abajo. Lo mismo que en el pie del PC. */}
+            {atajos.length > 0 && (
+              <>
+                <FilaQueDespliega icon={Lightning} label="Atajos" abierta={atajosAbiertos} id="mas-atajos" onClick={() => setAtajosAbiertos((v) => !v)} />
+                {atajosAbiertos && (
+                  <div id="mas-atajos" role="group" aria-label="Atajos" className="ml-6 border-l border-border">
+                    {atajos.map((a) => (
+                      <FilaCuenta key={a.label} icon={a.icon} label={a.label} onClick={cerrarY(() => ejecutarAtajo(a))} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
             {/* «Ayuda y manual»: los recorridos —antes, en la barra de arriba—, el
                 manual, soporte y pedir acceso. */}
             <FilaQueDespliega icon={Question} label="Ayuda y manual" abierta={ayudaAbierta} id="mas-ayuda" onClick={() => setAyudaAbierta((v) => !v)} />
@@ -1486,8 +1507,12 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
             )}
           </button>
           {collapsed && botonAjustes}
+          {/* Los atajos (gemela de CRM#1441, QA ronda 5): antes, un botón fijo abajo a la
+              derecha que tapaba la esquina de cada pantalla. Plegado el menú, debajo de la rueda. */}
+          {collapsed && esPC && !onNavigate && <BotonAtajos />}
           {!collapsed && (
             <span className="flex flex-shrink-0 items-center gap-0.5 text-tenue">
+              {esPC && !onNavigate && <BotonAtajos />}
               {/* «Recorrido» (#681, gemela de CRM#1012): en el PC, aquí; en el móvil, en el «Más». */}
               {esPC && !onNavigate && <BotonRecorrido lateral extraGeneral={conRecorrido ? <VerRecorrido id="menu-bloques" comoOpcion /> : null} />}
               {botonAjustes}

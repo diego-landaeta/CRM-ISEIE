@@ -337,10 +337,9 @@ export default function DashboardPage() {
           cada mañana; esto se abre cuando hace falta y cada bloque recuerda
           cómo lo dejaste. No se ha quitado nada.
           El recorrido (#611) señala el primero y cuenta los demás.
-          Abajo, en el PC, el sitio del botón de los atajos (fijo en la esquina, 64 px)
-          y aire: al bajar del todo no tapa la última línea (CRM-ISEIE#1141, QA ronda 5).
-          En el móvil ese botón va detrás de la barra inferior, que ya tiene su hueco. */}
-      <div className="space-y-6 border-t border-border bg-background p-4 lg:p-6 lg:pb-24">
+          Sin relleno de más abajo: el rayo de los atajos ya no flota en la esquina, va
+          en el pie del menú lateral y en el «Más» (CRM-ISEIE#1141, QA ronda 5). */}
+      <div className="space-y-6 border-t border-border bg-background p-4 lg:p-6">
 
       <div data-recorrido="hoy-plegados">
         <BloquePlegable clave="dashboard-productos" titulo="Productos vendidos" resumen="Top 10 del mes">
