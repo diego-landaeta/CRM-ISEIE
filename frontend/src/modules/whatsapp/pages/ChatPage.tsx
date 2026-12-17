@@ -254,7 +254,7 @@ function Adjunto({ m, alPedir, bajando }: { m: MensajeWhatsapp; alPedir: (id: nu
   if (m.tipo === 'video') return <video controls preload="metadata" src={url} className="wa-imagen" />;
   return (
     <a href={url} target="_blank" rel="noreferrer" className="wa-doc">
-      📄 {m.nombre_archivo || 'documento'}
+      <FileText size={14} aria-hidden="true" className="inline -mt-0.5 mr-1" />{m.nombre_archivo || 'documento'}
     </a>
   );
 }
@@ -1346,8 +1346,8 @@ function ChatPageConWhatsapp() {
   // pintado —dieciocho cifras seguidas— cada vez que el ultimo mensaje era una foto
   // o un sticker. Ahora se dice QUE fue, como en WhatsApp.
   const ADELANTO: Record<string, string> = {
-    imagen: '📷 Foto', video: '🎥 Video', audio: '🎤 Nota de voz',
-    documento: '📄 Documento', sticker: 'Sticker', llamada: '📞 Llamada',
+    imagen: 'Foto', video: 'Video', audio: 'Nota de voz',
+    documento: 'Documento', sticker: 'Sticker', llamada: 'Llamada',
     eliminado: 'Se eliminó este mensaje',
   };
   // De que proyecto es cada chat, dicho SIEMPRE.
@@ -1362,7 +1362,7 @@ function ChatPageConWhatsapp() {
     // desenlace en seco, asi que la lista ponia «perdida» a secas, sin decir de
     // que. Se mira el tipo primero y se dice la frase entera.
     if (c.ultimo_tipo === 'llamada') {
-      return `📞 ${comoAcabo(c.ultimo_texto).cual.texto}`;
+      return comoAcabo(c.ultimo_texto).cual.texto;
     }
     if (c.ultimo_texto) return c.ultimo_texto;
     if (c.ultimo_tipo && ADELANTO[c.ultimo_tipo]) return ADELANTO[c.ultimo_tipo];

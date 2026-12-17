@@ -55,7 +55,7 @@ export function confirmacionCambioCorreo(nombre: string, de: string, a: string, 
     ].filter(Boolean).join(', ');
     lineas.push(
       '',
-      `⚠ RECIBE PROSPECTOS (${porque}).`,
+      `ATENCIÓN: RECIBE PROSPECTOS (${porque}).`,
       'Make asigna los prospectos por el correo del responsable. Si no cambias también el correo en Make, '
         + 'los que lleguen con el viejo NO le llegarán a esta persona.',
     );

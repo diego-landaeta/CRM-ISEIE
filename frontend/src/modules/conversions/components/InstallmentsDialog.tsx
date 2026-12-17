@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { incidenciaDe } from '../lib/incidenciaCuota';
-import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins, Warning } from '@phosphor-icons/react';
+import { X, CalendarBlank, Plus, Trash, CheckCircle, Coins, Warning, Receipt } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, type CamposBloqueoCobro } from '../api/cobroBloqueo';
@@ -468,7 +468,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                             onClick={async () => { const { invoicesApi } = await import('@/modules/invoices/api/invoices.api'); invoicesApi.openPdf(inst.factura_id!).catch(() => {}); }}
                             className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1 mt-0.5"
                             title="Ver la factura de esta cuota">
-                            🧾 Factura {inst.factura_codigo}{inst.factura_anulada ? ' · anulada' : ''}
+                            <Receipt size={12} weight="bold" aria-hidden="true" />Factura {inst.factura_codigo}{inst.factura_anulada ? ' · anulada' : ''}
                           </button>
                         )}
                       </div>

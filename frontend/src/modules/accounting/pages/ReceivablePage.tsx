@@ -202,7 +202,7 @@ export default function ReceivablePage() {
           </>
         )}
         {view === 'calendario' && (
-          <p className="text-xs text-muted-foreground self-center">El calendario muestra todas las cuotas por su fecha de cobro. Usa ◀ ▶ para cambiar de mes.</p>
+          <p className="text-xs text-muted-foreground self-center">El calendario muestra todas las cuotas por su fecha de cobro. Usa las flechas para cambiar de mes.</p>
         )}
       </div>
 

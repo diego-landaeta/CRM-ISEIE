@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { hoyEnMadrid, sumarMeses } from '@/shared/lib/fechas';
-import { Receipt, X, MagnifyingGlass, UserCheck, UserPlus, UserMinus } from '@phosphor-icons/react';
+import { Receipt, X, MagnifyingGlass, UserCheck, UserPlus, UserMinus, Warning } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import client from '@/shared/api/client';
 import EmitirFacturaCobro, { QueEsCadaUna } from '@/modules/invoices/components/EmitirFacturaCobro';
@@ -823,7 +823,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       ))}
                       <div className={`text-xs text-right pt-1 ${installmentsMismatch ? 'text-red-600 font-semibold' : 'text-muted-foreground'}`}>
                         Suma: {installmentsSum.toFixed(2)} € · Total: {(parseFloat(importeTotal) || 0).toFixed(2)} €
-                        {installmentsMismatch && ' ⚠ no coinciden'}
+                        {installmentsMismatch && <> <Warning size={12} weight="bold" aria-hidden="true" className="inline -mt-0.5" /> no coinciden</>}
                       </div>
                     </div>
                   )}
