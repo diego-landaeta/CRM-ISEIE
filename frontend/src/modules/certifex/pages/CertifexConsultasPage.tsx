@@ -97,7 +97,8 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      {/* Lo que señala el recorrido de Certificaciones (#619, tanda O). */}
+      <div data-recorrido="certificaciones-consultas" className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="px-4 py-2.5 border-b border-border text-sm text-muted-foreground">
           {total} {total === 1 ? 'consulta' : 'consultas'}
         </div>

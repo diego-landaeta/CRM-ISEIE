@@ -158,7 +158,9 @@ describe('antes y después de #423, persona por persona (#423)', () => {
         // Y las gestoras que corrigen facturas (Diego, 19/11): por su rol.
         'gestoras-corrigen-facturas',
         // Y el correo propio con código (#197, gemela de CRM#211): por el rol.
-        'correo-propio-con-codigo'].includes(d.cambio?.id));
+        'correo-propio-con-codigo',
+        // Y el resumen de Ventas de la gestora, recortado a lo suyo (gemela de CRM#1272): por su rol.
+        'resumen-ventas-gestora'].includes(d.cambio?.id));
     expect(conCasilla.map((d) => `${d.persona.role} · ${d.fila.id}`)).toEqual([]);
   });
 });

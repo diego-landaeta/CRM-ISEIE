@@ -47,7 +47,7 @@ export default function AccesoAlumnosCampus({ campusId, regla, alGuardar }: {
   }
 
   return (
-    <details className="rounded-lg border border-border bg-card px-3 py-2 text-sm">
+    <details data-recorrido="formaciones-acceso" className="rounded-lg border border-border bg-card px-3 py-2 text-sm">
       <summary className="flex cursor-pointer items-center gap-2 font-medium text-foreground">
         <Clock size={15} aria-hidden="true" /> Tiempo de acceso de los alumnos
         <span className="text-xs font-normal text-muted-foreground">

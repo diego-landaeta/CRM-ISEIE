@@ -16,7 +16,7 @@ import WebhooksTab from '../components/WebhooksTab';
 import MatriculaDetail from '../components/MatriculaDetail';
 import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
 import { ponerAmbito, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
-// El recorrido guiado del listado (#619, tanda G). Certificaciones y Diplomas no lo llevan: son de Certifex.
+// El recorrido guiado del listado (#619, tanda G); Certificaciones y Diplomas, cada una el suyo (#619, tanda O).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 // Certificaciones (Certifex). Diego, 30/09: «meterlo en la parte de matrículas en
@@ -250,7 +250,9 @@ export default function MatriculasPage() {
           : enCertificaciones
           ? 'Quien termina la formación se aprueba aquí, y Certifex emite su título'
           : `${stats.total || 0} ${stats.total === 1 ? 'solicitud' : 'solicitudes'} en ${campusDelServidor.find((c) => String(c.id) === filtros.campusId)?.nombre || nombreAmbito}`}
-        actions={enCertifex ? null : <VerRecorrido id="solicitud-admision" listo={!loading} />}
+        actions={enDiplomas ? (verDiplomas ? <VerRecorrido id="diplomas" /> : null)
+          : enCertificaciones ? (verConsultas ? <VerRecorrido id="certificaciones" /> : null)
+          : <VerRecorrido id="solicitud-admision" listo={!loading} />}
       />
 
       <div data-recorrido="admision-pestanas" className="flex overflow-x-auto border-b border-border [&>button]:shrink-0">
@@ -305,7 +307,7 @@ export default function MatriculasPage() {
         ) : (
           <div className="space-y-4">
             {verEmisiones && (
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1" data-recorrido="certificaciones-vistas">
                 {[
                   { clave: 'emisiones', rotulo: 'Emisiones', icono: Certificate },
                   { clave: 'consultas', rotulo: 'Consultas de la web', icono: ChatText },

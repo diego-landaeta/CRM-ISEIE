@@ -5,6 +5,8 @@ import { useParams, Link } from 'react-router-dom';
 import { useProjectContext as useProject } from '@/contexts/ProjectContext';
 import { getProduct } from '../api/products.api';
 import DossierPanel from '../components/DossierPanel';
+// El recorrido guiado de la ficha (#619, tanda O).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Button } from '@/shared/components/ui/button';
 import {
   ArrowLeft, Clock, Hash, MapPin, Calendar, Link as LinkIcon,
@@ -100,7 +102,7 @@ function ConvocatoriaCard({ product }: { product: Product }) {
       : 'bg-card border-border';
 
   return (
-    <div className={`rounded-lg border p-3 text-xs space-y-1.5 ${tono}`}>
+    <div data-recorrido="producto-convocatoria" className={`rounded-lg border p-3 text-xs space-y-1.5 ${tono}`}>
       <div className="flex items-center gap-2 flex-wrap">
         <Users size={14} weight="bold" className="text-muted-foreground" />
         <span className="font-semibold uppercase tracking-wide text-[11px] text-muted-foreground">
@@ -198,7 +200,8 @@ export default function ProductDetailPage() {
     : [];
 
   return (
-    <div className="p-5 max-w-4xl space-y-5 pb-12">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda O). */
+    <div className="p-5 max-w-4xl space-y-5 pb-12 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <div className="flex items-start gap-3">
         <Button variant="ghost" size="icon" asChild>
           <Link to="/products" aria-label="Volver a productos"><ArrowLeft className="h-4 w-4" /></Link>
@@ -207,6 +210,8 @@ export default function ProductDetailPage() {
           <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground mb-1">
             {product.categoria_nombre && <span className="px-2 py-0.5 bg-muted rounded">{product.categoria_nombre}</span>}
             {product.subcategoria_nombre && <span className="px-2 py-0.5 bg-muted rounded">{product.subcategoria_nombre}</span>}
+            {/* Aquí y no junto a la imagen: en el móvil, al lado de ella, el nombre se quedaba sin sitio. */}
+            <span className="order-last ml-auto"><VerRecorrido id="ficha-producto" compacto /></span>
             {product.source_type && <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 rounded">{product.source_type}</span>}
             {product.sku && <span className="font-mono">SKU: {product.sku}</span>}
           </div>
@@ -225,7 +230,7 @@ export default function ProductDetailPage() {
 
       {/* META PILLS */}
       {hasMeta && (
-        <div className="flex flex-wrap gap-2">
+        <div data-recorrido="producto-datos" className="flex flex-wrap gap-2">
           {product.precio != null && (
             <MetaPill icon={Hash} label="Precio" value={`${product.precio} ${product.moneda || ''}`} />
           )}
@@ -246,7 +251,7 @@ export default function ProductDetailPage() {
 
       {/* URL info */}
       {product.url_info && (
-        <div className="bg-card border border-border rounded-lg p-3 text-xs flex items-center gap-2">
+        <div data-recorrido="producto-landing" className="bg-card border border-border rounded-lg p-3 text-xs flex items-center gap-2">
           <LinkIcon size={13} weight="bold" className="text-muted-foreground flex-shrink-0" />
           <span className="text-muted-foreground">Landing pública:</span>
           <a href={product.url_info} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate flex-1">
@@ -257,7 +262,7 @@ export default function ProductDetailPage() {
 
       {/* SECCIONES extraídas por scraper / ACF */}
       {sectionsWithContent.length === 0 && otrasSecciones.length === 0 ? (
-        <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-4 text-sm">
+        <div data-recorrido="producto-secciones" className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-4 text-sm">
           <p className="text-amber-800 dark:text-amber-300">
             Este producto no tiene secciones extraídas (Módulos, FAQs, Profesores, etc.).
           </p>
@@ -266,7 +271,7 @@ export default function ProductDetailPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div data-recorrido="producto-secciones" className="space-y-3">
           {sectionsWithContent.map((s) => (
             <SectionBlock key={s.key as string} label={s.label} content={product[s.key] as string} />
           ))}

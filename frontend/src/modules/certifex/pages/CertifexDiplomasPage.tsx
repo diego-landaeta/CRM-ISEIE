@@ -1407,7 +1407,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
   return (
     <div className="space-y-5 pb-24">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+      {/* Lo que señala el recorrido de la pantalla (#619, tanda O), en `data-recorrido`; su botón va en la cabecera de Matrículas. */}
+      <div data-recorrido="diplomas-acciones" className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
         <span className="inline-flex flex-wrap items-center gap-2">
           {conexion?.conectado
             ? <StatusDot tono="success">Conectado{conexion.nombre ? ` como ${conexion.nombre}` : ''}</StatusDot>
@@ -1423,7 +1424,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
         </span>
         <div className="flex flex-wrap gap-2">
           {!soloLectura && (
-            <Button size="sm" onClick={() => setCreandoNuevo(true)} disabled={!conexion?.conectado || !campus?.length}>
+            <Button size="sm" data-recorrido="diplomas-nuevo" onClick={() => setCreandoNuevo(true)} disabled={!conexion?.conectado || !campus?.length}>
               <Plus size={13} weight="bold" className="mr-1.5" /> Nuevo diploma
             </Button>
           )}
@@ -1444,7 +1445,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Contadores: del campus elegido, o de todos. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div data-recorrido="diplomas-cifras" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={resumen ? resumen.pendientes.toLocaleString('es') : '…'} />
         {/* Lo mismo que el filtro «Pendiente de aviso» de Emitidos: emitido por el CRM y sin aviso. */}
         <KpiCard icon={PaperPlaneTilt} iconBg="bg-warning-soft text-warning-soft-foreground" label="Por enviar al alumno" value={resumen ? (resumen.porEnviar ?? resumen.porAvisar).toLocaleString('es') : '…'} />
@@ -1513,12 +1514,12 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
       <Card padding="none">
         {/* Pestañas y filtros */}
-        <CardSection className="flex flex-wrap items-center gap-2">
+        <CardSection data-recorrido="diplomas-pestanas" className="flex flex-wrap items-center gap-2">
           {PESTANAS.filter((p) => p.clave !== 'revertidos' || !sinRevertidos || pestana === 'revertidos').map((p) => (
             <Pestana key={p.clave} activa={pestana === p.clave} cuenta={contar(p.clave)} onClick={() => irA(p.clave)}>{p.rotulo}</Pestana>
           ))}
         </CardSection>
-        <CardSection className="flex flex-wrap items-end gap-3">
+        <CardSection data-recorrido="diplomas-filtros" className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
             Campus
             <Select<string>
@@ -1706,7 +1707,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                 </ul>
               </div>
             )}
-            <div className="flex items-baseline justify-between gap-2 px-4 pt-3">
+            <div data-recorrido="diplomas-por-decidir" className="flex items-baseline justify-between gap-2 px-4 pt-3">
               <h3 className="text-sm font-semibold">Por decidir</h3>
               {!soloLectura && <span className="text-xs text-muted-foreground">Revisa el nombre que se imprimirá antes de aprobar</span>}
             </div>
@@ -2355,7 +2356,7 @@ function BloquePorAvisar({ filas, nombreCampus, elegidas, alternar, todas, ocupa
 }) {
   const marcadas = filas.filter((c) => elegidas.has(c.nexpediente!)).map((c) => c.nexpediente!);
   return (
-    <div className="border-b border-border bg-warning-soft/30">
+    <div data-recorrido="diplomas-por-enviar" className="border-b border-border bg-warning-soft/30">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
         <div>
           <h3 className="text-sm font-semibold">Emitidos, falta enviarlos al alumno ({filas.length})</h3>

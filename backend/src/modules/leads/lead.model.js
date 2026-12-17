@@ -4,7 +4,7 @@ import { EN_EL_PROCESO } from '../../shared/utils/enElProceso.js';
 import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
 import { logger } from '../../shared/utils/logger.js';
 import { esRolDeGestora } from '../../shared/utils/roles.js';
-import { paisDeEntrada, sqlPaisDelLead } from './pais.js';
+import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
 import { gestoresDelReparto } from './reparto.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
@@ -614,7 +614,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     // El país de entrada (#221): el subdominio por el que entró y la tabla de su
     // campus. Va aquí porque por aquí pasan TODAS las altas (webhook, Make,
     // formularios, alta manual, admisión). Sin dirección o sin tabla, nada.
-    const pais = await paisDeEntrada(client, projectId, landingUrl || utms?.landing_url || null);
+    // Si la dirección no da país, el que puso en el formulario (15/12/2026).
+    const pais = (await paisDeEntrada(client, projectId, landingUrl || utms?.landing_url || null))
+      || paisDelFormulario(customFields);
     if (pais) {
       await client.query('UPDATE leads SET pais_origen = $2 WHERE id = $1', [lead.id, pais]);
       lead.pais_origen = pais;

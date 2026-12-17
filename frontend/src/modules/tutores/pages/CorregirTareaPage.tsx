@@ -11,6 +11,8 @@ import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
 import { tutoresApi, TIPOS_EN_LINEA, type EntregaDeTarea, type EstadoEntrega, type TareaParaCorregir } from '../api/tutores.api';
 import { SOLO_DESDE_MOODLE } from '../lib/adminDelSitio';
+// El recorrido guiado de la pantalla (#619, tanda O).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /*
   Corregir una tarea desde el CRM (#408, gemela de CRM#681), como las herramientas de corrección de
@@ -177,7 +179,7 @@ export default function CorregirTareaPage() {
 
   /** La calificación en columna: a la derecha, en pantallas anchas. */
   const enMoodle = soloEnMoodle && (
-    <div role="note" className="m-4 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+    <div role="note" data-recorrido="corregir-en-moodle" className="m-4 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
       <p className="flex items-start gap-2 text-secundario text-foreground"><Warning size={14} className="mt-0.5 shrink-0 text-warning" aria-hidden /> {soloEnMoodle}</p>
       <a href={datos?.tarea.moodleUrl} target="_blank" rel="noopener noreferrer"
         className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-normal font-medium text-foreground hover:bg-muted">
@@ -187,7 +189,7 @@ export default function CorregirTareaPage() {
   );
 
   const calificacionLateral = actual && (
-    <form onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="flex h-full flex-col">
+    <form data-recorrido="corregir-nota" onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="flex h-full flex-col">
       <div className="flex-1 space-y-5 p-4">
         <div>
           <p className="text-tabla uppercase text-muted-foreground">Estado</p>
@@ -213,7 +215,7 @@ export default function CorregirTareaPage() {
 
   /** La calificación en franja: debajo de la entrega, en pantallas medianas y pequeñas. */
   const calificacionFranja = actual && (
-    <form onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="space-y-2 bg-muted/20 px-4 py-3 sm:px-6">
+    <form data-recorrido="corregir-nota" onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="space-y-2 bg-muted/20 px-4 py-3 sm:px-6">
       <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
         <div className="space-y-1">
           <label htmlFor="nota" className="text-tabla uppercase text-muted-foreground">Nota</label>
@@ -235,10 +237,11 @@ export default function CorregirTareaPage() {
   );
 
   return (
-    <div className="-mx-2 flex min-h-[36rem] flex-col sm:mx-0 lg:h-[calc(100dvh-7.5rem)]">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda O). */
+    <div className="-mx-2 flex min-h-[36rem] flex-col sm:mx-0 lg:h-[calc(100dvh-7.5rem)] [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
         {/* La tarea, a todo lo ancho */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
+        <header data-recorrido="corregir-cabecera" className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
           <Link to="/mis-cursos/campus" aria-label="Volver a Mi campus" title="Volver a Mi campus"
             className="-ml-1 inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
             <ArrowLeft size={16} aria-hidden />
@@ -252,6 +255,7 @@ export default function CorregirTareaPage() {
               {datos ? `${cuenta('sin_corregir')} por corregir · ${cuenta('calificada')} calificadas · ${todas.length} alumnos${max ? ` · nota sobre ${numero(max)}` : ''}` : 'Cargando…'}
             </p>
           </div>
+          <VerRecorrido id="corregir-tarea" compacto />
           {datos && (
             <a href={datos.tarea.moodleUrl} target="_blank" rel="noopener noreferrer" title="Abrir la tarea en Moodle"
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-secundario font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
@@ -265,7 +269,7 @@ export default function CorregirTareaPage() {
           {/* Los alumnos */}
           <nav aria-label="Alumnos" className="flex min-h-0 flex-col border-b border-border lg:border-b-0 lg:border-r">
             <div className="shrink-0 border-b border-border p-2">
-              <div className="grid grid-cols-3 gap-0.5 rounded-md bg-muted p-0.5" role="tablist" aria-label="Filtrar alumnos">
+              <div data-recorrido="corregir-filtros" className="grid grid-cols-3 gap-0.5 rounded-md bg-muted p-0.5" role="tablist" aria-label="Filtrar alumnos">
                 {FILTROS.map((f) => (
                   <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)}
                     className={cn('flex h-7 items-center justify-center gap-1 rounded px-1 text-secundario font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -276,7 +280,7 @@ export default function CorregirTareaPage() {
                 ))}
               </div>
             </div>
-            <ul className="max-h-64 min-h-0 flex-1 overflow-y-auto p-1 lg:max-h-none">
+            <ul data-recorrido="corregir-alumnos" className="max-h-64 min-h-0 flex-1 overflow-y-auto p-1 lg:max-h-none">
               {!datos && [0, 1, 2].map((i) => <li key={i} className="flex gap-3 px-3 py-2.5"><span className="h-8 w-8 animate-pulse rounded-full bg-muted" /><span className="h-8 flex-1 animate-pulse rounded bg-muted" /></li>)}
               {datos && lista.length === 0 && (
                 <li className="px-4 py-8 text-center">
@@ -306,7 +310,7 @@ export default function CorregirTareaPage() {
           </nav>
 
           {/* La entrega */}
-          <section aria-label="Entrega" className="flex min-h-0 min-w-0 flex-col">
+          <section aria-label="Entrega" data-recorrido="corregir-entrega" className="flex min-h-0 min-w-0 flex-col">
             {!actual ? (
               <div className="grid flex-1 place-items-center p-10 text-secundario text-muted-foreground">{datos ? 'Elige un alumno de la lista.' : ''}</div>
             ) : (

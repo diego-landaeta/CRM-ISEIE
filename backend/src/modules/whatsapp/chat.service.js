@@ -620,6 +620,20 @@ export async function recibir(cuerpo) {
 
   const m = datos?.message || {};
 
+  // El anuncio de Meta del que viene, si viene de uno (CRM#1571): se apunta en
+  // la conversación y, si ya es de un prospecto (o lo es desde ahora), pasa a su
+  // origen. Suelto: que falle esto no puede perder el mensaje.
+  try {
+    const anuncio = key.fromMe ? null : media.anuncioDe(m, datos?.contextInfo);
+    const tras = anuncio ? await model.apuntarAnuncio(conv.id, anuncio, cuando) : null;
+    const ahora = tras || conv;
+    if (ahora?.lead_id && ahora.anuncio_ctwa_clid && ahora.anuncio_lead_id !== ahora.lead_id) {
+      await model.anuncioAlProspecto(conv.id);
+    }
+  } catch (err) {
+    logger.warn({ err: err.message, conversacion: conv.id }, 'WhatsApp: no se pudo apuntar el anuncio del mensaje');
+  }
+
   // «Eliminar para todos» no es un evento aparte: llega como un mensaje normal
   // cuyo contenido es un `protocolMessage` de tipo REVOKE apuntando al original.
   // Si se guardara tal cual, en el chat saldria una burbuja vacia y el mensaje

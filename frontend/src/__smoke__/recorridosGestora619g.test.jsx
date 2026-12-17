@@ -214,7 +214,8 @@ describe('el bloque Académico, en el modelo (#619, tanda I)', () => {
     expect(recorridosDeLaRuta('/mis-cursos')).toEqual(['mis-cursos']);
     expect(recorridosDeLaRuta('/tutores/sin-tutor')).toEqual(['sin-tutor']);
     // La ficha de un producto no es el catálogo, ni «Mi campus» es «Mis cursos».
-    expect(recorridosDeLaRuta('/products/5')).toEqual([]);
+    // La ficha tiene el suyo desde la tanda O.
+    expect(recorridosDeLaRuta('/products/5')).toEqual(['ficha-producto']);
     expect(recorridosDeLaRuta('/mis-cursos/campus')).not.toContain('mis-cursos');
   });
 

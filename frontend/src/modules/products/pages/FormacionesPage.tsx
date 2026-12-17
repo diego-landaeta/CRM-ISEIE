@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, MagnifyingGlass, Plus, X } from '@phosphor-icons/react';
+import { BookOpen, MagnifyingGlass, Plus, Warning, X } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import usePermission from '@/shared/hooks/usePermission';
@@ -8,9 +8,13 @@ import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import { casaPorTrozos } from '@/shared/lib/buscarPorTrozos';
 import { rutaDeFormacion } from '../lib/rutasFormacion';
 import { alumnosApi, type ResumenDelCampus } from '../api/alumnos.api';
+import { formacionesApi } from '../api/formaciones.api';
+import { textoDeLaMarca } from '../lib/moodleFormacion';
 import { ordenarFormaciones, totalesDelCampus, type OrdenFormaciones } from '../lib/alumnosFormacion';
 import AccesoAlumnosCampus from '../components/AccesoAlumnosCampus';
 import ModulosFueraDeOrden from '../components/ModulosFueraDeOrden';
+// El recorrido guiado de la lista (#619, tanda O).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /**
  * Productos › Formaciones (CRM-ISEIE#767, gemela de CRM#1113): las formaciones del catálogo de un campus,
@@ -61,6 +65,20 @@ export default function FormacionesPage() {
     return () => { vivo = false; };
   }, [campus.id]);
 
+  // CRM#873: las formaciones con algún módulo con otros días de «se desbloquea» en Moodle, según
+  // lo último leído (no pregunta a Moodle). Solo para quien puede llevarlas a Moodle; si falla, sin marca.
+  const verMoodle = can('moodle.crear_cursos');
+  const [desbloqueo, setDesbloqueo] = useState<Record<string, number>>({});
+  useEffect(() => {
+    setDesbloqueo({});
+    if (!campus.id || !verMoodle) return undefined;
+    let vivo = true;
+    formacionesApi.desbloqueoDelCampus(campus.id)
+      .then((r) => { if (vivo) setDesbloqueo(r.data ?? {}); })
+      .catch(() => { if (vivo) setDesbloqueo({}); });
+    return () => { vivo = false; };
+  }, [campus.id, verMoodle]);
+
   // Los alumnos de cada formación (CRM#1113). Si falla, la lista sigue sin las cifras.
   useEffect(() => {
     setAlumnos(null);
@@ -81,7 +99,8 @@ export default function FormacionesPage() {
   }, [filas, texto, orden, cifras]);
 
   return (
-    <div className="space-y-3 p-4 pb-8 sm:p-6">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda O). */
+    <div className="space-y-3 p-4 pb-8 sm:p-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <div className="flex items-center gap-2 sm:gap-3">
         <h1 className="flex min-w-0 items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
           <BookOpen size={20} weight="duotone" aria-hidden="true" className="shrink-0 text-primary" />
@@ -92,6 +111,7 @@ export default function FormacionesPage() {
         )}
         {campus.id && can('products.create') && (
           <Link
+            data-recorrido="formaciones-nueva"
             to={rutaDeFormacion('nueva', campus.id)}
             className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
           >
@@ -100,9 +120,13 @@ export default function FormacionesPage() {
           </Link>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        Cada formación con sus módulos (título, horas y temario), sus horas, precio, fechas y tutoras. Los módulos son los que imprime el diploma.
-      </p>
+      {/* «Ver recorrido», junto a la explicación: en la fila del título no cabía con «Nueva formación» a 375 px. */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <p className="min-w-0 flex-1 basis-64 text-sm text-muted-foreground">
+          Cada formación con sus módulos (título, horas y temario), sus horas, precio, fechas y tutoras. Los módulos son los que imprime el diploma.
+        </p>
+        <VerRecorrido id="formaciones" compacto />
+      </div>
 
       {/* CRM-ISEIE#876 (gemela de CRM#1258): de todos sus campus, no solo del elegido: va antes de elegir. */}
       <ModulosFueraDeOrden />
@@ -130,7 +154,7 @@ export default function FormacionesPage() {
           </label>
 
           {cifras && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+            <div data-recorrido="formaciones-cifras" className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
               <span>
                 <strong className="tabular-nums text-foreground">{totales.activos}</strong> alumnos activos
                 {totales.impago > 0 && <> · <strong className="tabular-nums text-destructive">{totales.impago}</strong> con impago</>}
@@ -157,11 +181,12 @@ export default function FormacionesPage() {
             </p>
           )}
           {!cargando && visibles.length > 0 && (
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+            <ul data-recorrido="formaciones-lista" className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
               {visibles.map((f) => (
                 <li key={f.id}>
                   <Link to={rutaDeFormacion(f.id, campus.id!)} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted">
                     <span className="min-w-0 flex-1 truncate font-medium text-foreground">{f.nombre}</span>
+                    {desbloqueo[String(f.id)] > 0 && <MarcaDesbloqueo n={desbloqueo[String(f.id)]} />}
                     <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
                       {[f.horas, f.num_modulos ? `${f.num_modulos} módulos` : null, f.modalidad].filter(Boolean).join(' · ')}
                     </span>
@@ -179,6 +204,17 @@ export default function FormacionesPage() {
         </>
       )}
     </div>
+  );
+}
+
+/** CRM#873: la formación tiene módulos con otros días de «se desbloquea» en Moodle. En el móvil, solo el icono. */
+function MarcaDesbloqueo({ n }: { n: number }) {
+  return (
+    <span data-recorrido="formaciones-desbloqueo" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning-soft-foreground"
+      title={textoDeLaMarca(n)} aria-label={textoDeLaMarca(n)} data-testid="marca-desbloqueo">
+      <Warning size={12} weight="bold" aria-hidden="true" />
+      <span className="hidden sm:inline" aria-hidden="true">Otros días en Moodle</span>
+    </span>
   );
 }
 
