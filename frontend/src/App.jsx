@@ -297,7 +297,11 @@ function App() {
           <Route path="/accounting/integrations" element={<IntegrationsPage />} />
           <Route path="/accounting/pendiente-facturar" element={<PendienteFacturarPage />} />
           <Route path="/accounting/pagos-stripe" element={<StripePaymentsPage />} />
-          <Route path="/accounting/cobros-externos" element={<CobrosExternosPage />} />
+          {/* «PayPal y banco» tras su permiso, como en el menú (QA de ISEIE#813 / CRM#1168): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /cobros-externos/estado, y el servidor daba 403. Así no se monta, y sin
+              `cobros_externos.view` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/accounting/cobros-externos" element={<ConPermiso permiso="cobros_externos.view"><CobrosExternosPage /></ConPermiso>} />
           {/* Disputas de Stripe (#396): solo lectura, por empresa y por campus. */}
           <Route path="/accounting/disputas" element={<DisputasStripePage />} />
           {/* Conciliación (CRM#905): lo cobrado y facturado sin enlazar, una pestaña por
@@ -376,9 +380,13 @@ function App() {
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
-          <Route path="/tutores" element={<TutoresPage />} />
-          <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />
-          <Route path="/tutores/sin-tutor" element={<FormacionesSinTutorPage />} />
+          <Route path="/tutores" element={<ConPermiso permiso="tutores.gestionar"><TutoresPage /></ConPermiso>} />
+          <Route path="/tutores/comisiones" element={<ConPermiso permiso="tutores.gestionar"><ComisionesTutoresPage /></ConPermiso>} />
+          {/* «Sin tutor» tras su permiso, como en el menú (QA de ISEIE#808 / CRM#1160): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /tutores/formaciones-sin-tutor, y el servidor daba 403. Así no se monta, y
+              sin `tutores.gestionar` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/tutores/sin-tutor" element={<ConPermiso permiso="tutores.gestionar"><FormacionesSinTutorPage /></ConPermiso>} />
           {/* «Mis cursos» es una pestaña de «Mi campus» (#1392, como en el 360). La dirección
               vieja sigue viva para los enlaces de los correos. */}
           <Route path="/mis-cursos" element={<Navigate to="/mis-cursos/campus?vista=cursos" replace />} />
@@ -449,9 +457,15 @@ function App() {
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
           {/* Equipo de Desarrollo (#210): sin aprobar para producción, solo en /staging. */}
-          <Route path="/tareas" element={<TasksPage />} />
+          {/* «Mi tablero» tras `tasks.view_own`, como en el menú y como el historial (QA de ISEIE#808 /
+              CRM#1160): sus efectos pedían /tasks, /tasks/teams, /tasks/columns… antes de su propio
+              «Tu rol no tiene acceso», y a la gestora que entraba por la dirección el servidor le daba 403. */}
+          <Route path="/tareas" element={<ConPermiso permiso="tasks.view_own"><TasksPage /></ConPermiso>} />
           {/* «Por revisar» pasó a «Historial de tareas» (CRM-ISEIE#419): el enlace viejo lleva al nuevo. */}
-          <Route path="/tareas/historial" element={<TasksHistoryPage />} />
+          {/* Tras `tasks.view_own`, como en el menú (QA de ISEIE#813 / CRM#1168): todo /api/tasks
+              pide tablero (view_own o view_all) y, al entrar por la dirección mientras llegaban los
+              permisos, la pantalla pedía /tasks/teams y /tasks/historial y el servidor daba 403. */}
+          <Route path="/tareas/historial" element={<ConPermiso permiso="tasks.view_own"><TasksHistoryPage /></ConPermiso>} />
           <Route path="/tareas/revisar" element={<Navigate to="/tareas/historial" replace />} />
           <Route path="/tareas/configurar" element={<TaskBoardConfigPage />} />
         </Route>
