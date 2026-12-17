@@ -32,8 +32,8 @@ function Pie() {
 }
 
 /**
- * El panel de la derecha: la forma topográfica sobre el degradado del color,
- * con sus dos brillos. Es el de siempre; ahora las líneas se trazan al entrar,
+ * El panel de la derecha: la forma topográfica sobre un fondo apenas teñido
+ * del color, sin brillos ni viñeta: la forma es lo único que se ve. Es el de siempre; ahora las líneas se trazan al entrar,
  * unos pocos nudos laten y la forma se mueve un poco con el ratón.
  */
 function PanelDeLaForma() {
@@ -48,7 +48,7 @@ function PanelDeLaForma() {
     <div
       aria-hidden="true"
       onPointerMove={paralaje}
-      className="hidden lg:flex flex-1 relative overflow-hidden bg-gradient-to-br from-primary/5 to-primary/10"
+      className="hidden lg:flex flex-1 relative overflow-hidden bg-primary/[0.06] border-l border-border/60"
     >
       {/* Patron topografico, a la misma escala que tenía de fondo (700 px) */}
       <div className="absolute -inset-6 paralaje-acceso [--fondo:-10px]">
@@ -56,11 +56,6 @@ function PanelDeLaForma() {
           <RedTopografica latidos />
         </div>
       </div>
-      {/* Vignette para suavizar bordes */}
-      <div className="absolute inset-0 bg-gradient-to-r from-background/60 via-transparent to-transparent pointer-events-none" />
-      {/* Glow circulares sutiles */}
-      <div className="absolute top-1/4 right-1/4 w-96 h-96 rounded-full bg-primary/10 dark:bg-primary/5 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/3 w-80 h-80 rounded-full bg-success/10 dark:bg-success/5 blur-3xl pointer-events-none" />
     </div>
   );
 }
@@ -82,7 +77,7 @@ function EsqueletoDelAcceso() {
         </div>
         <Pie />
       </div>
-      <div className="hidden lg:block flex-1 bg-gradient-to-br from-primary/5 to-primary/10" />
+      <div className="hidden lg:block flex-1 bg-primary/[0.06] border-l border-border/60" />
     </div>
   );
 }
@@ -173,7 +168,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} aria-label="Formulario de inicio de sesión" noValidate className="space-y-4">
               <div>
-                <label htmlFor="login-email" className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+                <label htmlFor="login-email" className="text-sm font-medium text-foreground mb-1.5 block">
                   Email
                 </label>
                 <input
@@ -190,7 +185,7 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="login-password" className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+                <label htmlFor="login-password" className="text-sm font-medium text-foreground mb-1.5 block">
                   Contraseña
                 </label>
                 <div className="relative">
