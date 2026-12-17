@@ -6,6 +6,8 @@ import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
 import CorreoAlumnoDialog from '../components/CorreoAlumnoDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import {
@@ -267,20 +269,21 @@ export default function ImpagosPage() {
 
   return (
     <div className="space-y-4" data-recorrido="impagos">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="flex-1 min-w-[16rem]">
-          <h1 className="text-xl font-semibold">Impagos y suspensiones</h1>
-          <p className="text-sm text-muted-foreground">
-            Las cuotas sin pagar de tus campus: a quién se avisa, a quién se suspende el acceso y a quién se le devuelve.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <VerRecorrido id="impagos" />
-          <button type="button" onClick={cargar} className="h-9 px-3 rounded-md border border-border text-sm font-medium inline-flex items-center gap-1.5 hover:bg-muted">
-            <ArrowClockwise size={14} /> Recargar
-          </button>
-        </div>
-      </div>
+      {/* La cabecera de siempre, arriba en la barra, como en Por cobrar (pasada 1):
+          antes era un segundo título dentro del contenido y la página saltaba
+          al cambiar de pestaña. */}
+      <PageHeader
+        title="Impagos y suspensiones"
+        subtitle="Las cuotas sin pagar de tus campus: a quién se avisa, a quién se suspende el acceso y a quién se le devuelve."
+        actions={(
+          <>
+            <VerRecorrido id="impagos" />
+            <Button type="button" variant="outline" size="sm" onClick={cargar}>
+              <ArrowClockwise size={14} /> Recargar
+            </Button>
+          </>
+        )}
+      />
 
       <ComoFunciona />
 
