@@ -1,7 +1,7 @@
 import {
   tareasActivas, facturasColaboradorActivas, linksPagoActivos,
   pluginMoodleActivo, formacionesMoodleActivas, cobroAutomaticoActivo, seguimientoLinksActivo,
-  recordatorioWhatsappActivo, redactorasMoodleActivo, suspensionesMoodleActivas, origenEnProduccion, encendibleDesdePantalla,
+  recordatorioWhatsappActivo, redactorasMoodleActivo, suspensionesMoodleActivas, certifexPanelActivo, origenEnProduccion, encendibleDesdePantalla,
 } from '../../shared/config/soloEnPruebas.js';
 import { valorEnPantalla } from '../../shared/config/modulosPantalla.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
@@ -119,6 +119,14 @@ export const MODULOS = [
     clave: 'SUSPENSIONES_MOODLE_EN_PRODUCCION', grupo: 'pruebas', tipo: 'pruebas', titulo: 'Suspensiones de Moodle',
     frase: 'Recibir del plugin que un alumno se suspende o se reactiva en el campus: su estado e historial en la ficha, el filtro «Con suspensión en Moodle» de Clientes y la campana a la gestora. Necesita además el plugin.',
     encendido: suspensionesMoodleActivas, requiere: 'PLUGIN_MOODLE_EN_PRODUCCION',
+  },
+  // #892, gemela de CRM#1278: antes VITE_CERTIFEX_PANEL del frontal, al
+  // compilar. Ahora lo dice el servidor; el frontal lo lee de `/auth/me`
+  // (`funciones.certifex_panel`).
+  {
+    clave: 'CERTIFEX_PANEL', grupo: 'pruebas', tipo: 'pruebas', pantallasAlCompilar: true, titulo: 'Panel de Certifex',
+    frase: 'Matrículas → Certificaciones y Diplomas, y el buscador (Ctrl+K). Apagado, esas pantallas no aparecen.',
+    encendido: certifexPanelActivo,
   },
 
   // ── Stripe ─────────────────────────────────────────────────────────────────

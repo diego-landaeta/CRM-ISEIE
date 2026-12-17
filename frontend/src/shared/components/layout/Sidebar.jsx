@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import {
   SquaresFour, Users, UserCheck, Stamp, Package, ChartLineUp, Gear, SignOut,
   Moon, Sun, CaretLeft, CaretRight, UserCircle,
@@ -27,7 +27,12 @@ import client from '@/shared/api/client';
 import { isBetaAllowed, BETA_MODE } from '@/shared/config/betaConfig';
 import { VERSION_APP, ETIQUETA_VERSION } from '@/shared/config/version';
 import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+// #892, segunda mitad: el menú ya se puede reconstruir con el valor real del
+// servidor (`construirNavSections`, más abajo). CERTIFEX_PANEL (el de
+// compilar) se queda como valor de serie para las funciones de aquí que no
+// viven dentro de un componente (permisos de ruta, «Mi vista», etiquetas):
+// esas no cambian hoy, no son pantalla.
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL, useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
@@ -66,7 +71,8 @@ export const PERMISOS_WEBHOOKS = ['webhooks.view', 'make.view', 'webhooks_salien
   de uso (gemela de CRM#900, `bloquesDelMenu.js`): ahí se dice adónde va cada
   una, y aquí sigue todo lo que decide quién la ve.
 */
-export const SECCIONES_DE_ANTES = [
+export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
+  return [
   {
     label: 'Principal',
     icon: House,
@@ -312,7 +318,7 @@ export const SECCIONES_DE_ANTES = [
       // solo lectura, quien tenga `diplomas.view` (#223, `oPermiso`), y para emitir,
       // quien tenga `diplomas.emit` (Diego, 22/10/2026: «que Dayana pueda emitir»). Se
       // enciende por configuración, como Certificaciones (VITE_CERTIFEX_PANEL).
-      ...(CERTIFEX_PANEL ? [{ to: '/matriculas/diplomas', label: 'Diplomas', icon: Certificate, roles: ['superadmin', 'admin'], permiso: ['diplomas.view', 'diplomas.emit'], oPermiso: ['diplomas.view', 'diplomas.emit'] }] : []),
+      ...(certifexPanel ? [{ to: '/matriculas/diplomas', label: 'Diplomas', icon: Certificate, roles: ['superadmin', 'admin'], permiso: ['diplomas.view', 'diplomas.emit'], oPermiso: ['diplomas.view', 'diplomas.emit'] }] : []),
     ],
   },
   {
@@ -386,17 +392,29 @@ export const SECCIONES_DE_ANTES = [
       { to: '/correos',        label: 'Correos',          icon: EnvelopeSimple, roles: ['superadmin', 'admin'], permiso: 'correos.view' },
     ],
   },
-];
+  ];
+}
+// Versión «tal como se sabe al compilar»: la siguen usando las funciones de
+// aquí que no viven dentro de un componente (permisos de ruta, etiquetas) —
+// #892 no cambia ésas, solo lo que se pinta.
+export const SECCIONES_DE_ANTES = construirSecciones();
 
 // El menú por bloques de uso (gemela de CRM#900 y #903). Las secciones del menú
 // de ISEIE no llevan icono: solo el nombre.
-export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, {
+const BLOQUES_DEL_MENU = {
   Hoy: { icon: House },
   Comercial: { icon: UsersThree },
   'Captación y publicidad': { icon: Funnel },
   Académico: { icon: ChalkboardTeacher },
   Configuración: { icon: SlidersHorizontal },
-});
+};
+
+/** La versión en vivo (#892): se le pasa el valor real del servidor. */
+export function construirNavSections(certifexPanel = CERTIFEX_PANEL) {
+  return reagruparMenu(construirSecciones(certifexPanel), BLOQUES_DEL_MENU);
+}
+
+export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, BLOQUES_DEL_MENU);
 
 /**
  * El `data-recorrido` de cada bloque del menú: «menu-» y su nombre sin tildes
@@ -1000,6 +1018,8 @@ function useEsPC() {
 
 export default function Sidebar({ collapsed = false, onToggleCollapsed, onNavigate, visible = true }) {
   const { user, logout } = useAuth();
+  // El valor real del servidor (#892): esto sí es lo que se pinta.
+  const certifexPanel = useCertifexPanel();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   // El recorrido del menú (#611), solo en el menú que se ve: en el PC, el fijo;
@@ -1029,7 +1049,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   // Cada entrada con `permiso` la mira `canSeeItem` contra el mapa del servidor
   // (#230, gemela de CRM#423): lo que se cambia en Configuración › Roles manda aquí.
   const { can } = usePermission();
-  const secciones = NAV_SECTIONS;
+  const secciones = useMemo(() => construirNavSections(certifexPanel), [certifexPanel]);
   const initials = user?.nombre?.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '??';
   // Quien lleva las colaboraciones no es una gestora: se la llama por su trabajo,
   // que es dar de alta profesores y ajustarles el porcentaje.
