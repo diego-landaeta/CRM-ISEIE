@@ -21,11 +21,13 @@ import { cn } from '@/shared/lib/utils';
 
 export type TonoCifra = 'neutro' | 'aviso' | 'peligro' | 'bien';
 
+// El tono va en la cifra, no en un cuadrado de color detrás del icono: cuatro
+// cuadrados de cuatro colores en fila eran ruido (QA ronda 5, como en KpiCard).
 const TONOS: Record<TonoCifra, string> = {
-  neutro: 'bg-muted text-muted-foreground',
-  aviso: 'bg-warning-soft text-warning-soft-foreground',
-  peligro: 'bg-destructive-soft text-destructive-soft-foreground',
-  bien: 'bg-success-soft text-success-soft-foreground',
+  neutro: '',
+  aviso: 'text-warning',
+  peligro: 'text-destructive',
+  bien: 'text-success',
 };
 
 export function Cifra({
@@ -47,21 +49,19 @@ export function Cifra({
     <Elemento
       {...(onClick ? { type: 'button' as const, onClick } : {})}
       className={cn(
-        // En el móvil el icono va encima del número: a dos por fila, al lado del
-        // icono un importe como «4950,00 €» se salía del recuadro. Desde `sm`,
-        // como siempre.
-        'flex min-w-0 flex-col items-start gap-2 rounded-lg border border-border bg-card p-4 text-left shadow-sm transition-colors sm:flex-row sm:gap-3',
+        // El icono, pequeño junto a la etiqueta: así el importe tiene todo el
+        // ancho y «4950,00 €» cabe a dos por fila en el móvil.
+        'flex min-w-0 flex-col items-start rounded-lg border border-border bg-card px-4 py-3.5 text-left transition-colors',
         onClick && 'hover:border-muted-foreground/40 hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring/40',
         activo && 'border-primary/50 bg-primary/5',
       )}
     >
-      <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-md', TONOS[tono])}>
-        <Icon size={17} weight="regular" />
-      </span>
-      <span className="w-full min-w-0 sm:w-auto">
-        <span className="block truncate text-xs text-muted-foreground">{etiqueta}</span>
-        {/* 20px en el móvil y los 28px de siempre desde `sm`. */}
-        <span className="block text-xl font-semibold tabular-nums leading-tight sm:text-[1.75rem] sm:leading-none">{valor}</span>
+      <span className="w-full min-w-0">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+          <Icon size={14} weight="regular" className="shrink-0" aria-hidden="true" />
+          <span className="truncate">{etiqueta}</span>
+        </span>
+        <span className={cn('mt-1 block text-xl font-semibold tabular-nums leading-tight sm:text-2xl', TONOS[tono])}>{valor}</span>
         <span className="mt-1 block text-xs text-muted-foreground">{detalle}</span>
       </span>
     </Elemento>
