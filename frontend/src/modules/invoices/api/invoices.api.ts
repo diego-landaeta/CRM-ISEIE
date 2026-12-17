@@ -82,6 +82,14 @@ export interface InvoiceSequence {
   ultimo_numero: number;
 }
 
+export interface CambioFecha {
+  campo: 'fecha_emision' | 'fecha_pago' | 'numero';
+  valor_anterior: string | null;
+  valor_nuevo: string | null;
+  creado_at: string;
+  usuario_nombre: string | null;
+}
+
 export interface Invoice {
   id: number;
   codigo: string | null;
@@ -157,6 +165,8 @@ export interface Invoice {
   tiene_abono?: boolean;
   /** CRM#1301: es de una venta de quien mira (la gestora, las suyas; la líder, las de su equipo). */
   en_mi_alcance?: boolean;
+  /** CRM-ISEIE#615: registro visible de cada cambio de fecha o de número de una emitida. */
+  cambios_fecha?: CambioFecha[];
 }
 
 /**
