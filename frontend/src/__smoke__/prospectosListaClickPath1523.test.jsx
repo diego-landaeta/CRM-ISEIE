@@ -203,3 +203,24 @@ describe('CLICK-PATH-012 · los chips de «Cuándo toca» vuelven a la página 1
     expect(d.get('page')).toBeNull();
   });
 });
+
+describe('Pasada 1 · un nombre largo no estira la columna Nombre', () => {
+  it('el nombre se corta con su texto entero en el título, y «Siguiente paso» va detrás de Estado', async () => {
+    const largo = 'Prospecto Con Un Nombre Muy Largo Que Antes Empujaba La Tabla';
+    api.get.mockImplementation((url) => {
+      if (url.startsWith('/leads?')) {
+        return Promise.resolve({ success: true, data: [{ id: 1, nombre: largo, email: 'l@x.test', estado: 'contactado', project_id: 1 }], pagination: { total: 1, page: 1, totalPages: 1 } });
+      }
+      return Promise.resolve({ success: true, data: [] });
+    });
+    pintar();
+    await listaCargada(largo);
+    const celda = screen.getAllByText(largo).find((el) => el.closest('td'));
+    expect(celda).toBeTruthy();
+    expect(celda).toHaveAttribute('title', largo);
+    expect(celda.className).toMatch(/\btruncate\b/);
+    expect(celda.className).toMatch(/max-w-\[240px\]/);
+    const cabeceras = screen.getAllByRole('columnheader').map((th) => th.textContent.trim()).filter(Boolean);
+    expect(cabeceras.indexOf('Siguiente paso')).toBe(cabeceras.indexOf('Estado') + 1);
+  });
+});

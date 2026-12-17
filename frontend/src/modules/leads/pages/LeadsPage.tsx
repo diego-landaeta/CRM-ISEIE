@@ -905,10 +905,11 @@ export default function LeadsPage() {
                 </Th>
                 <Th>Nombre</Th>
                 <Th>Estado</Th>
+                {/* Lo que toca, justo detrás del estado: a 1280 queda en la primera vista (pasada 1). */}
+                <Th>Siguiente paso</Th>
                 <Th>Programa</Th>
                 <Th>Origen</Th>
                 <Th>Entró</Th>
-                <Th>Siguiente paso</Th>
                 <Th className="hidden 2xl:table-cell">Teléfono</Th>
                 <Th className="hidden 2xl:table-cell">Valor</Th>
                 {showProjectColumn && (
@@ -952,19 +953,22 @@ export default function LeadsPage() {
                     />
                   </Td>
                   <Td>
-                    <div className="flex items-center gap-[9px]">
+                    {/* Un nombre largo se corta (con el nombre entero al pasar
+                        el ratón) para que no empuje «Siguiente paso» fuera de
+                        la primera vista a 1280 (pasada 1). */}
+                    <div className="flex min-w-0 items-center gap-[9px]">
                       <Iniciales nombre={lead.nombre} tamano="xs" neutro />
-                      <span className="font-medium">{lead.nombre}</span>
-                      {lead.reincidente && <LeadFlagBadge kind="reincidente" />}
-                      {lead.es_propuesto && <LeadFlagBadge kind="propuesto" />}
-                      {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" />}
-                      {!lead.reincidente && lead.lead_duplicado_de && <LeadFlagBadge kind="duplicado" />}
-                      {lead.estado === 'contactado' && !lead.last_interaction_at && <LeadFlagBadge kind="sin_interaccion" />}
+                      <span className="min-w-0 max-w-[240px] truncate font-medium" title={lead.nombre}>{lead.nombre}</span>
+                      {lead.reincidente && <LeadFlagBadge kind="reincidente" className="shrink-0" />}
+                      {lead.es_propuesto && <LeadFlagBadge kind="propuesto" className="shrink-0" />}
+                      {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" className="shrink-0" />}
+                      {!lead.reincidente && lead.lead_duplicado_de && <LeadFlagBadge kind="duplicado" className="shrink-0" />}
+                      {lead.estado === 'contactado' && !lead.last_interaction_at && <LeadFlagBadge kind="sin_interaccion" className="shrink-0" />}
                       {lead.dias_inactivo != null &&
                        lead.dias_alerta_inactividad != null &&
                        lead.dias_inactivo > lead.dias_alerta_inactividad &&
                        !['convertido', 'no_interesado'].includes(lead.estado) && (
-                        <LeadFlagBadge kind="inactivo" daysInactive={lead.dias_inactivo} />
+                        <LeadFlagBadge kind="inactivo" daysInactive={lead.dias_inactivo} className="shrink-0" />
                       )}
                     </div>
                   </Td>
@@ -976,9 +980,19 @@ export default function LeadsPage() {
                       onChanged={() => refetch?.()}
                     />
                   </Td>
+                  <Td className="tabular-nums">
+                    {toca ? (
+                      <span
+                        className={toca.vencido ? 'font-medium text-destructive' : toca.hoy ? 'text-foreground' : 'text-muted-foreground'}
+                        title={toca.vencido ? 'Vencido' : undefined}
+                      >
+                        {toca.texto}
+                      </span>
+                    ) : <span className="text-muted-foreground">—</span>}
+                  </Td>
                   <Td className="text-muted-foreground">
                     {lead.producto_interes ? (
-                      <span className="block max-w-[280px] truncate" title={lead.producto_interes}>
+                      <span className="block max-w-[220px] truncate" title={lead.producto_interes}>
                         {lead.producto_interes}
                       </span>
                     ) : lead.landing_url ? (
@@ -992,7 +1006,7 @@ export default function LeadsPage() {
                           label = `Desde: ${last.replace(/-/g, ' ').replace(/^(.)/, (c) => c.toUpperCase())}`;
                         } catch { /* mantener fallback */ }
                         return (
-                          <span className="block max-w-[280px] truncate text-tenue" title={lead.landing_url}>
+                          <span className="block max-w-[220px] truncate text-tenue" title={lead.landing_url}>
                             {label}
                           </span>
                         );
@@ -1013,16 +1027,6 @@ export default function LeadsPage() {
                         {cuandoEntro(lead.created_at)}
                       </span>
                     ) : <span className="text-tenue">—</span>}
-                  </Td>
-                  <Td className="tabular-nums">
-                    {toca ? (
-                      <span
-                        className={toca.vencido ? 'font-medium text-destructive' : toca.hoy ? 'text-foreground' : 'text-muted-foreground'}
-                        title={toca.vencido ? 'Vencido' : undefined}
-                      >
-                        {toca.texto}
-                      </span>
-                    ) : <span className="text-muted-foreground">—</span>}
                   </Td>
                   <Td className="hidden 2xl:table-cell text-muted-foreground">{lead.telefono || <span className="text-tenue">—</span>}</Td>
                   <Td className="hidden 2xl:table-cell">
