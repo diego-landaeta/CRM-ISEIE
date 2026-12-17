@@ -10,8 +10,8 @@ import path from 'node:path';
  * Gemela de CRM#884 (#534 del 360, parte 5; aquí, #367) · El Dashboard como «Hoy».
  *
  *   · Arriba, las cifras clave con su nombre y su recuento (las de octubre de
- *     Manuel en el 360: 18.048 € cobrados · 82 cobros, 17.038 € facturados ·
- *     77 ventas, 43 ventas nuevas) y dos alertas que llevan a Prospectos
+ *     Manuel en el 360: 18.048 € cobrados · 82 cobros, 43 ventas nuevas; con el
+ *     rediseño, gemela de CRM#1441, las cuotas vencidas en lugar de lo facturado) y dos alertas que llevan a Prospectos
  *     (`/leads`) con el filtro que hace el servidor.
  *   · Debajo, la cola del día (solo con el proceso en pruebas). Lo demás, plegado.
  *   · «Productos vendidos»: top 10 y «Ver todos».
@@ -26,12 +26,15 @@ vi.mock('@/contexts/ProjectContext', () => ({
 const navegar = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: () => navegar }));
 
-const respuestas = vi.hoisted(() => ({ puesto: null, facturado: null }));
+const respuestas = vi.hoisted(() => ({ puesto: null, facturado: null, porCobrar: null }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
+
 vi.mock('@/shared/api/client', () => ({
   default: {
     get: vi.fn(async (url) => {
       if (url.startsWith('/informes/mi-puesto')) return { success: true, data: respuestas.puesto };
       if (url.startsWith('/ventas/facturado')) return { success: true, data: respuestas.facturado };
+      if (url.startsWith('/accounting/receivable')) return { success: true, data: respuestas.porCobrar };
       return { success: true, data: null };
     }),
   },
@@ -49,6 +52,15 @@ beforeEach(() => {
     tabla: [],
     total: { leads: 250, ventas: 43, vendido: 24184, cobrado: 18047.82, cobros: 82 },
   };
+  respuestas.porCobrar = {
+    items: [
+      { lead_id: 1, conversion_id: 10, importe: 180, vencido: true },
+      { lead_id: 1, conversion_id: 10, importe: 180, vencido: true },
+      { lead_id: 2, conversion_id: 11, importe: 90, vencido: true },
+      { lead_id: 3, conversion_id: 12, importe: 500, vencido: false },
+    ],
+    resumen: { total_vencido: 450 },
+  };
   respuestas.facturado = {
     total: { facturado: 17037.82, ventas: 77 },
     gestoras: [], sin_gestora: { facturado: 0, ventas: 0 },
@@ -65,12 +77,15 @@ const pintar = (props = {}) => render(
 describe('las cifras de hoy', () => {
   it('cada importe con su recuento, como en «El equipo este mes»', async () => {
     const { container } = pintar();
-    await waitFor(() => expect(texto(container)).toMatch(/Facturado/));
+    await waitFor(() => expect(texto(container)).toMatch(/Cuotas vencidas/));
     const t = texto(container);
     expect(t).toMatch(/Cobrado\s*18\.048\s*€\s*82 cobros · este mes/);
-    expect(t).toMatch(/Facturado\s*17\.038\s*€\s*77 ventas facturadas · este mes/);
+    // Rediseño (gemela de CRM#1441): las cuotas vencidas, en lugar de lo facturado (que
+    // sigue en «Productos vendidos · Mes»). Dos personas: la misma con dos cuotas cuenta una.
+    expect(t).toMatch(/Cuotas vencidas\s*450\s*€\s*2 personas/);
+    expect(t).not.toMatch(/Facturado/);
     expect(t).toMatch(/Ventas nuevas\s*43\s*24\.184\s*€ vendidos · este mes/);
-    expect(t).toMatch(/Prospectos nuevos\s*310\s*este mes · 12 hoy/);
+    expect(t).toMatch(/Prospectos nuevos\s*310\s*este mes · 12 hoy\s*566\s*sin gestora\s*1726\s*sin actividad/);
   });
 
   it('las dos alertas llevan a Prospectos con el filtro del servidor', async () => {
@@ -90,7 +105,7 @@ describe('las cifras de hoy', () => {
     expect(qfDelServidor('otra-cosa')).toBe('');
   });
 
-  it('una gestora (sin tabla) ve lo suyo y sin la tarjeta Facturado', async () => {
+  it('una gestora (sin tabla) ve lo suyo', async () => {
     respuestas.puesto = { tabla: null, ventas: 5, vendido: 900, cobrado: 1200, cobros: 6 };
     const { container } = pintar();
     await waitFor(() => expect(texto(container)).toMatch(/Cobrado/));
@@ -148,7 +163,11 @@ describe('el Dashboard: cifras, cola y lo demás en plegables abiertos', () => {
     }
   });
 
-  it('el título es el día', () => {
-    expect(src).toMatch(/title=\{`Hoy, \$\{todayDate\}`\}/);
+  // Rediseño (gemela de CRM#1441): el título es «Hoy» y el día va a su lado, a la
+  // vista (no en el subtítulo, que en la barra no se ve).
+  it('el título es «Hoy» y a su lado, visible, el día', () => {
+    expect(src).toMatch(/title="Hoy"/);
+    const detalle = src.slice(src.indexOf('detalle={'), src.indexOf('subtitle=', src.indexOf('detalle={')));
+    expect(detalle).toContain('{todayDate}');
   });
 });

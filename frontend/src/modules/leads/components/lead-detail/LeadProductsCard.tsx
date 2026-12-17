@@ -30,6 +30,8 @@ interface Props {
   leadId: number;
   projectId: number;
   isAdmin: boolean;
+  /** Cuántos programas tiene, al cargar: la ficha esconde la sección si no hay ninguno. */
+  alCargar?: (n: number) => void;
 }
 
 const VIA_LABEL: Record<string, string> = {
@@ -40,7 +42,7 @@ const VIA_LABEL: Record<string, string> = {
   wc: 'WooCommerce',
 };
 
-export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) {
+export default function LeadProductsCard({ leadId, projectId, isAdmin, alCargar }: Props) {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can, veGestoras } = usePermission();
   const [items, setItems] = useState<ProductItem[]>([]);
@@ -53,8 +55,8 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
   function load() {
     setLoading(true);
     client.get<ProductItem[]>(`/leads/${leadId}/products`)
-      .then((r: any) => setItems(r?.data || []))
-      .catch(() => setItems([]))
+      .then((r: any) => { const d = r?.data || []; setItems(d); alCargar?.(d.length); })
+      .catch(() => { setItems([]); alCargar?.(0); })
       .finally(() => setLoading(false));
   }
 

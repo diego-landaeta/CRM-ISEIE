@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Warning, Sun, CalendarBlank, CalendarCheck } from '@phosphor-icons/react';
 import { traerResumen, type ResumenCola } from '@/modules/proceso/api/agenda.api';
+import { cn } from '@/shared/lib/utils';
 
 /**
  * «Para hoy / para mañana» (#130, parte 2).
@@ -48,7 +49,11 @@ const TRAMOS: Tramo[] = [
 // `projectIds` es la lista de campus cuando hay una EMPRESA puesta: la cola
 // del proceso ya sabia recibir varios, lo que faltaba era pasarselos.
 export default function ParaHoyYManana(
-  { projectId, projectIds = null }: { projectId?: number | null; projectIds?: string | null },
+  { projectId, projectIds = null, enPanel = false }: {
+    projectId?: number | null; projectIds?: string | null;
+    /** En la columna de la derecha (la de una gestora): los tramos de dos en dos. */
+    enPanel?: boolean;
+  },
 ) {
   const navigate = useNavigate();
   const [resumen, setResumen] = useState<ResumenCola | null>(null);
@@ -70,15 +75,19 @@ export default function ParaHoyYManana(
 
   return (
     // `data-recorrido`: lo señala el recorrido de «Hoy» (#611).
-    <div data-recorrido="hoy-lo-que-toca" className="bg-card border border-border rounded-lg p-4">
-      <h2 className="font-semibold text-base">Lo que toca</h2>
-      <p className="text-xs text-muted-foreground mb-3">
+    // Rediseño (gemela de CRM#1441): un bloque sin tarjeta, como los de la columna (16 arriba, 24 a
+    // los lados; 22 dentro de la columna de la derecha), con raya fina debajo.
+    <div data-recorrido="hoy-lo-que-toca" className={cn('border-b border-border/60 bg-card px-4 py-4', enPanel ? 'lg:px-[22px]' : 'lg:px-6')}>
+      <h2 className="text-sm font-semibold">Lo que toca</h2>
+      <p className="mb-2.5 text-xs text-tenue">
         Del proceso comercial. Pulsa un tramo y la cola se abre con él puesto.
       </p>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+      <div className={cn('grid grid-cols-2 gap-1.5', !enPanel && 'md:grid-cols-4')}>
         {TRAMOS.map(({ clave, rotulo, icono: Icono, urge, campo }) => {
           const n = Number(resumen[campo] ?? 0);
+          // Solo lo atrasado lleva color, y en pastilla suave: es lo único que ya va tarde.
+          const tarde = urge && n > 0;
           return (
             <button
               key={clave}
@@ -87,21 +96,18 @@ export default function ParaHoyYManana(
               // cuatro contadores no llevaban a ninguna parte.
               onClick={() => navigate(`/leads/cola?tramo=${clave}`)}
               aria-label={`${rotulo}: ${n}. Abrir la cola en este tramo`}
-              className={`rounded-md p-3 border text-left transition-colors ${
-                urge && n > 0
-                  ? 'border-orange-300 dark:border-orange-900 bg-orange-50/40 dark:bg-orange-950/20 hover:bg-orange-100/60 dark:hover:bg-orange-950/40'
-                  : 'border-border hover:bg-muted/50'
-              }`}
+              className={cn(
+                'rounded-[7px] border px-3 py-2 text-left transition-colors',
+                tarde
+                  ? 'border-warning/30 bg-warning-soft text-warning-soft-foreground hover:bg-warning-soft/70'
+                  : 'border-border hover:bg-muted/50',
+              )}
             >
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <div className={cn('flex items-center gap-1.5 text-xs', tarde ? '' : 'text-muted-foreground')}>
                 <Icono size={13} />
                 <span className="truncate">{rotulo}</span>
               </div>
-              <div
-                className={`text-2xl font-semibold tabular-nums ${
-                  urge && n > 0 ? 'text-orange-600 dark:text-orange-400' : ''
-                }`}
-              >
+              <div className="text-xl font-semibold tabular-nums leading-tight">
                 {n}
               </div>
             </button>

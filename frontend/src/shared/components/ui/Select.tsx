@@ -128,10 +128,10 @@ export default function Select<T>({
 
   const triggerCls =
     size === 'sm'
-      ? 'h-7 px-2 text-[11px] gap-1.5'
-      : 'h-9 px-3 text-sm gap-2';
+      ? 'h-7 px-2 text-[12px] gap-1.5'
+      : 'h-8 px-2.5 text-[13px] gap-2';
   const itemCls =
-    size === 'sm' ? 'px-2 py-1 text-[11px]' : 'px-3 py-1.5 text-sm';
+    size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-2.5 py-1.5 text-[13px]';
 
   return (
     <div className={cn('relative', className)}>
@@ -151,9 +151,9 @@ export default function Select<T>({
           // El mismo fondo, borde y esquinas que `inputClass` (#106): al lado de una
           // casilla de texto, el desplegable salía casi blanco y más redondeado,
           // y dos campos de la misma fila no se veían iguales.
-          'w-full flex items-center rounded-md border border-border bg-muted/50 text-foreground transition-colors',
-          'focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary',
-          'hover:bg-muted/70 disabled:opacity-50 disabled:cursor-not-allowed',
+          'w-full flex items-center rounded-[7px] border border-border bg-card text-foreground transition-colors',
+          'focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary',
+          'hover:bg-muted/40 disabled:opacity-50 disabled:cursor-not-allowed',
           triggerCls,
         )}
       >

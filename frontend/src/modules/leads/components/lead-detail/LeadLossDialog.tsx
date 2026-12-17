@@ -36,7 +36,7 @@ export default function LeadLossDialog({ open, onClose, onConfirm, loading }: Le
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <div className="relative bg-card rounded-lg border border-border shadow-[0_20px_25px_-5px_rgb(0_0_0/0.1)] w-full max-w-sm p-6">
           <h2 className="text-lg font-semibold mb-1">Motivo de pérdida</h2>
           <p className="text-muted-foreground text-sm mb-5">
@@ -60,8 +60,8 @@ export default function LeadLossDialog({ open, onClose, onConfirm, loading }: Le
 
           {reason && (
             <div className="mt-3">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-                Detalle {needsDetail ? <span className="text-red-600 normal-case font-semibold">(obligatorio)</span> : <span className="text-muted-foreground normal-case font-normal">(opcional)</span>}
+              <label className="block text-[11px] font-medium text-muted-foreground mb-1.5">
+                Detalle {needsDetail ? <span className="text-destructive normal-case font-semibold">(obligatorio)</span> : <span className="text-muted-foreground normal-case font-normal">(opcional)</span>}
               </label>
               <textarea
                 rows={3}

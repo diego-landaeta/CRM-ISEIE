@@ -84,7 +84,7 @@ export const ROUTE_TITLES = {
   '/notificaciones':                  'Notificaciones',
   '/activity':                        'Actividad',
   '/perfil':                         'Mi cuenta',
-  '/configuracion':                        'Configuración',
+  '/configuracion':                        'Ajustes',
   '/login':                           'Iniciar sesión',
   '/set-password':                    'Establecer contraseña',
 };

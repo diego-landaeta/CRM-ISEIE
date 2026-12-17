@@ -1,5 +1,6 @@
 import { createContext, useState, useContext, useCallback, useEffect, useMemo, useRef } from 'react';
 import client, { setAccessToken, setOnAuthFailure, API_BASE_URL } from '@/shared/api/client';
+import { borrarCuentas } from '@/shared/lib/cuentasDelMenu';
 
 const AuthContext = createContext(null);
 
@@ -83,6 +84,8 @@ export function AuthProvider({ children }) {
   // Configurar callback de fallo de auth para limpiar estado
   useEffect(() => {
     setOnAuthFailure(() => {
+      // Las cuentas del menú (Hoy, WhatsApp, avisos) eran de esta sesión.
+      borrarCuentas();
       setUser(null);
       setPermissions(null);
       setAlcanceComercial(null);
@@ -119,6 +122,8 @@ export function AuthProvider({ children }) {
       // Ignorar errores de logout — limpiar estado igual
     }
     setAccessToken(null);
+    // Las cuentas del menú (Hoy, WhatsApp, avisos) eran de esta sesión.
+    borrarCuentas();
     setUser(null);
     setPermissions(null);
     setAlcanceComercial(null);

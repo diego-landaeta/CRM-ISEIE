@@ -5,10 +5,9 @@ import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { CurrencyEur, Receipt, CheckCircle, Plus } from '@phosphor-icons/react';
+import { CurrencyEur, Plus } from '@phosphor-icons/react';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619): sustituye a «Tutoriales».
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { formatDate } from '@/shared/lib/format';
@@ -89,6 +88,20 @@ function Tipo({ tipo, compartida }: { tipo: string; compartida?: boolean }) {
         COMPARTIDO
       </span>
     </span>
+  );
+}
+
+/** Una cifra del resumen de ventas: nombre, cifra y, si hace falta, una nota debajo.
+    Sin envoltorio propio: el grupo de cada cifra es el `div` que la lleva en la lista. */
+function CifraVenta({ label, value, nota = null, notaAviso = false }: { label: string; value: string; nota?: string | null; notaAviso?: boolean }) {
+  return (
+    <>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-xl font-semibold tabular-nums break-words">{value}</dd>
+      {nota && (
+        <dd className={`text-xs font-medium ${notaAviso ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`}>{nota}</dd>
+      )}
+    </>
   );
 }
 
@@ -403,28 +416,21 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
       {/* Seis en fila solo desde 1536 px: a 1280, con el menú abierto, las cifras
           («14.005,00 €») se cortaban (Diego, 03/12). Y en el móvil, una por fila:
           a 375 px, en dos columnas, «87.600,00 €» se salía de la tarjeta. */}
-      <div data-recorrido="ventas-tarjetas" className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-3">
-        <KpiCard
-          icon={Receipt}
-          iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400"
-          label="Ventas"
-          numericValue={total}
-        />
+      {/* Las seis cifras en un solo panel, sin seis cajas con iconos de colores: lo que
+          pide algo (las ventas por facturar) va en ámbar debajo de su cifra. */}
+      <dl data-recorrido="ventas-tarjetas" className="grid grid-cols-1 min-[420px]:grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-x-8 gap-y-5 rounded-lg border border-border bg-card px-5 py-4">
+        <div><CifraVenta label="Ventas" value={String(total)} /></div>
         {/* Las mensualidades: dinero que entra este mes de algo que YA estaba
             vendido, asi que no es una venta nueva y no puede sumarse con ellas.
             Solo con un periodo elegido: sin fechas no significa nada. */}
         {(rango.from && rango.to) && (
           <div data-recorrido="ventas-cuotas-facturadas" title={`Facturas con etiqueta CUOTA emitidas en estas fechas: las mismas que se ven en Facturación con este filtro`}>
-            <KpiCard
-              icon={Receipt}
-              iconBg="bg-sky-50 text-sky-600 dark:bg-sky-950/30 dark:text-sky-400"
+            <CifraVenta
               label="Cuotas facturadas"
-              numericValue={totales.facturasPorClase.cuota.importe}
-              format={fmt}
-              badge={totales.facturasPorClase.cuota.n > 0
+              value={fmt(totales.facturasPorClase.cuota.importe)}
+              nota={totales.facturasPorClase.cuota.n > 0
                 ? `${totales.facturasPorClase.cuota.n} ${totales.facturasPorClase.cuota.n === 1 ? 'cuota' : 'cuotas'}`
                 : null}
-              badgeColor="bg-sky-50 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400"
             />
           </div>
         )}
@@ -432,48 +438,27 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             El detalle va en el texto que sale al pasar el raton, que es donde
             lo pidio Diego — la tarjeta enseña la proporcion de un vistazo. */}
         <div data-recorrido="ventas-por-facturar" title={`${totales.facturadas} ventas facturadas · ${totales.noRequiereFactura} no necesitan factura · ${totales.pendientesDeFacturar} pendientes de facturar`}>
-          <KpiCard
-            icon={Receipt}
-            iconBg="bg-teal-50 text-teal-600 dark:bg-teal-950/30 dark:text-teal-400"
+          <CifraVenta
             label="Ventas por facturas"
             value={`${totales.facturadas} / ${total}`}
             /* El aviso solo cuando hay algo que HACER: contar tambien las
                marcadas «no requiere factura» tapaba la unica cifra que importa. */
-            badge={totales.pendientesDeFacturar > 0
+            nota={totales.pendientesDeFacturar > 0
               ? `${totales.pendientesDeFacturar} por facturar` : null}
-            badgeColor="bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400"
-            trend="down"
+            notaAviso
           />
         </div>
         {/* Se llamaba «Facturado» y NO es lo facturado: es la suma del importe
             de las ventas del periodo. Por eso Ventas y Facturacion parecian
             contradecirse. Ahora dice lo que es. */}
         <div title="Suma del importe de las ventas de estas fechas. No es lo que se facturó: una venta a plazos se factura por cobros, mes a mes.">
-          <KpiCard
-            icon={CurrencyEur}
-            iconBg="bg-violet-50 text-violet-600 dark:bg-violet-950/30 dark:text-violet-400"
-            label="Importe vendido"
-            numericValue={totales.importe}
-            format={fmt}
-          />
+          <CifraVenta label="Importe vendido" value={fmt(totales.importe)} />
         </div>
         <div title="Lo pagado de esas ventas hasta hoy, no lo cobrado dentro de estas fechas. Una venta de julio que sigue pagando cuotas suma aquí entera.">
-          <KpiCard
-            icon={CheckCircle}
-            iconBg="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400"
-            label="Cobrado de esas ventas"
-            numericValue={totales.pagado}
-            format={fmt}
-          />
+          <CifraVenta label="Cobrado de esas ventas" value={fmt(totales.pagado)} />
         </div>
-        <KpiCard
-          icon={Receipt}
-          iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400"
-          label="IVA aprox."
-          numericValue={totales.iva}
-          format={fmt}
-        />
-      </div>
+        <div><CifraVenta label="IVA aprox." value={fmt(totales.iva)} /></div>
+      </dl>
 
       {/* #692: «Cobrado» y «Pagado» salen ya de los pagos registrados, como en
           Análisis y en el ranking. Si alguna venta suma más pagos que su

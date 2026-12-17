@@ -102,7 +102,7 @@ export default function LeadFlagBadge({ kind, daysInactive, pulse, className = '
       tabIndex={0}
       aria-label={def.title}
     >
-      <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold cursor-help ${def.badgeClass} ${isPulse ? 'animate-pulse' : ''}`}>
+      <span className={`inline-flex items-center gap-0.5 whitespace-nowrap px-1.5 py-0.5 rounded text-[10px] font-bold cursor-help ${def.badgeClass} ${isPulse ? 'animate-pulse' : ''}`}>
         {def.icon}
         {labelText}
       </span>

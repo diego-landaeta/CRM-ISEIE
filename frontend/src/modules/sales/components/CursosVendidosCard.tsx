@@ -187,8 +187,11 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
               key={p.key}
               type="button"
               onClick={() => setPeriod(p.key)}
-              className={`h-6 px-2 rounded text-[11px] font-medium transition ${
-                period === p.key ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
+              aria-pressed={period === p.key}
+              // Lo elegido, marcado en blanco y no en azul (pasada 1): el azul lleno
+              // es el de la acción principal, como en Por cobrar y Prospectos.
+              className={`h-6 px-2 rounded text-[11px] transition ${
+                period === p.key ? 'bg-card text-foreground font-semibold shadow-sm ring-1 ring-border' : 'bg-muted text-muted-foreground font-medium hover:bg-muted/70'
               }`}
             >
               {p.label}

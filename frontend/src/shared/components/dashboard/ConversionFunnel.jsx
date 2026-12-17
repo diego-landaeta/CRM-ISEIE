@@ -28,7 +28,7 @@ export default function ConversionFunnel({ stats, total }) {
           <h3 className="font-semibold">Embudo de conversión</h3>
           <p className="text-[11px] text-muted-foreground mt-0.5">Cómo avanzan los leads por las etapas</p>
         </div>
-        <span className="text-[10px] font-bold text-muted-foreground uppercase">Total {total}</span>
+        <span className="text-[10px] font-medium text-muted-foreground">Total {total}</span>
       </div>
 
       <div className="space-y-2">

@@ -118,7 +118,9 @@ describe('cada paso apunta a algo que está en su pantalla', () => {
       const n = nombreDe(p.donde);
       expect(n, `«${p.donde}» no es un data-recorrido`).toBeTruthy();
       expect(codigo, `falta data-recorrido="${n}" en ${r.pantalla.join(', ')}`)
-        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')`));
+        // También vale `recorrido: 'n'` en una lista de pestañas: la pieza común
+        // (Pestanas) lo pone como data-recorrido, y el nombre sigue escrito en la pantalla.
+        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')|recorrido: '${n}'`));
     }
   });
 

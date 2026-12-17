@@ -4,6 +4,7 @@ import { Compass } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import RecorridoGuiado from '@/shared/components/ui/RecorridoGuiado';
+import { OpcionMenu } from './MenuAcciones';
 import {
   RECORRIDOS_COBROS, claveRecorrido, pasosPara, tienePermiso, type IdRecorridoCobros,
 } from '@/shared/lib/recorridosCobros';
@@ -48,7 +49,7 @@ function usePuede(): (p: string) => boolean {
   }
 }
 
-export default function VerRecorrido({ id, compacto = false, dentroDe }: {
+export default function VerRecorrido({ id, compacto = false, soloIcono = false, comoOpcion = false, claseFila, dentroDe }: {
   id: IdRecorridoCobros;
   /**
    * El recorrido explica una ventana (el asistente de crear link, el plan de
@@ -62,6 +63,12 @@ export default function VerRecorrido({ id, compacto = false, dentroDe }: {
   listo?: boolean;
   /** Dentro de una tarjeta: el botón, pequeño. */
   compacto?: boolean;
+  /** Solo la brújula, cuadrado de 32 px (junto al buscador del menú). El nombre, en el aria-label y al pasar el ratón. */
+  soloIcono?: boolean;
+  /** Como opción de un menú «⋮» (la ficha del prospecto). */
+  comoOpcion?: boolean;
+  /** Como una fila de una lista (el «Más» del móvil, #1441): las clases de esa fila. */
+  claseFila?: string;
 }) {
   const user = useQuienMira();
   const can = usePuede();
@@ -85,22 +92,42 @@ export default function VerRecorrido({ id, compacto = false, dentroDe }: {
 
   return (
     <>
+      {claseFila ? (
+        <button type="button" onClick={() => setAbierto(true)} aria-label={`Ver recorrido: ${recorrido.titulo}`}
+          data-ver-recorrido={id} className={claseFila + ' w-full text-left'}>
+          <Compass size={16} weight="regular" aria-hidden="true" className="flex-shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">{recorrido.titulo}</span>
+        </button>
+      ) : comoOpcion ? (
+        <OpcionMenu icono={<Compass size={16} aria-hidden="true" />} onClick={() => setAbierto(true)}
+          title={`Un recorrido paso a paso: ${recorrido.titulo.toLowerCase()}`} ariaLabel={`Ver recorrido: ${recorrido.titulo}`}>
+          Ver recorrido
+        </OpcionMenu>
+      ) : (
       <button
         type="button"
         onClick={() => setAbierto(true)}
         title={`Un recorrido paso a paso: ${recorrido.titulo.toLowerCase()}`}
         aria-label={`Ver recorrido: ${recorrido.titulo}`}
         data-ver-recorrido={id}
-        className={compacto
-          ? 'inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted'
-          : 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted'}
+        className={soloIcono
+          ? 'inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
+          : compacto
+          ? 'inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted'
+          : 'inline-flex items-center gap-1.5 h-8 px-2 2xl:px-3 rounded-md border border-border bg-card text-[13px] font-medium hover:bg-muted'}
       >
-        <Compass size={compacto ? 13 : 14} weight="bold" aria-hidden="true" /> Ver recorrido
+        {/* Rediseño #1441: en la cabecera, solo la brújula salvo en pantallas anchas
+            (el nombre sigue en el aria-label y al pasar el ratón). */}
+        <Compass size={compacto ? 13 : 14} weight="bold" aria-hidden="true" />{' '}
+        {!soloIcono && <span className={compacto ? undefined : 'hidden 2xl:inline'}>Ver recorrido</span>}
       </button>
-      {/* En el `body`, no aquí (como en el 360, CRM#941): el botón del menú
+      )}
+      {/* En el `body`, no aquí (#941): el botón del menú
           (#611) vive en el cajón del móvil, que se mueve con `transform`, y eso
           encierra lo `fixed`: el recuadro y el cartel quedaban dentro del
-          cajón, no sobre la pantalla. */}
+          cajón, no sobre la pantalla. Y ahora también va en la cabecera, que se
+          pinta dentro de la barra de arriba y su `backdrop-blur` encierra lo
+          `fixed` igual. */}
       {abierto && createPortal(
         <RecorridoGuiado pasos={pasos} clave={clave} alCerrar={() => setAbierto(false)} />,
         document.body,

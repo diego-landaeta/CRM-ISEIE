@@ -99,7 +99,7 @@ export default function BuscadorEnLista({
 
   if (elegido) {
     return (
-      <div className="flex items-center gap-2 h-9 px-3 rounded-md border border-border bg-muted/50 text-sm">
+      <div className="flex items-center gap-2 h-8 px-2.5 rounded-[7px] border border-border bg-card text-[13px]">
         <span className="flex-1 truncate">{elegido.nombre}</span>
         {elegido.nota != null && elegido.nota !== '' && (
           <span className="text-xs text-muted-foreground tabular-nums shrink-0 truncate max-w-[45%]">
@@ -118,7 +118,7 @@ export default function BuscadorEnLista({
     <div ref={caja} className="relative">
       {/* Como `inputClass` (#106): el mismo fondo y el mismo foco que el resto de
           campos del formulario (la caja era blanca al lado de casillas grises). */}
-      <div className="flex items-center gap-2 h-9 px-2.5 rounded-md border border-border bg-muted/50 transition-all focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 focus-within:bg-card">
+      <div className="flex items-center gap-2 h-8 px-2.5 rounded-[7px] border border-border bg-card text-[13px] transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40">
         <MagnifyingGlass size={14} className="text-muted-foreground shrink-0" />
         <input autoComplete="off"
           id={id}

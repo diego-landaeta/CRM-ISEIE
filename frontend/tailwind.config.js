@@ -64,6 +64,11 @@ export default {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))',
         },
+        // El gris de las etiquetas («Teléfono», «hace 2 días»): un punto por debajo del secundario.
+        tenue: 'hsl(var(--tenue))',
+        lienzo: 'hsl(var(--lienzo))',
+        seleccion: 'hsl(var(--seleccion))',
+        lateral: 'hsl(var(--lateral))',
         accent: {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
@@ -82,6 +87,8 @@ export default {
       textColor: {
         warning: { DEFAULT: 'hsl(var(--warning-soft-foreground))' },
         destructive: { DEFAULT: 'hsl(var(--destructive-text))' },
+        // El azul de la acción como letra (enlaces): en oscuro, más claro (#1030).
+        primary: { DEFAULT: 'hsl(var(--primary-text))' },
       },
       borderRadius: {
         '2xl': 'calc(var(--radius) + 4px)',

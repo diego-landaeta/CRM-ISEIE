@@ -427,17 +427,20 @@ export default function TasksPage() {
         subtitle={subtitulo}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            {/* Sin contador: no hay nada «por aprobar» (CRM-ISEIE#419). */}
-            <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas/historial')} data-recorrido="historial" aria-label="Historial de tareas">
-              <ClockCounterClockwise size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Historial</span>
+            {/* Sin contador: no hay nada «por aprobar» (CRM-ISEIE#419).
+                Historial y Configurar, solo con su icono: el nombre ya está en las
+                pestañas de justo debajo, y con texto eran cinco botones en fila.
+                El recorrido, como en el resto del CRM: la brújula sola. */}
+            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => navigate('/tareas/historial')} data-recorrido="historial" aria-label="Historial de tareas" title="Historial de tareas">
+              <ClockCounterClockwise size={16} aria-hidden="true" />
             </Button>
             {canManage && (
-              <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas/configurar')} data-recorrido="configurar" aria-label="Configurar tablero">
-                <SlidersHorizontal size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Configurar tablero</span>
+              <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => navigate('/tareas/configurar')} data-recorrido="configurar" aria-label="Configurar tablero" title="Configurar tablero">
+                <SlidersHorizontal size={16} aria-hidden="true" />
               </Button>
             )}
-            <Button variant="outline" size="sm" className="h-9" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
-              <Compass size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Recorrido</span>
+            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
+              <Compass size={16} aria-hidden="true" />
             </Button>
             <Button variant="outline" size="icon" className="h-9 w-9" onClick={refrescar} aria-label="Recargar">
               <ArrowsClockwise size={16} />
@@ -541,7 +544,8 @@ export default function TasksPage() {
               ariaLabel="Proyecto propio" size="sm" className="w-48"
             />
           )}
-          <Button type="button" variant={filtros.vencidas ? 'default' : 'outline'} size="sm" className="h-9" aria-pressed={filtros.vencidas}
+          {/* Pulsado, en gris marcado y no en azul lleno (pasada 1): es un filtro, no la acción. */}
+          <Button type="button" variant="outline" size="sm" className={filtros.vencidas ? 'h-9 bg-muted text-foreground font-semibold' : 'h-9'} aria-pressed={filtros.vencidas}
             onClick={() => setFiltros((f) => ({ ...f, vencidas: !f.vencidas }))}>
             <Warning size={14} className="mr-1.5" /> Solo vencidas
           </Button>

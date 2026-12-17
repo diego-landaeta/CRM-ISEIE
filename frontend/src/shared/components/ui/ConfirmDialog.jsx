@@ -95,13 +95,13 @@ export default function ConfirmDialog({
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm"
+        <div className="fixed inset-0 !m-0 bg-black/40"
           onPointerDown={(e) => { pulsadoEnFondo.current = e.target === e.currentTarget; }}
           onClick={clicEnFondo} />
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId} className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col">
           <div className="px-5 pt-5 pb-3">
             <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
                 <Icon size={20} weight="regular" />
               </div>
               <div className="min-w-0 flex-1">
@@ -113,13 +113,13 @@ export default function ConfirmDialog({
               </button>
             </div>
           </div>
-          <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
+          <div className="flex justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" data-autofocus onClick={cancelar} disabled={loading}
-              className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-[13px] font-medium hover:bg-muted disabled:opacity-50">
               {cancelLabel}
             </button>
             <button type="button" onClick={confirmar} disabled={loading}
-              className={`inline-flex items-center h-9 px-4 rounded-md text-white text-sm font-semibold disabled:opacity-50 ${style.confirmBg}`}>
+              className={`inline-flex items-center h-8 px-3 rounded-md text-white text-[13px] font-medium disabled:opacity-50 ${style.confirmBg}`}>
               {loading ? 'Procesando…' : confirmLabel}
             </button>
           </div>

@@ -286,3 +286,24 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
 });
 
 afterEach(cleanup);
+
+/* Pasada 1 del rediseño: las listas vacías no pesan como las que tienen gente. */
+describe('Impagos: primero lo que tiene gente (pasada 1)', () => {
+  it('las listas con gente van primero; las vacías, en una línea y con su explicación para el lector', async () => {
+    respuestas({
+      mananaSuspende: [FILA],
+      reactivados: [{ id: 2, lead_id: 9, alumno: 'Alumno Reactivado', campus: 'Campus Inventado', suspendida_at: '2026-12-01T10:00:00Z', reactivada_at: '2026-12-07T10:00:00Z', cursos: 1 }],
+    });
+    pagina();
+    await screen.findByTestId('seccion-manana');
+    const orden = screen.getAllByTestId(/^seccion-/).map((s) => s.getAttribute('data-testid'));
+    expect(orden.slice(0, 2)).toEqual(['seccion-manana', 'seccion-reactivados']);
+    const vacia = screen.getByTestId('seccion-vencen-hoy');
+    expect(vacia.querySelector('ul')).toBeNull();
+    expect(vacia).toHaveTextContent('Hoy no vence ninguna cuota sin pagar.');
+    expect(vacia).toHaveAttribute('title', expect.stringContaining('Su comercial ya tiene el aviso'));
+    // Rojo solo «Se suspenden mañana» con alguien dentro; los demás iconos, en gris.
+    expect(screen.getByTestId('seccion-manana').querySelector('svg')).toHaveClass('text-destructive');
+    expect(screen.getByTestId('seccion-suspendidos').querySelector('svg')).toHaveClass('text-muted-foreground');
+  });
+});

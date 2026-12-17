@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { soloFecha, diasHasta, cuandoVence } from '@/shared/lib/fechas';
+import { soloFecha, diasHasta, cuandoVence, cuandoEntro, cuandoToca } from '@/shared/lib/fechas';
 
 /*
   Traída de MultiCRM (test/fechas.test.js), con solo lo que hay en el
@@ -60,5 +60,31 @@ describe('cuánto falta o cuánto hace', () => {
 
   it('sin fecha lo dice, en vez de colarse como vencido', () => {
     expect(cuandoVence(null)).toEqual({ texto: 'sin fecha', urgente: false });
+  });
+});
+
+describe('la lista de prospectos: cuándo entró y cuándo toca (#1441)', () => {
+  // Jueves 10/12/2026, 12:00 hora local.
+  const ahora = new Date(2026, 11, 10, 12, 0);
+
+  it('lo de hoy, con minutos u horas; ayer; y si no, el día', () => {
+    expect(cuandoEntro(new Date(2026, 11, 10, 11, 40).toISOString(), ahora)).toBe('hace 20 min');
+    expect(cuandoEntro(new Date(2026, 11, 10, 8, 30).toISOString(), ahora)).toBe('hace 3 h');
+    expect(cuandoEntro('2026-12-09', ahora)).toBe('ayer');
+    expect(cuandoEntro('2026-12-03', ahora)).toBe('3 dic');
+    expect(cuandoEntro(null, ahora)).toBeNull();
+  });
+
+  it('el siguiente paso: hoy con hora, mañana, el día de la semana y la fecha', () => {
+    expect(cuandoToca(new Date(2026, 11, 10, 16, 0).toISOString(), ahora)).toEqual({ texto: 'Hoy 16:00', hoy: true, vencido: false });
+    expect(cuandoToca('2026-12-10', ahora)).toEqual({ texto: 'Hoy', hoy: true, vencido: false });
+    expect(cuandoToca('2026-12-11', ahora)).toMatchObject({ texto: 'Mañana', hoy: false });
+    expect(cuandoToca('2026-12-14', ahora)?.texto).toMatch(/^Lun 14$/);
+    expect(cuandoToca('2026-12-24', ahora)?.texto).toBe('24 dic');
+  });
+
+  it('lo que ya pasó cuenta como vencido y se pinta como lo de hoy', () => {
+    expect(cuandoToca('2026-12-09', ahora)).toEqual({ texto: 'Ayer', hoy: true, vencido: true });
+    expect(cuandoToca(new Date(2026, 11, 10, 9, 30).toISOString(), ahora)).toMatchObject({ texto: 'Hoy 09:30', vencido: true });
   });
 });

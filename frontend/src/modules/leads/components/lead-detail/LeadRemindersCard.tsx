@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarCheck, Check } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
@@ -74,12 +74,16 @@ interface ReminderDialogProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (fecha: string, nota: string) => Promise<void> | void;
+  /** La nota con la que se abre: la de lo que se pospone (CLICK-PATH-002). */
+  notaInicial?: string;
 }
 
-export function ReminderDialog({ open, onClose, onSubmit }: ReminderDialogProps) {
+export function ReminderDialog({ open, onClose, onSubmit, notaInicial = '' }: ReminderDialogProps) {
   const [fecha, setFecha] = useState('');
   const [nota, setNota] = useState('');
   const [loading, setLoading] = useState(false);
+  // Cada vez que se abre, con su nota: la de lo que se pospone o en blanco.
+  useEffect(() => { if (open) setNota(notaInicial); }, [open, notaInicial]);
 
   if (!open) return null;
 
@@ -103,7 +107,7 @@ export function ReminderDialog({ open, onClose, onSubmit }: ReminderDialogProps)
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <div className="relative bg-card rounded-lg border border-border shadow-[0_20px_25px_-5px_rgb(0_0_0/0.1)] w-full max-w-md p-6">
           <h2 className="text-lg font-semibold mb-1">Programar recordatorio</h2>
           <p className="text-muted-foreground text-sm mb-5">Establece una fecha y nota para el recordatorio</p>

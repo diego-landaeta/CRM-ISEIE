@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import DOMPurify from 'dompurify';
 import { EnvelopeSimple, PaperPlaneTilt, CaretDown, CaretRight, Spinner, Lightning } from '@phosphor-icons/react';
 import { leadEmailsApi, type LeadEmail } from '../api/lead-emails.api';
+import { lista } from '@/shared/lib/lista';
 
 interface LeadEmailsCardProps {
   leadId: number;
@@ -9,6 +10,8 @@ interface LeadEmailsCardProps {
   onCompose: () => void;
   onEnrollSequence?: () => void;
   refreshKey?: number; // change to force re-fetch (e.g. tras enviar)
+  /** Cuántos correos hay al cargar (-1 si falló): la ficha esconde la sección si no hay ninguno. */
+  alCargar?: (n: number) => void;
 }
 
 function formatDateTime(iso: string): string {
@@ -18,7 +21,7 @@ function formatDateTime(iso: string): string {
   });
 }
 
-export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSequence, refreshKey }: LeadEmailsCardProps) {
+export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSequence, refreshKey, alCargar }: LeadEmailsCardProps) {
   const [emails, setEmails] = useState<LeadEmail[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
@@ -31,14 +34,14 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSe
       try {
         const res = await leadEmailsApi.list(leadId);
         if (cancelled) return;
-        if (res.success && res.data) setEmails(res.data);
-        else setError('No se pudo cargar el historial');
+        if (res.success && res.data) { const l = lista<LeadEmail>(res.data); setEmails(l); alCargar?.(l.length); }
+        else { setError('No se pudo cargar el historial'); alCargar?.(-1); }
       } catch (e: unknown) {
-        if (!cancelled) setError(e instanceof Error ? e.message : 'Error de red');
+        if (!cancelled) { setError(e instanceof Error ? e.message : 'Error de red'); alCargar?.(-1); }
       }
     })();
     return () => { cancelled = true; };
-  }, [leadId, refreshKey]);
+  }, [leadId, refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function toggle(id: number): void {
     setExpanded(prev => {

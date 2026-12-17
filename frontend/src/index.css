@@ -32,167 +32,143 @@
 
 @layer base {
   :root {
-    /* ── La paleta de la maqueta SuiteDash (#78) ──────────────────────
-       Neutros `slate` y acento `cyan`. Antes eran neutros `zinc` (240°) y
-       acento índigo (230°): la diferencia es que el slate tiene una pizca de
-       azul, así que el gris no sale muerto al lado del acento.
+    /* ── El sistema del rediseño (#1030, aprobado por Diego el 09/12/2026) ──
+       Profesional y sobrio: blanco, grises neutros (zinc, sin tinte azul)
+       y UN azul para lo que se pulsa: en ISEIE, el azul de su marca.
+       Sustituye a la paleta slate de #78.
 
-       Dos valores NO son los de la maqueta, y es a propósito:
-
-       · El acento va en cyan-700, no en cyan-600. La maqueta pinta su botón
-         principal `bg-cyan-600 text-white`, y eso son 3,68:1 — no pasa AA. Con
-         cyan-700, 5,37:1. Entre 36% y 31% de luminosidad casi no se ve la
-         diferencia; entre leerse y no leerse, sí.
-
-       · El texto secundario va un punto por debajo de slate-500. Tal cual, la
-         maqueta pone `text-slate-500` sobre `bg-slate-100` —37 y 13 usos— y
-         eso son 4,34:1. A 45% son 4,63:1 sobre la píldora y 5,07:1 sobre la
-         tarjeta.
-
-       Y `text-slate-400`, que la maqueta usa 12 veces sobre el fondo, se queda
-       en 2,45:1. No entra: lo que iba ahí usa `muted-foreground`. */
-    --background: 210 40% 98%;            /* slate-50 */
-    --foreground: 229 84% 5%;             /* slate-950 */
-    --card: 0 0% 100%;                    /* blanco, para que la tarjeta suba */
-    --card-foreground: 229 84% 5%;
-    --primary: 220 100% 23%;  /* la marca de ISEIE */
+       Reglas que dan sentido a los valores:
+       · El azul solo marca la acción principal, la selección, el foco y los
+         enlaces: como mucho un botón azul por zona.
+       · Verde, ámbar y rojo solo en pastillas de estado y avisos, nunca como
+         fondo de filas o de tarjetas. La jerarquía la dan el peso del texto y
+         el espacio, no el color.
+       · Cada pareja está medida con la fórmula de WCAG y pasa AA (4,5:1). Lo
+         comprueba `src/__smoke__/contraste-tokens.test.js`. */
+    --background: 0 0% 98%;               /* #fafafa: la tarjeta blanca se separa sin sombra */
+    --foreground: 240 6% 10%;             /* #18181b */
+    --card: 0 0% 100%;
+    --card-foreground: 240 6% 10%;
+    --primary: 220 100% 23%;  /* la marca de ISEIE · blanco encima 13,5:1 */
     --primary-foreground: 0 0% 100%;  /* la marca de ISEIE */
-    --secondary: 210 40% 96%;             /* slate-100 */
-    --secondary-foreground: 222 47% 11%;  /* slate-900 */
-    --muted: 210 40% 96%;                 /* slate-100 */
-    --muted-foreground: 215 16% 45%;      /* slate-500, un punto más oscuro */
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
-    /* Era `0 84% 60%` (red-500): con texto blanco encima se queda en 3,8:1 y no
-       pasa AA. Afectaba a TODO `<Button variant="destructive">`, no a un sitio
-       suelto. Bajado a red-600, que es además el valor que ya tenía el tema
-       oscuro — un rojo en vez de dos. Con blanco encima: 4,8:1.
-       Es el único cambio de esta tanda que altera el aspecto actual. */
-    --destructive: 0 72% 51%;
+    --secondary: 240 5% 96%;              /* #f4f4f5 */
+    --secondary-foreground: 240 6% 10%;
+    --muted: 240 5% 96%;
+    /* El texto secundario un punto por debajo de zinc-500: así pasa AA también
+       sobre el gris de una pastilla, no solo sobre el blanco. */
+    --muted-foreground: 240 5% 34%;       /* #52525b: el texto secundario */
+    --tenue: 240 4% 46%;                  /* #71717a: etiquetas, fechas y cabeceras, un punto por debajo */
+    --lienzo: 0 0% 100%;                  /* #ffffff: el fondo de las pantallas, sin tarjetas encima */
+    --lateral: 240 9% 97%;                /* #f7f7f8: el menú lateral, un punto por debajo del lienzo */
+    --accent: 240 5% 96%;                 /* el fondo al pasar por encima */
+    --accent-foreground: 240 6% 10%;
+    /* red-700: blanco encima 6,5:1. El mismo rojo que las pastillas «mal». */
+    --destructive: 0 74% 42%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;                /* slate-200 */
-    --input: 214 32% 91%;
-    /* El halo del foco va en cyan-600, no en cyan-500. Es el único indicador
-       de por dónde va el teclado, y WCAG le pide 3:1 contra lo que tiene al
-       lado: cyan-500 se queda en 2,32:1 sobre el fondo. cyan-600 da 3,65:1
-       sobre el fondo y 3,82:1 sobre una tarjeta. */
-    --ring: 220 100% 23%;  /* la marca de ISEIE */
+    --border: 240 6% 90%;                 /* #e4e4e7: líneas de 1 px */
+    /* El borde de un campo, un punto más marcado que el de una tarjeta: el
+       campo tiene que verse como sitio donde escribir. */
+    --input: 240 5% 84%;
+    --ring: 220 100% 23%;  /* la marca de ISEIE: el foco, con el azul de la acción */
     --radius: 0.5rem;
 
     /* ── Estados: éxito, aviso, peligro, información ──────────────────
-       Faltaban. Por eso el verde de «activo» se escribía a mano en cada
-       archivo como `bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30
-       dark:text-emerald-400`, y hay 3.702 usos de color suelto repartidos en
-       siete familias para decir cuatro cosas: 837 ámbar, 777 rojos, 685
-       esmeralda, 358 azules.
-
-       Cada estado trae dos parejas:
          --x / --x-foreground             relleno sólido (botón, punto, barra)
-         --x-soft / --x-soft-foreground   fondo suave (etiqueta, aviso)
+         --x-soft / --x-soft-foreground   fondo suave (pastilla, aviso)
+       El ámbar baja de saturación: sigue diciendo «atención» sin teñir la
+       pantalla (Ángel, 09/12: «ese amarillo no ayuda en nada»). */
 
-       Cada pareja está medida en WCAG y pasa AA (4,5:1). No es un detalle
-       menor: la pareja anterior de esta misma casa —600 sobre 50— se queda en
-       3,6:1, y estas etiquetas son de 10px.
-
-       El ámbar no admite texto blanco en ningún tono usable (blanco sobre
-       amber-600 son 3,2:1), así que el aviso lleva texto oscuro. Para eso está
-       el `-foreground`: quien use el token no tiene que saberlo. */
-
-    --success: 163 94% 24%;                 /* emerald-700 · blanco encima 5,5:1 */
+    --success: 142 72% 29%;                 /* #15803d · blanco encima 5,0:1 */
     --success-foreground: 0 0% 100%;
-    --success-soft: 152 81% 96%;            /* emerald-50 */
-    --success-soft-foreground: 163 94% 24%; /* emerald-700 · 5,2:1 */
+    --success-soft: 147 41% 95%;            /* #ecf7f1 */
+    --success-soft-foreground: 142 72% 29%;
 
-    --warning: 38 92% 50%;                  /* amber-500 · texto oscuro 7,0:1 */
+    --warning: 38 92% 50%;                  /* amber-500 · texto oscuro encima */
     --warning-foreground: 21 92% 14%;       /* amber-950 */
-    --warning-soft: 48 100% 96%;            /* amber-50 */
-    --warning-soft-foreground: 26 90% 37%;  /* amber-700 · 4,8:1 */
+    --warning-soft: 42 83% 95%;             /* #fdf7e9 */
+    --warning-soft-foreground: 35 92% 33%;  /* #a16207 */
 
     --info: 221 83% 53%;                    /* blue-600 · blanco encima 5,2:1 */
     --info-foreground: 0 0% 100%;
-    --info-soft: 214 100% 97%;              /* blue-50 */
-    --info-soft-foreground: 224 76% 48%;    /* blue-700 · 6,2:1 */
+    --info-soft: 224 79% 96%;               /* #eef2fd */
+    --seleccion: 227 82% 98%;               /* #f5f7fe: la fila elegida (#1030) */
+    --info-soft-foreground: 225 71% 45%;
 
-    /* Índigo: el de «Datos validados» en Matrículas (#199, Diego: «Solicitud
-       azul, Datos validados índigo»). Del tema, como los demás (#32). */
-    --indigo: 243 75% 59%;                  /* indigo-600 · blanco encima 6,3:1 */
+    /* Índigo: el de «Datos validados» en Matrículas (#199). Sin cambios. */
+    --indigo: 243 75% 59%;
     --indigo-foreground: 0 0% 100%;
-    --indigo-soft: 226 100% 97%;            /* indigo-50 */
-    --indigo-soft-foreground: 245 58% 51%;  /* indigo-700 */
+    --indigo-soft: 226 100% 97%;
+    --indigo-soft-foreground: 245 58% 51%;
 
-    /* El peligro NO estrena variable: ya existe --destructive y tener dos
-       rojos es justo el problema que esto viene a quitar. Solo se le añade
-       la pareja suave que le faltaba. */
-    --destructive-soft: 0 86% 97%;             /* red-50 */
+    --destructive-soft: 0 76% 97%;             /* #fdf0f0 */
     --destructive-soft-foreground: 0 74% 42%;  /* red-700 */
 
     /* El rojo cuando es LETRA (text-destructive), no fondo. En claro es el
-       mismo --destructive (4,6:1). En oscuro ese rojo se queda en 4,2:1 sobre
-       el fondo y 3,7:1 sobre una tarjeta, por debajo de 4,5: ahí usa el rojo
-       claro que ya existe. Sin color nuevo: solo dice cuál de los dos toca. */
+       mismo --destructive; en oscuro, el rojo claro. */
     --destructive-text: var(--destructive);
+    /* El azul como LETRA (enlaces, text-primary): en claro, el del botón. */
+    --primary-text: var(--primary);
+    /* Rediseño #1030: el fondo de la cabecera de las tablas, un punto por debajo de la tarjeta. */
+    --tabla-cabecera: 0 0% 98%;           /* #fafafa */
+
     --iseie-green: 150 45% 22%;
     --iseie-green-fg: 0 0% 100%;
   }
 
   .dark {
-    /* El oscuro lo derivo yo: la maqueta es solo tema claro — no lleva una
-       sola clase `dark:`. Mismos escalones de slate, al revés.
-
-       Lo que NO se puede copiar del claro: ahí el botón es cian oscuro con
-       texto blanco, y en oscuro un cian oscuro sobre fondo negro no se ve. Se
-       aclara a cyan-500 — y entonces el blanco encima son 2,43:1. Así que el
-       texto del botón pasa a ser oscuro. Es lo mismo que ya hacen `success` y
-       `warning` aquí abajo, y por eso el token trae su propio `-foreground`:
-       quien escribe `bg-primary text-primary-foreground` no tiene que saberlo. */
-    --background: 229 84% 5%;             /* slate-950 */
-    --foreground: 210 40% 98%;            /* slate-50 */
-    --card: 222 47% 11%;                  /* slate-900 */
-    --card-foreground: 210 40% 98%;
+    /* Las mismas funciones que en claro, no los colores invertidos. Los grises
+       son zinc, sin tinte; el azul es el de la marca de ISEIE en oscuro. */
+    --background: 240 5% 7%;              /* #121214 */
+    --foreground: 240 9% 94%;             /* #ededf0 */
+    --card: 240 6% 10%;                   /* #18181b */
+    --card-foreground: 240 9% 94%;
     --primary: 215 78% 58%;  /* la marca de ISEIE */
     --primary-foreground: 0 0% 100%;  /* la marca de ISEIE */
-    --secondary: 217 33% 17%;             /* slate-800 */
-    --secondary-foreground: 210 40% 96%;
-    --muted: 217 33% 17%;                 /* slate-800 */
-    --muted-foreground: 215 20% 65%;      /* slate-400 · 5,71:1 sobre slate-800 */
-    --accent: 217 33% 20%;
-    --accent-foreground: 210 40% 96%;
+    --secondary: 240 4% 16%;              /* #27272a */
+    --secondary-foreground: 240 9% 94%;
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 68%;       /* #a8a8b1 */
+    --tenue: 240 4% 56%;                  /* #8b8b94 */
+    --lienzo: 240 5% 7%;                  /* #121214 */
+    --lateral: 240 6% 10%;                /* #18181b */
+    --accent: 240 5% 18%;
+    --accent-foreground: 240 9% 94%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217 33% 17%;                /* slate-800 */
-    --input: 217 33% 17%;
+    --border: 240 5% 18%;                 /* #2b2b30 */
+    --input: 240 5% 26%;
     --ring: 215 78% 58%;  /* la marca de ISEIE */
 
-    /* En oscuro se invierte la pareja suave: el fondo pasa al tono 950 y el
-       texto al 400 — que es lo que ya hacía a mano media aplicación.
+    --success: 151 50% 53%;                 /* #4cc38a · texto oscuro encima */
+    --success-foreground: 151 36% 12%;
+    --success-soft: 151 36% 12%;
+    --success-soft-foreground: 151 50% 53%;
 
-       Y el relleno sólido se aclara, así que su texto se oscurece. Blanco sobre
-       un verde claro son 2,5:1: ilegible. Cada pareja de aquí también está
-       medida y pasa AA. */
+    --warning: 41 69% 60%;                  /* #e0b354 · texto oscuro encima */
+    --warning-foreground: 21 92% 14%;
+    --warning-soft: 43 40% 12%;
+    --warning-soft-foreground: 41 69% 60%;
 
-    --success: 160 84% 39%;                 /* emerald-500 · texto oscuro 6,0:1 */
-    --success-foreground: 166 91% 9%;       /* emerald-950 */
-    --success-soft: 166 91% 9%;             /* emerald-950 */
-    --success-soft-foreground: 158 64% 52%; /* emerald-400 · 7,9:1 */
+    --info: 213 94% 68%;                    /* blue-400 · texto oscuro encima */
+    --info-foreground: 226 57% 21%;
+    --info-soft: 227 40% 18%;               /* #1c2442 */
+    --seleccion: 228 32% 15%;               /* #1a1f33 */
+    --info-soft-foreground: 227 100% 79%;   /* #93aaff */
 
-    --warning: 43 96% 56%;                  /* amber-400 · texto oscuro 9,0:1 */
-    --warning-foreground: 21 92% 14%;       /* amber-950 */
-    --warning-soft: 21 92% 14%;             /* amber-950 */
-    --warning-soft-foreground: 43 96% 56%;  /* amber-400 · 9,0:1 */
+    --indigo: 234 89% 74%;
+    --indigo-foreground: 244 47% 20%;
+    --indigo-soft: 244 47% 20%;
+    --indigo-soft-foreground: 234 89% 74%;
 
-    --info: 213 94% 68%;                    /* blue-400 · texto oscuro 5,8:1 */
-    --info-foreground: 226 57% 21%;         /* blue-950 */
-    --info-soft: 226 57% 21%;               /* blue-950 */
-    --info-soft-foreground: 213 94% 68%;    /* blue-400 · 5,8:1 */
-
-    --indigo: 234 89% 74%;                  /* indigo-400 · texto oscuro encima */
-    --indigo-foreground: 244 47% 20%;       /* indigo-950 */
-    --indigo-soft: 244 47% 20%;             /* indigo-950 */
-    --indigo-soft-foreground: 234 89% 74%;  /* indigo-400 */
-
-    --destructive-soft: 0 75% 15%;             /* red-950 */
-    --destructive-soft-foreground: 0 91% 71%;  /* red-400 */
+    --destructive-soft: 355 36% 13%;           /* #2d1517 */
+    --destructive-soft-foreground: 0 91% 71%;  /* #f87171 */
     --destructive-text: var(--destructive-soft-foreground);
+    /* En oscuro la letra azul (enlaces) va un punto más clara que el botón de
+       la marca: 8,2:1 sobre el fondo y 7,1:1 sobre la fila elegida, en vez de
+       rozar el 4,5. El botón no cambia. */
+    --primary-text: 215 85% 72%;
+    --tabla-cabecera: 240 5% 12%;
+
     --iseie-green: 150 38% 52%;
     --iseie-green-fg: 0 0% 100%;
   }
@@ -271,6 +247,42 @@
   }
 
   /*
+    TABLAS (rediseño #1030). Una sola regla para la cabecera de todas las tablas
+    del contenido y de los diálogos: texto pequeño, peso medio, gris, sin
+    mayúsculas, sobre un gris muy suave. Hay más de 100 tablas hechas a mano con
+    clases sueltas; esta regla gana a esas clases (lleva el id del contenido) y
+    deja a cada tabla sus márgenes y su alineación. Así una tabla nueva o vieja
+    se ve igual sin tocarla. Para salirse (una vista previa de factura en
+    papel, por ejemplo), la tabla lleva la clase `tabla-libre`. Código nuevo:
+    la pieza `Tabla` (shared/components/ui/Tabla.tsx).
+  */
+  /*
+    DIÁLOGOS (rediseño #1030). Los más de 100 diálogos del CRM se hacen igual:
+    un fondo y una tarjeta con role="dialog" y aria-modal. Esta regla les da a
+    todos la misma esquina y la misma sombra a partir de la tableta; en el
+    móvil siguen ocupando la pantalla, sin esquinas. No toca las hojas laterales
+    (border-l) ni los diálogos que ponen el role en el fondo (.fixed). El fondo es bg-black/40,
+    sin desenfoque.
+  */
+  @media (min-width: 640px) {
+    [role="dialog"][aria-modal="true"]:not(.fixed, .border-l, aside) {
+      border-radius: 0.75rem;
+      box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.28), 0 0 0 1px hsl(var(--border));
+    }
+  }
+
+  :is(#main-content, [role="dialog"]) table:not(.tabla-libre, .markdown-body table) > thead > tr > th {
+    font-size: 0.78125rem;                /* 12,5 px */
+    font-weight: 500;
+    line-height: 1.25rem;
+    letter-spacing: normal;
+    text-transform: none;
+    color: hsl(var(--tenue));
+    background-color: hsl(var(--tabla-cabecera));
+    border-bottom: 1px solid hsl(var(--border));
+  }
+
+  /*
     Un código: número de factura, NIF, identificador, clave.
 
     Monoespaciada y de ancho fijo en las cifras. `2026/0695` así se lee de un
@@ -315,7 +327,7 @@
   .markdown-body a  { @apply text-primary underline underline-offset-2 hover:no-underline; }
   .markdown-body table { @apply w-full text-sm my-4 border-collapse; }
   .markdown-body th, .markdown-body td { @apply border border-border px-3 py-2 text-left; }
-  .markdown-body th { @apply bg-muted/60 font-semibold text-xs uppercase text-muted-foreground; }
+  .markdown-body th { @apply bg-muted/60 font-medium text-xs text-muted-foreground; }
   .markdown-body tbody tr:nth-child(even) { @apply bg-muted/20; }
   .markdown-body img { @apply max-w-full rounded-md my-3; }
 
