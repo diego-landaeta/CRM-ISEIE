@@ -112,7 +112,7 @@ export default function BotonAtajos() {
         aria-expanded={open}
         aria-controls={open ? 'menu-atajos' : undefined}
         className={cn(
-          'grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          'grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           open && 'bg-lienzo text-foreground',
         )}
       >

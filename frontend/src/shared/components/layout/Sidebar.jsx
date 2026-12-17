@@ -1404,7 +1404,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
       aria-label="Ajustes"
       title="Ajustes"
       className={cn(
-        'grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         (ajustesOpen || entradaEncendida?.seccion.label === BLOQUE_EN_LA_RUEDA) && 'bg-lienzo text-foreground',
       )}
     >
@@ -1521,7 +1521,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
                 onClick={() => { navigate('/manual'); onNavigate?.(); }}
                 aria-label="Ayuda: el manual del CRM"
                 title="Ayuda: el manual del CRM"
-                className="grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Question size={16} weight="regular" />
               </button>

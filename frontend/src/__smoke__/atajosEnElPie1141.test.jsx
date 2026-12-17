@@ -65,8 +65,10 @@ describe('en el PC, el rayo va en el pie del menú lateral', () => {
     const rayo = screen.getByRole('button', { name: 'Atajos' });
     expect(rayo).toHaveAttribute('title', 'Atajos');
     expect(rayo.className).not.toMatch(/\bfixed\b/);
-    expect(rayo.className).toMatch(/\bh-7\b/);
-    expect(rayo.className).toMatch(/\bw-7\b/);
+    // Mismo tamaño que la ayuda de al lado (24 px, como en el 360).
+    const tam = (el) => (el.className.match(/\b[hw]-\d+\b/g) || []).sort().join(' ');
+    expect(tam(rayo)).toBe(tam(screen.getByRole('button', { name: 'Ayuda: el manual del CRM' })));
+    expect(tam(rayo)).toBe('h-6 w-6');
     const pie = rayo.closest('.border-t');
     expect(pie).not.toBeNull();
     expect(pie.className).toMatch(/\bmt-auto\b/);

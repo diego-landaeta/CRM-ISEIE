@@ -234,7 +234,7 @@ export default function BotonRecorrido({ className, lateral = false, extraGenera
           aria-expanded={abierto}
           aria-controls="menu-recorrido"
           title={`Recorridos: ${queAbre}`}
-          className="grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Compass size={16} weight="regular" aria-hidden="true" />
         </button>
