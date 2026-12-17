@@ -13,7 +13,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
 import {
   pluginMoodleActivo, linksPagoActivos, suspensionesMoodleActivas, seguimientoLinksActivo,
-  contenidoMoodleActivo, zadarmaActiva,
+  contenidoMoodleActivo, zadarmaActiva, certifexPanelActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
@@ -260,6 +260,9 @@ export async function me(req, res, next) {
             // Integraciones ni el bloque de Reportes; los botones de llamar tampoco salen,
             // porque /zadarma/estado contesta 404.
             zadarma: zadarmaActiva(),
+            // El panel de Certifex (#892, gemela de CRM#1278): el frontal lo lee de
+            // aquí y no de VITE_CERTIFEX_PANEL (al compilar).
+            certifex_panel: certifexPanelActivo(),
           },
         },
         permissions,

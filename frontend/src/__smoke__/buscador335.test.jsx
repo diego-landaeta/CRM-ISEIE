@@ -25,7 +25,7 @@ vi.mock('@/contexts/ProjectContext', () => ({ useProjectContextOpcional: () => n
 vi.mock('@/shared/api/client', () => ({ default: { get: (url) => { get.calls.push(url); return get.impl(url); } } }));
 
 import { crearCan } from '@/shared/hooks/usePermission';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
 import CommandPalette, {
   paginasDelBuscador, queBusca, numeroDeVenta, terminoDeFactura, nombreDelMes,
   destinoDePersona, destinoDeProducto, destinoDeVenta, destinoDeFactura, destinoDeTarea, destinoDeUsuario,

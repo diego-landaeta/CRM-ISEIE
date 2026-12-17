@@ -41,6 +41,8 @@ const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', curr
 export default function AvisoFacturacionPausada() {
   const { can } = usePermission();
   const puede = can('facturas.auditoria');
+  // Sin `facturas.view` la pantalla de Facturas le sale vacía (todo 403): no se le ofrece (QA ronda 9).
+  const verFacturas = can('facturas.view');
   const [estado, setEstado] = useState<Estado | null>(null);
   const [pendientes, setPendientes] = useState<Incidencia[] | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -84,59 +86,67 @@ export default function AvisoFacturacionPausada() {
     }
   }
 
+  // Una sola línea (#1441): qué pasa, desde cuándo y los tres botones. La
+  // explicación larga, la cola y la lista de errores van en «Detalles», que se
+  // abre igual que antes «Ver los N error(es)». Mismos datos y mismas anclas.
+  // El margen de abajo es el relleno de <main>: las barras de pestañas (SubNav)
+  // suben eso mismo con margen negativo y, con menos, tapaban el aviso.
+  // Desde 640 px la línea no baja: si el motivo no cabe, se corta con «…» y
+  // entero va en el título y al abrir (QA ronda 1: a 1280 ocupaba dos líneas).
+  const motivo = pendientes ? `Sigue habiendo ${pendientes.length} error(es)` : estado.pausa.motivo;
+  const boton = 'inline-flex items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10';
   return (
-    <div role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive-soft p-3 sm:p-4" data-recorrido="facturacion-pausada">
-      <div className="flex items-start gap-3">
-        <PauseCircle size={20} weight="fill" className="text-destructive flex-none mt-0.5" />
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold text-destructive-soft-foreground text-sm">
-            Facturación pausada por la auditoría
-          </p>
-          <p className="text-sm text-destructive-soft-foreground mt-1 break-words">
-            {pendientes ? `Sigue habiendo ${pendientes.length} error(es).` : estado.pausa.motivo}
-            {' · '}desde el {fecha(estado.pausa.pausada_at)}
-          </p>
-          <p className="text-xs text-destructive-soft-foreground mt-1.5">
+    <div role="alert" className="mb-4 lg:mb-6 xl:mb-8 rounded-lg border border-destructive/30 bg-destructive-soft px-3 py-2" data-recorrido="facturacion-pausada">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <PauseCircle size={18} weight="fill" className="text-destructive flex-none" />
+        {/* La fecha antes del motivo: si la línea se corta, se corta el motivo, que sale entero al abrir (QA ronda 6). */}
+        <p className="min-w-0 flex-1 text-sm text-destructive-soft-foreground sm:truncate" title={`Facturación pausada desde el ${fecha(estado.pausa.pausada_at)} · ${motivo}`}>
+          <span className="font-semibold">Facturación pausada</span>
+          <span className="text-xs">{' · '}desde el {fecha(estado.pausa.pausada_at)}</span>
+          <span className="hidden sm:inline">{' · '}{motivo}</span>
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setAbierto((v) => !v)}
+            data-recorrido="facturacion-errores"
+            aria-expanded={abierto}
+            className={boton}
+          >
+            {abierto ? <CaretUp size={12} /> : <CaretDown size={12} />}
+            {abierto ? 'Ocultar' : lista.length > 0 ? `Ver los ${lista.length} error(es)` : 'Detalles'}
+          </button>
+          {verFacturas && <Link to="/accounting/facturas" className={boton}>Ir a Facturación</Link>}
+          <button
+            type="button"
+            onClick={solucionado}
+            disabled={trabajando}
+            data-recorrido="facturacion-solucionado"
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-destructive text-destructive-foreground text-xs font-semibold hover:bg-destructive/90 disabled:opacity-50"
+          >
+            {trabajando ? <ArrowClockwise size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
+            Marcar como solucionado
+          </button>
+        </div>
+      </div>
+      {abierto && (
+        <div className="mt-2 border-t border-destructive/20 pt-2 text-xs text-destructive-soft-foreground space-y-1.5">
+          <p className="break-words font-semibold">{motivo}{pendientes ? '.' : ''}</p>
+          <p>
             No se emiten facturas nuevas. La auditoría no corrige nada: arréglalo y pulsa «Marcar como solucionado»;
             solo se reanuda si vuelve a salir limpia.
             {estado.cola?.cobros
               ? ` Esperan ${estado.cola.cobros} cobro(s) (${euros(estado.cola.importe)}) que se facturarán en orden al reanudar.`
               : ''}
           </p>
-          {abierto && lista.length > 0 && (
-            <ul className="mt-2 space-y-1 text-xs text-destructive-soft-foreground max-h-48 overflow-y-auto">
+          {/* Sin caja con scroll propio (QA ronda 5): abierta, la lista baja con la página. */}
+          {lista.length > 0 && (
+            <ul className="space-y-1">
               {lista.map((i, n) => <li key={n} className="break-words">· {i.texto}</li>)}
             </ul>
           )}
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            <button
-              type="button"
-              onClick={solucionado}
-              disabled={trabajando}
-              data-recorrido="facturacion-solucionado"
-              className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded bg-destructive text-destructive-foreground text-xs font-semibold hover:bg-destructive/90 disabled:opacity-50"
-            >
-              {trabajando ? <ArrowClockwise size={14} className="animate-spin" /> : <CheckCircle size={14} weight="bold" />}
-              Marcar como solucionado
-            </button>
-            {lista.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setAbierto((v) => !v)}
-                data-recorrido="facturacion-errores"
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10"
-              >
-                {abierto ? <CaretUp size={12} /> : <CaretDown size={12} />}
-                {abierto ? 'Ocultar' : `Ver los ${lista.length} error(es)`}
-              </button>
-            )}
-            <Link to="/accounting/facturas"
-              className="inline-flex items-center h-7 px-2.5 rounded border border-destructive/30 text-destructive-soft-foreground text-xs font-semibold hover:bg-destructive/10">
-              Ir a Facturación
-            </Link>
-          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
