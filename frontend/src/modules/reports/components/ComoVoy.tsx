@@ -224,10 +224,13 @@ function Podio({ filas, compacto, importe = (f) => f.cobrado }: {
     2: compacto ? 'h-8' : 'h-14',
     3: compacto ? 'h-6' : 'h-10',
   };
+  // Tonos suaves (pasada 1): el podio informa, no es una acción. Con el azul
+  // lleno era el bloque más fuerte de Hoy y se llevaba la vista antes que
+  // «Necesita tu atención». La altura y la copa siguen diciendo quién gana.
   const TONO: Record<number, string> = {
-    1: 'bg-primary text-primary-foreground',
-    2: 'bg-primary/55 text-primary-foreground',
-    3: 'bg-primary/35 text-foreground',
+    1: 'bg-primary/15 text-primary',
+    2: 'bg-muted text-foreground',
+    3: 'bg-muted text-foreground',
   };
   // 2 · 1 · 3. `order` recoloca sin tocar el orden de lectura.
   const SITIO: Record<number, string> = { 1: 'order-2', 2: 'order-1', 3: 'order-3' };
