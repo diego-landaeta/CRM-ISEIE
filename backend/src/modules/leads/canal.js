@@ -297,6 +297,30 @@ export function clicsDelOrigen({ landing_url, gclid, fbclid, ttclid } = {}) {
 
 const FBP_META =/^fb\.\d\.\d+\.[\w-]+$/;
 
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const IPV6 = /^[0-9a-f:]+(:\d{1,3}(\.\d{1,3}){3})?$/i;
+
+/** Una IP válida (v4 o v6) que cabe en la columna, o null. */
+export function limpiarIp(ip) {
+  if (typeof ip !== 'string') return null;
+  const v = ip.trim();
+  if (!v || v.length > 45) return null;
+  return IPV4.test(v) || (v.includes(':') && IPV6.test(v)) ? v : null;
+}
+
+/**
+ * La IP y el navegador del alta para la API de conversiones de Meta (CRM#1571).
+ * Primero el campo con su nombre; si no, los que mete Elementor en el envío
+ * («Remote IP», «User Agent»), que Make pasa tal cual en custom_fields. Antes
+ * se quedaban ahí y la columna, vacía: 84 prospectos en 90 días.
+ */
+export function navegadorDelAlta({ client_ip, user_agent, custom_fields } = {}) {
+  const cf = custom_fields && typeof custom_fields === 'object' ? custom_fields : {};
+  const ip = limpiarIp(client_ip) || limpiarIp(cf['Remote IP']) || limpiarIp(cf.remote_ip);
+  const ua = [user_agent, cf['User Agent'], cf.user_agent].find((v) => typeof v === 'string' && v.trim());
+  return { client_ip: ip, user_agent: ua ? ua.trim().slice(0, 500) : null };
+}
+
 /**
  * El `fbp` tal como lo manda el formulario externo, validado contra el
  * formato de Meta y el límite de la columna (VARCHAR(255)); si no cumple,
