@@ -41,7 +41,6 @@ export type PestanaMovil = 'resumen' | 'actividad' | 'cuotas' | 'campus';
 const BLOQUE = 'border-b border-border/60 px-[22px] py-4';
 const TITULO = 'mb-2.5 text-[12px] font-semibold text-tenue';
 const BOTON = 'inline-flex h-8 items-center justify-center gap-[7px] whitespace-nowrap rounded-[7px] border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const BOTON_PRIMARIO = cn(BOTON, 'border-primary bg-primary text-primary-foreground hover:bg-primary/90');
 const BOTON_NORMAL = cn(BOTON, 'border-border bg-card text-foreground hover:bg-muted');
 
 interface Fila { nombre: string; valor: string; pendiente?: boolean }
@@ -123,11 +122,13 @@ function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer: posponer,
     const dias = -(diasHasta(vencida.fecha_vencimiento) ?? 0);
     titulo = `Cobrar la cuota ${vencida.numero} · ${euros(vencida.importe_previsto)}`;
     detalle = `Vencida ${dias === 1 ? 'ayer' : `hace ${dias} días`}`;
-    principal = <button type="button" onClick={onIrACobrar} className={cn(BOTON_PRIMARIO, 'flex-1')}>Ir a cobrar</button>;
+    // Con borde (pasada 1): el único azul de la ficha es el «Cobrar» redondo de
+    // arriba, como «Link de pago» en el PC. Dos azules a 150 px parecían dos pasos.
+    principal = <button type="button" onClick={onIrACobrar} className={cn(BOTON_NORMAL, 'flex-1')}>Ir a cobrar</button>;
   } else {
     titulo = `Recordatorio · ${formatDia(recordatorio!.fecha_recordatorio)}`;
     detalle = recordatorio!.nota || 'Sin nota';
-    principal = <button type="button" onClick={() => onHecho(recordatorio!.id)} className={cn(BOTON_PRIMARIO, 'flex-1')}>Hecho</button>;
+    principal = <button type="button" onClick={() => onHecho(recordatorio!.id)} className={cn(BOTON_NORMAL, 'flex-1')}>Hecho</button>;
   }
   return (
     <section aria-label="Pendiente" className={BLOQUE} role="status">
