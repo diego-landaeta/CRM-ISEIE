@@ -756,6 +756,15 @@ export const SECCIONES = [
           a('auditar', 'Auditoría de documentos', 'Quién generó y descargó cada documento.', yPM(SOPORTE)),
         ],
       },
+      {
+        // Gemela de CRM#1275: lo que antes solo se ponía en el `.env`
+        // (SOPORTE_EMAIL, SUSCRIPCION_AVISO_PARA, EMAIL_LISTA_BLANCA). De
+        // todo el CRM: solo el super admin.
+        clave: 'avisos_sistema', nombre: 'Avisos del sistema', acciones: [
+          a('view', 'Ver los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor.', NADIE),
+          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
+        ],
+      },
     ],
   },
   {
