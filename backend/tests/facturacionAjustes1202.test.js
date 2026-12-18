@@ -33,6 +33,7 @@ const db = vi.hoisted(() => {
     estado.ajustesGlobales = null; // fila de ajustes_facturacion, o null
     estado.campus = new Map(); // project_id -> { activo, updated_by, updated_at }
     estado.registro = []; // user_activity_log
+    estado.userProjects = new Map(); // user_id -> [project_id, ...]
   }
   reiniciar();
   return { estado, reiniciar };
@@ -79,6 +80,10 @@ vi.mock('../src/shared/config/db.js', () => ({
       const fila = estado.campus.get(projectId);
       return { rows: fila ? [{ activo: fila.activo }] : [] };
     }
+    if (s.startsWith('SELECT project_id FROM user_projects')) {
+      const [userId] = params;
+      return { rows: (estado.userProjects.get(userId) || []).map((id) => ({ project_id: id })) };
+    }
     if (s.startsWith('INSERT INTO user_activity_log')) {
       const [userId, action, details, ip] = params;
       estado.registro.push({ userId, action, details: JSON.parse(details), ip });
@@ -117,6 +122,13 @@ const request = supertest(app);
 const como = (id, role) => ({ Authorization: `Bearer ${jwt.sign(registrar({ userId: id, role }), process.env.JWT_SECRET, { expiresIn: '5m' })}` });
 const ADMIN = () => como(1, 'superadmin');
 const GESTORA = () => como(2, 'gestor');
+// Admin de una sola empresa (molinangel, 15/12, CRM#1311): tiene el permiso por
+// su rol, pero solo ve sus propios campus, nunca «todo el CRM».
+const ADMIN_EMPRESA = (userId = 3, campus = [10]) => {
+  registrar({ userId, role: 'admin' });
+  db.estado.userProjects.set(userId, campus);
+  return como(userId, 'admin');
+};
 
 const AJUSTES_VACIOS = { dias: null, enviarPdf: null, auditoriaEstado: null, auditoriaCorreos: [], auditoriaDesde: null };
 
@@ -175,6 +187,32 @@ describe('sin el permiso, 403 y no toca nada', () => {
     const r = await request.patch('/api/facturacion-ajustes/campus/10').set(GESTORA()).send({ activo: true });
     expect(r.status).toBe(403);
     expect(db.estado.campus.size).toBe(0);
+  });
+});
+
+describe('el ámbito (molinangel, 15/12, CRM#1311): una empresa no es todo el CRM', () => {
+  it('un admin con el campus 10 no puede tocar el campus 20, de otra empresa: 404', async () => {
+    const r = await request.patch('/api/facturacion-ajustes/campus/20').set(ADMIN_EMPRESA()).send({ activo: true });
+    expect(r.status).toBe(404);
+    expect(db.estado.campus.size).toBe(0);
+  });
+
+  it('ese mismo admin SÍ puede tocar su propio campus, el 10', async () => {
+    const r = await request.patch('/api/facturacion-ajustes/campus/10').set(ADMIN_EMPRESA()).send({ activo: true });
+    expect(r.status).toBe(200);
+    expect(db.estado.campus.get(10)?.activo).toBe(true);
+  });
+
+  it('un admin de una empresa no puede guardar los ajustes globales: 403', async () => {
+    const r = await request.put('/api/facturacion-ajustes').set(ADMIN_EMPRESA()).send({ ...AJUSTES_VACIOS, dias: 3 });
+    expect(r.status).toBe(403);
+    expect(db.estado.ajustesGlobales).toBeNull();
+  });
+
+  it('un super admin sigue pudiendo guardar los ajustes globales: 200', async () => {
+    const r = await request.put('/api/facturacion-ajustes').set(ADMIN());send({ ...AJUSTES_VACIOS, dias: 3 });
+    expect(r.status).toBe(200);
+    expect(db.estado.ajustesGlobales?.dias).toBe(3);
   });
 });
 

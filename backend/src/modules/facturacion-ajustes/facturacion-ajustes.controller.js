@@ -2,7 +2,7 @@ import { AppError } from '../../shared/utils/AppError.js';
 import * as service from './facturacion-ajustes.service.js';
 import * as registro from './facturacion-ajustes.registro.js';
 import { ajustesGlobalesSchema, campusSchema } from './facturacion-ajustes.validation.js';
-import { proyectosDelAmbito } from '../../shared/utils/ambito.js';
+import { proyectosDelAmbito, exigirCampusSuyo, veTodoElCrm } from '../../shared/utils/ambito.js';
 
 function parsear(schema, datos) {
   const r = schema.safeParse(datos);
@@ -28,6 +28,9 @@ export async function ver(req, res, next) {
 // PUT /api/facturacion-ajustes
 export async function guardarGlobal(req, res, next) {
   try {
+    if (!veTodoElCrm(req.user)) {
+      throw new AppError('Los ajustes generales de facturación son de quien ve todo el CRM.', 403, 'FORBIDDEN');
+    }
     const d = parsear(ajustesGlobalesSchema, req.body);
     await service.guardarGlobal(d, req.user.userId);
     await registro.anotar(req, registro.ACCIONES.GLOBAL, { campos: Object.keys(d) });
@@ -39,6 +42,7 @@ export async function guardarGlobal(req, res, next) {
 export async function guardarCampus(req, res, next) {
   try {
     const projectId = idProyecto(req.params.projectId);
+    await exigirCampusSuyo(req, projectId);
     const { activo } = parsear(campusSchema, req.body);
     await service.guardarCampus(projectId, activo, req.user.userId);
     await registro.anotar(req, registro.ACCIONES.CAMPUS, { campos: ['activo'], projectId });
