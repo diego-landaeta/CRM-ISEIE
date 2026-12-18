@@ -22,6 +22,9 @@ import { esFacturaEmitida, exigirNoEmitida } from './invoices.inmutable.js';
 // La fecha va en el orden del número dentro de la serie (CRM#764 / ISEIE#452, 24/11).
 import { exigirFechaEnOrden, fechaParaNumeroNuevo, fechaQueCabe } from './fecha-en-orden.js';
 import { phoneToCountryName } from '../../shared/utils/countryPrefix.js';
+// Una proforma con número cuenta como facturado, igual que en Reportes y el
+// Dashboard: una sola definición (CRM#1324 / CRM-ISEIE#938, 15/12).
+import { FACTURA_QUE_CUENTA } from '../reports/report.model.js';
 
 // Sociedad emisora de un proyecto (null si no tiene). Helper para numeración.
 async function issuerOfProject(exec, projectId) {
@@ -808,6 +811,10 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
                         WHERE ${FACTURA_DE(`$${idx++}`)})`);
     params.push(personas.map(Number));
   }
+  // El total de arriba deja fuera toda proforma (`tipo <> 'proforma'`); una
+  // con número sí cuenta como facturado (ver el import de arriba), así que se
+  // suma aparte, con los mismos filtros de proyecto/sociedad/fecha/persona.
+  const condsProforma = [`${FACTURA_QUE_CUENTA} AND i.tipo = 'proforma'`, ...conds.slice(1)];
   const { rows } = await query(
     `SELECT
        COUNT(*) FILTER (WHERE estado <> 'borrador')::int AS total,
@@ -816,7 +823,9 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
        COUNT(*) FILTER (WHERE estado = 'enviada')::int AS enviadas,
        COUNT(*) FILTER (WHERE estado = 'pagada')::int  AS pagadas,
        COUNT(*) FILTER (WHERE estado = 'cancelada')::int AS canceladas,
-       COALESCE(SUM(total) FILTER (WHERE estado <> 'borrador'),0) AS total_facturado,
+       COALESCE(SUM(total) FILTER (WHERE estado <> 'borrador'),0)
+         + (SELECT COALESCE(SUM(i.total),0) FROM invoices i
+             WHERE ${condsProforma.join(' AND ')}) AS total_facturado,
        COALESCE(SUM(total) FILTER (WHERE estado = 'pagada'),0) AS total_cobrado,
        COALESCE(SUM(iva_importe) FILTER (WHERE estado <> 'borrador'),0) AS total_iva
      FROM invoices WHERE ${conds.join(' AND ')}`,
