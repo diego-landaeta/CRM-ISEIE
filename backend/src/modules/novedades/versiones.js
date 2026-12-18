@@ -13,6 +13,24 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.10",
+    "fecha": "2026-12-18",
+    "titulo": "Versión 3.1.10",
+    "intro": "La líder de equipo gestiona las ventas de su equipo.",
+    "grupos": [
+      {
+        "titulo": "Ventas",
+        "items": [
+          {
+            "titulo": "Las ventas de tu equipo, también desde la ficha",
+            "texto": "Si llevas un equipo, en la ficha del prospecto y del cliente ya puedes gestionar la venta de cualquier gestora de tu equipo (dar de baja, registrar un pago, fraccionar), no solo las tuyas. Si una venta no es tuya ni de tu equipo, el botón sigue apagado y te dice por qué.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.9",
     "fecha": "2026-12-18",
     "titulo": "Versión 3.1.9",
