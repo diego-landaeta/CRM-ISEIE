@@ -166,11 +166,11 @@ describe('lo que aún está en pruebas (*_EN_PRODUCCION): pantalla, servidor o l
     expect(r.body.data.modulo).toMatchObject({ encendido: true, origen: 'pantalla', solo_apagar: false });
   });
 
-  it('los que el frontal decide al compilar lo dicen (esperan a la #1278)', async () => {
+   it('los que el frontal decide al compilar lo dicen (CERTIFEX_PANEL ya pasó a la #892, el resto sigue esperando)', async () => {
     const r = await listar();
     const al = r.body.data.modulos.filter((m) => m.pantallas_al_compilar).map((m) => m.clave).sort();
     // En ISEIE no hay proyectos IA (son del 360): sin PROYECTOS_IA_EN_PRODUCCION.
-    expect(al).toEqual(['FACTURAS_COLABORADOR_EN_PRODUCCION', 'REDACTORAS_MOODLE_EN_PRODUCCION', 'TAREAS_EN_PRODUCCION']);
+    expect(al).toEqual(['CERTIFEX_PANEL', 'FACTURAS_COLABORADOR_EN_PRODUCCION', 'REDACTORAS_MOODLE_EN_PRODUCCION', 'TAREAS_EN_PRODUCCION']);
   });
 
   it('solo en ISEIE (#890): las suspensiones de Moodle, con su interruptor y el plugin como requisito', async () => {

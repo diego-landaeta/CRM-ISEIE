@@ -133,10 +133,19 @@ export const SECCIONES = [
         ],
       },
       {
+        // Zadarma (gemela de CRM#137): la centralita. Llamar es sobre lo suyo (el servicio recorta a
+        // sus prospectos con la sesión, como la ficha); la extensión de cada una la pone un admin en
+        // Integraciones (`integrations.edit`) y el reporte va con Reportes (`reports.mis_informes`).
+        clave: 'zadarma', nombre: 'Llamadas (Zadarma)', acciones: [
+          a('llamar', 'Llamar con Zadarma', 'Llamar a sus prospectos por la centralita, con su extensión; la llamada se apunta sola al colgar.', TODOS,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'] }),
+        ],
+      },
+      {
         clave: 'ventas', nombre: 'Ventas', acciones: [
           a('view', 'Ver sus ventas', 'Sus cifras: por cliente, por producto, facturado y su evolución.', TODOS),
           a('registrar', 'Registrar una venta', 'Apuntar una venta nueva desde Ventas.', COMERCIAL),
-          a('view_equipo', 'Ver las ventas del equipo', 'El resumen y las ventas por asesora de todo el equipo.', yPM(ADMIN_SOPORTE), { requiere: ['ventas.view'] }),
+          a('view_equipo', 'Ver las ventas del equipo', 'Las ventas por asesora y la tabla de todo el equipo (el resumen de arriba lo ve cada uno con lo suyo).', yPM(ADMIN_SOPORTE), { requiere: ['ventas.view'] }),
           // Solo admin y gestora (IDOR de las metas): antes la ruta no pedía rol y un tutor, soporte o project
           // manager podía fijar o borrar la meta de cualquiera. Cambio pendiente de aprobar: `metas-sin-soporte-ni-pm`.
           a('metas', 'Metas de venta', 'Poner y quitar metas (una gestora, solo la suya; un admin, la de su gente).', ['admin', 'gestor'], { nunca: ['tutor', 'soporte', 'project_manager', 'colaborador'] }),
@@ -476,6 +485,9 @@ export const SECCIONES = [
           // (GA4 y Search Console). Verla va con `view`; cargarla, probarla y quitarla, solo admin.
           a('google', 'Conectar Google Analytics y Search Console', 'Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla.', ADMIN),
           a('salud', 'Ver la salud de las conexiones', 'Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora.', ADMIN),
+          // CRM-ISEIE#868 (gemela de CRM#1244): el freno común a las llamadas a los Moodle, sin
+          // `.env`. Es de todo el CRM (todos los campus a la vez), no de uno: aparte de `edit`.
+          a('moodle_ritmo', 'Cambiar el ritmo de llamadas a los campus', 'Cuántas llamadas a los Moodle salen por segundo y a la vez, cuánto se espera turno, las repeticiones cuando el campus rechaza la conexión y el desfase de las tareas. Vale para todos los campus.', ADMIN),
         ],
       },
     ],

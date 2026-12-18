@@ -1,7 +1,7 @@
 import * as model from './report.model.js';
 import { query } from '../../shared/config/db.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
-import { proyectosDelAmbito } from '../../shared/utils/ambito.js';
+import { proyectosDelAmbito, veTodoElCrm } from '../../shared/utils/ambito.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { dineroPorCanal } from './dondePonerElDinero.js';
 import { tramosPara, lecturaDe, guardarTramos, quitarTramos } from './tasaBaremo.js';
@@ -345,17 +345,19 @@ export async function avisoSinFactura(req, res, next) {
 // A) y el mismo ámbito: sale de la persona (sus campus de `user_projects`; el
 // superadmin, todos), y el campus o la empresa que pida la pantalla solo lo
 // estrechan. Quien no es admin ni superadmin se ve solo a sí misma.
-async function ambitoDeActividad(req) {
+export async function ambitoDeActividad(req) {
   const user = { id: req.user.userId, role: req.user.role };
   // Un campus de pruebas solo se ve si se elige él o su empresa (migración
   // 148); con «Todos», no. Claude no los ve nunca.
   const eligeAlgo = Boolean(req.query.projectId || req.query.issuerId);
-  const ambito = construirAmbito(user, await proyectosDeLaPersona(user, { conPruebas: eligeAlgo }), await alcanceDelMcp(user));
+  const ambito = construirAmbito(user, await proyectosDeLaPersona(user, { conPruebas: eligeAlgo, pantalla: true }), await alcanceDelMcp(user));
   const projectIds = acotarProyectos(ambito, {
     proyecto_id: req.query.projectId ? Number(req.query.projectId) : null,
     sociedad_id: req.query.issuerId ? Number(req.query.issuerId) : null,
   });
-  return { projectIds, responsableId: responsableImpuesto(ambito) };
+  // Super admin y soporte, de todas (16/12/2026): el ámbito del MCP deja a
+  // soporte en «lo suyo», que en esta pantalla era quedarse sin nada.
+  return { projectIds, responsableId: veTodoElCrm(req.user) ? null : responsableImpuesto(ambito) };
 }
 
 // Una fecha AAAA-MM-DD que existe: el 30/02 tiene buen formato y no existe
@@ -364,7 +366,7 @@ const esFecha = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s)
   && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
 // Sin fechas, ayer (lo primero que se mira por la mañana).
-function periodoDeActividad(req) {
+export function periodoDeActividad(req) {
   for (const k of ['desde', 'hasta']) {
     if (req.query[k] && !esFecha(req.query[k])) {
       throw new AppError(`Fecha no válida en «${k}»: ${req.query[k]}.`, 400, 'FECHA_NO_VALIDA');

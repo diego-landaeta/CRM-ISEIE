@@ -31,7 +31,7 @@ import {
   Avance, AvisoCasiListo, AvisoDireccionPublica, avisoSinTerminar, Buscador, EnElCrmEtiqueta, Entregas, Etiqueta, FIRMA_EN_DIPLOMA, PON_EL_DNI, Pestana, TITULO_SIN_DNI, tieneDni,
 } from '../components/piezas';
 import EnviosBrevo, { fechaHoraMadrid } from '../components/EnviosBrevo';
-import { dia, EtiquetaDiploma, leerConfirmacion } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
+import { dia, EtiquetaDiploma, leerConfirmacion, textoRecordatorios } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 import { contarFuera, errorDeTanda, motivoSinEnviar, TANDA_ENVIO_LOTE, textoFuera, textoMotivos, TOPE_ENVIO_LOTE } from '../components/envioEnLote';
 
 /**
@@ -1779,6 +1779,10 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                                       {c.confirmacion?.estado === 'pendiente'
                                         ? `Datos pedidos. Hasta el ${dia(c.confirmacion.caducaEn)}.`
                                         : 'Corrigió sus datos: pásalos antes de emitir.'}
+                                      {/* #878: el recordatorio al alumno, si ya salió. */}
+                                      {c.confirmacion?.estado === 'pendiente' && textoRecordatorios(c.confirmacion) && (
+                                        <span className="mt-0.5 block" data-recordatorio="">{textoRecordatorios(c.confirmacion)}</span>
+                                      )}
                                     </span>
                                   </div>
                                 ) : (

@@ -81,7 +81,7 @@ export const escalaDelCorreo = (ancho: number) =>
  * del correo y se reduce entero, como lo enseña el cliente de correo del móvil;
  * en escritorio cabe y va a tamaño real.
  */
-function VistaPrevia({ html }: { html: string }) {
+export function VistaPrevia({ html, titulo = 'Vista previa del correo al tutor' }: { html: string; titulo?: string }) {
   const caja = useRef<HTMLDivElement | null>(null);
   const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
   useEffect(() => {
@@ -99,7 +99,7 @@ function VistaPrevia({ html }: { html: string }) {
   return (
     <div ref={caja} data-escala={escala.toFixed(3)}
       className="relative w-full h-[26rem] sm:h-[30rem] overflow-hidden rounded-md border border-border bg-white">
-      <iframe title="Vista previa del correo al tutor" sandbox="" srcDoc={html}
+      <iframe title={titulo} sandbox="" srcDoc={html}
         className="absolute left-0 top-0 border-0 bg-white"
         style={reducido
           ? { width: medida.ancho / escala, height: medida.alto / escala, transform: `scale(${escala})`, transformOrigin: '0 0' }
