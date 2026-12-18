@@ -27,7 +27,6 @@ import { useAvanceMoodle } from '../hooks/useAvanceMoodle';
 import AvanceMoodleBloque from '../components/AvanceMoodle';
 // Apostilla de La Haya (gemela de CRM#1130): el bloque sale solo si el cliente tiene alguna.
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
-import { esRolDeGestora } from '@/shared/lib/roles';
 import { useSuspensionesMoodle } from '../hooks/useSuspensionesMoodle';
 import SuspensionesMoodleBloque, { EtiquetaSuspendido } from '../components/SuspensionesMoodle';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
@@ -147,14 +146,15 @@ export default function ClientDetailPage() {
   const suspensiones = useSuspensionesMoodle(id);
 
   // El gestor puede gestionar sus propios clientes (registrar pagos, fraccionar,
-  // devoluciones). Admin/superadmin siempre. Otros gestores no ven los botones.
+  // devoluciones). Admin/superadmin siempre. Para el resto, lo decide el
+  // servidor con el alcance real (incluido el equipo de una líder) — no se
+  // recalcula aquí, para no repetir el fallo de CRM#1220 con esta venta.
   const canManage = user?.role === 'admin'
     || user?.role === 'superadmin'
-    || (esRolDeGestora(user?.role) && lead?.responsable_id === user?.id);
-  // Y si no, por qué (gemela de CRM#1341): falta el permiso, o es de otra gestora.
+    || !!lead?.puede_gestionar_venta;
   const porQueNoDe = usePorQueNo();
   const porQueNoGestionar = canManage ? null
-    : (porQueNoDe('conversions.edit', 'editar ventas') || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.');
+    : (lead?.motivo_no_gestionar_venta || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.');
 
   // Token de request: evita que la respuesta lenta de un cliente anterior pise
   // los datos del cliente actual al navegar rápido entre fichas.
