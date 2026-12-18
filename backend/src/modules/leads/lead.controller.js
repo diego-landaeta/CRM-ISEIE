@@ -13,6 +13,7 @@ import { soloLoSuyo, alcanceComercial, alcanceDeLider, personasDentro, dentroDel
 import { pluginMoodleActivo } from '../../shared/config/soloEnPruebas.js';
 import { avanceDelAlumno } from './avance-moodle.js';
 import { marcarPuedeEliminar, MOTIVO_CON_VENTA } from './puede-eliminar.js';
+import { marcarPuedeGestionarVenta } from './puede-gestionar-venta.js';
 import { textoFaltaPermiso } from '../../shared/utils/faltaPermiso.js';
 import { suspensionesDelAlumno, suspensionesListas } from './suspensiones-moodle.js';
 
@@ -259,6 +260,7 @@ export async function getById(req, res, next) {
     if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
     await exigirQueSeaSuyo(req, id);
     const lead = await leadService.getById(id);
+    await marcarPuedeGestionarVenta(req, lead);
     res.json({ success: true, data: lead });
   } catch (err) { next(err); }
 }
