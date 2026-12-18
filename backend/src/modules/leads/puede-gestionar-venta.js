@@ -9,8 +9,8 @@ import { textoFaltaPermiso } from '../../shared/utils/faltaPermiso.js';
   Mismo fallo que CRM#1220 (ver puede-eliminar.js), esta vez en «editar venta»:
   ClientDetailPage y LeadDetailPage decidían `canManage` por su cuenta
   (admin/superadmin por ROL, o si no, solo si el responsable era ella), sin
-  conocer el equipo. Raquel, líder de equipo, no podía gestionar las ventas de
-  las gestoras de su propio equipo (p.ej. Malena) aunque el backend
+  conocer el equipo. Una líder de equipo no podía gestionar las ventas de
+  las gestoras de su propio equipo aunque el backend
   (`alcanceComercial`) ya las incluye en su alcance — `conversion.acceso.js`
   ya usa esta misma regla para el PATCH de la venta.
 
