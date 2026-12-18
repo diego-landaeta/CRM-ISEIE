@@ -13,7 +13,7 @@ import { ponerAjustesDePantalla, enLaPantalla } from './avisos.config.js';
  * servidor; y si tampoco, no sale nada. La pantalla dice de dónde sale cada
  * uno.
  *
- * Lo de la pantalla se guarda en `avisos_sistema` (migración 394) y se copia
+ * Lo de la pantalla se guarda en `avisos_sistema` (migración 383) y se copia
  * en memoria al arrancar, cada minuto (así lo ven todos los procesos) y en el
  * momento en que se guarda.
  *
@@ -97,7 +97,7 @@ export async function refrescar() {
     ponerAjustesDePantalla(Object.fromEntries(rows.map((r) => [r.clave, r.valor])));
     return rows.length;
   } catch (err) {
-    // 42P01: la migración 394 aún no está. Se sigue con el servidor, como antes.
+    // 42P01: la migración 383 aún no está. Se sigue con el servidor, como antes.
     if (err?.code !== '42P01') logger.warn({ err: err.message }, 'Avisos del sistema: no se pudieron leer');
     return 0;
   }

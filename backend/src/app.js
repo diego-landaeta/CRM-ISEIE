@@ -574,8 +574,7 @@ if (process.env.NODE_ENV !== 'test') {
     logger.info(`CRM-ISEIE API corriendo en puerto ${PORT}`);
     // Gemela de CRM#1276: lo puesto en «Módulos y tareas programadas», antes de la primera
     // vuelta de ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
-  
-      await refrescarTareas();
+    await refrescarTareas();
     iniciarAjustesTareas();
     await iniciarAjustesAvisos();
     // Y el encendido de cada módulo (gemela de CRM#1276, segunda parte).

@@ -42,6 +42,8 @@ export function textoAviso(nombre, porDefecto = '', { env = process.env } = {}) 
  * texto 'true'/'false'): pantalla, `.env`/`env`, o `porDefecto`.
  */
 export function avisoActivo(nombre, porDefecto = false, { env = process.env } = {}) {
-  const t = textoAviso(nombre, undefined, { env });
-  return t === undefined ? porDefecto : t === 'true';
+  const p = deLaPantalla.get(nombre);
+  if (p !== undefined && p !== '') return p === 'true';
+  const v = env[nombre];
+  return v === undefined || v === '' ? porDefecto : String(v) === 'true';
 }

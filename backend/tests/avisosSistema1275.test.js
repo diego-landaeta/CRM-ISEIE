@@ -13,7 +13,7 @@ import jwt from 'jsonwebtoken';
  * situaciones, que de verdad lo usa el freno de correos (EMAIL_LISTA_BLANCA),
  * quién puede tocarlo, y que quede en el Registro sin las direcciones.
  *
- * Contra la base LOCAL (tests/setup.js), con la migración 394.
+ * Contra la base LOCAL (tests/setup.js), con la migración 383.
  *
  *   npx vitest run tests/avisosSistema1275.test.js
  */
@@ -23,7 +23,7 @@ const { default: pool } = await import('../src/shared/config/db.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
 const { default: avisosSistema } = await import('../src/modules/avisos-sistema/index.js');
 const ajustes = await import('../src/modules/avisos-sistema/avisos.ajustes.js');
-const { textoAviso, ponerAjustesDePantalla } = await import('../src/modules/avisos-sistema/avisos.config.js');
+const { textoAviso, avisoActivo, ponerAjustesDePantalla } = await import('../src/modules/avisos-sistema/avisos.config.js');
 const { dejaPasar } = await import('../src/shared/services/email-freno.service.js');
 const { destinatariosVigilancia } = await import('../src/modules/mcp/mcp.alertas.js');
 
@@ -184,3 +184,19 @@ describe('tipo booleano: soporte genérico (ningún ajuste real lo usa todavía)
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'basura')).toBeUndefined();
   });
 });
+
+  it('avisoActivo: pantalla manda sobre el servidor, y si no hay nada, el valor de serie', () => {
+    delete process.env.UN_INTERRUPTOR_DE_PRUEBA;
+    expect(avisoActivo('UN_INTERRUPTOR_DE_PRUEBA', false)).toBe(false);
+    expect(avisoActivo('UN_INTERRUPTOR_DE_PRUEBA', true)).toBe(true);
+
+    process.env.UN_INTERRUPTOR_DE_PRUEBA = 'true';
+    expect(avisoActivo('UN_INTERRUPTOR_DE_PRUEBA', false)).toBe(true);
+
+    ponerAjustesDePantalla({ UN_INTERRUPTOR_DE_PRUEBA: 'false' });
+    expect(avisoActivo('UN_INTERRUPTOR_DE_PRUEBA', false)).toBe(false);
+
+    delete process.env.UN_INTERRUPTOR_DE_PRUEBA;
+  });
+
+
