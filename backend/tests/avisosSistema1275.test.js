@@ -183,7 +183,6 @@ describe('tipo booleano: soporte genérico (ningún ajuste real lo usa todavía)
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'false')).toBe('false');
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'basura')).toBeUndefined();
   });
-});
 
   it('avisoActivo: pantalla manda sobre el servidor, y si no hay nada, el valor de serie', () => {
     delete process.env.UN_INTERRUPTOR_DE_PRUEBA;
@@ -198,5 +197,6 @@ describe('tipo booleano: soporte genérico (ningún ajuste real lo usa todavía)
 
     delete process.env.UN_INTERRUPTOR_DE_PRUEBA;
   });
+});
 
 
