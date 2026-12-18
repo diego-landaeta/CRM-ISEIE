@@ -11,6 +11,8 @@ import { MemoryRouter } from 'react-router-dom';
 
 const get = vi.fn();
 vi.mock('@/shared/api/client', () => ({ default: { get: (...a: unknown[]) => get(...a) } }));
+// El aviso solo se enseña con `facturas.view` (QA ronda 10): aquí se da por tenido.
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 
 const { default: AvisoHuecosFacturas } = await import('./AvisoHuecosFacturas');
 const { esFacturaEmitida } = await import('../api/invoices.api');

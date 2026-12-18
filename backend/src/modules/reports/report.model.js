@@ -1756,7 +1756,14 @@ export async function origenDeLosProspectos({ projectId, projectIds, from, to, a
 // Mismas dos fechas que países y canales: los prospectos por su entrada y las
 // ventas por su fecha de venta. Una venta cuenta en el campus de la VENTA y en
 // el país de su prospecto; sin prospecto, sin país.
-export async function paisesDeEntrada({ projectId, projectIds, from, to, asesoraId, paisEntrada }) {
+//
+// Con `por: 'entrada'` (15/12/2026, Diego: «de qué subdominio llegó… la
+// estadística»), lo mismo pero por la WEB por la que entró: «ISEIE ·
+// mxn.iseie.com». Cada fila trae `entrada` en vez de `pais`.
+export async function paisesDeEntrada({ projectId, projectIds, from, to, asesoraId, paisEntrada, por = 'pais' }) {
+  const porEntrada = por === 'entrada';
+  const claveVenta = porEntrada ? sqlEntradaDelLead('lv') : 'lv.pais_origen';
+  const claveLead = porEntrada ? sqlEntradaDelLead('l') : 'l.pais_origen';
   const fv = buildFilter({ projectId, projectIds, from, to, asesoraId, paisEntrada }, 'c.fecha_conversion', 'c.project_id');
   const fl = buildFilter({ projectId, projectIds, from, to, asesoraId, paisEntrada }, ENTRY, 'l.project_id');
   const off = fv.params.length;
@@ -1773,7 +1780,7 @@ export async function paisesDeEntrada({ projectId, projectIds, from, to, asesora
 
   const { rows } = await query(
     `WITH ventas AS (
-       SELECT c.project_id, lv.pais_origen AS pais,
+       SELECT c.project_id, ${claveVenta} AS pais,
               COUNT(*)::int AS ventas,
               COUNT(DISTINCT c.lead_id)::int AS clientes,
               ROUND(COALESCE(SUM(c.importe_total * ${peso}), 0), 2) AS vendido,
@@ -1787,7 +1794,7 @@ export async function paisesDeEntrada({ projectId, projectIds, from, to, asesora
         GROUP BY 1, 2
      ),
      lds AS (
-       SELECT l.project_id, l.pais_origen AS pais,
+       SELECT l.project_id, ${claveLead} AS pais,
               COUNT(*)::int AS leads,
               COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM conversions cvx
                                               WHERE cvx.lead_id = l.id
@@ -1815,14 +1822,25 @@ export async function paisesDeEntrada({ projectId, projectIds, from, to, asesora
       ORDER BY p.nombre, (COALESCE(ventas.pais, lds.pais) IS NULL), vendido DESC, leads DESC`,
     params
   );
-  return rows.map((r) => ({
+  return rows.map(({ pais, ...r }) => ({
     ...r,
+    ...(porEntrada ? { entrada: pais } : { pais }),
     project_id: Number(r.project_id),
     tasa_conversion: Number(r.tasa_conversion),
     vendido: Number(r.vendido),
     cobrado: Number(r.cobrado),
   }));
 }
+
+// La web por la que entró un prospecto: solo el HOST, sin «www.» («mxn.iseie.com»,
+// «fonoaprende.com»). La dirección de la ficha o, si no, la de su origen
+// (`lead_utms`). Los enlaces de seguimiento de los correos de Brevo no son una
+// web: salen juntos como «enlace de un correo». Sin dirección, NULL.
+export const sqlEntradaDelLead = (a) => `(SELECT CASE WHEN x.h ~ '(brevo\\.net|sendib)' THEN 'enlace de un correo' ELSE x.h END
+     FROM (SELECT NULLIF(regexp_replace(lower(substring(
+             COALESCE(NULLIF(${a}.landing_url, ''),
+                      (SELECT NULLIF(u.landing_url, '') FROM lead_utms u WHERE u.lead_id = ${a}.id ORDER BY u.id LIMIT 1))
+             from '^[a-zA-Z][a-zA-Z0-9+.-]*://([^/:?#]+)')), '^www\\.', ''), '') AS h) x)`;
 
 // Formacion de una venta, en tres niveles. El texto libre viene sucio: se le
 // quitan los prefijos de 'servicio academico' y de 'pago de mensualidad'.
@@ -2268,6 +2286,13 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
 
   // El rango puede coger mas de un mes: se suma por asesora y se recalcula la
   // tasa, porque la media de dos porcentajes no es el porcentaje del total.
+  // Quien ya no trabaja aquí no compite en el ranking aunque tenga ventas
+  // del periodo (CRM#1431/CRM-ISEIE#1022): a diferencia de getGestoresStats
+  // (que arranca de users), esta tabla arranca de las ventas/leads, así que
+  // hay que excluirla a mano.
+  const { rows: bajas } = await query('SELECT id FROM users WHERE ya_no_trabaja_aqui = true');
+  const idsBaja = new Set(bajas.map((b) => b.id));
+
   const porAsesora = new Map();
   // «Sin asesora» no compite, pero SI cuenta: va en su fila y en el total.
   const sinGestora = vacia(null, 'Sin gestora');
@@ -2275,6 +2300,7 @@ export async function miPuesto({ userId, projectId, projectIds, from, to, base =
   for (const f of filas) {
     sumar(total, f);
     if (f.asesora_id == null) { sumar(sinGestora, f); continue; }
+    if (idsBaja.has(f.asesora_id)) { sumar(sinGestora, f); continue; }
     const a = porAsesora.get(f.asesora_id) || vacia(f.asesora_id, f.asesora);
     sumar(a, f);
     porAsesora.set(f.asesora_id, a);

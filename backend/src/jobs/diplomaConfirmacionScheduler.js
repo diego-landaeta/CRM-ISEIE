@@ -10,6 +10,9 @@ import { vigilar } from './latido.js';
  * respuesta vencen, y el diploma ya puede emitirse con los datos que hay (eso
  * está decidido en la issue). Se avisa a administración del campus.
  *
+ * Y al alumno que aún no ha contestado le sale un recordatorio a los 3 días y otro
+ * el día antes de caducar, uno de cada (#878, ver `recordar` en el servicio).
+ *
  * No emite nada: eso sigue siendo de una persona en Diplomas hasta que se
  * decida lo contrario (ver `alConfirmar` en el servicio).
  *
@@ -20,7 +23,7 @@ const TICK_MS = parseInt(process.env.DIPLOMA_CONFIRMACION_TICK_MS || String(30 *
 async function tick() {
   try {
     const r = await vuelta();
-    if (r.vencidas) logger.info(r, 'Confirmación de diploma: una vuelta');
+    if (r.vencidas || r.recordatorios) logger.info(r, 'Confirmación de diploma: una vuelta');
     return r;
   } catch (err) {
     logger.error({ err: err.message }, 'Confirmación de diploma: fallo en la vuelta');

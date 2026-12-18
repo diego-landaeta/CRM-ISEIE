@@ -4,7 +4,7 @@ import { EN_EL_PROCESO } from '../../shared/utils/enElProceso.js';
 import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
 import { logger } from '../../shared/utils/logger.js';
 import { esRolDeGestora } from '../../shared/utils/roles.js';
-import { paisDeEntrada, sqlPaisDelLead } from './pais.js';
+import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
 import { gestoresDelReparto } from './reparto.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
@@ -614,7 +614,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     // El país de entrada (#221): el subdominio por el que entró y la tabla de su
     // campus. Va aquí porque por aquí pasan TODAS las altas (webhook, Make,
     // formularios, alta manual, admisión). Sin dirección o sin tabla, nada.
-    const pais = await paisDeEntrada(client, projectId, landingUrl || utms?.landing_url || null);
+    // Si la dirección no da país, el que puso en el formulario (15/12/2026).
+    const pais = (await paisDeEntrada(client, projectId, landingUrl || utms?.landing_url || null))
+      || paisDelFormulario(customFields);
     if (pais) {
       await client.query('UPDATE leads SET pais_origen = $2 WHERE id = $1', [lead.id, pais]);
       lead.pais_origen = pais;
@@ -653,7 +655,9 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
 export async function findUserByEmail(email) {
   if (!email) return null;
   const { rows } = await query(
-    `SELECT id, email, nombre, role, active FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1`,
+    // CRM-ISEIE#1008/CRM#1401: quien ya no trabaja aquí no puede ser responsable forzado por Make.
+    `SELECT id, email, nombre, role, active FROM users
+      WHERE LOWER(email) = LOWER($1) AND NOT ya_no_trabaja_aqui LIMIT 1`,
     [email]
   );
   return rows[0] || null;
@@ -674,6 +678,7 @@ export async function findProjectUserByName(name, projectId) {
      JOIN user_projects up ON up.user_id = u.id AND up.active = true
      WHERE up.project_id = $1
        AND u.active = true
+       AND NOT u.ya_no_trabaja_aqui
        AND (u.nombre ILIKE $2 || ' %' OR u.nombre ILIKE $2 OR SPLIT_PART(u.nombre, ' ', 1) ILIKE $2)
      ORDER BY (CASE WHEN SPLIT_PART(u.nombre, ' ', 1) ILIKE $2 THEN 0 ELSE 1 END)
      LIMIT 1`,
@@ -1161,6 +1166,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
             proj.nombre AS proyecto_nombre,
             proj.slug AS proyecto_slug,
             u.nombre as responsable_nombre,
+            u.active as responsable_activo,
             lu.canal_detectado, lu.utm_source, lu.utm_campaign,
             prod.nombre as producto_interes,
             l.producto_interes_id,

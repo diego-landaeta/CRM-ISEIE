@@ -7,6 +7,7 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
+import GuiaMake from '../components/GuiaMake';
 
 interface MakeWebhook {
   id: number;
@@ -75,6 +76,8 @@ export default function MakeWebhooksPage() {
           </button>
         }
       />
+
+      <GuiaMake abiertoAlEmpezar={items.length === 0} />
 
       {loading ? (
         <SkeletonTable rows={3} columns={1} />

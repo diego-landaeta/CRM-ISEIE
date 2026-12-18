@@ -124,7 +124,7 @@ export async function getGestoresStats({
      LEFT JOIN conversion_reparto c ON c.vendedora_id = u.id
        ${dateFilter}
        ${projectFilter}
-     WHERE u.active = TRUE AND u.role IN ('gestor', 'lider_equipo', 'admin', 'superadmin')
+      WHERE u.active = TRUE AND NOT u.ya_no_trabaja_aqui AND u.role IN ('gestor', 'lider_equipo', 'admin', 'superadmin')
        ${userProjectJoin}
      GROUP BY u.id, u.nombre, u.email, u.role, u.is_available, u.gestor_colaboraciones
      -- El ranking va por lo cobrado; a igual cobrado, por ventas.

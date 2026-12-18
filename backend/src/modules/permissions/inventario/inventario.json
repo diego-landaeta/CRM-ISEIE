@@ -8145,6 +8145,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/integrations/moodle/ritmo",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "GET",
+  "ruta": "/api/integrations/moodle/ritmo",
+  "relativa": "GET /moodle/ritmo",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/integrations/moodle/ritmo",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "PUT",
+  "ruta": "/api/integrations/moodle/ritmo",
+  "relativa": "PUT /moodle/ritmo",
+  "controlador": "guardar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.moodle_ritmo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/integrations/moodle/categorias",
   "tipo": "ruta",
   "modulo": "integrations",
@@ -15322,6 +15366,84 @@
   "puertas": []
  },
  {
+  "id": "POST /api/products/:id/formacion/moodle/desbloqueo",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/:id/formacion/moodle/desbloqueo",
+  "relativa": "POST /:id/formacion/moodle/desbloqueo",
+  "controlador": "comprobarDesbloqueoMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.crear_cursos"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/products/:id/formacion/moodle/desbloqueo/traer",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/:id/formacion/moodle/desbloqueo/traer",
+  "relativa": "POST /:id/formacion/moodle/desbloqueo/traer",
+  "controlador": "traerDesbloqueoMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/products/formaciones/desbloqueo",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "GET",
+  "ruta": "/api/products/formaciones/desbloqueo",
+  "relativa": "GET /formaciones/desbloqueo",
+  "controlador": "diferenciasDesbloqueoDelCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.crear_cursos"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/products/formaciones/orden-modulos",
   "tipo": "ruta",
   "modulo": "products",
@@ -16449,7 +16571,7 @@
    {
     "tipo": "puede",
     "claves": [
-     "ventas.view_equipo"
+     "ventas.view"
     ]
    }
   ],
@@ -19881,6 +20003,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tutores/supervision/resumen-semanal",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision/resumen-semanal",
+  "relativa": "GET /supervision/resumen-semanal",
+  "controlador": "supervisionResumenSemanal",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/supervision/:id/mi-campus",
   "tipo": "ruta",
   "modulo": "tutores",
@@ -20678,6 +20822,22 @@
   "puertas": []
  },
  {
+  "id": "GET /api/users/ya-no-trabajan",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "GET",
+  "ruta": "/api/users/ya-no-trabajan",
+  "relativa": "GET /ya-no-trabajan",
+  "controlador": "listYaNoTrabajan",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/users/:id",
   "tipo": "ruta",
   "modulo": "users",
@@ -20907,6 +21067,28 @@
   "ruta": "/api/users/:id/availability",
   "relativa": "PATCH /:id/availability",
   "controlador": "setAvailability",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/users/:id/ya-no-trabaja",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "PATCH",
+  "ruta": "/api/users/:id/ya-no-trabaja",
+  "relativa": "PATCH /:id/ya-no-trabaja",
+  "controlador": "setYaNoTrabaja",
   "publica": false,
   "guardias": [
    {
@@ -21776,6 +21958,29 @@
   "puertas": [
    "whatsapp.usar"
   ]
+ },
+ {
+  "id": "GET /api/whatsapp/seguimiento",
+  "tipo": "ruta",
+  "modulo": "whatsapp",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp/seguimiento",
+  "relativa": "GET /seguimiento",
+  "controlador": "seguimiento",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar",
+     "whatsapp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
  },
  {
   "id": "GET /api/whatsapp/chats",
@@ -22990,6 +23195,148 @@
     "claves": [
      "woocommerce.pedidos"
     ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/webhook",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/webhook",
+  "relativa": "GET /webhook",
+  "controlador": "eco",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/webhook",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/webhook",
+  "relativa": "POST /webhook",
+  "controlador": "aviso",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/llamar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/llamar",
+  "relativa": "POST /llamar",
+  "controlador": "llamar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/estado",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/estado",
+  "relativa": "GET /estado",
+  "controlador": "estado",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/reporte",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/reporte",
+  "relativa": "GET /reporte",
+  "controlador": "reporte",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "reports.mis_informes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/extensiones",
+  "relativa": "GET /extensiones",
+  "controlador": "extensiones",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/extensiones",
+  "relativa": "PUT /extensiones",
+  "controlador": "guardarExtensiones",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
    }
   ],
   "puertas": []

@@ -6,7 +6,7 @@ import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
-import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion } from './canal.js';
+import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
 import { resolverOrigenMeta, formacionDeLaPublicidad, guardarOrigenMeta } from './origen-meta.js';
@@ -265,6 +265,9 @@ async function _createLeadCore(project, leadData) {
       landing_url: leadData.landing_url || null,
       referrer: leadData.referrer || null,
       ...clicsDelOrigen(leadData),
+      // IP, navegador y _fbp, para Meta (CRM#1571).
+      ...navegadorDelAlta(leadData),
+      fbp: limpiarFbp(leadData.fbp),
       canal_detectado: canalDetectado,
     },
   });
@@ -663,8 +666,8 @@ export async function reassign(leadId, newResponsableId, userId) {
   // bandeja de alguien que no atiende prospectos no lo llama nadie.
   const { rows: destino } = await query(
     `SELECT nombre, role, COALESCE(gestor_colaboraciones, false) AS colaboraciones
-       FROM users WHERE id = $1 AND active = true`, [newResponsableId]);
-  if (!destino.length) throw new AppError('Esa persona no existe o está desactivada', 400, 'DESTINO_INVALIDO');
+       FROM users WHERE id = $1 AND active = true AND NOT ya_no_trabaja_aqui`, [newResponsableId]);
+  if (!destino.length) throw new AppError('Esa persona no existe, está desactivada o ya no trabaja aquí', 400, 'DESTINO_INVALIDO');
   const quien = destino[0];
   // El tutor redactor (CRM#708) tampoco lleva prospectos.
   if (ROLES_DE_TUTOR.includes(quien.role)) {

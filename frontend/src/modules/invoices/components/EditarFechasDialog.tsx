@@ -3,7 +3,7 @@ import { CalendarBlank, WarningCircle } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
-import AvisoFechaEnOrden, { motivoFueraDeOrden, type MargenFecha } from './AvisoFechaEnOrden';
+import AvisoFechaEnOrden, { motivoFueraDeOrden, sugerenciaDeFecha, type MargenFecha } from './AvisoFechaEnOrden';
 
 const d10 = (v?: string | null) => (v ? String(v).slice(0, 10) : '');
 const ddmmaaaa = (iso?: string | null) => {
@@ -49,8 +49,11 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
 
   const cambiada = fechaEmision !== d10(invoice.fecha_emision);
   const motivo = cambiada ? motivoFueraDeOrden(margen, fechaEmision) : null;
+  const sugerencia = motivo ? sugerenciaDeFecha(margen, fechaEmision) : null;
   // Por detrás de la anterior se puede arreglar moviéndola; por delante de la siguiente, no.
-  const chocaConAnterior = !!(motivo && margen?.desde && fechaEmision < margen.desde.fecha);
+  // Pero si fue una errata de mes con una única fecha que sí cabe (CRM#1168), se
+  // ofrece corregirla en vez de la oferta de arrastre: es un arreglo más simple.
+  const chocaConAnterior = !!(motivo && !sugerencia && margen?.desde && fechaEmision < margen.desde.fecha);
   const bloqueada = !!motivo && !chocaConAnterior;
   const ofertaVigente = arrastre && arrastre.para === fechaEmision ? arrastre : null;
   const ajenas = ofertaVigente?.lista.filter((a) => !a.tuya) || [];
@@ -102,7 +105,7 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
             <input id="cambiar-fecha-emision" type="date" value={fechaEmision} onChange={(e) => { setFechaEmision(e.target.value); setError(null); }}
               className="w-full h-9 px-2 rounded border border-border bg-background text-sm" />
             {!chocaConAnterior && (
-              <div className="mt-1.5"><AvisoFechaEnOrden margen={margen} fecha={fechaEmision} original={d10(invoice.fecha_emision)} /></div>
+              <div className="mt-1.5"><AvisoFechaEnOrden margen={margen} fecha={fechaEmision} original={d10(invoice.fecha_emision)} onUsarFecha={setFechaEmision} /></div>
             )}
             {chocaConAnterior && !ofertaVigente && margen?.desde && (
               <p role="status" className="mt-1.5 rounded-md border border-warning/40 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
