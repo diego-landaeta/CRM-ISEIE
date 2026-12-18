@@ -974,6 +974,50 @@
   ]
  },
  {
+  "id": "GET /api/avisos-sistema/",
+  "tipo": "ruta",
+  "modulo": "avisos-sistema",
+  "metodo": "GET",
+  "ruta": "/api/avisos-sistema/",
+  "relativa": "GET /",
+  "controlador": "verAvisos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "avisos_sistema.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/avisos-sistema/",
+  "tipo": "ruta",
+  "modulo": "avisos-sistema",
+  "metodo": "PUT",
+  "ruta": "/api/avisos-sistema/",
+  "relativa": "PUT /",
+  "controlador": "guardarAvisos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "avisos_sistema.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/certifex/consultas",
   "tipo": "ruta",
   "modulo": "certifex",
