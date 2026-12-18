@@ -48,7 +48,8 @@ async function siguienteDe(serie) {
 beforeAll(async () => {
   [campus] = await q('INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $3) RETURNING id',
     [MARCA, MARCA.toLowerCase(), MARCA]);
-  [usuario] = await q("SELECT id FROM users WHERE role = 'superadmin' ORDER BY id LIMIT 1");
+  // Quién lo emite da igual aquí; en la base de la CI puede no haber ningún superadmin.
+  [usuario = { id: null }] = await q("SELECT id FROM users WHERE role = 'superadmin' ORDER BY id LIMIT 1");
 });
 
 afterAll(async () => {
