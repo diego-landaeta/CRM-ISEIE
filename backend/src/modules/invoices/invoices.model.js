@@ -430,11 +430,22 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     // numeracion fiscal.
     //
     // Asi que si esta empresa ya emitio abonos este año, se sigue por esa serie.
+    //
+    // Pero SOLO si es una serie de abonos. En ICTESS (CRM 360) habia un abono de octubre
+    // guardado en la serie de las facturas («ICTESS», 2026/0090), y por esta
+    // regla el siguiente (el de la proforma 2026/0110, 14/12) tambien se numero
+    // ahi: se comio el 148 de las facturas, que saltaron del 147 al 149. Los
+    // abonos van en su propia numeracion, como en CEDIA («RCEDIA»): una serie
+    // que usa cualquier factura o proforma del año no vale para un abono.
     const { rows: previos } = await client.query(
-      `SELECT serie, codigo FROM invoices
-        WHERE tipo = 'rectificativa' AND project_id = $1 AND ano = $2
-          AND COALESCE(issuer_id, -1) = COALESCE($3, -1)
-        ORDER BY numero DESC LIMIT 1`,
+      `SELECT r.serie, r.codigo FROM invoices r
+        WHERE r.tipo = 'rectificativa' AND r.project_id = $1 AND r.ano = $2
+          AND COALESCE(r.issuer_id, -1) = COALESCE($3, -1)
+          AND NOT EXISTS (
+            SELECT 1 FROM invoices f
+             WHERE f.serie = r.serie AND f.ano = r.ano AND f.tipo <> 'rectificativa'
+          )
+        ORDER BY r.numero DESC LIMIT 1`,
       [orig.project_id, ano, orig.issuer_id || null]
     );
     const baseSerie = String(orig.serie || '').trim();

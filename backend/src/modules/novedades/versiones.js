@@ -13,6 +13,24 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.9",
+    "fecha": "2026-12-18",
+    "titulo": "Versión 3.1.9",
+    "intro": "Los abonos vuelven a su propia numeración.",
+    "grupos": [
+      {
+        "titulo": "Facturación",
+        "items": [
+          {
+            "titulo": "Cada abono, en la serie de los abonos",
+            "texto": "Al anular una factura o una proforma, su abono se numera siempre en la serie de los abonos de la empresa (por ejemplo, R-2026/0001), nunca en la de las facturas. Así la numeración de las facturas no se salta ningún número.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.8",
     "fecha": "2026-12-16",
     "titulo": "Versión 3.1.8",
