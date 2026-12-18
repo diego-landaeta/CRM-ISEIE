@@ -12,7 +12,7 @@ import { describe, it, expect, vi } from 'vitest';
  *   · el admin, las de sus campus y que existen las generales (la de Claude),
  *     sin los últimos caracteres de esas.
  *
- * Es la misma que la del 360, sin la paridad ni el registro, que aquí no hay.
+ * Es la misma que la del 360: con CRM-ISEIE#894 ya tiene también la paridad y el registro.
  *
  *   npx vitest run tests/clavesDelAdmin632.test.js
  */

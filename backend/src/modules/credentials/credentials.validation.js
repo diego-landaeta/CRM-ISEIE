@@ -10,9 +10,14 @@ import { z } from 'zod';
 // de la cuenta de servicio de Google con `property_id` añadido.
 const SERVICES = ['meta', 'google_ads', 'gsc', 'stripe', 'claude', 'brevo', 'moodle', 'github', 'google_analytics'];
 
+// CRM-ISEIE#894: cada clave puede ser de 'produccion' o de 'pruebas' (antes
+// todas eran, en la práctica, de 'produccion').
+const ENTORNOS = ['produccion', 'pruebas'];
+
 export const upsertCredentialSchema = z.object({
   project_id: z.number().int().positive().nullable().optional(),
   service: z.enum(SERVICES),
+  entorno: z.enum(ENTORNOS).optional().default('produccion'),
   value: z.string().min(4, 'Valor muy corto').max(10000),
   metadata: z.record(z.string(), z.any()).optional().nullable(),
 });
@@ -20,7 +25,12 @@ export const upsertCredentialSchema = z.object({
 export const listCredentialsSchema = z.object({
   projectId: z.coerce.number().int().positive().optional(),
   service: z.enum(SERVICES).optional(),
+  entorno: z.enum(ENTORNOS).optional(),
 });
 
 /** Los servicios que admite `api_credentials` (para las pruebas, como en el 360). */
 export const SERVICIOS = SERVICES;
+
+/** Los entornos que admite `api_credentials` (para las pruebas, como en el 360). */
+export const ENTORNOS_VALIDOS = ENTORNOS;
+

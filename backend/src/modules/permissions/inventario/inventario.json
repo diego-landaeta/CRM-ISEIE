@@ -4637,6 +4637,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/credentials/paridad",
+  "tipo": "ruta",
+  "modulo": "credentials",
+  "metodo": "GET",
+  "ruta": "/api/credentials/paridad",
+  "relativa": "GET /paridad",
+  "controlador": "paridad",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "credentials.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/credentials/registro",
+  "tipo": "ruta",
+  "modulo": "credentials",
+  "metodo": "GET",
+  "ruta": "/api/credentials/registro",
+  "relativa": "GET /registro",
+  "controlador": "registro",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "credentials.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/credentials/",
   "tipo": "ruta",
   "modulo": "credentials",
@@ -4675,6 +4719,28 @@
     "tipo": "puede",
     "claves": [
      "credentials.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/credentials/:id/revelar",
+  "tipo": "ruta",
+  "modulo": "credentials",
+  "metodo": "GET",
+  "ruta": "/api/credentials/:id/revelar",
+  "relativa": "GET /:id/revelar",
+  "controlador": "revelar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "credentials.revelar"
     ]
    }
   ],
