@@ -210,7 +210,7 @@ describe('el ámbito (molinangel, 15/12, CRM#1311): una empresa no es todo el CR
   });
 
   it('un super admin sigue pudiendo guardar los ajustes globales: 200', async () => {
-    const r = await request.put('/api/facturacion-ajustes').set(ADMIN());send({ ...AJUSTES_VACIOS, dias: 3 });
+    const r = await request.put('/api/facturacion-ajustes').set(ADMIN()).send({ ...AJUSTES_VACIOS, dias: 3 });
     expect(r.status).toBe(200);
     expect(db.estado.ajustesGlobales?.dias).toBe(3);
   });
