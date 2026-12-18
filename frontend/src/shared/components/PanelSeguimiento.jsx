@@ -160,7 +160,10 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
             Hasta qué seguimiento llega cada uno
           </p>
-          <div className="mt-2 space-y-1">
+          {/* Siete columnas de ancho fijo no caben en un móvil (375 px): la tabla se
+              desliza por dentro, como las demás, en vez de ensanchar la página. */}
+          <div className="mt-2 overflow-x-auto">
+          <div className="space-y-1 min-w-[28rem]" data-embudo-seguimiento>
             {embudo.map((f) => {
               const ancho = c.entraron > 0 ? Math.max(2, (f.personas * 100) / c.entraron) : 0;
               return (
@@ -181,6 +184,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
                 </div>
               );
             })}
+          </div>
           </div>
           <p className="mt-1.5 text-[11px] text-muted-foreground">
             Cuántos llegaron a cada contacto, cuántos de ellos compraron, y cuánto se tardó desde el anterior
