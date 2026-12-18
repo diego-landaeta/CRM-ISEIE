@@ -1249,6 +1249,7 @@ export function IntegrationsSection() {
 
   const sinUsar = creds.filter((c) => olvidada(c.last_used_at)).length;
   const probadasOk = creds.filter((c) => c.last_test_result === 'ok').length;
+  const claudeConfigurado = creds.some((c) => c.service === 'claude');
 
   return (
     <section className="space-y-4">
@@ -1299,8 +1300,22 @@ export function IntegrationsSection() {
                 {iaEnUso.texto}
               </p>
             )}
+            <div className="mt-2">
+              <PasoAPaso
+                id="clave-claude"
+                abiertoAlEmpezar={!claudeConfigurado}
+                que={<>La clave con la que el CRM habla con el servicio de IA (chat, informes generados y lectura semanal del buzón). Es la única: aquí no hay una clave de campus que la sustituya.</>}
+                pasos={[
+                  <>Entra a <EnlaceFuera href="https://console.anthropic.com">console.anthropic.com › Settings › API keys</EnlaceFuera> con la cuenta de ISEIE.</>,
+                  <>Comprueba que queda saldo en <Ruta>Settings › Billing</Ruta>: sin saldo, las llamadas fallan aunque la clave sea válida.</>,
+                  <>Pulsa <Ruta>Create Key</Ruta>, ponle un nombre y cópiala: empieza por <code>sk-ant-</code> y solo se ve una vez.</>,
+                  <>Pulsa <Ruta>Añadir clave</Ruta> arriba, elige «Anthropic Claude» y pega la clave.</>,
+                ]}
+                alGuardar={<>Se guarda cifrada y se enseña tapada: no se vuelve a leer desde aquí. Sustituye en el momento a la variable <code>ANTHROPIC_API_KEY</code> del <code>.env</code> del servidor, que queda de reserva si esta clave se borra.</>}
+                comprobar={<>Pulsa «Test» en la tabla: si el servicio la acepta pasa a «OK»; si falla, dice por qué (clave mal copiada o sin saldo). El aviso de arriba dice además cuál está usando la IA de verdad.</>}
+              />
+            </div>
           </div>
-        </div>
       )}
 
       {huecos.length > 0 && (
