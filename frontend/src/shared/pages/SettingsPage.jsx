@@ -7,6 +7,7 @@ import {
   ListNumbers, Key, Lock, ArrowSquareOut, Plus, WarningCircle,
   Wrench, X, Palette, GlobeHemisphereWest,
   Eye, EyeSlash, ClockCounterClockwise, MagnifyingGlass, Copy, Trash, PencilSimple, Clock, CheckCircle,
+  CaretDown, CaretRight, ArrowCounterClockwise, Warning,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
@@ -60,6 +61,7 @@ const NAV = [
   // País de entrada por subdominio de cada campus (#221).
   { id: 'paises',       label: 'Países por subdominio', icon: GlobeHemisphereWest, embedded: true },
   { id: 'integrations', label: 'Claves y variables', icon: Key, embedded: true },
+  { id: 'avisos',       label: 'Avisos del sistema', icon: Megaphone, embedded: true },
   { id: 'security',     label: 'Seguridad',     icon: Lock, embedded: true },
 ];
 
@@ -130,6 +132,7 @@ export const PERMISO_DE_PESTANA = {
   users: 'users.view',
   availability: 'users.view',
   integrations: 'credentials.view',
+  avisos: 'avisos_sistema.view',
   roles: 'roles.view',
   webhooks: 'webhooks.view',
 };
@@ -229,6 +232,9 @@ export default function SettingsPage() {
           )}
           {tab === 'integrations' && (
             <IntegrationsSection isAdmin={isAdmin} />
+          )}
+          {tab === 'avisos' && (
+            <AvisosSection />
           )}
           {tab === 'security' && (
             <SecuritySection />
@@ -1687,6 +1693,150 @@ function RegistroClavesGlobal({ onCerrar }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function AvisosSection() {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(null);
+  const [borrador, setBorrador] = useState({});
+  const [verPasos, setVerPasos] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const confirm = useConfirm();
+
+  async function cargar() {
+    try {
+      const res = await client.get('/avisos-sistema');
+      setDatos(res?.data || null);
+      setError(null);
+    } catch (err) {
+      if (err?.status !== 403) setError(err?.data?.error || err?.message || String(err));
+    }
+  }
+
+  useEffect(() => { cargar(); }, []);
+
+  const ORIGEN = { pantalla: 'del CRM', servidor: 'del servidor', defecto: 'sin configurar' };
+  const cuando = (iso) => (iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+
+  const ajustes = new Map((datos?.grupos || []).flatMap((g) => g.ajustes).map((a) => [a.clave, a]));
+  const cambiados = Object.keys(borrador).filter((k) => ajustes.get(k) && borrador[k] !== ajustes.get(k).valor);
+
+  async function enviar(cambios, que) {
+    setGuardando(true);
+    try {
+      const res = await client.put('/avisos-sistema', { cambios });
+      setDatos(res?.data || null);
+      setBorrador({});
+      toast({ title: que });
+    } catch (err) {
+      toast({ title: 'No se pudo guardar', description: err?.data?.error || err?.message || 'Error', variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  function guardar() {
+    const cambios = {};
+    for (const k of cambiados) cambios[k] = borrador[k];
+    enviar(cambios, 'Avisos del sistema guardados');
+  }
+
+  async function quitar(clave) {
+    const a = ajustes.get(clave);
+    if (!a) return;
+    if (!(await confirm({
+      title: 'Devolver al servidor',
+      message: `¿Quitar «${a.etiqueta}» del CRM? Volverá a valer ${a.servidor ? `lo del servidor (${a.servidor})` : 'nada (sin configurar)'}.`,
+      confirmLabel: 'Quitar',
+    }))) return;
+    enviar({ [clave]: null }, 'Devuelto al servidor');
+  }
+
+  return (
+    <section className="space-y-4">
+      <SectionHeader
+        title="Avisos del sistema"
+        subtitle="A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas. Antes solo se tocaba en el servidor."
+      />
+
+      <div className="rounded-2xl border border-border bg-muted/40 p-3 text-xs">
+        <button type="button" onClick={() => setVerPasos(!verPasos)} aria-expanded={verPasos}
+          className="font-semibold inline-flex items-center gap-1">
+          {verPasos ? <CaretDown size={12} /> : <CaretRight size={12} />} Cómo funciona
+        </button>
+        {verPasos && (
+          <ol className="list-decimal list-inside space-y-1.5 pl-1 mt-2 text-muted-foreground">
+            <li>Cada aviso dice de dónde sale: <strong>del CRM</strong> (puesto aquí), <strong>del servidor</strong> (su variable en el <code>.env</code>) o <strong>sin configurar</strong> (no sale nada).</li>
+            <li>Lo que pongas aquí manda sobre el servidor. Varios correos, separados por coma.</li>
+            <li>«Devolver al servidor» lo quita del CRM y vuelve a valer lo del <code>.env</code>, o nada si allí tampoco hay nada.</li>
+            <li>La <strong>lista blanca de pruebas</strong> admite dominios enteros con «@» (<code>@empresa.com</code>). En producción no hace nada: ahí sale todo el correo.</li>
+            <li>Cada cambio queda en el <strong>Registro</strong>: quién y qué avisos, sin las direcciones.</li>
+          </ol>
+        )}
+      </div>
+
+      {error && <p role="alert" className="text-sm text-destructive">No se han podido cargar los avisos del sistema: {error}</p>}
+      {!datos && !error && <p className="text-sm text-muted-foreground">Cargando…</p>}
+
+      {datos?.grupos.map((g) => (
+        <div key={g.clave} className="rounded-2xl border border-border bg-card p-4">
+          <h4 className="text-sm font-semibold">{g.titulo}</h4>
+          <p className="text-xs text-muted-foreground mt-0.5 mb-1">{g.ayuda}</p>
+          {g.ajustes.map((a) => {
+            const valor = borrador[a.clave] ?? a.valor;
+            const pie = a.origen === 'pantalla'
+              ? `Puesto en el CRM${a.cambiadoPor ? ` por ${a.cambiadoPor}` : ''}${a.cambiadoAt ? ` el ${cuando(a.cambiadoAt)}` : ''}. Sin él: ${a.servidor ? `${a.servidor} (del servidor)` : 'no sale nada (sin configurar)'}.`
+              : a.origen === 'servidor'
+                ? `Sale del servidor (${a.clave} en el .env). Si lo cambias aquí, manda el CRM.`
+                : 'Sin configurar en ningún sitio: no sale nada. Si lo pones aquí, manda el CRM.';
+            return (
+              <div key={a.clave} className="py-3 border-t border-border/60 first:border-t-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor={`aviso-${a.clave}`} className="text-sm font-medium flex-1 min-w-[220px]">{a.etiqueta}</label>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                    {ORIGEN[a.origen]}
+                  </span>
+                  <input id={`aviso-${a.clave}`} type="text" value={valor}
+                    onChange={(e) => setBorrador((b) => ({ ...b, [a.clave]: e.target.value }))}
+                    placeholder="correo@empresa.com, otro@empresa.com"
+                    className="h-8 w-full sm:w-96 px-2 rounded-md border border-border bg-background text-sm" />
+                  {a.origen === 'pantalla' && (
+                    <button type="button" onClick={() => quitar(a.clave)}
+                      title="Quitarlo del CRM: vuelve a mandar el servidor"
+                      className="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-border text-xs hover:bg-muted">
+                      <ArrowCounterClockwise size={12} /> Devolver al servidor
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-1">{a.descripcion}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{pie}</p>
+                {a.clave === 'EMAIL_LISTA_BLANCA' && valor.trim() && (
+                  <div className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 flex items-start gap-2">
+                    <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-foreground">
+                      <strong>Lista blanca encendida en este entorno:</strong> fuera de producción, SOLO estas direcciones reciben correo del CRM. Cualquier otro destinatario se queda sin su correo, en silencio.
+                      {' '}En producción esto no tiene efecto: ahí sale todo el correo.
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+
+      {datos && (
+        <div className="flex items-center gap-2 justify-end">
+          {cambiados.length > 0 && (
+            <button type="button" onClick={() => setBorrador({})} disabled={guardando}
+              className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Descartar</button>
+          )}
+          <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
+            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+            {guardando ? 'Guardando…' : cambiados.length ? `Guardar (${cambiados.length})` : 'Guardar'}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 

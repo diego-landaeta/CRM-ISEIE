@@ -72,6 +72,7 @@ import { startAsignacionScheduler } from './jobs/asignacionScheduler.js';
 import projectChannelsModule from './modules/project-channels/index.js';
 import installationModule from './modules/installation/index.js';
 import credentialsModule from './modules/credentials/index.js';
+import avisosSistemaModule from './modules/avisos-sistema/index.js';
 import dossiersModule from './modules/dossiers/index.js';
 import reportsModule from './modules/reports/index.js';
 // Configuración › Módulos y tareas programadas (gemela de CRM#1276): solo super admin.
@@ -86,6 +87,7 @@ import procesoModule from './modules/proceso/index.js';
 import feedbackModule from './modules/feedback/index.js';
 // Factura automática con formulario de datos fiscales (#452, gemela de CRM#764): apagada de serie.
 import facturaAutomaticaModule from './modules/factura-automatica/index.js';
+import facturacionAjustesModule from './modules/facturacion-ajustes/index.js';
 import novedadesModule from './modules/novedades/index.js';
 import certifexModule from './modules/certifex/index.js';
 // El alumno confirma los datos de su diploma antes de emitirlo (gemela de CRM#847). Apagado de serie.
@@ -162,6 +164,7 @@ import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 // Tablero de tareas del equipo (#210, paridad con MultiCRM): solo en pruebas.
 import tasksModule from './modules/tasks/index.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
+import { iniciarAjustes as iniciarAjustesAvisos } from './modules/avisos-sistema/avisos.ajustes.js';
 import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js';
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
@@ -424,6 +427,7 @@ const MODULES = [
   projectChannelsModule,
   installationModule,
   credentialsModule,
+  avisosSistemaModule,
   dossiersModule,
   reportsModule,
   // El informe mensual por equipo y comercial y el ZIP de facturas para la gestoría (#772).
@@ -436,6 +440,7 @@ const MODULES = [
   procesoModule,
   feedbackModule,
   facturaAutomaticaModule,
+  facturacionAjustesModule,
   novedadesModule,
   convocatoriasModule,
   // Certifex: el CRM aprueba y Certifex emite (Matrículas → Certificaciones).
@@ -573,6 +578,7 @@ if (process.env.NODE_ENV !== 'test') {
     // vuelta de ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
     await refrescarTareas();
     iniciarAjustesTareas();
+    await iniciarAjustesAvisos();
     // Y el encendido de cada módulo (gemela de CRM#1276, segunda parte).
     await refrescarModulos();
     iniciarModulos();
