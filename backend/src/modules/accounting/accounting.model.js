@@ -6,6 +6,7 @@ import { FACTURA_DE } from '../invoices/invoices.model.js';
 import { COBRADO_DE } from '../conversions/cobrado.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora, pesoDeLaGestora } from '../conversions/parteDeGestora.js';
+import { VENTA_VENCIDA, SUSCRIPCION_SIN_PLAN, VENCE_LA_VENTA } from '../conversions/venta-vencida.js';
 
 // ============================================================
 // DASHBOARD ACCOUNTING
@@ -114,10 +115,9 @@ export async function getDashboardStats({ projectId, projectIds = null, from, to
             c.fecha_conversion,
             l.nombre as lead_nombre, l.email as lead_email,
             p.nombre as proyecto_nombre,
-            CASE
-              WHEN c.fecha_compromiso_pago IS NOT NULL AND c.fecha_compromiso_pago < CURRENT_DATE THEN true
-              ELSE false
-            END AS vencido
+            -- Con plan, por sus cuotas; sin plan, por el compromiso, salvo suscripción activa (CRM#1570).
+            ${VENTA_VENCIDA('c')} AS vencido,
+            ${SUSCRIPCION_SIN_PLAN('c')} AS suscripcion_sin_plan
      FROM conversions c
      -- Lo cobrado, de sus pagos (#692).
      CROSS JOIN LATERAL (SELECT ${COBRADO_DE('c')} AS cobrado) cob
@@ -134,11 +134,9 @@ export async function getDashboardStats({ projectId, projectIds = null, from, to
   const { rows: recTotals } = await query(
     `SELECT COUNT(*)::int AS num,
             COALESCE(SUM((c.importe_total - cob.cobrado) * ${PESO(nB)}), 0) AS total,
-            COALESCE(SUM(CASE WHEN c.fecha_compromiso_pago IS NOT NULL
-                               AND c.fecha_compromiso_pago < CURRENT_DATE
+            COALESCE(SUM(CASE WHEN ${VENTA_VENCIDA('c')}
                               THEN (c.importe_total - cob.cobrado) * ${PESO(nB)} ELSE 0 END), 0) AS total_vencido,
-            COUNT(*) FILTER (WHERE c.fecha_compromiso_pago IS NOT NULL
-                               AND c.fecha_compromiso_pago < CURRENT_DATE)::int AS num_vencido
+            COUNT(*) FILTER (WHERE ${VENTA_VENCIDA('c')})::int AS num_vencido
      FROM conversions c
      CROSS JOIN LATERAL (SELECT ${COBRADO_DE('c')} AS cobrado) cob
      WHERE cob.cobrado < c.importe_total ${convProjFilter} ${DEL_EQUIPO(nB)}`,
@@ -263,7 +261,9 @@ export async function getReceivable({ projectId = null, projectIds = null, respo
              l.responsable_id, u.nombre AS gestora_nombre,
              NULL::int AS cuota_numero,
              (c.importe_total - cob.cobrado)::numeric AS importe,
-             c.fecha_compromiso_pago AS vence,
+             -- Sin fecha si se cobra por suscripción sin plan de cuotas (CRM#1570): la
+             -- de compromiso es la de pagarlo todo y la haría «vencida» yendo al día.
+             ${VENCE_LA_VENTA('c')} AS vence,
              NULL::timestamptz AS cobro_auto_cancelado_el, NULL::text AS cobro_auto_cancelado_motivo
         FROM conversions c
         -- Lo cobrado, de sus pagos (#692).
