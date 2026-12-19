@@ -22568,6 +22568,188 @@
   ]
  },
  {
+  "id": "GET /api/whatsapp-app/app/yo",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/app/yo",
+  "relativa": "GET /app/yo",
+  "controlador": "yo",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/latido",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/latido",
+  "relativa": "POST /app/latido",
+  "controlador": "latido",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/lote",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/lote",
+  "relativa": "POST /app/lote",
+  "controlador": "lote",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/whatsapp-app/app/adjunto",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "PUT",
+  "ruta": "/api/whatsapp-app/app/adjunto",
+  "relativa": "PUT /app/adjunto",
+  "controlador": "adjunto",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/sin-archivo",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/sin-archivo",
+  "relativa": "POST /app/sin-archivo",
+  "controlador": "sinArchivo",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/fin-envio",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/fin-envio",
+  "relativa": "POST /app/fin-envio",
+  "controlador": "finEnvio",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/mia",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/mia",
+  "relativa": "GET /mia",
+  "controlador": "mia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/clave",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/clave",
+  "relativa": "POST /clave",
+  "controlador": "generarClave",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/whatsapp-app/clave",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "DELETE",
+  "ruta": "/api/whatsapp-app/clave",
+  "relativa": "DELETE /clave",
+  "controlador": "anularClave",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/descarga",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/descarga",
+  "relativa": "GET /descarga",
+  "controlador": "descargar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/equipo",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/equipo",
+  "relativa": "GET /equipo",
+  "controlador": "equipo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/widget/config",
   "tipo": "ruta",
   "modulo": "widget",
