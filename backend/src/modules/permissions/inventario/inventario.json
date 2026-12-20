@@ -23748,6 +23748,30 @@
   "puerta": "mcp.rechazar_ajenas"
  },
  {
+  "id": "POST /api/mcp/ · whatsapp.evaluar_ia",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas del seguimiento de WhatsApp con IA (CRM#1572)",
+  "regla": "soloSuperadmin",
+  "puerta": "whatsapp.evaluar_ia"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · whatsapp.evaluar_ia",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas del seguimiento de WhatsApp con IA (CRM#1572)",
+  "regla": "soloSuperadmin",
+  "puerta": "whatsapp.evaluar_ia"
+ },
+ {
   "id": "GET /api/whatsapp/chats · whatsapp.supervisar",
   "tipo": "condicion",
   "modulo": "whatsapp",
