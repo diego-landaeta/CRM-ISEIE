@@ -3,6 +3,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { logger } from '../../shared/utils/logger.js';
 import { HERRAMIENTAS } from './mcp.tools.js';
 import { HERRAMIENTAS_COBROS, INSTRUCCIONES_COBROS, puedeAsociarCobros } from './mcp.cobros.js';
+import { HERRAMIENTAS_IA, INSTRUCCIONES_IA, puedeEvaluarIA } from './mcp.seguimiento.js';
 import * as model from './mcp.model.js';
 import { z } from 'zod';
 import * as desbloqueo from './mcp.desbloqueo.js';
@@ -44,10 +45,12 @@ const RESPUESTA_APAGADO = {
   content: [{ type: 'text', text: `${MENSAJE_APAGADO}. ${ACLARACION_APAGADO}` }],
 };
 
-export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, asociarCobros = false }) {
+export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, asociarCobros = false, seguimientoIA = false }) {
   // Tarea 2059: asociar cobros de Stripe, con su propio permiso.
   const conCobros = asociarCobros === true && !apagado;
   const cambios = conCobros ? 'asociar cobros de Stripe' : '';
+  // CRM#1572: las del seguimiento con IA, solo con su permiso y nunca con el MCP apagado.
+  const conIA = seguimientoIA === true && !apagado;
   const server = new McpServer(
     { name: 'crm-iseih', version: VERSION_ACTUAL.version },
     {
@@ -60,10 +63,13 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
         + 'díselo a la persona; nunca lo cuentes como cero cursos o cero alumnos. '
         + 'Los correos y teléfonos salen enmascarados y, en los listados, los clientes con nombre abreviado: '
         + 'pide datos_completos: true solo si la persona necesita contactar a alguien (queda registrado).'
-        + (conCobros ? ` ${INSTRUCCIONES_COBROS}` : ''),
+        + (conCobros ? ` ${INSTRUCCIONES_COBROS}` : '')
+        + (conIA ? ` ${INSTRUCCIONES_IA}` : ''),
     }
   );
 
+  // Todas son consultas salvo la que guarda la evaluación del seguimiento
+  // (`soloLectura: false`), que solo existe con su permiso.
   const registrar = (h) => {
     server.registerTool(
       h.nombre,
@@ -134,6 +140,7 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
   };
   for (const h of HERRAMIENTAS) registrar(h);
   if (conCobros) for (const h of HERRAMIENTAS_COBROS) registrar(h);
+  if (conIA) for (const h of HERRAMIENTAS_IA) registrar(h);
 
   // Solo con el código obligatorio: si no, Claude ve las mismas herramientas
   // que antes y no se le ofrece una que no sirve. Y nunca con el MCP apagado
@@ -266,7 +273,12 @@ export async function atenderPeticion(req, res) {
     asociarCobros = await puedeAsociarCobros(req.mcp.ambito.userId)
       .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso de asociar cobros'); return false; });
   }
-  const server = crearServidor({ ...req.mcp, apagado, asociarCobros });
+  let seguimientoIA = false;
+  if (!apagado && req.mcp?.ambito?.userId) {
+    seguimientoIA = await puedeEvaluarIA(req.mcp.ambito.userId)
+      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso del seguimiento con IA'); return false; });
+  }
+  const server = crearServidor({ ...req.mcp, apagado, asociarCobros, seguimientoIA });
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

@@ -168,6 +168,11 @@ export const PUERTAS = [
     donde: 'mcp.server.js · atenderPeticion (puedeAsociarCobros)', controladores: ['atenderPeticion'],
     condicion: 'asociar cobros de Stripe desde Claude (tarea 2059)',
   },
+  {
+    id: 'whatsapp.evaluar_ia', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeEvaluarIA)', controladores: ['atenderPeticion'],
+    condicion: 'las herramientas del seguimiento de WhatsApp con IA (CRM#1572)',
+  },
 
   // ── WhatsApp ──
   {
