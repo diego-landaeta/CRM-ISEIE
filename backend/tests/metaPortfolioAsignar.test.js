@@ -21,7 +21,7 @@ const U = {};
 const T = {};
 const P = {};
 const ids = { projects: [] };
-let portfolioId, discoveredId;
+let portfolioId, discoveredId, portfolioRotoId, discoveredRotoId;
 
 async function persona(clave, role, { campus = [], permiso = false } = {}) {
   const u = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', $3) RETURNING id, email`,
@@ -44,6 +44,8 @@ beforeAll(async () => {
   await persona('adminA', 'admin', { campus: ['A'], permiso: true });
   // Colaborador cualquiera, sin el permiso.
   await persona('sinPermiso', 'colaborador', {});
+  // Superadmin: el único que llega hasta el servicio (Diego, 16/12 → 18/12).
+  await persona('superadmin', 'superadmin', {});
 
   const portfolio = await one(
     `INSERT INTO meta_business_portfolios (business_id, nombre, access_token_enc)
@@ -57,12 +59,27 @@ beforeAll(async () => {
     [portfolioId, `act_${MARCA}`, MARCA]
   );
   discoveredId = descubierta.id;
+
+  const portfolioRoto = await one(
+    `INSERT INTO meta_business_portfolios (business_id, nombre, access_token_enc)
+     VALUES ($1, $2, $3) RETURNING id`,
+    [`${MARCA}-biz-roto`, `${MARCA} Roto`, 'no-es-un-token-cifrado-valido']
+  );
+  portfolioRotoId = portfolioRoto.id;
+  const descubiertaRota = await one(
+    `INSERT INTO meta_portfolio_discovered_accounts (portfolio_id, ad_account_id, nombre, estado)
+     VALUES ($1, $2, $3, 'nueva') RETURNING id`,
+    [portfolioRotoId, `act_${MARCA}_roto`, `${MARCA} Token Roto`]
+  );
+  discoveredRotoId = descubiertaRota.id;
 });
 
 afterAll(async () => {
   const us = Object.values(U).map((u) => u.id);
   await q('DELETE FROM meta_portfolio_discovered_accounts WHERE portfolio_id = $1', [portfolioId]);
   await q('DELETE FROM meta_business_portfolios WHERE id = $1', [portfolioId]);
+  await q('DELETE FROM meta_portfolio_discovered_accounts WHERE portfolio_id = $1', [portfolioRotoId]);
+  await q('DELETE FROM meta_business_portfolios WHERE id = $1', [portfolioRotoId]);
   await q('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::int[])', [us]);
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [us]);
   await q('DELETE FROM user_activity_log WHERE user_id = ANY($1::int[])', [us]);
@@ -89,4 +106,12 @@ describe('Asignar una cuenta del portfolio de Meta', () => {
       .set(como('sinPermiso')).send({ project_id: P.A });
     expect(r.status).toBe(403);
   });
+
+  it('si el token del portfolio no se puede descifrar, da un error claro, no un 500 crudo (Diego, 16/12)', async () => {
+    const r = await request.post(`/api/meta-ads/portfolios/discovered/${discoveredRotoId}/assign`)
+      .set(como('superadmin')).send({ project_id: P.A });
+    expect(r.status, JSON.stringify(r.body)).toBe(400);
+    expect(r.body.code).toBe('PORTFOLIO_TOKEN_INVALIDO');
+  });
 });
+

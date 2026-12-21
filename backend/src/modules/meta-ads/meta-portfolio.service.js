@@ -150,7 +150,12 @@ export async function assignDiscoveredAccount(discoveredId, { projectId, userId 
   if (!descubierta) throw new AppError('Cuenta no encontrada', 404, 'DISCOVERED_NOT_FOUND');
   if (descubierta.estado === 'asignada') throw new AppError('Ya está asignada', 400, 'YA_ASIGNADA');
 
-  const accessToken = unpackToken(descubierta.access_token_enc);
+  let accessToken;
+  try {
+    accessToken = unpackToken(descubierta.access_token_enc);
+  } catch {
+    throw new AppError('La conexión del portfolio caducó: vuelve a conectarlo.', 400, 'PORTFOLIO_TOKEN_INVALIDO');
+  }
   let info;
   try {
     info = await metaClient.validateConnection({ adAccountId: descubierta.ad_account_id, accessToken });
