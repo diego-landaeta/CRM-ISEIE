@@ -137,9 +137,10 @@ describe('los recorridos de Finanzas', () => {
     for (const p of r.pasos.filter((x) => x.donde)) {
       const n = nombreDe(p.donde);
       expect(n, `«${p.donde}» no es un data-recorrido`).toBeTruthy();
-      // Fijo (`="x"`) o solo en la primera fila (`={i === 0 ? 'x' : undefined}`).
+      // Fijo (`="x"`) o solo en la primera fila (`={i === 0 ? 'x' : undefined}`). También
+      // `recorrido="x"`: la franja de cifras lo pone en su `data-recorrido` (gemela de CRM#1441).
       expect(codigo, `falta data-recorrido="${n}" en ${r.pantalla.join(', ')}`)
-        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')`));
+        .toMatch(new RegExp(`(?:data-)?recorrido=(?:"${n}"|\\{[^}]*'${n}')`));
     }
   });
 });
