@@ -7,7 +7,7 @@ import { resolveRegimenClave } from './fiscal-engine.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { gestorasACargo } from '../../shared/utils/roles.js';
 import { tieneAccesoFacturacion } from './invoices.alcance.js';
-import { CLASE_FACTURA, SOSPECHA_DUPLICADA } from './clase.sql.js';
+import { CLASE_FACTURA, SOSPECHA_DUPLICADA, NO_ES_ABONO_DE_PROFORMA } from './clase.sql.js';
 import { recalcularCobrado } from '../conversions/cobrado.js';
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
 import { frenarSiPosibleDuplicada, vieneConfirmada, normalizarNif } from './posible-duplicada.js';
@@ -1149,6 +1149,7 @@ const COBRADO_DE_LA_VENTA = `GREATEST(COALESCE(c.importe_pagado, 0),
 const FACTURADO_DE_LA_VENTA = `COALESCE((SELECT SUM(i.total) FROM invoices i
           WHERE i.conversion_id = c.id
             AND i.tipo IN ('normal', 'rectificativa')
+            AND ${NO_ES_ABONO_DE_PROFORMA('i')}
             AND i.estado NOT IN ('cancelada', 'borrador')), 0)`;
 
 /** Lo que lleva cobrado y facturado una venta, para `motivoParaNoFacturarDeMas`. */
