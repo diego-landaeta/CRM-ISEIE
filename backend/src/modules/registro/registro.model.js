@@ -372,6 +372,8 @@ function enCristiano(action, details) {
     'factura.eliminar_por_error': `Eliminó la factura ${d.codigo || `#${d.invoice_id}`}, emitida por error: ${d.motivo || '—'}`,
     // CRM#1276: Configuración › Módulos y tareas programadas.
     'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
+    // #891 (gemela de CRM#1277): Conexión › MCP › Seguridad. Solo qué ajustes, nunca los valores.
+    'mcp.seguridad': `Cambió la seguridad del MCP: ${(d.claves || []).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
     // CRM-ISEIE#876 (gemela de CRM#1258): Productos › Formaciones › «Ordenar 1…n». Una fila por campus.

@@ -166,6 +166,7 @@ import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 import tasksModule from './modules/tasks/index.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
 import { iniciarAjustes as iniciarAjustesAvisos } from './modules/avisos-sistema/avisos.ajustes.js';
+import { iniciarAjustes as iniciarAjustesMcp } from './modules/mcp/mcp.ajustes.js';
 import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js';
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
@@ -586,6 +587,10 @@ if (process.env.NODE_ENV !== 'test') {
     // vuelta de ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
     await refrescarTareas();
     iniciarAjustesTareas();
+    // #891 (gemela de CRM#1277): la seguridad del MCP puesta en la pantalla, antes
+    // de la primera petición (si no, tras un reinicio había un momento en que
+    // mandaba el .env).
+    await iniciarAjustesMcp();
     await iniciarAjustesAvisos();
     // Y el encendido de cada módulo (gemela de CRM#1276, segunda parte).
     await refrescarModulos();

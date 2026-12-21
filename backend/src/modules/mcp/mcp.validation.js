@@ -35,3 +35,10 @@ export const interruptorSchema = z.object({
 export const decisionSchema = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
 });
+
+// La seguridad del MCP desde la pantalla (#891, gemela de CRM#1277).
+export const seguridadSchema = z.object({
+  cambios: z.record(z.string().regex(/^MCP_[A-Z_]+$/), z.union([z.boolean(), z.number(), z.string().max(2000), z.null()])),
+});
+
+

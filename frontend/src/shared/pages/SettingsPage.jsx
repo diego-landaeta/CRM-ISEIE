@@ -1493,6 +1493,24 @@ function AvisosSection() {
         </div>
       ))}
 
+      {datos?.mcpAvisoEmail && (
+        <div className="rounded-2xl border border-border bg-muted/20 p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <Megaphone size={16} className="text-muted-foreground flex-shrink-0" />
+            <h4 className="text-sm font-semibold flex-1">{datos.mcpAvisoEmail.etiqueta}</h4>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-muted text-muted-foreground">
+              {ORIGEN[datos.mcpAvisoEmail.origen]}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {datos.mcpAvisoEmail.valor || datos.mcpAvisoEmail.nota || 'Sin configurar.'}
+          </p>
+          <Link to={datos.mcpAvisoEmail.enlace} className="inline-flex items-center gap-1 text-xs text-primary hover:underline mt-1">
+            Cambiar en Conexión → MCP → Seguridad <ArrowSquareOut size={12} />
+          </Link>
+        </div>
+      )}
+
       {datos && (
         <div className="flex items-center gap-2 justify-end">
           {cambiados.length > 0 && (
