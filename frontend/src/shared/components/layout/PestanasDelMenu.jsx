@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useSt
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
+import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { BarraDePestanas } from '@/shared/components/ui/SubNav';
-import { esSoloColaboraciones, pestanasDeLaRuta, RUTA_HOY } from './Sidebar';
+import { construirNavSections, esSoloColaboraciones, pestanasDeLaRuta, RUTA_HOY } from './Sidebar';
 import SectionTabs from './SectionTabs';
 
 /*
@@ -53,8 +54,11 @@ export function usePestanasDelMenu() {
   const { pathname } = useLocation();
   const { user, permissions } = useAuth();
   const { can } = usePermission();
+  // El menú en vivo (#892): Diplomas sale si el servidor lo tiene encendido.
+  const certifexPanel = useCertifexPanel();
+  const secciones = useMemo(() => construirNavSections(certifexPanel), [certifexPanel]);
   if (!user || !permissions) return null;
-  return pestanasDeLaRuta(pathname, { user, can, soloColab: esSoloColaboraciones(user) });
+  return pestanasDeLaRuta(pathname, { user, can, soloColab: esSoloColaboraciones(user), secciones });
 }
 
 /**
