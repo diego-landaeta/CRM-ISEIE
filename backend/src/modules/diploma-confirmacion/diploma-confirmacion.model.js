@@ -301,7 +301,8 @@ export async function deLaFicha(leadId, { campusPermitidos = null } = {}) {
   const { rows } = await query(
     `SELECT d.matricula_id, d.centro, d.project_id, p.nombre AS campus, d.estado, d.curso_nombre,
             d.created_at AS pedido_at, d.caduca_at, d.enviado_at, d.envio_simulado, d.envio_error,
-            d.respondido_at, d.aplicado_at, d.aplicar_error, d.nexpediente, d.emitido_at, d.diploma_enviado_at
+            d.respondido_at, d.aplicado_at, d.aplicar_error, d.nexpediente, d.emitido_at, d.diploma_enviado_at,
+            d.recordatorio_1_at, d.recordatorio_2_at, d.recordatorio_error
        FROM diploma_confirmaciones d
        LEFT JOIN projects p ON p.id = d.project_id
       WHERE d.lead_id = $1 AND d.estado <> 'anulado'

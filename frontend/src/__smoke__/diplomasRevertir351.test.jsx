@@ -19,7 +19,8 @@ import { MemoryRouter } from 'react-router-dom';
    · si el servidor dice que no, el diálogo sigue abierto con el mensaje;
    · lo revertido sale en «Aprobados sin diploma» con el número anulado;
    · prevención: «Aprobar y emitir» algo que saldría «Con lo de Moodle» lo avisa antes,
-     con «Editar» a mano; lo que tiene programa, no.
+     con «Editar» a mano; lo que tiene programa, no. Desde la #954, solo con el temario
+     revisado (formación elegida o programa escrito): sin él, la fila pide revisarlo.
 */
 
 const datos = vi.hoisted(() => {
@@ -44,9 +45,10 @@ const datos = vi.hoisted(() => {
     estado: { conectado: true, nombre: 'CRM de prueba' },
     disponible: { disponible: true, motivo: null },
     pendientes: [
-      fila(1, 'Ana Con Programa'),
+      // #954: con la formación elegida (temario revisado), para que la fila ofrezca «Aprobar y emitir».
+      fila(1, 'Ana Con Programa', { programaCrm: { programa: { horas: 100, modulos: [{ titulo: 'Módulo uno' }] }, formacion: { id: 70, nombre: 'Curso en Nutrición', numModulos: 1 }, motivo: null, editado: false, elegida: true } }),
       fila(2, 'Berta Con Moodle', { programaCrm: { programa: null, formacion: null, motivo: 'No hay una venta que encaje.' } }),
-      fila(3, 'Carla Sin Modulos', { programaCrm: { programa: { horas: 100, modulos: [] }, formacion: null, motivo: null, editado: false, elegida: false } }),
+      fila(3, 'Carla Sin Modulos', { programaCrm: { programa: { horas: 100, modulos: [] }, formacion: { id: 71, nombre: 'Curso sin módulos', numModulos: 0 }, motivo: null, editado: false, elegida: true } }),
       fila(4, 'Diana Elegida Sintemario', {
         edicion: { emailCrm: null, productoId: 77, programaEditado: null, por: 'x', en: '2026-11-12T10:00:00Z' },
         programaCrm: { programa: null, formacion: { id: 77, nombre: 'Programa sin temario', numModulos: null }, motivo: '«Programa sin temario» no tiene horas ni módulos en el CRM.', editado: false, elegida: true },
@@ -480,10 +482,18 @@ describe('«Aprobados sin diploma»: lo revertido', () => {
 describe('prevención: «Aprobar y emitir» algo que saldría «Con lo de Moodle»', () => {
   it('lo avisa antes, y «Editar» abre la revisión de esa solicitud', async () => {
     abrir({});
-    const berta = await filaDe('Berta Con Moodle');
-    fireEvent.click(within(berta).getByRole('button', { name: /Aprobar y emitir/ }));
+    const carla = await filaDe('Carla Sin Modulos');
+    fireEvent.click(within(carla).getByRole('button', { name: /Aprobar y emitir/ }));
     expect(await screen.findByText('Saldrá «Con lo de Moodle»')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Editar los datos de Berta Con Moodle antes de emitir/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Editar los datos de Carla Sin Modulos antes de emitir/ }));
+    expect(await screen.findByRole('dialog', { name: 'Revisar datos antes de aprobar' })).toBeTruthy();
+  });
+
+  it('sin programa del CRM y sin revisar, la fila no aprueba: «Revisar el temario» abre «Editar» (#954)', async () => {
+    abrir({});
+    const berta = await filaDe('Berta Con Moodle');
+    expect(within(berta).queryByRole('button', { name: /Aprobar y emitir/ })).toBeNull();
+    fireEvent.click(within(berta).getByRole('button', { name: /Revisar el temario/ }));
     expect(await screen.findByRole('dialog', { name: 'Revisar datos antes de aprobar' })).toBeTruthy();
   });
 
@@ -504,10 +514,19 @@ describe('prevención: «Aprobar y emitir» algo que saldría «Con lo de Moodle
   });
 
   it('con una formación elegida a mano sin temario, dice que NO se emitirá, no que saldrá sin temario', async () => {
-    abrir({});
-    const diana = await filaDe('Diana Elegida Sintemario');
-    fireEvent.click(within(diana).getByRole('button', { name: /Aprobar y emitir/ }));
-    expect(await screen.findByText('No se emitirá')).toBeTruthy();
-    expect(screen.queryByText(/Saldrá sin el temario oficial|Saldrá «Con lo de Moodle»/)).toBeNull();
+    // #954: en Pendientes, sin programa no está revisada y la fila pide revisarla; el aviso
+    // sigue en «Emitir» de «Aprobados sin diploma».
+    const antes = datos.sinEmitir;
+    datos.sinEmitir = [...antes, { ...datos.pendientes[3], decision: antes[0].decision }];
+    try {
+      abrir({});
+      const diana = await filaDe('Diana Elegida Sintemario');
+      expect(within(diana).getByRole('button', { name: /Revisar el temario/ })).toBeTruthy();
+      fireEvent.click(await screen.findByRole('button', { name: /^Emitir 2/ }));
+      expect(await screen.findByText('No se emitirá')).toBeTruthy();
+      expect(screen.queryByText(/Saldrá sin el temario oficial|Saldrá «Con lo de Moodle»/)).toBeNull();
+    } finally {
+      datos.sinEmitir = antes;
+    }
   });
 });

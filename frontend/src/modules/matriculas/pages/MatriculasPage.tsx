@@ -14,7 +14,7 @@ import { toast } from '@/shared/hooks/useToast';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import WebhooksTab from '../components/WebhooksTab';
 import MatriculaDetail from '../components/MatriculaDetail';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { ponerAmbito, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 // El recorrido guiado del listado (#619, tanda G). Certificaciones y Diplomas no lo llevan: son de Certifex.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -106,10 +106,11 @@ export default function MatriculasPage() {
     }
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   // Certificaciones y Diplomas (Certifex) se encienden por configuración
-  // (VITE_CERTIFEX_PANEL, ver shared/lib/certifexPanel.ts): apagadas en producción
-  // mientras no se enlace Certifex; apagadas, la dirección cae en el listado.
-  const enCertificaciones = CERTIFEX_PANEL && location.pathname.replace(/\/$/, '').endsWith('/certificaciones');
-  const enDiplomas = CERTIFEX_PANEL && location.pathname.replace(/\/$/, '').endsWith('/diplomas');
+  // (#892, ver shared/lib/certifexPanel.ts): apagadas mientras no se enlace
+  // Certifex; apagadas, la dirección cae en el listado.
+  const certifexPanel = useCertifexPanel();
+  const enCertificaciones = certifexPanel && location.pathname.replace(/\/$/, '').endsWith('/certificaciones');
+  const enDiplomas = certifexPanel && location.pathname.replace(/\/$/, '').endsWith('/diplomas');
   const enCertifex = enCertificaciones || enDiplomas;
   // Los mismos roles que la API: emitir es de administración; las consultas de la web
   // las ve también soporte.
@@ -271,7 +272,7 @@ export default function MatriculasPage() {
             <PlugsConnected size={14} /> <span className="hidden sm:inline">Webhooks de admisión</span><span className="sm:hidden">Webhooks</span>
           </button>
         )}
-        {CERTIFEX_PANEL && verConsultas && (
+        {certifexPanel && verConsultas && (
           <button
             onClick={() => navigate('/matriculas/certificaciones')}
             className={`flex items-center gap-2 px-3 h-9 text-sm font-bold border-b-2 focus:outline-none focus:ring-2 focus:ring-primary/40 ${enCertificaciones ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
@@ -279,7 +280,7 @@ export default function MatriculasPage() {
             <Certificate size={14} /> Certificaciones
           </button>
         )}
-        {CERTIFEX_PANEL && verDiplomas && (
+        {certifexPanel && verDiplomas && (
           <button
             ref={pestanaDiplomas}
             aria-current={enDiplomas ? 'page' : undefined}

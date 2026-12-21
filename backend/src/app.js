@@ -16,6 +16,8 @@ import productsModule from './modules/products/index.js';
 import conversionsModule from './modules/conversions/index.js';
 import salesModule from './modules/sales/index.js';
 import whatsappModule from './modules/whatsapp/index.js';
+import whatsappAppModule from './modules/whatsapp-app/index.js';
+import zadarmaModule from './modules/zadarma/index.js';
 import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
 import notificationsModule from './modules/notifications/index.js';
@@ -71,6 +73,7 @@ import { startAsignacionScheduler } from './jobs/asignacionScheduler.js';
 import projectChannelsModule from './modules/project-channels/index.js';
 import installationModule from './modules/installation/index.js';
 import credentialsModule from './modules/credentials/index.js';
+import avisosSistemaModule from './modules/avisos-sistema/index.js';
 import dossiersModule from './modules/dossiers/index.js';
 import reportsModule from './modules/reports/index.js';
 // Configuración › Módulos y tareas programadas (gemela de CRM#1276): solo super admin.
@@ -85,6 +88,7 @@ import procesoModule from './modules/proceso/index.js';
 import feedbackModule from './modules/feedback/index.js';
 // Factura automática con formulario de datos fiscales (#452, gemela de CRM#764): apagada de serie.
 import facturaAutomaticaModule from './modules/factura-automatica/index.js';
+import facturacionAjustesModule from './modules/facturacion-ajustes/index.js';
 import novedadesModule from './modules/novedades/index.js';
 import certifexModule from './modules/certifex/index.js';
 // El alumno confirma los datos de su diploma antes de emitirlo (gemela de CRM#847). Apagado de serie.
@@ -140,6 +144,8 @@ import { startConsultasCampusScheduler } from './jobs/consultasCampusScheduler.j
 import { startMoodleSincronizacionScheduler } from './jobs/moodleSincronizacionScheduler.js';
 import { startConsultasAlumnosScheduler } from './jobs/consultasAlumnosScheduler.js';
 import { startConsultasResumenScheduler } from './jobs/consultasResumenScheduler.js';
+import { startSupervisionResumenScheduler } from './jobs/supervisionResumenScheduler.js';
+import { startWhatsappSeguimientoScheduler } from './jobs/whatsappSeguimientoScheduler.js';
 import { startConsultasPlazoScheduler } from './jobs/consultasPlazoScheduler.js';
 import { startConsultasCargaScheduler } from './jobs/consultasCargaScheduler.js';
 import { startCertifexReversionesScheduler } from './jobs/certifexReversionesScheduler.js';
@@ -160,11 +166,12 @@ import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 // Tablero de tareas del equipo (#210, paridad con MultiCRM): solo en pruebas.
 import tasksModule from './modules/tasks/index.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
+import { iniciarAjustes as iniciarAjustesAvisos } from './modules/avisos-sistema/avisos.ajustes.js';
 import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js';
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 // Lo que aún no está aprobado para producción: el tablero (#210), las facturas de colaboradores (#202),
 // el aviso de entregas sin corregir (#457) y el plugin del CRM en cada Moodle (#406).
-import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo } from './shared/config/soloEnPruebas.js';
+import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo, zadarmaActiva } from './shared/config/soloEnPruebas.js';
 // El encendido de cada módulo desde la pantalla (gemela de CRM#1276, segunda parte).
 import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
@@ -176,6 +183,7 @@ import { porteroDelWebhook, topeDelEnvio, traducirTope } from './modules/webhook
 import { MAX_ENVIO_BYTES } from './modules/matriculas/admision.archivos.js';
 // La versión del CRM: la primera de Novedades, la misma que enseña el frontal (25/11).
 import { ACTUAL as VERSION_ACTUAL } from './modules/novedades/versiones.js';
+import { iniciarAjustes as iniciarRitmoMoodle } from './shared/services/moodle.ritmo.js';
 
 const app = express();
 const PORT = process.env.PORT || 3005;
@@ -234,6 +242,11 @@ app.use('/api/github/webhook', soloConModulo(() => tareasActivas() && githubTabl
 app.use('/api/stripe-webhook', express.raw({ type: 'application/json', limit: '2mb' }));
 // Igual el de PayPal (#766): la firma se comprueba con el cuerpo tal cual llegó.
 app.use('/api/paypal-webhook', express.raw({ type: 'application/json', limit: '1mb' }));
+
+// El archivo de un mensaje que sube la app de escritorio (gemela de CRM#1572), en bruto
+// y sea del tipo que sea (un .json de un alumno no puede pasar por express.json).
+// 19 MB: por debajo de los 20 MB de Nginx, para que lo que no quepa lo diga la app.
+app.use('/api/whatsapp-app/app/adjunto', express.raw({ type: () => true, limit: '19mb' }));
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
@@ -367,6 +380,12 @@ const conInterruptor = (mod, encendido, { siFalla = true } = {}) => ({ ...mod, e
 const MODULES = [
   authModule,
   whatsappModule,
+  // La app de escritorio de WhatsApp de los comerciales (gemela de CRM#1572): su clave y los chats que manda.
+  whatsappAppModule,
+  // Zadarma (gemela de CRM#137): llamar por la centralita, el registro de cada llamada y su
+  // reporte. Migración 395. En producción, apagado hasta ZADARMA_EN_PRODUCCION=1 (404,
+  // también el aviso); encendido, no hace nada en un campus sin credenciales.
+  conInterruptor(zadarmaModule, zadarmaActiva),
   tutoresModule,
   usersModule,
   projectsModule,
@@ -417,6 +436,7 @@ const MODULES = [
   projectChannelsModule,
   installationModule,
   credentialsModule,
+  avisosSistemaModule,
   dossiersModule,
   reportsModule,
   // El informe mensual por equipo y comercial y el ZIP de facturas para la gestoría (#772).
@@ -429,6 +449,7 @@ const MODULES = [
   procesoModule,
   feedbackModule,
   facturaAutomaticaModule,
+  facturacionAjustesModule,
   novedadesModule,
   convocatoriasModule,
   // Certifex: el CRM aprueba y Certifex emite (Matrículas → Certificaciones).
@@ -557,12 +578,16 @@ process.on('uncaughtException', (err) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  // CRM-ISEIE#868: el ritmo de las llamadas a los Moodle puesto en la pantalla, antes de la
+  // primera llamada a un campus (y al día cada minuto).
+  await iniciarRitmoMoodle();
   app.listen(PORT, async () => {
     logger.info(`CRM-ISEIE API corriendo en puerto ${PORT}`);
     // Gemela de CRM#1276: lo puesto en «Módulos y tareas programadas», antes de la primera
     // vuelta de ninguna tarea (si no, una apagada en la pantalla daría una vuelta al arrancar).
     await refrescarTareas();
     iniciarAjustesTareas();
+    await iniciarAjustesAvisos();
     // Y el encendido de cada módulo (gemela de CRM#1276, segunda parte).
     await refrescarModulos();
     iniciarModulos();
@@ -707,6 +732,10 @@ if (process.env.NODE_ENV !== 'test') {
       ['consultas de los campus', startConsultasCampusScheduler],
       ['alumnos de los campus', startConsultasAlumnosScheduler],
       ['resumen semanal de consultas', startConsultasResumenScheduler],
+      // El resumen de los lunes al supervisor de tutores (#877). El correo, solo con su interruptor (Módulos y tareas programadas).
+      ['resumen semanal al supervisor de tutores', startSupervisionResumenScheduler],
+      // El seguimiento de WhatsApp de cada mañana (CRM-ISEIE#1186): WHATSAPP_SEGUIMIENTO_DISABLED.
+      ['seguimiento de WhatsApp', startWhatsappSeguimientoScheduler],
       ['plazos de las consultas', startConsultasPlazoScheduler],
       ['carga de los tutores', startConsultasCargaScheduler],
       ['cursos pendientes', startCursosPendientesScheduler],

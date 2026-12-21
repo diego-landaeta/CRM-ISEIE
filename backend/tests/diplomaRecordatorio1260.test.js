@@ -8,8 +8,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
  *   aunque la vuelta pase dos veces (o dos a la vez); el día antes de caducar →
  *   otro; si contestó, venció o se apagó el interruptor → nada; el correo
  *   apagado → simulado pero anotado; «Reenviar» → los recordatorios vuelven a
- *   empezar; queda anotado (en Pendientes y en la ficha se verá con el paso 2,
- *   CRM-ISEIE#810); al vencer, la
+ *   empezar; queda anotado y se ve en Pendientes y en la ficha; al vencer, la
  *   campana dice cuántos recordatorios salieron.
  *
  * Con base real (la de db-preparar). Lo de fuera, simulado: Certifex, Brevo y
@@ -41,6 +40,8 @@ vi.mock('../src/modules/notifications/notifications.service.js', () => ({
 const { default: pool } = await import('../src/shared/config/db.js');
 const svc = await import('../src/modules/diploma-confirmacion/diploma-confirmacion.service.js');
 const { urlDeLaPagina } = await import('../src/modules/diploma-confirmacion/diploma-confirmacion.emails.js');
+const { conConfirmacion } = await import('../src/modules/diploma-confirmacion/diploma-confirmacion.puerta.js');
+const { deLaFicha } = await import('../src/modules/diploma-confirmacion/diploma-confirmacion.model.js');
 
 const MARCA = `R1${Date.now().toString(36).slice(-6).toUpperCase()}`;
 const BASE = 12_600_000_000 + (Date.now() % 1_000_000) * 100;
@@ -291,7 +292,34 @@ describe('#878 · el correo apagado y el reenvío', () => {
   });
 });
 
-describe('#878 · no se filtra la semilla', () => {
+describe('#878 · se ve en Pendientes y en la ficha, y no se filtra la semilla', () => {
+  it('Pendientes trae cuándo salió cada recordatorio', async () => {
+    const c = alumno();
+    await pedida(c);
+    await aDia(c, 3);
+    await svc.recordar();
+    const filas = [{ matriculaId: c.matriculaId }];
+    await conConfirmacion(filas);
+    expect(filas[0].confirmacion.recordatorioEn).not.toBeNull();
+    expect(filas[0].confirmacion.ultimoRecordatorioEn).toBeNull();
+    expect(filas[0].confirmacion).not.toHaveProperty('token_semilla');
+  });
+
+  it('la ficha trae los dos recordatorios', async () => {
+    const c = alumno();
+    const [{ id: leadId }] = await q('INSERT INTO leads (project_id, nombre, email) VALUES ($1, $2, $3) RETURNING id',
+      [proyecto.id, 'Alumno 878', c.titular.email]);
+    await pedida(c);
+    await aDia(c, 3);
+    await svc.recordar();
+    const [f] = await deLaFicha(leadId);
+    expect(f.recordatorio_1_at).not.toBeNull();
+    expect(f).toHaveProperty('recordatorio_2_at', null);
+    expect(f).not.toHaveProperty('token_semilla');
+    await q('DELETE FROM diploma_confirmaciones WHERE lead_id = $1', [leadId]);
+    await q('DELETE FROM leads WHERE id = $1', [leadId]);
+  });
+
   it('«estados» (el panel) no devuelve la semilla del enlace', async () => {
     const c = alumno();
     await pedida(c);

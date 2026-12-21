@@ -22,6 +22,9 @@ import { esFacturaEmitida, exigirNoEmitida } from './invoices.inmutable.js';
 // La fecha va en el orden del número dentro de la serie (CRM#764 / ISEIE#452, 24/11).
 import { exigirFechaEnOrden, fechaParaNumeroNuevo, fechaQueCabe } from './fecha-en-orden.js';
 import { phoneToCountryName } from '../../shared/utils/countryPrefix.js';
+// Una proforma con número cuenta como facturado, igual que en Reportes y el
+// Dashboard: una sola definición (CRM#1324 / CRM-ISEIE#938, 15/12).
+import { FACTURA_QUE_CUENTA } from '../reports/report.model.js';
 
 // Sociedad emisora de un proyecto (null si no tiene). Helper para numeración.
 async function issuerOfProject(exec, projectId) {
@@ -430,11 +433,22 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     // numeracion fiscal.
     //
     // Asi que si esta empresa ya emitio abonos este año, se sigue por esa serie.
+    //
+    // Pero SOLO si es una serie de abonos. En ICTESS (CRM 360) habia un abono de octubre
+    // guardado en la serie de las facturas («ICTESS», 2026/0090), y por esta
+    // regla el siguiente (el de la proforma 2026/0110, 14/12) tambien se numero
+    // ahi: se comio el 148 de las facturas, que saltaron del 147 al 149. Los
+    // abonos van en su propia numeracion, como en CEDIA («RCEDIA»): una serie
+    // que usa cualquier factura o proforma del año no vale para un abono.
     const { rows: previos } = await client.query(
-      `SELECT serie, codigo FROM invoices
-        WHERE tipo = 'rectificativa' AND project_id = $1 AND ano = $2
-          AND COALESCE(issuer_id, -1) = COALESCE($3, -1)
-        ORDER BY numero DESC LIMIT 1`,
+      `SELECT r.serie, r.codigo FROM invoices r
+        WHERE r.tipo = 'rectificativa' AND r.project_id = $1 AND r.ano = $2
+          AND COALESCE(r.issuer_id, -1) = COALESCE($3, -1)
+          AND NOT EXISTS (
+            SELECT 1 FROM invoices f
+             WHERE f.serie = r.serie AND f.ano = r.ano AND f.tipo <> 'rectificativa'
+          )
+        ORDER BY r.numero DESC LIMIT 1`,
       [orig.project_id, ano, orig.issuer_id || null]
     );
     const baseSerie = String(orig.serie || '').trim();
@@ -797,6 +811,10 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
                         WHERE ${FACTURA_DE(`$${idx++}`)})`);
     params.push(personas.map(Number));
   }
+  // El total de arriba deja fuera toda proforma (`tipo <> 'proforma'`); una
+  // con número sí cuenta como facturado (ver el import de arriba), así que se
+  // suma aparte, con los mismos filtros de proyecto/sociedad/fecha/persona.
+  const condsProforma = [`${FACTURA_QUE_CUENTA} AND i.tipo = 'proforma'`, ...conds.slice(1)];
   const { rows } = await query(
     `SELECT
        COUNT(*) FILTER (WHERE estado <> 'borrador')::int AS total,
@@ -805,7 +823,9 @@ export async function getStats({ projectId, projectIds, issuerId, from, to, esta
        COUNT(*) FILTER (WHERE estado = 'enviada')::int AS enviadas,
        COUNT(*) FILTER (WHERE estado = 'pagada')::int  AS pagadas,
        COUNT(*) FILTER (WHERE estado = 'cancelada')::int AS canceladas,
-       COALESCE(SUM(total) FILTER (WHERE estado <> 'borrador'),0) AS total_facturado,
+       COALESCE(SUM(total) FILTER (WHERE estado <> 'borrador'),0)
+         + (SELECT COALESCE(SUM(i.total),0) FROM invoices i
+             WHERE ${condsProforma.join(' AND ')}) AS total_facturado,
        COALESCE(SUM(total) FILTER (WHERE estado = 'pagada'),0) AS total_cobrado,
        COALESCE(SUM(iva_importe) FILTER (WHERE estado <> 'borrador'),0) AS total_iva
      FROM invoices WHERE ${conds.join(' AND ')}`,
