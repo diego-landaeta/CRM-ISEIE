@@ -126,6 +126,10 @@ export async function conConfirmacion(filas) {
         // Corregida y sin pasar a Certifex: aún no se puede emitir (DATOS_SIN_APLICAR).
         sinAplicar: f.estado === 'corregido' && !f.aplicado_at,
         aplicarError: f.aplicar_error,
+        // #878: cuándo salió cada recordatorio al alumno (a los 3 días y el día antes).
+        recordatorioEn: f.recordatorio_1_at ?? null,
+        ultimoRecordatorioEn: f.recordatorio_2_at ?? null,
+        recordatorioError: f.recordatorio_error ?? null,
       };
     }
   } catch (err) {

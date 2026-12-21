@@ -528,6 +528,11 @@ export async function recibir(cuerpo) {
   // La otra llave de esta persona, si el mensaje la trae. Ver `otraLlaveDe`.
   const otraLlave = otraLlaveDe(key);
 
+  // Lo que manda la app de escritorio (CRM#1572) no viene de Evolution: esa
+  // instancia no existe allí, así que no se le pide la foto, el grupo ni el
+  // adjunto. El archivo lo sube la propia app después (whatsapp-app).
+  const deLaApp = cuerpo?.origen === 'app';
+
   // En un grupo, `pushName` es QUIEN ESCRIBIO, no el grupo.
   //
   // Usarlo como nombre de la conversacion hacia que «Psiko Aprende General»
@@ -595,7 +600,7 @@ export async function recibir(cuerpo) {
   //
   // Va suelta a proposito. Que WhatsApp tarde en dar una foto no puede retrasar
   // la entrada de un mensaje, y que falle no puede perderlo.
-  if (!conv.avatar_url && !esGrupo) {
+  if (!deLaApp && !conv.avatar_url && !esGrupo) {
     evolution.fotoDe(conv.telefono, instancia)
       .then((url) => (url ? model.actualizarAvatar(instancia, conv.jid, url) : null))
       .catch(() => {});
@@ -612,7 +617,7 @@ export async function recibir(cuerpo) {
   // Se pregunta tambien si YA tiene nombre: puede ser uno malo heredado, y el
   // asunto de verdad lo corrige. Una vez cada seis horas por grupo basta —
   // preguntarlo en cada mensaje serian cientos de llamadas de mas.
-  if (esGrupo && tocaMirarElGrupo(conv)) {
+  if (!deLaApp && esGrupo && tocaMirarElGrupo(conv)) {
     evolution.grupoDe(conv.jid, instancia)
       .then((g) => (g ? model.datosDeGrupo(instancia, conv.jid, g.asunto, g.foto) : null))
       .catch(() => {});
@@ -721,14 +726,14 @@ export async function recibir(cuerpo) {
   // conversacion, y no hay nada que esperar.
   if (esHistorial) pulsoHistorial.set(instancia, Date.now());
   let enCola = false;
-  if (fila && tipo !== 'texto' && tipo !== 'otro') {
+  if (!deLaApp && fila && tipo !== 'texto' && tipo !== 'otro') {
     if (media.mereceDescarga({ tipo, ts: fila.ts, esHistorial })) {
       media.encolar({ mensajeId: fila.id, key, message: m, instancia }, !esHistorial);
       enCola = true;
     }
   }
 
-  return { conversacionId: conv.id, guardado: Boolean(fila), duplicado: !fila, tipo, enCola };
+  return { conversacionId: conv.id, mensajeId: fila?.id ?? null, guardado: Boolean(fila), duplicado: !fila, tipo, enCola };
 }
 
 /**

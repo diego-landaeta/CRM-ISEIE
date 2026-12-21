@@ -163,6 +163,11 @@ export const PUERTAS = [
     donde: 'mcp.conexiones.js · decidir', controladores: ['decidirConexion'],
     condicion: 'rechazar un Claude conectado a la URL de otra persona',
   },
+  {
+    id: 'whatsapp.evaluar_ia', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeEvaluarIA)', controladores: ['atenderPeticion'],
+    condicion: 'las herramientas del seguimiento de WhatsApp con IA (CRM#1572)',
+  },
 
   // ── WhatsApp ──
   {
