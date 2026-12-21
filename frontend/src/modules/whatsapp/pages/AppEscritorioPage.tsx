@@ -104,7 +104,7 @@ export default function AppEscritorioPage() {
       />
 
       {mia && (
-        <div className="bg-card border border-border rounded-md p-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div className="border-b border-border py-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div><div className="text-xs text-muted-foreground">Tu app</div><Salud e={mia} /></div>
           {mia.numero && <div><div className="text-xs text-muted-foreground">WhatsApp</div>+{mia.numero}</div>}
           {mia.equipo && <div><div className="text-xs text-muted-foreground">Ordenador</div>{mia.equipo}</div>}
@@ -122,7 +122,7 @@ export default function AppEscritorioPage() {
         </div>
       )}
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-3">
+      <section className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">1.</span> Instala WhatsApp para Windows (obligatorio)</h2>
         <p className="text-sm text-muted-foreground">
           Para escribir a los alumnos se usa <b>WhatsApp para Windows</b>, la aplicación oficial, y no WhatsApp Web en el navegador.
@@ -135,7 +135,7 @@ export default function AppEscritorioPage() {
         </a>
       </section>
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-3">
+      <section className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">2.</span> Descarga e instala la app del CRM</h2>
         <p className="text-sm text-muted-foreground">
           Solo para Windows. Se instala sin pedir permisos de administrador, arranca sola con el ordenador y se queda junto al reloj.
@@ -149,7 +149,7 @@ export default function AppEscritorioPage() {
         )}
       </section>
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-3">
+      <section className="border-b border-border py-5 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">3.</span> Conecta la app del CRM</h2>
 
         {codigo ? (
@@ -201,7 +201,7 @@ export default function AppEscritorioPage() {
         )}
       </section>
 
-      <section className="bg-card border border-border rounded-md p-4 space-y-2">
+      <section className="border-b border-border py-5 space-y-2">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">4.</span> Vincula la app del CRM a tu WhatsApp</h2>
         <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
           <li>La app del CRM te enseña un código QR (es otro distinto del de WhatsApp para Windows).</li>
@@ -211,7 +211,7 @@ export default function AppEscritorioPage() {
       </section>
 
       {supervisa && (
-        <section className="bg-card border border-border rounded-md p-4 space-y-3">
+        <section className="border-b border-border py-5 space-y-3">
           <h2 className="font-semibold">Cómo va la de cada persona</h2>
           {!equipo ? (
             <p className="text-sm text-muted-foreground">Cargando…</p>
