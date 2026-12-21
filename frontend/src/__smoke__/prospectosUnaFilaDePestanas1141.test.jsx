@@ -20,6 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 1 }, pe
 vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 vi.mock('@/shared/components/layout/Sidebar', () => ({
   esSoloColaboraciones: () => false,
+  construirNavSections: () => [],
   rutaPermitida: () => true,
   RUTA_HOY: '/dashboard',
   pestanasDeLaRuta: () => ({
