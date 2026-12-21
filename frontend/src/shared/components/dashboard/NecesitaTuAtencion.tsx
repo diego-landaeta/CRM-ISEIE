@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Certificate, Bank, ShieldWarning, ChatCircleText, Receipt, CheckCircle } from '@phosphor-icons/react';
+import { Certificate, Bank, ShieldWarning, ChatCircleText, Receipt, CheckCircle, UserPlus, ListChecks } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
@@ -23,6 +23,10 @@ import { Button } from '@/shared/components/ui/button';
  *   · Disputas abiertas: `/stripe-payments/disputas` → resumen.abiertas.
  *   · Consultas sin responder: `/consultas?estado=pendientes` → total.
  *   · Ventas sin factura: `/invoices/ventas-sin-factura` → cuántas.
+ *   · Tareas vencidas: `/tasks?ver=mias&vencidas=true` (lo que lleva, supervisa o
+ *     creó quien mira, sin terminar y con la fecha pasada), como «Solo vencidas».
+ *   · Prospectos sin gestora: el `sin_asignar` de `/leads/stats` que Hoy ya pide;
+ *     solo a quien puede asignar (`leads.assign`), que es quien lo resuelve.
  */
 
 interface Fila {
@@ -42,9 +46,11 @@ const HORA = 3600 * 1000;
 interface Props {
   /** Todo con borde: en el Hoy de la gestora el azul ya es el de la fila elegida de la cola (pasada 1). */
   sinPrimario?: boolean;
+  /** Prospectos abiertos sin gestora (de `/leads/stats`, que Hoy ya pide). */
+  sinGestora?: number | null;
 }
 
-export default function NecesitaTuAtencion({ sinPrimario = false }: Props = {}) {
+export default function NecesitaTuAtencion({ sinPrimario = false, sinGestora = null }: Props = {}) {
   const navigate = useNavigate();
   const { activeProject } = useProjectContext();
   const { can } = usePermission();
@@ -136,6 +142,20 @@ export default function NecesitaTuAtencion({ sinPrimario = false }: Props = {}) 
       }]);
     }
 
+    if (can('tasks.view_own') || can('tasks.view_all')) {
+      peticiones.push(['tareas', async () => {
+        const r: any = await client.get('/tasks?ver=mias&vencidas=true');
+        const lista = Array.isArray(r?.data) ? r.data : [];
+        const n = lista.length;
+        return n > 0 ? {
+          clave: 'tareas', icono: ListChecks,
+          titulo: n === 1 ? 'Una tarea vencida' : `${numero(n)} tareas vencidas`,
+          detalle: 'Tuyas o que supervisas, con la fecha límite pasada',
+          boton: 'Ver tareas', a: '/tareas',
+        } : null;
+      }]);
+    }
+
     setFilas({});
     setPendientes(peticiones.length);
     for (const [clave, pedir] of peticiones) {
@@ -152,8 +172,17 @@ export default function NecesitaTuAtencion({ sinPrimario = false }: Props = {}) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProject?.id]);
 
-  const visibles = ['diplomas', 'banco', 'disputas', 'consultas', 'facturar']
-    .map((k) => filas[k])
+  // «Sin gestora» no pide nada: el número llega de Hoy. En ISEIE Prospectos vive en /leads.
+  const nSinGestora = Number(sinGestora || 0);
+  const filaSinGestora: Fila | null = can('leads.assign') && nSinGestora > 0 ? {
+    clave: 'sin_gestora', icono: UserPlus,
+    titulo: `${plural(nSinGestora, 'prospecto', 'prospectos')} sin gestora`,
+    detalle: 'Abiertos y sin nadie que los lleve',
+    boton: 'Asignar', a: '/leads?qf=sin-gestora',
+  } : null;
+
+  const visibles = ['tareas', 'sin_gestora', 'diplomas', 'banco', 'disputas', 'consultas', 'facturar']
+    .map((k) => (k === 'sin_gestora' ? filaSinGestora : filas[k]))
     .filter((f): f is Fila => !!f);
   const cargando = pendientes > 0;
 

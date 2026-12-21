@@ -290,8 +290,8 @@ export default function DashboardPage() {
               toca de la cola (#130); a la derecha, 380 px con el equipo y «Cómo voy». */}
           <div className="grid lg:grid-cols-[minmax(0,1fr)_380px]">
             <div className="min-w-0">
-              <NecesitaTuAtencion />
-              {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} />}
+              <NecesitaTuAtencion sinGestora={stats?.sin_asignar} />
+              {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} conLista onAbrir={setDrawerLeadId} />}
               {/* El equipo, debajo de lo que toca (pasada 1): la columna de la derecha
                   llegaba 225 px más abajo y dejaba un hueco vacío. */}
               <EquipoHoy projectId={proyectoReal} enColumnaAncha />
@@ -334,7 +334,7 @@ export default function DashboardPage() {
           )}
         >
           {/* Con borde: el azul de la gestora es el de su fila elegida (pasada 1). */}
-          <NecesitaTuAtencion sinPrimario />
+          <NecesitaTuAtencion sinPrimario sinGestora={stats?.sin_asignar} />
         </ColaDeHoy>
       )}
 
