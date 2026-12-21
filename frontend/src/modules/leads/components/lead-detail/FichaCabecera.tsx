@@ -17,6 +17,7 @@ import type { Lead } from '@/shared/types';
 import QuickStatusChange from '../QuickStatusChange';
 import { getInitials } from './InfoField';
 import { useContactarDesdeLaFicha } from '../../hooks/useContactarDesdeLaFicha';
+import LlamarConZadarma from '@/modules/zadarma/components/LlamarConZadarma';
 
 const BotonCrearLink = lazy(() => import('@/modules/links-pago/components/BotonCrearLink'));
 const CompartirVentaBoton = lazy(() => import('@/modules/sales/components/CompartirVentaBoton'));
@@ -174,6 +175,9 @@ export default function FichaCabecera({
             <Phone size={16} aria-hidden="true" /> <span className="max-lg:hidden">{contacto.llamando ? 'Apuntando…' : 'Llamar'}</span>
           </button>
         )}
+        {/* Por la centralita (gemela de CRM#137): solo si el campus tiene
+            Zadarma. La llamada se apunta sola al colgar, con su duración. */}
+        {contacto.puedeLlamar && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} variante="cabecera" />}
         <Suspense fallback={null}>
           <BotonCrearLink leadId={lead.id} texto="Link de pago" />
         </Suspense>

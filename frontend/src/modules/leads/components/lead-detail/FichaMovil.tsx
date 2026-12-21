@@ -10,6 +10,8 @@ import { cn } from '@/shared/lib/utils';
 import type { Interaction, Lead, Reminder } from '@/shared/types';
 import { leerDiplomaDeLaFicha } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 import CrearLinkAsistente from '@/modules/links-pago/components/CrearLinkAsistente';
+import LlamarConZadarma from '@/modules/zadarma/components/LlamarConZadarma';
+import { useZadarma } from '@/modules/zadarma/hooks/useZadarma';
 import QuickStatusChange from '../QuickStatusChange';
 import type { TimelineItem } from '../../hooks/useLeads';
 import { DIPLOMA_EN_LA_FICHA, cuotaCobrada, cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
@@ -208,6 +210,7 @@ export default function FichaMovil({
   const { can } = usePermission();
   const linksEncendidos = useLinksPagoEncendidos();
   const contactar = useContactarDesdeLaFicha(lead, { onLlamada, onWhatsapp });
+  const zadarma = useZadarma(lead.project_id);
   const [cobrar, setCobrar] = useState(false);
 
   const venta = resumen.ventas[0];
@@ -224,6 +227,11 @@ export default function FichaMovil({
     contactar.puedeLlamar && (
       <Redondo key="llamar" icono={<Phone size={16} aria-hidden="true" />} texto="Llamar" onClick={contactar.llamar} disabled={contactar.llamando}
         title="Llamar desde el móvil y apuntarlo" />
+    ),
+    // Por la centralita (gemela de CRM#137): solo si el campus tiene Zadarma,
+    // para no dejar una columna vacía entre los botones.
+    contactar.puedeLlamar && zadarma && (
+      <LlamarConZadarma key="zadarma" leadId={lead.id} projectId={lead.project_id} variante="redondo" />
     ),
     contactar.puedeWhatsapp && (
       <Redondo key="whatsapp" icono={<ChatCircle size={16} aria-hidden="true" />} texto="WhatsApp" onClick={contactar.abrirWhatsapp} disabled={contactar.abriendoWa}
