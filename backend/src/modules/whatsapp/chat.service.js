@@ -676,6 +676,16 @@ export async function recibir(cuerpo) {
     conversacionId: conv.id,
     waId: key.id,
     direccion: key.fromMe ? 'saliente' : 'entrante',
+    // QUIÉN lo mandó, también cuando se escribe desde el móvil (CRM#1621).
+    //
+    // Lo que se envía desde el CRM ya llevaba su autor, pero lo que la
+    // comercial escribe en su teléfono llega solo por aquí y se guardaba sin
+    // nadie: en una semana, 726 mensajes salientes de un número conectado, y
+    // el seguimiento comercial los contaba como «sin comercial». La instancia
+    // es de una persona (`crm-u<id>`), así que lo que sale de ella lo escribió
+    // esa persona. Si el envío del CRM llega antes con otro autor, manda ese:
+    // el guardado solo rellena el hueco, no pisa.
+    enviadoPor: key.fromMe ? evolution.usuarioDeInstancia(instancia) : null,
     tipo,
     texto: media.textoDe(m),
     mediaMime: m.audioMessage?.mimetype || m.imageMessage?.mimetype
