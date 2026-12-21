@@ -170,8 +170,8 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
     items: [
       // El tutor, su tablero de tutores (Diego, 04/11): con «Ver su tablero».
       { to: '/tareas', label: 'Mi tablero', icon: Kanban, roles: [...ROLES_TAREAS, 'tutor'], end: true, permiso: 'tasks.view_own', oPermiso: 'tasks.view_own' },
-      { to: '/tareas/historial', label: 'Historial de tareas', icon: ClockCounterClockwise, roles: [...ROLES_TAREAS, 'tutor'], permiso: 'tasks.view_own', oPermiso: 'tasks.view_own' },
-      { to: '/tareas/configurar', label: 'Configurar tablero', icon: SlidersHorizontal, roles: ROLES_TAREAS, permiso: 'tasks.manage', oPermiso: 'tasks.manage' },
+      { to: '/tareas/historial', label: 'Historial de tareas', icon: ClockCounterClockwise, roles: [...ROLES_TAREAS, 'tutor'], permiso: 'tasks.view_own', oPermiso: 'tasks.view_own', recorrido: 'historial' },
+      { to: '/tareas/configurar', label: 'Configurar tablero', icon: SlidersHorizontal, roles: ROLES_TAREAS, permiso: 'tasks.manage', oPermiso: 'tasks.manage', recorrido: 'configurar' },
       // «Mi factura» (#202): el colaborador con usuario sube aquí su factura del mes.
       // Aquí, junto a su tablero, como en MultiCRM: es lo otro que ve un colaborador.
       // Y la vendedora de la lista (CRM-ISEIE#422): con su ficha se le da «Subir su factura» a ella
@@ -835,7 +835,7 @@ export function pestanasDeLaRuta(pathname, ctx) {
   const pestanas = [
     ...e.paginas
       .filter((p) => p.to && !p.href && !p.comingSoon && isBetaAllowed(p.to))
-      .map((p) => ({ label: p.pestana || p.label, to: p.to, exacta: !!p.end })),
+      .map((p) => ({ label: p.pestana || p.label, to: p.to, exacta: !!p.end, ...(p.recorrido ? { recorrido: p.recorrido } : {}) })),
     ...(e.item.pestanasExtra || [])
       .filter((t) => rutaPermitida(t.to, ctx.can))
       .map((t) => ({ label: t.label, to: t.to, exacta: false })),

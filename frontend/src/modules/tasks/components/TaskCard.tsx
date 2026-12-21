@@ -43,107 +43,108 @@ export function TaskCard({
       tabIndex={0}
       role="button"
       aria-label={`Abrir tarea ${task.title}`}
-      className={`bg-card border border-border border-l-4 ${prioridad.border} rounded-lg p-3 space-y-2.5 ${
+      // Pasada 3 (21/12): todas las tarjetas miden lo mismo y llevan el mismo
+      // orden. Cuatro líneas fijas: de qué es, el título (dos líneas como mucho), las
+      // fechas y etiquetas, y abajo el plazo y quién la lleva. Lo que no cabe se corta
+      // con «…» y se lee entero al pasar el ratón o al abrirla.
+      title={task.title}
+      className={`flex flex-col gap-2 bg-card border border-border rounded-lg p-3 ${
         draggable ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
-      } hover:shadow-md hover:border-primary/40 transition-all duration-150 group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1`}
+      } hover:border-foreground/25 transition-colors duration-150 group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1`}
     >
+      {/* 1. De qué es: prioridad, área, campus, proyecto propio y equipo. */}
+      <div className="flex h-5 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11.5px] text-muted-foreground">
+        {/* Solo la alta lleva color (pasada 3): media y baja, en gris, como un dato más. */}
+        {task.priority === 'alta' ? (
+          <span className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold px-1.5 py-px rounded ${prioridad.chip}`}>
+            <WarningCircle size={11} weight="fill" />
+            Alta
+          </span>
+        ) : (
+          <span className="shrink-0">{prioridad.label}</span>
+        )}
+        {task.area_name && (
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${boardColor(task.area_color).dot}`} aria-hidden />
+            <span className="truncate">{task.area_name}</span>
+          </span>
+        )}
+        {/* Campus y proyecto propio se distinguen: un campus del CRM no es lo
+            mismo que Opynio o un cliente externo. */}
+        {task.project_name && (
+          <span className="inline-flex min-w-0 items-center gap-1" title={`Campus: ${task.project_name}`}>
+            <Buildings size={12} className="shrink-0" aria-hidden /> <span className="truncate">{task.project_name}</span>
+          </span>
+        )}
+        {task.external_project_name && (
+          <span className="inline-flex min-w-0 items-center gap-1" title={`Proyecto propio: ${task.external_project_name}`}>
+            <Rocket size={12} className="shrink-0" aria-hidden /> <span className="truncate">{task.external_project_name}</span>
+          </span>
+        )}
+        {/* El equipo y el cargo de quien la lleva (26/10/2026): «Desarrollo y SEO · Miembro». */}
+        {conEquipos && (task.team_name ? (
+          <span className="inline-flex min-w-0 items-center gap-1">
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${boardColor(task.team_color || 'gray').dot}`} aria-hidden />
+            <span className="truncate">{task.team_name}{task.assigned_cargo ? ` · ${task.assigned_cargo}` : ''}</span>
+          </span>
+        ) : (
+          <span className="shrink-0">Sin equipo</span>
+        ))}
+      </div>
+
+      {/* 2. El título: siempre el alto de dos líneas, para que todas midan igual. */}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold leading-snug break-words min-w-0 flex-1">{task.title}</p>
+        <p className="line-clamp-2 min-h-[2.25rem] min-w-0 flex-1 break-words text-[13px] font-semibold leading-[1.125rem]">{task.title}</p>
         {draggable && (
           <DotsSixVertical size={14} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-0.5" />
         )}
       </div>
 
-      {/* Badges de Equipo, Área, Proyecto y Prioridad */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {/* El equipo y el cargo de quien la lleva (26/10/2026): «Desarrollo y SEO · Miembro». */}
-        {conEquipos && (task.team_name ? (
-          <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded ${boardColor(task.team_color || 'gray').chip}`}>
-            {task.team_name}{task.assigned_cargo ? ` · ${task.assigned_cargo}` : ''}
-          </span>
-        ) : (
-          <span className="inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Sin equipo</span>
-        ))}
-        {task.priority === 'alta' ? (
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${prioridad.chip}`}>
-            <WarningCircle size={10} weight="fill" />
-            Alta
-          </span>
-        ) : (
-          <span className={`inline-flex items-center text-[10px] font-medium px-1.5 py-0.5 rounded ${prioridad.chip}`}>
-            {prioridad.label}
-          </span>
-        )}
-
-        {task.area_name && (
-          <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${boardColor(task.area_color).chip}`}>
-            {task.area_name}
-          </span>
-        )}
-
-        {/* Campus y proyecto propio se distinguen: un campus del CRM no es lo
-            mismo que Opynio o un cliente externo. */}
-        {task.project_name && (
-          <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground bg-secondary/80 border border-border/50 rounded px-1.5 py-0.5 truncate max-w-[140px]" title={`Campus: ${task.project_name}`}>
-            <Buildings size={10} aria-hidden /> {task.project_name}
-          </span>
-        )}
-        {task.external_project_name && (
-          <span className={`inline-flex items-center gap-1 text-[10px] font-medium border rounded px-1.5 py-0.5 truncate max-w-[140px] ${boardColor(task.external_project_color).chip}`} title={`Proyecto propio: ${task.external_project_name}`}>
-            <Rocket size={10} aria-hidden /> {task.external_project_name}
-          </span>
-        )}
-      </div>
-
-      {task.tags && task.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {task.tags.map((t) => (
-            <span key={t.id} className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${tagChip(t.color)}`}>
-              {t.name}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Cuándo se creó y cuándo se terminó (Diego, 27/10/2026). */}
-      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[10.5px] text-muted-foreground">
-        <span title={`Creada el ${fechaYHora(task.created_at)}${task.created_by_name ? ` por ${task.created_by_name}` : ''}`}>
+      {/* 3. Cuándo se creó y cuándo se terminó (Diego, 27/10/2026), y sus etiquetas. */}
+      <div className="flex h-5 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11.5px] text-muted-foreground">
+        <span className="shrink-0" title={`Creada el ${fechaYHora(task.created_at)}${task.created_by_name ? ` por ${task.created_by_name}` : ''}`}>
           Creada {fechaCorta(task.created_at)}
         </span>
         {/* Sin cerrar de un mes anterior: pasa a este (Diego, 27/10/2026). */}
         {vieneDe && (
-          <span className="inline-flex items-center gap-0.5 font-medium text-warning" title="Sigue abierta: viene de un periodo anterior">
+          <span className="inline-flex shrink-0 items-center gap-0.5 font-medium text-warning" title="Sigue abierta: viene de un periodo anterior">
             <ClockCounterClockwise size={10} weight="bold" aria-hidden /> Viene de {vieneDe}
           </span>
         )}
         {task.status === 'hecha' && task.completed_at && (
-          <span className="inline-flex items-center gap-0.5 text-success font-medium" title={`Terminada el ${fechaYHora(task.completed_at)}`}>
+          <span className="inline-flex shrink-0 items-center gap-0.5 text-success font-medium" title={`Terminada el ${fechaYHora(task.completed_at)}`}>
             <CheckCircle size={10} weight="fill" aria-hidden /> Terminada {fechaCorta(task.completed_at)}
           </span>
         )}
+        {(task.tags || []).map((t) => (
+          <span key={t.id} className={`shrink-0 text-[10.5px] font-semibold px-1.5 py-px rounded ${tagChip(t.color)}`}>
+            {t.name}
+          </span>
+        ))}
       </div>
 
-      <div className="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground pt-0.5">
+      {/* 4. El plazo, lo que lleva dentro y quién la lleva. */}
+      <div className="mt-auto flex h-6 min-w-0 items-center gap-2.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
         {vence && (
-          <span className={`inline-flex items-center gap-1 font-semibold px-1.5 py-0.5 rounded ${vence.classes}`} title="Fecha límite">
+          <span className={`inline-flex shrink-0 items-center gap-1 font-semibold px-1.5 py-0.5 rounded ${vence.classes}`} title="Fecha límite">
             <CalendarBlank size={10} weight="bold" />
             {vence.label}
           </span>
         )}
         {total > 0 && (
-          <span className={`inline-flex items-center gap-1 tabular-nums ${hechos === total ? 'text-success font-semibold' : ''}`}>
+          <span className={`inline-flex shrink-0 items-center gap-1 tabular-nums ${hechos === total ? 'text-success font-semibold' : ''}`}>
             <CheckSquare size={12} />
             {hechos}/{total}
           </span>
         )}
         {(task.comments_count || 0) > 0 && (
-          <span className="inline-flex items-center gap-1 tabular-nums">
+          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
             <ChatCircle size={12} />
             {task.comments_count}
           </span>
         )}
         {(task.links_count || 0) > 0 && (
-          <span className="inline-flex items-center gap-1 tabular-nums">
+          <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
             <LinkSimple size={12} />
             {task.links_count}
           </span>
@@ -151,12 +152,12 @@ export function TaskCard({
         {/* A quién le toca: el círculo y su nombre, no solo la inicial (Diego, 21/12/2026). */}
         {showAssignee && task.assigned_to && (
           <span className="ml-auto inline-flex min-w-0 items-center gap-1.5" title={task.assigned_to_name || ''}>
-            <span data-testid="tarjeta-persona" className="max-w-[9rem] truncate text-[11px] font-medium text-foreground/80">
+            <span data-testid="tarjeta-persona" className="min-w-0 truncate text-[11px] font-medium text-foreground/80">
               {nombreCorto(task.assigned_to_name)}
             </span>
             <span
               aria-hidden
-              className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[9px] font-semibold ${avatarColorFor(task.assigned_to)} shadow-sm`}
+              className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[10px] font-semibold ${avatarColorFor(task.assigned_to)}`}
             >
               {getInitials(task.assigned_to_name)}
             </span>
