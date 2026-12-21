@@ -1,0 +1,86 @@
+import crypto from 'node:crypto';
+import { query } from '../../shared/config/db.js';
+import { saveLocal } from '../../shared/services/localStorage.service.js';
+import { logger } from '../../shared/utils/logger.js';
+import { AppError } from '../../shared/utils/AppError.js';
+import * as chat from '../whatsapp/chat.service.js';
+import { guardarAdjunto } from '../whatsapp/chat.model.js';
+import { instanciaDe } from '../whatsapp/evolution.client.js';
+import { enUtf8, extensionDe } from '../whatsapp/media.service.js';
+import * as model from './whatsapp-app.model.js';
+
+/**
+ * Lo que hace el CRM con lo que manda la app de escritorio (CRM#1572).
+ *
+ * Los mensajes entran por `chat.recibir`, el mismo camino que el WhatsApp del
+ * servidor: mismas reglas para grupos, canales, citas, anuncios y prospectos,
+ * mismas tablas y la instancia de siempre de la persona (`crm-u<id>`). Con
+ * `origen: 'app'` no se le pide nada a Evolution (esa instancia no está allí):
+ * los archivos los sube la app después, uno a uno.
+ */
+
+/** Tipos que llevan archivo (los mismos nombres que `media.tipoDeMensaje`). */
+const CON_ARCHIVO = new Set(['imagen', 'audio', 'video', 'documento', 'sticker']);
+
+/**
+ * Guarda un lote. Devuelve cuántos entraron y qué archivos faltan en el CRM,
+ * para que la app los suba (los que ya estaban no se vuelven a pedir).
+ */
+export async function guardarLote(usuario, mensajes) {
+  const instancia = instanciaDe(usuario.id);
+  let guardados = 0;
+  let ignorados = 0;
+  const conArchivo = [];
+  for (const m of mensajes) {
+    try {
+      const r = await chat.recibir({ event: 'messages.upsert', instance: instancia, origen: 'app', data: m });
+      if (!r || r.ignorado || r.revocado !== undefined) { ignorados += 1; continue; }
+      guardados += 1;
+      if (r.mensajeId && CON_ARCHIVO.has(r.tipo)) {
+        conArchivo.push({ id: r.mensajeId, waId: m.key.id, jid: m.key.remoteJid });
+      }
+    } catch (err) {
+      // Un mensaje raro no puede llevarse por delante el lote entero.
+      ignorados += 1;
+      logger.warn({ err: err.message, instancia }, 'WhatsApp (app): un mensaje del lote no se pudo guardar');
+    }
+  }
+  let faltanArchivos = [];
+  if (conArchivo.length) {
+    const { rows } = await query(
+      `SELECT id FROM wa_mensajes
+        WHERE id = ANY($1::int[]) AND media_url IS NULL AND NOT media_irrecuperable`,
+      [conArchivo.map((c) => c.id)]);
+    const faltan = new Set(rows.map((r) => r.id));
+    faltanArchivos = conArchivo.filter((c) => faltan.has(c.id)).map(({ waId, jid }) => ({ waId, jid }));
+  }
+  return { guardados, ignorados, faltanArchivos };
+}
+
+/**
+ * El archivo de un mensaje que ya está en el CRM. Solo de un mensaje de SU
+ * instancia; si ya tenía archivo, no se pisa (la app puede reintentar).
+ */
+export async function guardarArchivo(usuario, { waId, jid, nombre, mime, buffer }) {
+  if (!buffer?.length) throw new AppError('El archivo llegó vacío', 400, 'ARCHIVO_VACIO');
+  const instancia = instanciaDe(usuario.id);
+  const m = await model.mensajeDeLaInstancia(instancia, waId, jid);
+  if (!m) throw new AppError('Ese mensaje no está en el CRM: manda antes el lote', 404, 'MENSAJE_NO_ENCONTRADO');
+  if (m.media_url) return { yaEstaba: true, mensajeId: m.id };
+  const tipoMime = String(mime || m.media_mime || 'application/octet-stream').split(';')[0].trim();
+  const nombreLimpio = enUtf8(nombre) || m.nombre_archivo || null;
+  // Nombre imprevisible, como los del servidor (media.service · bajarYGuardar).
+  const fichero = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}.${extensionDe(tipoMime, nombreLimpio)}`;
+  const ruta = `whatsapp/${instancia}/${fichero}`;
+  await saveLocal(ruta, buffer);
+  await guardarAdjunto(m.id, { ruta, mime: tipoMime, nombreArchivo: nombreLimpio || fichero });
+  return { yaEstaba: false, mensajeId: m.id };
+}
+
+/** Un archivo que la app no puede mandar: el mensaje se queda, sin él. */
+export async function sinArchivo(usuario, { waId, jid }) {
+  const m = await model.mensajeDeLaInstancia(instanciaDe(usuario.id), waId, jid);
+  if (!m) throw new AppError('Ese mensaje no está en el CRM', 404, 'MENSAJE_NO_ENCONTRADO');
+  await model.marcarSinArchivo(m.id);
+  return { mensajeId: m.id };
+}

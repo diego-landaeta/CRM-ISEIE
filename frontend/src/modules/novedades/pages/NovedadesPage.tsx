@@ -137,16 +137,16 @@ export default function NovedadesPage() {
         title="Novedades"
         subtitle={`${datos.crm.nombre} · ${v.titulo} · ${fechaLarga(v.fecha)}`}
         actions={(
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {datos.versiones.length > 1 && (
               <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
-                className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+                className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm">
                 {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
               </select>
             )}
             {eligePara && (
               <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
-                data-testid="novedades-para" className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+                data-testid="novedades-para" className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm">
                 {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
               </select>
             )}

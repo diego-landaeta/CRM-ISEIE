@@ -2,7 +2,7 @@ import { query, getClient } from '../../shared/config/db.js';
 import { conPosibleStripe } from './cuota-ya-cobrada.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { recalcularCobrado } from './cobrado.js';
-import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro } from './cobro-facturado.js';
+import { antesDeBorrarCobro, COLUMNAS_DEL_BLOQUEO, conBloqueoDelCobro, cobroOcupado } from './cobro-facturado.js';
 import { saldarCuotas, cargosStripeSueltos, MARGEN } from './saldar-cuotas.js';
 
 export async function listByConversion(conversionId) {
@@ -269,7 +269,7 @@ export async function unpay(id, { userId = null, ip = null } = {}) {
     return { ...rows[0], comision_pagada: comisionPagada };
   } catch (err) {
     await c.query('ROLLBACK');
-    throw err;
+    throw cobroOcupado(err) || err;
   } finally { c.release(); }
 }
 
