@@ -361,7 +361,7 @@ export default function LeadsPipelinePage() {
       {/* Pasada 3: una fila sin caja y sin emojis; el elegido, en gris marcado (es un filtro). */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3" role="group" aria-label="Próximo contacto">
         <span className="text-[13px] text-muted-foreground">Próximo contacto</span>
-        <div className="inline-flex rounded-md bg-muted p-0.5 text-[13px]">
+        <div className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5 text-[13px]">
           {([
             { k: 'todos', label: 'Todos' },
             { k: 'vencidos', label: 'Vencidos' },
@@ -375,7 +375,7 @@ export default function LeadsPipelinePage() {
               type="button"
               aria-pressed={contactFilter === f.k}
               onClick={() => setFilter(f.k)}
-              className={`h-7 rounded px-2.5 font-medium whitespace-nowrap transition-colors ${
+              className={`h-7 shrink-0 rounded px-2.5 font-medium whitespace-nowrap transition-colors ${
                 contactFilter === f.k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
