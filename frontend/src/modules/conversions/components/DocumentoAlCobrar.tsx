@@ -72,7 +72,7 @@ export default function DocumentoAlCobrar({ conversionId, importe, fecha }: {
       {doc.hueco_antes && (
         <p data-testid="documento-al-cobrar-hueco"
           className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-[12px] leading-snug font-medium text-warning-soft-foreground">
-          ⚠ {doc.hueco_antes.texto}
+          {doc.hueco_antes.texto}
         </p>
       )}
     </div>

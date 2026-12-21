@@ -464,7 +464,7 @@ export function useLeadDetail(id: number | string | null | undefined): UseLeadDe
     const meta = FIELD_LABELS[a.field_name] || { label: a.field_name, emoji: '📝' };
     return {
       id: `a-${a.id || i}`,
-      action: `${meta.emoji} ${meta.label}: ${fmtVal(a.old_value)} → ${fmtVal(a.new_value)}${a.changed_by_nombre ? ' · por ' + a.changed_by_nombre : ''}`,
+      action: `${meta.label}: ${fmtVal(a.old_value)} → ${fmtVal(a.new_value)}${a.changed_by_nombre ? ' · por ' + a.changed_by_nombre : ''}`,
       date: a.changed_at ? new Date(a.changed_at).toLocaleString('es-ES') : '',
       _ts: a.changed_at ? new Date(a.changed_at).getTime() : 0,
       source: 'Edición',

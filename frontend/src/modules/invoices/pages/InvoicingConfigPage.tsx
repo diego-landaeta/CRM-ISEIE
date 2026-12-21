@@ -171,7 +171,7 @@ export default function InvoicingConfigPage() {
         subtitle={`Defaults y numeración correlativa — ${activeProject?.nombre || ''}`}
         actions={(
           <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
-            🎨 Diseñador de facturas
+            Diseñador de facturas
           </Link>
         )}
       />

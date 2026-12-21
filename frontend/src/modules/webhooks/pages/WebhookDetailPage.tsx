@@ -296,7 +296,7 @@ export default function WebhookDetailPage() {
       {mailhookUrl && (
         <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
-            📧 Endpoint del mailhook (email entrante)
+            Endpoint del mailhook (email entrante)
           </h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{mailhookUrl}</code>

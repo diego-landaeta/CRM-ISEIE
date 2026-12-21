@@ -404,7 +404,7 @@ export default function ExpensesPage() {
                   <th className="text-left px-5 py-2.5 font-bold">Concepto</th>
                   <th className="text-left px-5 py-2.5 font-bold">Categoría</th>
                   <th className="text-left px-5 py-2.5 font-bold">De quién</th>
-                  <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">📎</th>
+                  <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">Adjunto</th>
                   <th className="text-right px-5 py-2.5 font-bold">Importe</th>
                   <th className="px-5 py-2.5"><span className="sr-only">Acciones</span></th>
                 </tr>

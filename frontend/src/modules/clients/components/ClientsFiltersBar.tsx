@@ -83,7 +83,7 @@ export default function ClientsFiltersBar(props: Props) {
   if (search.trim()) {
     activePills.push({
       key: 'search',
-      label: `🔎 "${search.slice(0, 20)}${search.length > 20 ? '…' : ''}"`,
+      label: `"${search.slice(0, 20)}${search.length > 20 ? '…' : ''}"`,
       onClear: () => setSearch(''),
     });
   }

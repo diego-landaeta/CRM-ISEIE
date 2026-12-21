@@ -162,7 +162,7 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
         Payload capturado · click en un valor para mapearlo
       </p>
       <p className="text-[10px] text-muted-foreground mb-2 italic">
-        💡 Tip: si necesitas <strong>concatenar</strong> dos campos (ej: Prefijo país + Teléfono) → click en ambos valores y asígnalos al mismo destino.
+        Tip: si necesitas <strong>concatenar</strong> dos campos (ej: Prefijo país + Teléfono) → click en ambos valores y asígnalos al mismo destino.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <div className="border border-border rounded-xl p-3 bg-muted/10 max-h-72 overflow-y-auto">

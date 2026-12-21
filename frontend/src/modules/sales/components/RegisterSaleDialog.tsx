@@ -823,7 +823,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       ))}
                       <div className={`text-xs text-right pt-1 ${installmentsMismatch ? 'text-red-600 font-semibold' : 'text-muted-foreground'}`}>
                         Suma: {installmentsSum.toFixed(2)} € · Total: {(parseFloat(importeTotal) || 0).toFixed(2)} €
-                        {installmentsMismatch && ' ⚠ no coinciden'}
+                        {installmentsMismatch && ' no coinciden'}
                       </div>
                     </div>
                   )}
