@@ -707,7 +707,7 @@ export default function InvoicesPage() {
                       if (!an) return null;
                       return (
                         <div className="mt-0.5 font-normal">
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${an.entera ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-amber-100 text-amber-800'}`}
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${an.entera ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}
                             title={an.entera ? 'Anulada: sigue en la serie, y su rectificativa la deja a cero' : 'Su rectificativa abona solo una parte'}>
                             {an.entera ? 'ANULADA' : 'RECTIFICADA EN PARTE'}
                           </span>
