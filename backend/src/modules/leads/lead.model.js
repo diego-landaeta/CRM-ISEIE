@@ -5,6 +5,7 @@ import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
 import { logger } from '../../shared/utils/logger.js';
 import { esRolDeGestora } from '../../shared/utils/roles.js';
 import { paisDeEntrada, sqlPaisDelLead, paisDelFormulario } from './pais.js';
+import { deducirFormacion, notaDeLaFormacion } from './formacion-deducida.js';
 import { gestoresDelReparto } from './reparto.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 import { SUSPENDIDO_EN_MOODLE, suspensionesListas } from './suspensiones-moodle.js';
@@ -491,7 +492,27 @@ export async function deleteProductAlias(aliasId, projectId) {
 // Si forcedResponsableId viene, valida que el user tenga acceso al proyecto
 // y está disponible; si todo OK, salta el round-robin y le asigna directo.
 // Si no viene, ejecuta round-robin tradicional.
-export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false }) {
+export async function createLeadWithRoundRobin({ projectId, nombre, email, telefono, whatsappUsuario = null, productoInteresId, notas, landingUrl, duplicadoDe, reincidente = false, esPropuesto = false, propuestoDe = null, utms, customFields, forcedResponsableId = null, skipRoundRobin = false, advanceRoundRobinAnyway = false, idempotencyKey = null, preferirGestoraDelDuplicado = false, origenMeta = null, formacionDeducida = undefined }) {
+  // LA FORMACIÓN, SI NO VIENE (#1241, gemela de CRM#1625): se deduce del anuncio
+  // de Meta, de la ficha por la que entró o de su primer WhatsApp
+  // (`formacion-deducida.js`). Aquí, porque por aquí pasan todas las altas. Nunca
+  // pisa una que venga. Va ANTES de abrir la transacción (solo lee, y así no
+  // alarga el bloqueo de la rueda) y con la conexión normal: un fallo aquí no
+  // puede tumbar el alta. `_createLeadCore` la deduce antes (la necesita para
+  // saber si es reincidente) y la pasa ya hecha en `formacionDeducida` (null =
+  // se miró y no hay).
+  let deducida = formacionDeducida || null;
+  if (!productoInteresId && formacionDeducida === undefined) {
+    try {
+      deducida = await deducirFormacion(projectId, { origenMeta, landingUrl, utms, customFields, notas, telefono });
+    } catch (err) {
+      logger.warn({ err: err.message, projectId }, 'formación deducida: no se pudo mirar');
+    }
+  }
+  // La que venga manda: la deducida solo cuenta si es la que se va a guardar.
+  if (deducida && productoInteresId && Number(productoInteresId) !== Number(deducida.productId)) deducida = null;
+  if (!productoInteresId && deducida) productoInteresId = deducida.productId;
+
   const client = await getClient();
   try {
     await client.query('BEGIN');
@@ -642,7 +663,15 @@ export async function createLeadWithRoundRobin({ projectId, nombre, email, telef
     }
 
     await client.query('COMMIT');
-    return { ...lead, responsableId, assignmentSource };
+    // Y en su historial, de dónde salió la formación: quien la vea sabe que no la
+    // eligió nadie y puede cambiarla.
+    if (deducida) {
+      await query(
+        `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha) VALUES ($1, 'nota', $2, NULL, NOW())`,
+        [lead.id, notaDeLaFormacion(deducida.regla, deducida.productId)]
+      ).catch((err) => logger.warn({ err: err.message, leadId: lead.id }, 'formación deducida: sin nota en el historial'));
+    }
+    return { ...lead, responsableId, assignmentSource, formacionDeducida: deducida };
   } catch (err) {
     await client.query('ROLLBACK');
     throw err;
