@@ -23772,6 +23772,30 @@
   "puerta": "whatsapp.evaluar_ia"
  },
  {
+  "id": "POST /api/mcp/ · mcp.escribir_prospectos",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas que cambian prospectos desde Claude (CRM#1622)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.escribir_prospectos"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · mcp.escribir_prospectos",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas que cambian prospectos desde Claude (CRM#1622)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.escribir_prospectos"
+ },
+ {
   "id": "GET /api/whatsapp/chats · whatsapp.supervisar",
   "tipo": "condicion",
   "modulo": "whatsapp",
