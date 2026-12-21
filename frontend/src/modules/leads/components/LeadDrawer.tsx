@@ -22,6 +22,7 @@ import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import FeedbackDeLaFicha from '@/modules/feedback/components/FeedbackDeLaFicha';
 import { getInitials } from '../lib/leadFormat';
 import { CHANNEL_LABELS } from '@/shared/components/ui/ChannelBadge';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 
 const EnrollSequenceModal = lazy(() => import('./EnrollSequenceModal'));
 

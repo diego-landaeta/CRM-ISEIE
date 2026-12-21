@@ -25,7 +25,7 @@ export interface Reparto {
   conversion_id: number;
   importe_total: number;
   producto?: string | null;
-  titular: { user_id: number; nombre: string } | null;
+  titular: { user_id: number; nombre: string; de_la_venta?: boolean; activo?: boolean } | null;
   compartida: boolean;
   partes: ParteReparto[];
   repartida_por: string | null;

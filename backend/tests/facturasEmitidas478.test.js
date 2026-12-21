@@ -74,8 +74,9 @@ beforeAll(async () => {
   EMITIDA_SIN_NIF = await nueva({ numero: 2, nif: '—' });
   EMITIDA_4 = await nueva({ numero: 4 });
   BORRADOR = await nueva({ numero: null, estado: 'borrador' });
-  // El código es único por campus: la proforma numera «PRO-2026/0001», como en la serie PRO.
-  PROFORMA = await nueva({ numero: 1, serie: SERIE_PRO, tipo: 'proforma', prefijo: 'PRO-' });
+  // Proforma SIN número (aún sin aprobar): se borra como un borrador. Con
+  // número SÍ cuenta como emitida (CRM#1324, proformaConNumero938.test.js).
+  PROFORMA = await nueva({ numero: null, estado: 'borrador', serie: SERIE_PRO, tipo: 'proforma' });
 }, 60000);
 
 afterAll(async () => {
@@ -171,7 +172,7 @@ describe('#793 · borradores y proformas, como siempre', () => {
     expect(await factura(BORRADOR)).toBeUndefined();
   });
 
-  it('una proforma se borra', async () => {
+  it('una proforma sin número se borra', async () => {
     const r = await request.delete(`/api/invoices/${PROFORMA}`).set(como(ADMIN));
     expect(r.status).toBe(200);
     expect(await factura(PROFORMA)).toBeUndefined();

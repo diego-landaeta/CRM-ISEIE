@@ -528,6 +528,11 @@ export async function recibir(cuerpo) {
   // La otra llave de esta persona, si el mensaje la trae. Ver `otraLlaveDe`.
   const otraLlave = otraLlaveDe(key);
 
+  // Lo que manda la app de escritorio (CRM#1572) no viene de Evolution: esa
+  // instancia no existe allí, así que no se le pide la foto, el grupo ni el
+  // adjunto. El archivo lo sube la propia app después (whatsapp-app).
+  const deLaApp = cuerpo?.origen === 'app';
+
   // En un grupo, `pushName` es QUIEN ESCRIBIO, no el grupo.
   //
   // Usarlo como nombre de la conversacion hacia que «Psiko Aprende General»
@@ -595,7 +600,7 @@ export async function recibir(cuerpo) {
   //
   // Va suelta a proposito. Que WhatsApp tarde en dar una foto no puede retrasar
   // la entrada de un mensaje, y que falle no puede perderlo.
-  if (!conv.avatar_url && !esGrupo) {
+  if (!deLaApp && !conv.avatar_url && !esGrupo) {
     evolution.fotoDe(conv.telefono, instancia)
       .then((url) => (url ? model.actualizarAvatar(instancia, conv.jid, url) : null))
       .catch(() => {});
@@ -612,13 +617,27 @@ export async function recibir(cuerpo) {
   // Se pregunta tambien si YA tiene nombre: puede ser uno malo heredado, y el
   // asunto de verdad lo corrige. Una vez cada seis horas por grupo basta —
   // preguntarlo en cada mensaje serian cientos de llamadas de mas.
-  if (esGrupo && tocaMirarElGrupo(conv)) {
+  if (!deLaApp && esGrupo && tocaMirarElGrupo(conv)) {
     evolution.grupoDe(conv.jid, instancia)
       .then((g) => (g ? model.datosDeGrupo(instancia, conv.jid, g.asunto, g.foto) : null))
       .catch(() => {});
   }
 
   const m = datos?.message || {};
+
+  // El anuncio de Meta del que viene, si viene de uno (CRM#1571): se apunta en
+  // la conversación y, si ya es de un prospecto (o lo es desde ahora), pasa a su
+  // origen. Suelto: que falle esto no puede perder el mensaje.
+  try {
+    const anuncio = key.fromMe ? null : media.anuncioDe(m, datos?.contextInfo);
+    const tras = anuncio ? await model.apuntarAnuncio(conv.id, anuncio, cuando) : null;
+    const ahora = tras || conv;
+    if (ahora?.lead_id && ahora.anuncio_ctwa_clid && ahora.anuncio_lead_id !== ahora.lead_id) {
+      await model.anuncioAlProspecto(conv.id);
+    }
+  } catch (err) {
+    logger.warn({ err: err.message, conversacion: conv.id }, 'WhatsApp: no se pudo apuntar el anuncio del mensaje');
+  }
 
   // «Eliminar para todos» no es un evento aparte: llega como un mensaje normal
   // cuyo contenido es un `protocolMessage` de tipo REVOKE apuntando al original.
@@ -657,6 +676,16 @@ export async function recibir(cuerpo) {
     conversacionId: conv.id,
     waId: key.id,
     direccion: key.fromMe ? 'saliente' : 'entrante',
+    // QUIÉN lo mandó, también cuando se escribe desde el móvil (CRM#1621).
+    //
+    // Lo que se envía desde el CRM ya llevaba su autor, pero lo que la
+    // comercial escribe en su teléfono llega solo por aquí y se guardaba sin
+    // nadie: en una semana, 726 mensajes salientes de un número conectado, y
+    // el seguimiento comercial los contaba como «sin comercial». La instancia
+    // es de una persona (`crm-u<id>`), así que lo que sale de ella lo escribió
+    // esa persona. Si el envío del CRM llega antes con otro autor, manda ese:
+    // el guardado solo rellena el hueco, no pisa.
+    enviadoPor: key.fromMe ? evolution.usuarioDeInstancia(instancia) : null,
     tipo,
     texto: media.textoDe(m),
     mediaMime: m.audioMessage?.mimetype || m.imageMessage?.mimetype
@@ -707,14 +736,14 @@ export async function recibir(cuerpo) {
   // conversacion, y no hay nada que esperar.
   if (esHistorial) pulsoHistorial.set(instancia, Date.now());
   let enCola = false;
-  if (fila && tipo !== 'texto' && tipo !== 'otro') {
+  if (!deLaApp && fila && tipo !== 'texto' && tipo !== 'otro') {
     if (media.mereceDescarga({ tipo, ts: fila.ts, esHistorial })) {
       media.encolar({ mensajeId: fila.id, key, message: m, instancia }, !esHistorial);
       enCola = true;
     }
   }
 
-  return { conversacionId: conv.id, guardado: Boolean(fila), duplicado: !fila, tipo, enCola };
+  return { conversacionId: conv.id, mensajeId: fila?.id ?? null, guardado: Boolean(fila), duplicado: !fila, tipo, enCola };
 }
 
 /**

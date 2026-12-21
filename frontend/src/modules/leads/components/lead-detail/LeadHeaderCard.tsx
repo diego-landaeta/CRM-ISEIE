@@ -5,7 +5,7 @@ import StatusBadge from '@/shared/components/ui/StatusBadge';
 import { getLeadPriority, getPriorityStyle } from '../../lib/leadPriority';
 import { avatarColor, getInitials } from './InfoField';
 import type { Lead } from '@/shared/types';
-import { etiquetaCampusPais } from '@/shared/lib/paises';
+import { hostDeEntrada } from '@/shared/lib/entrada';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la ficha (#619).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -27,6 +27,7 @@ export default function LeadHeaderCard({ lead, onReassign, onBack }: LeadHeaderC
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can } = usePermission();
   const navigate = useNavigate();
+  const entrada = hostDeEntrada(lead.landing_url, lead.utms?.landing_url);
   // Sin página anterior dentro del CRM (enlace pegado, pestaña nueva), a Prospectos.
   const hayAnterior = useLocation().key !== 'default';
   return (
@@ -83,7 +84,9 @@ export default function LeadHeaderCard({ lead, onReassign, onBack }: LeadHeaderC
               <p className="text-muted-foreground text-xs mt-0.5">
                 Prospecto #{lead.id} · creado {lead.created_at ? new Date(lead.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '--'}
                 {/* «Fono Aprende · Chile»: el campus y el país por el que entró (#221). */}
-                {lead.proyecto_nombre && <> · {etiquetaCampusPais(lead.proyecto_nombre, lead.pais_origen)}</>}
+                {lead.proyecto_nombre && <> · {lead.proyecto_nombre}</>}
+                {/* La web por la que entró, no el país: ese ya lo dice el teléfono (Diego, 15/12/2026). */}
+                {entrada && <> · entró por <span className="font-medium text-foreground" data-testid="entrada-del-prospecto">{entrada}</span></>}
               </p>
             </div>
           </div>
