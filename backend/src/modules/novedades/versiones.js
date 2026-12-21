@@ -13,6 +13,25 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.12",
+    "fecha": "2026-12-21",
+    "titulo": "Versión 3.1.12",
+    "intro": "Cada factura con rectificativa dice con cuál está anulada.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "«Factura anulada con la rectificativa…»",
+            "texto": "Una factura (o proforma) que tiene una rectificativa sale como ANULADA y dice con cuál, por ejemplo «Factura anulada con la rectificativa 2026/R-9». Si la rectificativa abona solo una parte, sale «Rectificada en parte». Una factura anulada ya no ofrece otro abono ni corregirla.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/accounting/facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.11",
     "fecha": "2026-12-21",
     "titulo": "Versión 3.1.11",

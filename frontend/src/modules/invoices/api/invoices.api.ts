@@ -151,6 +151,9 @@ export interface Invoice {
   motivo_anulacion?: string | null;
   anulada_por_nombre?: string | null;
   anulada_abono_codigo?: string | null;
+  /** 3.1.12: las rectificativas que la abonan (códigos) y cuánto suman. */
+  abonos_codigos?: string | null;
+  abonado_total?: number | string | null;
   /** CRM#1301: es la última de su serie (solo esa vuelve a la cola sin dejar hueco). */
   es_ultima_de_serie?: boolean;
   /** CRM#1301: tiene una rectificativa que la abona. */
