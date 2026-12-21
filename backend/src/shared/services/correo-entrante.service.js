@@ -5,6 +5,9 @@ import { query } from '../config/db.js';
 import net from 'node:net';
 import { encrypt, decrypt } from '../utils/crypto.js';
 import { destinoSeguro, modoPruebasLocal } from './correo-destino.js';
+import {
+  lecturaBuena, lecturaFallida, tipoDeFallo, enEspera,
+} from '../../modules/correos/buzones.lectura.js';
 
 /**
  * Leer los buzones de correo y guardar lo que ha llegado (CRM-ISEIE#701).
@@ -102,7 +105,7 @@ export function descifrarConexion(fila) {
  */
 export async function buzonesQueLeer({ buzonId = null } = {}) {
   const { rows } = await query(
-    `SELECT id, nombre, direccion, project_id, cifrado, iv, auth_tag
+    `SELECT id, nombre, direccion, project_id, cifrado, iv, auth_tag, proximo_intento_at
        FROM correo_buzones
       WHERE activo AND ($1::int IS NULL OR id = $1::int)
       ORDER BY id`, [buzonId]);
@@ -119,6 +122,7 @@ export async function buzonesQueLeer({ buzonId = null } = {}) {
     try {
       lista.push({
         id: f.id, nombre: f.nombre, direccion: f.direccion, project_id: f.project_id,
+        proximo_intento_at: f.proximo_intento_at,
         ...descifrarConexion(f),
       });
     } catch (err) {
@@ -238,18 +242,16 @@ export async function guardar(mensaje, buzon) {
   return rowCount > 0;
 }
 
-/** Anota en el buzón de la base cómo fue la última lectura. El del `.env` no tiene fila. */
-async function anotarResultado(buzon, ok, error = null) {
+/**
+ * Anota en el buzón de la base cómo fue la lectura. El del `.env` no tiene fila.
+ * Desde CRM-ISEIE#879 lleva la cuenta de los fallos seguidos, avisa a quien gestiona
+ * los buzones si deja de leerse y retira el aviso cuando vuelve a leerse
+ * (`modules/correos/buzones.lectura.js`). Nunca lanza.
+ */
+async function anotarResultado(buzon, ok, { motivo = null, tipo = 'conexion', ahora = new Date() } = {}) {
   if (!buzon.id) return;
-  try {
-    await query(
-      `UPDATE correo_buzones
-          SET ultima_lectura_at = NOW(), ultimo_resultado = $2, ultimo_error = $3
-        WHERE id = $1`,
-      [buzon.id, ok ? 'ok' : 'error', error]);
-  } catch (err) {
-    logger.warn({ err: err.message, buzon: buzon.id }, 'Correo entrante: no se pudo anotar el resultado');
-  }
+  if (ok) await lecturaBuena(buzon, { ahora });
+  else await lecturaFallida(buzon, { tipo, motivo }, { ahora });
 }
 
 /**
@@ -333,13 +335,13 @@ export async function probarConexion(buzon) {
  * Lee UN buzón y guarda lo nuevo. Devuelve `{ leidos, nuevos }` o, si falla,
  * `{ leidos: 0, nuevos: 0, motivo: 'ERROR', detalle }`. NUNCA lanza.
  */
-export async function leerUnBuzon(buzon, { desde = null } = {}) {
+export async function leerUnBuzon(buzon, { desde = null, ahora = new Date() } = {}) {
   // Lo mismo al leer que al probar: un buzón guardado antes de la regla, o con
   // un nombre que ahora apunta dentro, no se lee.
   const destino = await destinoSeguro(buzon);
   if (!destino.ok) {
     logger.warn({ buzon: buzon.id, motivo: destino.motivo }, 'Correo entrante: destino no permitido');
-    await anotarResultado(buzon, false, destino.motivo);
+    await anotarResultado(buzon, false, { motivo: destino.motivo, tipo: 'conexion', ahora });
     return { leidos: 0, nuevos: 0, motivo: 'ERROR', detalle: destino.motivo };
   }
   let cliente;
@@ -361,7 +363,7 @@ export async function leerUnBuzon(buzon, { desde = null } = {}) {
 
     const uids = await cliente.search(criterio, { uid: true });
     if (!uids || !uids.length) {
-      await anotarResultado(buzon, true);
+      await anotarResultado(buzon, true, { ahora });
       return { leidos: 0, nuevos: 0 };
     }
 
@@ -389,13 +391,13 @@ export async function leerUnBuzon(buzon, { desde = null } = {}) {
       }
     }
 
-    await anotarResultado(buzon, true);
+    await anotarResultado(buzon, true, { ahora });
     logger.info({ buzon: buzon.id, leidos: crudos.length, nuevos }, 'Correo entrante: buzón leído');
     return { leidos: crudos.length, nuevos };
   } catch (err) {
     logger.warn({ err: err.message, host: buzon.host, buzon: buzon.id }, 'Correo entrante: no se pudo leer el buzón');
     const detalle = motivoDeFallo(err);
-    await anotarResultado(buzon, false, detalle);
+    await anotarResultado(buzon, false, { motivo: detalle, tipo: tipoDeFallo(err), ahora });
     return { leidos: 0, nuevos: 0, motivo: 'ERROR', detalle };
   } finally {
     try { await cliente?.logout(); } catch { /* da igual */ }
@@ -408,8 +410,12 @@ export async function leerUnBuzon(buzon, { desde = null } = {}) {
  *
  * NUNCA lanza: esto lo llama un cron y una pantalla, y que un buzón esté caído
  * no puede tumbar ninguno de los dos — ni impedir que se lean los demás.
+ *
+ * `programada` (el cron, CRM-ISEIE#879): se salta los buzones en espera tras varios
+ * fallos seguidos (`proximo_intento_at`), que salen con `motivo: 'EN_ESPERA'`.
+ * A mano («Traer del buzón») se intentan todos: quien pulsa quiere saberlo ya.
  */
-export async function leerBuzon({ desde = null, buzonId = null } = {}) {
+export async function leerBuzon({ desde = null, buzonId = null, programada = false, ahora = new Date() } = {}) {
   let lista;
   try {
     lista = await buzonesQueLeer({ buzonId });
@@ -426,16 +432,25 @@ export async function leerBuzon({ desde = null, buzonId = null } = {}) {
   let leidos = 0;
   let nuevos = 0;
   for (const b of lista) {
-    const r = await leerUnBuzon(b, { desde });
+    if (programada && enEspera(b, ahora)) {
+      buzones.push({
+        id: b.id, nombre: b.nombre, direccion: b.direccion, leidos: 0, nuevos: 0,
+        motivo: 'EN_ESPERA', hasta: new Date(b.proximo_intento_at).toISOString(),
+      });
+      continue;
+    }
+    const r = await leerUnBuzon(b, { desde, ahora });
     leidos += r.leidos;
     nuevos += r.nuevos;
     buzones.push({ id: b.id, nombre: b.nombre, direccion: b.direccion, ...r });
   }
   const res = { leidos, nuevos, buzones };
-  // Si fallaron TODOS, se dice como antes; si falló alguno, va en `buzones`.
-  if (buzones.every((b) => b.motivo === 'ERROR')) {
+  // Si fallaron TODOS los que se intentaron, se dice como antes; si falló alguno,
+  // va en `buzones`. Los que esperan no cuentan ni a favor ni en contra.
+  const intentados = buzones.filter((b) => b.motivo !== 'EN_ESPERA');
+  if (intentados.length && intentados.every((b) => b.motivo === 'ERROR')) {
     res.motivo = 'ERROR';
-    res.detalle = buzones[0].detalle;
+    res.detalle = intentados[0].detalle;
   }
   return res;
 }

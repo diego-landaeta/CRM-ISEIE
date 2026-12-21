@@ -13,6 +13,264 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.10",
+    "fecha": "2026-12-18",
+    "titulo": "Versión 3.1.10",
+    "intro": "La líder de equipo gestiona las ventas de su equipo.",
+    "grupos": [
+      {
+        "titulo": "Ventas",
+        "items": [
+          {
+            "titulo": "Las ventas de tu equipo, también desde la ficha",
+            "texto": "Si llevas un equipo, en la ficha del prospecto y del cliente ya puedes gestionar la venta de cualquier gestora de tu equipo (dar de baja, registrar un pago, fraccionar), no solo las tuyas. Si una venta no es tuya ni de tu equipo, el botón sigue apagado y te dice por qué.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.9",
+    "fecha": "2026-12-18",
+    "titulo": "Versión 3.1.9",
+    "intro": "Los abonos vuelven a su propia numeración.",
+    "grupos": [
+      {
+        "titulo": "Facturación",
+        "items": [
+          {
+            "titulo": "Cada abono, en la serie de los abonos",
+            "texto": "Al anular una factura o una proforma, su abono se numera siempre en la serie de los abonos de la empresa (por ejemplo, R-2026/0001), nunca en la de las facturas. Así la numeración de las facturas no se salta ningún número.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.8",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.8",
+    "intro": "Los chats que llegan desde un anuncio de WhatsApp recuerdan de qué anuncio vienen.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "El anuncio del que viene cada chat",
+            "texto": "Cuando alguien escribe pulsando un anuncio de Meta que abre WhatsApp, el CRM apunta de qué anuncio viene y lo pasa al origen del prospecto. Así se sabe qué anuncios traen conversaciones, y más adelante se le podrá contar a Meta qué ventas salieron de ellos.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.7",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.7",
+    "intro": "Se guarda mejor de qué anuncio viene cada prospecto.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "El origen de los que entran por el botón de WhatsApp",
+            "texto": "Cuando alguien llega desde un anuncio de Meta y pulsa el botón de WhatsApp de la web, ahora se guarda también el identificador del clic del anuncio. Con los formularios de la web se guardan además la IP y el navegador. Es el primer paso para contarle a Meta qué ventas salen de sus anuncios.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.6",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.6",
+    "intro": "El cobro automático acepta también los pagos hechos con Stripe Link.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "Cobro automático con Stripe Link",
+            "texto": "Si el alumno paga el link de la primera cuota con Stripe Link (la cartera de pago de Stripe) en vez de escribir la tarjeta, ahora también se guarda y las demás cuotas se cobran solas. En la ficha de la venta sale como «Stripe Link».",
+            "roles": ["admin", "superadmin", "gestor"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.5",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.5",
+    "intro": "Arreglos de lo que fallaba según el rol de cada persona, encontrados al revisar producción.",
+    "grupos": [
+      {
+        "titulo": "Arreglos por rol",
+        "items": [
+          {
+            "titulo": "Facturas de la venta de una compañera",
+            "texto": "Desde la ficha de una venta de tu campus, aunque sea de otra gestora, el botón de facturas ya las enseña en vez de decir «Venta no encontrada».",
+            "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Gestoras: el resumen de Ventas",
+            "texto": "Una gestora con permiso para ver Ventas ya no recibe «no tienes permiso» al abrir el resumen de arriba de la pantalla.",
+            "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Soporte: Actividad comercial y Moodle de todos los campus",
+            "texto": "Soporte ya ve «Actividad comercial» en Reportes y los cursos de Moodle de todos los campus, en vez de «No tienes ningún campus asignado».",
+            "roles": ["soporte", "superadmin"]
+          },
+          {
+            "titulo": "Vista previa de plantillas y mensajes de error claros",
+            "texto": "La vista previa de una plantilla de correo con un prospecto vuelve a funcionar. Y cuando falta un dato en un formulario, el aviso dice cuál falta en vez de «Error interno del servidor».",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.4",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.4",
+    "intro": "El cobro automático de ventas con muchas cuotas ya se programa en Stripe.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "Ventas con más de 8 cuotas en el cobro automático",
+            "texto": "Stripe no admite planes tan largos y rechazaba la venta entera. Ahora se programan las 8 próximas cuotas y las demás entran solas a medida que se van cobrando. En la ficha de la venta, esas cuotas dicen «Se programa sola más adelante».",
+            "roles": [
+              "admin",
+              "superadmin",
+              "gestor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.3",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.3",
+    "intro": "Arreglo del cobro automático de cuotas: el plan vuelve a llegar a Stripe.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "El cobro automático de cuotas vuelve a programarse en Stripe",
+            "texto": "Al encender el cobro automático de una venta con la tarjeta ya guardada, Stripe rechazaba el plan de cuotas y no se programaba ningún cobro. Ya se programa: las próximas cuotas se cobrarán solas en su fecha. Si dos cuotas vencen el mismo día, se programa la primera y la ficha avisa de la otra para que le cambies la fecha.",
+            "roles": [
+              "admin",
+              "superadmin",
+              "gestor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.2",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.2",
+    "intro": "Qué roles de Moodle cuentan como tutora, elegido campus a campus desde la pantalla, y los cursos de Moodle de cada tutor en su ficha.",
+    "grupos": [
+      {
+        "titulo": "Moodle y tutores",
+        "items": [
+          {
+            "titulo": "Qué roles cuentan como tutora",
+            "texto": "En Integraciones › Moodle, cada campus elige qué roles de sus cursos cuentan como tutora, además de «Profesor» y «Profesor sin edición». Por ejemplo, «Gestor»: quien está así en un curso ya ve en «Mi campus» sus alumnos y lo que tiene por corregir.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/integrations?seccion=moodle",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Los cursos de Moodle de cada tutor",
+            "texto": "En la ficha de un tutor, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/tutores",
+            "boton": "Ir a Tutores"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.1",
+    "fecha": "2026-12-15",
+    "titulo": "Versión 3.1.1",
+    "intro": "De qué web entró cada prospecto, en su ficha y en Reportes; el país del formulario cuando la dirección no lo dice, y una fecha propuesta cuando se teclea mal el mes de una factura.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "De qué web entró",
+            "texto": "En la ficha del prospecto, debajo del nombre, pone por qué web entró: «entró por mxn.iseie.com». Sale de la dirección del formulario; si no la hay (Make, WhatsApp o la carga inicial), no se pone nada.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Reportes por subdominio",
+            "texto": "En Reportes, «Por subdominio de entrada» cuenta prospectos, convertidos, ventas, vendido y cobrado de cada web (iseie.com, mxn.iseie.com…). Con el botón de al lado se vuelve a verlo por país.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/informes",
+            "boton": "Ir a Reportes"
+          },
+          {
+            "titulo": "El país, también desde el formulario",
+            "texto": "Si la dirección por la que entró no dice el país, se toma el que puso el prospecto en el formulario.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "«¿Querías poner…?» al cambiar la fecha",
+            "texto": "Si al cambiar la fecha de una factura se teclea mal el mes (13/02 en vez de 13/12) y no cabe en la serie, el CRM propone la fecha que sí cabe y la pone con un botón. También en la última factura de la serie.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.0",
     "fecha": "2026-12-09",
     "titulo": "Versión 3.1.0",
@@ -110,8 +368,8 @@ const LISTA = [
             "boton": "Ir a Facturas"
           },
           {
-            "titulo": "Sin huecos y con las fechas en orden",
-            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. ¿Una fecha mal? «Cambiar fecha» en la fila de la factura, sin pedir el DNI: si choca con la factura anterior de la serie, te ofrece moverla también.",
+            "titulo": "La numeración en orden, y huecos si hacen falta",
+            "texto": "Si falta un número en una serie, lo avisa (con «Refrescar»), y antes de emitir te dice si vas a dejar un hueco. ¿Una fecha mal? «Cambiar fecha» en la fila de la factura, sin pedir el DNI: si choca con la factura anterior de la serie, te ofrece moverla también. ¿Te faltan facturas por meter? Pon a mano un número más alto, hasta 20 por delante, y quedan libres los de en medio: el CRM solo comprueba que la fecha quepa entre la anterior y la siguiente.",
             "captura": "numeracion.jpg",
             "roles": [
               "gestor",
@@ -186,13 +444,33 @@ const LISTA = [
             "ruta": null
           }
         ]
+      },
+      {
+        "titulo": "Tutoras y campus",
+        "items": [
+          {
+            "titulo": "Subir al campus",
+            "texto": "Las tutoras redactoras montan el contenido de sus cursos de Moodle desde el CRM: eligen el curso y el módulo, y suben un archivo, un vídeo (archivo o enlace de YouTube o Vimeo), un enlace, una página, una tarea con fecha de entrega, un H5P o un SCORM, visible ya u oculto hasta revisarlo. «Ver recorrido» lo explica paso a paso.",
+            "captura": "subir-campus.jpg",
+            "roles": [
+              "tutor_redactor",
+              "soporte",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/moodle/subir",
+            "boton": "Ir a Subir al campus"
+          }
+        ]
       }
     ],
     "arreglos": [
       "Las fechas de cobros y facturas van en hora de España.",
       "Prospectos: «No tiene nombre» y la importación de hasta 500 filas.",
       "El resumen semanal de cursos pendientes sale el lunes a su hora.",
-      "Tutores, Mi campus y avisos: tres fallos menores corregidos."
+      "Tutores, Mi campus y avisos: tres fallos menores corregidos.",
+      "«Asignar pendientes» y la baja de una gestora solo reparten prospectos abiertos: nunca ventas ni descartados.",
+      "Una compra automática en la web ya no se apunta a ninguna gestora: queda «sin gestora»."
     ]
   },
   {
@@ -1375,7 +1653,7 @@ const LISTA = [
               "admin",
               "superadmin"
             ],
-            "ruta": "/finanzas/integraciones",
+            "ruta": "/accounting/integrations?seccion=moodle",
             "boton": "Ir a Integraciones"
           },
           {
@@ -1468,7 +1746,7 @@ const LISTA = [
               "admin",
               "superadmin"
             ],
-            "ruta": "/finanzas/integraciones",
+            "ruta": "/accounting/integrations?seccion=moodle",
             "boton": "Ver en Integraciones"
           },
           {

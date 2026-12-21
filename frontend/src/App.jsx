@@ -62,6 +62,8 @@ const ConexionWhatsappPage = lazy(() => import('./modules/whatsapp/pages/Conexio
 const PlantillasWhatsappPage = lazy(() => import('./modules/whatsapp/pages/PlantillasPage'));
 const BancoWhatsappPage = lazy(() => import('./modules/whatsapp/pages/BancoPage'));
 const ActividadWhatsappPage = lazy(() => import('./modules/whatsapp/pages/ActividadWhatsappPage'));
+// La app de escritorio que manda los chats cada noche (gemela de CRM#1572).
+const AppEscritorioWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AppEscritorioPage'));
 // La guia para quien usa el chat, dentro del CRM: docs/10-whatsapp.md esta
 // bien para nosotros, pero a una gestora no se le manda a un repositorio.
 const AyudaWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AyudaPage'));
@@ -155,6 +157,8 @@ const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
 const MoodleCampusPage = lazy(() => import('./modules/moodle/pages/MoodleCampusPage'));
 // Gemela de CRM#976 (CRM#957): qué curso de Moodle es cada producto (lo lee la matrícula automática).
 const CursosDeProductosPage = lazy(() => import('./modules/moodle/pages/CursosDeProductosPage'));
+// Subir al campus (tutoras redactoras; Diego, 11/12, gemela de CRM#1514): archivos, vídeos, tareas… a cada módulo.
+const SubirContenidoPage = lazy(() => import('./modules/moodle/pages/SubirContenidoPage'));
 // Gemela de CRM#1113 (CRM-ISEIE#767): crear y editar una formación con sus módulos.
 const FormacionesPage = lazy(() => import('./modules/products/pages/FormacionesPage'));
 const FormacionEditorPage = lazy(() => import('./modules/products/pages/FormacionEditorPage'));
@@ -340,6 +344,8 @@ function App() {
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />
           {/* Moodle › Conexión del campus (apartado Moodle, Diego 25/11): la tarjeta Moodle de Integraciones. */}
           <Route path="/moodle/conexion" element={<Navigate to="/accounting/integrations?seccion=moodle" replace />} />
+          {/* Subir al campus (plugin local_crm 1.19.0): quien tiene «Subir contenido a los módulos». */}
+          <Route path="/moodle/subir" element={<ConPermiso permiso="moodle.subir_contenido"><SubirContenidoPage /></ConPermiso>} />
           <Route path="/conexion/conectores" element={<ConnectorsPage />} />
           {/* Conexión → Webhooks (gemela de CRM#755): el resumen por función y, en
               pestañas, las pantallas que estaban sueltas. Cada una la corta el
@@ -371,6 +377,7 @@ function App() {
               conversar y este para buscar, auditar y llevarse una copia. */}
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
+          <Route path="/whatsapp/app-escritorio" element={<AppEscritorioWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
           <Route path="/tutores" element={<TutoresPage />} />
           <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />

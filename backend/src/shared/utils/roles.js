@@ -134,6 +134,14 @@ export const RUTAS_DEL_TUTOR_REDACTOR = [
   // Los cursos que tiene que desarrollar (#770): el servicio le deja solo los
   // que tiene asignados, como a un tutor.
   /^\/api\/cursos-pendientes(?:\/|$)/,
+  // Subir a los módulos de un curso de Moodle lo que ha hecho (plugin local_crm 1.19.0).
+  // Solo esa parte de /api/moodle: el panel del Moodle sigue siendo de administración.
+  /^\/api\/moodle\/contenido(?:\/|$)/,
+  // Productos › Formaciones (Diego, 15/12: «tiene que poder crear cursos»): crear
+  // la formación y llevarla a Moodle. Cada ruta de /api/products pide su permiso
+  // (`products.*`, `moodle.crear_cursos`) y el rol no trae ninguno: solo entra la
+  // redactora a quien se le da a ella en Roles › su ficha.
+  /^\/api\/products(?:\/|$)/,
   /^\/api\/notifications(?:\/|$)/,
   // Lo que la cabecera le pide a cualquiera y el tutor ya tenia (CRM-ISEIE#687): las
   // novedades, los mensajes internos (la campana) y si le esta sonando una

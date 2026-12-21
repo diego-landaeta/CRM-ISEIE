@@ -13,6 +13,7 @@ import { logger } from '../../shared/utils/logger.js';
 import { buildPermissionsMap } from '../permissions/permissions.service.js';
 import {
   pluginMoodleActivo, linksPagoActivos, suspensionesMoodleActivas, seguimientoLinksActivo,
+  contenidoMoodleActivo, zadarmaActiva, certifexPanelActivo,
 } from '../../shared/config/soloEnPruebas.js';
 import { monitaskActivo } from '../monitask/interruptor.js';
 
@@ -236,6 +237,10 @@ export async function me(req, res, next) {
             // decide qué rutas se montan (PLUGIN_MOODLE_EN_PRODUCCION). El frontal lo lee de
             // aquí y no de la compilación: para encenderlo en producción basta con el `.env`.
             plugin_moodle: pluginMoodleActivo(),
+            // Subir contenido a los módulos de Moodle (tutoras redactoras, plugin 1.19.0, gemela
+            // de CRM#1514): CONTENIDO_MOODLE_EN_PRODUCCION y, como todo lo que escribe en Moodle,
+            // el plugin.
+            contenido_moodle: contenidoMoodleActivo() && pluginMoodleActivo(),
             // Los links de pago (#407, gemela de CRM#680): la pantalla los enseña solo si
             // aquí dice que sí: en producción, con LINKS_PAGO_EN_PRODUCCION=1; en /staging y
             // en local, siempre. Quién los usa lo dicen después los permisos `links_pago.*`.
@@ -251,6 +256,13 @@ export async function me(req, res, next) {
             // enseña «Actividad» y la pantalla y la tarjeta no piden /monitask/estado
             // (contestaría 404 y llenaba el registro de «Peticion rechazada»).
             monitask: monitaskActivo(),
+            // Zadarma (gemela de CRM#137): ZADARMA_EN_PRODUCCION. Apagado, ni la tarjeta de
+            // Integraciones ni el bloque de Reportes; los botones de llamar tampoco salen,
+            // porque /zadarma/estado contesta 404.
+            zadarma: zadarmaActiva(),
+            // El panel de Certifex (#892, gemela de CRM#1278): el frontal lo lee de
+            // aquí y no de VITE_CERTIFEX_PANEL (al compilar).
+            certifex_panel: certifexPanelActivo(),
           },
         },
         permissions,

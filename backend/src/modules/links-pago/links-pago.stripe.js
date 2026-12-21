@@ -51,12 +51,29 @@ export class ErrorDeStripe extends Error {
   }
 }
 
-async function llamar(apiKey, metodo, ruta, { cuerpo = null, idempotencia = null, version = null } = {}) {
+/*
+  Tiempo límite, OPCIONAL y por llamada (`limiteMs`). Al borrar una venta,
+  cancelar sus cuotas de Stripe va DENTRO de la transacción, con la venta, sus
+  cobros, sus facturas y sus comisiones bloqueados: sin límite, un Stripe que no
+  contesta los dejaba bloqueados sin fin. Pasado el tiempo, la llamada falla con
+  `TimeoutError`. Solo lo usan `verCalendario` y `cancelarCalendario` desde
+  el borrado de la venta (revisión de Diego, 01/12): el resto de llamadas (links,
+  precios, cupones, webhooks) NO llevan límite, porque algunas no tienen clave de
+  idempotencia y, si Stripe tarda y lo crea igual, el reintento lo duplicaría.
+  `STRIPE_TIMEOUT_MS`, solo para las pruebas.
+*/
+export const limiteDelBorrado = () => Number(process.env.STRIPE_TIMEOUT_MS) || 10000;
+
+/** ¿El error es que Stripe no ha contestado a tiempo? */
+export const esTiempoAgotado = (err) => err?.name === 'TimeoutError' || err?.name === 'AbortError';
+
+async function llamar(apiKey, metodo, ruta, { cuerpo = null, idempotencia = null, version = null, limiteMs = null } = {}) {
   const headers = { Authorization: `Bearer ${apiKey}` };
   // Solo donde la forma de la petición cambia entre versiones de la API (los
   // códigos promocionales, CRM#986). El resto, la versión de cada cuenta.
   if (version) headers['Stripe-Version'] = version;
   const opciones = { method: metodo, headers };
+  if (limiteMs) opciones.signal = AbortSignal.timeout(limiteMs);
   if (cuerpo) {
     headers['Content-Type'] = 'application/x-www-form-urlencoded';
     opciones.body = aFormulario(cuerpo);
@@ -339,11 +356,16 @@ export function crearPrecioDeCuota(apiKey, { importe, moneda, nombre, dias, meta
  * Las fases para Stripe: una por cuota, de su fecha a la de la siguiente, con su
  * precio y su marca. La primera factura de cada fase sale al empezar
  * (`billing_cycle_anchor: phase_start`) y nunca se prorratea.
+ *
+ * `start_date` de la primera fase solo va al CAMBIAR un calendario. Al crearlo,
+ * Stripe lo quiere arriba (`start_date` del calendario) y rechaza
+ * `phases[0][start_date]` con «Received unknown parameter» (pasaba en el 360
+ * desde el 28/11: el calendario no llegaba a crearse).
  */
-export function fasesParaStripe(fases) {
+export function fasesParaStripe(fases, { conInicio = true } = {}) {
   return fases.map((f, i) => ({
     items: [{ price: f.priceId, quantity: 1 }],
-    ...(i === 0 && f.inicio ? { start_date: f.inicio } : {}),
+    ...(conInicio && i === 0 && f.inicio ? { start_date: f.inicio } : {}),
     end_date: f.fin,
     billing_cycle_anchor: 'phase_start',
     proration_behavior: 'none',
@@ -364,13 +386,13 @@ export function crearCalendario(apiKey, { customerId, paymentMethodId, fases, me
         collection_method: 'charge_automatically',
       },
       metadata,
-      phases: fasesParaStripe(fases),
+      phases: fasesParaStripe(fases, { conInicio: false }),
     },
   });
 }
 
-export function verCalendario(apiKey, id) {
-  return llamar(apiKey, 'GET', `/v1/subscription_schedules/${encodeURIComponent(id)}`);
+export function verCalendario(apiKey, id, { limiteMs = null } = {}) {
+  return llamar(apiKey, 'GET', `/v1/subscription_schedules/${encodeURIComponent(id)}`, { limiteMs });
 }
 
 /** Cambiar las fases (Stripe sustituye la lista entera: la fase en curso va la primera, tal cual). */
@@ -386,8 +408,9 @@ export function cambiarCalendario(apiKey, id, { fases, paymentMethodId }) {
 }
 
 /** Cancelar el calendario: no se cobra ninguna cuota más. */
-export function cancelarCalendario(apiKey, id) {
+export function cancelarCalendario(apiKey, id, { limiteMs = null } = {}) {
   return llamar(apiKey, 'POST', `/v1/subscription_schedules/${encodeURIComponent(id)}/cancel`, {
+    limiteMs,
     cuerpo: { invoice_now: false, prorate: false },
   });
 }

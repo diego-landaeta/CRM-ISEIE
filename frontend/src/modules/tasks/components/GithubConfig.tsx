@@ -6,6 +6,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { inputClass } from '@/shared/lib/ui';
 import * as tasksApi from '../api/tasks.api';
 import type { GithubEstado } from '../api/tasks.api';
+import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 /*
   «Configurar tablero › GitHub» (CRM-ISEIE#435, Diego 11/11/2026): «GitHub manda y el
@@ -100,6 +101,23 @@ export function GithubConfig() {
         tablero lo refleja: abierta → «Por hacer», PR a <code>staging</code> → «En revisión», cerrada → «Hecha»,
         reabierta → «En curso». Nada del CRM sube a GitHub.
       </p>
+
+      <PasoAPaso
+        id="github-tablero"
+        abiertoAlEmpezar={!listo}
+        que={<>La unión del tablero de tareas con el repositorio de GitHub: cada vez que en GitHub se abre, comenta, cierra o se enlaza una PR a una issue, GitHub avisa al CRM (un «webhook») y la tarea se mueve sola. El token, opcional, sirve para importar de una vez las issues que ya había.</>}
+        pasos={[
+          <>Inventa un secreto largo (por ejemplo, 40 letras y números al azar) y guárdalo a mano un momento: va en GitHub y aquí, igual en los dos sitios.</>,
+          <>En GitHub, en el repositorio <strong>{e.config?.repo || 'del tablero'}</strong> y con permisos de administrador: <Ruta>Settings › Webhooks › Add webhook</Ruta>.</>,
+          <><Ruta>Payload URL</Ruta>: la <Ruta>Dirección</Ruta> de abajo (botón de copiar). <Ruta>Content type</Ruta>: <code>application/json</code>. <Ruta>Secret</Ruta>: el del paso 1.</>,
+          <>En <Ruta>Which events would you like to trigger this webhook?</Ruta> elige <Ruta>Let me select individual events</Ruta> y marca solo <Ruta>Issues</Ruta>, <Ruta>Issue comments</Ruta> y <Ruta>Pull requests</Ruta>. Deja <Ruta>Active</Ruta> marcado y pulsa <Ruta>Add webhook</Ruta>.</>,
+          <>Aquí, pega el mismo secreto en <Ruta>Secreto del webhook</Ruta>.</>,
+          <>Opcional, para importar las issues de antes: en GitHub, <EnlaceFuera href="https://github.com/settings/personal-access-tokens/new">Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token</EnlaceFuera>, solo para ese repositorio y con <Ruta>Issues: Read-only</Ruta> y <Ruta>Pull requests: Read-only</Ruta>. Pégalo en <Ruta>Token de solo lectura</Ruta>.</>,
+          <>Pulsa <Ruta>Guardar cifrado</Ruta>. Después, en <Ruta>Equipo y supervisor</Ruta> elige el equipo y quién supervisa, y en <Ruta>Quién es quién en GitHub</Ruta> une cada usuario de GitHub con su persona del CRM.</>,
+        ]}
+        alGuardar={<>El secreto y el token se guardan cifrados y no se vuelven a enseñar: aquí solo pone «Guardado (cifrado)». Con el secreto, el CRM comprueba que cada aviso viene de verdad de GitHub y descarta los demás.</>}
+        comprobar={<>Al crear el webhook, GitHub manda un aviso de prueba («ping»): en GitHub, en el webhook, <Ruta>Recent Deliveries</Ruta> debe tener una marca verde. Aquí, arriba sale «Conectado» y, en <Ruta>Últimos avisos de GitHub</Ruta>, cada aviso con lo que se hizo. Abre una issue de prueba: debe salir en «Por hacer».</>}
+      />
 
       <div className={`rounded-lg border p-3 text-sm flex items-start gap-2 ${listo ? 'border-success/30 bg-success-soft' : 'border-warning/30 bg-warning-soft'}`}>
         {listo ? <Check size={16} className="mt-0.5 text-success" aria-hidden /> : <Warning size={16} className="mt-0.5 text-warning" aria-hidden />}
