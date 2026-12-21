@@ -13,6 +13,31 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.11",
+    "fecha": "2026-12-21",
+    "titulo": "Versión 3.1.11",
+    "intro": "En el tablero de tareas cada uno entra en lo suyo, y cada tarjeta dice a quién le toca.",
+    "grupos": [
+      {
+        "titulo": "Tablero de tareas",
+        "items": [
+          {
+            "titulo": "Al entrar, tus tareas",
+            "texto": "El tablero y el historial se abren en «Mis tareas». Para ver las de tu equipo o las de todos, cambia el selector «Ver» a «Mi equipo» o «Todo» (si tienes permiso para verlas).",
+            "roles": ["admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/tareas"
+          },
+          {
+            "titulo": "A quién le toca cada tarea",
+            "texto": "Cada tarjeta muestra el nombre de quien la lleva al lado de su inicial, por ejemplo «Wendy M.».",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/tareas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.10",
     "fecha": "2026-12-18",
     "titulo": "Versión 3.1.10",
