@@ -10,7 +10,7 @@ export default function PreferencesPage() {
   const { preferences, update, loading } = usePreferences(activeProject?.id);
 
   return (
-    <div className="space-y-6 pb-8 max-w-3xl">
+    <div className="space-y-0 pb-8 max-w-3xl">
       <PageHeader
         title="Mis preferencias"
         subtitle="Personaliza como ves el CRM. Solo afecta a tu cuenta."
@@ -23,7 +23,7 @@ export default function PreferencesPage() {
 
       <MisEquipos />
 
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <div className="space-y-4 border-b border-border py-6">
         <div className="flex items-center gap-2">
           <Sliders size={18} weight="duotone" className="text-primary" />
           <h3 className="font-bold">Densidad de tablas</h3>
@@ -38,7 +38,7 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <div className="space-y-4 border-b border-border py-6">
         <div className="flex items-center gap-2">
           <Eye size={18} weight="duotone" className="text-primary" />
           <h3 className="font-bold">Tema preferido</h3>
@@ -57,13 +57,13 @@ export default function PreferencesPage() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5">
+      <div className="border-b border-border py-6">
         <h3 className="font-bold mb-2">Items de sidebar ocultos</h3>
         <p className="text-xs text-muted-foreground mb-3">Marca los items que NO quieres ver en tu menu lateral.</p>
         <p className="text-sm text-muted-foreground italic">Pendiente UI drag&drop. {preferences.hidden_sidebar_items.length} ocultos.</p>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5">
+      <div className="border-b border-border py-6">
         <h3 className="font-bold mb-2">Filtros guardados</h3>
         <p className="text-xs text-muted-foreground mb-3">Filtros personalizados de listados.</p>
         {preferences.saved_filters.length === 0 ? (
