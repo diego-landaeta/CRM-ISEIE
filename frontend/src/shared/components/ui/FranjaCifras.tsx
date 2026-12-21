@@ -80,7 +80,7 @@ export function CifraFranja({ titulo, cifra, detalle, ayuda, tono = 'neutro', on
       title={ayuda}
     >
       <span className="block truncate text-[12.5px] text-muted-foreground">{titulo}</span>
-      <span className={cn('mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]', TONOS[tono])}>{cifra}</span>
+      <span className={cn('mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em] [overflow-wrap:anywhere]', TONOS[tono])}>{cifra}</span>
       {detalle != null && <span className="block truncate text-xs text-tenue">{detalle}</span>}
     </Elemento>
   );
