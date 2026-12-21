@@ -422,6 +422,20 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
     if (orig.estado === 'borrador') throw new AppError('Un borrador no se rectifica: edítalo o anúlalo.', 400, 'DRAFT_CANNOT_RECTIFY');
     // Una anulada ya tiene su abono: otro la dejaría en negativo.
     if (orig.anulada_at) throw new AppError(`La factura ${orig.codigo || ''} está anulada y ya tiene su abono.`, 409, 'YA_ANULADA');
+    // Ni abonar dos veces (21/12/2026, abono 1654 de la proforma 1645): lo que
+    // queda por abonar es el total menos los abonos vivos que ya tenga, como en
+    // `anularEmitida`. Si ya no queda nada, otro abono la dejaría en negativo.
+    const { rows: [ab] } = await client.query(
+      `SELECT COALESCE(SUM(total), 0) AS abonado FROM invoices
+        WHERE rectifica_id = $1 AND tipo = 'rectificativa' AND estado <> 'cancelada'`, [originalId]);
+    const abonado = Number(ab?.abonado || 0);
+    const pendiente = Math.round((Number(orig.total || 0) + abonado) * 100) / 100;
+    if (Math.abs(abonado) > 0.005 && pendiente <= 0.005) {
+      throw new AppError(`La factura ${orig.codigo || ''} ya está abonada entera: otro abono la dejaría en negativo.`, 409, 'YA_ABONADA');
+    }
+    if (parcial != null && Math.abs(Number(parcial)) > pendiente + 0.005) {
+      throw new AppError(`El abono pasa de lo que queda por abonar de la factura ${orig.codigo || ''} (${pendiente.toFixed(2)}).`, 409, 'ABONO_SUPERA_PENDIENTE');
+    }
 
     const ano = anoEnMadrid();
     // La serie del abono se CONTINUA, no se estrena.
@@ -541,8 +555,21 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
         orig.tipo_cambio || null,
       ]
     );
+    const abono = rows[0];
+    // Una proforma abonada ENTERA queda anulada (21/12/2026): sin esto seguía
+    // «viva», se podía abonar otra vez y convertirse en factura al cobrarla.
+    // En la misma transacción que el abono: van los dos o ninguno.
+    const quedaPorAbonar = Math.round((pendiente - Math.abs(Number(abono?.total || 0))) * 100) / 100;
+    if (orig.tipo === 'proforma' && quedaPorAbonar <= 0.005) {
+      await client.query(
+        `UPDATE invoices
+            SET anulada_at = NOW(), anulada_por = $2, motivo_anulacion = $3,
+                anulada_abono_id = $4, updated_at = NOW()
+          WHERE id = $1 AND anulada_at IS NULL`,
+        [originalId, userId || null, motivo || 'Abonada entera', abono.id]);
+    }
     if (!externo) await client.query('COMMIT');
-    return rows[0];
+    return abono;
   } catch (e) {
     if (!externo) await client.query('ROLLBACK');
     throw e;
@@ -1346,6 +1373,8 @@ export async function proformaActivaDeConversion(conversionId) {
   const { rows } = await query(
     `SELECT id, codigo FROM invoices
       WHERE conversion_id = $1 AND tipo = 'proforma' AND estado <> 'cancelada'
+        -- Una proforma abonada entera queda anulada: ya no cuenta como activa.
+        AND anulada_at IS NULL
       ORDER BY id ASC LIMIT 1`,
     [conversionId]
   );
@@ -1585,6 +1614,8 @@ async function proformaQueSeConvierte(conversionId) {
     `SELECT * FROM invoices
       WHERE conversion_id = $1 AND tipo = 'proforma'
         AND estado NOT IN ('cancelada', 'borrador') AND numero IS NOT NULL
+        -- Ni una abonada entera (anulada): su abono ya la dejó a cero.
+        AND anulada_at IS NULL
       ORDER BY id DESC LIMIT 1`,
     [conversionId]);
   return rows[0] || null;
