@@ -7,6 +7,7 @@ import { TarjetaActividad } from '@/modules/reports/components/ActividadPorComer
 import { ambitoComoObjeto } from '@/shared/lib/ambitoInforme';
 import ParaHoyYManana from '@/shared/components/dashboard/ParaHoyYManana';
 import CifrasDeHoy from '@/shared/components/dashboard/CifrasDeHoy';
+import { BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import NecesitaTuAtencion from '@/shared/components/dashboard/NecesitaTuAtencion';
 import EquipoHoy from '@/shared/components/dashboard/EquipoHoy';
 import ColaDeHoy from '@/shared/components/dashboard/ColaDeHoy';
@@ -47,26 +48,6 @@ import ConversionFunnel from '@/shared/components/dashboard/ConversionFunnel';
 import PerformanceInsights from '@/shared/components/dashboard/PerformanceInsights';
 const TopProductsCard = lazy(() => import('@/modules/sales/components/TopProductsCard'));
 const CursosVendidosCard = lazy(() => import('@/modules/sales/components/CursosVendidosCard'));
-
-const STATUS_BAR_COLORS = {
-  nuevo: '#3b82f6',
-  por_contactar: '#ea580c',
-  contactado: '#059669',
-  en_seguimiento: '#d97706',
-  convertido: '#7c3aed',
-  no_interesado: '#dc2626',
-};
-
-const CHANNEL_BAR_COLORS = {
-  meta_ads: '#3b82f6',
-  google_ads: '#eab308',
-  tiktok_ads: '#ec4899',
-  organico: '#10b981',
-  chatgpt_ia: '#8b5cf6',
-  directo: '#0ea5e9',
-  referido: '#14b8a6',
-  otro: '#64748b',
-};
 
 function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
   if (!active || !payload?.length) return null;
@@ -343,8 +324,10 @@ export default function DashboardPage() {
           cómo lo dejaste. No se ha quitado nada.
           El recorrido (#611) señala el primero y cuenta los demás.
           Sin relleno de más abajo: el rayo de los atajos ya no flota en la esquina, va
-          en el pie del menú lateral y en el «Más» (CRM-ISEIE#1141, QA ronda 5). */}
-      <div className="space-y-6 border-t border-border bg-background p-4 lg:p-6">
+          en el pie del menú lateral y en el «Más» (CRM-ISEIE#1141, QA ronda 5).
+          Pasada 3 (gemela de CRM#1441): sin cajas. Cada bloque va de borde a borde con
+          una raya fina debajo (BLOQUES_PLANOS); las tarjetas de dentro pierden el recuadro. */}
+      <div className={`border-t border-border bg-card ${BLOQUES_PLANOS}`}>
 
       <div data-recorrido="hoy-plegados">
         <BloquePlegable clave="dashboard-productos" titulo="Productos vendidos" resumen="Top 10 del mes">
@@ -403,7 +386,7 @@ export default function DashboardPage() {
                     <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
                     <Bar dataKey="value" radius={[8, 8, 0, 0]}>
                       {statusBarData.map((entry) => (
-                        <Cell key={entry.key} fill={STATUS_BAR_COLORS[entry.key] || '#64748b'} />
+                        <Cell key={entry.key} fill="hsl(var(--primary))" />
                       ))}
                     </Bar>
                   </BarChart>
@@ -429,7 +412,7 @@ export default function DashboardPage() {
                     <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
                     <Bar dataKey="value" radius={[0, 6, 6, 0]}>
                       {channelBarData.map((entry) => (
-                        <Cell key={entry.key} fill={CHANNEL_BAR_COLORS[entry.key] || '#64748b'} />
+                        <Cell key={entry.key} fill="hsl(var(--primary))" fillOpacity={0.7} />
                       ))}
                     </Bar>
                   </BarChart>

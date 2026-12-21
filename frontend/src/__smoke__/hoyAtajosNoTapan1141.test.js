@@ -20,8 +20,10 @@ describe('Hoy: los atajos no tapan nada al final', () => {
 
   it('el último bloque de Hoy ya no reserva el sitio del botón', () => {
     const hoy = leer('shared/pages/DashboardPage.jsx');
-    const ultimo = /<div className="([^"]*)">\s*<div data-recorrido="hoy-plegados">/.exec(hoy)[1];
-    expect(ultimo).toMatch(/(?:^|\s)lg:p-6(?:\s|$)/);
-    expect(ultimo).not.toMatch(/(?:^|\s)lg:pb-\d+(?:\s|$)/);
+    // Desde la pasada 3 (gemela de CRM#1441) el bloque es plano (BLOQUES_PLANOS): cada
+    // hijo lleva su propio relleno y el contenedor no reserva nada abajo.
+    const ultimo = /<div className=\{`([^`]*)`\}>\s*<div data-recorrido="hoy-plegados">/.exec(hoy)[1];
+    expect(ultimo).toContain('${BLOQUES_PLANOS}');
+    expect(ultimo).not.toMatch(/(?:^|\s)(?:lg:)?pb-\d+(?:\s|$)/);
   });
 });
