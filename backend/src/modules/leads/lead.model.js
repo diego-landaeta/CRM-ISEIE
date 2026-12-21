@@ -778,6 +778,9 @@ export function condicionDeBusqueda(search, { col = '', idx }) {
     `${col}email ILIKE $${idx}`,
     `${col}telefono ILIKE $${idx}`,
     `unaccent(COALESCE(${col}whatsapp_usuario, '')) ILIKE unaccent($${idx})`,
+    // Y el NIF (21/12/2026): con él se busca al cliente de una factura para
+    // asociarla a su venta, que es el dato que trae la factura.
+    `${col}identificacion_fiscal ILIKE $${idx}`,
   ];
   let siguiente = idx + 1;
   // Teléfonos con espacios. Solo si lo escrito es un teléfono (cifras, espacios,
