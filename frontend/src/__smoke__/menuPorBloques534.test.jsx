@@ -28,7 +28,7 @@ const { crearCan } = await import('@/shared/hooks/usePermission');
 const { rolesDe } = await import('@/shared/lib/roles');
 const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');
 const { PROCESO_EN_PRUEBAS } = await import('@/shared/lib/enPruebas');
-const { CERTIFEX_PANEL } = await import('@/shared/lib/certifexPanel');
+const { CERTIFEX_PANEL_AL_COMPILAR: CERTIFEX_PANEL } = await import('@/shared/lib/certifexPanel');
 
 const persona = (role, extra = {}) => ({ id: 1, role, roles_extra: [], excepciones: {}, factura_manager: false, gestor_colaboraciones: false, usa_mcp: false, ...extra });
 const PERFILES = {

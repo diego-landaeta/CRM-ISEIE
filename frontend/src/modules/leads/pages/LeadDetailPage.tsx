@@ -81,7 +81,7 @@ export default function LeadDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { can, veGestoras } = usePermission();
+  const { veGestoras } = usePermission();
   // Por qué no se puede gestionar una venta, para enseñar sus botones apagados (gemela de CRM#1341).
   const porQueNoDe = usePorQueNo();
   const {
@@ -209,9 +209,9 @@ export default function LeadDetailPage() {
     );
   }
 
-  // Como en el 360 (CRM#1341): con el permiso, y suya o de admin. El servidor ya
-  // pedía `conversions.edit` para editarla; ahora la pantalla lo sabe antes.
-  const gestionaVentas = can('conversions.edit') && (user?.role === 'admin' || user?.role === 'superadmin' || lead.responsable_id === user?.id);
+  // Lo decide el servidor (alcance real, incluido el equipo de una líder):
+  // ver el mismo comentario en ClientDetailPage.tsx / CRM#1220.
+  const gestionaVentas = user?.role === 'admin' || user?.role === 'superadmin' || !!lead.puede_gestionar_venta;
 
   const interes = (
     <>
@@ -249,7 +249,7 @@ export default function LeadDetailPage() {
           projectId={lead.project_id}
           canManage={gestionaVentas}
           porQueNoBorrar={porQueNoDe('conversions.delete', 'borrar ventas')}
-          porQueNo={gestionaVentas ? null : (porQueNoDe('conversions.edit', 'editar ventas') || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.')}
+          porQueNo={gestionaVentas ? null : (lead.motivo_no_gestionar_venta || 'Es una venta de otra gestora: la gestiona ella o un admin de su campus. Si hay que cambiar algo, pídeselo.')}
           // Lo que se cobra o se borra aquí, a la cabecera y a la columna (CLICK-PATH-005).
           alCambiar={resumen.recargar}
         />

@@ -5,6 +5,7 @@ import { query } from '../config/db.js';
 import { yaSeEnvio, registrar } from './email-log.service.js';
 import { dejaPasar, porQueSeParo } from './email-freno.service.js';
 import { marcaDeLaPersona as marcaDeLaPersonaComun, remitenteDe } from './marca.service.js';
+import { textoAviso } from '../../modules/avisos-sistema/avisos.config.js';
 
 const BREVO_API_URL = 'https://api.brevo.com/v3';
 const FROM_EMAIL = process.env.BREVO_FROM_EMAIL || 'no-reply@crm-test.local';
@@ -553,7 +554,7 @@ export async function sendMcpAlertasEmail({ para, alertas, enlace }) {
  * ningun sitio.
  */
 export async function sendTicketNuevoEmail({ ticket, autor }) {
-  const destino = String(process.env.SOPORTE_EMAIL || '').trim();
+  const destino = textoAviso('SOPORTE_EMAIL').trim();
   if (!destino) return { sent: false, reason: 'SIN_SOPORTE_EMAIL' };
 
   const base = (process.env.CRM_BASE_URL || 'http://localhost:5173/crm').replace(/\/+$/, '');
