@@ -110,9 +110,12 @@ export async function update(id, data) {
 // saldan sus cuotas; si con eso esta queda pagada, se dice cuál la paga
 // (`ya_pagada`) y no se apunta nada. Y sin `confirmar`, se avisa (`aviso`) si
 // hay un cargo de Stripe sin enlazar de este cliente por ese importe, si ya
-// hay un cobro de la venta sin enlazar a ninguna cuota por ese importe (CRM#1444:
-// quedó "fuera del plan" pero puede que ya sea el de esta cuota), o si la
-// venta ya está cobrada y esto la pasaría.
+// hay un cobro de la venta sin enlazar a ninguna cuota por ese importe y a
+// menos de 3 días (CRM#1444: quedó "fuera del plan" pero puede que ya sea el
+// de esta cuota), o si la venta ya está cobrada y esto la pasaría. Con
+// `confirmar`, el de Stripe y el de la venta ya cobrada se saltan a
+// propósito; el del cobro suelto, no: «apuntarlo igualmente» enlaza la cuota
+// a ese cobro (`ya_pagada`) en vez de crear otro (CRM-ISEIE#867).
 export async function markPaid(id, { fecha_cobro, importe_cobrado, metodo, notas, referencia }, { confirmar = false } = {}) {
   const c = await getClient();
   try {
@@ -152,15 +155,27 @@ export async function markPaid(id, { fecha_cobro, importe_cobrado, metodo, notas
         await c.query('COMMIT');
         return { ...inst, aviso: 'PAGO_DE_MAS', total: v.total, cobrado: v.cobrado };
       }
-      // Un cobro de la venta sin enlazar a ninguna cuota (quedó "fuera del
-      // plan" en el paso anterior) con este mismo importe: puede que ya sea
-      // el de esta cuota (CRM#1444, gemela CRM-ISEIE#867). Se mira al final:
-      // si la venta ya se cobraría de más, ese aviso manda primero (CRM#888).
-      const [cobro] = await cobroSueltoDeLaVenta((s, p) => c.query(s, p), inst.conversion_id, { importe });
-      if (cobro) {
+    }
+    // Un cobro de la venta sin enlazar a ninguna cuota (quedó "fuera del plan"
+    // en el paso anterior), con este mismo importe y a menos de 3 días: es el
+    // de esta cuota, se confirme o no (CRM#1444, gemela CRM-ISEIE#867). Sin
+    // `confirmar` se avisa (si la venta ya se cobraría de más, ese aviso manda
+    // primero, CRM#888); con `confirmar`, «apuntarlo igualmente» no crea un
+    // cobro repetido: enlaza la cuota al que ya existe y queda `ya_pagada`.
+    const [cobro] = await cobroSueltoDeLaVenta((s, p) => c.query(s, p), inst.conversion_id, { importe, fecha: fecha_cobro });
+    if (cobro) {
+      if (!confirmar) {
         await c.query('COMMIT');
         return { ...inst, aviso: 'COBRO_SUELTO_DE_LA_VENTA', cobro };
       }
+      const { rows: enlazada } = await c.query(
+        `UPDATE conversion_installments
+            SET fecha_cobro = $1, importe_cobrado = $2, metodo = $3, payment_id = $4, updated_at = NOW()
+          WHERE id = $5 RETURNING *`,
+        [cobro.fecha, cobro.importe, cobro.metodo, cobro.id, id]
+      );
+      await c.query('COMMIT');
+      return { ...enlazada[0], ya_pagada: true, cobro };
     }
     // Crear payment
     const { rows: payRows } = await c.query(
