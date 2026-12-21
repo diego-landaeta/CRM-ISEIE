@@ -24,7 +24,7 @@ interface Props {
 
 function Dato({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; detalle?: string }) {
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2">
+    <div className="py-1">
       <p className="text-[11px] text-muted-foreground">{etiqueta}</p>
       <p className="text-lg font-semibold tabular-nums">{valor}</p>
       {detalle && <p className="text-[11px] text-muted-foreground">{detalle}</p>}
@@ -57,15 +57,15 @@ export default function CifrasApostillas({ ambito, from, to, conTitulo = false, 
 
   const cuerpo = (
     <div className="space-y-3" data-testid="cifras-apostillas">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-3 border-b border-border pb-4">
         <Dato etiqueta="Apostillas" valor={String(c.total)} detalle={c.total - c.vivas ? `${c.total - c.vivas} canceladas` : undefined} />
         <Dato etiqueta="Vendido" valor={eur(c.importe)} detalle={`${c.pagadas} pagadas del todo`} />
         <Dato etiqueta="Cobrado" valor={eur(c.cobrado)} />
         <Dato etiqueta="Atascadas" valor={String(c.atascadas)}
           detalle={c.sin_asociar ? `${c.sin_asociar} sin asociar` : 'Llevan los días del aviso en el mismo paso'} />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 text-sm">
-        <div className="rounded-md border border-border p-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-8 gap-y-5 text-sm">
+        <div>
           <h4 className="text-[12px] font-semibold mb-2">Por estado</h4>
           <ul className="space-y-1.5">
             {porEstado.map((e) => (
@@ -79,7 +79,7 @@ export default function CifrasApostillas({ ambito, from, to, conTitulo = false, 
             ))}
           </ul>
         </div>
-        <div className="rounded-md border border-border p-3 overflow-x-auto">
+        <div className="overflow-x-auto">
           <h4 className="text-[12px] font-semibold mb-2">Por campus</h4>
           {c.por_campus.length === 0 ? <p className="text-[12px] text-muted-foreground">Ninguna todavía.</p> : (
             <table className="w-full text-[12px]">
@@ -98,7 +98,7 @@ export default function CifrasApostillas({ ambito, from, to, conTitulo = false, 
             </table>
           )}
         </div>
-        <div className="rounded-md border border-border p-3 overflow-x-auto">
+        <div className="overflow-x-auto">
           <h4 className="text-[12px] font-semibold mb-2">Por mes</h4>
           {c.por_mes.length === 0 ? <p className="text-[12px] text-muted-foreground">Ninguna todavía.</p> : (
             <table className="w-full text-[12px]">
@@ -123,7 +123,7 @@ export default function CifrasApostillas({ ambito, from, to, conTitulo = false, 
 
   if (!conTitulo) return cuerpo;
   return (
-    <section className="rounded-xl border border-border bg-card p-4 sm:p-5" aria-labelledby="cifras-apostillas-titulo">
+    <section className="border-y border-border py-5" aria-labelledby="cifras-apostillas-titulo">
       <div className="mb-3">
         <h3 id="cifras-apostillas-titulo" className="font-semibold text-sm flex items-center gap-2">
           <Stamp size={16} /> Apostillas de La Haya

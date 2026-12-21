@@ -194,7 +194,7 @@ export default function ApostillasPage() {
       )}
 
       {/* CÓMO FUNCIONA (CRM#1298): de dónde sale cada apostilla y qué toca en cada paso. */}
-      <details className="rounded-md border border-border bg-card p-3 text-sm" data-recorrido="apostillas-como" open={total === 0 && !cargando}>
+      <details className="border-b border-border pb-3 text-sm" data-recorrido="apostillas-como" open={total === 0 && !cargando}>
         <summary className="cursor-pointer font-semibold">Cómo funciona</summary>
         <div className="mt-2 space-y-2 text-[12px]">
           <p className="text-muted-foreground">
@@ -218,10 +218,10 @@ export default function ApostillasPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2" data-recorrido="apostillas-filtros">
-        <div role="tablist" aria-label="Qué apostillas" className="inline-flex rounded-md border border-border p-0.5">
+        <div role="tablist" aria-label="Qué apostillas" className="inline-flex rounded-md bg-muted p-0.5">
           {([['todas', 'Todas'], ['sin_asociar', 'Sin asociar']] as const).map(([k, t]) => (
             <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
-              className={cn('h-7 px-3 rounded text-[12px] font-semibold', pestana === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+              className={cn('h-7 px-3 rounded text-[12px] font-semibold', pestana === k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
               {t}
             </button>
           ))}
