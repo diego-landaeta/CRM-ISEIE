@@ -120,7 +120,8 @@ describe('cada paso apunta a algo que está en su pantalla', () => {
       expect(codigo, `falta data-recorrido="${n}" en ${r.pantalla.join(', ')}`)
         // También vale `recorrido: 'n'` en una lista de pestañas: la pieza común
         // (Pestanas) lo pone como data-recorrido, y el nombre sigue escrito en la pantalla.
-        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')|recorrido: '${n}'`));
+        // Y `recorrido="n"`: la franja de cifras lo pone en su data-recorrido (gemela de CRM#1441).
+        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')|recorrido: '${n}'|recorrido="${n}"`));
     }
   });
 
