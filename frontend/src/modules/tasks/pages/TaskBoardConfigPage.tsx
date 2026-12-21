@@ -61,13 +61,13 @@ export default function TaskBoardConfigPage() {
         breadcrumbs={VOLVER}
         actions={<Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas')}>Volver al tablero</Button>}
       />
-      <div role="tablist" aria-label="Qué configurar" className="inline-flex bg-muted p-0.5 rounded-md text-sm">
+      <div role="tablist" aria-label="Qué configurar" className="inline-flex max-w-full overflow-x-auto bg-muted p-0.5 rounded-md text-sm">
         {([['columnas', 'Columnas'], ['areas', 'Áreas'], ['proyectos', 'Proyectos propios'],
           ...(can('tasks.manage_teams') ? [['equipos', 'Equipos'] as const] : []),
           // CRM-ISEIE#435: el tablero, al día con GitHub. Solo el superadmin (tasks.github).
           ...(can('tasks.github') ? [['github', 'GitHub'] as const] : [])] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
-            className={`px-3 py-1.5 rounded font-medium ${pestana === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+            className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded font-medium ${pestana === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
             {l}
           </button>
         ))}
