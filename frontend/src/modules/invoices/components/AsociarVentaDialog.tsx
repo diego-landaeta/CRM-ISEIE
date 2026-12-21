@@ -59,7 +59,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
       setBuscando(true);
       try {
         const campus = invoice.project_id ? `projectId=${invoice.project_id}&` : '';
-        const res = await client.get<ClienteHit[]>(`/leads?${campus}search=${encodeURIComponent(termino)}&conConversion=true&limit=8`);
+        const res = await client.get<ClienteHit[]>(`/leads?${campus}search=${encodeURIComponent(termino)}&conConversion=true&porNif=true&limit=8`);
         if (!cancel) setHits(res.success ? (res.data || []) : []);
       } catch { if (!cancel) setHits([]); } finally { if (!cancel) setBuscando(false); }
     }, 250);

@@ -77,9 +77,13 @@ describe('factura con cliente: la regla de siempre', () => {
 });
 
 describe('buscar al cliente por su NIF', () => {
-  it('la búsqueda de prospectos mira también el NIF', () => {
-    const c = condicionDeBusqueda('X1234567L', { col: 'l.', idx: 3 });
+  it('la búsqueda de prospectos mira el NIF solo si se pide', () => {
+    const c = condicionDeBusqueda('X1234567L', { col: 'l.', idx: 3, conNif: true });
     expect(c.sql).toContain('l.identificacion_fiscal ILIKE $3');
     expect(c.params).toEqual(['%X1234567L%']);
+  });
+
+  it('por defecto no (el MCP usa la misma búsqueda y nunca toca el NIF)', () => {
+    expect(condicionDeBusqueda('X1234567L', { col: 'l.', idx: 3 }).sql).not.toContain('identificacion_fiscal');
   });
 });

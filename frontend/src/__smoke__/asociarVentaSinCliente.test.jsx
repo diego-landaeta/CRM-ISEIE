@@ -51,6 +51,7 @@ describe('asociar una factura sin cliente', () => {
     expect(url).toContain('projectId=3');
     expect(url).toContain('search=X0000000T');
     expect(url).toContain('conConversion=true');
+    expect(url).toContain('porNif=true');
 
     await waitFor(() => expect(api.leadFiscalData).toHaveBeenCalledWith(77));
     fireEvent.click(await screen.findByRole('radio'));
