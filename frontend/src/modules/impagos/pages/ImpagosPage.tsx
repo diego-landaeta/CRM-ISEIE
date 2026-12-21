@@ -33,7 +33,7 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
   // al pasar el ratón y para el lector de pantalla.
   if (n === 0) {
     return (
-      <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined} title={ayuda}>
+      <section className="border-b border-border" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined} title={ayuda}>
         <div className="flex items-center gap-2 px-4 py-2.5">
           <h2 id={id} className="flex shrink-0 items-center gap-2 text-sm font-semibold">{icono} {titulo}</h2>
           <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">0</span>
@@ -44,7 +44,7 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
     );
   }
   return (
-    <section className="bg-card border border-border rounded-lg" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
+    <section className="border-b border-border" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
       <div className="px-4 py-3 border-b border-border">
         <h2 id={id} className="font-semibold text-sm flex items-center gap-2">
           {icono} {titulo} <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
@@ -98,7 +98,7 @@ function ComoFunciona() {
   return (
     // Plegado: la explicación se lee una vez y, abierta, ocupaba la primera pantalla
     // entera en el móvil. Cerrada, la línea de debajo del título ya dice los tres pasos.
-    <section className="bg-card border border-border rounded-lg" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
+    <section className="border-b border-border" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
       <details className="group">
       <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-4 py-3 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
         <CaretDown size={12} weight="bold" aria-hidden="true" className="mt-1 shrink-0 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0" />
@@ -303,7 +303,7 @@ export default function ImpagosPage() {
       <ComoFunciona />
 
       {ajustes && (
-        <section className="bg-card border border-border rounded-lg" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
+        <section className="border-b border-border" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
           <div className="px-4 py-3 flex flex-wrap items-center gap-2">
             <h2 id="impagos-ajustes" className="font-semibold text-sm flex items-center gap-2"><GearSix size={16} /> Campus</h2>
             {/* Con todo apagado, esto explica la pantalla entera: se lee, no va en gris (pasada 1). */}
