@@ -130,13 +130,26 @@ export const SECCIONES = [
           a('plantillas', 'Sus plantillas', 'Crear y usar sus propias plantillas de mensaje.', TODOS, { propia: true }),
           a('plantillas_compartidas', 'Plantillas compartidas', 'Crear y cambiar las plantillas de todo el equipo, y las de otras personas.', ADMIN_SOPORTE, { requiere: ['whatsapp.plantillas'], soloPrincipal: true }),
           a('forma_avisos', 'Forma de los avisos', 'Ver y reiniciar cómo llegan los avisos de WhatsApp (diagnóstico).', SOPORTE),
+          // CRM#1572 (fase 2): la cuenta con la que se conecta la tarea programada de Claude Code.
+          // Ningún rol la trae: se da a mano. Sin ella, el MCP sigue siendo de solo lectura.
+          a('evaluar_ia', 'Evaluar los chats con IA', 'Desde Claude conectado por MCP: leer los chats de la lista de seguimiento de WhatsApp de sus campus y guardar en qué punto se quedó cada uno, la objeción pendiente y un mensaje propuesto. No envía nada.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar'] }),
+        ],
+      },
+      {
+        // Zadarma (gemela de CRM#137): la centralita. Llamar es sobre lo suyo (el servicio recorta a
+        // sus prospectos con la sesión, como la ficha); la extensión de cada una la pone un admin en
+        // Integraciones (`integrations.edit`) y el reporte va con Reportes (`reports.mis_informes`).
+        clave: 'zadarma', nombre: 'Llamadas (Zadarma)', acciones: [
+          a('llamar', 'Llamar con Zadarma', 'Llamar a sus prospectos por la centralita, con su extensión; la llamada se apunta sola al colgar.', TODOS,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'] }),
         ],
       },
       {
         clave: 'ventas', nombre: 'Ventas', acciones: [
           a('view', 'Ver sus ventas', 'Sus cifras: por cliente, por producto, facturado y su evolución.', TODOS),
           a('registrar', 'Registrar una venta', 'Apuntar una venta nueva desde Ventas.', COMERCIAL),
-          a('view_equipo', 'Ver las ventas del equipo', 'El resumen y las ventas por asesora de todo el equipo.', yPM(ADMIN_SOPORTE), { requiere: ['ventas.view'] }),
+          a('view_equipo', 'Ver las ventas del equipo', 'Las ventas por asesora y la tabla de todo el equipo (el resumen de arriba lo ve cada uno con lo suyo).', yPM(ADMIN_SOPORTE), { requiere: ['ventas.view'] }),
           // Solo admin y gestora (IDOR de las metas): antes la ruta no pedía rol y un tutor, soporte o project
           // manager podía fijar o borrar la meta de cualquiera. Cambio pendiente de aprobar: `metas-sin-soporte-ni-pm`.
           a('metas', 'Metas de venta', 'Poner y quitar metas (una gestora, solo la suya; un admin, la de su gente).', ['admin', 'gestor'], { nunca: ['tutor', 'soporte', 'project_manager', 'colaborador'] }),
@@ -265,6 +278,9 @@ export const SECCIONES = [
           // CRM-ISEIE#767 (gemela de CRM#1113): en Productos › Formaciones, los alumnos de cada formación
           // (activos, terminados y cómo van de pagos). Son ventas y cobros: con el alcance de Ventas (la gestora, lo suyo).
           a('alumnos', 'Ver los alumnos de cada formación', 'Cuántos alumnos activos tiene cada formación, hasta cuándo y cómo van de pagos (una gestora, los suyos).', TODOS, { requiere: ['conversions.view'] }),
+          // CRM-ISEIE#876 (gemela de CRM#1258): en Productos › Formaciones, el aviso de las formaciones con
+          // los módulos fuera de 1…n (guardadas antes de CRM#1215) y «Ordenar 1…n». Solo en sus campus.
+          a('ordenar_modulos', 'Ordenar 1…n los módulos', 'Ver las formaciones de sus campus con el orden de los módulos fuera de sitio y renumerarlas 1…n, sin cambiar qué módulo va antes de cuál.', ADMIN_SOPORTE, { requiere: ['products.edit'] }),
         ],
       },
       {
@@ -371,6 +387,7 @@ export const SECCIONES = [
           // factura sigue el modo del CRM (en ISEIE, «Por enviar» para administración).
           a('envio_auto', 'Elegir el envío de la factura', '«Enviar factura automáticamente: Sí / No» y «Enviar a este correo» al registrar una venta o crear un link, y cambiarlo en la venta.', ADMIN),
           a('automatica', 'Ver la facturación automática', 'Los formularios de datos fiscales (enviados, contestados y vencidos), las facturas que salieron solas y las que esperan revisión. Una gestora, las de sus alumnos.', [...ADMIN, 'gestor']),
+          a('automatica_configurar', 'Configurar la facturación automática', 'Encender/apagar por campus, días de plazo, envío del PDF, revisión de administración y la auditoría (antes solo por el .env, #835).', ADMIN),
           a('editar_fechas', 'Cambiar fechas', 'Cambiar la fecha de emisión y de pago, sin tocar importes.', [...ADMIN, 'gestor']),
           a('edit', 'Editar facturas', 'Cambiar cualquier dato de una factura.', [...ADMIN_SOPORTE, 'gestor']),
           a('configurar', 'Configurar la facturación', 'Empresas emisoras, regímenes, plantillas, series y ajustes.', ADMIN_SOPORTE),
@@ -474,6 +491,9 @@ export const SECCIONES = [
           // (GA4 y Search Console). Verla va con `view`; cargarla, probarla y quitarla, solo admin.
           a('google', 'Conectar Google Analytics y Search Console', 'Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla.', ADMIN),
           a('salud', 'Ver la salud de las conexiones', 'Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora.', ADMIN),
+          // CRM-ISEIE#868 (gemela de CRM#1244): el freno común a las llamadas a los Moodle, sin
+          // `.env`. Es de todo el CRM (todos los campus a la vez), no de uno: aparte de `edit`.
+          a('moodle_ritmo', 'Cambiar el ritmo de llamadas a los campus', 'Cuántas llamadas a los Moodle salen por segundo y a la vez, cuánto se espera turno, las repeticiones cuando el campus rechaza la conexión y el desfase de las tareas. Vale para todos los campus.', ADMIN),
         ],
       },
     ],
@@ -581,6 +601,11 @@ export const SECCIONES = [
           a('usar', 'Usar el MCP', 'Conectar su Claude al CRM con su URL personal.', ADMIN, { nunca: ['tutor', 'tutor_redactor', 'colaborador'], nuncaPrincipal: ['tutor', 'tutor_redactor', 'colaborador'], soloPrincipal: true }),
           a('administrar', 'Administrar el MCP', 'Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado.', ADMIN),
           a('supervisar', 'Apagar el MCP', 'El interruptor de emergencia y rechazar conexiones ajenas.', NADIE),
+          // CRM-ISEIE#1238 (18/12/2026): cuatro cambios en prospectos desde Claude (formación, paso y próximo
+          // contacto, reasignar, unir duplicados). Ningún rol lo trae: se da a mano. Cada herramienta
+          // exige además el permiso de la pantalla que hace lo mismo.
+          a('escribir_prospectos', 'Cambiar prospectos desde Claude', 'Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'leads.edit'] }),
         ],
       },
       {
@@ -739,6 +764,15 @@ export const SECCIONES = [
           a('numeracion', 'Numeración', 'Ver y cambiar el siguiente número.', ADMIN_SOPORTE),
           a('delete', 'Borrar documentos', 'Quitar un documento.', ADMIN_SOPORTE),
           a('auditar', 'Auditoría de documentos', 'Quién generó y descargó cada documento.', yPM(SOPORTE)),
+        ],
+      },
+      {
+        // Gemela de CRM#1275: lo que antes solo se ponía en el `.env`
+        // (SOPORTE_EMAIL, SUSCRIPCION_AVISO_PARA, EMAIL_LISTA_BLANCA). De
+        // todo el CRM: solo el super admin.
+        clave: 'avisos_sistema', nombre: 'Avisos del sistema', acciones: [
+          a('view', 'Ver los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor.', NADIE),
+          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
         ],
       },
     ],

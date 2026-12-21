@@ -293,6 +293,16 @@ export interface MiCampusAlumno {
   id: number; nombre: string | null; email: string | null; ultimoAcceso: string | null; mensajeUrl: string;
   /** % del curso hecho según Moodle; null = sin seguimiento o sin dato: «—», no 0 %. */
   progreso?: number | null;
+  /** Lo matriculó el CRM solo esta semana (#1020, gemela de CRM#1429): desde cuándo está en el curso. */
+  nuevoDesde?: string | null;
+}
+/**
+ * Alguien que la matrícula automática ha metido en uno de sus cursos estos días (#1020):
+ * quién, en qué curso, cuándo entró y cuándo empieza.
+ */
+export interface MiCampusAlumnoNuevo {
+  matriculaId: number; alumno: string | null; alumnoId: number | null;
+  cursoId: number; curso: string | null; desde: string; inicio: string | null;
 }
 export interface MiCampusDuda { consultaId: number; alumnoId: number | null; alumno: string | null; desde: string | null }
 /**
@@ -338,6 +348,8 @@ export interface MiCampusCampus {
    * todo, pero responde y corrige desde Moodle (el plugin no lo hace como el administrador).
    */
   soloDesdeMoodle?: boolean;
+  /** Los que la matrícula automática ha metido en sus cursos esta semana (CRM#1429). */
+  alumnosNuevos?: MiCampusAlumnoNuevo[];
 }
 export interface MiCampusPendiente {
   id: number; nombre: string; tipo: string; estado: string; campus: string; fechaComprometida: string | null;
@@ -704,4 +716,23 @@ export const supervisionApi = {
     client.get(`/tutores/supervision/${tutorId}/mi-campus${refrescar ? '?refrescar=1' : ''}`) as Promise<ApiResponse<MiCampus>>,
   tareas: (tutorId: number) =>
     client.get(`/tutores/supervision/${tutorId}/tareas`) as Promise<ApiResponse<TareaSupervisada[]>>,
+  /** El correo de los lunes (#877) con sus datos de ahora, y si le saldría. Solo lee. */
+  resumenSemanal: () =>
+    client.get('/tutores/supervision/resumen-semanal') as Promise<ApiResponse<ResumenSemanalSupervision>>,
 };
+
+// ─── El resumen de los lunes al supervisor (CRM-ISEIE#877) ──────────────────────────
+
+export interface TutorConAtrasos {
+  id: number; nombre: string; campus: string[]; disponible: boolean;
+  consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number; total: number;
+}
+export interface ResumenSemanalSupervision {
+  /** null: esta semana no hay nada atrasado y no saldría correo. */
+  asunto: string | null; html: string | null;
+  tutores: number; conAtrasos: TutorConAtrasos[];
+  totales: { consultasFueraDePlazo: number; entregasAtrasadas: number; alumnosSinMensajes: number; tareasVencidas: number };
+  umbrales: { horasConsultas: number; diasEntregas: number; conEntregas: boolean };
+  /** `recibe`: le llega de serie (`tutores.supervisar` por su rol o por excepción; al superadmin, no por serlo). */
+  envio: { saldria: boolean; motivo: string | null; recibe: boolean; apagadoPorMi: boolean; frenoTutores: boolean; correosActivos: boolean; hora: number };
+}
