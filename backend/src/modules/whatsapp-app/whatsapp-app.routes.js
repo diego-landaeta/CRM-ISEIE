@@ -14,6 +14,10 @@ router.post('/app/lote', conClaveDeApp, ctrl.lote);
 router.put('/app/adjunto', conClaveDeApp, ctrl.adjunto);
 router.post('/app/sin-archivo', conClaveDeApp, ctrl.sinArchivo);
 router.post('/app/fin-envio', conClaveDeApp, ctrl.finEnvio);
+// Conectar el WhatsApp de la gestora por QR (Evolution), desde la app. La
+// sesión queda en el servidor, no en el ordenador.
+router.get('/app/whatsapp/estado', conClaveDeApp, ctrl.estadoWhatsapp);
+router.post('/app/whatsapp/conectar', conClaveDeApp, ctrl.conectarWhatsapp);
 
 // ── La pantalla (con sesión) ────────────────────────────────────────────────
 router.use(verifyToken);
