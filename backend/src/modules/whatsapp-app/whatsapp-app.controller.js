@@ -129,3 +129,19 @@ export async function finEnvio(req, res, next) {
     ok(res, { apuntado: true });
   } catch (err) { next(err); }
 }
+
+// ── Conexión del WhatsApp de la gestora por QR, desde la app (Carlos 21/12) ──
+export async function estadoWhatsapp(req, res, next) {
+  try { ok(res, await servicio.estadoWhatsapp(req.appWhatsapp.usuario)); }
+  catch (err) { next(err); }
+}
+
+export async function conectarWhatsapp(req, res, next) {
+  try {
+    const r = await servicio.conectarWhatsapp(req.appWhatsapp.usuario, {
+      modo: req.body?.modo, acepto: req.body?.acepto === true,
+      ip: req.ip, navegador: req.get('user-agent'),
+    });
+    ok(res, r);
+  } catch (err) { next(err); }
+}
