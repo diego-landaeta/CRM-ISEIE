@@ -2,7 +2,7 @@ import { Info, WarningCircle } from '@phosphor-icons/react';
 
 /*
   El aviso de la fecha de emisión (Diego, 01/12/2026: «debe tener un disclaimer para
-  que sepa que no deja editarla»). Bárbara intentó dos veces cambiar la fecha de una
+  que sepa que no deja editarla»). Una administrativa intentó dos veces cambiar la fecha de una
   factura y el CRM se lo negó sin decir por qué: en una serie fiscal la fecha va en el
   orden del número (CRM#764), y la siguiente ya tenía una fecha anterior.
 
@@ -31,6 +31,49 @@ const ddmmaaaa = (iso?: string | null) => {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
 };
 
+const diasEnMes = (anio: number, mes: number) => new Date(anio, mes, 0).getDate();
+
+/** Hoy en AAAA-MM-DD, en la hora del navegador. */
+const hoyLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Si `fecha` no cabe por una errata de mes (o de año) — mismo día, mes equivocado —
+ * la única fecha con ese día que sí cabe en el margen, o null si no hay ninguna o
+ * hay varias (CRM#1554: alguien tecleó 13/02/2026 queriendo poner 13/12/2026).
+ *
+ * Sin factura siguiente en la serie (se está tocando la última, lo más normal) el
+ * margen no tiene techo: se busca hasta HOY. Si no, solo se miraba el mes de la
+ * anterior y la errata del mes en curso no se veía (probado en /testeo el 15/12:
+ * 13/02 en la última de la serie, con la anterior del 24/11, no sugería el 13/12).
+ * Solo para sugerir: guardar una fecha posterior a hoy sigue siendo cosa del margen.
+ */
+export function sugerenciaDeFecha(margen: MargenFecha, fecha: string, hoy: string = hoyLocal()): string | null {
+  if (!margen || !fecha) return null;
+  const { desde, hasta } = margen;
+  if (!desde && !hasta) return null;
+  const dia = Number(fecha.slice(8, 10));
+  if (!dia) return null;
+  const [anioIni, mesIni] = (desde || hasta)!.fecha.slice(0, 7).split('-').map(Number);
+  const techo = hasta ? hasta.fecha : (hoy > desde!.fecha ? hoy : desde!.fecha);
+  const [anioFin, mesFin] = techo.slice(0, 7).split('-').map(Number);
+  const candidatas = new Set<string>();
+  let anio = anioIni;
+  let mes = mesIni;
+  while (anio < anioFin || (anio === anioFin && mes <= mesFin)) {
+    if (dia <= diasEnMes(anio, mes)) {
+      const candidata = `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+      if (candidata !== fecha && (!desde || candidata >= desde.fecha) && candidata <= techo) {
+        candidatas.add(candidata);
+      }
+    }
+    mes += 1;
+    if (mes > 12) { mes = 1; anio += 1; }
+  }
+  return candidatas.size === 1 ? [...candidatas][0] : null;
+}
 /** Por qué no se puede guardar `fecha` (AAAA-MM-DD), o null si cabe. */
 export function motivoFueraDeOrden(margen: MargenFecha, fecha: string): string | null {
   if (!margen || !fecha) return null;
@@ -61,14 +104,32 @@ export function textoDelMargen(margen: MargenFecha): string | null {
  * Debajo de la fecha de emisión. `original`: la fecha que ya tiene; si no se ha tocado,
  * no se avisa en rojo (la que ya lleva no se discute aquí).
  */
-export default function AvisoFechaEnOrden({ margen, fecha, original, huecos, numeroActual, onUsarHueco }: {
+export default function AvisoFechaEnOrden({ margen, fecha, original, huecos, numeroActual, onUsarHueco, onUsarFecha }: {
   margen: MargenFecha; fecha: string; original: string;
   huecos?: HuecoSerie[]; numeroActual?: number | null; onUsarHueco?: (numero: number) => void;
+  onUsarFecha?: (fecha: string) => void;
 }) {
   const texto = textoDelMargen(margen);
   if (!texto) return null;
   const motivo = fecha !== original ? motivoFueraDeOrden(margen, fecha) : null;
-  const hueco = motivo && onUsarHueco ? huecoQueCabe(huecos, fecha, numeroActual) : null;
+  const sugerencia = motivo && onUsarFecha ? sugerenciaDeFecha(margen, fecha) : null;
+  const hueco = motivo && !sugerencia && onUsarHueco ? huecoQueCabe(huecos, fecha, numeroActual) : null;
+  if (motivo && sugerencia) {
+    return (
+      <div role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
+        <WarningCircle size={16} weight="fill" className="shrink-0 mt-0.5" />
+        <div className="space-y-1.5">
+          <p className="font-semibold">Esta fecha no se puede guardar</p>
+          <p>{motivo} En una serie fiscal el número y la fecha van en orden.</p>
+          <p>¿Querías poner el {ddmmaaaa(sugerencia)}?</p>
+          <button type="button" data-testid="usar-sugerencia" onClick={() => onUsarFecha!(sugerencia)}
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
+            Usar esa fecha
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (motivo && hueco) {
     return (
       <div role="alert" className="flex gap-2 rounded-md border border-warning/40 bg-warning-soft p-2 text-xs text-warning-soft-foreground">

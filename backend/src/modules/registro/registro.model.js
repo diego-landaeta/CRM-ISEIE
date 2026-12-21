@@ -293,6 +293,23 @@ export function detalleQueSePuedeVer(action, details, verTodo) {
 }
 
 /**
+ * El ritmo de las llamadas a los Moodle (CRM-ISEIE#868, gemela de CRM#1244): de todo el CRM.
+ * «llamadas por segundo 4 por segundo → 2 por segundo, espera de una tarea 300 s → 300 s (de serie)».
+ */
+export function ritmoDeMoodleEnCristiano(details) {
+  const cambios = Array.isArray(details?.cambios) ? details.cambios : [];
+  const partes = cambios.map((c) => {
+    const antes = c?.antes?.texto ?? '—';
+    const despues = c?.despues?.texto ?? '—';
+    const deSerie = c?.despues?.origen && c.despues.origen !== 'pantalla' ? ' (de serie)' : '';
+    return `${c?.nombre || c?.clave || '—'} ${antes} → ${despues}${deSerie}`;
+  });
+  return partes.length
+    ? `Cambió el ritmo de llamadas a los Moodle: ${partes.join(', ')}`
+    : 'Cambió el ritmo de llamadas a los Moodle';
+}
+
+/**
  * Los roles añadidos como de tutora ({ roles, origen }, CRM-ISEIE#1001, gemela de CRM#1393):
  * «Profesor y Profesor sin edición, más manager», y de dónde salen. null si no hay nada que contar.
  */
@@ -338,11 +355,17 @@ function enCristiano(action, details) {
     'credencial.cambiar': `Cambió la credencial de ${d.servicio || '—'}`,
     'credencial.borrar': `Borró la credencial de ${d.servicio || '—'}`,
     'credencial.probar': `Probó la credencial de ${d.servicio || '—'}`,
+    // CRM-ISEIE#868: Integraciones › Moodle › «Ritmo de llamadas».
+    'integracion.moodle.ritmo': ritmoDeMoodleEnCristiano(d),
     // #248: el super admin, sobre otro usuario. La contraseña nunca se guarda.
     'usuario.cambiar_correo': `Cambió el correo de ${d.nombre || `usuario ${d.usuario_id}`}: ${d.de || '—'} → ${d.a || '—'}`,
     // #833 (gemela de CRM#1199): desde la ficha de Usuarios. La dirección es la que había pedido.
     'usuario.anular_cambio_correo': `Anuló el cambio de correo pendiente de ${d.nombre || `usuario ${d.usuario_id}`} (a ${d.a || '—'})`,
     'usuario.cambiar_contrasena': `Cambió la contraseña de ${d.nombre || `usuario ${d.usuario_id}`}`,
+    // CRM-ISEIE#1008/CRM#1401: marcar o deshacer la baja de un gestor.
+    'usuario.ya_no_trabaja_aqui': d.marcado
+      ? `Marcó a ${d.nombre || `usuario ${d.usuario_id}`} como que ya no trabaja aquí`
+      : `Deshizo la baja de ${d.nombre || `usuario ${d.usuario_id}`}`,
     // La suya, desde «Mi perfil» (POST /auth/change-password). `change_password`
     // es como se apuntaba antes.
     // CRM#1034: una factura emitida por error, borrada con su motivo.
@@ -351,6 +374,8 @@ function enCristiano(action, details) {
     'tareas.ajuste': `Cambió la tarea programada «${d.titulo || d.tarea || '—'}»: ${Object.entries(d.cambios || {}).map(([k, v]) => `${k} → ${v === null ? 'la del servidor' : JSON.stringify(v)}`).join(', ') || '—'}`,
     // CRM#1301: borrada sin enviar para rehacerla; su cobro vuelve a la cola.
     'factura.devolver_a_cola': `Devolvió a la cola de facturación la factura ${d.codigo || `#${d.invoice_id}`}${d.total != null ? ` (${d.total} €)` : ''}${d.cobro ? `, cobro del ${d.cobro.fecha}` : ''}: ${d.motivo || '—'}${d.factura_automatica_en_pausa ? ' (factura automática de la venta en pausa)' : ''}`,
+    // CRM-ISEIE#876 (gemela de CRM#1258): Productos › Formaciones › «Ordenar 1…n». Una fila por campus.
+    'products.ordenar_modulos': `Ordenó 1…n los módulos de ${d.formaciones ?? '—'} ${d.formaciones === 1 ? 'formación' : 'formaciones'} (${d.modulos ?? '—'} ${d.modulos === 1 ? 'módulo' : 'módulos'} renumerados)${d.campus ? ` en ${d.campus}` : ''}`,
     // CRM-ISEIE#882: desde la ficha de Usuarios. La de administración del sitio solo se enlaza como excepción confirmada.
     'moodle.enlazar_cuenta': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id})`,
     'moodle.enlazar_cuenta_admin': `Enlazó a ${d.nombre || `usuario ${d.usuario_id}`} con la cuenta de ADMINISTRACIÓN DEL SITIO de Moodle ${d.moodle_nombre || d.moodle_user_id} (campus ${d.project_id}), como excepción confirmada`,
