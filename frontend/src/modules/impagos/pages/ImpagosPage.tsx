@@ -346,7 +346,7 @@ export default function ImpagosPage() {
         // Pasada 1: primero las listas con gente; las vacías, después y en una
         // línea. Así se ve de un vistazo cuántas personas hay sin leer las cinco.
         // `sort` es estable: entre las que tienen gente, el orden de siempre.
-        <div className="grid items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
           {[
             { n: datos.vencenHoy.length, nodo: (
               <Seccion key="vencen-hoy" id="vencen-hoy" titulo="Vencen hoy sin pagar" icono={<Clock size={16} className="text-muted-foreground" />} n={datos.vencenHoy.length}
