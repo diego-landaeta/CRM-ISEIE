@@ -762,7 +762,7 @@ export const SECCIONES = [
         // todo el CRM: solo el super admin.
         clave: 'avisos_sistema', nombre: 'Avisos del sistema', acciones: [
           a('view', 'Ver los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor.', NADIE),
-          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
+          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y si sale el resumen semanal de tutores, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
         ],
       },
     ],

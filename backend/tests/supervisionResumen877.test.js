@@ -2,6 +2,9 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 /**
  * Resumen semanal al supervisor de tutores (CRM-ISEIE#877, gemela de CRM#1259).
@@ -37,6 +40,9 @@ const { _internos: job } = await import('../src/jobs/supervisionResumenScheduler
 const { default: avisosSistema } = await import('../src/modules/avisos-sistema/index.js');
 const ajustes = await import('../src/modules/avisos-sistema/avisos.ajustes.js');
 const { ponerAjustesDePantalla } = await import('../src/modules/avisos-sistema/avisos.config.js');
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const MIGRACION_398 = path.join(AQUI, '..', 'migrations', '398_avisos_sistema_supervision_resumen.sql');
 
 const app = express();
 app.use(express.json());
@@ -369,6 +375,33 @@ describe('el interruptor del correo, en Avisos del sistema (CRM#1576)', () => {
     const r = await request.put('/api/avisos-sistema').set(como(ADMIN)).send({ cambios: { [CLAVE]: 'true' } });
     expect(r.status).toBe(403);
     expect(R.correosActivos({})).toBe(false);
+  });
+
+  it('el .env con "1" también enciende, como antes de migrar (Diego, 19/12)', () => {
+    expect(R.correosActivos({ [CLAVE]: '1' })).toBe(true);
+    expect(R.correosActivos({ [CLAVE]: '0' })).toBe(false);
+  });
+});
+
+describe('la migración trae lo que ya hubiera en la pantalla vieja (Diego, 19/12)', () => {
+  const CLAVE = 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS';
+
+  it('con una fila encendida en modulos_ajustes, al pasar la migración otra vez queda en avisos_sistema con su valor', async () => {
+    await q('DELETE FROM avisos_sistema WHERE clave = $1', [CLAVE]);
+    await q(
+      `INSERT INTO modulos_ajustes (clave, encendido) VALUES ($1, true)
+       ON CONFLICT (clave) DO UPDATE SET encendido = true`,
+      [CLAVE]);
+    try {
+      await pool.query(fs.readFileSync(MIGRACION_398, 'utf8'));
+      const [fila] = await q('SELECT valor FROM avisos_sistema WHERE clave = $1', [CLAVE]);
+      expect(fila).toMatchObject({ valor: 'true' });
+      expect(await q('SELECT 1 FROM modulos_ajustes WHERE clave = $1', [CLAVE])).toHaveLength(0);
+    } finally {
+      await q('DELETE FROM avisos_sistema WHERE clave = $1', [CLAVE]);
+      await q('DELETE FROM modulos_ajustes WHERE clave = $1', [CLAVE]);
+      await ajustes.refrescar();
+    }
   });
 });
 

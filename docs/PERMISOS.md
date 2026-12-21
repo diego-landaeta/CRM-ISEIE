@@ -2099,7 +2099,7 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver los avisos del sistema | `avisos_sistema.view` | A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor. | solo superadmin |  |
-| Cambiar los avisos del sistema | `avisos_sistema.edit` | A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor. | solo superadmin | `avisos_sistema.view` |
+| Cambiar los avisos del sistema | `avisos_sistema.edit` | A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y si sale el resumen semanal de tutores, sin tocar el servidor. | solo superadmin | `avisos_sistema.view` |
 
 ## Configuración
 

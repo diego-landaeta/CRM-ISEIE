@@ -15,7 +15,8 @@ import { avisoActivo } from '../avisos-sistema/avisos.config.js';
  */
 export const CLAVE_CORREOS_RESUMEN = 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS';
 
-/** Si el correo sale: la pantalla y, si no dice nada, el `.env`. */
+/** Si el correo sale: la pantalla y, si no dice nada, el `.env` (admite "1", como antes de migrar). */
 export function correosActivos(env = process.env) {
-  return avisoActivo(CLAVE_CORREOS_RESUMEN, false, { env });
+  const normalizado = env[CLAVE_CORREOS_RESUMEN] === '1' ? { ...env, [CLAVE_CORREOS_RESUMEN]: 'true' } : env;
+  return avisoActivo(CLAVE_CORREOS_RESUMEN, false, { env: normalizado });
 }
