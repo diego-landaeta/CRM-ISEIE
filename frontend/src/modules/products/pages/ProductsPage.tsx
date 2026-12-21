@@ -43,7 +43,9 @@ export default function ProductsPage() {
   const { can } = usePermission();
   const projectId = activeProject?.id;
 
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  // En lista por defecto (rediseño, gemela de CRM#1441): una fila por producto se lee
+  // de un vistazo; la cuadrícula sigue a un clic.
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
   // Filtro por web de catálogo (migración 355): '' todas, 'general' sin país, 'IE'…
   const [webFiltro, setWebFiltro] = useState('');
@@ -215,7 +217,7 @@ export default function ProductsPage() {
                 <div className="font-semibold text-sm leading-tight truncate flex-1">{p.nombre}</div>
                 <EtiquetaPais pais={p.pais_catalogo} />
                 {p.active === false && (
-                  <span className="text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">inactivo</span>
+                  <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
                 )}
               </div>
               {p.sku && (
@@ -230,19 +232,21 @@ export default function ProductsPage() {
                   <span className="font-semibold text-foreground tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</span>
                 </span>
                 {p.modalidad && (
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{p.modalidad}</span>
+                  <span className="text-xs text-muted-foreground">{p.modalidad}</span>
                 )}
               </div>
             </Link>
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+        // Sin caja (rediseño, gemela de CRM#1441): filas de borde a borde con una raya fina.
+        <div className="divide-y divide-border border-y border-border" role="list" aria-label="Productos">
           {filtered.map((p) => (
             <Link
               key={p.id}
               to={`/products/${p.id}`}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
+              role="listitem"
+              className={`flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors ${p.active === false ? 'opacity-60' : ''}`}
             >
               <div className="w-10 h-10 rounded-md bg-muted overflow-hidden flex items-center justify-center flex-shrink-0">
                 {p.image_url
@@ -251,10 +255,13 @@ export default function ProductsPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                  <span className="truncate">{p.nombre}</span>
+                  <h3 className="truncate text-sm font-medium" title={p.nombre}>{p.nombre}</h3>
                   <EtiquetaPais pais={p.pais_catalogo} />
+                  {p.active === false && (
+                    <span className="flex-shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
+                  )}
                 </div>
-                <div className="text-[11px] text-muted-foreground truncate">
+                <div className="mt-0.5 truncate text-xs text-muted-foreground">
                   {p.sku ? `${p.sku} · ` : ''}{p.modalidad || 'sin modalidad'}
                 </div>
               </div>
