@@ -21,6 +21,7 @@ import * as correccion from './tutor.correccion.js';
 import * as administracion from './tutor.campusAdministracion.js';
 // Supervisión de tutores (la dirección, 26/11/2026): ver a los tutores de sus campus, sin tocar nada.
 import * as supervision from './tutor.supervision.js';
+import { vistaPrevia as vistaPreviaDelResumen } from './tutor.supervisionResumen.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { avisarDisponibilidad } from '../consultas/consultas.plugin.js';
@@ -855,6 +856,9 @@ export function avisosDeLaComprobacion(resultados, campus) {
       avisos.push(`${nombre(r.project_id)}: su correo no es usuario del campus. Queda pendiente de matrícula y no recibirá consultas de ese campus hasta que lo den de alta allí.`);
     } else if (r.estado === 'baja') {
       avisos.push(`${nombre(r.project_id)}: está de baja en el campus. No recibirá consultas de ese campus.`);
+    } else if (r.sin_cursos) {
+      // #1394: la cuenta existe, pero no da clase en ningún curso.
+      avisos.push(`${nombre(r.project_id)}: sin cursos. ${campusTutor.AVISO_SIN_CURSOS}`);
     }
   }
   return avisos;
@@ -988,7 +992,8 @@ export async function asignarCampus(req, res, next) {
 export async function comprobarCampus(req, res, next) {
   try {
     const id = await exigirTutorGestionable(req);
-    const { resultados, campus } = await campusTutor.comprobarTutor(id);
+    // Al pulsar el botón, también sus cursos, aunque se hayan contado hace poco (#1394).
+    const { resultados, campus } = await campusTutor.comprobarTutor(id, { recontar: true });
     res.json({ success: true, data: await panelDelTutor(req, id, avisosDeLaComprobacion(resultados, campus)) });
   } catch (err) { next(err); }
 }
@@ -1067,6 +1072,13 @@ export async function miRedaccionMoodle(req, res, next) {
 export async function supervisionLista(req, res, next) {
   try {
     res.json({ success: true, data: await supervision.lista(req) });
+  } catch (err) { next(err); }
+}
+
+// GET /api/tutores/supervision/resumen-semanal — la vista previa del correo de los lunes (#877).
+export async function supervisionResumenSemanal(req, res, next) {
+  try {
+    res.json({ success: true, data: await vistaPreviaDelResumen(req) });
   } catch (err) { next(err); }
 }
 

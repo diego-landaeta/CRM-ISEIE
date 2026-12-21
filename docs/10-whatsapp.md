@@ -185,6 +185,54 @@ desde el CRM. Ahora solo cuenta lo que lleva firma de usuario (`enviado_por`).
 
 ---
 
+## El seguimiento de cada mañana con IA (CRM#1572, fase 2)
+
+La foto de las 7 (fase 1) dice con números a quién contestar y a quién volver a
+escribir. La fase 2 añade lo que solo se ve leyendo el chat. Para cada fila de
+la lista de hoy se guarda:
+
+- en qué punto se quedó;
+- la objeción o duda pendiente;
+- un mensaje que la comercial puede mandar hoy, con «Copiar».
+
+**El CRM no envía nada.**
+
+Lo hace una **tarea programada de Claude Code en la nube**, conectada al MCP
+del CRM, y no un proceso del servidor. En el CRM no hay claves de IA: el CRM
+solo le da acceso a los datos y guarda lo que contesta.
+
+- **Cuenta:** una persona del CRM solo para esto. Tiene que tener acceso a los
+  campus que se evalúan y la excepción «Evaluar los chats con IA»
+  (`whatsapp.evaluar_ia`). Ningún rol trae ese permiso: se da a mano. Sin él,
+  el MCP sigue siendo de solo lectura y estas dos herramientas no salen.
+- **Herramientas:**
+  - `seguimiento_por_evaluar`: las filas de hoy sin evaluar, con sus cifras y
+    los últimos 40 mensajes de la semana;
+  - `guardar_evaluacion_seguimiento`: escribe `ia_punto`, `ia_objecion` e
+    `ia_mensaje`. Solo en filas de la lista de hoy (contestar o volver a
+    escribir) y de los campus de la cuenta.
+- **Conexión:** la URL del MCP de la cuenta, añadida como conector en
+  claude.ai. La tarea programada lleva ese conector.
+- **Hora:** después de la foto de las 7 de Madrid. Por ejemplo, las 7:15:
+  `CRON_TZ=Europe/Madrid 15 7 * * *`.
+- **Instrucción de la tarea:**
+
+  > Eres el asistente de seguimiento comercial del CRM. Usa SOLO el conector
+  > del CRM. Llama a `seguimiento_por_evaluar` y recorre todas sus páginas.
+  > Para cada chat, lee los mensajes y guarda con
+  > `guardar_evaluacion_seguimiento` (hasta 20 por llamada):
+  >
+  > - «punto»: en qué punto se quedó, en una o dos frases;
+  > - «objecion»: lo que quedó sin resolver (precio, tiempo, requisitos,
+  >   título, financiación…), vacía si no hay;
+  > - «mensaje»: lo que la comercial puede mandar hoy. Corto, en español, en el
+  >   tono del chat, que responda a lo pendiente. Nunca inventes precios,
+  >   fechas, descuentos ni condiciones que no salgan en el chat: si hace falta
+  >   un dato, que el mensaje lo ofrezca («te cuento las opciones»).
+  >
+  > No recalcules tiempos: ya vienen calculados. No envíes nada a nadie. Al
+  > terminar, di cuántos chats evaluaste y cuáles no se pudieron guardar.
+
 ## Para quien toca el código
 
 ### La forma

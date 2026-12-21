@@ -7,6 +7,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import Casilla from '@/shared/components/ui/Casilla';
 import { AVISO_EXCEPCION_ADMIN } from '@/modules/tutores/lib/adminDelSitio';
+import { AVISO_SIN_CURSOS, textoDeCursos } from '@/modules/tutores/lib/cursosDelCampus';
 import {
   buscarCuentaMoodle, desenlazarCuentaMoodle, enlazarCuentaMoodle, getCuentasMoodle,
   type CampusCuentaMoodle, type CuentaMoodleEncontrada, type CuentasMoodleDeLaFicha, type EstadoCuentaMoodle,
@@ -107,9 +108,16 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
           <li key={c.project_id} className="py-2" data-testid={`campus-moodle-${c.project_id}`}>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <span className="min-w-0 break-words text-sm font-medium">{c.campus}</span>
-              <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${ESTADO[c.estado].clase}`}>
-                {ESTADO[c.estado].texto}
-              </span>
+              {/* #1394: enlazada, pero sin ningún curso como profesora. */}
+              {c.sin_cursos ? (
+                <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium bg-warning-soft text-warning-soft-foreground">
+                  Sin cursos
+                </span>
+              ) : (
+                <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ${ESTADO[c.estado].clase}`}>
+                  {ESTADO[c.estado].texto}
+                </span>
+              )}
             </div>
 
             {c.estado === 'enlazada' && (
@@ -118,6 +126,12 @@ export default function CuentaMoodlePorCampus({ userId, nombre }: { userId: numb
                 {c.cuenta?.usuario && <span className="text-muted-foreground"> · usuario {c.cuenta.usuario}</span>}
                 {c.cuenta?.suspendido && <span className="text-muted-foreground"> · suspendida</span>}
               </p>
+            )}
+            {c.estado === 'enlazada' && textoDeCursos(c) && (
+              <p className="mt-1 text-secundario text-muted-foreground" data-testid={`cursos-${c.project_id}`}>{textoDeCursos(c)}</p>
+            )}
+            {c.sin_cursos && (
+              <p className="mt-1 text-secundario text-warning-soft-foreground" data-testid={`sin-cursos-${c.project_id}`}>{AVISO_SIN_CURSOS}</p>
             )}
             {c.aviso && <p className="mt-1 text-secundario text-muted-foreground">{c.aviso}</p>}
             {c.admin_sitio_excepcion && (
