@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
-import { ArrowsClockwise, PlugsConnected, Receipt, Eye, CursorClick, Target, ChartLineUp, Warning, Gear, CaretRight, CaretDown, Plus, CaretUpDown } from '@phosphor-icons/react';
+import { ArrowsClockwise, PlugsConnected, Warning, Gear, CaretRight, CaretDown, Plus, CaretUpDown } from '@phosphor-icons/react';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import usePermission from '@/shared/hooks/usePermission';
 import { metaApi, MetaAccount, MetaCampaign, MetaDashboard, MetaRoiRow, MetaAdSet, MetaAd } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
@@ -51,7 +53,7 @@ export default function MetaAdsPage() {
   const projectId = campus.id;
   // Con su anclaje del recorrido (#619, tanda H) solo cuando de verdad hay que elegir.
   const selector = !campus.fijo && (campus.opciones?.length ?? 0) > 0 && (
-    <div data-recorrido="meta-campus">
+    <div data-recorrido="meta-campus" className="border-b border-border bg-card px-4 py-2.5 lg:px-6">
       <ElegirCampus campus={campus} que="sus anuncios" />
     </div>
   );
@@ -183,46 +185,49 @@ export default function MetaAdsPage() {
   // Estados de página
   if (!projectId) {
     return (
-      <div className="space-y-3">
+      <Pantalla>
         {selector}
-        <div className="bg-warning-soft border border-warning/30 rounded-lg p-6 text-center text-sm text-warning-soft-foreground">
+        <div className="border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
           Elige el campus: cada uno tiene su cuenta de anuncios.
         </div>
-      </div>
+      </Pantalla>
     );
   }
   if (loading) {
-    return <div className="h-40 bg-muted/40 rounded-lg animate-pulse" />;
+    return <Pantalla><div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
   }
   // No se sabe si tiene cuenta: se dice así, y no se ofrece conectar una que
   // a lo mejor ya está (#1155).
   if (errorCuentas) {
     return (
-      <div className="space-y-3">
+      <Pantalla>
         {selector}
-        <ErrorDeCarga que="las cuentas de Meta de este campus" motivo={errorCuentas} onReintentar={loadAccounts} />
-      </div>
+        <div className="px-4 py-5 lg:px-6">
+          <ErrorDeCarga que="las cuentas de Meta de este campus" motivo={errorCuentas} onReintentar={loadAccounts} />
+        </div>
+      </Pantalla>
     );
   }
   if (soloVer && accounts.length === 0) {
     // Sin cuenta, y quien mira no puede conectarla: a quién pedírselo. Quien
     // sí puede ve debajo el asistente para conectarla.
     return (
-      <div className="space-y-3">
+      <Pantalla>
         {selector}
-        <div className="bg-info-soft border border-border rounded-lg p-6 text-center text-sm">
-          <p className="font-semibold flex items-center justify-center gap-1.5">
+        <div className="border-b border-border bg-card px-4 py-5 text-sm lg:px-6">
+          <p className="font-semibold flex items-center gap-1.5">
             <PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene ninguna cuenta de Meta conectada.
           </p>
           <p className="mt-1 text-muted-foreground">Conectarla es cosa de administración: pídeselo a quien gestione la publicidad del campus.</p>
         </div>
-      </div>
+      </Pantalla>
     );
   }
   if (accounts.length === 0 || showAddAccount) {
     return (
-      <div className="space-y-3">
+      <Pantalla>
         {selector}
+        <div className="space-y-4 px-4 py-5 lg:px-6">
         {showAddAccount && (
           <button onClick={() => setShowAddAccount(false)}
             className="text-xs text-muted-foreground hover:text-foreground">
@@ -236,7 +241,8 @@ export default function MetaAdsPage() {
             onConnected={() => { setShowAddAccount(false); loadAccounts(); }}
           />
         </Suspense>
-      </div>
+        </div>
+      </Pantalla>
     );
   }
   if (!account) return null;
@@ -244,14 +250,11 @@ export default function MetaAdsPage() {
   return (
     /* El margen de scroll de lo que señala el recorrido (#619, tanda H): que la
        barra fija de arriba no tape el principio de lo señalado. */
-    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {selector}
       {/* Header con selector de cuenta (cuando hay >1) + info + acciones */}
-      <div className="bg-card border border-border rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="border-b border-border bg-card px-4 py-4 lg:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div data-recorrido="meta-cuenta" className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-10 h-10 rounded-md bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 flex items-center justify-center flex-shrink-0">
-            <PlugsConnected size={20} weight="duotone" />
-          </div>
           <div className="min-w-0 flex-1">
             {accounts.length > 1 ? (
               /* `max-w-full`: el desplegable mide lo que su opción más larga; en el
@@ -263,7 +266,7 @@ export default function MetaAdsPage() {
                 <select
                   value={filterAccountId ?? 'all'}
                   onChange={(e) => setFilterAccountId(e.target.value === 'all' ? null : parseInt(e.target.value))}
-                  className="appearance-none h-7 pl-2 pr-6 rounded-md border border-border bg-card text-base font-bold tracking-tight w-full min-w-0 truncate cursor-pointer hover:bg-muted"
+                  className="appearance-none h-7 pl-2 pr-6 rounded-md border border-border bg-card text-base font-semibold tracking-tight w-full min-w-0 truncate cursor-pointer hover:bg-muted"
                   title="Filtrar por cuenta — 'Todas' suma cross-cuentas"
                 >
                   <option value="all">Todas las cuentas ({accounts.length})</option>
@@ -276,7 +279,7 @@ export default function MetaAdsPage() {
                 <CaretUpDown size={12} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" />
               </div>
             ) : (
-              <h1 className="text-lg font-bold tracking-tight truncate">{account.ad_account_nombre || account.ad_account_id}</h1>
+              <h1 className="text-lg font-semibold tracking-tight truncate">{account.ad_account_nombre || account.ad_account_id}</h1>
             )}
             <p className="text-xs text-muted-foreground">
               {filterAccountId == null && accounts.length > 1 ? (
@@ -308,23 +311,23 @@ export default function MetaAdsPage() {
             <button onClick={handleSync}
               disabled={syncing || account.last_sync_status === 'in_progress' || (filterAccountId == null && accounts.length > 1)}
               title={filterAccountId == null && accounts.length > 1 ? 'Selecciona una cuenta concreta para sincronizar' : 'Sincronizar (último día)'}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
-              <ArrowsClockwise size={14} weight="bold" className={syncing ? 'animate-spin' : ''} />
+              className="h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+              <ArrowsClockwise size={14} className={syncing ? 'animate-spin' : ''} />
               {syncing ? 'Sincronizando…' : 'Sincronizar ahora'}
             </button>
             <button onClick={handleBackfill}
               disabled={filterAccountId == null && accounts.length > 1}
               title={filterAccountId == null && accounts.length > 1 ? 'Selecciona una cuenta concreta para re-backfillear' : 'Re-descargar últimos 90 días en background'}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
-              <ArrowsClockwise size={14} /> 90d
+              className="h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed">
+              90d
             </button>
             <button onClick={() => setShowAddAccount(true)} title="Conectar otra cuenta publicitaria al mismo proyecto"
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-              <Plus size={14} weight="bold" /> Cuenta
+              className="h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-1.5">
+              <Plus size={14} /> Cuenta
             </button>
             <button onClick={() => setTab('config')} title="Configuración (token, cuenta, desconectar)"
-              className={`h-9 px-3 rounded-md border text-sm font-medium flex items-center gap-1.5 ${tab === 'config' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card hover:bg-muted'}`}>
-              <Gear size={14} weight="duotone" /> Configuración
+              className={`h-8 px-2.5 rounded-[7px] text-[13px] font-medium flex items-center gap-1.5 ${tab === 'config' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+              Configuración
             </button>
           </div>
           )}
@@ -333,17 +336,17 @@ export default function MetaAdsPage() {
 
       {/* Selector rango fechas (oculto cuando estás en config) */}
       {tab !== 'config' && tab !== 'manual' && (
-      <div data-recorrido="meta-rango" className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
-        <label className="text-xs font-semibold text-muted-foreground">Rango:</label>
+      <div data-recorrido="meta-rango" className="border-b border-border bg-card px-4 py-2.5 lg:px-6 flex items-center gap-2 flex-wrap">
+        <label className="text-xs font-medium text-muted-foreground">Rango:</label>
         <input type="date" value={dateFrom} max={dateTo} onChange={(e) => setDateFrom(e.target.value)}
-          className="h-9 px-2 rounded-md border border-border bg-muted/50 text-sm" />
+          className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
         <span className="text-xs text-muted-foreground">—</span>
         <input type="date" value={dateTo} min={dateFrom} max={today} onChange={(e) => setDateTo(e.target.value)}
-          className="h-9 px-2 rounded-md border border-border bg-muted/50 text-sm" />
+          className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
         <div className="flex gap-1 ml-2">
           {[{ d: 7, l: '7d' }, { d: 30, l: '30d' }, { d: 90, l: '90d' }].map(({ d, l }) => (
             <button key={l} onClick={() => { setDateFrom(new Date(Date.now() - d * 86400000).toISOString().slice(0, 10)); setDateTo(today); }}
-              className="h-9 px-2 text-xs rounded-md border border-border bg-muted/50 hover:bg-muted">
+              className="h-8 px-2 text-xs font-medium rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground">
               {l}
             </button>
           ))}
@@ -353,53 +356,52 @@ export default function MetaAdsPage() {
 
       {/* Si fallan las cifras del periodo se dice, en vez de no pintar nada (#1155). */}
       {tab !== 'config' && tab !== 'manual' && errores.dashboard && (
-        <ErrorDeCarga que="las cifras del periodo" motivo={errores.dashboard} onReintentar={loadData} />
+        <div className="border-b border-border bg-card px-4 py-3 lg:px-6">
+          <ErrorDeCarga que="las cifras del periodo" motivo={errores.dashboard} onReintentar={loadData} />
+        </div>
       )}
 
       {/* KPIs del dashboard */}
       {tab !== 'config' && tab !== 'manual' && dashboard && (
-        <div data-recorrido="meta-cifras" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <KpiCard icon={Receipt} label="Gasto" value={fmtMoney(dashboard.totals.spend, currency)} tone="violet" />
-          <KpiCard icon={Eye} label="Impresiones" value={fmtNum(dashboard.totals.impressions)} tone="blue" />
-          <KpiCard icon={CursorClick} label="Leads" value={fmtNum(dashboard.totals.leads)} hint={`CTR ${dashboard.totals.ctr ? dashboard.totals.ctr.toFixed(2) + '%' : '—'}`} tone="emerald" />
-          <KpiCard icon={Target} label="CPL" value={dashboard.totals.cpl != null ? fmtMoney(dashboard.totals.cpl, currency) : '—'} tone="amber" />
-        </div>
+        <FranjaCifras etiqueta="Las cifras del periodo" recorrido="meta-cifras">
+          <CifraFranja titulo="Gasto" cifra={fmtMoney(dashboard.totals.spend, currency)} />
+          <CifraFranja titulo="Impresiones" cifra={fmtNum(dashboard.totals.impressions)} />
+          <CifraFranja titulo="Leads" cifra={fmtNum(dashboard.totals.leads)} detalle={`CTR ${dashboard.totals.ctr ? dashboard.totals.ctr.toFixed(2) + '%' : '—'}`} />
+          <CifraFranja titulo="CPL" cifra={dashboard.totals.cpl != null ? fmtMoney(dashboard.totals.cpl, currency) : '—'} />
+        </FranjaCifras>
       )}
 
       {/* Gráfica daily simple */}
       {tab !== 'config' && tab !== 'manual' && dashboard && dashboard.daily.length > 0 && (
-        <div className="bg-card border border-border rounded-lg p-4">
-          <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-            <ChartLineUp size={16} weight="duotone" className="text-blue-600" />
-            Evolución diaria
-          </h3>
+        <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
+          <h3 className="text-sm font-semibold mb-3">Evolución diaria</h3>
           <DailyChart daily={dashboard.daily} currency={currency} />
         </div>
       )}
 
       {/* Tabs Campañas / ROI / Configuración */}
-      <div data-recorrido="meta-pestanas" className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="px-4 py-2 border-b border-border flex gap-1 flex-wrap">
+      <div data-recorrido="meta-pestanas" className="border-b border-border bg-card">
+        <div className="flex flex-wrap gap-1 border-b border-border px-4 lg:px-6">
           <button onClick={() => setTab('campaigns')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold ${tab === 'campaigns' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'campaigns' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Campañas ({cuenta(campaigns.length, 'campaigns')})
           </button>
           <button onClick={() => setTab('products')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold ${tab === 'products' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'products' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Por producto ({cuenta(productsView.length, 'products')})
           </button>
           <button onClick={() => setTab('roi')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold ${tab === 'roi' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'roi' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Del gasto a la venta
           </button>
           <button onClick={() => setTab('manual')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold ${tab === 'manual' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'manual' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Manual
           </button>
           {!soloVer && (
           <button onClick={() => setTab('config')}
-            className={`px-3 py-1.5 rounded-md text-sm font-semibold flex items-center gap-1.5 ${tab === 'config' ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground'}`}>
-            <Gear size={13} weight="duotone" /> Configuración
+            className={`flex items-center gap-1.5 -mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'config' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            <Gear size={13} /> Configuración
           </button>
           )}
         </div>
@@ -407,7 +409,7 @@ export default function MetaAdsPage() {
         {tab === 'campaigns' && (
           <div className="overflow-x-auto">
             {errores.campaigns ? (
-              <div className="p-4"><ErrorDeCarga que="las campañas" motivo={errores.campaigns} onReintentar={loadData} /></div>
+              <div className="px-4 py-5 lg:px-6"><ErrorDeCarga que="las campañas" motivo={errores.campaigns} onReintentar={loadData} /></div>
             ) : cargandoDatos && campaigns.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Cargando campañas…</p>
             ) : campaigns.length === 0 ? (
@@ -417,7 +419,7 @@ export default function MetaAdsPage() {
               </p>
             ) : (
               <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+                <thead className="border-b border-border text-[11px] text-muted-foreground">
                   <tr>
                     <th className="text-left px-4 py-2 font-medium">Campaña</th>
                     <th className="text-left px-3 py-2 font-medium">Estado</th>
@@ -454,7 +456,7 @@ export default function MetaAdsPage() {
 
         {tab === 'products' && (
           errores.products
-            ? <div className="p-4"><ErrorDeCarga que="la vista por producto" motivo={errores.products} onReintentar={loadData} /></div>
+            ? <div className="px-4 py-5 lg:px-6"><ErrorDeCarga que="la vista por producto" motivo={errores.products} onReintentar={loadData} /></div>
             : cargandoDatos && productsView.length === 0
               ? <p className="p-6 text-center text-sm text-muted-foreground">Cargando la vista por producto…</p>
               : <ProductsViewTable rows={productsView} currency={currency} />
@@ -462,7 +464,7 @@ export default function MetaAdsPage() {
 
         {tab === 'roi' && (
           errores.roi
-            ? <div className="p-4"><ErrorDeCarga que="los datos del gasto a la venta" motivo={errores.roi} onReintentar={loadData} /></div>
+            ? <div className="px-4 py-5 lg:px-6"><ErrorDeCarga que="los datos del gasto a la venta" motivo={errores.roi} onReintentar={loadData} /></div>
             : cargandoDatos && roi.length === 0
               ? <p className="p-6 text-center text-sm text-muted-foreground">Cargando del gasto a la venta…</p>
               : <RoiTable rows={roi} currency={currency} periodoTexto={periodo(dateFrom, dateTo)} />
@@ -475,7 +477,7 @@ export default function MetaAdsPage() {
         )}
 
         {tab === 'config' && !soloVer && (
-          <div className="p-4">
+          <div className="px-4 py-5 lg:px-6">
             <Suspense fallback={<div className="h-40 bg-muted/40 rounded animate-pulse" />}>
               <MetaSettingsPanel
                 projectId={projectId}
@@ -508,28 +510,7 @@ export default function MetaAdsPage() {
           />
         )}
       </Suspense>
-    </div>
-  );
-}
-
-function KpiCard({ icon: Icon, label, value, hint, tone = 'blue' }: { icon: any; label: string; value: string; hint?: string; tone?: string }) {
-  const toneMap: Record<string, string> = {
-    blue: 'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
-    emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400',
-    amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400',
-    violet: 'bg-violet-50 text-violet-600 dark:bg-violet-950/30 dark:text-violet-400',
-  };
-  return (
-    <div className="bg-card border border-border rounded-lg p-4">
-      <div className="flex items-center gap-2">
-        <div className={`w-8 h-8 rounded-md ${toneMap[tone]} flex items-center justify-center`}>
-          <Icon size={16} weight="duotone" />
-        </div>
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-      </div>
-      <p className="text-2xl font-bold mt-2 tabular-nums">{value}</p>
-      {hint && <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p>}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -598,7 +579,7 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
           <div className="flex items-center gap-1">
             <button onClick={() => setOpen(!open)} title={open ? 'Cerrar' : 'Ver conjuntos'}
               className="w-5 h-5 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded">
-              {open ? <CaretDown size={12} weight="bold" /> : <CaretRight size={12} weight="bold" />}
+              {open ? <CaretDown size={12} /> : <CaretRight size={12} />}
             </button>
             <div className="min-w-0 flex-1">
               <p className="font-medium truncate max-w-md" title={c.nombre}>{c.nombre}</p>
@@ -607,7 +588,7 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
           </div>
         </td>
         <td className="px-3 py-2.5">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${STATUS_TONE[c.effective_status || c.status || ''] || 'bg-muted text-muted-foreground'}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_TONE[c.effective_status || c.status || ''] || 'bg-muted text-muted-foreground'}`}>
             {c.effective_status || c.status || '—'}
           </span>
         </td>
@@ -633,7 +614,7 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
         </td>
         <td className="px-3 py-2.5 text-right">
           {onAssociate && (
-          <button onClick={onAssociate} className="text-[11px] text-primary hover:underline font-semibold">
+          <button onClick={onAssociate} className="text-[11px] text-primary hover:underline font-medium">
             Asociar
           </button>
           )}
@@ -703,7 +684,7 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
           <div className="flex items-center gap-1">
             <button onClick={() => setOpen(!open)} title={open ? 'Cerrar' : 'Ver anuncios'}
               className="w-4 h-4 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted rounded">
-              {open ? <CaretDown size={10} weight="bold" /> : <CaretRight size={10} weight="bold" />}
+              {open ? <CaretDown size={10} /> : <CaretRight size={10} />}
             </button>
             <div className="min-w-0 flex-1">
               <p className="text-xs truncate max-w-md" title={a.nombre}>{a.nombre}</p>
@@ -712,7 +693,7 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
           </div>
         </td>
         <td className="px-3 py-2">
-          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${STATUS_TONE[a.effective_status || a.status || ''] || 'bg-muted text-muted-foreground'}`}>
+          <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_TONE[a.effective_status || a.status || ''] || 'bg-muted text-muted-foreground'}`}>
             {a.effective_status || a.status || '—'}
           </span>
         </td>
@@ -727,7 +708,7 @@ function AdSetRow({ a, projectId, currency, dateFrom, dateTo, onAssociate }:
         <td className="px-3 py-2 text-right">
           {onAssociate && (
           <button onClick={(e) => { e.stopPropagation(); onAssociate(); }}
-            className="text-[11px] text-primary hover:underline font-semibold">
+            className="text-[11px] text-primary hover:underline font-medium">
             Asociar
           </button>
           )}
@@ -768,7 +749,7 @@ function AdRow({ ad, currency }: { ad: MetaAd; currency: string }) {
         <p className="text-[10px] text-muted-foreground truncate font-mono">{ad.ad_id}</p>
       </td>
       <td className="px-3 py-1.5">
-        <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-semibold ${STATUS_TONE[ad.effective_status || ad.status || ''] || 'bg-muted text-muted-foreground'}`}>
+        <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-medium ${STATUS_TONE[ad.effective_status || ad.status || ''] || 'bg-muted text-muted-foreground'}`}>
           {ad.effective_status || ad.status || '—'}
         </span>
       </td>
@@ -798,7 +779,7 @@ function ProductsViewTable({ rows, currency }: { rows: any[]; currency: string }
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+        <thead className="border-b border-border text-[11px] text-muted-foreground">
           <tr>
             <th className="text-left px-4 py-2 font-medium">Producto</th>
             <th className="text-left px-3 py-2 font-medium">Campañas / Conjuntos activos</th>
@@ -832,7 +813,7 @@ function ProductsViewTable({ rows, currency }: { rows: any[]; currency: string }
                   <span className="font-semibold">{r.ventas}</span> · <span>{fmtMoney(r.facturado, currency)}</span><br />
                   <span className="text-muted-foreground">Cobrado: {fmtMoney(r.cobrado, currency)}</span>
                 </td>
-                <td className={`px-3 py-2.5 text-right tabular-nums font-bold ${roiTone}`}>
+                <td className={`px-3 py-2.5 text-right tabular-nums font-semibold ${roiTone}`}>
                   {r.roi_pct == null ? '—' : `${r.roi_pct >= 0 ? '+' : ''}${r.roi_pct.toFixed(1)}%`}
                 </td>
               </tr>
@@ -852,14 +833,14 @@ function ProductLinks({ links }: { links: Array<{ scope: string; id: string; nam
     <div className="space-y-1">
       {camp.map((l) => (
         <div key={l.id} className="flex items-center gap-1.5">
-          <span className="text-[9px] px-1 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 font-semibold">Camp</span>
+          <span className="text-[9px] px-1 py-0.5 rounded-full bg-info-soft text-info-soft-foreground font-medium">Camp</span>
           <span className="truncate max-w-xs" title={l.name}>{l.name}</span>
           {l.status && <span className={`text-[9px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{l.status}</span>}
         </div>
       ))}
       {ads.map((l) => (
         <div key={l.id} className="flex items-center gap-1.5">
-          <span className="text-[9px] px-1 py-0.5 rounded bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300 font-semibold">AdSet</span>
+          <span className="text-[9px] px-1 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">AdSet</span>
           <span className="truncate max-w-xs" title={l.name}>{l.name}</span>
           {l.status && <span className={`text-[9px] px-1 py-0.5 rounded ${STATUS_TONE[l.status] || 'bg-muted'}`}>{l.status}</span>}
         </div>
@@ -896,7 +877,7 @@ function RoiTable({ rows, currency, periodoTexto }: { rows: MetaRoiRow[]; curren
         «Entró en el periodo» es lo que se ha cobrado dentro del rango, de prospectos de cualquier fecha.
       </p>
       <table className="w-full text-sm">
-        <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+        <thead className="border-b border-border text-[11px] text-muted-foreground">
           <tr>
             <th className="text-left px-4 py-2 font-medium">Campaña</th>
             <th className="text-right px-3 py-2 font-medium">Gasto</th>
@@ -930,7 +911,7 @@ function RoiTable({ rows, currency, periodoTexto }: { rows: MetaRoiRow[]; curren
                 <br />
                 <span className="font-semibold">{fmtMoney(r.cobrado, currency)}</span>
               </td>
-              <td className={`px-3 py-2.5 text-right tabular-nums font-bold ${tono(r.roi_pct)}`}>
+              <td className={`px-3 py-2.5 text-right tabular-nums font-semibold ${tono(r.roi_pct)}`}>
                 {fmtMoney(r.retorno, currency)}
                 <br />
                 <span className="text-xs">{pct(r.roi_pct)}</span>
