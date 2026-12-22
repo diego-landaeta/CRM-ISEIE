@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowsClockwise, Books, GraduationCap, Info, PlugsConnected } from '@phosphor-icons/react';
+import { ArrowsClockwise, GraduationCap, Info, PlugsConnected } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import Card from '@/shared/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -84,7 +85,7 @@ function TodosLosCampus() {
   }, [campus]);
 
   return (
-    <div className="space-y-6">
+    <Pantalla>
       <PageHeader
         title="Cursos y alumnos"
         subtitle="El Moodle de cada campus · solo lectura"
@@ -93,46 +94,33 @@ function TodosLosCampus() {
             type="button"
             onClick={() => cargar(true)}
             disabled={actualizando}
-            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
           >
-            <ArrowsClockwise size={15} weight="bold" className={actualizando ? 'animate-spin' : undefined} /> Actualizar
+            <ArrowsClockwise size={15} className={actualizando ? 'animate-spin' : undefined} /> Actualizar
           </button>
         )}
       />
 
-      <p role="note" className="flex items-start gap-2 rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm text-info-soft-foreground" data-testid="moodle-elige-campus">
-        <Info size={18} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+      <p role="note" className="flex items-start gap-2 border-b border-border bg-info-soft px-4 py-2.5 text-sm text-info-soft-foreground lg:px-6" data-testid="moodle-elige-campus">
+        <Info size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
         <span>Estás viendo todos los campus. Elige uno arriba (o pulsa uno de la lista) para ver sus cursos y sus alumnos.</span>
       </p>
 
       {campus === null ? (
-        <SkeletonTable rows={5} columns={4} />
+        <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={5} columns={4} /></div>
       ) : campus.length === 0 ? (
-        <EmptyState icon={GraduationCap} title="No tienes campus asignados" description="Cuando tengas un campus, aquí verás su Moodle." />
+        <div className="border-b border-border bg-card"><EmptyState icon={GraduationCap} title="No tienes campus asignados" description="Cuando tengas un campus, aquí verás su Moodle." /></div>
       ) : (
         <>
-          {/* En el móvil, las tres cifras en una sola fila; las tarjetas grandes, en pantallas más anchas. */}
-          <dl className="grid grid-cols-3 divide-x divide-border rounded-lg border border-border bg-card py-3 text-center sm:hidden" data-testid="cifras-movil">
-            {[
-              ['Conectados', `${conectados.length}/${cifras.campus}`],
-              ['Activos', String(cifras.activos)],
-              ['En total', String(cifras.total)],
-            ].map(([etiqueta, valor]) => (
-              <div key={etiqueta} className="px-2">
-                <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
-                <dd className="mt-0.5 text-xl font-bold tabular-nums">{valor}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="hidden gap-4 sm:grid sm:grid-cols-3">
-            <KpiCard icon={PlugsConnected} label="Campus con Moodle conectado" value={`${conectados.length} de ${cifras.campus}`} />
-            <KpiCard icon={GraduationCap} label="Cursos activos" value={String(cifras.activos)} />
-            <KpiCard icon={Books} label="Cursos en total" value={String(cifras.total)} />
-          </div>
+          <FranjaCifras etiqueta="Moodle de los campus">
+            <CifraFranja titulo="Campus con Moodle conectado" cifra={`${conectados.length} de ${cifras.campus}`} />
+            <CifraFranja titulo="Cursos activos" cifra={cifras.activos} />
+            <CifraFranja titulo="Cursos en total" cifra={cifras.total} />
+          </FranjaCifras>
 
-          <section aria-labelledby="titulo-conectados" className="space-y-3">
-            <h2 id="titulo-conectados" className="text-sm font-semibold">Campus conectados</h2>
-            <Card padding="none" overflowHidden>
+          <section aria-labelledby="titulo-conectados" className="border-b border-border bg-card">
+            <h2 id="titulo-conectados" className="px-4 pt-5 pb-2 text-sm font-semibold lg:px-6">Campus conectados</h2>
+            <div className="border-t border-border">
               {conectados.length > 0 ? (
                 <ListaDeCampus campus={conectados} />
               ) : (
@@ -142,22 +130,22 @@ function TodosLosCampus() {
                   description="El Moodle de cada campus se conecta en Integraciones › Moodle (elige el campus arriba) con la dirección del campus y su token."
                 />
               )}
-            </Card>
+            </div>
           </section>
 
           {pendientes.length > 0 && (
-            <section aria-labelledby="titulo-pendientes" className="space-y-3">
-              <div className="flex items-baseline justify-between gap-3">
+            <section aria-labelledby="titulo-pendientes" className="border-b border-border bg-card">
+              <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-2 lg:px-6">
                 <h2 id="titulo-pendientes" className="text-sm font-semibold">Pendientes de conectar <span className="font-normal text-muted-foreground">· {pendientes.length}</span></h2>
                 {!puedeConectar && <p className="text-xs text-muted-foreground">Solo un super admin puede conectar un Moodle.</p>}
               </div>
-              <Card padding="none" overflowHidden>
+              <div className="border-t border-border">
                 <CampusPendientes campus={pendientes} puedeConectar={puedeConectar} />
-              </Card>
+              </div>
             </section>
           )}
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }
