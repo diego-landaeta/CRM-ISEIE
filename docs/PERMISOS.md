@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1084 rutas en 78 módulos, y 33 acciones con condición dentro de una ruta.
+1086 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -828,6 +828,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | decidirConexion · rechazar un Claude conectado a la URL de otra persona | `PATCH /api/mcp/panel/conexiones/:id` | cuando rechazar un Claude conectado a la URL de otra persona: a mano, mcp.conexiones.js · decidir | superadmin | `mcp.supervisar` |
 | atenderPeticion · las herramientas del seguimiento de WhatsApp con IA (CRM#1572) | `POST /api/mcp/` | (no existía) | (ruta nueva) | `whatsapp.evaluar_ia` |
 | atenderPeticion · las herramientas del seguimiento de WhatsApp con IA (CRM#1572) | `POST /api/mcp/u/:secreto` | (no existía) | (ruta nueva) | `whatsapp.evaluar_ia` |
+| atenderPeticion · las herramientas que cambian prospectos desde Claude (CRM#1622) | `POST /api/mcp/` | (no existía) | (ruta nueva) | `mcp.escribir_prospectos` |
+| atenderPeticion · las herramientas que cambian prospectos desde Claude (CRM#1622) | `POST /api/mcp/u/:secreto` | (no existía) | (ruta nueva) | `mcp.escribir_prospectos` |
 
 ## messages
 
@@ -1467,6 +1469,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | adjunto | `PUT /api/whatsapp-app/app/adjunto` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | sinArchivo | `POST /api/whatsapp-app/app/sin-archivo` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | finEnvio | `POST /api/whatsapp-app/app/fin-envio` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| estadoWhatsapp | `GET /api/whatsapp-app/app/whatsapp/estado` | (no existía) | (ruta nueva) | — |
+| conectarWhatsapp | `POST /api/whatsapp-app/app/whatsapp/conectar` | (no existía) | (ruta nueva) | — |
 | mia | `GET /api/whatsapp-app/mia` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | generarClave | `POST /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | anularClave | `DELETE /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
@@ -1981,6 +1985,7 @@ lo que pide para tener sentido (editar pide ver).
 | Usar el MCP | `mcp.usar` | Conectar su Claude al CRM con su URL personal. · nunca: Tutor, Tutor redactor, Colaborador · nunca si su rol principal es: Tutor, Tutor redactor, Colaborador | Admin |  |
 | Administrar el MCP | `mcp.administrar` | Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado. | Admin |  |
 | Apagar el MCP | `mcp.supervisar` | El interruptor de emergencia y rechazar conexiones ajenas. | solo superadmin |  |
+| Cambiar prospectos desde Claude | `mcp.escribir_prospectos` | Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos. · nunca: Tutor, Colaborador, Tutor redactor | solo superadmin | `mcp.usar`, `leads.edit` |
 
 ### Conectores
 

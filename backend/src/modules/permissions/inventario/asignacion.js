@@ -100,6 +100,7 @@ export const CONDICIONES = {
   'users.cambiar_rol': 'users.excepciones',
   'mcp.rechazar_ajenas': 'mcp.supervisar',
   'whatsapp.evaluar_ia': 'whatsapp.evaluar_ia',
+  'mcp.escribir_prospectos': 'mcp.escribir_prospectos',
   'whatsapp.supervisar': 'whatsapp.supervisar',
   'whatsapp.plantillas_compartidas': 'whatsapp.plantillas_compartidas',
   'connectors.sistema': 'connectors.sistema',

@@ -12,8 +12,11 @@ import {
 
 // La app de escritorio de WhatsApp (CRM#1572, encargo de Carlos del 16/12).
 //
-// Cada comercial la instala en SU ordenador, la vincula a SU WhatsApp con el QR
-// (como WhatsApp Web) y cada noche a las 23:50 manda al CRM los chats del día.
+// Cada comercial la instala en SU ordenador y cada noche a las 23:50 manda al CRM
+// los chats del día de WhatsApp para Windows (el oficial). Desde la 2.0 de la app
+// NO se vincula a WhatsApp (Diego, 20/12: nada de clientes no oficiales): lee lo
+// que WhatsApp para Windows guarda en el disco, y su comprobador enseña el paso a
+// paso con fotos de lo que falte.
 // Aquí se descarga, se saca el código que la conecta con este CRM y se ve si
 // está mandando. Quien supervisa ve además la de cada persona.
 
@@ -21,7 +24,7 @@ const SALUD: Record<SaludApp, { texto: string; clase: string; Icono: typeof Chec
   al_dia: { texto: 'Al día', clase: 'text-success', Icono: CheckCircle },
   atrasada: { texto: 'No manda desde hace más de un día', clase: 'text-warning', Icono: Clock },
   callada: { texto: 'Sin noticias (¿ordenador apagado?)', clase: 'text-destructive', Icono: WarningCircle },
-  sin_vincular: { texto: 'Instalada, falta vincular WhatsApp', clase: 'text-warning', Icono: WarningCircle },
+  sin_vincular: { texto: 'Instalada, falta iniciar sesión en WhatsApp para Windows', clase: 'text-warning', Icono: WarningCircle },
   pendiente: { texto: 'Código generado, falta pegarlo en la app', clase: 'text-warning', Icono: Clock },
   sin_app: { texto: 'Sin instalar', clase: 'text-muted-foreground', Icono: Prohibit },
 };
@@ -126,8 +129,7 @@ export default function AppEscritorioPage() {
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">1.</span> Instala WhatsApp para Windows (obligatorio)</h2>
         <p className="text-sm text-muted-foreground">
           Para escribir a los alumnos se usa <b>WhatsApp para Windows</b>, la aplicación oficial, y no WhatsApp Web en el navegador.
-          Se vincula con el QR como siempre. La app del CRM del paso siguiente se vincula aparte, como otro dispositivo:
-          WhatsApp deja tener hasta 4 a la vez, y las dos funcionan juntas.
+          Instálalo desde la Microsoft Store e inicia sesión con el QR, como siempre. De él salen los chats que llegan al CRM.
         </p>
         <a href="https://www.whatsapp.com/download" target="_blank" rel="noopener noreferrer"
           className="h-9 px-4 rounded-md border border-border text-sm font-semibold inline-flex items-center gap-2 hover:bg-muted">
@@ -139,6 +141,8 @@ export default function AppEscritorioPage() {
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">2.</span> Descarga e instala la app del CRM</h2>
         <p className="text-sm text-muted-foreground">
           Solo para Windows. Se instala sin pedir permisos de administrador, arranca sola con el ordenador y se queda junto al reloj.
+          Al abrirla, comprueba que todo esté bien (WhatsApp para Windows, la sesión, la hora, el arranque…) y, si falta algo,
+          enseña el paso a paso con fotos para arreglarlo.
         </p>
         <button type="button" onClick={descargar} disabled={!mia?.hayInstalador}
           className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-2 disabled:opacity-50">
@@ -175,9 +179,9 @@ export default function AppEscritorioPage() {
             <div className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm space-y-2">
               <p className="font-semibold">Antes de conectar, lee esto</p>
               <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                <li>La app recoge <b>todas</b> las conversaciones del WhatsApp que vincules, con sus fotos, audios y documentos, y las guarda en el CRM de la empresa.</li>
+                <li>La app recoge <b>todas</b> las conversaciones de tu WhatsApp para Windows, con sus fotos, audios y documentos, y las guarda en el CRM de la empresa.</li>
                 <li>Las verán tú y quien supervisa WhatsApp en el CRM. Usa el número del trabajo, no el personal.</li>
-                <li>La app solo lee: no escribe a nadie ni marca nada como leído. Para escribir, WhatsApp para Windows.</li>
+                <li>La app solo lee lo que WhatsApp para Windows guarda en tu ordenador: no se conecta a WhatsApp, no escribe a nadie ni cambia nada en tu móvil.</li>
                 <li>Puedes desconectarla cuando quieras desde la propia app o anulando el código aquí.</li>
               </ul>
               <label className="flex items-center gap-2 pt-1">
@@ -202,11 +206,11 @@ export default function AppEscritorioPage() {
       </section>
 
       <section className="border-b border-border py-5 space-y-2">
-        <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">4.</span> Vincula la app del CRM a tu WhatsApp</h2>
+        <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">4.</span> Revisa la comprobación de la app</h2>
         <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
-          <li>La app del CRM te enseña un código QR (es otro distinto del de WhatsApp para Windows).</li>
-          <li>En el móvil: <b>WhatsApp › Ajustes › Dispositivos vinculados › Vincular un dispositivo</b>.</li>
-          <li>Apunta la cámara al QR. Listo: cada noche a las 23:50 manda los chats del día. Si el ordenador está apagado a esa hora, los manda al encenderlo.</li>
+          <li>Pega el código en la app y pulsa <b>Conectar</b>.</li>
+          <li>Mira la <b>Comprobación</b>: lo que sale en rojo o naranja trae <b>«Ver cómo arreglarlo, paso a paso»</b>, con fotos y un botón que abre la pantalla de Windows que toca.</li>
+          <li>Con todo en verde, listo: cada noche a las 23:50 manda los chats del día. Si el ordenador está apagado a esa hora, los manda al encenderlo.</li>
         </ol>
       </section>
 
