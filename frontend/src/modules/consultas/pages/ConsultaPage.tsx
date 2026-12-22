@@ -130,7 +130,7 @@ const Seccion = ({ titulo, extra, abierta = false, children }: { titulo: string;
   <details open={abierta} className="group/seccion border-b border-border last:border-b-0">
     <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
       <CaretRight size={11} weight="bold" aria-hidden className="shrink-0 text-muted-foreground transition-transform group-open/seccion:rotate-90" />
-      <h3 className="flex-1 text-tabla uppercase text-muted-foreground">{titulo}</h3>
+      <h3 className="flex-1 text-xs font-medium text-muted-foreground">{titulo}</h3>
       {extra}
     </summary>
     <div className="px-4 pb-4">{children}</div>
@@ -421,9 +421,9 @@ function Nota({ n }: { n: NotaInterna }) {
   return (
     <li className="my-3 flex justify-center">
       <div className="w-full max-w-[92%] rounded-lg border border-warning/40 bg-warning-soft dark:bg-warning/15 px-3.5 py-2.5 sm:max-w-[80%]">
-        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-warning-soft-foreground">
+        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-medium text-warning-soft-foreground">
           <NotePencil size={12} weight="bold" aria-hidden /> Nota interna · solo personal
-          <span className="font-normal normal-case tracking-normal">{n.autor_nombre || 'Alguien del equipo'} · {fecha(n.at)}</span>
+          <span className="font-normal">{n.autor_nombre || 'Alguien del equipo'} · {fecha(n.at)}</span>
         </p>
         <p className="whitespace-pre-wrap break-words text-normal leading-6 text-foreground">{n.texto}</p>
       </div>
@@ -638,7 +638,7 @@ export default function ConsultaPage() {
     return (
       <div className="mx-auto max-w-xl space-y-3 py-6">
         <Link to="/consultas" className="inline-flex items-center gap-1 text-normal font-medium text-primary hover:underline"><ArrowLeft size={14} aria-hidden /> Consultas</Link>
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft dark:bg-destructive/15 p-4">
+        <div role="alert" className="rounded-md bg-destructive-soft dark:bg-destructive/15 p-4">
           <p className="text-normal font-semibold text-foreground">No se ha podido abrir la consulta</p>
           <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
         </div>
@@ -668,8 +668,8 @@ export default function ConsultaPage() {
   // y la caja de respuesta queda siempre abajo, a la vista. De borde a borde en el móvil:
   // deshace el p-3 del contenido de ISEIE (en MultiCRM es p-4, de ahí el -mx-4 de allí).
   return (
-    <div className="-mx-3 -mb-3 flex h-[calc(100dvh-5rem)] min-h-[26rem] flex-col sm:mx-0 sm:mb-0 sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-7.5rem)]">
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden border-y border-border bg-card sm:rounded-lg sm:border lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
+    <div className="-mx-4 -mb-4 -mt-4 flex h-[calc(100dvh-4rem)] min-h-[26rem] flex-col sm:h-[calc(100dvh-5rem)] lg:-mx-6 lg:-mb-6 lg:-mt-5 lg:h-[calc(100dvh-6.25rem)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden border-b border-border bg-card lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
         <Bandeja actual={consultaId} puedes={c?.puedes || 'tutor'} plazoHoras={c?.plazoHoras ?? 24} version={`${c?.estado}-${cuantos}`} />
 
         <section aria-label={c ? `Conversación con ${c.alumno_nombre || 'el alumno'}` : 'Conversación'} className="flex min-h-0 min-w-0 flex-col">
@@ -769,7 +769,7 @@ export default function ConsultaPage() {
                         {nuevoDia && (
                           <div className="my-4 flex w-full items-center gap-3" role="separator" aria-label={etiquetaDia(m.escrito_at)}>
                             <span className="h-px flex-1 bg-border" />
-                            <span className="text-tabla uppercase text-muted-foreground">{etiquetaDia(m.escrito_at)}</span>
+                            <span className="text-xs font-medium text-muted-foreground">{etiquetaDia(m.escrito_at)}</span>
                             <span className="h-px flex-1 bg-border" />
                           </div>
                         )}
