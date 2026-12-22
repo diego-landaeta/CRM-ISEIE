@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { lineasDeLaFactura, lineasDeLaVentaEntera } from '../conversions/adicionales.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -745,7 +746,7 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
   // factura a nombre de su EMPRESA no salía buscando a la persona. Adriana facturó el
   // cobro de Monica Estrada (venta 701, de Fabiola) a «ETC Expert Techonology
   // Consultants SAS», y buscando «Monica» la lista quedaba vacía.
-  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR i.codigo LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
+  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR i.codigo LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx}${idDeFicha(termino) ? ` OR l.id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
   if (from) { conds.push(`i.fecha_emision >= $${idx++}`); params.push(from); }
   if (to)   { conds.push(`i.fecha_emision <= $${idx++}`); params.push(to); }
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';
@@ -774,6 +775,12 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
             i.rectifica_codigo, i.motivo_rectificacion,
             i.anulada_at, i.motivo_anulacion, ua.nombre AS anulada_por_nombre,
             ab.codigo AS anulada_abono_codigo,
+            -- 3.1.12 (Diego, 21/12): toda factura con rectificativa dice con cuál y si
+            -- la deja a cero, aunque no se marcara «anulada» al hacer el abono.
+            (SELECT string_agg(rab2.codigo, ', ' ORDER BY rab2.id) FROM invoices rab2
+              WHERE rab2.rectifica_id = i.id AND rab2.estado <> 'cancelada') AS abonos_codigos,
+            (SELECT COALESCE(ABS(SUM(rab3.total)), 0) FROM invoices rab3
+              WHERE rab3.rectifica_id = i.id AND rab3.estado <> 'cancelada') AS abonado_total,
             u.nombre AS gestora_nombre,
             ${CLASE_FACTURA} AS clase,
             cv.fecha_conversion AS fecha_de_la_venta,
