@@ -9,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
 import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -257,7 +258,7 @@ export default function ExpensesPage() {
   return (
     /* Margen de scroll en lo que señala el recorrido (#619): la barra fija de
        arriba no tapa el principio al subir hasta ello. */
-    <div className="space-y-5 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Egresos"
         subtitle={`${ambitoNombre} · ${resumen?.num ?? 0} registros · Total: ${fmt(resumen?.total ?? 0)}`}
@@ -269,7 +270,7 @@ export default function ExpensesPage() {
               onClick={handleExport}
               aria-label="Exportar a CSV"
               disabled={!resumen?.num}
-              className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
             </button>
@@ -294,14 +295,14 @@ export default function ExpensesPage() {
 
       {/* Reparto por categoría: un clic filtra. */}
       {!!resumen?.por_categoria?.length && (
-        <div data-recorrido="egresos-categorias" className="flex flex-wrap gap-1.5" aria-label="Total por categoría">
+        <div data-recorrido="egresos-categorias" className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5 lg:px-6" aria-label="Total por categoría">
           {resumen.por_categoria.map((c) => (
             <button
               key={c.categoria}
               type="button"
               onClick={() => setFiltros({ cat: filtros.cat === c.categoria ? '' : c.categoria })}
               aria-pressed={filtros.cat === c.categoria}
-              className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-semibold ${CAT_COLORS[c.categoria] || CAT_COLORS.otros} ${filtros.cat === c.categoria ? 'ring-2 ring-primary/50' : ''}`}
+              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium ${CAT_COLORS[c.categoria] || CAT_COLORS.otros} ${filtros.cat === c.categoria ? 'ring-1 ring-foreground/40' : ''}`}
             >
               {etiquetaCategoria(c.categoria)} <span className="tabular-nums opacity-80">{fmt(c.total)}</span>
             </button>
@@ -310,7 +311,7 @@ export default function ExpensesPage() {
       )}
 
       {/* Filtros */}
-      <div data-recorrido="egresos-filtros" className="flex flex-wrap items-center gap-2">
+      <div data-recorrido="egresos-filtros" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         <label className="relative">
           <span className="sr-only">Buscar en concepto y notas</span>
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -348,7 +349,7 @@ export default function ExpensesPage() {
           aria-label="Hasta" className={inputClass.replace(/\bw-full\b/, '') + ' w-40'} />
         {hayFiltros && (
           <button type="button" onClick={() => { setBusqueda(''); setFiltros.reset(); }}
-            className="h-9 px-3 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-muted">
+            className="h-8 px-2.5 rounded-[7px] text-xs font-medium text-primary hover:underline">
             Quitar filtros
           </button>
         )}
@@ -374,9 +375,9 @@ export default function ExpensesPage() {
       </div>
 
       {loading ? (
-        <SkeletonTable rows={5} columns={6} />
+        <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={5} columns={6} /></div>
       ) : expenses.length === 0 ? (
-        <div className="border-y border-border">
+        <div className="border-b border-border bg-card">
           <EmptyState
             icon={Receipt}
             title="Sin egresos"
@@ -396,34 +397,34 @@ export default function ExpensesPage() {
           {/* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido. */}
           <div data-recorrido="egresos-lista">
           {/* Tabla escritorio */}
-          <div className="hidden lg:block border-y border-border overflow-x-auto">
+          <div className="hidden lg:block border-b border-border bg-card overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
-              <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+              <thead className="border-b border-border text-xs text-muted-foreground">
                 <tr>
-                  <th className="text-left px-5 py-2.5 font-bold">Fecha</th>
-                  <th className="text-left px-5 py-2.5 font-bold">Concepto</th>
-                  <th className="text-left px-5 py-2.5 font-bold">Categoría</th>
-                  <th className="text-left px-5 py-2.5 font-bold">De quién</th>
+                  <th className="text-left pl-6 pr-5 py-2.5 font-medium">Fecha</th>
+                  <th className="text-left px-5 py-2.5 font-medium">Concepto</th>
+                  <th className="text-left px-5 py-2.5 font-medium">Categoría</th>
+                  <th className="text-left px-5 py-2.5 font-medium">De quién</th>
                   <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">Adjunto</th>
-                  <th className="text-right px-5 py-2.5 font-bold">Importe</th>
-                  <th className="px-5 py-2.5"><span className="sr-only">Acciones</span></th>
+                  <th className="text-right px-5 py-2.5 font-medium">Importe</th>
+                  <th className="pl-5 pr-6 py-2.5"><span className="sr-only">Acciones</span></th>
                 </tr>
               </thead>
               <tbody>
                 {expenses.map((e) => (
                   <tr key={e.id} className="border-b last:border-0 hover:bg-muted/30">
-                    <td className="px-5 py-3 whitespace-nowrap">{formatDate(e.fecha)}</td>
-                    <td className="px-5 py-3 font-semibold">
+                    <td className="pl-6 pr-5 py-3 whitespace-nowrap text-muted-foreground">{formatDate(e.fecha)}</td>
+                    <td className="px-5 py-3 font-medium">
                       {e.concepto}
                       {e.notas && <div className="text-xs text-muted-foreground font-normal mt-0.5">{e.notas}</div>}
                     </td>
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
+                        <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
                           {etiquetaCategoria(e.categoria)}
                         </span>
                         {isAutoGenerated(e) && (
-                          <span title="Generado automáticamente por el sistema" className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary">
+                          <span title="Generado automáticamente por el sistema" className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
                             <Lightning size={9} weight="fill" /> auto
                           </span>
                         )}
@@ -439,8 +440,8 @@ export default function ExpensesPage() {
                         </button>
                       ) : <span className="text-muted-foreground/40 text-xs">—</span>}
                     </td>
-                    <td className="px-5 py-3 text-right font-bold">{fmt(e.importe)}</td>
-                    <td className="px-5 py-3 text-right">
+                    <td className="px-5 py-3 text-right font-medium">{fmt(e.importe)}</td>
+                    <td className="pl-5 pr-6 py-3 text-right">
                       <div className="inline-flex gap-1">
                         <button
                           onClick={() => { setEditing(e); setDialogOpen(true); }}
@@ -469,34 +470,34 @@ export default function ExpensesPage() {
           </div>
 
           {/* Tarjetas móvil */}
-          <div className="lg:hidden space-y-2">
+          <div className="lg:hidden divide-y divide-border border-b border-border bg-card">
             {expenses.map((e) => (
-              <div key={e.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
+              <div key={e.id} className="px-4 py-3 flex items-start gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${CAT_COLORS[e.categoria] || CAT_COLORS.otros}`}>
                       {etiquetaCategoria(e.categoria)}
                     </span>
                     {isAutoGenerated(e) && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary">
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
                         <Lightning size={9} weight="fill" /> auto
                       </span>
                     )}
                     {e.comprobante_url && (
                       <button type="button" onClick={() => abrirComprobante(e.comprobante_url!)}
-                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-primary/10 text-primary">
+                        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">
                         <Paperclip size={9} weight="bold" /> ver
                       </button>
                     )}
                     <span className="text-[11px] text-muted-foreground">{formatDate(e.fecha)}</span>
                   </div>
-                  <p className="text-sm font-semibold truncate">{e.concepto}</p>
+                  <p className="text-sm font-medium truncate">{e.concepto}</p>
                   <p className="text-[11px] text-muted-foreground truncate">
                     {deQuien(e)}{e.notas ? ` · ${e.notas}` : ''}
                   </p>
                 </div>
                 <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                  <span className="text-sm font-bold tabular-nums">{fmt(e.importe)}</span>
+                  <span className="text-sm font-medium tabular-nums">{fmt(e.importe)}</span>
                   <div className="flex gap-1">
                     <button
                       onClick={() => { setEditing(e); setDialogOpen(true); }}
@@ -523,7 +524,7 @@ export default function ExpensesPage() {
 
           {/* Paginación: la página la pide el servidor. */}
           {totalFilas > PER_PAGE && (
-            <div className="flex items-center justify-between gap-2 px-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
               <span className="text-xs text-muted-foreground">
                 Mostrando <strong>{expenses.length}</strong> de <strong>{totalFilas}</strong> · página {page} de {totalPaginas}
               </span>
@@ -562,7 +563,7 @@ export default function ExpensesPage() {
           />
         </Suspense>
       )}
-    </div>
+    </Pantalla>
   );
 }
 
