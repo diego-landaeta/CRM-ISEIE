@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowsClockwise, ArrowRight, ChartLineUp, FileCsv, Info, MagnifyingGlass, PlugsConnected, Warning,
+  ArrowsClockwise, ArrowRight, FileCsv, Info, MagnifyingGlass, PlugsConnected, Warning,
 } from '@phosphor-icons/react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
 import usePermission from '@/shared/hooks/usePermission';
@@ -71,20 +73,14 @@ const TONO = {
 };
 
 function Cifra({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-card px-4 py-3 min-w-0">
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className="text-2xl font-semibold tabular-nums tracking-tight">{valor}</p>
-      {detalle && <p className="text-[11px] text-muted-foreground mt-0.5">{detalle}</p>}
-    </div>
-  );
+  return <CifraFranja titulo={titulo} cifra={valor} detalle={detalle} />;
 }
 
 function Paso({ valor, texto }: { valor: string; texto: string }) {
   return (
     <div className="flex flex-col items-center justify-center px-2 text-muted-foreground" aria-hidden="true">
       <ArrowRight size={16} />
-      <span className="text-[11px] tabular-nums font-semibold text-foreground">{valor}</span>
+      <span className="text-[11px] tabular-nums font-medium text-foreground">{valor}</span>
       <span className="text-[10px]">{texto}</span>
     </div>
   );
@@ -183,19 +179,19 @@ export default function GoogleAnalyticsPage() {
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
   }
 
-  const selector = <ElegirCampus campus={campus} que="sus visitas" />;
+  const selector = <div className="border-b border-border bg-card px-4 py-2.5 empty:hidden lg:px-6"><ElegirCampus campus={campus} que="sus visitas" /></div>;
 
   if (!projectId) {
-    return <div className="space-y-3">{selector}<p className="text-sm text-muted-foreground">Elige un campus para ver sus visitas.</p></div>;
+    return <Pantalla>{selector}<p className="px-4 py-5 text-sm text-muted-foreground lg:px-6">Elige un campus para ver sus visitas.</p></Pantalla>;
   }
-  if (estados === null) return <div className="space-y-3">{selector}<div className="h-40 rounded-lg bg-muted/40 animate-pulse" /></div>;
+  if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
 
   if (!conectado) {
     return (
-      <div className="space-y-3">
+      <Pantalla>
         {selector}
-        <section className="rounded-lg border border-border bg-card p-5 max-w-2xl">
-          <h2 className="text-base font-semibold flex items-center gap-2"><PlugsConnected size={18} /> {campus.nombre || 'Este campus'} no tiene Google Analytics conectado</h2>
+        <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
+          <h2 className="text-sm font-semibold flex items-center gap-2"><PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene Google Analytics conectado</h2>
           <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
             <li>En Google Cloud, crea una cuenta de servicio y descarga su clave en JSON.</li>
             <li>En GA4, en <em>Administrar › Gestión del acceso a la propiedad</em>, da a su correo el rol <strong>Lector</strong>.</li>
@@ -204,17 +200,17 @@ export default function GoogleAnalyticsPage() {
             <li>En <Link to="/accounting/integrations" className="text-primary underline">Configuración › Integraciones</Link>, tarjeta <strong>Google Analytics 4</strong> de este campus: sube el JSON, escribe el ID de la propiedad (solo números, no el «G-…» de la web) y guarda. Se prueba solo.</li>
           </ol>
         </section>
-      </div>
+      </Pantalla>
     );
   }
 
   const t = embudo?.total;
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       {selector}
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-card px-4 py-3 lg:px-6">
         <div className="min-w-0">
           <p className="text-xs text-muted-foreground">
             Propiedad {estado?.property_id || '—'} · Última sincronización: {cuando(estado?.last_synced_at || null)}
@@ -222,7 +218,7 @@ export default function GoogleAnalyticsPage() {
           </p>
           {estado?.last_status === 'error' && (
             <p className="mt-1 flex items-start gap-1.5 text-xs text-destructive" role="alert">
-              <Warning size={14} weight="bold" className="mt-0.5 shrink-0" /> La última vez falló: {estado.last_error}
+              <Warning size={14} className="mt-0.5 shrink-0" /> La última vez falló: {estado.last_error}
             </p>
           )}
         </div>
@@ -237,8 +233,8 @@ export default function GoogleAnalyticsPage() {
           </label>
           {puedeSincronizar && (
             <button type="button" onClick={sincronizar} disabled={sincronizando}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">
-              <ArrowsClockwise size={14} weight="bold" className={sincronizando ? 'animate-spin' : ''} />
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
+              <ArrowsClockwise size={14} className={sincronizando ? 'animate-spin' : ''} />
               {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
             </button>
           )}
@@ -246,13 +242,13 @@ export default function GoogleAnalyticsPage() {
       </div>
 
       {error ? (
-        <p className="text-sm text-destructive">{error}</p>
+        <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">{error}</p>
       ) : cargando && !embudo ? (
-        <div className="h-64 rounded-lg bg-muted/40 animate-pulse" />
+        <div className="mx-4 my-5 h-64 rounded-lg bg-muted/40 animate-pulse lg:mx-6" />
       ) : embudo && t ? (
         <>
           {/* El embudo en una línea (subfase 4) */}
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr_auto_1fr] gap-2 items-stretch">
+          <div className="grid grid-cols-1 items-stretch border-b border-border bg-card sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <Cifra titulo="Sesiones" valor={num(t.sesiones)} detalle={t.sesiones == null ? 'GA4 no tiene datos de este periodo' : 'Visitas a la web, de GA4'} />
             <Paso valor={pct(t.lead_por_sesion)} texto="piden información" />
             <Cifra titulo="Prospectos" valor={num(t.leads)} detalle="Entraron en el CRM en el periodo" />
@@ -261,8 +257,8 @@ export default function GoogleAnalyticsPage() {
           </div>
 
           {/* Sesiones por día */}
-          <section className="rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold flex items-center gap-2 mb-1"><ChartLineUp size={16} /> Sesiones por día</h2>
+          <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
+            <h2 className="text-sm font-semibold mb-1">Sesiones por día</h2>
             <p className="text-[11px] text-muted-foreground mb-2">Pasa el ratón por un día para ver sus prospectos y ventas. Un hueco es un día sin dato de GA4, no un cero.</p>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -278,9 +274,9 @@ export default function GoogleAnalyticsPage() {
             </div>
           </section>
 
-          <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+          <div className="grid border-b border-border bg-card xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             {/* Por canal */}
-            <section className="rounded-lg border border-border bg-card p-4 min-w-0">
+            <section className="min-w-0 border-b border-border px-4 py-5 lg:px-6 xl:border-b-0 xl:border-r">
               <h2 className="text-sm font-semibold mb-1">Por dónde llegan</h2>
               <p className="text-[11px] text-muted-foreground mb-3">Canal de la sesión según GA4.</p>
               {embudo.canales.length === 0 ? (
@@ -302,8 +298,8 @@ export default function GoogleAnalyticsPage() {
             </section>
 
             {/* Por página (subfase 3) */}
-            <section className="rounded-lg border border-border bg-card p-4 min-w-0">
-              <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <section className="min-w-0 pt-5">
+              <div className="flex flex-wrap items-start justify-between gap-2 mb-2 px-4 lg:px-6">
                 <div>
                   <h2 className="text-sm font-semibold">Por página de entrada</h2>
                   <p className="text-[11px] text-muted-foreground max-w-xl">
@@ -319,24 +315,24 @@ export default function GoogleAnalyticsPage() {
                       className="h-8 w-40 rounded-md border border-border bg-card pl-7 pr-2 text-xs" />
                   </label>
                   <button type="button" onClick={descargar} disabled={!filas.length}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-40">
-                    <FileCsv size={14} weight="bold" /> CSV
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40">
+                    <FileCsv size={14} /> CSV
                   </button>
                 </div>
               </div>
               {filas.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-3">No hay páginas en el periodo.</p>
+                <p className="px-4 py-3 text-sm text-muted-foreground lg:px-6">No hay páginas en el periodo.</p>
               ) : (
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
                   <table className="w-full text-[11px] whitespace-nowrap">
-                    <thead className="bg-muted/50 text-muted-foreground">
+                    <thead className="border-b border-border text-muted-foreground">
                       <tr>
-                        <th className="px-3 py-2 text-left font-bold">Página</th>
-                        <th className="px-3 py-2 text-right font-bold">Sesiones</th>
-                        <th className="px-3 py-2 text-right font-bold">Prospectos</th>
-                        <th className="px-3 py-2 text-right font-bold" title="Prospectos por cada 100 sesiones">% piden</th>
-                        <th className="px-3 py-2 text-right font-bold">Ventas</th>
-                        <th className="px-3 py-2 text-left font-bold">Diagnóstico</th>
+                        <th className="px-3 py-2 text-left font-medium">Página</th>
+                        <th className="px-3 py-2 text-right font-medium">Sesiones</th>
+                        <th className="px-3 py-2 text-right font-medium">Prospectos</th>
+                        <th className="px-3 py-2 text-right font-medium" title="Prospectos por cada 100 sesiones">% piden</th>
+                        <th className="px-3 py-2 text-right font-medium">Ventas</th>
+                        <th className="px-3 py-2 text-left font-medium">Diagnóstico</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -350,7 +346,7 @@ export default function GoogleAnalyticsPage() {
                             <td className="px-3 py-1.5 text-right tabular-nums">{pct(p.lead_por_sesion)}</td>
                             <td className="px-3 py-1.5 text-right tabular-nums">{num(p.ventas)}</td>
                             <td className="px-3 py-1.5">
-                              {d && <span className={`rounded px-1.5 py-px text-[10px] font-semibold ${TONO[d.tono]}`} title={d.por}>{d.texto}</span>}
+                              {d && <span className={`rounded-full px-1.5 py-px text-[11px] font-medium ${TONO[d.tono]}`} title={d.por}>{d.texto}</span>}
                             </td>
                           </tr>
                         );
@@ -359,7 +355,7 @@ export default function GoogleAnalyticsPage() {
                   </table>
                 </div>
               )}
-              <p className="mt-2 flex items-start gap-1.5 text-[11px] text-muted-foreground">
+              <p className="flex items-start gap-1.5 px-4 py-3 text-[11px] text-muted-foreground lg:px-6">
                 <Info size={12} className="mt-0.5 shrink-0" />
                 El diagnóstico compara con la media del campus ({pct(media)}) y solo opina con {MIN_SESIONES} sesiones o más.
               </p>
@@ -367,6 +363,6 @@ export default function GoogleAnalyticsPage() {
           </div>
         </>
       ) : null}
-    </div>
+    </Pantalla>
   );
 }
