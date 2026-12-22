@@ -180,7 +180,7 @@ export default function StripePaymentsPage() {
             { nombre: 'Estado del pago', valor: filters.status, onChange: (v) => setFilters(f => ({ ...f, status: v })),
               opciones: [{ value: '', label: 'Todos los estados' }, { value: 'succeeded', label: 'Cobrados' }, { value: 'failed', label: 'Fallidos' }, { value: 'pending', label: 'Pendientes' }] },
             { nombre: 'Asociado a una venta o sin asociar', valor: filters.linked, onChange: (v) => setFilters(f => ({ ...f, linked: v })),
-              opciones: [{ value: '', label: 'Asociados y sin asociar' }, { value: 'yes', label: 'Asociados' }, { value: 'no', label: 'Sin asociar' }] },
+              opciones: [{ value: '', label: 'Con y sin venta' }, { value: 'yes', label: 'Asociados' }, { value: 'no', label: 'Sin asociar' }] },
           ]}
           extra={(
             <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
