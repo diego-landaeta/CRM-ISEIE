@@ -17,6 +17,8 @@
 
   Con las dos a 0 no frena nada: el CRM se porta como antes de esto. Se leen en cada
   llamada, así que se pueden cambiar sin tocar código (y las pruebas, sin reiniciar).
+  Desde CRM-ISEIE#868 (gemela de CRM#1244) se cambian en Integraciones › Moodle › «Ritmo de llamadas»: lo de la
+  pantalla manda y el `.env` queda como valor de serie (moodle.ritmo.js).
 
   Lo que pide una persona (Mi campus, el MCP, «Probar conexión») va DELANTE de lo que piden
   las tareas programadas: `latido.js` corre cada vuelta dentro de `enSegundoPlano`, y esas
@@ -40,6 +42,7 @@
   es la suma de los dos (y de CRM-ISEIE, que tiene el suyo).
 */
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { valorDe } from './moodle.ritmo.js';
 
 /** Lo que va pasando por debajo: `{ fondo, signal }`. */
 const contexto = new AsyncLocalStorage();
@@ -85,17 +88,16 @@ export function senalDeLaPeticion(req, res, next) {
   contexto.run({ fondo: false, signal: control.signal }, next);
 }
 
-const entero = (nombre, porDefecto) => {
-  const n = Number.parseInt(process.env[nombre] ?? String(porDefecto), 10);
-  return Number.isInteger(n) && n >= 0 ? n : porDefecto;
-};
-
-/** Lo que dice el .env ahora mismo. */
+/**
+ * Lo que vale ahora mismo (CRM-ISEIE#868): lo puesto en Integraciones › Moodle › «Ritmo de
+ * llamadas» si lo hay; si no, el `.env` (valor de serie); y si tampoco, el de siempre
+ * (moodle.ritmo.js). Se pide en cada llamada: un cambio en la pantalla vale ya.
+ */
 export const configDelLimitador = () => ({
-  porSegundo: entero('MOODLE_LLAMADAS_POR_SEGUNDO', 4),
-  aLaVez: entero('MOODLE_LLAMADAS_A_LA_VEZ', 2),
-  esperaMs: entero('MOODLE_ESPERA_TURNO_MS', 30_000),
-  esperaFondoMs: entero('MOODLE_ESPERA_TURNO_FONDO_MS', 5 * 60_000),
+  porSegundo: valorDe('MOODLE_LLAMADAS_POR_SEGUNDO'),
+  aLaVez: valorDe('MOODLE_LLAMADAS_A_LA_VEZ'),
+  esperaMs: valorDe('MOODLE_ESPERA_TURNO_MS'),
+  esperaFondoMs: valorDe('MOODLE_ESPERA_TURNO_FONDO_MS'),
 });
 
 // El ritmo se mide con el reloj monótono: un ajuste de la hora del sistema no abre ni cierra
@@ -111,6 +113,53 @@ let reloj = null;
 // UN oyente por señal, aunque haya cien llamadas esperando con ella (la del MCP es la misma
 // para toda la herramienta): señal → { turnos, oyente }.
 const porSenal = new WeakMap();
+
+/*
+  LO QUE SE VE DESDE LA PANTALLA (CRM-ISEIE#868), de solo lectura: cuántas llamadas han salido
+  en la última hora, cuántas esperan ahora y cuántas veces un campus ha contestado
+  «Database connection failed» (`dbconnectionfailed`: su base no admitía más conexiones).
+  Por minutos, las últimas 60 cubetas. Es de ESTE proceso desde que arrancó: pruebas y
+  producción llevan cada uno las suyas.
+*/
+const MINUTO = 60_000;
+const cubetas = [];
+const arrancoEn = new Date().toISOString();
+let ultimoBdLlena = null;
+
+function cubeta() {
+  const m = Math.floor(Date.now() / MINUTO);
+  let c = cubetas[cubetas.length - 1];
+  if (!c || c.minuto !== m) {
+    c = { minuto: m, llamadas: 0, bd: 0, ocupado: 0 };
+    cubetas.push(c);
+    while (cubetas.length && cubetas[0].minuto <= m - 60) cubetas.shift();
+  }
+  return c;
+}
+
+/** Un campus ha contestado «Database connection failed». `campus`: su dirección (sin token). */
+export function anotarBaseDelCampusLlena(campus) {
+  cubeta().bd += 1;
+  let donde = null;
+  try { donde = campus ? new URL(String(campus)).host : null; } catch { donde = null; }
+  ultimoBdLlena = { at: new Date().toISOString(), campus: donde };
+}
+
+/** Lo que enseña la pantalla: la última hora, la cola de ahora y desde cuándo se cuenta. */
+export function estadoDelLimitador() {
+  const m = Math.floor(Date.now() / MINUTO);
+  const hora = cubetas.filter((c) => c.minuto > m - 60);
+  const suma = (k) => hora.reduce((t, c) => t + c[k], 0);
+  return {
+    llamadasUltimaHora: suma('llamadas'),
+    dbconnectionfailedUltimaHora: suma('bd'),
+    ocupadoUltimaHora: suma('ocupado'),
+    ultimoDbconnectionfailed: ultimoBdLlena,
+    enCola: { personas: colas.delante.length, tareas: colas.detras.length },
+    enCurso,
+    desde: arrancoEn,
+  };
+}
 
 const siguiente = () => colas.delante[0] || colas.detras[0] || null;
 const quitar = (turno) => {
@@ -191,8 +240,11 @@ function pedirTurno(signal, { esperaMs, esperaFondoMs }) {
     const turno = { resolve, reject, senales, caduca: null };
     const tope = fondo ? esperaFondoMs : esperaMs;
     if (tope) {
-      turno.caduca = setTimeout(() => salir(turno, new ErrorDeTurno('OCUPADO',
-        'El campus está ocupado ahora mismo (hay muchas llamadas en cola). Inténtalo en un momento.')), tope);
+      turno.caduca = setTimeout(() => {
+        cubeta().ocupado += 1;
+        salir(turno, new ErrorDeTurno('OCUPADO',
+          'El campus está ocupado ahora mismo (hay muchas llamadas en cola). Inténtalo en un momento.'));
+      }, tope);
     }
     for (const s of senales) vigilarSenal(s, turno);
     (fondo ? colas.detras : colas.delante).push(turno);
@@ -207,9 +259,13 @@ function pedirTurno(signal, { esperaMs, esperaFondoMs }) {
  */
 export async function conTurno(fn, { signal } = {}) {
   const config = configDelLimitador();
-  if (!config.porSegundo && !config.aLaVez) return fn();
+  if (!config.porSegundo && !config.aLaVez) {
+    cubeta().llamadas += 1;
+    return fn();
+  }
   await pedirTurno(signal, config);
   try {
+    cubeta().llamadas += 1;
     return await fn();
   } finally {
     enCurso -= 1;

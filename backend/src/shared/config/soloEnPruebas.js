@@ -198,6 +198,27 @@ export function suspensionesMoodleActivas(env = process.env) {
 }
 
 /**
+ * Zadarma (gemela de CRM#137): llamar por la centralita, el aviso de fin de llamada,
+ * el registro y el reporte. Apagado en producción hasta que Diego lo apruebe con
+ * ZADARMA_EN_PRODUCCION=1: ni `/api/zadarma` (tampoco el aviso público, 404) ni el
+ * proveedor `zadarma` en Integraciones. En /staging y en local, siempre. Sin
+ * credenciales en el campus, aunque esté encendido, no hace nada.
+ */
+export function zadarmaActiva(env = process.env) {
+  return enPruebasOAprobado('ZADARMA_EN_PRODUCCION', env);
+}
+
+/**
+ * El panel de Certifex (Matrículas → Certificaciones y Diplomas, #892, gemela
+ * de CRM#1278): sin aprobar, esas pantallas no aparecen. Es el espejo de
+ * VITE_CERTIFEX_PANEL del frontal, que hasta ahora decidía esto solo, al
+ * compilar. Se aprueba con CERTIFEX_PANEL=1.
+ */
+export function certifexPanelActivo(env = process.env) {
+  return enPruebasOAprobado('CERTIFEX_PANEL', env);
+}
+
+/**
  * Cada `*_EN_PRODUCCION` con la función que dice si está encendido. Las tareas
  * programadas de un módulo lo miran en cada vuelta (`vigilar(..., { modulo })`)
  * y las rutas, en cada petición (`soloConModulo`). CRM#1276.
@@ -213,6 +234,7 @@ export const MODULOS_EN_PRODUCCION = {
   REDACTORAS_MOODLE_EN_PRODUCCION: redactorasMoodleActivo,
   // Solo en ISEIE (CRM-ISEIE#890): las suspensiones de Moodle en la ficha del alumno.
   SUSPENSIONES_MOODLE_EN_PRODUCCION: suspensionesMoodleActivas,
+  ZADARMA_EN_PRODUCCION: zadarmaActiva,
 };
 
 /** ¿Está encendido ese módulo? Una clave desconocida, encendido (no esconde nada por un error). */

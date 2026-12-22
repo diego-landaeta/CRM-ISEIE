@@ -706,6 +706,16 @@ export const CAMBIOS_DE_MENU = [
     rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
     aprobadoPor: 'Diego, 14/12',
   },
+  {
+    id: 'menu-app-escritorio-1572',
+    que: '«WhatsApp › App de escritorio», nueva: bajar la app de Windows que manda los chats al CRM cada noche, sacar su código y ver cómo va. La ve quien ya tiene «Usar su WhatsApp» (`whatsapp.usar`): los mismos que ven «WhatsApp › Conexión». La tabla de todo el equipo pide además `whatsapp.supervisar`.',
+    motivo: 'CRM#1572 (encargo de Carlos, 16/12). Diego decidió la app (19/12) y aprobó fusionar la PR #1613. Solo añade en WhatsApp: nadie pierde nada.',
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora', 'gestora+admin', 'gestora+tutor',
+      'gestora con factura_manager', 'gestora con editar_fechas_factura', 'gestora con usa_mcp', 'gestora con diplomas.view', 'gestora con tasks.close']
+      .map((perfil) => [perfil, ['+ Principal › WhatsApp › App de escritorio']])),
+    rutas: { 'Principal › WhatsApp › App de escritorio': 'GET /api/whatsapp-app/mia' },
+    aprobadoPor: 'Diego, 19/12',
+  },
 ];
 
 /**
