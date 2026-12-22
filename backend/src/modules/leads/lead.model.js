@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { PASO_CERRADO } from '../../shared/utils/pasoCerrado.js';
 import { EN_EL_PROCESO } from '../../shared/utils/enElProceso.js';
@@ -786,6 +787,9 @@ export function condicionDeBusqueda(search, { col = '', idx }) {
     params.push(`%${soloDigitos}%`);
     siguiente += 1;
   }
+  // Por el número de la ficha (Diego, 22/12): exacto, «1234» o «#1234».
+  const ficha = idDeFicha(termino);
+  if (ficha) conds.push(`${col}id = ${ficha}`);
   return { sql: `(${conds.join(' OR ')})`, params, siguiente };
 }
 
@@ -1182,7 +1186,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
      LEFT JOIN products prod ON prod.id = l.producto_interes_id
      ${clientStatsJoin}
      ${where}
-     ORDER BY ${buildOrderBy(sort, dir)}
+     ORDER BY ${idDeFicha(search) ? `(l.id = ${idDeFicha(search)}) DESC, ` : ''}${buildOrderBy(sort, dir)}
      LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
     [...params, limit, offset]
   );

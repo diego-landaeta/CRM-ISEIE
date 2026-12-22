@@ -423,7 +423,7 @@ export default function ColaDelDiaPage() {
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nombre, correo o teléfono…"
+            placeholder="Buscar por nombre, correo, teléfono o ID de ficha…"
             aria-label="Buscar en la cola"
             className="h-9 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm"
           />

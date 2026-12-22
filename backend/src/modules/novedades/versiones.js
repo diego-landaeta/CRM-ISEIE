@@ -13,6 +13,25 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.13",
+    "fecha": "2026-12-22",
+    "titulo": "Versión 3.1.13",
+    "intro": "Los buscadores encuentran a la persona por el ID de su ficha.",
+    "grupos": [
+      {
+        "titulo": "Buscadores",
+        "items": [
+          {
+            "titulo": "Buscar por el ID de la ficha",
+            "texto": "Escribe el número de la ficha, por ejemplo 1234 o #1234, y sale esa persona. Es el número que aparece en la dirección de su ficha. Vale en el buscador general (Ctrl K), Prospectos, Clientes, Ventas, Facturas, Matrículas, la cola del día, Seguimiento, Apostillas, los cobros de Stripe y el chat de WhatsApp.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/clientes"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.12",
     "fecha": "2026-12-21",
     "titulo": "Versión 3.1.12",
