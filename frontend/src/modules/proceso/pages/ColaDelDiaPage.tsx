@@ -722,8 +722,8 @@ export default function ColaDelDiaPage() {
       )}
 
       <p className="text-[11px] text-muted-foreground">
-        Un contacto con la persona <strong className="text-foreground">cierra el paso que toca</strong> si ya ha
-        llegado su día, y solo uno por día: apuntar varios no adelanta los siguientes. Para mover una fecha o
+        Registrar un contacto con la persona <strong className="text-foreground">tacha el paso que toca</strong>,
+        uno por día como mucho: apuntar varios el mismo día no adelanta los siguientes. Para mover una fecha o
         saltarse un paso, entra en su ficha.
       </p>
 

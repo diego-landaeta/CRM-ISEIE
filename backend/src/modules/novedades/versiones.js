@@ -13,6 +13,25 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.14",
+    "fecha": "2026-12-22",
+    "titulo": "Versión 3.1.14",
+    "intro": "Registrar un contacto tacha solo el paso del proceso de ventas.",
+    "grupos": [
+      {
+        "titulo": "Proceso de ventas",
+        "items": [
+          {
+            "titulo": "El paso se tacha al registrar la interacción",
+            "texto": "Al registrar una llamada, un WhatsApp o un correo se tacha solo el paso que toca, aunque lo hagas antes de su día. Si registras dos el mismo día, solo cuenta uno: los pasos siguientes no se tocan. Una nota no tacha ningún paso. Los contactos que ya estaban apuntados también cuentan, así que mucha gente deja de salir atrasada.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/leads/cola"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.13",
     "fecha": "2026-12-22",
     "titulo": "Versión 3.1.13",
