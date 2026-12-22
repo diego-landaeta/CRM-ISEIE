@@ -1,4 +1,4 @@
--- CRM-ISEIE 377 = CRM 364 (paridad). Mismo SQL; solo cambia el número.
+-- CRM-ISEIE 388 = CRM 368 (paridad). Mismo SQL; solo cambia el número.
 --
 -- CRM#935 / CRM-ISEIE#615 — Registro visible de los cambios de fecha y de
 -- número de una factura emitida.
@@ -26,5 +26,20 @@ CREATE INDEX IF NOT EXISTS idx_invoice_cambios_fecha_invoice ON invoice_cambios_
 COMMENT ON TABLE invoice_cambios_fecha IS
   'Registro visible de cada cambio de fecha o de número de una factura (CRM#935/CRM-ISEIE#615): quién, cuándo, el valor de antes y el de después.';
 
-COMMIT;
+-- Las migraciones las pasa `postgres`: sin esto, crm_user/crm_iseie_user no
+-- pueden anotar el cambio (Diego, revisión del PR #1121) y el cambio de
+-- fecha o número se revierte entero (o, en el caso sin arrastre, se aplica
+-- igual pero el endpoint responde 500 sin dejar registro).
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_user') THEN
+    GRANT SELECT, INSERT ON invoice_cambios_fecha TO crm_user;
+    GRANT USAGE, SELECT ON SEQUENCE invoice_cambios_fecha_id_seq TO crm_user;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'crm_iseie_user') THEN
+    GRANT SELECT, INSERT ON invoice_cambios_fecha TO crm_iseie_user;
+    GRANT USAGE, SELECT ON SEQUENCE invoice_cambios_fecha_id_seq TO crm_iseie_user;
+  END IF;
+END $$;
 
+COMMIT;
