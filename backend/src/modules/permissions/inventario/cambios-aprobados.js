@@ -129,7 +129,7 @@ export const CAMBIOS = [
       'GET /api/certifex/emisiones/estado', 'GET /api/certifex/emisiones/centros', 'GET /api/certifex/emisiones/cursos', 'GET /api/certifex/emisiones/logo', 'GET /api/certifex/emisiones/diploma/:nexp', 'GET /api/certifex/diplomas/resumen', 'GET /api/certifex/diplomas/solicitudes', 'GET /api/certifex/diplomas/por-avisar', 'GET /api/certifex/diplomas/terminados', 'GET /api/certifex/diplomas', 'GET /api/certifex/consultas', 'GET /api/certifex/emisiones', 'GET /api/certifex/diplomas/firma/:matriculaId',
       'GET /api/commissions/rules', 'GET /api/commissions/', 'GET /api/commissions/stats',
       'GET /api/connectors/', 'GET /api/connectors/:id',
-      'GET /api/consultas/tutores-panel', 'GET /api/consultas/campus-sin-tutor', 'GET /api/consultas/', 'GET /api/consultas/alumnos-sin-mensajes · consultas.las_de_todos', 'GET /api/consultas/metricas · consultas.las_de_todos',
+      'GET /api/consultas/tutores-panel', 'GET /api/consultas/campus-sin-tutor', 'GET /api/consultas/', 'GET /api/consultas/alumnos-sin-mensajes · consultas.las_de_todos', 'GET /api/consultas/metricas · consultas.las_de_todos', 'GET /api/consultas/campus/:projectId/plugin',
       'GET /api/credentials/',
       'GET /api/documents/:id/audit',
       'GET /api/expenses/', 'GET /api/expenses/resumen', 'GET /api/expenses/comprobante/:key', 'GET /api/expenses/:id',
