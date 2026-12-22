@@ -200,7 +200,8 @@ describe('la conexión', () => {
     const fila = await one("SELECT encrypted_value, metadata FROM api_credentials WHERE service = 'certifex' AND project_id IS NULL");
     expect(fila.encrypted_value).not.toContain(CLAVE);
     expect(JSON.stringify(fila.metadata)).not.toContain(CLAVE);
-    expect(fila.metadata).toMatchObject({ api_url: URL_PANTALLA, cola: CLAVE.slice(-4) });
+    // Aquí la cola no se guarda en metadata (en el 360 sí): se calcula al enseñarla, y va arriba.
+    expect(fila.metadata).toMatchObject({ api_url: URL_PANTALLA });
 
     // La pantalla manda sobre el .env (que sigue puesto): todo lo que habla con Certifex va ahí.
     expect(config()).toMatchObject({ url: URL_PANTALLA, clave: CLAVE, origen: 'pantalla' });
