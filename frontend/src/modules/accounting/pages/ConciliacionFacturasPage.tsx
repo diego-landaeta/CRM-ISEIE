@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Receipt, CurrencyEur, CheckCircle, LinkSimple, ArrowRight } from '@phosphor-icons/react';
+import { CheckCircle, LinkSimple, ArrowRight } from '@phosphor-icons/react';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { toast } from '@/shared/hooks/useToast';
 import { ponerAmbito, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 
@@ -175,7 +176,7 @@ export default function ConciliacionFacturasPage() {
   const r = datos?.resumen;
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Facturas y cobros"
         subtitle="Facturas emitidas sin su cobro y cobros sin factura, por campus y por mes. «Enlazar» no cambia el número, el importe ni los datos del cliente."
@@ -192,46 +193,40 @@ export default function ConciliacionFacturasPage() {
         )}
       />
 
-      <div className="flex flex-wrap items-end gap-3" data-recorrido="conciliacion-filtros">
-        <label className="text-sm flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">Campus</span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-card px-4 py-2.5 lg:px-6" data-recorrido="conciliacion-filtros">
+        <label className="flex items-center gap-2 text-[13px]">
+          <span className="text-muted-foreground">Campus</span>
           <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus"
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm max-w-full">
+            className="h-8 rounded-md border border-border bg-card px-2 text-[13px] max-w-full">
             <option value="">Los de arriba</option>
             {misCampus.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
           </select>
         </label>
-        <label className="text-sm flex flex-col gap-1">
-          <span className="text-xs font-semibold text-muted-foreground">Mes</span>
+        <label className="flex items-center gap-2 text-[13px]">
+          <span className="text-muted-foreground">Mes</span>
           <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mes"
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm" />
+            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
         </label>
         {mes && (
           <button type="button" onClick={() => setMes('')}
-            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
+            className="h-8 px-2 rounded-md text-[13px] text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             Todos los meses
           </button>
         )}
       </div>
 
       {r && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <KpiCard icon={Receipt} iconBg="bg-warning-soft text-warning-soft-foreground"
-            label="Facturas emitidas sin cobro" numericValue={r.facturas_sin_cobro}
-            badge={euros(r.importe_facturas)} badgeColor="bg-warning-soft text-warning-soft-foreground" />
-          <KpiCard icon={CurrencyEur} iconBg="bg-info-soft text-info-soft-foreground"
-            label="Cobros sin factura" numericValue={r.cobros_sin_factura}
-            badge={euros(r.importe_cobros)} badgeColor="bg-info-soft text-info-soft-foreground" />
-          <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
-            label="Parejas seguras" numericValue={r.seguras}
-            badge={euros(r.importe_seguras)} />
-        </div>
+        <FranjaCifras etiqueta="Lo que falta por casar">
+          <CifraFranja titulo="Facturas emitidas sin cobro" cifra={r.facturas_sin_cobro} detalle={euros(r.importe_facturas)} tono={r.facturas_sin_cobro > 0 ? 'aviso' : 'neutro'} />
+          <CifraFranja titulo="Cobros sin factura" cifra={r.cobros_sin_factura} detalle={euros(r.importe_cobros)} tono={r.cobros_sin_factura > 0 ? 'aviso' : 'neutro'} />
+          <CifraFranja titulo="Parejas seguras" cifra={r.seguras} detalle={euros(r.importe_seguras)} tono={r.seguras > 0 ? 'bien' : 'neutro'} />
+        </FranjaCifras>
       )}
 
-      {cargando && <div className="h-40 rounded-md bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando la conciliación" />}
+      {cargando && <div className="h-40 bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando la conciliación" />}
 
       {!cargando && error && (
-        <div role="alert" className="border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 text-sm flex flex-wrap items-center gap-2">
+        <div role="alert" className="border-b border-border bg-destructive-soft text-destructive-soft-foreground px-4 py-2.5 text-sm flex flex-wrap items-center gap-2 lg:px-6">
           <span>{error}</span>
           <button type="button" onClick={cargar} className="underline font-semibold">Reintentar</button>
         </div>
@@ -239,16 +234,16 @@ export default function ConciliacionFacturasPage() {
 
       {!cargando && !error && datos && (
         <>
-          <section aria-labelledby="facturas-sin-cobro" className="bg-card border border-border rounded-md" data-recorrido="conciliacion-sin-cobro">
-            <h2 id="facturas-sin-cobro" className="px-3 py-2 border-b border-border text-sm font-semibold">
+          <section aria-labelledby="facturas-sin-cobro" className="border-b border-border bg-card" data-recorrido="conciliacion-sin-cobro">
+            <h2 id="facturas-sin-cobro" className="px-4 py-3 border-b border-border text-sm font-semibold lg:px-6">
               Facturas emitidas sin cobro <span className="text-muted-foreground font-normal">· {datos.facturas.length}</span>
             </h2>
             {datos.facturas.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Todas las facturas emitidas de este mes tienen su cobro.</p>
             ) : (
               <div className="relative overflow-x-auto">
-                <table className="w-full text-sm block sm:table">
-                  <thead className="hidden sm:table-header-group text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <table className="w-full text-sm block sm:table [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+                  <thead className="hidden sm:table-header-group text-left text-[12px] text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Factura</th>
                       <th className="px-3 py-2 font-medium">Cliente</th>
@@ -300,16 +295,16 @@ export default function ConciliacionFacturasPage() {
             )}
           </section>
 
-          <section aria-labelledby="cobros-sin-factura" className="bg-card border border-border rounded-md" data-recorrido="conciliacion-sin-factura">
-            <h2 id="cobros-sin-factura" className="px-3 py-2 border-b border-border text-sm font-semibold">
+          <section aria-labelledby="cobros-sin-factura" className="border-b border-border bg-card" data-recorrido="conciliacion-sin-factura">
+            <h2 id="cobros-sin-factura" className="px-4 py-3 border-b border-border text-sm font-semibold lg:px-6">
               Cobros sin factura <span className="text-muted-foreground font-normal">· {datos.cobros.length}</span>
             </h2>
             {datos.cobros.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">Todos los cobros de este mes tienen su factura.</p>
             ) : (
               <div className="relative overflow-x-auto">
-                <table className="w-full text-sm block sm:table">
-                  <thead className="hidden sm:table-header-group text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <table className="w-full text-sm block sm:table [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+                  <thead className="hidden sm:table-header-group text-left text-[12px] text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Cobro</th>
                       <th className="px-3 py-2 font-medium">Cliente</th>
@@ -366,7 +361,7 @@ export default function ConciliacionFacturasPage() {
               </div>
             )}
           </section>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
             Casan si son del mismo campus, por el mismo importe, a {datos.dias} días o menos y del mismo cliente (la venta, el correo, el nombre o el NIF).
             «Seguro»: la factura solo casa con ese cobro y el cobro solo con esa factura. «Emitir factura» lleva a la cola de facturación de su campus.
           </p>
@@ -386,6 +381,6 @@ export default function ConciliacionFacturasPage() {
           />
         </Suspense>
       )}
-    </div>
-  );
+    </Pantalla>
+  );;
 }

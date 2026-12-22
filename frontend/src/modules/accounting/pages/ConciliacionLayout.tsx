@@ -30,14 +30,14 @@ export default function ConciliacionLayout() {
   return (
     <div className="space-y-4">
       {pestanas.length > 1 && (
-        <nav aria-label="Conciliación" className="inline-flex flex-wrap rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold">
+        <nav aria-label="Conciliación" className="inline-flex flex-wrap gap-1 text-sm font-medium">
           {pestanas.map((p) => (
             <NavLink key={p.to} to={p.to}
               className={({ isActive }) => cn(
                 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40',
-                isActive ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                isActive ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60',
               )}>
-              <p.icon size={14} weight="bold" /> {p.label}
+              <p.icon size={14} /> {p.label}
             </NavLink>
           ))}
         </nav>
