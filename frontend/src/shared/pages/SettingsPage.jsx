@@ -6,6 +6,7 @@ import {
   Megaphone, FileText, PlugsConnected, Envelope, EnvelopeOpen, Lightning,
   ListNumbers, Key, Lock, ArrowSquareOut, Plus, WarningCircle,
   Wrench, X, Palette, GlobeHemisphereWest,
+  CaretDown, CaretRight, ArrowCounterClockwise, Warning,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
@@ -31,6 +32,7 @@ import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import BrevoBloqueoAviso from '@/modules/settings/components/BrevoBloqueoAviso';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { desbloquearBrevo, listBrevoBloqueos, porPersona, textoDelBloqueo } from '@/shared/lib/brevoBloqueo';
+import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 import { listRolesAsignables, mensajeNoLoTienes, motivoNoAsignable, NOMBRE_ROL, porRol } from '@/shared/lib/rolesAsignables';
@@ -56,6 +58,7 @@ const NAV = [
   // País de entrada por subdominio de cada campus (#221).
   { id: 'paises',       label: 'Países por subdominio', icon: GlobeHemisphereWest, embedded: true },
   { id: 'integrations', label: 'APIs globales', icon: Key, embedded: true },
+  { id: 'avisos',       label: 'Avisos del sistema', icon: Megaphone, embedded: true },
   { id: 'security',     label: 'Seguridad',     icon: Lock, embedded: true },
 ];
 
@@ -67,6 +70,44 @@ const INTEGRATIONS = [
   { id: 'stripe',     name: 'Stripe',         desc: 'Pagos online, MRR y churn',                                  label: 'Secret Key (sk_live_…)' },
   { id: 'claude',     name: 'Anthropic Claude', desc: 'Reportes generados con IA',                                label: 'API Key (sk-ant-…)' },
 ];
+
+// De dónde sale la clave de cada servicio (#893), para el diálogo de alta/edición.
+// Solo los 5 que hay en INTEGRATIONS — el resto de servicios de CRM (WooCommerce,
+// Make, Moodle, GitHub…) no se dan de alta en esta pantalla.
+const DE_DONDE = {
+  brevo: {
+    que: <>La clave con la que el CRM envía los correos transaccionales (bienvenida, recuperar contraseña, recordatorios) a través de Brevo.</>,
+    pasos: [
+      <>Entra a <EnlaceFuera href="https://app.brevo.com/settings/keys/api">app.brevo.com › Settings › SMTP &amp; API › API Keys</EnlaceFuera> con la cuenta de Brevo de ISEIE.</>,
+      <>Pulsa <Ruta>Generate a new API key</Ruta>, ponle un nombre (por ejemplo «CRM») y cópiala: empieza por <code>xkeysib-</code> y solo se ve una vez.</>,
+    ],
+  },
+  meta: {
+    que: <>El token con el que el CRM lee las audiencias personalizadas y el seguimiento de anuncios de Meta (Facebook e Instagram).</>,
+    pasos: [
+      <>En <EnlaceFuera href="https://business.facebook.com/settings/system-users">business.facebook.com › Configuración del negocio › Usuarios del sistema</EnlaceFuera>, con un usuario del sistema de ISEIE.</>,
+      <>Genera un <Ruta>token de acceso</Ruta> con permiso sobre las cuentas publicitarias y las páginas que use el CRM, y cópialo.</>,
+    ],
+  },
+  google_ads: {
+    que: <>El token con el que el CRM lee las campañas de Google Ads.</>,
+    pasos: [
+      <>Es un <Ruta>Refresh Token</Ruta> de OAuth de la cuenta de Google Ads de ISEIE: se saca siguiendo el asistente de la Google Ads API, no es una clave que se copie tal cual de una pantalla.</>,
+    ],
+  },
+  stripe: {
+    que: <>La clave con la que el CRM lee los cobros de Stripe para el panel global (MRR y churn de toda la red). No es la de cada campus: esa va en Integraciones del campus.</>,
+    pasos: [
+      <>En <EnlaceFuera href="https://dashboard.stripe.com/apikeys">dashboard.stripe.com/apikeys</EnlaceFuera>, pulsa <Ruta>Create restricted key</Ruta> con permiso de lectura en <Ruta>Balance</Ruta> y <Ruta>Charges</Ruta>; con esta clave el CRM no cobra ni devuelve nada.</>,
+    ],
+  },
+  claude: {
+    que: <>La clave con la que el CRM habla con el servicio de IA: la misma que en la tarjeta de arriba.</>,
+    pasos: [
+      <>Entra a <EnlaceFuera href="https://console.anthropic.com">console.anthropic.com › Settings › API keys</EnlaceFuera>, pulsa <Ruta>Create Key</Ruta> y cópiala (empieza por <code>sk-ant-</code>).</>,
+    ],
+  },
+};
 
 // Como se llama cada quien en la lista. Quien lleva las colaboraciones tiene rol
 // de gestora por dentro —es el unico que la limita a ver solo lo suyo— pero
@@ -88,6 +129,7 @@ export const PERMISO_DE_PESTANA = {
   users: 'users.view',
   availability: 'users.view',
   integrations: 'credentials.view',
+  avisos: 'avisos_sistema.view',
   roles: 'roles.view',
   webhooks: 'webhooks.view',
 };
@@ -187,6 +229,9 @@ export default function SettingsPage() {
           )}
           {tab === 'integrations' && (
             <IntegrationsSection isAdmin={isAdmin} />
+          )}
+          {tab === 'avisos' && (
+            <AvisosSection />
           )}
           {tab === 'security' && (
             <SecuritySection />
@@ -899,6 +944,26 @@ function AvailabilitySection() {
     }
   }
 
+  async function toggleDeparture(user) {
+    const marcando = !user.ya_no_trabaja_aqui;
+    const ok = await confirm({
+      title: marcando ? 'Ya no trabaja aquí' : 'Deshacer baja',
+      message: marcando
+        ? `${user.nombre} deja de recibir prospectos, sale de rankings/"Cómo voy" y de los filtros de gestora. Su cuenta sigue activa (puede iniciar sesión) y sus ventas/prospectos ya asignados no se reasignan.`
+        : `${user.nombre} vuelve a aparecer en rankings y filtros. No recibirá prospectos nuevos hasta que también lo actives en "Activo/Pausado".`,
+      tone: marcando ? 'destructive' : 'default',
+      confirmLabel: marcando ? 'Marcar' : 'Deshacer',
+    });
+    if (!ok) return;
+    try {
+      await client.patch(`/users/${user.id}/ya-no-trabaja`, { ya_no_trabaja_aqui: marcando });
+      toast({ title: marcando ? 'Marcado: ya no trabaja aquí' : 'Baja deshecha', description: user.nombre });
+      await load();
+    } catch (err) {
+      toast({ title: 'Error', description: err?.message, variant: 'destructive' });
+    }
+  }
+
   async function loadBlocks(userId) {
     try {
       const res = await client.get(`/users/${userId}/availability-blocks`);
@@ -967,7 +1032,7 @@ function AvailabilitySection() {
             return (
               <div key={u.id}>
                 <div className="flex items-center gap-3 px-4 py-3">
-                  <div className={`w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${u.is_available && !u.bloque_activo ? 'bg-emerald-500' : 'bg-amber-500'}`}>
+                  <div className={`w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${u.ya_no_trabaja_aqui ? 'bg-slate-400' : u.is_available && !u.bloque_activo ? 'bg-emerald-500' : 'bg-amber-500'}`}>
                     {u.nombre?.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '?'}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -976,26 +1041,35 @@ function AvailabilitySection() {
                       {!u.active && <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-muted text-muted-foreground">inactivo</span>}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
-                      {u.bloque_activo
-                        ? <span className="text-amber-700 dark:text-amber-300">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
-                        : u.is_available
-                          ? <span className="text-emerald-700 dark:text-emerald-300">Disponible · recibe leads</span>
-                          : <span className="text-rose-700 dark:text-rose-300">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
+                      {u.ya_no_trabaja_aqui
+                        ? <span className="text-slate-500 dark:text-slate-400">Ya no trabaja aquí{u.ya_no_trabaja_aqui_desde ? ` · desde ${fmtDate(u.ya_no_trabaja_aqui_desde.slice(0, 10))}` : ''}</span>
+                        : u.bloque_activo
+                          ? <span className="text-amber-700 dark:text-amber-300">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
+                          : u.is_available
+                            ? <span className="text-emerald-700 dark:text-emerald-300">Disponible · recibe leads</span>
+                            : <span className="text-rose-700 dark:text-rose-300">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {u.bloques_futuros > 0 && (
                       <span className="text-[10px] text-muted-foreground tabular-nums">{u.bloques_futuros} bloque{u.bloques_futuros === 1 ? '' : 's'}</span>
                     )}
-                    <label className="inline-flex items-center cursor-pointer gap-2">
+                      <label className="inline-flex items-center cursor-pointer gap-2">
                       <input
                         type="checkbox"
                         checked={u.is_available}
                         onChange={(e) => toggle(u, e.target.checked)}
+                        disabled={u.ya_no_trabaja_aqui}
                         className="w-4 h-4"
                       />
                       <span className="text-xs">{u.is_available ? 'Activo' : 'Pausado'}</span>
                     </label>
+                    <button
+                      onClick={() => toggleDeparture(u)}
+                      className={`h-7 px-2 rounded-md text-xs transition-colors ${u.ya_no_trabaja_aqui ? 'text-slate-600 bg-slate-100 hover:bg-slate-200 dark:text-slate-300 dark:bg-slate-800' : 'text-muted-foreground hover:text-foreground hover:bg-muted'}`}
+                    >
+                      {u.ya_no_trabaja_aqui ? 'Ya no trabaja aquí' : 'Marcar como baja'}
+                    </button>
                     <button
                       onClick={() => toggleExpand(u.id)}
                       className="h-7 px-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
@@ -1208,6 +1282,23 @@ export function IntegrationsSection({ isAdmin }) {
                     {iaEnUso.texto}
                   </p>
                 )}
+                {i.id === 'claude' && (
+                  <div className="mt-2">
+                    <PasoAPaso
+                      id="clave-claude"
+                      abiertoAlEmpezar={status === 'missing'}
+                      que={<>La clave con la que el CRM habla con el servicio de IA (chat, informes generados y lectura semanal del buzón). Es la única: aquí no hay una clave de campus que la sustituya.</>}
+                      pasos={[
+                        <>Entra a <EnlaceFuera href="https://console.anthropic.com">console.anthropic.com › Settings › API keys</EnlaceFuera> con la cuenta de ISEIE.</>,
+                        <>Comprueba que queda saldo en <Ruta>Settings › Billing</Ruta>: sin saldo, las llamadas fallan aunque la clave sea válida.</>,
+                        <>Pulsa <Ruta>Create Key</Ruta>, ponle un nombre y cópiala: empieza por <code>sk-ant-</code> y solo se ve una vez.</>,
+                        <>Pulsa <Ruta>Configurar</Ruta> (o <Ruta>Actualizar</Ruta>) en esta tarjeta, pega la clave y <Ruta>Guardar y cifrar</Ruta>.</>,
+                      ]}
+                      alGuardar={<>Se guarda cifrada y se enseña tapada: no se vuelve a leer desde aquí. Sustituye en el momento a la variable <code>ANTHROPIC_API_KEY</code> del <code>.env</code> del servidor, que queda de reserva si esta clave se borra.</>}
+                      comprobar={<>Pulsa <Ruta>Test</Ruta>: si el servicio la acepta pasa a «OK»; si falla, dice por qué (clave mal copiada o sin saldo). El aviso de arriba dice además cuál está usando la IA de verdad.</>}
+                    />
+                  </div>
+                )}
               </div>
             );
           })}
@@ -1226,6 +1317,18 @@ export function IntegrationsSection({ isAdmin }) {
                 <X size={16} weight="bold" />
               </button>
             </div>
+            {DE_DONDE[editing.id] && (
+              <div className="mb-3">
+                <PasoAPaso
+                  id={`clave-${editing.id}`}
+                  etiqueta="De dónde sale esta clave"
+                  que={DE_DONDE[editing.id].que}
+                  pasos={DE_DONDE[editing.id].pasos}
+                  alGuardar={<>Se cifra con AES-256-GCM antes de guardar y no vuelve a leerse desde aquí: solo se puede sobrescribir.</>}
+                  comprobar={<>Guarda y pulsa «Test» en la tarjeta: si el servicio responde, pasa a «OK».</>}
+                />
+              </div>
+            )}
             <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
               {editing.label}
             </label>
@@ -1256,6 +1359,150 @@ export function IntegrationsSection({ isAdmin }) {
               </button>
             </div>
           </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function AvisosSection() {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(null);
+  const [borrador, setBorrador] = useState({});
+  const [verPasos, setVerPasos] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const confirm = useConfirm();
+
+  async function cargar() {
+    try {
+      const res = await client.get('/avisos-sistema');
+      setDatos(res?.data || null);
+      setError(null);
+    } catch (err) {
+      if (err?.status !== 403) setError(err?.data?.error || err?.message || String(err));
+    }
+  }
+
+  useEffect(() => { cargar(); }, []);
+
+  const ORIGEN = { pantalla: 'del CRM', servidor: 'del servidor', defecto: 'sin configurar' };
+  const cuando = (iso) => (iso ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+
+  const ajustes = new Map((datos?.grupos || []).flatMap((g) => g.ajustes).map((a) => [a.clave, a]));
+  const cambiados = Object.keys(borrador).filter((k) => ajustes.get(k) && borrador[k] !== ajustes.get(k).valor);
+
+  async function enviar(cambios, que) {
+    setGuardando(true);
+    try {
+      const res = await client.put('/avisos-sistema', { cambios });
+      setDatos(res?.data || null);
+      setBorrador({});
+      toast({ title: que });
+    } catch (err) {
+      toast({ title: 'No se pudo guardar', description: err?.data?.error || err?.message || 'Error', variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  function guardar() {
+    const cambios = {};
+    for (const k of cambiados) cambios[k] = borrador[k];
+    enviar(cambios, 'Avisos del sistema guardados');
+  }
+
+  async function quitar(clave) {
+    const a = ajustes.get(clave);
+    if (!a) return;
+    if (!(await confirm({
+      title: 'Devolver al servidor',
+      message: `¿Quitar «${a.etiqueta}» del CRM? Volverá a valer ${a.servidor ? `lo del servidor (${a.servidor})` : 'nada (sin configurar)'}.`,
+      confirmLabel: 'Quitar',
+    }))) return;
+    enviar({ [clave]: null }, 'Devuelto al servidor');
+  }
+
+  return (
+    <section className="space-y-4">
+      <SectionHeader
+        title="Avisos del sistema"
+        subtitle="A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas. Antes solo se tocaba en el servidor."
+      />
+
+      <div className="rounded-2xl border border-border bg-muted/40 p-3 text-xs">
+        <button type="button" onClick={() => setVerPasos(!verPasos)} aria-expanded={verPasos}
+          className="font-semibold inline-flex items-center gap-1">
+          {verPasos ? <CaretDown size={12} /> : <CaretRight size={12} />} Cómo funciona
+        </button>
+        {verPasos && (
+          <ol className="list-decimal list-inside space-y-1.5 pl-1 mt-2 text-muted-foreground">
+            <li>Cada aviso dice de dónde sale: <strong>del CRM</strong> (puesto aquí), <strong>del servidor</strong> (su variable en el <code>.env</code>) o <strong>sin configurar</strong> (no sale nada).</li>
+            <li>Lo que pongas aquí manda sobre el servidor. Varios correos, separados por coma.</li>
+            <li>«Devolver al servidor» lo quita del CRM y vuelve a valer lo del <code>.env</code>, o nada si allí tampoco hay nada.</li>
+            <li>La <strong>lista blanca de pruebas</strong> admite dominios enteros con «@» (<code>@empresa.com</code>). En producción no hace nada: ahí sale todo el correo.</li>
+            <li>Cada cambio queda en el <strong>Registro</strong>: quién y qué avisos, sin las direcciones.</li>
+          </ol>
+        )}
+      </div>
+
+      {error && <p role="alert" className="text-sm text-destructive">No se han podido cargar los avisos del sistema: {error}</p>}
+      {!datos && !error && <p className="text-sm text-muted-foreground">Cargando…</p>}
+
+      {datos?.grupos.map((g) => (
+        <div key={g.clave} className="rounded-2xl border border-border bg-card p-4">
+          <h4 className="text-sm font-semibold">{g.titulo}</h4>
+          <p className="text-xs text-muted-foreground mt-0.5 mb-1">{g.ayuda}</p>
+          {g.ajustes.map((a) => {
+            const valor = borrador[a.clave] ?? a.valor;
+            const pie = a.origen === 'pantalla'
+              ? `Puesto en el CRM${a.cambiadoPor ? ` por ${a.cambiadoPor}` : ''}${a.cambiadoAt ? ` el ${cuando(a.cambiadoAt)}` : ''}. Sin él: ${a.servidor ? `${a.servidor} (del servidor)` : 'no sale nada (sin configurar)'}.`
+              : a.origen === 'servidor'
+                ? `Sale del servidor (${a.clave} en el .env). Si lo cambias aquí, manda el CRM.`
+                : 'Sin configurar en ningún sitio: no sale nada. Si lo pones aquí, manda el CRM.';
+            return (
+              <div key={a.clave} className="py-3 border-t border-border/60 first:border-t-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label htmlFor={`aviso-${a.clave}`} className="text-sm font-medium flex-1 min-w-[220px]">{a.etiqueta}</label>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                    {ORIGEN[a.origen]}
+                  </span>
+                  <input id={`aviso-${a.clave}`} type="text" value={valor}
+                    onChange={(e) => setBorrador((b) => ({ ...b, [a.clave]: e.target.value }))}
+                    placeholder="correo@empresa.com, otro@empresa.com"
+                    className="h-8 w-full sm:w-96 px-2 rounded-md border border-border bg-background text-sm" />
+                  {a.origen === 'pantalla' && (
+                    <button type="button" onClick={() => quitar(a.clave)}
+                      title="Quitarlo del CRM: vuelve a mandar el servidor"
+                      className="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-border text-xs hover:bg-muted">
+                      <ArrowCounterClockwise size={12} /> Devolver al servidor
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-muted-foreground mt-1">{a.descripcion}</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">{pie}</p>
+                {a.clave === 'EMAIL_LISTA_BLANCA' && valor.trim() && (
+                  <div className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 flex items-start gap-2">
+                    <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-foreground">
+                      <strong>Lista blanca encendida en este entorno:</strong> fuera de producción, SOLO estas direcciones reciben correo del CRM. Cualquier otro destinatario se queda sin su correo, en silencio.
+                      {' '}En producción esto no tiene efecto: ahí sale todo el correo.
+                    </p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+
+      {datos && (
+        <div className="flex items-center gap-2 justify-end">
+          {cambiados.length > 0 && (
+            <button type="button" onClick={() => setBorrador({})} disabled={guardando}
+              className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Descartar</button>
+          )}
+          <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
+            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+            {guardando ? 'Guardando…' : cambiados.length ? `Guardar (${cambiados.length})` : 'Guardar'}
+          </button>
         </div>
       )}
     </section>

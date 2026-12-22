@@ -1,4 +1,5 @@
 import { logger } from '../utils/logger.js';
+import { textoAviso } from '../../modules/avisos-sistema/avisos.config.js';
 
 /**
  * El freno: fuera de produccion no sale ni un correo a un cliente real.
@@ -28,7 +29,7 @@ const esProduccion = () => process.env.NODE_ENV === 'production';
 
 /** La lista blanca, ya troceada. Se lee en cada llamada: cambiarla no exige reiniciar. */
 function listaBlanca() {
-  return String(process.env.EMAIL_LISTA_BLANCA || '')
+  return String(textoAviso('EMAIL_LISTA_BLANCA', ''))
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);

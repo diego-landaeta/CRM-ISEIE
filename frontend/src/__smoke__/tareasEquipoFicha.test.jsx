@@ -45,6 +45,26 @@ describe('la tarjeta', () => {
     render(<TaskCard task={sin} draggable={false} showAssignee={false} onOpen={noop} onDragStart={noop} onDragEnd={noop} onDragOverCard={noop} />);
     expect(screen.queryByText('Sin equipo')).toBeNull();
   });
+
+  // Diego, 21/12/2026: «que indique a quién le toca, porque solo sale una inicial».
+  it('dice a quién le toca: su nombre al lado de la inicial', () => {
+    const t = { ...base, assigned_to_name: 'Wennys Martínez (ISEIE)' };
+    render(<TaskCard task={t} draggable={false} showAssignee conEquipos onOpen={noop} onDragStart={noop} onDragEnd={noop} onDragOverCard={noop} />);
+    expect(screen.getByTestId('tarjeta-persona').textContent).toBe('Wennys M.');
+    expect(screen.getByText('WM')).toBeTruthy();
+  });
+});
+
+describe('el nombre corto de la tarjeta', () => {
+  it('nombre e inicial del apellido, sin lo de entre paréntesis ni signos sueltos', async () => {
+    const { nombreCorto } = await import('@/modules/tasks/lib/taskUi');
+    expect(nombreCorto('Ángel José Hernández')).toBe('Ángel J.');
+    expect(nombreCorto('Ángel José (ISEIE)')).toBe('Ángel J.');
+    expect(nombreCorto('Angel (CEDIA)')).toBe('Angel');
+    expect(nombreCorto('Pruebas · Admin')).toBe('Pruebas A.');
+    expect(nombreCorto('  ')).toBe('');
+    expect(nombreCorto(null)).toBe('');
+  });
 });
 
 function abrir(permisos) {
