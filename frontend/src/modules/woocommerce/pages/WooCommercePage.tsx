@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/react';
@@ -333,11 +334,11 @@ export default function WooCommercePage() {
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader title="WooCommerce" subtitle="Importar productos desde tu tienda" />
 
-      <div className="w-full space-y-3 border-b border-border pb-6">
-        <h3 className="font-bold">Credenciales</h3>
+      <div className="w-full space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">
+        <h3 className="text-sm font-semibold">Credenciales</h3>
         <PasoAPaso
           id="woocommerce"
           abiertoAlEmpezar={!creds}
@@ -547,8 +548,8 @@ export default function WooCommercePage() {
               </details>
 
               {/* Test URL */}
-              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200">
-                <p className="text-[11px] font-bold text-amber-900 dark:text-amber-300 uppercase mb-1">Probar scraper en una URL</p>
+              <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/20">
+                <p className="text-xs font-medium text-amber-900 dark:text-amber-300 mb-1">Probar scraper en una URL</p>
                 <div className="flex gap-2">
                   <input
                     value={testUrl}
@@ -570,7 +571,7 @@ export default function WooCommercePage() {
                       } finally { setScrapingPreview(false); }
                     }}
                     disabled={scrapingPreview}
-                    className="h-9 px-3 rounded bg-amber-600 text-white text-xs font-bold disabled:opacity-50"
+                    className="h-9 px-3 rounded-[7px] text-xs font-medium text-primary hover:bg-muted disabled:opacity-50"
                   >
                     {scrapingPreview ? '...' : 'Probar'}
                   </button>
@@ -610,7 +611,7 @@ export default function WooCommercePage() {
         </div>
 
         <div className="flex gap-2 justify-end pt-3 border-t border-border">
-          <button onClick={saveCreds} disabled={saving} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold disabled:opacity-60"><FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}</button>
+          <button onClick={saveCreds} disabled={saving} className="flex items-center gap-1 px-4 py-2 rounded-[7px] bg-primary text-white text-xs font-medium disabled:opacity-60"><FloppyDisk size={14} /> {saving ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </div>
 
@@ -618,12 +619,12 @@ export default function WooCommercePage() {
       {activeProject?.id && <WebsDelCatalogo key={activeProject.id} projectId={activeProject.id} />}
 
       {creds && (
-        <div className="space-y-3 border-b border-border pb-6">
+        <div className="space-y-3 border-b border-border bg-card px-4 py-5 lg:px-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <h3 className="font-bold">Importar productos</h3>
+            <h3 className="text-sm font-semibold">Importar productos</h3>
             <div className="flex gap-2">
-              <button onClick={() => preview()} className="flex items-center gap-1 px-3 py-2 rounded-lg bg-muted text-xs font-bold"><Eye size={14} /> Preview primer producto</button>
-              <button onClick={importNow} disabled={importing} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold disabled:opacity-50"><ArrowsClockwise size={14} weight="bold" /> {importing ? 'Iniciando...' : 'Importar ahora'}</button>
+              <button onClick={() => preview()} className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"><Eye size={14} /> Preview primer producto</button>
+              <button onClick={importNow} disabled={importing} className="flex items-center gap-1 px-4 py-2 rounded-[7px] bg-primary text-white text-xs font-medium disabled:opacity-50"><ArrowsClockwise size={14} /> {importing ? 'Iniciando...' : 'Importar ahora'}</button>
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -680,7 +681,7 @@ export default function WooCommercePage() {
             <button
               onClick={() => preview(previewUrl)}
               disabled={!previewUrl}
-              className="h-9 px-4 rounded-md bg-amber-600 text-white text-xs font-bold disabled:opacity-50"
+              className="h-9 px-3 rounded-[7px] text-xs font-medium text-primary hover:bg-muted disabled:opacity-50"
             >
               Previsualizar esa URL
             </button>
@@ -690,10 +691,10 @@ export default function WooCommercePage() {
 
       {/* === MAPEO CONFIGURABLE === */}
       {previewData && previewData.targets && previewData.schema && (
-        <div className="space-y-4 border-b border-border pb-6">
+        <div className="space-y-4 border-b border-border bg-card px-4 py-5 lg:px-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h3 className="font-bold">Mapeo de campos WC - CRM</h3>
+              <h3 className="text-sm font-semibold">Mapeo de campos WC - CRM</h3>
               <p className="text-xs text-muted-foreground mt-1">
                 {previewData.count} productos detectados - Configura que campo de WC va a cada campo del CRM y guarda antes de importar.
               </p>
@@ -701,15 +702,15 @@ export default function WooCommercePage() {
             <button
               onClick={saveMapping}
               disabled={savingMapping}
-              className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold disabled:opacity-50"
+              className="flex items-center gap-1 px-4 py-2 rounded-[7px] bg-primary text-white text-xs font-medium disabled:opacity-50"
             >
-              <FloppyDisk size={14} weight="bold" /> {savingMapping ? 'Guardando...' : 'Guardar mapeo'}
+              <FloppyDisk size={14} /> {savingMapping ? 'Guardando...' : 'Guardar mapeo'}
             </button>
           </div>
 
           {previewData.scraped && previewData.scraped.url_used && (
-            <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 text-xs">
-              <div className="font-bold text-blue-900 dark:text-blue-300 uppercase mb-1">SEO page detectada (recomendada para url_info)</div>
+            <div className="p-3 rounded-md bg-blue-50 dark:bg-blue-950/20 text-xs">
+              <div className="font-medium text-blue-900 dark:text-blue-300 mb-1">SEO page detectada (recomendada para url_info)</div>
               <code className="text-blue-700 dark:text-blue-300 break-all">{previewData.scraped.url_used}</code>
               <p className="mt-1 text-blue-700/80 dark:text-blue-300/80">
                 Para que el CRM use ESTE link en vez del de WC (que tiene sufijo numerico tipo <code>-2105-2</code>),
@@ -864,36 +865,36 @@ export default function WooCommercePage() {
           </div>
 
           <details className="text-xs border-t pt-3">
-            <summary className="cursor-pointer font-bold">Ver JSON crudo del primer producto</summary>
+            <summary className="cursor-pointer font-medium">Ver JSON crudo del primer producto</summary>
             <pre className="mt-2 p-3 bg-muted/40 rounded text-[10px] overflow-x-auto max-h-80">{JSON.stringify(previewData.sample[0], null, 2)}</pre>
           </details>
         </div>
       )}
 
-      <div className="border-y border-border">
-        <div className="px-4 py-3 border-b border-border"><h3 className="font-bold text-sm">Historial de imports</h3></div>
+      <div className="border-b border-border bg-card">
+        <div className="px-4 pt-5 pb-2 lg:px-6"><h3 className="text-sm font-semibold">Historial de imports</h3></div>
         {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : runs.length === 0 ? (
           <EmptyState icon={ShoppingBag} title="Sin imports aun" description="Configura credenciales y dispara el primero" />
         ) : (
           <>
             {/* Desktop table */}
-            <div className="hidden md:block overflow-x-auto">
+            <div className="hidden md:block overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
               <table className="w-full text-sm">
-                <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground"><tr>
-                  <th className="text-left px-4 py-2.5 font-bold">Inicio</th>
-                  <th className="text-center px-4 py-2.5 font-bold">Estado</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Fetched</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Created</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Updated</th>
-                  <th className="text-right px-4 py-2.5 font-bold">Skipped</th>
-                  <th className="text-left px-4 py-2.5 font-bold">Error</th>
+                <thead className="border-b border-border text-xs text-muted-foreground"><tr>
+                  <th className="text-left px-4 py-2.5 font-medium">Inicio</th>
+                  <th className="text-center px-4 py-2.5 font-medium">Estado</th>
+                  <th className="text-right px-4 py-2.5 font-medium">Fetched</th>
+                  <th className="text-right px-4 py-2.5 font-medium">Created</th>
+                  <th className="text-right px-4 py-2.5 font-medium">Updated</th>
+                  <th className="text-right px-4 py-2.5 font-medium">Skipped</th>
+                  <th className="text-left px-4 py-2.5 font-medium">Error</th>
                 </tr></thead>
                 <tbody>
                   {runs.map(r => (
-                    <tr key={r.id} className="border-b last:border-0">
+                    <tr key={r.id} className="border-b border-border/60 last:border-0">
                       <td className="px-4 py-3 text-xs">{new Date(r.started_at).toLocaleString('es-ES')}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : r.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : r.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{r.total_fetched}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-emerald-600">{r.total_created}</td>
@@ -907,12 +908,12 @@ export default function WooCommercePage() {
             </div>
 
             {/* Mobile cards */}
-            <div className="md:hidden divide-y divide-border">
+            <div className="md:hidden divide-y divide-border border-t border-border">
               {runs.map(r => (
-                <div key={r.id} className="p-3 space-y-1.5">
+                <div key={r.id} className="px-4 py-3 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{new Date(r.started_at).toLocaleString('es-ES')}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : r.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex-shrink-0 ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : r.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div><div className="text-muted-foreground">Fetched</div><div className="tabular-nums">{r.total_fetched}</div></div>
@@ -927,6 +928,6 @@ export default function WooCommercePage() {
           </>
         )}
       </div>
-    </div>
+    </Pantalla>
   );
 }

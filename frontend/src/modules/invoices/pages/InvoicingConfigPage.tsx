@@ -4,6 +4,7 @@ import { FloppyDisk, ArrowsClockwise } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { invoicesApi } from '../api/invoices.api';
 import type { InvoiceSequence, Issuer } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
@@ -165,18 +166,18 @@ export default function InvoicingConfigPage() {
   if (!canEdit) return <div className="p-8 text-muted-foreground">Solo admin/superadmin/soporte puede ver esta página.</div>;
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Configuración de facturación"
         subtitle={`Defaults y numeración correlativa — ${activeProject?.nombre || ''}`}
         actions={(
-          <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+          <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">
             Diseñador de facturas
           </Link>
         )}
       />
 
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
         <PasoAPaso
           id="facturacion-configuracion"
           abiertoAlEmpezar={issuers.length === 0}
@@ -193,7 +194,7 @@ export default function InvoicingConfigPage() {
         />
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-5 space-y-4">
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-4">
         <h3 className="font-semibold text-sm">Defaults por proyecto</h3>
 
         <div>
@@ -229,19 +230,19 @@ export default function InvoicingConfigPage() {
 
         <button onClick={saveConfig} disabled={saving}
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-          <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar defaults'}
+          <FloppyDisk size={14} /> {saving ? 'Guardando…' : 'Guardar defaults'}
         </button>
       </div>
 
       {/* EMPRESAS EMISORAS (multi-emisor) */}
-      <div className="bg-card border border-border rounded-lg p-5 space-y-4">
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="font-semibold text-sm">Empresas emisoras</h3>
             <p className="text-xs text-muted-foreground mt-0.5">Empresas desde las que se pueden emitir facturas. Al crear una factura se elige cuál usar.</p>
           </div>
           <button onClick={() => { setLogoFile(null); setEditingIssuer({ pais: 'España', es_default: issuers.length === 0 }); }}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-primary hover:bg-muted">
             + Añadir empresa
           </button>
         </div>
@@ -249,19 +250,19 @@ export default function InvoicingConfigPage() {
         {issuers.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">Aún no hay empresas. Añadí al menos una para poder elegir el emisor al facturar.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border border-y border-border">
             {issuers.map(iss => (
-              <div key={iss.id} className="flex items-center justify-between border border-border rounded-md px-3 py-2">
+              <div key={iss.id} className="flex items-center justify-between py-2.5">
                 <div>
                   <div className="text-sm font-medium flex items-center gap-2">
                     {iss.razon_social}
-                    {iss.es_default && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">DEFAULT</span>}
+                    {iss.es_default && <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-success-soft text-success-soft-foreground">Por defecto</span>}
                   </div>
                   <div className="text-[11px] text-muted-foreground">{iss.nif}{iss.ciudad ? ` · ${iss.ciudad}` : ''}{iss.iban ? ` · ${iss.iban}` : ''}</div>
                 </div>
                 <div className="flex gap-1">
-                  <button onClick={() => { setLogoFile(null); setEditingIssuer(iss); }} className="h-7 px-2 rounded border border-border text-[11px] hover:bg-muted">Editar</button>
-                  <button onClick={() => removeIssuer(iss.id)} className="h-7 px-2 rounded border border-red-300 text-[11px] text-red-600 hover:bg-red-50">Eliminar</button>
+                  <button onClick={() => { setLogoFile(null); setEditingIssuer(iss); }} className="h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Editar</button>
+                  <button onClick={() => removeIssuer(iss.id)} className="h-7 px-2.5 rounded-[7px] text-xs font-medium text-destructive hover:bg-destructive-soft">Eliminar</button>
                 </div>
               </div>
             ))}
@@ -269,8 +270,8 @@ export default function InvoicingConfigPage() {
         )}
 
         {editingIssuer && (
-          <div className="border border-primary/40 rounded-md p-4 space-y-2 bg-primary/5">
-            <h4 className="text-xs font-bold uppercase text-muted-foreground">{editingIssuer.id ? 'Editar empresa' : 'Nueva empresa'}</h4>
+          <div className="border-l-2 border-primary pl-4 py-1 space-y-2">
+            <h4 className="text-xs font-medium text-muted-foreground">{editingIssuer.id ? 'Editar empresa' : 'Nueva empresa'}</h4>
             <div className="grid grid-cols-2 gap-2">
               <input placeholder="Razón social *" value={editingIssuer.razon_social || ''} onChange={e => setEditingIssuer({ ...editingIssuer, razon_social: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
               <input placeholder="NIF / CIF *" value={editingIssuer.nif || ''} onChange={e => setEditingIssuer({ ...editingIssuer, nif: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
@@ -326,7 +327,7 @@ export default function InvoicingConfigPage() {
       </div>
 
       {/* REGÍMENES FISCALES + COLETILLAS */}
-      <div className="bg-card border border-border rounded-lg p-5 space-y-3">
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
         <div>
           <h3 className="font-semibold text-sm">Regímenes fiscales y coletillas</h3>
           <p className="text-xs text-muted-foreground mt-0.5">Textos legales que se imprimen en la factura según el caso (España exento, Canarias, UE B2B, fuera UE…). Editables — validá los textos con tu asesoría.</p>
@@ -334,9 +335,9 @@ export default function InvoicingConfigPage() {
         {regimenes.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">Sin regímenes cargados.</p>
         ) : (
-          <div className="space-y-2">
+          <div className="divide-y divide-border border-y border-border">
             {regimenes.map((r) => (
-              <div key={r.id} className="border border-border rounded-md p-3 space-y-2">
+              <div key={r.id} className="py-3 space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
                   <input value={r.nombre} onChange={(e) => patchRegimen(r.id, { nombre: e.target.value })} disabled={!canEdit}
                     className="flex-1 min-w-[180px] h-8 px-2 rounded border border-border bg-background text-sm font-medium" />
@@ -362,7 +363,7 @@ export default function InvoicingConfigPage() {
         )}
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-5 space-y-4">
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-4">
         <h3 className="font-semibold text-sm">Numeración correlativa</h3>
         <p className="text-xs text-muted-foreground">
           Permite indicar desde qué número arrancan las facturas. Útil para migrar desde otro sistema
@@ -387,8 +388,8 @@ export default function InvoicingConfigPage() {
               className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
           </div>
           <button onClick={resetSequence} disabled={resetting}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-            <ArrowsClockwise size={14} weight="bold" /> {resetting ? '…' : 'Aplicar'}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-[7px] text-sm font-medium text-primary hover:bg-muted disabled:opacity-50">
+            <ArrowsClockwise size={14} /> {resetting ? '…' : 'Aplicar'}
           </button>
         </div>
 
@@ -398,7 +399,7 @@ export default function InvoicingConfigPage() {
             <p className="text-xs text-muted-foreground italic">Aún no se ha emitido ninguna factura en este proyecto.</p>
           ) : (
             <table className="w-full text-sm">
-              <thead className="bg-muted/50 border-y">
+              <thead className="border-y border-border">
                 <tr>
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground">Año</th>
                   <th className="px-3 py-2 text-left text-xs text-muted-foreground">Serie</th>
@@ -408,7 +409,7 @@ export default function InvoicingConfigPage() {
               </thead>
               <tbody>
                 {sequences.map(s => (
-                  <tr key={`${s.ano}-${s.serie}`} className="border-b last:border-0">
+                  <tr key={`${s.ano}-${s.serie}`} className="border-b border-border/60 last:border-0">
                     <td className="px-3 py-2">{s.ano}</td>
                     <td className="px-3 py-2 font-mono">{s.serie}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{s.ultimo_numero}</td>
@@ -420,6 +421,6 @@ export default function InvoicingConfigPage() {
           )}
         </div>
       </div>
-    </div>
+    </Pantalla>
   );
 }
