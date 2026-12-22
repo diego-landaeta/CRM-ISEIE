@@ -6,6 +6,9 @@ import { AppError } from '../../shared/utils/AppError.js';
 import * as chat from '../whatsapp/chat.service.js';
 import { guardarAdjunto } from '../whatsapp/chat.model.js';
 import { instanciaDe } from '../whatsapp/evolution.client.js';
+import * as evolution from '../whatsapp/evolution.client.js';
+import * as politica from '../whatsapp/politica.js';
+import { apuntarConsentimiento } from '../whatsapp/chat.model.js';
 import { enUtf8, extensionDe } from '../whatsapp/media.service.js';
 import * as model from './whatsapp-app.model.js';
 
@@ -83,4 +86,57 @@ export async function sinArchivo(usuario, { waId, jid }) {
   if (!m) throw new AppError('Ese mensaje no está en el CRM', 404, 'MENSAJE_NO_ENCONTRADO');
   await model.marcarSinArchivo(m.id);
   return { mensajeId: m.id };
+}
+
+// ── Conectar el WhatsApp de la gestora por QR (Evolution) ────────────────────
+//
+// Carlos, 21/12: la conexión se hace DESDE la app de escritorio. Pero la sesión
+// de WhatsApp NO vive en el ordenador de la gestora: vive en el servidor, en
+// Evolution, igual que cuando se conecta desde la web del CRM. La app solo
+// enseña el QR y pregunta el estado. Así no se descifra el WhatsApp del equipo
+// ni se mete WhatsApp Web en la app; es la misma vía que ya usa el CRM.
+//
+// El número es de una persona: antes de dar el QR se registra que aceptó el
+// aviso (si WhatsApp le bloquea la línea, tiene que poder verse que se le avisó).
+const VERSION_AVISO_NUMERO = 1;
+
+export async function estadoWhatsapp(usuario) {
+  const instancia = instanciaDe(usuario.id);
+  const r = await evolution.estado(instancia);
+  const estado = r?.datos?.instance?.state || r?.datos?.state || null;
+  return { instancia, conectado: estado === 'open', estado, disponible: evolution.configurado() };
+}
+
+export async function conectarWhatsapp(usuario, { modo, acepto, ip, navegador } = {}) {
+  if (!evolution.configurado()) {
+    throw new AppError('WhatsApp no está disponible en este entorno', 503, 'WHATSAPP_NO_DISPONIBLE');
+  }
+  if (!acepto) {
+    throw new AppError('Hay que aceptar el aviso antes de conectar el número', 400, 'FALTA_CONSENTIMIENTO');
+  }
+  const instancia = instanciaDe(usuario.id);
+  const modoVal = ['cero', 'rapido', 'todo'].includes(modo) ? modo : 'rapido';
+  politica.apuntarModo(instancia, modoVal);
+
+  const apuntado = await apuntarConsentimiento({
+    userId: usuario.id, aceptadoPor: usuario.id, instancia,
+    versionAviso: VERSION_AVISO_NUMERO, ip: ip || null, navegador: navegador || 'app-escritorio',
+  });
+  if (!apuntado) logger.warn({ instancia }, 'WhatsApp app: no se pudo registrar el consentimiento');
+
+  let r = null; let ultimo = '';
+  for (let intento = 1; intento <= 3; intento++) {
+    r = intento === 1 ? await evolution.crearInstancia(instancia, modoVal) : await evolution.qr(instancia);
+    if (!r.ok) r = await evolution.qr(instancia);
+    const d = r.datos || {};
+    if (r.ok && (d.qrcode?.base64 || d.base64 || d.instance?.status === 'open')) break;
+    ultimo = r.error || 'sin código todavía';
+    if (intento < 3) await new Promise((e) => setTimeout(e, 2500));
+  }
+  if (!r?.ok) {
+    logger.warn({ error: ultimo, instancia }, 'WhatsApp app: no se pudo obtener el QR');
+    throw new AppError('WhatsApp no ha dado el código. Vuelve a probar en unos segundos.', 502, 'SIN_QR');
+  }
+  const d = r.datos || {};
+  return { qr: d.qrcode?.base64 || d.base64 || null, estado: d.instance?.status || null, instancia };
 }
