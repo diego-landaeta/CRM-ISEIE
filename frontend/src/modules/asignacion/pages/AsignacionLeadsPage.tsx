@@ -1,3 +1,4 @@
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, ListBullets, GlobeHemisphereWest,
@@ -474,8 +475,8 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
   }
 
   return (
-    <section className="space-y-3" aria-labelledby="asig-registro">
-      <div className="flex flex-wrap items-center gap-2">
+    <section className="space-y-3 pt-4" aria-labelledby="asig-registro">
+      <div className="flex flex-wrap items-center gap-2 px-4 lg:px-6">
         <h2 id="asig-registro" className="mr-auto flex items-center gap-2 font-semibold"><ListBullets size={16} /> Registro de decisiones
           {vista.tipo !== 'todo' && <span className="text-xs font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
         </h2>
@@ -491,9 +492,9 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
           options={[{ value: '', label: 'Cualquier estado' }, { value: 'enviado', label: 'Enviado' }, { value: 'pendiente', label: 'Pendiente' }, { value: 'fallido', label: 'Fallido' }]} />
         <button type="button" onClick={cargar} aria-label="Recargar" className="inline-flex h-8 items-center rounded-md border border-border px-2 hover:bg-muted"><ArrowClockwise size={14} /></button>
       </div>
-      <div className="overflow-x-auto rounded-md border border-border bg-card">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+      <div className="overflow-x-auto border-y border-border bg-card">
+        <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+          <thead className="text-left text-[12px] text-muted-foreground">
             <tr><th className="px-3 py-2">Cuándo</th><th className="px-3 py-2">Campus · formulario</th><th className="px-3 py-2">Escenario</th><th className="px-3 py-2">Gestora · por qué</th><th className="px-3 py-2">Envío</th></tr>
           </thead>
           <tbody>
@@ -574,7 +575,7 @@ export default function AsignacionLeadsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <Pantalla>
       <PageHeader title="Asignación de leads" subtitle="A quién va cada formulario: a la gestora que está trabajando ahora o, si no hay nadie, al escenario de siempre."
         actions={puedeEditar ? (
           <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
@@ -582,7 +583,9 @@ export default function AsignacionLeadsPage() {
           </button>
         ) : undefined} />
 
-      <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-sm">
+      <details className="border-b border-border px-4 py-3 text-sm lg:px-6">
+        <summary className="cursor-pointer font-medium">Cómo funciona y cómo montarlo en Make</summary>
+        <div className="mt-2 max-w-[100ch] space-y-1.5">
         <p><b>Cómo funciona.</b> La entrada de Make recibe el formulario y lo pasa al CRM. Si alguna gestora que recibe leads en ese campus ha trabajado en el CRM en los últimos minutos, el CRM crea el lead con ella (la que menos lleva hoy en ese campus; si empatan, la que menos en total allí) y lo manda al <b>escenario 2</b>. Si no hay ninguna, lo manda al <b>escenario 1</b>, que lo crea como siempre. Si el CRM no contesta, la entrada de Make lo manda al escenario 1 por su cuenta. Si entra por la web de un país con <b>destino propio</b> (más abajo, en cada configuración), va a ese destino en vez de al 1 o al 2, siempre con la gestora ya elegida (la activa o, si no hay ninguna, la del turno).</p>
         <p className="text-xs text-muted-foreground">Dirección de la entrada (POST con <code>Authorization: Bearer &lt;clave&gt;</code>): <code className="break-all">{URL_ENTRADA}</code></p>
         <details className="text-xs">
@@ -607,7 +610,8 @@ export default function AsignacionLeadsPage() {
             <li>Prueba con <b>Probar escenario 1</b> y <b>Probar escenario 2</b> (la del 2 lleva una «Gestora de prueba» inventada, para que en Make puedas enlazar sus campos), y mira abajo el <b>Registro de decisiones</b>: a quién fue cada formulario, por qué y si llegó.</li>
           </ol>
         </details>
-      </div>
+        </div>
+      </details>
 
       {clave && <ClaveUnaVez nombre={clave.nombre} clave={clave.clave} onCerrar={() => setClave(null)} />}
 
@@ -616,9 +620,9 @@ export default function AsignacionLeadsPage() {
           title={vista.tipo === 'todo' ? 'Ningún campus reparte todavía por actividad' : `${vista.tipo === 'empresa' ? `Ningún campus de ${vista.nombre}` : vista.campus.nombre} no reparte todavía por actividad`}
           description="Crea una para un campus o una empresa con los destinos de sus escenarios 1 y 2 de Make." />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid md:grid-cols-2 md:divide-x md:divide-border">
           {enVista.map((c) => (
-            <article key={c.id} className="space-y-2 rounded-md border border-border bg-card p-4">
+            <article key={c.id} className="space-y-2 border-b border-border bg-card px-4 py-4 lg:px-6">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="mr-auto font-semibold">{c.nombre}</h3>
                 <ParaQuien c={c} />
@@ -656,6 +660,6 @@ export default function AsignacionLeadsPage() {
         <Dialogo config={dialogo} proyectos={projects || []} esSuperadmin={esSuperadmin} onCerrar={() => setDialogo(undefined)}
           onGuardado={(c) => { setDialogo(undefined); if (c.clave) setClave({ nombre: c.nombre, clave: c.clave }); cargar(); }} />
       )}
-    </div>
+    </Pantalla>
   );
 }
