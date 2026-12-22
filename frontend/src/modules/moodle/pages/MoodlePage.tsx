@@ -5,7 +5,6 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
-import Card from '@/shared/components/ui/Card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
@@ -34,12 +33,10 @@ export default function MoodlePage() {
   const unCampus = !isAllProjects && !activeIssuerId && Number.isInteger(id) && id > 0 && id !== TODOS_LOS_PROYECTOS;
   if (unCampus && activeProject?.type === 'ia') {
     return (
-      <div className="space-y-6">
+      <Pantalla>
         <PageHeader title="Cursos y alumnos" subtitle="El Moodle de cada campus · solo lectura" />
-        <Card>
           <EmptyState icon={GraduationCap} title={`${activeProject?.nombre ?? 'Este proyecto'} no es un campus`} description="Las plataformas de IA no tienen Moodle. Elige un campus arriba, o «Todos» para ver la lista." />
-        </Card>
-      </div>
+      </Pantalla>
     );
   }
   // `key`: al cambiar de campus arriba, la pantalla empieza de cero.

@@ -9,7 +9,7 @@ import { ESTADO_DEL_CURSO, fecha } from '../lib/formato';
  * una cabecera (Curso, Categoría, Inicio, Fin) los ordena, y otra vez, al revés.
  * Solo la tabla: la paginación va fuera, para poder ponerla arriba y abajo.
  */
-const TH = 'px-3 py-3 sm:px-5 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+const TH = 'px-4 py-2.5 lg:px-6 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground';
 
 function Cabecera({ campo, etiqueta, orden, sentido, onOrden, alineada = 'izquierda', soloAncha = false }: {
   campo: OrdenCursos;
@@ -64,7 +64,7 @@ export default function TablaCursos({ cursos, elegido, onElegir, orden, sentido,
             const e = ESTADO_DEL_CURSO[c.estado];
             return (
               <tr key={c.curso_id} className={cn('transition-colors', c.curso_id === elegido ? 'bg-primary/5' : 'hover:bg-muted/40')}>
-                <td className="max-w-[28rem] px-3 py-3.5 sm:px-5">
+                <td className="max-w-[28rem] px-4 py-3 lg:px-6">
                   <button
                     type="button"
                     onClick={() => onElegir(c)}
@@ -75,13 +75,13 @@ export default function TablaCursos({ cursos, elegido, onElegir, orden, sentido,
                   {c.nombre_corto && <span className="mt-0.5 block text-xs text-muted-foreground">{c.nombre_corto}</span>}
                   {c.categoria && <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">{c.categoria}</span>}
                 </td>
-                <td className="hidden px-3 py-3.5 sm:px-5 text-muted-foreground md:table-cell">{c.categoria ?? '—'}</td>
-                <td className="px-3 py-3.5 sm:px-5"><div className="flex items-center"><StatusDot tono={e.tono} title={e.ayuda}>{e.etiqueta}</StatusDot></div></td>
-                <td className="px-3 py-3.5 sm:px-5 text-right tabular-nums" title={c.alumnos_error}>
+                <td className="hidden px-4 py-3 lg:px-6 text-muted-foreground md:table-cell">{c.categoria ?? '—'}</td>
+                <td className="px-4 py-3 lg:px-6"><div className="flex items-center"><StatusDot tono={e.tono} title={e.ayuda}>{e.etiqueta}</StatusDot></div></td>
+                <td className="px-4 py-3 lg:px-6 text-right tabular-nums" title={c.alumnos_error}>
                   {c.alumnos === null ? <span className="text-warning" aria-label="No se pudo leer">?</span> : c.alumnos}
                 </td>
-                <td className="hidden whitespace-nowrap px-3 py-3.5 sm:px-5 tabular-nums text-muted-foreground md:table-cell">{fecha(c.inicio)}</td>
-                <td className="hidden whitespace-nowrap px-3 py-3.5 sm:px-5 tabular-nums text-muted-foreground md:table-cell">{fecha(c.fin)}</td>
+                <td className="hidden whitespace-nowrap px-4 py-3 lg:px-6 tabular-nums text-muted-foreground md:table-cell">{fecha(c.inicio)}</td>
+                <td className="hidden whitespace-nowrap px-4 py-3 lg:px-6 tabular-nums text-muted-foreground md:table-cell">{fecha(c.fin)}</td>
               </tr>
             );
           })}

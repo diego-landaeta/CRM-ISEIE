@@ -78,7 +78,7 @@ export default function ParaRevisar({ proyectoId, version, onVer }: {
     return () => { vivo = false; };
   }, [proyectoId, version]);
 
-  const caja = 'rounded-lg border border-border bg-card px-4 py-3 text-sm';
+  const caja = 'border-b border-border bg-card px-4 py-3 text-sm lg:px-6';
 
   if (error) return <p className={cn(caja, 'text-muted-foreground')} data-testid="para-revisar">No se pudo revisar el campus ahora: {error}</p>;
   if (!datos) return <p className={cn(caja, 'text-muted-foreground')} data-testid="para-revisar" aria-busy="true">Revisando los cursos del campus…</p>;
@@ -121,8 +121,8 @@ export default function ParaRevisar({ proyectoId, version, onVer }: {
               aria-expanded={activo}
               onClick={() => setAbierto(activo ? null : c.clave)}
               className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40',
-                activo ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted',
+                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40',
+                activo ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
               <span aria-hidden="true" className={cn('h-2 w-2 rounded-full', c.punto)} />
@@ -140,21 +140,21 @@ export default function ParaRevisar({ proyectoId, version, onVer }: {
       </div>
 
       {abierto && (
-        <ul className="mt-3 divide-y divide-border rounded-md border border-border" data-testid="lista-para-revisar">
+        <ul className="-mx-4 -mb-3 mt-3 divide-y divide-border border-t border-border lg:-mx-6" data-testid="lista-para-revisar">
           {datos.hallazgos[abierto].slice(0, VISIBLES).map((c) => {
             const caso = CASOS.find((x) => x.clave === abierto)!;
             return (
-              <li key={c.curso_id} className="flex items-center justify-between gap-3 px-3 py-2">
+              <li key={c.curso_id} className="flex items-center justify-between gap-3 px-4 py-2 lg:px-6">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{c.nombre.trim()}</p>
                   <p className="text-xs text-muted-foreground">{caso.detalle(c)}</p>
                 </div>
-                <button type="button" onClick={() => onVer(c)} className="shrink-0 rounded-md border border-border px-2.5 py-1 text-xs font-semibold hover:bg-muted">Ver</button>
+                <button type="button" onClick={() => onVer(c)} className="shrink-0 rounded-[7px] px-2.5 py-1 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Ver</button>
               </li>
             );
           })}
           {datos.hallazgos[abierto].length > VISIBLES && (
-            <li className="px-3 py-2 text-xs text-muted-foreground">Y {datos.hallazgos[abierto].length - VISIBLES} más: búscalos en la tabla.</li>
+            <li className="px-4 py-2 text-xs text-muted-foreground lg:px-6">Y {datos.hallazgos[abierto].length - VISIBLES} más: búscalos en la tabla.</li>
           )}
         </ul>
       )}
