@@ -150,7 +150,7 @@ export default function CorregirTareaPage() {
     return (
       <div className="mx-auto max-w-xl space-y-3 py-6">
         <Link to="/mis-cursos/campus" className="inline-flex items-center gap-1 text-normal font-medium text-primary hover:underline"><ArrowLeft size={14} aria-hidden /> Mi campus</Link>
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft dark:bg-destructive/15 p-4">
+        <div role="alert" className="bg-destructive-soft dark:bg-destructive/15 px-4 py-4">
           <p className="text-normal font-semibold text-foreground">No se ha podido abrir la tarea</p>
           <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
         </div>
@@ -177,7 +177,7 @@ export default function CorregirTareaPage() {
 
   /** La calificación en columna: a la derecha, en pantallas anchas. */
   const enMoodle = soloEnMoodle && (
-    <div role="note" className="m-4 space-y-3 rounded-lg border border-border bg-muted/40 p-4">
+    <div role="note" className="space-y-3 border-b border-border bg-muted/40 p-4">
       <p className="flex items-start gap-2 text-secundario text-foreground"><Warning size={14} className="mt-0.5 shrink-0 text-warning" aria-hidden /> {soloEnMoodle}</p>
       <a href={datos?.tarea.moodleUrl} target="_blank" rel="noopener noreferrer"
         className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-normal font-medium text-foreground hover:bg-muted">
@@ -190,17 +190,17 @@ export default function CorregirTareaPage() {
     <form onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="flex h-full flex-col">
       <div className="flex-1 space-y-5 p-4">
         <div>
-          <p className="text-tabla uppercase text-muted-foreground">Estado</p>
+          <p className="text-xs font-medium text-muted-foreground">Estado</p>
           <p className="mt-1"><EstadoFila e={actual} max={max} /></p>
           {actual.entregadaAt && <p className="text-secundario text-muted-foreground">Entregada el {fecha(actual.entregadaAt)}</p>}
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="nota" className="text-tabla uppercase text-muted-foreground">Nota</label>
+          <label htmlFor="nota" className="text-xs font-medium text-muted-foreground">Nota</label>
           {campoNota('h-12')}
           {yaTieneNota}
         </div>
         <div className="space-y-1.5">
-          <label htmlFor="comentario" className="text-tabla uppercase text-muted-foreground">Comentario para el alumno</label>
+          <label htmlFor="comentario" className="text-xs font-medium text-muted-foreground">Comentario para el alumno</label>
           {campoComentario(7)}
         </div>
       </div>
@@ -216,11 +216,11 @@ export default function CorregirTareaPage() {
     <form onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="space-y-2 bg-muted/20 px-4 py-3 sm:px-6">
       <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
         <div className="space-y-1">
-          <label htmlFor="nota" className="text-tabla uppercase text-muted-foreground">Nota</label>
+          <label htmlFor="nota" className="text-xs font-medium text-muted-foreground">Nota</label>
           {campoNota('h-10')}
         </div>
         <div className="space-y-1">
-          <label htmlFor="comentario" className="text-tabla uppercase text-muted-foreground">Comentario para el alumno</label>
+          <label htmlFor="comentario" className="text-xs font-medium text-muted-foreground">Comentario para el alumno</label>
           {campoComentario(2)}
         </div>
       </div>
@@ -235,10 +235,10 @@ export default function CorregirTareaPage() {
   );
 
   return (
-    <div className="-mx-2 flex min-h-[36rem] flex-col sm:mx-0 lg:h-[calc(100dvh-7.5rem)]">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-card">
+    <div className="-mx-4 -mt-4 flex min-h-[36rem] flex-col lg:-mx-6 lg:-mt-5 lg:h-[calc(100dvh-6.25rem)]">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-border bg-card">
         {/* La tarea, a todo lo ancho */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 lg:px-6">
           <Link to="/mis-cursos/campus" aria-label="Volver a Mi campus" title="Volver a Mi campus"
             className="-ml-1 inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
             <ArrowLeft size={16} aria-hidden />
@@ -352,7 +352,7 @@ export default function CorregirTareaPage() {
                         {actual.texto && <div className="whitespace-pre-wrap text-normal leading-7 text-foreground">{actual.texto}</div>}
                         {actual.archivos.length > 0 && (
                           <div>
-                            <p className="mb-2 text-tabla uppercase text-muted-foreground">Archivos · {actual.archivos.length}</p>
+                            <p className="mb-2 text-xs font-medium text-muted-foreground">Archivos · {actual.archivos.length}</p>
                             <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))]">
                               {actual.archivos.map((a, i) => (
                                 <li key={`${i}-${a.nombre}`}>
