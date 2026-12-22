@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
 import { seAceptanGrupos } from './politica.js';
 // Las plazas se cuentan en UN solo sitio, el mismo que el catalogo y la cola
@@ -316,6 +317,9 @@ export async function listar({ instancia, projectId = null, limite = 50, busca =
       `l.nombre    ILIKE ${like}`,
       `l.email     ILIKE ${like}`,
     ];
+    // Por el número de la ficha del prospecto o cliente (Diego, 22/12).
+    const ficha = idDeFicha(texto);
+    if (ficha) condiciones.push(`l.id = ${ficha}`);
 
     // El telefono se compara SOLO con cifras. Buscar «+34 612 34 56 78» contra
     // un «34612345678» guardado no casaba por culpa del mas y los espacios: es

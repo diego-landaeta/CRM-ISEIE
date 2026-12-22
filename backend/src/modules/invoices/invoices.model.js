@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { lineasDeLaFactura, lineasDeLaVentaEntera } from '../conversions/adicionales.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -715,7 +716,7 @@ export async function list({ projectId, projectIds, issuerId, estado, search, fr
   // factura a nombre de su EMPRESA no salía buscando a la persona. Adriana facturó el
   // cobro de Monica Estrada (venta 701, de Fabiola) a «ETC Expert Techonology
   // Consultants SAS», y buscando «Monica» la lista quedaba vacía.
-  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR i.codigo LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
+  if (termino) { conds.push(`(LOWER(i.cliente_nombre) LIKE $${idx} OR LOWER(i.cliente_nif) LIKE $${idx} OR i.codigo LIKE $${idx} OR i.numero::text LIKE $${idx} OR LOWER(COALESCE(i.cliente_email, '')) LIKE $${idx} OR LOWER(COALESCE(l.nombre, '')) LIKE $${idx} OR LOWER(COALESCE(l.email, '')) LIKE $${idx}${idDeFicha(termino) ? ` OR l.id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); idx++; }
   if (from) { conds.push(`i.fecha_emision >= $${idx++}`); params.push(from); }
   if (to)   { conds.push(`i.fecha_emision <= $${idx++}`); params.push(to); }
   const where = conds.length ? 'WHERE ' + conds.join(' AND ') : '';

@@ -357,7 +357,7 @@ export default function MatriculasPage() {
         <BarraFiltros
           busqueda={search}
           onBusqueda={setSearch}
-          placeholder="Buscar por nombre, email o DNI"
+          placeholder="Buscar por nombre, email, DNI o ID de ficha"
           hayFiltros={hayFiltros}
           onLimpiar={quitarFiltros}
           onActualizar={load}
