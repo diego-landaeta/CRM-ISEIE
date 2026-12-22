@@ -40,7 +40,7 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
 
   return (
     <div className={`rounded-lg p-4 flex flex-wrap items-center gap-3 border ${estado.apagado
-      ? 'border-destructive/30 bg-destructive-soft'
+      ? 'border-destructive/30 !bg-destructive-soft'
       : 'border-border bg-card'}`}>
       {estado.apagado
         ? <WarningOctagon size={22} weight="fill" className="text-destructive flex-shrink-0" />
