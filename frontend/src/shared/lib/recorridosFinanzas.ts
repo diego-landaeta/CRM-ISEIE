@@ -275,8 +275,8 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       },
       {
         donde: anclaje('pagar-tarjetas'),
-        titulo: 'Las tarjetas',
-        texto: 'Lo facturado por los proveedores, lo pagado, lo pendiente y cuántas facturas han vencido sin pagar.',
+        titulo: 'Las cifras',
+        texto: 'Arriba, en una franja: lo facturado por los proveedores, lo pagado, lo pendiente y cuántas facturas han vencido sin pagar (en rojo si hay alguna).',
       },
       {
         donde: anclaje('pagar-filtros'),
