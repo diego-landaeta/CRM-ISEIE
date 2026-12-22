@@ -246,7 +246,7 @@ describe('Integraciones abre en su clave de links', () => {
     ctx.valor = { activeProject: { id: 5, nombre: 'ACADEMIA IA' }, activeIssuerId: null, isAllProjects: false, projects: [{ id: 5 }], switchProject: vi.fn() };
     render(<IntegrationsPage />);
     const tarjeta = await screen.findByTestId('integracion-links-pago');
-    expect(tarjeta.className).toMatch(/ring-2/);
+    expect(tarjeta.className).toMatch(/before:bg-primary/);
     expect(tarjeta.id).toBe('integracion-links-pago');
   });
 });
