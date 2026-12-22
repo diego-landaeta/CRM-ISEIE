@@ -6,7 +6,7 @@ import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import {
   certifexApi, errorDe, URL_VALIDA, CLAVE_VALIDA, SECRETO_VALIDO,
   type EstadoCertifex, type PruebaCertifex,
@@ -54,7 +54,8 @@ const ORIGEN: Record<string, string> = {
 
 export default function CertifexCard() {
   const { can } = usePermission();
-  const puede = CERTIFEX_PANEL && can('integrations.certifex');
+  const panel = useCertifexPanel();
+  const puede = panel && can('integrations.certifex');
   const [data, setData] = useState<EstadoCertifex | null>(null);
   const [url, setUrl] = useState('');
   const [publico, setPublico] = useState('');

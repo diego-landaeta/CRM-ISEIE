@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { GraduationCap, FloppyDisk, WarningCircle, ArrowCounterClockwise } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { certifexApi, errorDe, type EstadoDiplomas, type CambiosDiplomas, type Origen } from '../api/certifex.api';
 
 /*
@@ -64,7 +64,8 @@ function DosOpciones({ id, valor, si, no, alCambiar, deshabilitado }: {
 
 export default function DiplomasDelCampusCard({ projectId }: { projectId: number }) {
   const { can } = usePermission();
-  const ver = CERTIFEX_PANEL && can('integrations.view');
+  const panel = useCertifexPanel();
+  const ver = panel && can('integrations.view');
   const puede = can('diplomas.ajustes');
   const [data, setData] = useState<EstadoDiplomas | null>(null);
   const [error, setError] = useState<string | null>(null);
