@@ -24,6 +24,7 @@ export const ROUTE_TITLES = {
   '/expenses':                        'Egresos',
   '/accounting/payable':              'Cuentas por pagar',
   '/accounting/integrations':         'Integraciones',
+  '/meta-ads':                        'Meta Ads',
   '/google-analytics':                'Google Analytics',
   '/trafico-organico':                'Tráfico orgánico',
   '/accounting/pendiente-facturar':   'Pendientes de facturar',

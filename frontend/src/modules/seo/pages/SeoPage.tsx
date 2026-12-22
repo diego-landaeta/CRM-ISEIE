@@ -162,17 +162,22 @@ export default function SeoPage() {
     }
   }
 
-  const selector = <ElegirCampus campus={campus} que="su tráfico orgánico" />;
+  // Solo cuando hay que elegir: con un campus arriba quedaba una franja vacía.
+  const selector = !campus.fijo && campus.opciones?.length > 0 && (
+    <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <ElegirCampus campus={campus} que="su tráfico orgánico" />
+    </div>
+  );
 
   if (!projectId) {
-    return <Pantalla><div className="border-b border-border bg-card px-4 py-2.5 lg:px-6">{selector}</div><p className="px-4 py-5 text-sm text-muted-foreground lg:px-6">Elige un campus para ver su tráfico orgánico.</p></Pantalla>;
+    return <Pantalla>{selector}<p className="px-4 py-5 text-sm text-muted-foreground lg:px-6">Elige un campus para ver su tráfico orgánico.</p></Pantalla>;
   }
-  if (estados === null) return <Pantalla><div className="border-b border-border bg-card px-4 py-2.5 lg:px-6">{selector}</div><div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
+  if (estados === null) return <Pantalla>{selector}<div className="mx-4 my-5 h-40 rounded-lg bg-muted/40 animate-pulse lg:mx-6" /></Pantalla>;
 
   if (!conectado) {
     return (
       <Pantalla>
-        <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6">{selector}</div>
+        {selector}
         <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
           <h2 className="text-sm font-semibold flex items-center gap-2"><PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene Search Console conectado</h2>
           <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
@@ -194,7 +199,7 @@ export default function SeoPage() {
 
   return (
     <Pantalla>
-      <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6">{selector}</div>
+      {selector}
 
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border bg-card px-4 py-3 lg:px-6">
         <div className="min-w-0">
@@ -289,7 +294,7 @@ export default function SeoPage() {
             ) : sinIndexar.length === 0 ? (
               <p className="text-sm text-success">Todas las páginas de formación revisadas están indexadas.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="-mx-4 overflow-x-auto border-t border-border lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
                 <table className="w-full text-[11px]">
                   <thead className="border-b border-border text-muted-foreground">
                     <tr>
@@ -341,7 +346,7 @@ export default function SeoPage() {
               {consultas.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-3">No hay búsquedas en el periodo.</p>
               ) : (
-                <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+                <div className="-mx-4 overflow-x-auto max-h-[520px] overflow-y-auto border-t border-border lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
                   <table className="w-full text-[11px]">
                     <thead className="border-b border-border bg-card text-muted-foreground sticky top-0">
                       <tr>
@@ -401,7 +406,7 @@ export default function SeoPage() {
               {paginas.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-3">{soloOportunidades ? 'Ninguna página es oportunidad en este periodo.' : 'No hay páginas en el periodo.'}</p>
               ) : (
-                <div className="overflow-x-auto max-h-[520px] overflow-y-auto">
+                <div className="-mx-4 overflow-x-auto max-h-[520px] overflow-y-auto border-t border-border lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
                   <table className="w-full text-[11px]">
                     <thead className="border-b border-border bg-card text-muted-foreground sticky top-0">
                       <tr>

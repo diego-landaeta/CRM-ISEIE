@@ -11,7 +11,7 @@ import { cn } from '@/shared/lib/utils';
  */
 export default function EmptyState({ icon: Icon, title, description, action = null, className = '' }) {
   return (
-    <div className={cn('flex flex-col items-center justify-center py-12 text-center', className)}>
+    <div className={cn('flex flex-col items-center justify-center px-4 py-12 text-center', className)}>
       {Icon && (
         <div className="w-10 h-10 rounded-lg border border-border bg-card flex items-center justify-center mb-3">
           <Icon size={20} weight="regular" className="text-muted-foreground" />

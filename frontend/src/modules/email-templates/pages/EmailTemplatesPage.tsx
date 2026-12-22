@@ -101,7 +101,9 @@ export default function EmailTemplatesPage() {
         ) : undefined}
       />
 
-      <ElegirCampus campus={campus} que="sus plantillas" />
+      {!campus.fijo && campus.opciones?.length > 0 && (
+        <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6"><ElegirCampus campus={campus} que="sus plantillas" /></div>
+      )}
 
       {!campus.id ? (
         <p className="border-b border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">
@@ -134,7 +136,7 @@ export default function EmailTemplatesPage() {
                   onClick={() => handlePreview(t)}
                   className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <Eye size={11} /> Preview
+                  <Eye size={11} /> Vista previa
                 </button>
                 {isAdmin && can('email_templates.edit') && (
                   <>

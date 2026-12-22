@@ -35,7 +35,7 @@ export default function PasoAPaso({
         <Question size={12} weight="bold" /> {visible ? 'Ocultar los pasos' : etiqueta}
       </button>
       {visible && (
-        <div className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs space-y-2.5">
+        <div className="mt-3 max-w-3xl text-xs space-y-2.5">
           <div>
             <p className="font-semibold text-foreground">Qué es</p>
             <div className="text-muted-foreground">{que}</div>

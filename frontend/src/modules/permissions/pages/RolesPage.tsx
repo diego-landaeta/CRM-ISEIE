@@ -126,7 +126,7 @@ export default function RolesPage() {
   const nombreRol = (k: string) => roles?.fijos.find((r) => r.clave === k)?.nombre || k;
 
   return (
-    <Pantalla>
+    <Pantalla className="lg:-mt-6">
       <PageHeader
         title="Roles y permisos"
         subtitle="Qué puede hacer cada rol. Lo de una persona suelta, en su ficha de Usuarios."
@@ -212,7 +212,7 @@ export default function RolesPage() {
                     <button key={id} type="button" onClick={() => setPestana(id)}
                       aria-pressed={pestana === id}
                       className={cn('-mb-px h-10 border-b-2 px-3 text-[13px] font-medium transition-colors',
-                        pestana === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+                        pestana === id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
                       {texto}
                     </button>
                   ))}
@@ -236,7 +236,7 @@ export default function RolesPage() {
                       : null)}
                   />
                   {editable && (
-                    <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-card pt-3">
+                    <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center gap-2 border-t border-border bg-card px-4 py-3 max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:-mx-6 lg:px-6">
                       {roturas.length > 0 && (
                         <div role="alert" className="w-full rounded-md bg-destructive-soft p-3 text-normal text-destructive-soft-foreground">
                           <p className="font-semibold">No se puede guardar así: hay permisos sin lo que necesitan.</p>

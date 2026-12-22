@@ -169,10 +169,10 @@ export default function InvoicingConfigPage() {
     <Pantalla>
       <PageHeader
         title="Configuración de facturación"
-        subtitle={`Defaults y numeración correlativa — ${activeProject?.nombre || ''}`}
+        subtitle={`Valores por defecto y numeración correlativa — ${activeProject?.nombre || ''}`}
         actions={(
-          <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">
-            Diseñador de facturas
+          <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            Diseñador<span className="max-sm:sr-only"> de facturas</span>
           </Link>
         )}
       />
@@ -185,9 +185,9 @@ export default function InvoicingConfigPage() {
           pasos={[
             <>Ten a mano la <Ruta>tarjeta de identificación fiscal</Ruta> de la empresa: de ahí salen la razón social exacta, el NIF/CIF y el domicilio fiscal. El IBAN, del banco; el logo, en PNG o JPG.</>,
             <>En <Ruta>Empresas emisoras</Ruta>, pulsa <Ruta>+ Añadir empresa</Ruta> y rellena razón social y NIF (obligatorios), dirección, ciudad, país e IBAN. Marca <Ruta>Empresa por defecto</Ruta> en la que más se use y pulsa <Ruta>Guardar</Ruta>. Repite con cada empresa que facture.</>,
-            <>En <Ruta>Defaults por proyecto</Ruta>, pon la <Ruta>Serie por defecto</Ruta> (una letra o palabra corta: A, FAC…), el método de pago habitual y el <Ruta>Pie de pago</Ruta> con los datos del banco. Pulsa <Ruta>Guardar defaults</Ruta>.</>,
+            <>En <Ruta>Valores por defecto</Ruta>, pon la <Ruta>Serie por defecto</Ruta> (una letra o palabra corta: A, FAC…), el método de pago habitual y el <Ruta>Pie de pago</Ruta> con los datos del banco. Pulsa <Ruta>Guardar valores por defecto</Ruta>.</>,
             <>Revisa en <Ruta>Regímenes fiscales y coletillas</Ruta> el IVA y el texto legal de cada caso, y guarda cada uno.</>,
-            <>Si venís de otro programa de facturas, en <Ruta>Numeración correlativa</Ruta> (o en la serie de la empresa, si cada una lleva la suya) pon el año, la serie y el <Ruta>último número usado</Ruta>, y pulsa <Ruta>Aplicar</Ruta>: la siguiente factura seguirá esa numeración. Si empezáis de cero, no toques nada.</>,
+            <>Si vienes de otro programa de facturas, en <Ruta>Numeración correlativa</Ruta> (o en la serie de la empresa, si cada una lleva la suya) pon el año, la serie y el <Ruta>último número usado</Ruta>, y pulsa <Ruta>Aplicar</Ruta>: la siguiente factura seguirá esa numeración. Si empiezas de cero, no toques nada.</>,
           ]}
           alGuardar={<>Cada factura nueva lleva los datos de la empresa elegida (la «por defecto» sale ya puesta) y el siguiente número de su serie, sin huecos. Cambiar la empresa no toca las facturas ya emitidas.</>}
           comprobar={<>Crea un <Ruta>Nuevo presupuesto</Ruta> (Proforma) de prueba y descarga el PDF: mira que salgan bien la empresa, el NIF, la dirección y el logo. Ojo, a diferencia de una factura, la proforma también lleva número y queda emitida (se puede rectificar si hace falta), así que resérvala para un caso real. En <Ruta>Secuencias activas</Ruta>, abajo, se ve el último número usado de cada serie.</>}
@@ -195,19 +195,19 @@ export default function InvoicingConfigPage() {
       </div>
 
       <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-4">
-        <h3 className="font-semibold text-sm">Defaults por proyecto</h3>
+        <h3 className="font-semibold text-sm">Valores por defecto</h3>
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground">Serie por defecto</label>
           <input value={serieDefault} onChange={(e) => setSerieDefault(e.target.value)} maxLength={10}
             className="w-32 h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
-          <p className="text-[10px] text-muted-foreground mt-1">Ej: A, B, FAC, 2026...</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Ej: A, B, FAC, 2026...</p>
         </div>
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground">Método de pago por defecto</label>
           <select value={metodoDefault} onChange={(e) => setMetodoDefault(e.target.value)}
-            className="w-full h-9 px-2 rounded-md border border-border bg-background text-sm mt-1">
+            className="w-full max-w-md h-9 px-2 rounded-md border border-border bg-background text-sm mt-1">
             <option value="transferencia">Transferencia bancaria</option>
             <option value="deposito">Depósito bancario</option>
             <option value="tarjeta">Tarjeta</option>
@@ -225,12 +225,12 @@ export default function InvoicingConfigPage() {
           <textarea value={piePagoDefault} onChange={(e) => setPiePagoDefault(e.target.value)} rows={5}
             placeholder="Ej:&#10;Datos de pago:&#10;Banco Santander&#10;IBAN ES12 3456 7890 1234 5678 9012&#10;Concepto: Factura N.º (codigo)&#10;Vencimiento: 30 días"
             className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm mt-1 font-mono" />
-          <p className="text-[10px] text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>
         </div>
 
         <button onClick={saveConfig} disabled={saving}
           className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-          <FloppyDisk size={14} /> {saving ? 'Guardando…' : 'Guardar defaults'}
+          <FloppyDisk size={14} /> {saving ? 'Guardando…' : 'Guardar valores por defecto'}
         </button>
       </div>
 
@@ -248,7 +248,7 @@ export default function InvoicingConfigPage() {
         </div>
 
         {issuers.length === 0 ? (
-          <p className="text-xs text-muted-foreground italic">Aún no hay empresas. Añadí al menos una para poder elegir el emisor al facturar.</p>
+          <p className="text-xs text-muted-foreground italic">Aún no hay empresas. Añade al menos una para poder elegir el emisor al facturar.</p>
         ) : (
           <div className="divide-y divide-border border-y border-border">
             {issuers.map(iss => (
@@ -293,8 +293,8 @@ export default function InvoicingConfigPage() {
                 <input placeholder="Serie (ej: A, FAC, 2026)" value={editingIssuer.serie || ''} maxLength={10} onChange={e => setEditingIssuer({ ...editingIssuer, serie: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
                 <input placeholder="Nº desde el que arranca (último emitido)" type="number" min={0} value={issuerNumInicial} onChange={e => setIssuerNumInicial(e.target.value)} className="h-9 px-2 rounded border border-border bg-background text-sm" />
               </div>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                Cada empresa lleva su propia serie/correlativo. Ej: si en tu sistema anterior ibas por la <b>200</b>, poné serie <code className="px-1 bg-muted rounded">A</code> y número <code className="px-1 bg-muted rounded">200</code> → la próxima será <code className="px-1 bg-muted rounded">A 0201</code>. Los abonos usan serie <code className="px-1 bg-muted rounded">R{(editingIssuer.serie || 'A').trim() || 'A'}</code>.
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Cada empresa lleva su propia serie/correlativo. Ej: si en tu sistema anterior ibas por la <b>200</b>, pon serie <code className="px-1 bg-muted rounded">A</code> y número <code className="px-1 bg-muted rounded">200</code> → la próxima será <code className="px-1 bg-muted rounded">A 0201</code>. Los abonos usan serie <code className="px-1 bg-muted rounded">R{(editingIssuer.serie || 'A').trim() || 'A'}</code>.
               </p>
             </div>
             <div className="flex items-center gap-3 flex-wrap">
@@ -303,7 +303,7 @@ export default function InvoicingConfigPage() {
                 <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden"
                   onChange={e => { const f = e.target.files?.[0] || null; setLogoFile(f); }} />
               </label>
-              <span className="text-xs text-muted-foreground">{logoFile ? `Archivo: ${logoFile.name}` : 'O pegá una URL arriba'}</span>
+              <span className="text-xs text-muted-foreground">{logoFile ? `Archivo: ${logoFile.name}` : 'O pega una URL arriba'}</span>
               {(logoFile || editingIssuer.logo_url) && (
                 <img
                   src={logoFile ? URL.createObjectURL(logoFile) : (editingIssuer.logo_url as string)}
@@ -330,7 +330,7 @@ export default function InvoicingConfigPage() {
       <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
         <div>
           <h3 className="font-semibold text-sm">Regímenes fiscales y coletillas</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Textos legales que se imprimen en la factura según el caso (España exento, Canarias, UE B2B, fuera UE…). Editables — validá los textos con tu asesoría.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Textos legales que se imprimen en la factura según el caso (España exento, Canarias, UE B2B, fuera UE…). Editables — valida los textos con tu asesoría.</p>
         </div>
         {regimenes.length === 0 ? (
           <p className="text-xs text-muted-foreground italic">Sin regímenes cargados.</p>
@@ -346,10 +346,10 @@ export default function InvoicingConfigPage() {
                   </label>
                   <input type="number" min={0} max={21} value={Number(r.iva_pct)} onChange={(e) => patchRegimen(r.id, { iva_pct: Number(e.target.value) })} disabled={!canEdit}
                     className="w-16 h-8 px-2 rounded border border-border bg-background text-sm" title="% IVA" />
-                  <span className="text-[10px] text-muted-foreground">% IVA</span>
+                  <span className="text-[11px] text-muted-foreground">% IVA</span>
                   {canEdit && (
                     <button onClick={() => saveRegimen(r)} disabled={savingRegimen === r.id}
-                      className="ml-auto h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+                      className="ml-auto h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-primary hover:bg-muted disabled:opacity-50">
                       {savingRegimen === r.id ? '…' : 'Guardar'}
                     </button>
                   )}
@@ -367,11 +367,11 @@ export default function InvoicingConfigPage() {
         <h3 className="font-semibold text-sm">Numeración correlativa</h3>
         <p className="text-xs text-muted-foreground">
           Permite indicar desde qué número arrancan las facturas. Útil para migrar desde otro sistema
-          (ej: si ya emitiste 200 facturas, configurá <code className="px-1 bg-muted rounded">último = 200</code> →
+          (ej: si ya emitiste 200 facturas, configura <code className="px-1 bg-muted rounded">último = 200</code> →
           la próxima será 0201).
         </p>
 
-        <div className="grid grid-cols-4 gap-3 items-end">
+        <div className="grid grid-cols-2 gap-3 items-end sm:grid-cols-4">
           <div>
             <label className="text-xs font-semibold text-muted-foreground">Año</label>
             <input type="number" value={resetAno} onChange={(e) => setResetAno(Number(e.target.value))}
