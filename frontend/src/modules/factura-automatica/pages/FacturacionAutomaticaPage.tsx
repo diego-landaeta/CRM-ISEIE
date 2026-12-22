@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, PaperPlaneTilt, CheckCircle, Clock, WarningCircle, Receipt, ShieldCheck, ArrowClockwise, GearSix,
+  ArrowLeft, ArrowClockwise,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
@@ -46,7 +47,7 @@ const FILTROS = [['todos', 'Todos'], ['esperando', 'Esperando'], ['contestado', 
 
 function Chip({ s }: { s: string }) {
   const c = SITUACION[s] || { texto: s, tono: 'bg-muted text-muted-foreground' };
-  return <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${c.tono}`}>{c.texto}</span>;
+  return <span className={`px-2 py-px rounded-full text-[11px] font-medium whitespace-nowrap ${c.tono}`}>{c.texto}</span>;
 }
 
 function useAmbito(): string {
@@ -87,10 +88,12 @@ export default function FacturacionAutomaticaPage() {
   const r = panel?.resumen;
 
   return (
-    <div className="space-y-5 pb-8">
-      <Link to="/accounting/facturas" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft size={14} weight="bold" /> Facturas
+    <Pantalla>
+      <div className="px-4 pt-3 lg:px-6">
+      <Link to="/accounting/facturas" className="inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft size={14} /> Facturas
       </Link>
+      </div>
       <PageHeader
         title="Facturación automática"
         subtitle={panel
@@ -102,23 +105,20 @@ export default function FacturacionAutomaticaPage() {
           <span className="flex flex-wrap gap-2">
             <VerRecorrido id="facturacion-automatica" listo={!cargando} />
             <button type="button" onClick={cargar}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-              <ArrowClockwise size={14} weight="bold" /> Actualizar
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+              <ArrowClockwise size={14} /> Actualizar
             </button>
           </span>
         )}
       />
 
       {r && (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3" data-recorrido="fa-resumen">
-          <KpiCard icon={PaperPlaneTilt} iconBg="bg-info-soft text-info-soft-foreground" label="Formularios enviados" numericValue={r.enviados} />
-          <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground" label="Contestados" numericValue={r.contestados} />
-          <KpiCard icon={Clock} iconBg="bg-warning-soft text-warning-soft-foreground" label="Vencidos (sin respuesta)" numericValue={r.vencidos} />
-          <KpiCard icon={Clock} iconBg="bg-muted text-muted-foreground" label="Esperando" numericValue={r.esperando} />
-          <KpiCard icon={WarningCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Necesitan a una persona" numericValue={r.atencion} />
-          <KpiCard icon={Receipt} iconBg="bg-primary/10 text-primary" label="Facturas solas" numericValue={r.facturas}
-            badge={`${r.pdf_enviados} PDF enviados · ${r.las_envia_la_gestora} los envía la gestora`} badgeColor="bg-muted text-muted-foreground" />
-        </div>
+        <FranjaCifras etiqueta="Resumen de la facturación automática" recorrido="fa-resumen">
+          <CifraFranja titulo="Formularios enviados" cifra={r.enviados} detalle={`${r.contestados} contestados · ${r.esperando} esperando`} />
+          <CifraFranja titulo="Vencidos (sin respuesta)" cifra={r.vencidos} tono={r.vencidos > 0 ? 'aviso' : 'neutro'} />
+          <CifraFranja titulo="Necesitan a una persona" cifra={r.atencion} tono={r.atencion > 0 ? 'peligro' : 'neutro'} />
+          <CifraFranja titulo="Facturas solas" cifra={r.facturas} />
+        </FranjaCifras>
       )}
 
       {/* «Por enviar» (25/11): con el modo de revisión, o si queda alguna de antes. */}
@@ -127,22 +127,22 @@ export default function FacturacionAutomaticaPage() {
       )}
 
       {/* Lo que necesita a una persona */}
-      <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-atencion">
-        <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2">
-          <WarningCircle size={15} weight="bold" className="text-warning" /> Necesitan a una persona
-          <span className="text-[11px] font-normal text-muted-foreground">· en revisión, posible duplicada, sin correo…</span>
+      <section className="border-b border-border bg-card" data-recorrido="fa-atencion">
+        <h2 className="px-4 pt-5 pb-2 font-semibold text-sm flex flex-wrap items-baseline gap-x-2 lg:px-6">
+          Necesitan a una persona
+          <span className="text-xs font-normal text-muted-foreground">· en revisión, posible duplicada, sin correo…</span>
         </h2>
         {!panel?.atencion.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Nada: todo sale solo o está esperando al alumno.'}</p>
+          <p className="px-4 pb-5 text-sm text-muted-foreground lg:px-6">{cargando ? 'Cargando…' : 'Nada: todo sale solo o está esperando al alumno.'}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
             <table className="tabla-cifras w-full text-[13px]">
-              <thead className="text-[11px] text-muted-foreground border-b border-border">
+              <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
-                  <th className="px-3 py-2 text-left">Alumno</th>
-                  <th className="px-3 py-2 text-left">Motivo</th>
-                  <th className="px-3 py-2 text-left">Qué hacer</th>
-                  <th className="px-3 py-2 text-right">Acción</th>
+                  <th className="px-3 py-2 font-medium text-left">Alumno</th>
+                  <th className="px-3 py-2 font-medium text-left">Motivo</th>
+                  <th className="px-3 py-2 font-medium text-left">Qué hacer</th>
+                  <th className="px-3 py-2 font-medium text-right">Acción</th>
                 </tr>
               </thead>
               <tbody>
@@ -175,28 +175,28 @@ export default function FacturacionAutomaticaPage() {
       </section>
 
       {/* Formularios de datos fiscales */}
-      <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-formularios">
-        <div className="px-4 py-2.5 border-b border-border flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold text-sm flex items-center gap-2"><PaperPlaneTilt size={15} weight="bold" /> Formularios de datos fiscales</h2>
-          <div className="inline-flex flex-wrap rounded-md border border-border overflow-hidden text-[12px] font-semibold">
+      <section className="border-b border-border bg-card" data-recorrido="fa-formularios">
+        <div className="px-4 pt-5 pb-2 flex flex-wrap items-center justify-between gap-2 lg:px-6">
+          <h2 className="font-semibold text-sm">Formularios de datos fiscales</h2>
+          <div className="inline-flex flex-wrap gap-1 text-xs font-medium">
             {FILTROS.map(([k, t]) => (
               <button key={k} type="button" onClick={() => setFiltro(k)} aria-pressed={filtro === k}
-                className={`h-7 px-2.5 ${filtro === k ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>{t}</button>
+                className={`h-7 px-2.5 rounded-[7px] ${filtro === k ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>{t}</button>
             ))}
           </div>
         </div>
         {!formularios.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Ninguno.'}</p>
+          <p className="px-4 pb-5 text-sm text-muted-foreground lg:px-6">{cargando ? 'Cargando…' : 'Ninguno.'}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
             <table className="tabla-cifras w-full text-[13px]">
-              <thead className="text-[11px] text-muted-foreground border-b border-border">
+              <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
-                  <th className="px-3 py-2 text-left">Alumno</th>
-                  <th className="px-3 py-2 text-left">Enviado a</th>
-                  <th className="px-3 py-2 text-left">Estado</th>
-                  <th className="px-3 py-2 text-left">Plazo / respuesta</th>
-                  <th className="px-3 py-2 text-left">Factura</th>
+                  <th className="px-3 py-2 font-medium text-left">Alumno</th>
+                  <th className="px-3 py-2 font-medium text-left">Enviado a</th>
+                  <th className="px-3 py-2 font-medium text-left">Estado</th>
+                  <th className="px-3 py-2 font-medium text-left">Plazo / respuesta</th>
+                  <th className="px-3 py-2 font-medium text-left">Factura</th>
                 </tr>
               </thead>
               <tbody>
@@ -229,24 +229,24 @@ export default function FacturacionAutomaticaPage() {
           </div>
         )}
         {panel && panel.formularios.length >= panel.limite && (
-          <p className="px-4 py-2 text-[11px] text-muted-foreground border-t border-border">Se enseñan los {panel.limite} más recientes.</p>
+          <p className="px-4 py-2 text-xs text-muted-foreground border-t border-border lg:px-6">Se enseñan los {panel.limite} más recientes.</p>
         )}
       </section>
 
       {/* Facturas que salieron solas */}
-      <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-facturas">
-        <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2"><Receipt size={15} weight="bold" /> Facturas emitidas solas</h2>
+      <section className="border-b border-border bg-card" data-recorrido="fa-facturas">
+        <h2 className="px-4 pt-5 pb-2 font-semibold text-sm lg:px-6">Facturas emitidas solas</h2>
         {!panel?.facturas.length ? (
-          <p className="px-4 py-3 text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Todavía ninguna.'}</p>
+          <p className="px-4 pb-5 text-sm text-muted-foreground lg:px-6">{cargando ? 'Cargando…' : 'Todavía ninguna.'}</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
             <table className="tabla-cifras w-full text-[13px]">
-              <thead className="text-[11px] text-muted-foreground border-b border-border">
+              <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
-                  <th className="px-3 py-2 text-left">Número</th>
-                  <th className="px-3 py-2 text-left">Cliente</th>
-                  <th className="px-3 py-2 text-right">Total</th>
-                  <th className="px-3 py-2 text-left">PDF</th>
+                  <th className="px-3 py-2 font-medium text-left">Número</th>
+                  <th className="px-3 py-2 font-medium text-left">Cliente</th>
+                  <th className="px-3 py-2 font-medium text-right">Total</th>
+                  <th className="px-3 py-2 font-medium text-left">PDF</th>
                 </tr>
               </thead>
               <tbody>
@@ -282,7 +282,7 @@ export default function FacturacionAutomaticaPage() {
 
       {can('facturas.auditoria') && <AuditoriaFacturacion />}
       {can('facturas.automatica_configurar') && <AjustesFacturacionAutomatica />}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -353,11 +353,11 @@ function AuditoriaFacturacion() {
 
   const u = estado?.ultima;
   return (
-    <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-auditoria">
-      <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2">
-        <ShieldCheck size={15} weight="bold" /> Auditoría de facturación
+    <section className="border-b border-border bg-card" data-recorrido="fa-auditoria">
+      <h2 className="px-4 pt-5 pb-2 font-semibold text-sm lg:px-6">
+        Auditoría de facturación
       </h2>
-      <div className="p-4 space-y-4 text-sm">
+      <div className="px-4 pb-5 pt-1 space-y-4 text-sm lg:px-6">
         {!estado ? <p className="text-muted-foreground">Cargando…</p> : !estado.activa ? (
           <p className="text-muted-foreground">
             Apagada en este servidor. Encendida, cada 2 horas mira tres cosas por serie —números repetidos, facturas sin
@@ -371,7 +371,7 @@ function AuditoriaFacturacion() {
               {' '}cobros y facturas de más de {estado.dias} días · audita desde el {estado.desde ? formatDateNumeric(estado.desde) : 'día de la primera vuelta'}.
             </p>
             {estado.pausada && estado.pausa ? (
-              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground px-3 py-2">
+              <p role="alert" className="rounded-md bg-destructive-soft text-destructive-soft-foreground px-3 py-2">
                 Facturación PAUSADA desde {cuando(estado.pausa.pausada_at)}: {estado.pausa.motivo}.
                 {' '}Se reanuda con «Marcar como solucionado» en el aviso de arriba.
                 {estado.cola?.cobros ? ` ${estado.cola.cobros} cobro(s) esperan en la cola de la pausa (${euros(estado.cola.importe)}).` : ''}
@@ -553,18 +553,18 @@ function AjustesFacturacionAutomatica() {
   if (!datos) return null;
 
   return (
-    <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-ajustes">
-      <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2">
-        <GearSix size={15} weight="bold" /> Ajustes
-        <span className="text-[11px] font-normal text-muted-foreground">· antes solo se cambiaban por SSH + .env + reiniciar la API</span>
+    <section className="border-b border-border bg-card" data-recorrido="fa-ajustes">
+      <h2 className="px-4 pt-5 pb-2 font-semibold text-sm flex flex-wrap items-baseline gap-x-2 lg:px-6">
+        Ajustes
+        <span className="text-xs font-normal text-muted-foreground">· antes solo se cambiaban por SSH + .env + reiniciar la API</span>
       </h2>
-      <div className="p-4 space-y-5 text-sm">
+      <div className="px-4 pb-5 pt-1 space-y-5 text-sm lg:px-6">
         <div>
           <h3 className="font-semibold mb-2">Por campus</h3>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
             <table className="tabla-cifras w-full text-[13px]">
-              <thead className="text-[11px] text-muted-foreground border-b border-border">
-                <tr><th className="px-3 py-2 text-left">Campus</th><th className="px-3 py-2 text-left">Factura automáticamente</th></tr>
+              <thead className="text-xs text-muted-foreground border-b border-border">
+                <tr><th className="px-3 py-2 font-medium text-left">Campus</th><th className="px-3 py-2 font-medium text-left">Factura automáticamente</th></tr>
               </thead>
               <tbody>
                 {datos.campus.map((c) => (
