@@ -665,10 +665,10 @@ export default function ConsultaPage() {
   ) : null;
 
   // Alto fijo a la pantalla también en el móvil: se desplazan los mensajes, no la página,
-  // y la caja de respuesta queda siempre abajo, a la vista. De borde a borde en el móvil:
-  // deshace el p-3 del contenido de ISEIE (en MultiCRM es p-4, de ahí el -mx-4 de allí).
+  // y la caja de respuesta queda siempre abajo, a la vista. Al alto de la ventana se le
+  // resta la cabecera y, en el móvil, además la barra de abajo (sin restarla tapaba la caja).
   return (
-    <div className="-mx-4 -mb-4 -mt-4 flex h-[calc(100dvh-4rem)] min-h-[26rem] flex-col sm:h-[calc(100dvh-5rem)] lg:-mx-6 lg:-mb-6 lg:-mt-5 lg:h-[calc(100dvh-6.25rem)]">
+    <div className="-mx-4 -mb-4 -mt-4 flex h-[calc(100dvh-121px-env(safe-area-inset-bottom))] min-h-[26rem] flex-col lg:-mx-6 lg:-mb-6 lg:-mt-6 lg:h-[calc(100dvh-53px)]">
       <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden border-b border-border bg-card lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
         <Bandeja actual={consultaId} puedes={c?.puedes || 'tutor'} plazoHoras={c?.plazoHoras ?? 24} version={`${c?.estado}-${cuantos}`} />
 
