@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { WarningCircle, Clock, ArrowSquareOut, ArrowsClockwise, Buildings, GraduationCap, CurrencyEur, EnvelopeSimple, CheckCircle, NotePencil } from '@phosphor-icons/react';
+import { ArrowSquareOut, ArrowsClockwise, Buildings, GraduationCap, EnvelopeSimple, CheckCircle, NotePencil } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { toast } from '@/shared/hooks/useToast';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { MOTIVOS_DISPUTA, ESTADOS_DISPUTA } from '@/shared/lib/disputasStripe';
@@ -217,7 +218,7 @@ export default function DisputasStripePage() {
   const fechasAlReves = Boolean(desde && hasta && desde > hasta);
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Disputas de Stripe"
         subtitle="Las abiertas de cada cuenta de Stripe, por empresa y por campus. Se responden en Stripe."
@@ -242,24 +243,20 @@ export default function DisputasStripePage() {
 
       {/* Arriba, lo que hay que mirar: cuántas, cuánto y cuáles vencen. */}
       {resumen && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-recorrido="disputas-cifras">
-          <KpiCard icon={WarningCircle} iconBg="bg-warning-soft text-warning-soft-foreground"
-            label="Disputas abiertas" {...(nadaLeido ? { value: '—' } : { numericValue: resumen.total.abiertas })}
-            badge={conProblema.length ? `Falta${conProblema.length === 1 ? "" : "n"} ${conProblema.length} cuenta${conProblema.length === 1 ? "" : "s"}` : null}
-            badgeColor="bg-destructive-soft text-destructive-soft-foreground" />
-          <KpiCard icon={CurrencyEur} iconBg="bg-info-soft text-info-soft-foreground"
-            label="Importe en juego" value={nadaLeido ? '—' : enJuego(resumen.total.importes)}
-            badge={resumen.total.abiertas ? 'Lo retiene Stripe' : null}
-            badgeColor="bg-info-soft text-info-soft-foreground" />
-          <KpiCard icon={Clock} iconBg="bg-destructive-soft text-destructive-soft-foreground"
-            label={`Vencen en ${resumen.dias} días o menos`} {...(nadaLeido ? { value: '—' } : { numericValue: resumen.vencenPronto.length })}
-            badge={nadaLeido ? 'Sin leer' : resumen.vencenPronto.length ? 'Responder en Stripe' : 'Nada urgente'}
-            badgeColor={nadaLeido || resumen.vencenPronto.length ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-success-soft text-success-soft-foreground'} />
-        </div>
+        <FranjaCifras etiqueta="Las disputas de tus campus" recorrido="disputas-cifras">
+          <CifraFranja titulo="Disputas abiertas" cifra={nadaLeido ? '—' : resumen.total.abiertas}
+            tono={conProblema.length ? 'peligro' : resumen.total.abiertas ? 'aviso' : 'neutro'}
+            detalle={conProblema.length ? `Falta${conProblema.length === 1 ? '' : 'n'} ${conProblema.length} cuenta${conProblema.length === 1 ? '' : 's'}` : undefined} />
+          <CifraFranja titulo="Importe en juego" cifra={nadaLeido ? '—' : enJuego(resumen.total.importes)}
+            detalle={resumen.total.abiertas ? 'Lo retiene Stripe' : undefined} />
+          <CifraFranja titulo={`Vencen en ${resumen.dias} días o menos`} cifra={nadaLeido ? '—' : resumen.vencenPronto.length}
+            tono={nadaLeido || resumen.vencenPronto.length ? 'peligro' : 'bien'}
+            detalle={nadaLeido ? 'Sin leer' : resumen.vencenPronto.length ? 'Responder en Stripe' : 'Nada urgente'} />
+        </FranjaCifras>
       )}
 
       {resumen && resumen.vencenPronto.length > 0 && (
-        <section aria-labelledby="vencen" className="bg-destructive-soft/40 border border-destructive/30 rounded-md p-3">
+        <section aria-labelledby="vencen" className="border-b border-border bg-destructive-soft/40 px-4 py-3 lg:px-6">
           <h2 id="vencen" className="text-sm font-semibold mb-2">Vencen pronto</h2>
           <ul className="space-y-1.5 text-sm">
             {resumen.vencenPronto.map((d) => (
@@ -275,75 +272,75 @@ export default function DisputasStripePage() {
       )}
 
       {/* Controles: la vista (empresa / campus), el estado y el plazo. */}
-      <div className="flex flex-wrap items-center gap-2" data-recorrido="disputas-controles">
-        <div role="group" aria-label="Agrupar por" className="inline-flex rounded-md border border-border overflow-hidden">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-2.5 lg:px-6" data-recorrido="disputas-controles">
+        <div role="group" aria-label="Agrupar por" className="inline-flex gap-1">
           {([['empresa', 'Por empresa', Buildings], ['proyecto', 'Por campus', GraduationCap]] as const).map(([v, t, I]) => (
             <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v}
-              className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/40 ${vista === v ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'}`}>
-              <I size={14} weight="bold" /> {t}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${vista === v ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}>
+              <I size={14} /> {t}
             </button>
           ))}
         </div>
-        <label className="text-sm inline-flex items-center gap-1.5">
+        <label className="text-[13px] inline-flex items-center gap-1.5">
           <span className="text-muted-foreground">Ver</span>
           <select value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)}
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]">
             <option value="abiertas">Abiertas</option>
             <option value="cerradas">Cerradas</option>
             <option value="todas">Todas</option>
           </select>
         </label>
-        <label className="text-sm inline-flex items-center gap-1.5">
+        <label className="text-[13px] inline-flex items-center gap-1.5">
           <span className="text-muted-foreground">Vencen en</span>
           <select value={dias} onChange={(e) => setDias(Number(e.target.value))}
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]">
             {[3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} días</option>)}
           </select>
         </label>
         {empresas.length > 1 && (
-          <label className="text-sm inline-flex items-center gap-1.5">
+          <label className="text-[13px] inline-flex items-center gap-1.5">
             <span className="text-muted-foreground">Empresa</span>
             <select value={empresa} onChange={(e) => { setEmpresa(e.target.value); setCampus(''); }} aria-label="Empresa"
-              className="h-9 rounded-md border border-border bg-card px-2 text-sm max-w-[12rem]">
+              className="h-8 rounded-md border border-border bg-card px-2 text-[13px] max-w-[12rem]">
               <option value="">Todas</option>
               {empresas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
             </select>
           </label>
         )}
         {campusOpciones.length > 1 && (
-          <label className="text-sm inline-flex items-center gap-1.5">
+          <label className="text-[13px] inline-flex items-center gap-1.5">
             <span className="text-muted-foreground">Campus</span>
             <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus"
-              className="h-9 rounded-md border border-border bg-card px-2 text-sm max-w-[12rem]">
+              className="h-8 rounded-md border border-border bg-card px-2 text-[13px] max-w-[12rem]">
               <option value="">Todos</option>
               {campusOpciones.map((c) => <option key={c.project_id} value={c.project_id}>{c.proyecto}</option>)}
             </select>
           </label>
         )}
-        <label className="text-sm inline-flex items-center gap-1.5">
-          <span className="text-muted-foreground">Entraron desde</span>
+        <label className="text-[13px] inline-flex items-center gap-1.5">
+          <span className="text-muted-foreground" title="Las disputas que entraron desde esta fecha">Desde</span>
           <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)}
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm" />
+            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
         </label>
-        <label className="text-sm inline-flex items-center gap-1.5">
+        <label className="text-[13px] inline-flex items-center gap-1.5">
           <span className="text-muted-foreground">hasta</span>
           <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)}
             aria-invalid={fechasAlReves || undefined}
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm" />
+            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
         </label>
         {hayFiltro && (
           <button type="button" onClick={() => { setEmpresa(''); setCampus(''); setDesde(''); setHasta(''); }}
-            className="h-9 px-2 text-sm underline font-semibold">Quitar filtros</button>
+            className="h-8 px-1 text-[13px] text-primary hover:underline">Quitar filtros</button>
         )}
       </div>
-      {fechasAlReves && <p role="alert" className="text-xs text-destructive font-medium -mt-3">La fecha «desde» va después de «hasta»: no puede haber ninguna.</p>}
+      {fechasAlReves && <p role="alert" className="px-4 py-2 text-xs text-destructive font-medium lg:px-6">La fecha «desde» va después de «hasta»: no puede haber ninguna.</p>}
 
       {/* El resumen del grupo elegido: abiertas e importe de cada empresa o campus. */}
       {resumenGrupos.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 border-b border-border sm:grid-cols-2 lg:grid-cols-3">
           {resumenGrupos.map((g) => (
             <div key={vista === 'empresa' ? String(g.empresa_id ?? 'sin') : String(g.project_id)}
-              className="bg-card border border-border rounded-md p-3">
+              className="border-border px-4 py-3 max-sm:border-b sm:border-r lg:px-6">
               <p className="text-sm font-semibold">{vista === 'empresa' ? g.empresa : g.proyecto}</p>
               {vista === 'proyecto' && <p className="text-[11px] text-muted-foreground">{g.empresa}</p>}
               <p className="text-sm mt-1">
@@ -357,7 +354,7 @@ export default function DisputasStripePage() {
 
       {conProblema.length > 0 && (
         <section role="alert" aria-labelledby="cuentas-mal" data-recorrido="disputas-cuentas"
-          className="border border-destructive/40 bg-destructive-soft/40 rounded-md p-3 text-sm">
+          className="border-b border-border bg-destructive-soft/40 px-4 py-3 text-sm lg:px-6">
           <h2 id="cuentas-mal" className="font-semibold">
             {conProblema.length === 1 ? 'Una cuenta de Stripe no se ha podido leer' : `${conProblema.length} cuentas de Stripe no se han podido leer`}: sus disputas pueden faltar en las cifras
           </h2>
@@ -369,17 +366,17 @@ export default function DisputasStripePage() {
         </section>
       )}
 
-      {cargando && <div className="h-40 rounded-md bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando disputas" />}
+      {cargando && <div className="h-40 bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando disputas" />}
 
       {!cargando && error && (
-        <div role="alert" className="border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 text-sm flex flex-wrap items-center gap-2">
+        <div role="alert" className="border-b border-border bg-destructive-soft text-destructive-soft-foreground px-4 py-2.5 text-sm flex flex-wrap items-center gap-2 lg:px-6">
           <span>{error}</span>
           <button type="button" onClick={cargar} className="underline font-semibold">Reintentar</button>
         </div>
       )}
 
       {!cargando && !error && grupos.length === 0 && (
-        <div className="border border-dashed border-border rounded-md p-8 text-center text-sm text-muted-foreground">
+        <div className="px-4 py-12 text-center text-sm text-muted-foreground lg:px-6">
           {conProblema.length
             ? 'Ninguna disputa en las cuentas que se han podido leer. Las de las cuentas de arriba no se saben todavía.'
             : hayFiltro
@@ -397,12 +394,12 @@ export default function DisputasStripePage() {
       )}
 
       {!cargando && !error && grupos.map((g) => (
-        <section key={g.clave} aria-label={g.nombre} className="bg-card border border-border rounded-md">
-          <h2 className="px-3 py-2 border-b border-border text-sm font-semibold">{g.nombre} <span className="text-muted-foreground font-normal">· {g.filas.length}</span></h2>
+        <section key={g.clave} aria-label={g.nombre} className="border-b border-border bg-card">
+          <h2 className="px-4 py-3 border-b border-border text-sm font-semibold lg:px-6">{g.nombre} <span className="text-muted-foreground font-normal">· {g.filas.length}</span></h2>
           {/* `relative`: el `sr-only` de la cabecera es absoluto; sin esto se escapa y en móvil la página se desplaza de lado. */}
           <div className="relative overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+            <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+              <thead className="text-left text-[12px] text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">Fecha</th>
                   <th className="px-3 py-2 font-medium">Cliente</th>
@@ -480,6 +477,6 @@ export default function DisputasStripePage() {
         />
       )}
       {verAvisos && <DisputasAvisosDialog puedeCambiar={can('stripe.avisos_disputas')} onClose={() => setVerAvisos(false)} />}
-    </div>
-  );
+    </Pantalla>
+  );;
 }
