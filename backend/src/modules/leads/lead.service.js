@@ -606,7 +606,11 @@ export async function addInteraction(leadId, tipo, nota, userId, fecha, { pasoId
     }
   }
 
-  const interaccion = await leadModel.createInteraction(leadId, tipo, nota, userId, fecha);
+  // Con el paso de la cola lo marca `marcarPasoDeLaCola`; sin él, el contacto
+  // tacha solo el que toca (tacharPaso.js).
+  const interaccion = cierraPaso
+    ? await leadModel.createInteraction(leadId, tipo, nota, userId, fecha, { tachar: false })
+    : await leadModel.createInteraction(leadId, tipo, nota, userId, fecha);
   if (!cierraPaso) return interaccion;
 
   // Si falla, el contacto se queda apuntado; el paso se puede marcar en la ficha.
