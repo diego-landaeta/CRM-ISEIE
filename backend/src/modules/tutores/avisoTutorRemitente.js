@@ -13,7 +13,7 @@ import { logger } from '../../shared/utils/logger.js';
  * de comisiones —y al que contesta el tutor con su factura— y el nombre con el
  * que sale se ponen por empresa en Comisiones de tutores › «Remitente del
  * aviso», con el permiso `tutores.ajustes`. Se guardan en
- * `aviso_tutor_remitentes` (migración 383) y valen en el siguiente aviso, sin
+ * `aviso_tutor_remitentes` (migración 402) y valen en el siguiente aviso, sin
  * reiniciar: se leen en cada envío.
  *
  * EL ORDEN, para el buzón:
@@ -37,7 +37,7 @@ const limpio = (v) => {
 
 /**
  * Lo puesto en la pantalla para esas empresas: issuer_id → { email, nombre,
- * cambiadoPor, cambiadoAt }. Sin la migración 383, nada (manda lo de antes).
+ * cambiadoPor, cambiadoAt }. Sin la migración 402, nada (manda lo de antes).
  */
 export async function remitentesGuardados(issuerIds = []) {
   const ids = [...new Set((issuerIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
