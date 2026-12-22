@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle, Warning, Info, ArrowSquareOut } from '@phosphor-icons/react';
+import { CheckCircle, Warning, ArrowSquareOut } from '@phosphor-icons/react';
 import { metaApi } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
 
@@ -40,29 +40,28 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg p-6 max-w-3xl mx-auto space-y-5">
+    <div className="max-w-3xl space-y-5">
       <div>
-        <h2 className="text-xl font-bold tracking-tight">Conectar Meta Ads</h2>
+        <h2 className="text-sm font-semibold">Conectar Meta Ads</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Para extraer métricas de campañas de Facebook/Instagram del proyecto <strong>{projectName || `#${projectId}`}</strong>.
           Solo lectura — el CRM nunca pausa, modifica ni crea anuncios.
         </p>
       </div>
 
-      <details className="border border-border rounded-lg" open>
-        <summary className="px-4 py-3 cursor-pointer text-sm font-semibold flex items-center gap-2">
-          <Info size={16} weight="duotone" className="text-blue-600" />
+      <details open>
+        <summary className="cursor-pointer py-1 text-sm font-semibold">
           ¿Cómo obtener el Access Token y el Ad Account ID? (paso a paso)
         </summary>
-        <div className="px-4 pb-4 text-sm space-y-3 border-t border-border pt-3 leading-relaxed">
+        <div className="pt-2 text-sm space-y-3 leading-relaxed">
           <div>
             <p className="font-semibold mb-1">1. Encuentra tu Ad Account ID</p>
-            <p>Entra a <a href="https://business.facebook.com/adsmanager/" target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">Administrador de Anuncios <ArrowSquareOut size={11} /></a>. En la barra de arriba verás el ID con formato <code className="bg-muted px-1.5 py-0.5 rounded text-xs">act_XXXXXXXXXX</code>. Cópialo entero (con el prefijo <code>act_</code>).</p>
+            <p>Entra a <a href="https://business.facebook.com/adsmanager/" target="_blank" rel="noreferrer" className="text-primary hover:underline">Administrador de Anuncios <ArrowSquareOut size={11} className="inline" /></a>. En la barra de arriba verás el ID con formato <code className="bg-muted px-1.5 py-0.5 rounded text-xs">act_XXXXXXXXXX</code>. Cópialo entero (con el prefijo <code>act_</code>).</p>
           </div>
           <div>
             <p className="font-semibold mb-1">2. Genera un Token de Usuario del Sistema (no caduca)</p>
             <ol className="list-decimal ml-5 space-y-1">
-              <li>Entra a <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">Business Manager → Usuarios del sistema <ArrowSquareOut size={11} /></a>.</li>
+              <li>Entra a <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="text-primary hover:underline">Business Manager → Usuarios del sistema <ArrowSquareOut size={11} className="inline" /></a>.</li>
               <li>Pulsa <strong>Añadir</strong>, crea uno con rol <strong>Administrador</strong> o <strong>Empleado</strong>.</li>
               <li>Asigna la cuenta de anuncios (la del paso 1) al usuario del sistema con permisos <strong>Gestionar cuenta de anuncios</strong>.</li>
               <li>Pulsa <strong>Generar token nuevo</strong>. Selecciona tu app (o usa la app por defecto del Business Manager). Marca los permisos:
@@ -75,8 +74,8 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
               <li>Selecciona <strong>Caducidad: Nunca</strong>. Pulsa <strong>Generar</strong> y copia el token (no se vuelve a mostrar).</li>
             </ol>
           </div>
-          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded p-3 text-xs">
-            <Warning size={14} className="inline mr-1 text-amber-600" />
+          <div className="bg-warning-soft text-warning-soft-foreground rounded-md p-3 text-xs">
+            <Warning size={14} className="inline mr-1 text-warning" />
             El token es sensible: se guarda <strong>cifrado AES-256</strong> en la base de datos. Solo admin/superadmin puede acceder a esta pantalla.
           </div>
         </div>
@@ -84,8 +83,9 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
 
       <div className="space-y-3">
         <div>
-          <label className="text-xs font-semibold text-muted-foreground mb-1 block">Ad Account ID *</label>
+          <label htmlFor="meta-cuenta-id" className="text-xs font-semibold text-muted-foreground mb-1 block">Ad Account ID *</label>
           <input
+            id="meta-cuenta-id"
             value={adAccountId}
             onChange={(e) => setAdAccountId(e.target.value.trim())}
             placeholder="act_1234567890"
@@ -93,8 +93,9 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
           />
         </div>
         <div>
-          <label className="text-xs font-semibold text-muted-foreground mb-1 block">Access Token (System User, sin caducidad) *</label>
+          <label htmlFor="meta-token" className="text-xs font-semibold text-muted-foreground mb-1 block">Access Token (System User, sin caducidad) *</label>
           <textarea
+            id="meta-token"
             value={token}
             onChange={(e) => setToken(e.target.value)}
             rows={3}
@@ -105,7 +106,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
       </div>
 
       {testResult && (
-        <div className={`rounded-md p-3 text-sm ${testResult.ok ? 'bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300' : 'bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-800 dark:text-red-300'}`}>
+        <div className={`rounded-md p-3 text-sm ${testResult.ok ? 'bg-success-soft text-success-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground'}`}>
           {testResult.ok ? (
             <>
               <CheckCircle size={16} weight="duotone" className="inline mr-1.5" />
@@ -120,7 +121,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
         </div>
       )}
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-border">
+      <div className="flex gap-2">
         <button
           onClick={handleConnect}
           disabled={saving || testing || !adAccountId || !token}

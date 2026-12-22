@@ -304,7 +304,7 @@ export default function ColaDelDiaPage() {
                 data-recorrido="cola-equipo"
                 value={gestoraId ?? ''}
                 onChange={(e) => setGestoraId(e.target.value ? Number(e.target.value) : null)}
-                className="h-8 px-2.5 rounded-[7px] border border-border bg-card text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-8 px-2.5 rounded-[7px] border border-border bg-card text-[13px] focus:outline-none focus:ring-2 focus:ring-primary/40 max-sm:max-w-[8.5rem]"
                 aria-label="Filtrar por gestora"
               >
                 <option value="">Todo el equipo</option>
@@ -413,7 +413,7 @@ export default function ColaDelDiaPage() {
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nombre, correo o teléfono…"
+            placeholder="Nombre, correo o teléfono…"
             aria-label="Buscar en la cola"
             className="h-9 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm"
           />
@@ -619,7 +619,7 @@ export default function ColaDelDiaPage() {
                           return (
                             <li key={canal} className="flex items-center gap-1">
                               {i > 0 && <CaretRight size={9} weight="bold" className="text-muted-foreground/50" />}
-                              <span className="inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[11px]">
+                              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                                 {Icono && <Icono size={11} />} {nombreDeCanal(canal)}
                               </span>
                             </li>

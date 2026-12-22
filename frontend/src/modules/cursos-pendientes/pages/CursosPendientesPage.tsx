@@ -126,6 +126,20 @@ export default function CursosPendientesPage() {
       <PageHeader
         title="Cursos pendientes"
         subtitle="Las formaciones vendidas que todavía no existen en el campus: quién las crea, para cuándo y qué alumnas esperan"
+        actions={!enSubidas && (
+          <>
+            <button type="button" onClick={cargar} aria-label="Actualizar" disabled={cargando}
+              className="inline-flex h-8 items-center rounded-[7px] px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
+              <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
+            </button>
+            {puedeCrear && (
+              <button type="button" onClick={() => setCreando(true)} aria-label="Nuevo pendiente"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+                <Plus size={14} /> <span className="hidden sm:inline">Nuevo pendiente</span>
+              </button>
+            )}
+          </>
+        )}
       />
 
       {venceEstaSemana > 0 && (
@@ -152,7 +166,7 @@ export default function CursosPendientesPage() {
         <div className="flex border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Vista">
           {([['cursos', 'Cursos'], ['subidas', 'Control de subidas']] as const).map(([v, etiqueta]) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${vista === v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${vista === v ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
               {etiqueta}
             </button>
           ))}
@@ -186,16 +200,6 @@ export default function CursosPendientesPage() {
             <option value="">Todas las tutoras</option>
             {tutoras.map((t) => <option key={t.tutor_id} value={t.tutor_id}>{t.tutora} ({t.abiertos})</option>)}
           </select>
-        )}
-        <button type="button" onClick={cargar} aria-label="Actualizar" disabled={cargando}
-          className="inline-flex h-8 items-center rounded-[7px] px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
-          <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
-        </button>
-        {puedeCrear && (
-          <button type="button" onClick={() => setCreando(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
-            <Plus size={14} /> Nuevo pendiente
-          </button>
         )}
       </div>
 
@@ -286,13 +290,13 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
   return (
     <button
       type="button" role="tab" aria-selected={activa} onClick={onClick}
-      className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-left transition-colors ${activa ? 'border-primary' : 'border-transparent hover:bg-muted/40'}`}
+      className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-left transition-colors ${activa ? 'border-foreground' : 'border-transparent hover:bg-muted/40'}`}
     >
       <p className={`whitespace-nowrap text-[13px] font-medium ${activa ? 'text-foreground' : 'text-muted-foreground'}`}>{nombre}</p>
       <p className="mt-0.5 flex gap-2 whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
         <span>{abiertos} abiertos</span>
         <span className={retrasados ? 'font-semibold text-destructive' : ''}>{retrasados} retrasados</span>
-        <span className="inline-flex items-center gap-0.5"><Users size={10} /> {esperando}</span>
+        <span>{esperando} esperando</span>
       </p>
     </button>
   );

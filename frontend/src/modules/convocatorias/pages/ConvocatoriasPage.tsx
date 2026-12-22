@@ -120,7 +120,7 @@ export default function ConvocatoriasPage() {
               aria-label="Filtrar por convocatoria"
               onChange={(e) => setElegida(e.target.value === '' ? '' : Number(e.target.value))}
             >
-              <option value="">— Todas —</option>
+              <option value="">Todas</option>
               {campanas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </label>

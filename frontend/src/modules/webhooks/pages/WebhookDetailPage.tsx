@@ -205,7 +205,7 @@ export default function WebhookDetailPage() {
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              <Power size={14} /> {webhook.active ? 'ON' : 'OFF'}
+              <Power size={14} /> {webhook.active ? 'Encendido' : 'Apagado'}
             </button>
             <button
               onClick={save}
@@ -219,6 +219,7 @@ export default function WebhookDetailPage() {
         }
       />
 
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
       <PasoAPaso
         id="webhook-prospectos"
         abiertoAlEmpezar={!webhook.submissions_count}
@@ -229,9 +230,10 @@ export default function WebhookDetailPage() {
           <>Pulsa <Ruta>Esperar payload</Ruta> y manda un envío de prueba desde el formulario externo: en unos segundos aparece el JSON recibido.</>,
           <>En <Ruta>Mapeo del payload</Ruta>, haz clic en cada campo del JSON para decir a qué dato del CRM corresponde (nombre, email, teléfono…) y pulsa <Ruta>Guardar</Ruta>.</>,
         ]}
-        alGuardar={<>El mapeo se aplica a partir de ese momento a los envíos que lleguen; los que ya habían entrado no se vuelven a procesar. El botón <Ruta>ON/OFF</Ruta> apaga el webhook sin borrarlo.</>}
+        alGuardar={<>El mapeo se aplica a partir de ese momento a los envíos que lleguen; los que ya habían entrado no se vuelven a procesar. El botón <Ruta>Encendido / Apagado</Ruta> apaga el webhook sin borrarlo.</>}
         comprobar={<>Manda otro envío de prueba: debe salir en el historial de abajo con el prospecto o la solicitud creada, y el contador de «procesados con éxito» sube. Si no sube, revisa el mapeo o si el formulario externo está mandando el <code>Content-Type</code> correcto.</>}
       />
+      </div>
 
       <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
         <h3 className="text-sm font-semibold">Datos básicos</h3>
@@ -246,19 +248,20 @@ export default function WebhookDetailPage() {
 
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2">¿Dónde van los datos?</p>
-          <div className="grid max-w-3xl grid-cols-2 gap-2">
+          <div className="grid max-w-3xl gap-1 sm:grid-cols-2">
             {DESTINATIONS.map((d) => {
               const sel = (webhook.destination || 'lead') === d.v;
               return (
                 <button
                   key={d.v}
                   type="button"
+                  aria-pressed={sel}
                   onClick={() => patch({ destination: d.v })}
-                  className={`flex items-start gap-2 p-3 rounded-[7px] border text-left ${
-                    sel ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'
+                  className={`flex items-start gap-2 p-3 rounded-[7px] text-left ${
+                    sel ? 'bg-muted' : 'hover:bg-muted/40'
                   }`}
                 >
-                  <d.Icon size={18} weight={sel ? 'fill' : 'regular'} className={sel ? 'text-primary' : 'text-muted-foreground'} />
+                  <d.Icon size={18} weight={sel ? 'fill' : 'regular'} className={sel ? 'text-foreground' : 'text-muted-foreground'} />
                   <div>
                     <p className="text-sm font-medium">{d.label}</p>
                     <p className="text-[11px] text-muted-foreground">{d.desc}</p>
@@ -337,7 +340,7 @@ export default function WebhookDetailPage() {
                   <li>Apunta tu MX al subdominio Mailgun</li>
                 </ol>
               </div>
-              <p className="text-[11px] italic text-muted-foreground border-l-2 border-primary pl-2">
+              <p className="text-[11px] italic text-muted-foreground">
                 El sistema detecta automáticamente el formato (Cloudflare/Brevo/Mailgun/SendGrid) y extrae los campos del email
                 (Nombre, Email, Teléfono, Mensaje…) sin importar si el email viene como tabla HTML (Elementor) o texto plano (CF7).
               </p>
@@ -347,7 +350,7 @@ export default function WebhookDetailPage() {
       )}
 
       <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
-        <h3 className="text-sm font-semibold">Listen mode</h3>
+        <h3 className="text-sm font-semibold">Escuchar un envío de prueba</h3>
         <ListenModePanel
           webhookId={webhook.id}
           listening={listening}
@@ -366,7 +369,7 @@ export default function WebhookDetailPage() {
             onChange={patchMapping}
           />
           <p className="text-xs text-muted-foreground">
-            Los cambios en el mapeo no se guardan automáticamente — pulsa &quot;Guardar&quot; para persistir.
+            Los cambios en el mapeo no se guardan automáticamente — pulsa «Guardar».
           </p>
         </section>
       )}

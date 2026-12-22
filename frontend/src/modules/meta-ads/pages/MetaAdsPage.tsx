@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
-import { ArrowsClockwise, PlugsConnected, Warning, Gear, CaretRight, CaretDown, Plus, CaretUpDown } from '@phosphor-icons/react';
+import { ArrowsClockwise, PlugsConnected, Warning, CaretRight, CaretDown, Plus, CaretUpDown } from '@phosphor-icons/react';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import usePermission from '@/shared/hooks/usePermission';
@@ -383,25 +383,25 @@ export default function MetaAdsPage() {
       <div data-recorrido="meta-pestanas" className="border-b border-border bg-card">
         <div className="flex flex-wrap gap-1 border-b border-border px-4 lg:px-6">
           <button onClick={() => setTab('campaigns')}
-            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'campaigns' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'campaigns' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Campañas ({cuenta(campaigns.length, 'campaigns')})
           </button>
           <button onClick={() => setTab('products')}
-            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'products' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'products' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Por producto ({cuenta(productsView.length, 'products')})
           </button>
           <button onClick={() => setTab('roi')}
-            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'roi' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'roi' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Del gasto a la venta
           </button>
           <button onClick={() => setTab('manual')}
-            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'manual' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'manual' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             Manual
           </button>
           {!soloVer && (
           <button onClick={() => setTab('config')}
-            className={`flex items-center gap-1.5 -mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'config' ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
-            <Gear size={13} /> Configuración
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${tab === 'config' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            Configuración
           </button>
           )}
         </div>
