@@ -22,7 +22,7 @@ import LlamarConZadarma from '@/modules/zadarma/components/LlamarConZadarma';
 const BotonCrearLink = lazy(() => import('@/modules/links-pago/components/BotonCrearLink'));
 const CompartirVentaBoton = lazy(() => import('@/modules/sales/components/CompartirVentaBoton'));
 
-// Los botones de la cabecera: 32 px, borde fino, letra de 13. El único azul es «Link de pago».
+// Los botones de la cabecera: 32 px, borde fino, letra de 13. Sin azul: «Crear link de pago» va en el menú «⋮».
 const BOTON = 'inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
 /**
@@ -107,6 +107,8 @@ export default function FichaCabecera({
       {lead.email && <OpcionMenu icono={<EnvelopeSimple size={16} aria-hidden="true" />} onClick={onCorreo}>Enviar correo</OpcionMenu>}
       <OpcionMenu icono={<FileText size={16} aria-hidden="true" />} title="Emitir una proforma (presupuesto) para este prospecto, sin convertir"
         onClick={() => navigate(`/accounting/facturas/nueva?tipo=proforma&leadId=${lead.id}`)}>Emitir proforma</OpcionMenu>
+      {/* Antes era el botón azul de la cabecera y se salía por la derecha con nombres largos. */}
+      <Suspense fallback={null}><BotonCrearLink leadId={lead.id} texto="Crear link de pago" comoOpcion /></Suspense>
       {onInteres && <OpcionMenu icono={<BookmarkSimple size={16} aria-hidden="true" />} onClick={onInteres}>Añadir programa de interés</OpcionMenu>}
       <SeparadorMenu />
       {reasigna && <OpcionMenu icono={<UserSwitch size={16} aria-hidden="true" />} onClick={onReasignar}>Reasignar</OpcionMenu>}
@@ -178,9 +180,6 @@ export default function FichaCabecera({
         {/* Por la centralita (gemela de CRM#137): solo si el campus tiene
             Zadarma. La llamada se apunta sola al colgar, con su duración. */}
         {contacto.puedeLlamar && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} variante="cabecera" />}
-        <Suspense fallback={null}>
-          <BotonCrearLink leadId={lead.id} texto="Link de pago" />
-        </Suspense>
         {menu}
       </div>
     </div>
