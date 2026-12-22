@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import DOMPurify from 'dompurify';
 import { Plus, EnvelopeSimple, Pencil, Trash, Eye, FloppyDisk, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
@@ -86,7 +87,7 @@ export default function EmailTemplatesPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Plantillas de email"
         subtitle="Reutiliza textos para enviar a leads, variables dinamicas con {{...}}"
@@ -95,7 +96,7 @@ export default function EmailTemplatesPage() {
             onClick={() => setEditing('new')}
             className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
           >
-            <Plus size={14} weight="bold" /> Nueva plantilla
+            <Plus size={14} /> Nueva plantilla
           </button>
         ) : undefined}
       />
@@ -103,35 +104,35 @@ export default function EmailTemplatesPage() {
       <ElegirCampus campus={campus} que="sus plantillas" />
 
       {!campus.id ? (
-        <p className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+        <p className="border-b border-border bg-card px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">
           Elige el campus: cada uno tiene sus plantillas.
         </p>
       ) : loading ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          {[1, 2].map(i => <div key={i} className="h-32 bg-muted/30 rounded-xl animate-pulse" />)}
+        <div className="divide-y divide-border border-b border-border bg-card">
+          {[1, 2].map(i => <div key={i} className="h-16 mx-4 my-3 bg-muted/30 rounded-md animate-pulse lg:mx-6" />)}
         </div>
       ) : templates.length === 0 ? (
-        <div className="bg-muted/40 border border-border rounded-xl p-10 text-center">
-          <EnvelopeSimple size={32} weight="duotone" className="mx-auto mb-2 text-muted-foreground/60" />
+        <div className="border-b border-border bg-card px-4 py-10 text-center lg:px-6">
+          <EnvelopeSimple size={28} className="mx-auto mb-2 text-muted-foreground/60" />
           <p className="text-sm font-medium">No hay plantillas en este proyecto</p>
           <p className="text-xs text-muted-foreground mt-0.5">Crea una y usala desde la ficha de cada lead.</p>
         </div>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="divide-y divide-border border-b border-border bg-card">
           {templates.map(t => (
-            <article key={t.id} className={`bg-card border border-border rounded-xl p-4 ${!t.active ? 'opacity-60' : ''}`}>
-              <div className="flex items-start justify-between gap-2 mb-2">
+            <article key={t.id} className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 lg:px-6 ${!t.active ? 'opacity-60' : ''}`}>
+              <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="font-semibold text-sm truncate">{t.name}</h3>
+                  <h3 className="font-medium text-sm truncate">{t.name}</h3>
                   <p className="text-[12px] text-muted-foreground truncate">{t.subject}</p>
                 </div>
-                {!t.active && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Inactiva</span>}
+                {!t.active && <span className="shrink-0 text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground">Inactiva</span>}
               </div>
-              {t.description && <p className="text-[11px] text-muted-foreground line-clamp-2 mb-2">{t.description}</p>}
-              <div className="flex gap-1.5 flex-wrap">
+              {t.description && <p className="text-xs text-muted-foreground line-clamp-2 sm:max-w-xs">{t.description}</p>}
+              <div className="flex shrink-0 gap-1 flex-wrap">
                 <button
                   onClick={() => handlePreview(t)}
-                  className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted"
+                  className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
                   <Eye size={11} /> Preview
                 </button>
@@ -139,13 +140,13 @@ export default function EmailTemplatesPage() {
                   <>
                     <button
                       onClick={() => setEditing(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <Pencil size={11} /> Editar
                     </button>
                     <button
                       onClick={() => handleDelete(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2 rounded border border-border bg-card text-[11px] text-destructive hover:bg-destructive-soft"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-destructive hover:bg-destructive-soft"
                     >
                       <Trash size={11} /> Eliminar
                     </button>
@@ -184,7 +185,7 @@ export default function EmailTemplatesPage() {
           </div>
         </div>
       )}
-    </div>
+    </Pantalla>
   );
 }
 
