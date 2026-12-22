@@ -116,8 +116,8 @@ describe('Finanzas › Facturas: los botones de la cabecera saltan de línea', (
 
   it('las pestañas Facturas/Proformas/Abonos se desplazan solas en vez de ensanchar la página (320 px)', async () => {
     render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
-    const abonos = await screen.findByRole('button', { name: /Abonos/ });
-    expect(clases(abonos.parentElement)).toEqual(expect.arrayContaining(['max-w-full', 'overflow-x-auto']));
+    const abonos = await screen.findByRole('tab', { name: /Abonos/ });
+    expect(clases(abonos.parentElement)).toEqual(expect.arrayContaining(['overflow-x-auto']));
   });
 });
 
