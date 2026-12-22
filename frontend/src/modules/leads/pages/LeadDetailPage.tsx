@@ -294,6 +294,7 @@ export default function LeadDetailPage() {
           {PROCESO_EN_PRUEBAS && (
           <AgendaDelProspecto
             leadId={lead.id}
+            contactos={interacciones?.length || 0}
             projectId={lead.project_id}
             nombreProyecto={lead.proyecto_nombre}
             datos={{
