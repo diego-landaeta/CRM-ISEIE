@@ -319,7 +319,7 @@ export default function DisputasStripePage() {
         )}
         <label className="text-[13px] inline-flex items-center gap-1.5">
           <span className="text-muted-foreground" title="Las disputas que entraron desde esta fecha">Desde</span>
-          <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)}
+          <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} aria-label="Entraron desde"
             className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
         </label>
         <label className="text-[13px] inline-flex items-center gap-1.5">
