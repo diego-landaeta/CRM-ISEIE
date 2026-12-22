@@ -7,6 +7,7 @@ import {
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { toast } from '@/shared/hooks/useToast';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import ListenModePanel from '../components/ListenModePanel';
@@ -151,18 +152,18 @@ export default function WebhookDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-5 pb-8">
+      <Pantalla>
         <PageHeader title="Webhook" subtitle="Cargando…" />
-      </div>
+      </Pantalla>
     );
   }
 
   if (!webhook) {
     return (
-      <div className="space-y-5 pb-8">
+      <Pantalla>
         <PageHeader title="Webhook no encontrado" />
-        <Link to="/conexion/webhooks/prospectos" className="text-sm text-primary hover:underline">← Volver a webhooks</Link>
-      </div>
+        <p className="px-4 py-5 lg:px-6"><Link to="/conexion/webhooks/prospectos" className="text-sm text-primary hover:underline">← Volver a webhooks</Link></p>
+      </Pantalla>
     );
   }
 
@@ -178,7 +179,7 @@ export default function WebhookDetailPage() {
     : '';
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title={webhook.nombre}
         // `submissions_count` solo sube cuando el aviso se procesa bien (crea el
@@ -191,28 +192,28 @@ export default function WebhookDetailPage() {
             <Link
               to="/conexion/webhooks/prospectos"
               aria-label="Volver"
-              className="flex items-center gap-1 h-9 px-3 rounded-lg border border-border bg-secondary text-sm hover:bg-muted transition-colors"
+              className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
             >
               <ArrowLeft size={14} /> <span className="hidden sm:inline">Volver</span>
             </Link>
             <button
               onClick={toggleActive}
               aria-label={webhook.active ? 'Apagar' : 'Encender'}
-              className={`flex items-center gap-1 h-9 px-3 rounded-lg text-sm font-bold ${
+              className={`flex items-center gap-1 h-8 px-3 rounded-full text-[13px] font-medium ${
                 webhook.active
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                  ? 'bg-success-soft text-success-soft-foreground'
                   : 'bg-muted text-muted-foreground'
               }`}
             >
-              <Power size={14} weight="bold" /> {webhook.active ? 'ON' : 'OFF'}
+              <Power size={14} /> {webhook.active ? 'ON' : 'OFF'}
             </button>
             <button
               onClick={save}
               disabled={!dirty || saving}
               aria-label="Guardar"
-              className="flex items-center gap-1 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50"
+              className="flex items-center gap-1 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium disabled:opacity-50"
             >
-              <FloppyDisk size={14} weight="bold" /> <span className="hidden sm:inline">{saving ? 'Guardando...' : 'Guardar'}</span>
+              <FloppyDisk size={14} /> <span className="hidden sm:inline">{saving ? 'Guardando...' : 'Guardar'}</span>
             </button>
           </div>
         }
@@ -232,20 +233,20 @@ export default function WebhookDetailPage() {
         comprobar={<>Manda otro envío de prueba: debe salir en el historial de abajo con el prospecto o la solicitud creada, y el contador de «procesados con éxito» sube. Si no sube, revisa el mapeo o si el formulario externo está mandando el <code>Content-Type</code> correcto.</>}
       />
 
-      <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
-        <h3 className="text-sm font-bold uppercase text-muted-foreground">Datos básicos</h3>
+      <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+        <h3 className="text-sm font-semibold">Datos básicos</h3>
         <label className="block">
-          <span className="text-xs font-bold text-muted-foreground">Nombre interno</span>
+          <span className="text-xs font-medium text-muted-foreground">Nombre interno</span>
           <input
             value={webhook.nombre}
             onChange={(e) => patch({ nombre: e.target.value })}
-            className="mt-1 w-full h-9 px-3 rounded-lg border border-border bg-muted/30 text-sm"
+            className="mt-1 w-full max-w-xl h-9 px-3 rounded-[7px] border border-border bg-card text-sm"
           />
         </label>
 
         <div>
-          <p className="text-xs font-bold text-muted-foreground mb-2">¿Dónde van los datos?</p>
-          <div className="grid grid-cols-2 gap-2">
+          <p className="text-xs font-medium text-muted-foreground mb-2">¿Dónde van los datos?</p>
+          <div className="grid max-w-3xl grid-cols-2 gap-2">
             {DESTINATIONS.map((d) => {
               const sel = (webhook.destination || 'lead') === d.v;
               return (
@@ -253,13 +254,13 @@ export default function WebhookDetailPage() {
                   key={d.v}
                   type="button"
                   onClick={() => patch({ destination: d.v })}
-                  className={`flex items-start gap-2 p-3 rounded-xl border-2 text-left ${
-                    sel ? 'border-primary bg-primary/5' : 'border-border bg-muted/20 hover:bg-muted/40'
+                  className={`flex items-start gap-2 p-3 rounded-[7px] border text-left ${
+                    sel ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'
                   }`}
                 >
                   <d.Icon size={18} weight={sel ? 'fill' : 'regular'} className={sel ? 'text-primary' : 'text-muted-foreground'} />
                   <div>
-                    <p className="text-sm font-bold">{d.label}</p>
+                    <p className="text-sm font-medium">{d.label}</p>
                     <p className="text-[11px] text-muted-foreground">{d.desc}</p>
                   </div>
                 </button>
@@ -270,11 +271,11 @@ export default function WebhookDetailPage() {
       </section>
 
       {url && (
-        <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
-          <h3 className="text-sm font-bold uppercase text-muted-foreground">Endpoint del webhook (JSON)</h3>
+        <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+          <h3 className="text-sm font-semibold">Endpoint del webhook (JSON)</h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{url}</code>
-            <button onClick={() => copy(url)} className="h-9 w-9 inline-flex items-center justify-center rounded bg-muted hover:bg-muted/70" aria-label="Copiar URL">
+            <button onClick={() => copy(url)} className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Copiar URL">
               <Copy size={14} />
             </button>
           </div>
@@ -282,10 +283,10 @@ export default function WebhookDetailPage() {
             Método: <strong>POST</strong> · Content-Type: <strong>application/json</strong> · Para Elementor → Form → Webhook, Make/Zapier, código custom, etc.
           </p>
           <details className="text-xs">
-            <summary className="cursor-pointer font-bold text-muted-foreground">Ejemplo curl</summary>
+            <summary className="cursor-pointer font-medium text-muted-foreground">Ejemplo curl</summary>
             <div className="mt-2 flex gap-2">
               <pre className="flex-1 p-2.5 bg-muted/40 rounded overflow-x-auto whitespace-pre text-[11px]">{curlExample}</pre>
-              <button onClick={() => copy(curlExample)} className="h-9 w-9 inline-flex items-center justify-center rounded bg-muted hover:bg-muted/70 self-start" aria-label="Copiar curl">
+              <button onClick={() => copy(curlExample)} className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground self-start" aria-label="Copiar curl">
                 <Copy size={14} />
               </button>
             </div>
@@ -294,13 +295,13 @@ export default function WebhookDetailPage() {
       )}
 
       {mailhookUrl && (
-        <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
-          <h3 className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
+        <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+          <h3 className="text-sm font-semibold flex items-center gap-2">
             Endpoint del mailhook (email entrante)
           </h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{mailhookUrl}</code>
-            <button onClick={() => copy(mailhookUrl)} className="h-9 w-9 inline-flex items-center justify-center rounded bg-muted hover:bg-muted/70" aria-label="Copiar URL mailhook">
+            <button onClick={() => copy(mailhookUrl)} className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Copiar URL mailhook">
               <Copy size={14} />
             </button>
           </div>
@@ -309,10 +310,10 @@ export default function WebhookDetailPage() {
             Conecta este URL a un servicio de email-to-webhook que reenvíe los emails recibidos como JSON.
           </p>
           <details className="text-xs">
-            <summary className="cursor-pointer font-bold text-muted-foreground">Cómo configurarlo (3 opciones)</summary>
+            <summary className="cursor-pointer font-medium text-muted-foreground">Cómo configurarlo (3 opciones)</summary>
             <div className="mt-3 space-y-3 pl-2">
               <div>
-                <p className="font-bold text-foreground">A) Cloudflare Email Routing (gratis)</p>
+                <p className="font-medium text-foreground">A) Cloudflare Email Routing (gratis)</p>
                 <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
                   <li>En Cloudflare → tu dominio → Email Routing → Routes</li>
                   <li>Crea una dirección: <code className="bg-muted/40 px-1 rounded">leads-{webhook.embed_id?.slice(4, 12)}@tudominio.com</code></li>
@@ -321,7 +322,7 @@ export default function WebhookDetailPage() {
                 </ol>
               </div>
               <div>
-                <p className="font-bold text-foreground">B) Brevo Inbound Webhook</p>
+                <p className="font-medium text-foreground">B) Brevo Inbound Webhook</p>
                 <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
                   <li>Brevo Dashboard → Transactional → Settings → Inbound Parsing</li>
                   <li>Webhook URL: <code className="bg-muted/40 px-1 rounded break-all">{mailhookUrl}</code></li>
@@ -329,7 +330,7 @@ export default function WebhookDetailPage() {
                 </ol>
               </div>
               <div>
-                <p className="font-bold text-foreground">C) Mailgun Routes</p>
+                <p className="font-medium text-foreground">C) Mailgun Routes</p>
                 <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
                   <li>Mailgun → Routes → Create Route</li>
                   <li>Action: <code className="bg-muted/40 px-1 rounded">forward("{mailhookUrl}")</code></li>
@@ -345,8 +346,8 @@ export default function WebhookDetailPage() {
         </section>
       )}
 
-      <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
-        <h3 className="text-sm font-bold uppercase text-muted-foreground">Listen mode</h3>
+      <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+        <h3 className="text-sm font-semibold">Listen mode</h3>
         <ListenModePanel
           webhookId={webhook.id}
           listening={listening}
@@ -356,8 +357,8 @@ export default function WebhookDetailPage() {
       </section>
 
       {samplePayload && (
-        <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
-          <h3 className="text-sm font-bold uppercase text-muted-foreground">Mapeo del payload</h3>
+        <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+          <h3 className="text-sm font-semibold">Mapeo del payload</h3>
           <PayloadMapper
             payload={samplePayload}
             mapping={mapping}
@@ -370,14 +371,16 @@ export default function WebhookDetailPage() {
         </section>
       )}
 
-      <EventsHistory webhookId={webhook.id} />
+      <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
+        <EventsHistory webhookId={webhook.id} />
+      </div>
 
-      <section className="flex justify-end pt-2">
+      <section className="flex justify-end px-4 py-4 lg:px-6">
         <button
           onClick={remove}
-          className="flex items-center gap-1 h-9 px-3 rounded-lg border border-red-200 dark:border-red-900 bg-red-50/50 dark:bg-red-950/30 text-red-600 dark:text-red-400 text-xs font-bold hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors"
+          className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-destructive hover:bg-destructive-soft transition-colors"
         >
-          <Trash size={12} weight="bold" /> Eliminar webhook
+          <Trash size={13} /> Eliminar webhook
         </button>
       </section>
 
@@ -392,6 +395,6 @@ export default function WebhookDetailPage() {
           onCancel={() => setConfirmDelete(false)}
         />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }
