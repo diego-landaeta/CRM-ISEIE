@@ -22,6 +22,7 @@ import { ReglasDeLosLinks, WebhookDeLaCuentaBloque } from '@/modules/links-pago/
 import CodigosPromocionales from '@/modules/links-pago/components/CodigosPromocionales';
 import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { GRUPOS_DE_FUNCIONES_MOODLE, faltasDeFunciones, type FuncionesProbadas } from '../lib/funcionesMoodle';
 
 /** Cuántas funciones pide el CRM al servicio del Moodle (CRM#925): 12. */
@@ -137,7 +138,8 @@ export default function IntegrationsPage() {
     const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
     return () => clearTimeout(t);
   }, [marcada, pid]);
-  const anillo = (s: Seccion, tambien = false) => `scroll-mt-4 rounded-lg ${marcada === s || tambien ? 'ring-2 ring-primary' : ''}`;
+  // La conexión pedida se marca con una línea de color a la izquierda, sin caja.
+  const anillo = (s: Seccion, tambien = false) => `scroll-mt-4 ${marcada === s || tambien ? 'relative before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-primary' : ''}`;
   // La salud de las conexiones de cada campus (CRM#533): superadmin y admin.
   const { can } = usePermission();
   const verSalud = can('integrations.salud');
@@ -149,12 +151,12 @@ export default function IntegrationsPage() {
     && (can('links_pago.configurar') || can('integrations.edit'));
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title={(
           <span className="flex items-center gap-2">
             Integraciones
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400">PRUEBAS</span>
+            <EtiquetaEnPruebas />
           </span>
         ) as unknown as string}
         subtitle={`Las conexiones de ${activeProject?.nombre || 'este campus'}: qué funciona, qué falta y cómo conectarlo.`}
@@ -163,12 +165,15 @@ export default function IntegrationsPage() {
         actions={pid ? <VerRecorrido id="integraciones-stripe" /> : null}
       />
 
+      {/* Cada bloque de borde a borde, separado por una línea fina (pasada 3). */}
+      {/* Un panel apagado (PayPal, Monitask) no deja una franja vacía. */}
+      <div className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
       {/* Lo primero, el panel de conexiones (04/12): qué funciona y qué falta. */}
       <PanelDeConexiones params={pid ? { projectId: pid } : {}} alElegir={irA} />
 
       {/* Lo técnico, plegado (04/12): primero el panel, que es lo que se usa. */}
-      <details className="bg-card border border-border rounded-lg p-4 text-sm group">
-        <summary className="cursor-pointer font-semibold flex items-center gap-1.5 text-muted-foreground">
+      <details className="text-sm group">
+        <summary className="cursor-pointer font-medium flex items-center gap-1.5 text-muted-foreground hover:text-foreground">
           <Question size={14} weight="bold" /> Cómo funciona esto
         </summary>
         <div className="text-xs text-muted-foreground space-y-1.5 mt-3">
@@ -192,11 +197,11 @@ export default function IntegrationsPage() {
       </div>
 
       {!pid ? (
-        <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
+        <div className="text-center text-muted-foreground">
           Selecciona un proyecto en el sidebar para configurar sus integraciones.
         </div>
       ) : (
-        <div className="space-y-5">
+        <>
           <div id="integracion-stripe" className={anillo('stripe')}><StripeCard projectId={pid} /></div>
           {/* PayPal (#766): solo si el servidor tiene encendido PAYPAL_COBROS_ACTIVO. */}
           <div id="integracion-paypal" className={anillo('paypal')}><PaypalSiEstaEncendido key={`paypal-${pid}`} projectId={pid} /></div>
@@ -223,10 +228,11 @@ export default function IntegrationsPage() {
           <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>
           <div id="integracion-gsc" className={anillo('gsc')}><GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" /></div>
           {/* La centralita (gemela de CRM#137): llamar desde el CRM y el registro de llamadas. */}
-          {zadarma && <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard key={`zadarma-${pid}`} projectId={pid} /></div>}
-        </div>
+          {zadarma && <div id="integracion-zadarma" className="scroll-mt-4"><ZadarmaCard key={`zadarma-${pid}`} projectId={pid} /></div>}
+        </>
       )}
-    </div>
+      </div>
+    </Pantalla>
   );
 }
 
@@ -304,7 +310,7 @@ function StripeCard({ projectId }: { projectId: number }) {
     try {
       const res = await client.post<{ ok: boolean; message: string; livemode?: boolean }>(`/integrations/stripe/test?projectId=${projectId}`);
       if (res.success) {
-        toast({ title: '✓ Conexión OK', description: res.data?.message });
+        toast({ title: 'Conexión OK', description: res.data?.message });
       } else {
         toast({ title: 'Test falló', description: (res as { error?: string }).error || 'Error desconocido', variant: 'destructive' });
       }
@@ -577,7 +583,7 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
     try {
       const res = await client.post<{ ok: boolean; message: string; permisos?: Permisos }>(`/integrations/stripe_links/test?projectId=${projectId}`);
       setPermisos(res.data?.permisos || null);
-      if (res.success) toast({ title: '✓ Conexión OK', description: res.data?.message });
+      if (res.success) toast({ title: 'Conexión OK', description: res.data?.message });
       else toast({ title: 'La prueba ha fallado', description: res.data?.message || 'Stripe no ha contestado.', variant: 'destructive' });
       await load();
     } catch (e: unknown) {
@@ -614,7 +620,7 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
           <h3 className="font-semibold text-base flex flex-wrap items-center gap-2">
             Links de pago
             {SOLO_EN_PRUEBAS && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-soft text-warning-soft-foreground">PRUEBAS</span>
+              <EtiquetaEnPruebas />
             )}
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -778,7 +784,7 @@ function BrevoCard({ projectId }: { projectId: number }) {
     try {
       const res = await client.post<{ ok: boolean; message: string; email?: string }>(`/integrations/brevo/test?projectId=${projectId}`);
       if (res.success) {
-        toast({ title: '✓ Conexión OK', description: res.data?.message });
+        toast({ title: 'Conexión OK', description: res.data?.message });
       } else {
         toast({ title: 'Test falló', description: (res as { error?: string }).error || 'Error desconocido', variant: 'destructive' });
       }
@@ -971,7 +977,7 @@ function PaypalCard({ projectId }: { projectId: number }) {
     setTesting(true);
     try {
       const res = await client.post<{ ok: boolean; message: string }>(`/integrations/paypal/test?projectId=${projectId}`);
-      if (res.success) toast({ title: '✓ Conexión OK', description: res.data?.message });
+      if (res.success) toast({ title: 'Conexión OK', description: res.data?.message });
       else toast({ title: 'Test falló', description: res.data?.message || 'Error desconocido', variant: 'destructive' });
       await load();
     } catch (e: unknown) {
@@ -1165,7 +1171,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
         // CRM#925: el token vale, pero al servicio le faltan funciones (la lista, en la tarjeta).
         toast({ title: 'Conecta, pero faltan funciones', description: res.data?.message });
       } else if (res.success) {
-        toast({ title: '✓ Conexión OK', description: res.data?.message });
+        toast({ title: 'Conexión OK', description: res.data?.message });
       } else {
         toast({ title: 'La prueba ha fallado', description: res.data?.message || (res as { error?: string }).error || 'El campus no ha contestado.', variant: 'destructive' });
       }
