@@ -43,7 +43,11 @@ const cli = new pg.Client({ connectionString: URL_BD });
 
 function sinOwnerTo(sql) {
   if (!enLocal) return sql;
-  return sql.replace(/^\s*ALTER\s+(TABLE|SEQUENCE|TYPE|VIEW)\s+[^\n;]*OWNER\s+TO[^\n;]*;\s*$/gim, '');
+  return sql
+    .replace(/^\s*ALTER\s+(TABLE|SEQUENCE|TYPE|VIEW)\s+[^\n;]*OWNER\s+TO[^\n;]*;\s*$/gim, '')
+    // Igual que arriba: GRANT sueltos a crm_iseie_user (052, 084) que en local no existe.
+    // No toca crm_user (sí existe) ni los GRANT dentro de un IF EXISTS (los protege Postgres solo).
+    .replace(/^GRANT\s+[^\n;]*\bcrm_iseie_user\b[^\n;]*;\s*$/gim, '');
 }
 
 async function aplicar() {
