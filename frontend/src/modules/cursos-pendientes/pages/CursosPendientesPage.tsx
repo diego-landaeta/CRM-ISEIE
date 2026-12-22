@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Warning, GraduationCap, Hourglass, Users, ArrowClockwise } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/shared/hooks/useToast';
@@ -121,20 +122,20 @@ export default function CursosPendientesPage() {
   const tutoras = resumen?.carga_por_tutora || [];
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Cursos pendientes"
         subtitle="Las formaciones vendidas que todavía no existen en el campus: quién las crea, para cuándo y qué alumnas esperan"
       />
 
       {venceEstaSemana > 0 && (
-        <p className="flex items-center gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground" role="status">
-          <Hourglass size={16} weight="bold" /> Esta semana {venceEstaSemana === 1 ? 'vence 1 curso' : `vencen ${venceEstaSemana} cursos`}.
+        <p className="flex items-center gap-2 border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6" role="status">
+          <Hourglass size={16} /> Esta semana {venceEstaSemana === 1 ? 'vence 1 curso' : `vencen ${venceEstaSemana} cursos`}.
         </p>
       )}
 
       {/* El campus es lo primero: una pestaña por campus, con sus contadores, también los que están a 0. */}
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Campus">
+      <div className="flex overflow-x-auto border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Campus">
         <PestañaCampus
           activa={campus === 'todos'} onClick={() => setCampus('todos')}
           nombre="Todos los campus" abiertos={resumen?.total.abiertos ?? 0} retrasados={resumen?.total.retrasados ?? 0} esperando={resumen?.total.alumnas_esperando ?? 0}
@@ -148,10 +149,10 @@ export default function CursosPendientesPage() {
       </div>
 
       {veSubidas && (
-        <div className="inline-flex rounded-md border border-border bg-card p-0.5 text-xs font-bold" role="tablist" aria-label="Vista">
+        <div className="flex border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Vista">
           {([['cursos', 'Cursos'], ['subidas', 'Control de subidas']] as const).map(([v, etiqueta]) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={`rounded px-3 py-1.5 ${vista === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'}`}>
+              className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${vista === v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
               {etiqueta}
             </button>
           ))}
@@ -161,7 +162,7 @@ export default function CursosPendientesPage() {
       {enSubidas ? (
         <ControlDeSubidas projectId={campus === 'todos' ? null : campus} issuerId={null} onAbrirCurso={setAbierto} />
       ) : (<>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {contadores && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
             <span><strong className="tabular-nums">{contadores.abiertos}</strong> abiertos</span>
@@ -187,21 +188,21 @@ export default function CursosPendientesPage() {
           </select>
         )}
         <button type="button" onClick={cargar} aria-label="Actualizar" disabled={cargando}
-          className="inline-flex h-8 items-center rounded-md border border-border bg-card px-2.5 hover:bg-muted disabled:opacity-50">
+          className="inline-flex h-8 items-center rounded-[7px] px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
           <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
         </button>
         {puedeCrear && (
           <button type="button" onClick={() => setCreando(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
-            <Plus size={14} weight="bold" /> Nuevo pendiente
+            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+            <Plus size={14} /> Nuevo pendiente
           </button>
         )}
       </div>
 
       {cargando && !cursos.length ? (
-        <p className="p-6 text-center text-sm text-muted-foreground">Cargando…</p>
+        <p className="border-b border-border bg-card p-6 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : !cursos.length ? (
-        <div className="rounded-lg border border-border bg-card">
+        <div className="border-b border-border bg-card">
           <EmptyState
             icon={GraduationCap}
             title={campus === 'todos' ? 'No hay cursos pendientes' : 'Este campus está al día'}
@@ -209,41 +210,41 @@ export default function CursosPendientesPage() {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <div className="overflow-x-auto border-b border-border bg-card [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground">
+            <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>
-                <th className="px-4 py-2.5 text-left font-bold">Formación</th>
-                <th className="px-3 py-2.5 text-right font-bold">Alumnas</th>
-                <th className="px-3 py-2.5 text-left font-bold">Fecha comprometida</th>
-                <th className="px-3 py-2.5 text-right font-bold" title="Negativo = retrasado">Días</th>
-                <th className="px-3 py-2.5 text-left font-bold">Estado</th>
-                <th className="px-3 py-2.5 text-left font-bold">Avance</th>
-                <th className="px-3 py-2.5 text-left font-bold">Tutora</th>
+                <th className="px-4 py-2.5 text-left font-medium">Formación</th>
+                <th className="px-3 py-2.5 text-right font-medium">Alumnas</th>
+                <th className="px-3 py-2.5 text-left font-medium">Fecha comprometida</th>
+                <th className="px-3 py-2.5 text-right font-medium" title="Negativo = retrasado">Días</th>
+                <th className="px-3 py-2.5 text-left font-medium">Estado</th>
+                <th className="px-3 py-2.5 text-left font-medium">Avance</th>
+                <th className="px-3 py-2.5 text-left font-medium">Tutora</th>
               </tr>
             </thead>
             <tbody>
               {grupos.map(([id, g]) => (
                 <Fragment key={id}>
                   {campus === 'todos' && (
-                    <tr className="bg-muted/30"><td colSpan={7} className="px-4 py-1.5 text-xs font-bold">{g.nombre}</td></tr>
+                    <tr className="bg-muted/30"><td colSpan={7} className="px-4 py-1.5 text-xs font-medium text-muted-foreground">{g.nombre}</td></tr>
                   )}
                   {g.filas.map((c) => (
                     <tr
                       key={c.id} onClick={() => setAbierto(c.id)}
-                      className={`cursor-pointer border-t border-border hover:bg-muted/40 ${c.retrasado ? 'bg-destructive/5' : ''}`}
+                      className={`cursor-pointer border-t border-border/60 hover:bg-muted/40 ${c.retrasado ? 'bg-destructive/5' : ''}`}
                     >
                       <td className="px-4 py-2.5">
-                        <p className="font-semibold">{c.nombre}</p>
+                        <p className="font-medium">{c.nombre}</p>
                         <p className="text-[11px] text-muted-foreground">{TIPOS[c.tipo]}</p>
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{c.alumnas_esperando}{c.alumnas_total !== c.alumnas_esperando ? <span className="text-muted-foreground"> / {c.alumnas_total}</span> : null}</td>
                       <td className={`px-3 py-2.5 ${c.retrasado ? 'font-semibold text-destructive' : ''}`}>{fecha(c.fecha_comprometida)}</td>
-                      <td className={`px-3 py-2.5 text-right tabular-nums ${c.retrasado ? 'font-bold text-destructive' : ''}`}>
+                      <td className={`px-3 py-2.5 text-right tabular-nums whitespace-nowrap ${c.retrasado ? 'font-medium text-destructive' : ''}`}>
                         {c.retrasado && <Warning size={12} weight="fill" className="mr-1 inline" />}{dias(c)}
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${ESTADO_TONO[c.estado]}`}>{ESTADOS[c.estado]}</span>
+                        <span className={`whitespace-nowrap rounded-full px-1.5 py-px text-[11px] font-medium ${ESTADO_TONO[c.estado]}`}>{ESTADOS[c.estado]}</span>
                       </td>
                       <td className="px-3 py-2.5 text-xs"><Avance c={c} /></td>
                       <td className="px-3 py-2.5 text-xs">{c.tutora || <span className="text-muted-foreground">Sin asignar</span>}</td>
@@ -275,7 +276,7 @@ export default function CursosPendientesPage() {
           onCreado={() => { setCreando(false); cargar(); }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -285,10 +286,10 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
   return (
     <button
       type="button" role="tab" aria-selected={activa} onClick={onClick}
-      className={`rounded-lg border px-3 py-2 text-left transition-colors ${activa ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted/50'}`}
+      className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-left transition-colors ${activa ? 'border-primary' : 'border-transparent hover:bg-muted/40'}`}
     >
-      <p className="text-xs font-bold">{nombre}</p>
-      <p className="mt-0.5 flex gap-2 text-[11px] text-muted-foreground tabular-nums">
+      <p className={`whitespace-nowrap text-[13px] font-medium ${activa ? 'text-foreground' : 'text-muted-foreground'}`}>{nombre}</p>
+      <p className="mt-0.5 flex gap-2 whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
         <span>{abiertos} abiertos</span>
         <span className={retrasados ? 'font-semibold text-destructive' : ''}>{retrasados} retrasados</span>
         <span className="inline-flex items-center gap-0.5"><Users size={10} /> {esperando}</span>
@@ -300,43 +301,43 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
 /** La carga de cada tutora y el tiempo medio venta → habilitada, por campus (solo supervisión). */
 function SupervisionCarga({ resumen }: { resumen: Resumen }) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-lg border border-border bg-card p-4">
+    <div className="grid grid-cols-1 border-b border-border bg-card md:grid-cols-2">
+      <div className="min-w-0 overflow-x-auto border-b border-border px-4 py-5 md:border-b-0 md:border-r lg:px-6">
         <h2 className="text-sm font-semibold">Carga por tutora</h2>
         <p className="mb-2 text-xs text-muted-foreground">Cursos abiertos; un máster pesa más que un curso.</p>
         <table className="w-full text-xs">
           <thead className="text-muted-foreground"><tr>
-            <th className="py-1 text-left font-bold">Tutora</th><th className="py-1 text-right font-bold">Cursos</th>
-            <th className="py-1 text-right font-bold">Diplomados</th><th className="py-1 text-right font-bold">Másters</th>
-            <th className="py-1 text-right font-bold">Retrasados</th>
+            <th className="py-1 text-left font-medium">Tutora</th><th className="py-1 text-right font-medium">Cursos</th>
+            <th className="py-1 text-right font-medium">Diplomados</th><th className="py-1 text-right font-medium">Másters</th>
+            <th className="py-1 text-right font-medium">Retrasados</th>
           </tr></thead>
           <tbody>
             {resumen.carga_por_tutora!.map((t) => (
               <tr key={t.tutor_id} className="border-t border-border">
-                <td className="py-1.5 font-semibold">{t.tutora}</td>
+                <td className="py-1.5 font-medium">{t.tutora}</td>
                 <td className="py-1.5 text-right tabular-nums">{t.cursos}</td>
                 <td className="py-1.5 text-right tabular-nums">{t.diplomados}</td>
                 <td className="py-1.5 text-right tabular-nums">{t.masters}</td>
-                <td className={`py-1.5 text-right tabular-nums ${t.retrasados ? 'font-bold text-destructive' : ''}`}>{t.retrasados}</td>
+                <td className={`py-1.5 text-right tabular-nums ${t.retrasados ? 'font-medium text-destructive' : ''}`}>{t.retrasados}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <div className="rounded-lg border border-border bg-card p-4">
+      <div className="min-w-0 overflow-x-auto px-4 py-5 lg:px-6">
         <h2 className="text-sm font-semibold">Tiempos, por campus</h2>
         <p className="mb-2 text-xs text-muted-foreground">Desde la venta hasta que la alumna queda habilitada, y publicados con alguien sin habilitar más de 48 h.</p>
         <table className="w-full text-xs">
           <thead className="text-muted-foreground"><tr>
-            <th className="py-1 text-left font-bold">Campus</th><th className="py-1 text-right font-bold">Días medios</th>
-            <th className="py-1 text-right font-bold">Sin habilitar +48 h</th>
+            <th className="py-1 text-left font-medium">Campus</th><th className="py-1 text-right font-medium">Días medios</th>
+            <th className="py-1 text-right font-medium">Sin habilitar +48 h</th>
           </tr></thead>
           <tbody>
             {(resumen.indicadores || []).map((i) => (
               <tr key={i.project_id} className="border-t border-border">
-                <td className="py-1.5 font-semibold">{i.campus}</td>
+                <td className="py-1.5 font-medium">{i.campus}</td>
                 <td className="py-1.5 text-right tabular-nums">{i.dias_medios_venta_a_habilitada ?? '—'}</td>
-                <td className={`py-1.5 text-right tabular-nums ${i.publicados_sin_habilitar ? 'font-bold text-destructive' : ''}`}>{i.publicados_sin_habilitar}</td>
+                <td className={`py-1.5 text-right tabular-nums ${i.publicados_sin_habilitar ? 'font-medium text-destructive' : ''}`}>{i.publicados_sin_habilitar}</td>
               </tr>
             ))}
           </tbody>
