@@ -270,45 +270,45 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
   return (
     <>
-      {cuadroNumero}
-      {envioDe && (
-        <EnvioFacturaDialog conversionId={envioDe.conversion_id} cliente={envioDe.cliente}
-          onClose={() => setEnvioDe(null)} onGuardado={() => { cargar(); }} />
-      )}
-      <div className="border-b border-border px-4 py-4 lg:px-6" data-recorrido="cola-facturacion">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Receipt size={16} /> Cola de facturación{titulo ? ` · ${titulo}` : ''}
+    {envioDe && (
+      <EnvioFacturaDialog conversionId={envioDe.conversion_id} cliente={envioDe.cliente}
+        onClose={() => setEnvioDe(null)} onGuardado={() => { cargar(); }} />
+    )}
+    <div className="bg-card border border-border rounded-lg p-4" data-recorrido="cola-facturacion">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h3 className="font-semibold flex items-center gap-2">
+            <Receipt size={16} weight="bold" /> Cola de facturación{titulo ? ` · ${titulo}` : ''}
           </h3>
-          <p className="mt-0.5 max-w-[62ch] text-xs text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground mt-1 max-w-[52ch]">
             Todo cobro sin factura sale aquí por orden de fecha y, dentro del día,
             por la hora del cargo en Stripe, venga de Stripe o lo registre una
             gestora. Se emiten en orden para que la numeración no se descoloque.
           </p>
         </div>
-        <dl className="flex shrink-0 items-baseline gap-6 text-sm">
-          <div>
-            <dt className="text-xs text-muted-foreground">Por generar factura</dt>
-            <dd className="font-semibold tabular-nums">{estado.pagos_sin_factura}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Importe en cola</dt>
-            <dd className="font-semibold tabular-nums">{fmt(estado.importe_sin_factura)}</dd>
-          </div>
-        </dl>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 mt-4 text-sm">
+        <div className="bg-muted/40 rounded-md p-3">
+          <p className="text-[11px] text-muted-foreground">Por generar factura</p>
+          <p className="font-bold tabular-nums mt-0.5">{estado.pagos_sin_factura}</p>
+        </div>
+        <div className="bg-muted/40 rounded-md p-3">
+          <p className="text-[11px] text-muted-foreground">Importe en cola</p>
+          <p className="font-bold tabular-nums mt-0.5">{fmt(estado.importe_sin_factura)}</p>
+        </div>
       </div>
 
       {estado.pagos_sin_factura === 0 && (estado.proformas_pendientes?.length || 0) === 0 && (
-        <p className="mt-2 flex items-center gap-2 text-xs text-success">
-          <CheckCircle size={14} weight="fill" />
+        <div className="mt-4 flex items-center gap-2 text-[12px] text-emerald-600 dark:text-emerald-400">
+          <CheckCircle size={16} weight="fill" />
           Todo facturado: no queda ningún cobro por generar.
-        </p>
+        </div>
       )}
 
       {(estado.por_dia?.length || 0) > 0 && (
         <div className="mt-4">
-          <h4 className="mb-2 text-xs font-medium text-muted-foreground">Por día</h4>
+          <h4 className="text-[11px] font-bold text-muted-foreground mb-2">Por día</h4>
           <div className="flex gap-1.5 flex-wrap">
             {estado.por_dia!.map((d, i) => (
               <span
@@ -332,7 +332,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
       )}
 
       {meToca && !resaltado && (
-        <p role="note" data-testid="cobro-no-en-cola" className="mt-3 text-xs text-warning-soft-foreground">
+        <p role="note" data-testid="cobro-no-en-cola" className="mt-3 text-[11px] text-warning-soft-foreground rounded-md border border-warning/30 bg-warning-soft px-2.5 py-1.5">
           El cobro de esa venta no sale en esta cola: o ya tiene factura, o queda antes de la fecha
           {' '}«al día» o del año que se factura, o está más abajo de los que se muestran.
         </p>
@@ -340,8 +340,8 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
       <AvisosDeOrden cola={cola} />
       {cola.length > 0 && (
         <div className="mt-3">
-          <div className="-mx-4 max-h-72 overflow-auto border-y border-border lg:-mx-6">
-            <table className="tabla-cifras w-full text-[11px]">
+          <div className="max-h-72 overflow-auto border border-border rounded-md">
+            <table className="w-full text-[11px]">
               <thead className="bg-muted/50 text-muted-foreground sticky top-0">
                 <tr>
                   <th className="text-left px-2 py-1.5 font-bold">Fecha del pago</th>

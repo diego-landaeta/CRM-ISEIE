@@ -170,10 +170,6 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
   const faltan = tarjetas.filter((t) => t.estado === 'sin' || t.estado === 'error').length
     + equipo.filter((e) => e.estado === 'sin').length;
 
-  // Rediseño #1441 (pasada 3), como «Conexiones» en la propuesta (mocks/v2/ajustes.png): una fila
-  // por servicio —nombre, para qué sirve, su estado y el botón— agrupadas, sin tarjetas en rejilla.
-  const BOTON = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-  const FILA = 'flex items-center gap-4 py-3';
   return (
     <section aria-labelledby="panel-conexiones-titulo" className="space-y-4" data-testid="panel-conexiones">
       <div className="bg-card border border-border rounded-lg p-5">
@@ -187,34 +183,35 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
         </p>
       </div>
 
-      {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
-        <div key={grupo} className="space-y-2" data-testid={`grupo-${grupo}`}>
-          <h3 className="text-[13px] font-medium text-muted-foreground">{grupo}</h3>
-          <ul className="divide-y divide-border border-y border-border">
-            {items.map(({ def, estado, texto }) => (
-              <li key={def.clave} className={FILA}>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{def.nombre}</p>
-                  <p className="text-[13px] text-muted-foreground">{def.frase}</p>
-                </div>
-                <span className="shrink-0" title={AYUDA[estado]}>
-                  <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
-                </span>
-                {!varios && uno && estado !== 'apagado' && (
-                  <button type="button" onClick={() => alElegir(uno.id, def.seccion)} className={BOTON}
-                    aria-label={`${estado === 'ok' ? 'Revisar' : 'Conectar'} ${def.nombre}`}>
-                    {estado === 'ok' ? 'Revisar' : 'Conectar'}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      {equipo.length > 0 && (
-        <div className="space-y-2" data-testid="grupo-Equipo">
-          <h3 className="text-[13px] font-medium text-muted-foreground">Equipo · de todo el CRM</h3>
-          <ul className="divide-y divide-border border-y border-border">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
+          <div key={grupo} className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid={`grupo-${grupo}`}>
+            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{grupo}</h3>
+            <ul className="space-y-3">
+              {items.map(({ def, estado, texto }) => (
+                <li key={def.clave} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold">{def.nombre}</p>
+                    <p className="text-xs text-muted-foreground">{def.frase}</p>
+                    <p className="mt-1" title={AYUDA[estado]}>
+                      <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
+                    </p>
+                  </div>
+                  {!varios && uno && estado !== 'apagado' && (
+                    <button type="button" onClick={() => alElegir(uno.id, def.seccion)}
+                      className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[32px]"
+                      aria-label={`${estado === 'ok' ? 'Revisar' : 'Conectar'} ${def.nombre}`}>
+                      {estado === 'ok' ? 'Revisar' : 'Conectar'} <ArrowRight size={12} weight="bold" />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {equipo.length > 0 && (
+          <div className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid="grupo-Equipo">
+            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Equipo · de todo el CRM</h3>
             {equipo.map((e) => (
               <div key={e.nombre} className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -270,8 +267,8 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
     </tr>
   );
   return (
-    <div className="overflow-hidden border-y border-border" data-testid="tabla-conexiones">
-      <div className="py-3 border-b border-border">
+    <div className="bg-card border border-border rounded-lg overflow-hidden" data-testid="tabla-conexiones">
+      <div className="px-4 py-3 border-b border-border">
         <h3 className="text-sm font-semibold">Cada campus, conexión por conexión</h3>
         <p className="text-xs text-muted-foreground mt-0.5">Pulsa un estado para abrir ese campus justo en esa conexión.</p>
       </div>

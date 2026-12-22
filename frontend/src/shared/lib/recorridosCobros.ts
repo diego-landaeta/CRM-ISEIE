@@ -326,7 +326,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('stripe-cifras'),
         titulo: 'Lo que hay que mirar',
-        texto: 'Las cifras de arriba: los pagos fallidos, las disputas abiertas y los pagos sin asociar a ningún alumno. Pulsa «Fallidos» o «Sin asociar» y la tabla deja solo esos.',
+        texto: 'Los pagos fallidos, las disputas abiertas y los pagos sin asociar a ningún alumno. Si «Sin asociar» dice «Revisar», hay trabajo.',
       },
       {
         donde: anclaje('stripe-filtros'),
@@ -337,12 +337,12 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
         donde: anclaje('stripe-asociar'),
         permiso: 'stripe.edit',
         titulo: 'Asociar un pago',
-        texto: '«Sin asociar» en rojo es un pago que no está unido a ningún alumno. Pulsa «Asociar», elige su venta y sale su factura. Si dice «Antes del corte», no lo asocies: ya se facturó fuera del CRM.',
+        texto: 'Un pago en rojo no está unido a ningún alumno. Pulsa «Asociar», elige su venta y sale su factura. Si dice «Antes del corte», no lo asocies: ya se facturó fuera del CRM.',
       },
       {
         donde: anclaje('stripe-sin-asociar'),
         titulo: 'Un pago sin alumno',
-        texto: '«Sin asociar» en rojo es un pago que no está unido a ningún alumno. Pon el correo del pago en la ficha del alumno y pulsa «Sincronizar»: se une solo.',
+        texto: 'Un pago en rojo no está unido a ningún alumno. Pon el correo del pago en la ficha del alumno y pulsa «Sincronizar»: se une solo.',
       },
       {
         donde: anclaje('stripe-disputa'),
