@@ -349,7 +349,7 @@ export async function create(data, userId) {
        ) RETURNING *`,
       [
         data.projectId, data.conversionId || null, data.leadId || null, data.paymentId || null,
-        serie, ano, numero, codigo, data.fechaEmision || new Date(),
+        serie, ano, numero, codigo, data.fechaEmision || hoyEnMadrid(),
         // Columnas cliente_* son NOT NULL: en proforma/borrador pueden faltar → fallback '—'.
         data.clienteNombre, data.clienteNif || '—', data.clienteDireccion || '—',
         data.clienteCiudad || '—', data.clienteCp || '—', data.clientePais || '—',
