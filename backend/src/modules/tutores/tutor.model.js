@@ -576,14 +576,38 @@ export async function guardarAjustes({ aplicaDesde, pctPorDefecto, updatedBy }) 
 //
 // El proyecto se toma de la FORMACION, no de la venta: es la formacion la que
 // tiene tutor, y es su proyecto el que paga.
+/*
+  LA APOSTILLA NO DA COMISIÓN AL TUTOR (Diego, 23/12/2026: «no puede ser»).
+
+  Un adicional (el producto con `servicio`: hoy, la Apostilla de La Haya) se vende
+  con la formación, pero el tutor no lo da. De cada cobro solo cuenta la parte de
+  la formación, con el mismo reparto que la factura (conversions/adicionales.js):
+  el primer cobro paga primero el adicional y, si no llega, sigue el siguiente. El
+  cobro propio de un adicional (origen «adicional») no cuenta nada.
+*/
+const BASE_DEL_TUTOR = `CROSS JOIN LATERAL (
+        SELECT CASE
+                 WHEN cp.origen::text = 'adicional' THEN 0
+                 WHEN cp.importe <= 0 THEN cp.importe
+                 ELSE cp.importe - LEAST(cp.importe, GREATEST(0,
+                   (SELECT COALESCE(SUM(COALESCE(ci.subtotal, ci.cantidad * ci.precio_unitario)), 0)
+                      FROM conversion_items ci JOIN products ps ON ps.id = ci.product_id
+                     WHERE ci.conversion_id = cp.conversion_id AND ps.servicio IS NOT NULL
+                       AND NOT COALESCE(ci.cobro_aparte, false))
+                   - (SELECT COALESCE(SUM(a.importe), 0) FROM conversion_payments a
+                       WHERE a.conversion_id = cp.conversion_id AND a.origen::text IS DISTINCT FROM 'adicional'
+                         AND (a.fecha, a.id) < (cp.fecha, cp.id))))
+               END AS importe
+       ) formacion`;
+
 export async function simular({ desde, hasta, tutorId = null, projectId = null }) {
   const { rows } = await query(
     `SELECT c.tutor_id, u.nombre AS tutor, c.product_id, p.nombre AS formacion,
             p.project_id, pr.nombre AS proyecto,
             c.pct,
             count(*)::int AS pagos,
-            SUM(cp.importe) AS base,
-            ROUND(SUM(cp.importe) * c.pct / 100, 2) AS comision
+            SUM(formacion.importe) AS base,
+            ROUND(SUM(formacion.importe) * c.pct / 100, 2) AS comision
        FROM conversion_payments cp
        JOIN conversions cv ON cv.id = cp.conversion_id
        JOIN tutor_collaborations c ON c.product_id = cv.producto_contratado_id
@@ -591,7 +615,9 @@ export async function simular({ desde, hasta, tutorId = null, projectId = null }
        JOIN products p ON p.id = c.product_id
        JOIN projects pr ON pr.id = p.project_id
        CROSS JOIN tutor_settings s
+       ${BASE_DEL_TUTOR}
       WHERE cp.fecha >= GREATEST($1::date, s.aplica_desde, c.vigente_desde)
+        AND p.servicio IS NULL AND formacion.importe <> 0
         AND cp.fecha <= $2::date
         AND (c.vigente_hasta IS NULL OR cp.fecha <= c.vigente_hasta)
         AND c.activa
@@ -660,16 +686,18 @@ export async function reconciliar({ desde = null, hasta = null, projectId = null
     `INSERT INTO tutor_commissions
        (payment_id, tutor_id, collaboration_id, product_id, base_calculo, pct, importe, periodo)
      SELECT cp.id, c.tutor_id, c.id, c.product_id,
-            cp.importe,
+            formacion.importe,
             c.pct,
-            ROUND(cp.importe * c.pct / 100, 2),
+            ROUND(formacion.importe * c.pct / 100, 2),
             to_char(cp.fecha, 'YYYY-MM')
        FROM conversion_payments cp
        JOIN conversions cv ON cv.id = cp.conversion_id
        JOIN tutor_collaborations c ON c.product_id = cv.producto_contratado_id
        JOIN products p ON p.id = c.product_id
        CROSS JOIN tutor_settings s
+       ${BASE_DEL_TUTOR}
       WHERE c.activa
+        AND p.servicio IS NULL AND formacion.importe <> 0
         -- Nunca antes del arranque del modulo ni de la fecha del tutor: quien
         -- empezo en septiembre no cobra de lo cobrado en agosto.
         AND cp.fecha >= GREATEST(s.aplica_desde, c.vigente_desde)

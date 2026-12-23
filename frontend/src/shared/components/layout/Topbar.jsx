@@ -7,6 +7,7 @@ import { useCabecera } from './CabeceraContext';
 import BotonRecorrido from './BotonRecorrido';
 
 const NotificationsBell = lazy(() => import('./NotificationsBell'));
+const BotonTelefono = lazy(() => import('@/modules/zadarma/components/BotonTelefono'));
 
 /**
  * La cabecera: donde estoy, en que marca, y que puedo hacer aqui.
@@ -89,6 +90,9 @@ export default function Topbar({ onAbrirMenu, className }) {
           {/* «Recorrido» (CRM#1012): el de esta pantalla y el general según el
               rol. Siempre aquí, en todas las pantallas; ninguno se abre solo. */}
           <BotonRecorrido />
+          <Suspense fallback={null}>
+            <BotonTelefono />
+          </Suspense>
           <Suspense fallback={null}>
             <NotificationsBell />
           </Suspense>
