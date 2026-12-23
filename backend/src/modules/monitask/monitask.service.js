@@ -14,7 +14,7 @@ import * as datos from './monitask.datos.js';
 
   1. CONECTAR. En Integraciones se pegan el client id y el secreto de la aplicación
      OAuth creada en Monitask (cifrado el secreto). «Conectar con Monitask» manda a
-     quien lo pulsa a Monitask (authorization code + PKCE); Monitask vuelve a
+     quien lo pulsa a Monitask (authorization code); Monitask vuelve a
      /api/monitask/oauth/callback con un código, y el CRM lo cambia por el access
      token y el refresh token, que se guardan cifrados. El access token se renueva
      solo con el refresh token cuando le quedan menos de dos minutos (o si la API
@@ -198,7 +198,7 @@ export async function iniciarConexion(userId, env = process.env, conexionId = 1)
     userId,
     id: conexionId,
   });
-  return { url: cliente.urlDeAutorizacion({ clientId: c.client_id, redirectUri: uri, state, codeChallenge: challenge, env }) };
+  return { url: cliente.urlDeAutorizacion({ clientId: c.client_id, redirectUri: uri, state, codeChallenge: cliente.usaPkce(env) ? challenge : null, env }) };
 }
 
 /**
@@ -228,7 +228,8 @@ export async function completarConexion({ code, state, error }, env = process.en
       secreto: descifrar(c.secreto_cifrado, c.secreto_iv, c.secreto_tag),
       code,
       redirectUri: redirectUri(env),
-      codeVerifier: descifrar(pendiente.oauth_verifier_cifrado, pendiente.oauth_verifier_iv, pendiente.oauth_verifier_tag),
+      codeVerifier: cliente.usaPkce(env)
+        ? descifrar(pendiente.oauth_verifier_cifrado, pendiente.oauth_verifier_iv, pendiente.oauth_verifier_tag) : null,
     });
     await model.guardarTokens({
       access: encrypt(t.accessToken),

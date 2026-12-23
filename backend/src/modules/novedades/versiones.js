@@ -13,6 +13,28 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.17",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.17",
+    "intro": "Monitask ya se puede conectar.",
+    "grupos": [
+      {
+        "titulo": "Monitask",
+        "items": [
+          {
+            "titulo": "«Conectar con Monitask» ya termina la conexión",
+            "texto": "Con las claves bien puestas, Monitask rechazaba el último paso y el CRM volvía con un error. Ahora la conexión se completa.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/integrations"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.15",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.15",
