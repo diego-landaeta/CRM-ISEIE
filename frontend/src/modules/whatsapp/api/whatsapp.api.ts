@@ -459,6 +459,10 @@ export const chatApi = {
   sincronizacion: (usuarioId?: number | null): Promise<ApiResponse<{ conversaciones: number; mensajes: number; entrando: boolean; haceSegundos: number | null; adjuntosPendientes: number; progreso: number | null }>> =>
     client.get(`/whatsapp/sincronizacion${qs({ usuarioId })}`),
 
+  // El seguimiento de hoy (CRM-ISEIE#1186): a quién contestar y a quién volver a escribir.
+  seguimiento: (usuarioId?: number | null): Promise<ApiResponse<SeguimientoWhatsapp>> =>
+    client.get(`/whatsapp/seguimiento${qs({ usuarioId })}`),
+
   conexion: (usuarioId?: number | null): Promise<ApiResponse<ConexionWhatsapp>> =>
     client.get(`/whatsapp/conexion${qs({ usuarioId })}`),
 
@@ -561,3 +565,43 @@ export const etiquetarChat = (
   conversacionId: number, waId: string, poner: boolean, usuarioId?: number | null,
 ): Promise<ApiResponse<{ waId: string; puesta: boolean }>> =>
   client.post(`/whatsapp/chats/${conversacionId}/etiqueta${qs({ usuarioId })}`, { waId, poner });
+
+/** Una fila del seguimiento de hoy (CRM#1572). */
+export interface FilaSeguimiento {
+  id: number;
+  conversacion_id: number;
+  lead_id: number | null;
+  lead_nombre: string | null;
+  lead_estado: string | null;
+  campus: string | null;
+  que_toca: 'contestar' | 'volver_a_escribir';
+  motivo: string | null;
+  ultimo_de: 'cliente' | 'comercial';
+  ultimo_at: string;
+  parada_horas: number;
+  espera_horas: number | null;
+  primera_respuesta_min: number | null;
+  mediana_respuesta_min: number | null;
+  intentos: number;
+  // Segunda fase (IA): vacías hasta entonces.
+  ia_punto: string | null;
+  ia_objecion: string | null;
+  ia_mensaje: string | null;
+  hecho_at: string | null;
+}
+
+export interface SeguimientoWhatsapp {
+  fecha: string;
+  usuarioId: number;
+  foto_at: string | null;
+  filas: FilaSeguimiento[];
+  resumen: {
+    contestar: number;
+    volver_a_escribir: number;
+    hechos: number;
+    esperando_respuesta: number;
+    dejar_descansar: number;
+    chats_semana: number;
+    mediana_respuesta_min: number | null;
+  };
+}

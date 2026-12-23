@@ -1,7 +1,7 @@
 import type { DragEvent } from 'react';
 import { Buildings, CalendarBlank, ChatCircle, CheckCircle, CheckSquare, ClockCounterClockwise, DotsSixVertical, LinkSimple, Rocket, WarningCircle } from '@phosphor-icons/react';
 import { avatarColorFor, getInitials } from '@/shared/lib/ui';
-import { PRIORITY, dueInfo, tagChip, boardColor } from '../lib/taskUi';
+import { PRIORITY, dueInfo, tagChip, boardColor, nombreCorto } from '../lib/taskUi';
 import { fechaCorta, fechaYHora } from '../lib/periodo';
 import type { Task } from '../types';
 
@@ -148,12 +148,18 @@ export function TaskCard({
             {task.links_count}
           </span>
         )}
+        {/* A quién le toca: el círculo y su nombre, no solo la inicial (Diego, 21/12/2026). */}
         {showAssignee && task.assigned_to && (
-          <span
-            className={`ml-auto w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-semibold ${avatarColorFor(task.assigned_to)} shadow-sm`}
-            title={task.assigned_to_name || ''}
-          >
-            {getInitials(task.assigned_to_name)}
+          <span className="ml-auto inline-flex min-w-0 items-center gap-1.5" title={task.assigned_to_name || ''}>
+            <span data-testid="tarjeta-persona" className="max-w-[9rem] truncate text-[11px] font-medium text-foreground/80">
+              {nombreCorto(task.assigned_to_name)}
+            </span>
+            <span
+              aria-hidden
+              className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[9px] font-semibold ${avatarColorFor(task.assigned_to)} shadow-sm`}
+            >
+              {getInitials(task.assigned_to_name)}
+            </span>
           </span>
         )}
       </div>

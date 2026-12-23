@@ -18,6 +18,8 @@ import {
 import SelectorDeSesion, { type SesionElegida } from '../components/SelectorDeSesion';
 import Tour from '../components/Tour';
 import { useRegistrarRecorrido } from '@/shared/lib/lanzadorRecorridos';
+import { getEstado as estadoDeZadarma } from '@/modules/zadarma/api/zadarma.api';
+import client from '@/shared/api/client';
 import NotaDeVoz from '../components/NotaDeVoz';
 import VistaPreviaAdjunto from '../components/VistaPreviaAdjunto';
 import ElegirChat from '../components/ElegirChat';
@@ -540,7 +542,7 @@ function ChatPageConWhatsapp() {
   const [plantillasArriba, setPlantillasArriba] = useState(false);
   // A quien se va a llamar, y si el intento quedo apuntado.
   const [llamando, setLlamando] = useState<
-    { telefono: string; nombre: string | null; apuntada: boolean } | null
+    { telefono: string; nombre: string | null; apuntada: boolean; zadarma?: { leadId: number; projectId: number; telefonoFicha: string | null }; apuntarMovil?: () => Promise<boolean> } | null
   >(null);
   // Lo que se va a mandar, esperando confirmacion. Antes se enviaba directo al
   // elegir el fichero y no habia forma de ver que era hasta despues — y en
@@ -968,6 +970,38 @@ function ChatPageConWhatsapp() {
    * viene a resolver.
    */
   async function llamar(c: ChatWhatsapp) {
+    // Con Zadarma en el campus del prospecto (gemela de CRM#137) Y extensión suya
+    // allí, la llamada sale por la centralita y se apunta SOLA al colgar, con su
+    // duración: no se apunta aquí el intento, o la ficha tendría dos llamadas
+    // por cada una. Sin extensión, Zadarma no le sirve: llama por el móvil y
+    // sigue el flujo de siempre, que apunta el intento (revisión del 10/11).
+    if (c.lead_id && c.project_id) {
+      const campus = (await estadoDeZadarma()).find((z) => z.project_id === c.project_id);
+      if (campus?.extension) {
+        // Zadarma llama al teléfono de la FICHA, no al del chat: se lee para
+        // enseñarlo en el diálogo (y avisar si no es el mismo).
+        let telefonoFicha: string | null = null;
+        try {
+          const r = await client.get<{ telefono?: string | null }>(`/leads/${c.lead_id}`);
+          telefonoFicha = r.data?.telefono || null;
+        } catch { telefonoFicha = null; }
+        setLlamando({
+          telefono: String(c.telefono || ''), nombre: c.lead_nombre || c.nombre_push || null,
+          apuntada: false, zadarma: { leadId: c.lead_id, projectId: c.project_id, telefonoFicha },
+          // Si al final marca en el móvil, esa no pasa por la centralita: se
+          // apunta el intento como siempre, al pulsar (duda de la revisión del 10/11).
+          apuntarMovil: async () => {
+            try {
+              const r = await chatApi.apuntarLlamada(c.id, deQuien);
+              await cargarHilo(c.id);
+              cargarLista();
+              return Boolean(r?.success);
+            } catch { return false; }
+          },
+        });
+        return;
+      }
+    }
     let apuntada = false;
     try {
       // `deQuien` NO es opcional: sin el, con la sesion de otra persona elegida
@@ -2416,6 +2450,8 @@ function ChatPageConWhatsapp() {
           telefono={llamando.telefono}
           nombre={llamando.nombre}
           apuntada={llamando.apuntada}
+          zadarma={llamando.zadarma}
+          apuntarMovil={llamando.apuntarMovil}
           onCerrar={() => setLlamando(null)}
         />
       )}
