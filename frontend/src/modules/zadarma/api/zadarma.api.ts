@@ -44,6 +44,9 @@ export interface EmpresaZadarma {
   secret_preview: string | null;
   zadarma_secret_preview: string | null;
   zona_horaria: string;
+  /** A quién se avisa cuando queda poco saldo; vacío, a nadie. */
+  aviso_saldo_correo?: string;
+  aviso_saldo_minimo?: number;
   last_test_status: 'success' | 'error' | null;
   last_test_message: string | null;
   last_test_at: string | null;
@@ -153,7 +156,7 @@ export async function getEmpresas(): Promise<EmpresaZadarma[]> {
 }
 
 export async function guardarCuenta(
-  issuerId: number, cuenta: { api_key?: string; api_secret?: string; zona_horaria?: string },
+  issuerId: number, cuenta: { api_key?: string; api_secret?: string; zona_horaria?: string; aviso_saldo_correo?: string; aviso_saldo_minimo?: number },
 ): Promise<EmpresaZadarma> {
   const r = await client.put<EmpresaZadarma>(deEmpresa(issuerId), cuenta);
   getEstado({ refrescar: true });

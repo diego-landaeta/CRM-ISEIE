@@ -13,6 +13,28 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.27",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.27",
+    "intro": "Aviso por correo cuando queda poco saldo en Zadarma.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Aviso de saldo bajo",
+            "texto": "En Integraciones › Zadarma se pone un correo y un mínimo por empresa (5 € de serie). Cuando queda eso o menos, sale un aviso al día.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.26",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.26",

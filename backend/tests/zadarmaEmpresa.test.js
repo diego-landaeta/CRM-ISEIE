@@ -131,6 +131,24 @@ describe('Zadarma, una cuenta por empresa', () => {
     expect(await extensionesDe(EVA)).toEqual({ [B]: '101' });
   });
 
+  it('el aviso de saldo se pone en la tarjeta, no toca las claves y solo se vigila con correo', async () => {
+    const { saldosQueSeVigilan } = await import('../src/modules/zadarma/zadarma.empresa.js');
+    const mia = async () => (await saldosQueSeVigilan()).filter((c) => c.issuer_id === E1);
+    const f = vi.fn(async () => new Response(JSON.stringify({ status: 'success', balance: 4.2, currency: 'EUR' }), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    expect(await mia()).toEqual([]);
+    const poner = (b) => request.put(`/api/zadarma/empresas/${E1}`).set(como(ADMIN)).send(b);
+    expect((await poner({ aviso_saldo_correo: 'esto no es un correo' })).status).toBe(400);
+    const r = await poner({ aviso_saldo_correo: 'avisos@ejemplo.test' });
+    expect(r.body.data).toMatchObject({ has_secret: true, aviso_saldo_correo: 'avisos@ejemplo.test', aviso_saldo_minimo: 5 });
+    expect(await mia()).toEqual([expect.objectContaining({ correo: 'avisos@ejemplo.test', minimo: 5, saldo: 4.2, moneda: 'EUR' })]);
+    // Guardar otra cosa no lo borra; vacío, sí.
+    await poner({ zona_horaria: 'Europe/Madrid' });
+    expect(await mia()).toHaveLength(1);
+    await poner({ aviso_saldo_correo: '' });
+    expect(await mia()).toEqual([]);
+  });
+
   it('la empresa de otro: 404 y no se guarda nada; una gestora, 403', async () => {
     const r = await request.put(`/api/zadarma/empresas/${E2}`).set(como(ADMIN)).send({ api_key: 'clave-larga-2', api_secret: 'secreto-largo-2' });
     expect(r.status).toBe(404);
