@@ -2,7 +2,7 @@
  * Las llamadas a Monitask (#236). Solo LECTURA de la API: no crea ni borra nada
  * en la cuenta. Aislado aquí para que, si Monitask cambia algo, se toque un sitio.
  *
- *   autorizar   https://app.monitask.com/identity/connect/authorize  (authorization code + PKCE)
+ *   autorizar   https://app.monitask.com/identity/connect/authorize  (authorization code)
  *   token       https://app.monitask.com/identity/connect/token      (código → tokens, y renovar)
  *   API         https://external.monitask.com/api/v1/external/...
  *                 GET /users                                  las personas de la cuenta
@@ -47,6 +47,15 @@ export class ErrorMonitask extends Error {
   }
 }
 
+/**
+ * SIN PKCE de serie (23/12/2026). Las aplicaciones que crea Monitask no lo usan: al
+ * autorizar ignoran el `code_challenge` (hasta uno roto) y luego rechazan el canje con
+ * `invalid_grant` porque llega un `code_verifier` que no esperan. La vuelta sigue
+ * protegida por el `state` de un solo uso y el Client Secret, que no sale del servidor.
+ * `MONITASK_PKCE=1` lo vuelve a mandar, por si Monitask lo activa.
+ */
+export const usaPkce = (env = process.env) => ['1', 'true'].includes(String(env.MONITASK_PKCE || '').trim());
+
 /** La dirección a la que se manda a quien pulsa «Conectar con Monitask». */
 export function urlDeAutorizacion({ clientId, redirectUri, state, codeChallenge, env = process.env }) {
   const p = new URLSearchParams({
@@ -55,8 +64,7 @@ export function urlDeAutorizacion({ clientId, redirectUri, state, codeChallenge,
     redirect_uri: redirectUri,
     scope: alcances(env),
     state,
-    code_challenge: codeChallenge,
-    code_challenge_method: 'S256',
+    ...(codeChallenge ? { code_challenge: codeChallenge, code_challenge_method: 'S256' } : {}),
   });
   return `${URL_AUTORIZAR}?${p}`;
 }
@@ -94,7 +102,7 @@ export function cambiarCodigo({ clientId, secreto, code, redirectUri, codeVerifi
     redirect_uri: redirectUri,
     client_id: clientId,
     client_secret: secreto,
-    code_verifier: codeVerifier,
+    ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
   });
 }
 
