@@ -59,6 +59,8 @@ export const PUBLICAS_CON_CLAVE = {
   // La app de escritorio de WhatsApp (CRM#1572): entra con la clave de la persona y,
   // en cada petición, se mira que siga teniendo «Usar su WhatsApp» (whatsapp-app.auth.js).
   'whatsapp-app': {
+    // Entrar: con su correo y su contraseña; sin «Usar su WhatsApp», 403.
+    'POST /app/entrar': 'whatsapp.usar', 'POST /app/salir': 'whatsapp.usar',
     'GET /app/yo': 'whatsapp.usar', 'POST /app/latido': 'whatsapp.usar', 'POST /app/lote': 'whatsapp.usar',
     'PUT /app/adjunto': 'whatsapp.usar', 'POST /app/sin-archivo': 'whatsapp.usar', 'POST /app/fin-envio': 'whatsapp.usar',
   },
