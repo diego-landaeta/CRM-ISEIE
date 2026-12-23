@@ -543,7 +543,7 @@ function AgendaDelProceso({ leadId }) {
         ))}
       </ol>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        Un contacto cierra el paso que toca si ya ha llegado su día, y solo uno por día.
+        Registrar un contacto tacha el paso que toca, uno por día como mucho.
         Para mover una fecha, entra en la pestaña «Proceso».
       </p>
     </div>
