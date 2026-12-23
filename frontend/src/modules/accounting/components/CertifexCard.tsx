@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  Certificate, CheckCircle, WarningCircle, Copy, FloppyDisk, PlugsConnected, Trash, Question, Key, Eye, EyeSlash,
-} from '@phosphor-icons/react';
+import { Certificate, CheckCircle, WarningCircle, Eye, EyeSlash } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
@@ -202,10 +200,10 @@ export default function CertifexCard() {
         <div>
           <button type="button" onClick={() => setVerPasos(!pasosAbiertos)} aria-expanded={pasosAbiertos}
             className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
-            <Question size={12} weight="bold" /> {pasosAbiertos ? 'Ocultar los pasos' : 'Cómo conectarlo, paso a paso'}
+            {pasosAbiertos ? 'Ocultar los pasos' : 'Cómo conectarlo, paso a paso'}
           </button>
           {pasosAbiertos && (
-            <ol className="mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs space-y-1 list-decimal list-inside text-muted-foreground">
+            <ol className="mt-2 text-xs space-y-1 list-decimal list-inside text-muted-foreground">
               <li>Pide a quien administra Certifex <strong>la clave de este CRM</strong>. Empieza por «cfx_crm_» y solo se ve una vez al crearla.</li>
               <li>Pon la <strong>dirección de Certifex</strong> (por ejemplo, https://certifex.tech), pega la clave y pulsa <strong>Guardar</strong>: se prueba sola.</li>
               <li>Pulsa <strong>Generar</strong> en «Secreto de los avisos» y copia el secreto. Pásaselo, junto con la <strong>dirección de los avisos</strong>, a quien administra Certifex, para que los ponga en la integración de este CRM. Si Certifex ya tiene uno, usa «Ya tengo uno» y pégalo.</li>
@@ -255,9 +253,8 @@ export default function CertifexCard() {
         </div>
 
         {/* El secreto de los avisos: Certifex lo manda en cada aviso; sin él, no entran. */}
-        <div className="rounded-md border border-border p-3 space-y-2" data-testid="certifex-secreto">
+        <div className="border-t border-border pt-4 space-y-3" data-testid="certifex-secreto">
           <div className="flex flex-wrap items-center gap-2">
-            <Key size={14} weight="bold" className="text-muted-foreground" />
             <p className="text-xs font-semibold flex-1 min-w-0">Secreto de los avisos</p>
             <span className={`text-[11px] ${data.secreto.configurado ? 'text-success-soft-foreground' : 'text-destructive'}`}>
               {data.secreto.configurado ? `Puesto, ${ORIGEN[data.secreto.origen || ''] || ''}` : 'Sin secreto: los avisos de Certifex no entran'}
@@ -270,7 +267,7 @@ export default function CertifexCard() {
                 <code className="flex-1 min-w-0 px-2 py-1 rounded bg-card text-foreground break-all" data-testid="certifex-secreto-nuevo">{secretoNuevo}</code>
                 <button type="button" onClick={() => copiar(secretoNuevo, 'Secreto')} aria-label="Copiar el secreto"
                   className="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-border bg-card text-foreground font-semibold hover:bg-muted">
-                  <Copy size={12} weight="bold" /> Copiar
+                  Copiar
                 </button>
               </div>
               <p>Hasta que Certifex tenga este secreto, sus avisos no entran.</p>
@@ -282,7 +279,7 @@ export default function CertifexCard() {
               <code className="flex-1 min-w-0 px-2 py-1.5 rounded bg-muted text-xs break-all" data-testid="certifex-direccion-avisos">{direccionAvisos}</code>
               <button type="button" onClick={() => copiar(direccionAvisos, 'Dirección')} aria-label="Copiar la dirección de los avisos"
                 className="inline-flex items-center gap-1 h-8 px-2 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted">
-                <Copy size={12} weight="bold" /> Copiar
+                Copiar
               </button>
             </div>
           </div>
@@ -290,7 +287,7 @@ export default function CertifexCard() {
             <button type="button" disabled={!!ocupado || data.falta_migracion}
               onClick={() => (data.secreto.configurado ? setConfirmar('rotar') : generar())}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-              <Key size={14} weight="bold" /> {ocupado === 'secreto' ? 'Generando…' : data.secreto.configurado ? 'Rotar' : 'Generar'}
+              {ocupado === 'secreto' ? 'Generando…' : data.secreto.configurado ? 'Rotar' : 'Generar'}
             </button>
             <label className="inline-flex items-center gap-1.5 text-xs">
               <input type="checkbox" checked={pegarSecreto} onChange={(e) => setPegarSecreto(e.target.checked)} />
@@ -310,7 +307,7 @@ export default function CertifexCard() {
 
         {ultimo && (
           <div role="status" data-testid="certifex-prueba"
-            className={`text-xs p-2 rounded-md ${ultimo.ok ? 'bg-success-soft text-success-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground'}`}>
+            className={`text-xs ${ultimo.ok ? 'text-success-soft-foreground' : 'p-2 rounded-md bg-destructive-soft text-destructive-soft-foreground'}`}>
             <div className="flex items-center gap-1.5">
               {ultimo.ok ? <CheckCircle size={12} weight="fill" /> : <WarningCircle size={12} weight="fill" />}
               <strong>{resultado ? 'Prueba' : 'Última prueba'}:</strong> <span>{resultado ? 'ahora' : fecha(data.ultima_prueba?.at)}</span>
@@ -323,17 +320,17 @@ export default function CertifexCard() {
           <button type="button" onClick={guardar} disabled={!!ocupado || !puedeGuardar || data.falta_migracion}
             title={!tieneClave ? 'Falta la clave del CRM' : !urlLimpia ? 'Falta la dirección de Certifex' : undefined}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-            <FloppyDisk size={14} weight="bold" /> {ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}
+            {ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}
           </button>
           <button type="button" onClick={probar} disabled={!!ocupado || (!data.conectada && !(clave.trim() && urlLimpia))}
             title="Una llamada a Certifex: dice quién es este CRM para él y qué le deja hacer"
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-            <PlugsConnected size={14} weight="bold" /> {ocupado === 'probar' ? 'Probando…' : 'Probar'}
+            {ocupado === 'probar' ? 'Probando…' : 'Probar'}
           </button>
           {hayAlgoGuardado && (
             <button type="button" onClick={() => setConfirmar('quitar')} disabled={!!ocupado}
               className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto disabled:opacity-50">
-              <Trash size={14} weight="bold" /> Quitar
+              Quitar
             </button>
           )}
         </div>

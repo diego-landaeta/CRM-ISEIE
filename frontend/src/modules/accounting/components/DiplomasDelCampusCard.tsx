@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { GraduationCap, FloppyDisk, WarningCircle, ArrowCounterClockwise } from '@phosphor-icons/react';
+import { GraduationCap, WarningCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { useCertifexPanel } from '@/shared/lib/certifexPanel';
@@ -42,7 +42,7 @@ function DeDonde({ origen, alVolver, puede }: { origen: Origen; alVolver: () => 
       {DE_DONDE[origen]}
       {origen === 'pantalla' && puede && (
         <button type="button" onClick={alVolver} className="inline-flex items-center gap-0.5 text-primary hover:underline">
-          <ArrowCounterClockwise size={11} weight="bold" /> volver al de serie
+          volver al de serie
         </button>
       )}
     </span>
@@ -167,7 +167,7 @@ function DiplomasDeUnCampus({ projectId }: { projectId: number }) {
               </p>
             )}
 
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p id={`dip-conf-${projectId}`} className="font-semibold text-sm">Confirmación previa de datos</p>
@@ -223,7 +223,7 @@ function DiplomasDeUnCampus({ projectId }: { projectId: number }) {
                 <button type="button" disabled={guardando || !pendientes || !!errorDias || !!errorIntentos}
                   onClick={() => mandar(cambios(), 'Ajustes de los diplomas guardados')}
                   className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-                  <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
+                  {guardando ? 'Guardando…' : 'Guardar'}
                 </button>
                 {pendientes > 0 && <span className="text-xs text-muted-foreground">{pendientes === 1 ? 'Un cambio sin guardar' : `${pendientes} cambios sin guardar`}</span>}
               </div>
