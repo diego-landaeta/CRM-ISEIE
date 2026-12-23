@@ -23,6 +23,7 @@ import CobrarProformaDialog from '../components/CobrarProformaDialog';
 import AnularFacturaDialog from '../components/AnularFacturaDialog';
 import EliminarPorErrorDialog from '../components/EliminarPorErrorDialog';
 import DevolverAColaDialog, { devolverAColaEstado, AYUDA_DEVOLVER_A_COLA, NO_ES_LA_ULTIMA } from '../components/DevolverAColaDialog';
+import MenuAcciones from '@/shared/components/ui/MenuAcciones';
 import TutorialButton from '../components/TutorialButton';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
@@ -392,7 +393,6 @@ export default function InvoicesPage() {
           // Gemela de CRM#917: sin `flex-wrap` los botones iban en una sola
           // línea y en el móvil sacaban la página de la pantalla.
           <div className="flex flex-wrap gap-2">
-            <TutorialButton />
             {/* Anular una emitida, la rectificativa y los huecos (recorrido, 18/11). */}
             <VerRecorrido id="anular-factura" listo={!loading} />
             {/* Los abonos (rectificativas) solo los emite un administrador. Las
@@ -404,35 +404,25 @@ export default function InvoicesPage() {
                 {esAbonos ? 'Nuevo abono' : esProformas ? 'Nueva proforma' : 'Nueva factura'}
               </Link>
             )}
-            {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
-            {can('facturas.automatica') && (
-              <Link to="automatica" data-recorrido="facturas-automatica"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-                <PaperPlaneTilt size={14} weight="bold" /> Facturación automática
-              </Link>
-            )}
-            <Link to="configuracion"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-              <Gear size={14} weight="bold" /> Configuración
-            </Link>
+            {/* El vídeo (para todos) y los recorridos de lo nuevo (CRM#856, para quien factura),
+                en el «⋮», no como botones sueltos. */}
+            <MenuAcciones etiqueta="Ver cómo funciona" className="self-center">
+              <TutorialButton comoOpcion />
+              {(can('facturas.cola') || can('facturas.auditoria') || can('facturas.emitir')) && (
+                <>
+                  {interruptores.facturaAutomatica !== null && (
+                    <VerComoFunciona id="factura-automatica" texto="Factura automática" apagada={!interruptores.facturaAutomatica} comoOpcion />
+                  )}
+                  {interruptores.auditoria !== null && (
+                    <VerComoFunciona id="auditoria-facturacion" texto="Auditoría y pausa" apagada={!interruptores.auditoria} comoOpcion />
+                  )}
+                  <VerComoFunciona id="factura-duplicada" texto="Factura duplicada" comoOpcion />
+                </>
+              )}
+            </MenuAcciones>
           </div>
         )}
       />
-
-      {/* Probar lo nuevo de staging (CRM#856): un recorrido por función, solo al pulsarlo.
-          Apagada en este servidor, el botón lo dice. */}
-      {(can('facturas.cola') || can('facturas.auditoria') || can('facturas.emitir')) && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground lg:px-6">
-          <span>Ver cómo funciona:</span>
-          {interruptores.facturaAutomatica !== null && (
-            <VerComoFunciona id="factura-automatica" texto="Factura automática" apagada={!interruptores.facturaAutomatica} compacto />
-          )}
-          {interruptores.auditoria !== null && (
-            <VerComoFunciona id="auditoria-facturacion" texto="Auditoría y pausa" apagada={!interruptores.auditoria} compacto />
-          )}
-          <VerComoFunciona id="factura-duplicada" texto="Factura duplicada" compacto />
-        </div>
-      )}
 
       {/* Si la serie tiene agujeros, se dice aqui: es donde se factura. */}
       <AvisoHuecosFacturas projectId={activeProject?.id} />
@@ -456,14 +446,27 @@ export default function InvoicesPage() {
           CRM#917: a 320 px no caben las tres; la tira se desplaza ella sola en
           vez de ensanchar la página. */}
       {/* Pestañas subrayadas, como en el resto del CRM: no píldoras azules que compiten con «Nueva factura». */}
-      <div data-recorrido="facturas-pestanas" className="min-w-0 max-w-full border-b border-border bg-card px-2 lg:px-4">
-        <Pestanas
-          etiqueta="Tipo de documento"
-          className="border-b-0"
-          activa={tab}
-          onCambiar={(k) => setTab(k as typeof tab)}
-          pestanas={[{ clave: 'facturas', texto: 'Facturas' }, { clave: 'proformas', texto: 'Proformas' }, { clave: 'abonos', texto: 'Abonos' }]}
-        />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-2 lg:px-4">
+        <div data-recorrido="facturas-pestanas" className="min-w-0 max-w-full">
+          <Pestanas
+            etiqueta="Tipo de documento"
+            className="border-b-0"
+            activa={tab}
+            onCambiar={(k) => setTab(k as typeof tab)}
+            pestanas={[{ clave: 'facturas', texto: 'Facturas' }, { clave: 'proformas', texto: 'Proformas' }, { clave: 'abonos', texto: 'Abonos' }]}
+          />
+        </div>
+        <nav aria-label="Otras pantallas de Facturas" className="ml-auto flex flex-wrap items-center gap-x-4 px-2 text-sm font-medium">
+          {/* Formularios, facturas que salieron solas y la auditoría (#764, 24/11). */}
+          {can('facturas.automatica') && (
+            <Link to="automatica" data-recorrido="facturas-automatica" className="inline-flex min-h-8 items-center gap-1.5 text-primary hover:underline">
+              <PaperPlaneTilt size={16} /> Facturación automática
+            </Link>
+          )}
+          <Link to="configuracion" className="inline-flex min-h-8 items-center gap-1.5 text-primary hover:underline">
+            <Gear size={16} /> Configuración
+          </Link>
+        </nav>
       </div>
 
       {!esProformas && stats && puedeFacturar && (

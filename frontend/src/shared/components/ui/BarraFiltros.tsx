@@ -54,6 +54,8 @@ interface Props {
   /** Píldoras de lo que está filtrado ahora mismo, debajo de la fila. */
   activos?: ReactNode;
   className?: string;
+  /** Con dos desplegables y un `extra` que cabe al lado (las fechas): todo en una fila. */
+  enUnaFila?: boolean;
 }
 
 // Rediseño #1441: campos de 32 px, como los botones.
@@ -73,12 +75,13 @@ export default function BarraFiltros({
   nuevos = 0,
   activos = null,
   className,
+  enUnaFila = false,
 }: Props) {
   // Las rejillas van ESCRITAS, no construidas: Tailwind lee el código fuente
   // tal cual, así que una clase montada con una plantilla —
   // `xl:grid-cols-[${x}]`— no llega nunca a compilarse y la fila sale a partes
   // iguales. Ya me pasó una vez y no se ve hasta que lo miras en pantalla.
-  const REJILLA = [
+  const REJILLA = enUnaFila ? 'xl:grid-cols-[minmax(180px,1fr)_150px_140px_auto]' : [
     'xl:grid-cols-[minmax(200px,1fr)_auto]',
     'xl:grid-cols-[minmax(200px,1fr)_170px_auto]',
     'xl:grid-cols-[minmax(200px,1fr)_170px_170px_auto]',
@@ -127,10 +130,12 @@ export default function BarraFiltros({
               <button
                 type="button"
                 onClick={onLimpiar}
+                aria-label="Limpiar"
+                title="Limpiar los filtros"
                 className={BOTON}
               >
                 <Broom size={14} />
-                Limpiar
+                <span className={enUnaFila ? 'xl:hidden' : undefined}>Limpiar</span>
               </button>
             )}
             {onActualizar && (

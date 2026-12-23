@@ -7,6 +7,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { formatCurrency } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
 import { ponerAmbito, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 
@@ -61,7 +62,7 @@ const FUERA: Record<string, string> = {
   ejercicio_anterior: 'Fuera de la cola: de un ejercicio anterior',
 };
 
-const euros = (n: number) => Number(n || 0).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const euros = (n: number) => formatCurrency(n);
 const fecha = (f: string | null) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f || ''));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';

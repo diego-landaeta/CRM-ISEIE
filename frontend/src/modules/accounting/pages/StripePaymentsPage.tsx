@@ -172,6 +172,7 @@ export default function StripePaymentsPage() {
       {/* Filtros: una sola fila. */}
       <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6" data-recorrido="stripe-filtros">
         <BarraFiltros
+          enUnaFila
           busqueda={filters.search}
           onBusqueda={(v) => setFilters(f => ({ ...f, search: v }))}
           placeholder="Buscar por correo, nombre, id de Stripe o ID de ficha…"

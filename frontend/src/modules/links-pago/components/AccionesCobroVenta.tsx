@@ -35,11 +35,11 @@ export default function AccionesCobroVenta({ leadId, conversionId, pendiente, co
     <span className={compacto ? "inline-flex gap-0.5 whitespace-nowrap" : "inline-flex gap-1.5"} onClick={parar}>
       {!soloPlan && <button type="button" className={clase} data-recorrido="ventas-crear-link" title="Crear un link de pago para esta venta"
         onClick={(e) => { e.stopPropagation(); setAbierto('link'); }}>
-        <LinkSimple size={compacto ? 12 : 15} weight="bold" aria-hidden="true" /> {compacto ? 'Link' : 'Crear link de pago'}
+        {!compacto && <LinkSimple size={15} weight="bold" aria-hidden="true" />} {compacto ? 'Link' : 'Crear link de pago'}
       </button>}
       <button type="button" className={clase} data-recorrido="ventas-plan-pago" title="Un link de pago por cada cuota pendiente"
         onClick={(e) => { e.stopPropagation(); setAbierto('plan'); }}>
-        <CalendarCheck size={compacto ? 12 : 15} weight="bold" aria-hidden="true" /> {compacto ? 'Plan' : 'Generar plan de pago'}
+        {!compacto && <CalendarCheck size={15} weight="bold" aria-hidden="true" />} {compacto ? 'Plan' : 'Generar plan de pago'}
       </button>
       <Suspense fallback={null}>
         {abierto === 'link' && (
