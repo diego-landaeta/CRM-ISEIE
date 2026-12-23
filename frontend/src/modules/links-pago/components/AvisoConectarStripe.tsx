@@ -108,7 +108,7 @@ export default function AvisoConectarStripe({ campus, onIr, proyectos }: {
       <p className="font-semibold flex items-center gap-1.5">
         <PlugsConnected size={16} weight="bold" aria-hidden="true" />
         {/* Diego, 23/11: un campus sin clave de Stripe tiene que decirlo claro. */}
-        {lista.some((c) => c.codigo === 'sin_clave') ? 'FALTA CONECTAR STRIPE' : 'Conectar Stripe para cobros automáticos'}
+        {lista.some((c) => c.codigo === 'sin_clave') ? 'Falta conectar Stripe' : 'Conectar Stripe para cobros automáticos'}
       </p>
       {conCabecera ? (
         <div className="space-y-3">

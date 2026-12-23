@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { WarningCircle, ClockCounterClockwise, ShieldWarning } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-import { formatDate } from '@/shared/lib/format';
+import { formatDate, formatCurrency } from '@/shared/lib/format';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { MOTIVOS_DISPUTA, ESTADOS_DISPUTA } from '@/shared/lib/disputasStripe';
 import { bajaAlumnoApi, type BajaDeLaVenta, type MotivoBaja, type DisputaAbierta } from '../api/bajaAlumno.api';
@@ -29,7 +29,7 @@ import { bajaAlumnoApi, type BajaDeLaVenta, type MotivoBaja, type DisputaAbierta
   Sin la migración en el servidor (`disponible: false`), no se pinta.
 */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => formatCurrency(n || 0);
 const cuando = (t: string | null | undefined) => (t
   ? new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   : '');

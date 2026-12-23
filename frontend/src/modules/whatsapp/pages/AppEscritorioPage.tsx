@@ -152,7 +152,7 @@ export default function AppEscritorioPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
+                  <tr className="text-[11px] text-muted-foreground border-b border-border">
                     <th className="text-left py-1.5 pr-2 font-semibold">Persona</th>
                     <th className="text-left py-1.5 px-2 font-semibold">Estado</th>
                     <th className="text-left py-1.5 px-2 font-semibold">WhatsApp</th>

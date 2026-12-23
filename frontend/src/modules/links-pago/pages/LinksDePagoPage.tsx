@@ -125,7 +125,7 @@ export default function LinksDePagoPage() {
         title="Links de pago"
         subtitle="Elige el curso y si paga de una vez o en cuotas, y manda el link. Al pagarlo, el CRM crea la ficha y la venta solo."
         actions={(
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-2 max-sm:flex-wrap max-sm:justify-end sm:shrink-0">
             <VerRecorrido id="links-pago" listo={!cargando} compacto />
             {puedeCrear && (
               <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-crear"
@@ -148,14 +148,14 @@ export default function LinksDePagoPage() {
         hacerlos»): abren el asistente con el pago ya elegido.
       */}
       {puedeCrear && (
-        <div className="grid sm:grid-cols-2 border-b border-border md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60" role="group" aria-label="Formas de cobrar con un link">
+        <div className="grid border-b border-border bg-card sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60" role="group" aria-label="Formas de cobrar con un link">
           <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-unico"
-            className="text-left hover:bg-muted border-b border-border/60 py-3 px-4 lg:px-6">
+            className="border-b border-border/60 px-4 py-3 text-left hover:bg-muted sm:border-b-0 lg:px-6">
             <span className="block text-sm font-semibold">Pago único, con otro importe o descuento</span>
             <span className="block text-xs text-muted-foreground">Sale el precio del curso: cámbialo o descuenta en € o en %. El link cobra el total.</span>
           </button>
           <button type="button" onClick={() => setCreando('cuotas')} data-recorrido="links-pantalla-inicial"
-            className="text-left hover:bg-muted border-b border-border/60 py-3 px-4 lg:px-6">
+            className="border-b border-border/60 px-4 py-3 text-left hover:bg-muted sm:border-b-0 lg:px-6">
             <span className="block text-sm font-semibold">Inicial + cuotas</span>
             <span className="block text-xs text-muted-foreground">El link cobra la inicial y Stripe cobra lo que queda en cuotas iguales, una al mes.</span>
           </button>

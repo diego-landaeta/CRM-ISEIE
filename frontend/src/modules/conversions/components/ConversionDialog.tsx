@@ -845,8 +845,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
 
           {docPhase === 'choose' && created ? (
             <div className="py-4 text-center space-y-5">
-              <div className="mx-auto w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center">
-                <CheckCircle size={28} weight="fill" className="text-emerald-600" />
+              <div className="mx-auto w-12 h-12 rounded-full bg-success-soft flex items-center justify-center">
+                <CheckCircle size={28} weight="fill" className="text-success-soft-foreground" />
               </div>
               <div>
                 <h3 className="font-semibold text-base">Venta registrada</h3>
@@ -946,7 +946,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {useMultiItem && (
               <div className="border border-border rounded-md p-3 space-y-2 bg-muted/20">
                 <div className="flex items-center justify-between">
-                  <p className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Productos contratados ({items.length})</p>
+                  <p className="mb-1.5 px-1 text-[11px] font-bold text-muted-foreground">Productos contratados ({items.length})</p>
                   <button type="button"
                     onClick={() => { setItems([]); }}
                     className="px-1 text-xs text-muted-foreground hover:text-foreground">Volver a producto único</button>
@@ -984,7 +984,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                         title="Precio unitario" placeholder="€/u" aria-label={`Precio unitario del producto ${idx + 1}`}
                         className={`${inputClass} col-span-3 min-w-0`} />
                       <button type="button" onClick={() => setItems(items.filter((_, i) => i !== idx))}
-                        className="col-span-1 text-muted-foreground hover:text-red-500 text-base">×</button>
+                        className="col-span-1 text-muted-foreground hover:text-destructive text-base">×</button>
                     </div>
                   </div>
                 ))}
@@ -1118,7 +1118,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       // indica al registrar cada cuota.
                       update('metodo_pago', 'fraccionado');
                     }}
-                    className={`flex-1 h-9 border-x border-border ${pagoMode === 'parcial' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Parcial</button>
+                    className={`flex-1 h-9 border-x border-border ${pagoMode === 'parcial' ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Parcial</button>
                   <button type="button" onClick={() => {
                       setPagoMode('total');
                       setInicialStripe(null);
@@ -1131,10 +1131,10 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                         setInstallmentsDirty(false);
                       }
                     }}
-                    className={`flex-1 h-9 ${pagoMode === 'total' ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Pagó TODO</button>
+                    className={`flex-1 h-9 ${pagoMode === 'total' ? 'bg-success-soft text-success-soft-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Pagó TODO</button>
                 </div>
                 {pagoMode === null && (
-                  <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-1 font-medium">Elige si ha pagado: la forma de pago sola no registra el cobro.</p>
+                  <p className="text-[10px] text-warning-soft-foreground mt-1 font-medium">Elige si ha pagado: la forma de pago sola no registra el cobro.</p>
                 )}
                 {pagoMode === 'parcial' && (
                   <input autoComplete="off" type="number" step="0.01" min="0" value={form.importe_pagado} onChange={e => update('importe_pagado', e.target.value)}
@@ -1228,7 +1228,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 </div>
               )}
               {calc.desc > 0 && (
-                <div className="flex justify-between text-xs text-emerald-600">
+                <div className="flex justify-between text-xs text-success-soft-foreground">
                   <span>Descuento {form.descuento_tipo === 'pct' ? `(${form.descuento_valor}%)` : ''}</span>
                   <span className="tabular-nums">−{calc.desc.toFixed(2)} €</span>
                 </div>
@@ -1332,16 +1332,16 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             )}
 
             {form.metodo_pago === 'fraccionado' && (
-              <div className="space-y-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900">
+              <div className="space-y-3 p-3 rounded-lg bg-warning-soft border border-warning/30">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="px-1 text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  <div className="px-1 text-[11px] font-bold text-warning-soft-foreground">
                     Plan de cuotas
                   </div>
                   {installmentsDirty && (
                     <button
                       type="button"
                       onClick={() => { setInstallmentsDirty(false); }}
-                      className="text-xs text-amber-700 dark:text-amber-300 underline"
+                      className="text-xs text-warning-soft-foreground underline"
                     >
                       Recalcular automáticamente
                     </button>
@@ -1375,7 +1375,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                     {/* En el móvil cada cuota va en dos líneas (importe arriba,
                         vencimiento debajo) y la cabecera sobra: los campos dicen
                         qué son. En pantalla ancha, una línea por cuota (#106). */}
-                    <div className="hidden sm:grid grid-cols-[40px_1fr_140px] gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+                    <div className="hidden sm:grid grid-cols-[40px_1fr_140px] gap-2 text-[11px] font-bold text-muted-foreground px-1">
                       <span>#</span>
                       <span>Importe (EUR)</span>
                       <span>Vencimiento</span>
@@ -1414,7 +1414,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       const diff = Math.round((pendienteFrac - suma) * 100) / 100;
                       const ok = Math.abs(diff) <= 0.05;
                       return (
-                        <div className={`text-xs font-medium pt-1 ${ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                        <div className={`text-xs font-medium pt-1 ${ok ? 'text-success-soft-foreground' : 'text-destructive'}`}>
                           Suma cuotas: {suma.toFixed(2)} € — Pendiente a fraccionar: {pendienteFrac.toFixed(2)} €
                           {pagadoInicial > 0 && <span className="text-muted-foreground"> (total {calc.total.toFixed(2)} € − {pagadoInicial.toFixed(2)} € pagado hoy)</span>}
                           {!ok && ` — Diferencia: ${diff.toFixed(2)} €`}
@@ -1460,8 +1460,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
 
             {/* Selector de enlace de pago Stripe (CRM-140): los enlaces fijos del producto, si los links están apagados. */}
             {!puedeLinks && (productLinks.length > 0 || form.producto_contratado) && (
-              <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-blue-800 dark:text-blue-300">
+              <div className="p-3 rounded-lg bg-info-soft border border-info/30 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-info-soft-foreground">
                   <LinkIcon size={12} weight="bold" /> Enlace de pago para compartir
                 </div>
                 <Select<string>
@@ -1489,13 +1489,13 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 )}
                 {activeLink && (
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 truncate text-[11px] font-mono text-blue-700 dark:text-blue-300 bg-white/60 dark:bg-black/20 px-2 py-1.5 rounded">
+                    <code className="flex-1 truncate text-[11px] font-mono text-info-soft-foreground bg-white/60 dark:bg-black/20 px-2 py-1.5 rounded">
                       {activeLink}
                     </code>
                     <button
                       type="button"
                       onClick={copyActiveLink}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 flex-shrink-0"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-info text-white text-xs font-semibold hover:bg-info/90 flex-shrink-0"
                     >
                       {linkCopied ? <CheckCircle size={12} weight="bold" /> : <Copy size={12} weight="bold" />}
                       {linkCopied ? 'Copiado' : 'Copiar'}
@@ -1503,7 +1503,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   </div>
                 )}
                 {productLinks.length === 0 && form.producto_contratado && (
-                  <p className="px-1 text-xs text-blue-700/70 dark:text-blue-300/70 italic">
+                  <p className="px-1 text-xs text-info-soft-foreground italic">
                     Este producto no tiene enlaces configurados. Añádelos editando el producto.
                   </p>
                 )}

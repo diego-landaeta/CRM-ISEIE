@@ -20,8 +20,8 @@ const STATUS_FILTERS = [
 ];
 
 const STATUS_BADGE = {
-  pendiente: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-  parcial:   'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
+  pendiente: 'bg-warning-soft text-warning-soft-foreground',
+  parcial:   'bg-info-soft text-info-soft-foreground',
   pagado:    'bg-[hsl(var(--iseie-green))]/10 text-[hsl(var(--iseie-green))]',
   cancelado: 'bg-muted text-muted-foreground',
 };
@@ -56,12 +56,12 @@ function deriveStatus(c) {
 function KpiSmall({ label, value, hint, tone }) {
   const toneClass = {
     paid:    'text-[hsl(var(--iseie-green))]',
-    pending: 'text-amber-600 dark:text-amber-400',
-    over:    'text-rose-600 dark:text-rose-400',
+    pending: 'text-warning-soft-foreground',
+    over:    'text-destructive',
   }[tone] || '';
   return (
     <div className="rounded-2xl bg-card border border-border p-5">
-      <div className="text-[11px] uppercase tracking-wider font-semibold text-muted-foreground mb-2">{label}</div>
+      <div className="text-[11px] font-semibold text-muted-foreground mb-2">{label}</div>
       <div className={`text-2xl font-semibold tracking-tight tabular-nums ${toneClass}`}>{value}</div>
       {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
     </div>
@@ -291,7 +291,7 @@ export default function SalesPage() {
 
       {/* Tabla */}
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.5fr_1.2fr_0.9fr_0.9fr_0.7fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+        <div className="hidden md:grid grid-cols-[1.5fr_1.2fr_0.9fr_0.9fr_0.7fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold text-muted-foreground">
           <div>Prospecto</div>
           <div>Producto</div>
           <div className="text-right">Total</div>
@@ -332,7 +332,7 @@ export default function SalesPage() {
                       <div className="font-medium truncate">{c.lead_nombre || '—'}</div>
                       <div className="text-[11px] text-muted-foreground truncate">{c.lead_email || `lead #${c.lead_id}`}</div>
                     </div>
-                    <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${STATUS_BADGE[status] || ''}`}>
+                    <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}
                     </span>
                   </div>
@@ -341,15 +341,15 @@ export default function SalesPage() {
                     <div className="text-[11px] text-muted-foreground">{formatDate(c.fecha_conversion || c.created_at)}</div>
                   </div>
                   <div className="flex justify-between gap-4 md:block mt-2 md:mt-0 md:text-right text-sm">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground md:hidden">Total</span>
+                    <span className="text-[10px] text-muted-foreground md:hidden">Total</span>
                     <span className="tabular-nums font-medium">{formatMoney(c.importe_total, c.moneda || 'EUR')}</span>
                   </div>
                   <div className="flex justify-between gap-4 md:block md:text-right text-sm">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground md:hidden">Pagado</span>
+                    <span className="text-[10px] text-muted-foreground md:hidden">Pagado</span>
                     <span className="tabular-nums text-muted-foreground">{formatMoney(c.importe_pagado, c.moneda || 'EUR')}</span>
                   </div>
                   <div className="hidden md:flex md:justify-center">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${STATUS_BADGE[status] || ''}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}
                     </span>
                   </div>

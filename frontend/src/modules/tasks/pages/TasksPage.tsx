@@ -9,6 +9,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import RecorridoGuiado from '@/shared/components/ui/RecorridoGuiado';
 import { useRegistrarRecorrido } from '@/shared/lib/lanzadorRecorridos';
 import { CLAVE_RECORRIDO_TABLERO, PASOS_TABLERO } from '../lib/recorridoTablero';
@@ -427,7 +428,8 @@ export default function TasksPage() {
       : ver === 'equipo' ? 'Lo tuyo y lo de tus equipos' : 'Todo lo que puedes ver del equipo';
 
   return (
-    <div className="space-y-4">
+    // La forma nueva (pasada 2, J4): pestañas, filtros sin caja y el tablero de borde a borde.
+    <Pantalla>
       <PageHeader
         title="Tablero de tareas"
         subtitle={subtitulo}
@@ -437,15 +439,15 @@ export default function TasksPage() {
                 Historial y Configurar ya no van aquí (pasada 3): son las pestañas de
                 justo debajo, y tenerlos dos veces eran cuatro iconos en fila. El
                 recorrido los señala en las pestañas. La brújula, como en el resto. */}
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
+            <Button variant="outline" size="icon" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
               <Compass size={16} aria-hidden="true" />
             </Button>
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refrescar} aria-label="Recargar">
+            <Button variant="outline" size="icon" onClick={refrescar} aria-label="Recargar">
               <ArrowsClockwise size={16} />
             </Button>
             {canCreate && (
-              <Button size="sm" className="h-9" onClick={() => setNueva({ status: 'por_hacer' })} data-recorrido="nueva">
-                <Plus size={15} weight="bold" className="mr-1.5" /> <span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span>
+              <Button onClick={() => setNueva({ status: 'por_hacer' })} data-recorrido="nueva">
+                <Plus size={16} /> <span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span>
               </Button>
             )}
           </div>
@@ -453,14 +455,14 @@ export default function TasksPage() {
       />
 
       {pestanas.length > 0 && (
-        <div role="tablist" aria-label="Equipos" className="flex flex-wrap gap-1 border-b border-border">
+        <div role="tablist" aria-label="Equipos" className="flex flex-wrap gap-1 border-b border-border bg-card px-2 lg:px-4">
           {pestanas.map((p) => {
             const activa = p.value === equipoElegido;
             return (
               <button key={p.value || 'todos'} type="button" role="tab" aria-selected={activa}
                 onClick={() => setFiltros((f) => ({ ...f, equipo: p.value }))}
-                className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${activa
-                  ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                className={`px-2.5 py-3 text-sm font-medium -mb-px border-b-2 transition-colors ${activa
+                  ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
                 {p.label}
               </button>
             );
@@ -468,46 +470,49 @@ export default function TasksPage() {
         </div>
       )}
 
-      <div className="bg-card border border-border rounded-lg p-3 space-y-2.5" data-recorrido="filtros">
+      {/* Sin recuadro (J4), como Por cobrar: la fila va sobre la página. En el móvil, los
+          desplegables de dos en dos y el buscador a lo ancho: el tablero sube media pantalla. */}
+      <div className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6" data-recorrido="filtros">
         {/* Los filtros, en una sola fila (se parte en el móvil) y combinables. */}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del tablero">
-          <div className="relative min-w-[11rem] flex-1 lg:max-w-sm">
+        <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2" role="group" aria-label="Filtros del tablero">
+          <div className="relative min-w-44 flex-1 lg:max-w-sm max-sm:col-span-2">
             <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar en título o descripción…"
               aria-label="Buscar" className={`${inputClass} pl-9`} />
           </div>
-          <span data-recorrido="vista">
-            <Select<VerTablero> value={ver} onChange={setVer} options={[...OPCIONES_VER]} ariaLabel="Ver" size="sm" className="w-36" />
+          <span data-recorrido="vista" className="max-sm:w-full">
+            <Select<VerTablero> value={ver} onChange={setVer} options={[...OPCIONES_VER]} ariaLabel="Ver" size="sm" className="w-36 max-sm:w-full" />
           </span>
           <Select<number | ''>
             value={soloLoSuyo ? yo : filtros.personaId}
             onChange={(v) => setFiltros((f) => ({ ...f, personaId: v }))}
             options={[{ value: '', label: 'Cualquier persona' }, ...opcionesPersona]}
             disabled={soloLoSuyo}
-            ariaLabel="Persona" size="sm" className="w-44"
+            ariaLabel="Persona" size="sm" className="w-44 max-sm:w-full"
           />
           {/* Pulsado, en gris marcado y no en azul lleno (pasada 1): es un filtro, no la acción. */}
-          <Button type="button" variant="outline" size="sm" className={filtros.vencidas ? 'h-9 bg-muted text-foreground font-semibold' : 'h-9'} aria-pressed={filtros.vencidas}
+          <Button type="button" variant="outline" size="sm" className={filtros.vencidas ? 'h-8 bg-muted text-foreground font-semibold' : 'h-8'} aria-pressed={filtros.vencidas}
             onClick={() => setFiltros((f) => ({ ...f, vencidas: !f.vencidas }))}>
-            <Warning size={14} className="mr-1.5" /> Solo vencidas
+            <Warning size={16} /> Solo vencidas
           </Button>
-          <Button type="button" variant="outline" size="sm" className={verMas ? 'h-9 bg-muted text-foreground' : 'h-9'}
+          <Button type="button" variant="outline" size="sm" className={verMas ? 'h-8 bg-muted text-foreground' : 'h-8'}
             aria-expanded={verMas} aria-controls="tareas-mas-filtros"
             onClick={() => setMasFiltros((v) => !v)} disabled={nMasFiltros > 0}
             title={nMasFiltros > 0 ? 'Quita esos filtros para plegarlos' : 'Equipo, área, etiqueta, prioridad, campus y proyecto propio'}>
-            <SlidersHorizontal size={14} className="mr-1.5" aria-hidden="true" /> Más filtros{nMasFiltros > 0 ? ` · ${nMasFiltros}` : ''}
+            <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros{nMasFiltros > 0 ? ` · ${nMasFiltros}` : ''}
           </Button>
+
         </div>
 
         {verMas && (
-        <div id="tareas-mas-filtros" className="flex flex-wrap items-center gap-2" role="group" aria-label="Más filtros">
+        <div id="tareas-mas-filtros" className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2" role="group" aria-label="Más filtros">
           {opcionesTipo.length > 0 && (
-            <span data-recorrido="equipos" className="inline-flex">
+            <span data-recorrido="equipos" className="inline-flex max-sm:w-full">
               <Select<'' | TipoEquipo>
                 value={filtros.tipoEquipo}
                 onChange={(v) => setFiltros((f) => ({ ...f, tipoEquipo: v }))}
                 options={opcionesTipo}
-                ariaLabel="Equipo de trabajo" size="sm" className="w-52"
+                ariaLabel="Equipo de trabajo" size="sm" className="w-52 max-sm:w-full"
               />
             </span>
           )}
@@ -520,7 +525,7 @@ export default function TasksPage() {
                 ...equiposActivos.map((e) => ({ value: String(e.id), label: nombreEquipo(e) })),
                 { value: 'sin', label: 'Sin equipo' },
               ]}
-              ariaLabel="Equipo" size="sm" className="w-44"
+              ariaLabel="Equipo" size="sm" className="w-44 max-sm:w-full"
             />
           )}
           {areasActivas.length > 0 && (
@@ -528,33 +533,33 @@ export default function TasksPage() {
               value={filtros.areaId}
               onChange={(v) => setFiltros((f) => ({ ...f, areaId: v }))}
               options={[{ value: '', label: 'Cualquier área' }, ...areasActivas.map((a) => ({ value: a.id as number | '', label: a.name }))]}
-              ariaLabel="Área" size="sm" className="w-44"
+              ariaLabel="Área" size="sm" className="w-44 max-sm:w-full"
             />
           )}
           <Select<string>
             value={filtros.tag}
             onChange={(v) => setFiltros((f) => ({ ...f, tag: v }))}
             options={[{ value: '', label: 'Cualquier etiqueta' }, ...etiquetas.map((t) => ({ value: t.name, label: `${t.name} (${t.total})` }))]}
-            ariaLabel="Etiqueta" size="sm" className="w-40"
+            ariaLabel="Etiqueta" size="sm" className="w-40 max-sm:w-full"
           />
           <Select<TaskPriority | ''>
             value={filtros.priority}
             onChange={(v) => setFiltros((f) => ({ ...f, priority: v }))}
             options={[{ value: '', label: 'Cualquier prioridad' }, ...(['alta', 'media', 'baja'] as const).map((p) => ({ value: p as TaskPriority | '', label: PRIORITY[p].label }))]}
-            ariaLabel="Prioridad" size="sm" className="w-40"
+            ariaLabel="Prioridad" size="sm" className="w-40 max-sm:w-full"
           />
           <Select<number | ''>
             value={filtros.projectId}
             onChange={(v) => setFiltros((f) => ({ ...f, projectId: v }))}
             options={[{ value: '', label: 'Cualquier campus' }, ...opcionesCampus]}
-            ariaLabel="Campus" size="sm" className="w-44"
+            ariaLabel="Campus" size="sm" className="w-44 max-sm:w-full"
           />
           {proyectosActivos.length > 0 && (
             <Select<number | ''>
               value={filtros.externalProjectId}
               onChange={(v) => setFiltros((f) => ({ ...f, externalProjectId: v }))}
               options={[{ value: '', label: 'Cualquier proyecto propio' }, ...proyectosActivos.map((p) => ({ value: p.id as number | '', label: p.name }))]}
-              ariaLabel="Proyecto propio" size="sm" className="w-48"
+              ariaLabel="Proyecto propio" size="sm" className="w-48 max-sm:w-full"
             />
           )}
         </div>
@@ -624,7 +629,7 @@ export default function TasksPage() {
       </div>
 
       {errorCarga ? (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3">
+        <div role="alert" className="m-4 rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3 lg:mx-6">
           <p className="font-semibold text-sm">No se pudieron cargar las tareas</p>
           <p className="text-xs">{errorCarga}</p>
           <Button size="sm" variant="outline" onClick={cargarTareas}>
@@ -634,7 +639,7 @@ export default function TasksPage() {
       ) : (
         <>
           {conCifras && (
-            <div className="space-y-2">
+            <div className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6">
               <div role="tablist" aria-label="Cifras por" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
                 {(['persona', 'area'] as const).map((g) => (
                   <button key={g} type="button" role="tab" aria-selected={cifrasPor === g} onClick={() => setCifrasPor(g)}
@@ -655,13 +660,13 @@ export default function TasksPage() {
           {cargando && tasks.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Cargando el tablero…</p>
           ) : (
-            <section aria-label="Tablero" data-testid="tablero-unico" className="space-y-2">
+            <section aria-label="Tablero" data-testid="tablero-unico" className="space-y-2 pt-4">
               {tasks.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-2">
+                <p className="px-4 py-2 text-center text-sm text-muted-foreground lg:px-6">
                   {activos.length > 0 ? 'Ninguna tarea cumple esos filtros.' : 'No hay tareas que enseñar.'}
                 </p>
               )}
-              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none -mx-4 px-4 lg:mx-0 lg:px-0" data-recorrido="columnas">
+              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none px-4 lg:px-6" data-recorrido="columnas">
                 {columnasActivas.map((col) => {
                   const columna = tasks.filter((t) => t.status === col.key);
                   return (
@@ -721,6 +726,6 @@ export default function TasksPage() {
         initialTeamId={teamIdElegido ? teamIdElegido : null}
         esSuperadmin={user?.role === 'superadmin'}
       />
-    </div>
+    </Pantalla>
   );
 }

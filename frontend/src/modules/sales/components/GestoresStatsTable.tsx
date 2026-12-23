@@ -121,7 +121,8 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
     <div className={`py-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <h3 className="text-sm font-semibold">
-          {/* El titulo dice lo que de verdad se esta contando. */}
+          {/* El titulo dice lo que de verdad se esta contando. Decia el mes
+              siempre, y con el filtro en un dia eso era mentira. */}
           Equipo de ventas — {from && to
             ? (from === to ? formatDate(from) : `${formatDate(from)} a ${formatDate(to)}`)
             : periodo === 'all' ? 'histórico' : periodo}
@@ -161,7 +162,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                       <p className="font-medium text-[13px] truncate" title={r.email}>{r.nombre}</p>
                       <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
                         <span className="capitalize">{r.role}</span>
-                        {r.recibe_leads === false && <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">No recibe leads</span>}
+                        {r.recibe_leads === false && <span className="px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground">No recibe leads</span>}
                       </p>
                     </td>
                     <td className="py-2.5 text-right tabular-nums">
@@ -176,7 +177,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                               siendo el total real de la empresa. */}
                           {!!r.compartidas && (
                             <span
-                              className="text-[11px] text-violet-700 dark:text-violet-300 block"
+                              className="text-[11px] text-indigo-soft-foreground block"
                               title="Ventas atendidas a medias con otra gestora. Cada una suma su parte."
                             >
                               {r.compartidas === 1 ? '1 compartida' : `${r.compartidas} compartidas`}
@@ -197,7 +198,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                           className="w-24 h-8 px-2 rounded border border-border bg-card text-right text-sm" />
                       ) : (
                         <>
-                          <span className="font-semibold text-green-600">{fmt(r.cobrado)}</span>
+                          <span className="font-semibold text-success-soft-foreground">{fmt(r.cobrado)}</span>
                           <span className="text-muted-foreground text-xs block">{r.meta_facturacion != null ? `meta ${fmt(r.meta_facturacion)}` : 'sin meta'}</span>
                           {r.meta_facturacion != null && r.meta_facturacion > 0 && (
                             <div className="mt-1 h-1 rounded-full bg-muted overflow-hidden ml-auto" style={{ maxWidth: 100 }}>
@@ -213,7 +214,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                         {isEditing ? (
                           <div className="flex gap-1 justify-end">
                             <button onClick={() => setEditingId(null)} disabled={saving} className="p-1.5 rounded hover:bg-muted text-muted-foreground"><X size={14} /></button>
-                            <button onClick={() => saveEdit(r)} disabled={saving} className="p-1.5 rounded hover:bg-emerald-100 text-emerald-600"><Check size={14} weight="bold" /></button>
+                            <button onClick={() => saveEdit(r)} disabled={saving} className="p-1.5 rounded hover:bg-success-soft text-success-soft-foreground"><Check size={14} weight="bold" /></button>
                           </div>
                         ) : (
                           <button onClick={() => startEdit(r)} title="Establecer meta" className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-primary">

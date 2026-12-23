@@ -227,7 +227,7 @@ export default function ConsultasDelTutor({ tutorId, puedeGestionar, ...resto }:
         // Una lista y no una tabla: en el móvil cada campus va en su bloque, sin
         // columnas que se salgan por la derecha.
         <div>
-          <div aria-hidden="true" className="hidden sm:grid grid-cols-[1.4fr_1fr_1.3fr_1fr] gap-3 border-b border-border py-2 text-[11px] uppercase tracking-wide font-semibold text-muted-foreground">
+          <div aria-hidden="true" className="hidden sm:grid grid-cols-[1.4fr_1fr_1.3fr_1fr] gap-3 border-b border-border py-2 text-[11px] font-semibold text-muted-foreground">
             <span>Campus</span><span>Por</span><span>Matrícula en el campus</span><span>Comprobado</span>
           </div>
           <ul className="divide-y divide-border" aria-label="Campus en los que atiende consultas">

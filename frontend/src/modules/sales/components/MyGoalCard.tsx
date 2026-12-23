@@ -3,6 +3,7 @@ import { PencilSimple, X, Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 
+import { formatCurrency } from '@/shared/lib/format';
 interface MyStats {
   user_id: number;
   nombre?: string;
@@ -28,7 +29,7 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  return formatCurrency(n || 0);
 }
 
 function currentPeriodo() {

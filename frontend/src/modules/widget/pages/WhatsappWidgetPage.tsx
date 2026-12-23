@@ -132,7 +132,7 @@ export default function WhatsappWidgetPage() {
         actions={<VerRecorrido id="widget-web" listo={!loading} />}
       />
 
-      <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-md p-3 flex items-start gap-2 text-xs">
+      <div className="bg-warning-soft border border-warning/30 rounded-md p-3 flex items-start gap-2 text-xs">
         <div>
           <strong className="text-warning-soft-foreground">Los cambios se reflejan en ~1 minuto</strong>
           <p className="text-[12.5px] text-warning-soft-foreground mt-0.5">
@@ -325,11 +325,11 @@ export default function WhatsappWidgetPage() {
                   const excluded = config.excluded_user_ids.includes(u.id);
                   const inRotation = u.whatsapp_widget_active && !excluded && !!u.whatsapp_phone;
                   return (
-                    <tr key={u.id} className={`border-b last:border-0 hover:bg-muted/30 ${inRotation ? 'bg-emerald-50/50 dark:bg-emerald-950/10' : ''}`}>
+                    <tr key={u.id} className={`border-b last:border-0 hover:bg-muted/30 ${inRotation ? 'bg-success-soft' : ''}`}>
                       <td className="px-3 py-2">
                         <div className="font-medium flex items-center gap-1.5">
                           {u.nombre}
-                          {inRotation && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">EN WIDGET</span>}
+                          {inRotation && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground">EN WIDGET</span>}
                         </div>
                         <div className="text-[11px] text-muted-foreground">{u.role}</div>
                       </td>
@@ -345,7 +345,7 @@ export default function WhatsappWidgetPage() {
                           onChange={e => setUsers(users.map(x => x.id === u.id ? { ...x, whatsapp_display_name: e.target.value } : x))}
                           onBlur={e => updateUser(u, { whatsapp_display_name: e.target.value || null })}
                           placeholder="Ej: Diana"
-                          className="h-8 px-2 rounded border border-amber-300 bg-amber-50/50 dark:bg-amber-950/10 text-xs w-32 font-medium" />
+                          className="h-8 px-2 rounded border border-warning/30 bg-warning-soft text-xs w-32 font-medium" />
                       </td>
                       <td className="px-3 py-2 text-center">
                         <input type="checkbox" checked={u.whatsapp_widget_active}

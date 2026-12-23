@@ -4,6 +4,7 @@ import client from '@/shared/api/client';
 import { inputClass } from '@/shared/lib/ui';
 import { toast } from '@/shared/hooks/useToast';
 
+import { formatCurrency } from '@/shared/lib/format';
 /**
  * El diálogo de repartir una venta entre gestoras.
  *
@@ -38,7 +39,7 @@ export interface Reparto {
 interface Fila { user_id: number | ''; porcentaje: string }
 
 export function eur(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
+  return formatCurrency(n || 0);
 }
 
 export default function DialogoRepartoVenta({
@@ -172,18 +173,18 @@ export default function DialogoRepartoVenta({
                 A partes iguales
               </button>
             </div>
-            <span className={`text-xs font-semibold tabular-nums ${sumaOk ? 'text-muted-foreground' : 'text-red-600 dark:text-red-400'}`}>
+            <span className={`text-xs font-semibold tabular-nums ${sumaOk ? 'text-muted-foreground' : 'text-destructive'}`}>
               suma {Math.round(suma * 100) / 100}%
             </span>
           </div>
 
           {!sumaOk && (
-            <p className="text-[11px] text-red-600 dark:text-red-400">
+            <p className="text-[11px] text-destructive">
               Los porcentajes tienen que sumar 100%.
             </p>
           )}
           {repetidas && (
-            <p className="text-[11px] text-red-600 dark:text-red-400">Hay una persona repetida.</p>
+            <p className="text-[11px] text-destructive">Hay una persona repetida.</p>
           )}
 
           <div>

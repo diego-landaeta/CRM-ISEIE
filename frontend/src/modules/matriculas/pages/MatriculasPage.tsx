@@ -8,6 +8,7 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import usePermission from '@/shared/hooks/usePermission';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import Segmentado from '@/shared/components/ui/Segmentado';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import MatriculasFiltros, { SIN_FILTROS, type Filtros } from '../components/MatriculasFiltros';
@@ -313,25 +314,16 @@ export default function MatriculasPage() {
         ) : (
           <div className="space-y-4">
             {verEmisiones && (
-              <div className="flex items-center gap-1">
-                {[
-                  { clave: 'emisiones', rotulo: 'Emisiones', icono: Certificate },
-                  { clave: 'consultas', rotulo: 'Consultas de la web', icono: ChatText },
-                ].map(({ clave, rotulo, icono: Icono }) => (
-                  <button
-                    key={clave}
-                    type="button"
-                    aria-pressed={vistaCert === clave}
-                    onClick={() => setParams(clave === 'consultas' ? { vista: 'consultas' } : {}, { replace: true })}
-                    className={`h-8 px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                      vistaCert === clave
-                        ? 'border-border bg-muted text-foreground font-semibold'
-                        : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-                  >
-                    <Icono size={16} /> {rotulo}
-                  </button>
-                ))}
-              </div>
+              <Segmentado
+                etiqueta="Certificaciones"
+                alto="h-8"
+                valor={vistaCert}
+                onCambiar={(clave) => setParams(clave === 'consultas' ? { vista: 'consultas' } : {}, { replace: true })}
+                opciones={[
+                  { clave: 'emisiones', texto: 'Emisiones', icono: <Certificate size={16} aria-hidden="true" /> },
+                  { clave: 'consultas', texto: 'Consultas de la web', icono: <ChatText size={16} aria-hidden="true" /> },
+                ]}
+              />
             )}
             <Suspense fallback={<SkeletonTable rows={5} columns={6} />}>
               {vistaCert === 'consultas' ? <CertifexConsultasPage embebida /> : <CertifexEmisionesPage embebida puedeEditar={can('diplomas.emit')} />}

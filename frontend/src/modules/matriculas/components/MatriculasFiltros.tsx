@@ -125,7 +125,7 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 1000 }}
           className="bg-card border border-border rounded-lg shadow-dialog px-3 py-2.5 space-y-1.5"
         >
-          <p className="text-secundario font-boldr text-muted-foreground mb-2">Filtros</p>
+          <p className="text-secundario font-medium text-muted-foreground mb-2">Filtros</p>
           <Fila etiqueta="Estado">
             <select aria-label="Estado" value={filtros.estado} onChange={(e) => poner({ estado: e.target.value })} className={CAMPO}>
               <option value="">Todos los estados</option>

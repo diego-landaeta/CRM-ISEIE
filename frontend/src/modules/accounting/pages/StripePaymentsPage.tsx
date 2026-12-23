@@ -334,11 +334,11 @@ const DISPUTE_STATUS_LABELS: Record<string, string> = {
 };
 
 const MY_DECISION_OPTIONS = [
-  { value: 'pending', label: 'Pendiente de revisión', color: 'bg-amber-100 text-amber-800' },
-  { value: 'contest', label: 'Vamos a impugnarla (es inválida)', color: 'bg-blue-100 text-blue-800' },
-  { value: 'accept_refund', label: 'Aceptamos / reembolsamos', color: 'bg-purple-100 text-purple-800' },
-  { value: 'won', label: 'Ganada', color: 'bg-emerald-100 text-emerald-800' },
-  { value: 'lost', label: 'Perdida', color: 'bg-red-100 text-red-800' },
+  { value: 'pending', label: 'Pendiente de revisión', color: 'bg-warning-soft text-warning-soft-foreground' },
+  { value: 'contest', label: 'Vamos a impugnarla (es inválida)', color: 'bg-info-soft text-info-soft-foreground' },
+  { value: 'accept_refund', label: 'Aceptamos / reembolsamos', color: 'bg-indigo-soft text-indigo-soft-foreground' },
+  { value: 'won', label: 'Ganada', color: 'bg-success-soft text-success-soft-foreground' },
+  { value: 'lost', label: 'Perdida', color: 'bg-destructive-soft text-destructive-soft-foreground' },
   { value: 'closed', label: 'Cerrada', color: 'bg-zinc-200 text-zinc-700' },
 ];
 
@@ -372,7 +372,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
       <div className="bg-card rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-warning-soft text-warning-soft-foreground flex items-center justify-center flex-shrink-0">
             <WarningCircle size={22} weight="duotone" />
           </div>
           <div className="flex-1">
@@ -386,7 +386,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
         <div className="p-4 space-y-4 text-sm">
           {/* Banner deadline */}
           {dueBy && (
-            <div className={`p-3 rounded-lg border ${overdue ? 'bg-red-50 border-red-300 text-red-900' : daysLeft! <= 2 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
+            <div className={`p-3 rounded-lg border ${overdue ? 'bg-destructive-soft border-destructive/30 text-destructive-soft-foreground' : daysLeft! <= 2 ? 'bg-warning-soft border-warning/30 text-warning-soft-foreground' : 'bg-info-soft border-info/30 text-info-soft-foreground'}`}>
               <p className="font-semibold text-xs">Fecha límite para responder a Stripe:</p>
               <p className="text-lg font-bold tabular-nums">{fmtDate(payment.dispute_evidence_due_by)}</p>
               <p className="text-xs">{overdue ? 'VENCIDO — Stripe ya decidió o pronto lo hará' : `Quedan ${daysLeft} días (${hoursLeft}h)`}</p>
@@ -409,7 +409,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
             </div>
             <div>
               <p className="text-muted-foreground">Asociado a lead</p>
-              <p>{payment.lead_nombre || <span className="text-amber-600">Sin asociar</span>}</p>
+              <p>{payment.lead_nombre || <span className="text-warning-soft-foreground">Sin asociar</span>}</p>
             </div>
           </div>
 
@@ -558,7 +558,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                     <div className="text-sm font-medium truncate">{l.nombre}</div>
                     <div className="text-xs text-muted-foreground truncate">{l.email || 'sin email'}</div>
                   </div>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold shrink-0 ml-2 ${l.status === 'convertido' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold shrink-0 ml-2 ${l.status === 'convertido' ? 'bg-success/15 text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
                     {l.status === 'convertido' ? 'CLIENTE' : 'PROSPECTO'}
                   </span>
                 </button>
@@ -574,7 +574,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
             {loadingVentas ? <p className="text-xs text-muted-foreground py-3">Cargando ventas…</p>
               : ventas.length === 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs text-amber-600">Este cliente no tiene ventas registradas. Se puede asociar solo al cliente (sin importe ni factura).</p>
+                  <p className="text-xs text-warning-soft-foreground">Este cliente no tiene ventas registradas. Se puede asociar solo al cliente (sin importe ni factura).</p>
                   <button onClick={() => link(undefined)} disabled={linking !== null}
                     className="w-full h-9 rounded-md border border-border text-sm hover:bg-muted disabled:opacity-50">
                     {linking !== null ? 'Asociando…' : 'Asociar solo al cliente'}
@@ -590,7 +590,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                         <div className="text-sm font-medium truncate">{v.producto_contratado || 'Venta'}</div>
                         <div className="text-[11px] text-muted-foreground">
                           {fmt(num(v.importe_total))} · cobrado {fmt(num(v.importe_pagado))} ·{' '}
-                          <span className={pend > 0.01 ? 'text-amber-600 font-semibold' : 'text-emerald-600'}>
+                          <span className={pend > 0.01 ? 'text-warning-soft-foreground font-semibold' : 'text-success-soft-foreground'}>
                             {pend > 0.01 ? `pendiente ${fmt(pend)}` : 'saldada'}
                           </span>
                           {v.fecha_conversion ? ` · ${String(v.fecha_conversion).slice(0, 10)}` : ''}

@@ -76,7 +76,7 @@ function HeroTooltip({ active, payload, label, fmt, color, prevValue }) {
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{fmt(v)}</span>
         {delta != null && delta !== 0 && (
-          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
             {delta >= 0 ? '+' : ''}{delta}%
           </span>
         )}
@@ -514,7 +514,7 @@ function PantallaDeReportes() {
                   mensuales con IA estará activa en la próxima entrega (Q3 2026). Mientras tanto,
                   los KPIs y gráficos de esta página ya son productivos.
                 </p>
-                <div className="rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+                <div className="rounded-lg border border-success/30 bg-success-soft px-3 py-2 text-xs text-success-soft-foreground flex items-center gap-2">
                   <CheckCircle size={12} weight="fill" />
                   Anthropic Claude conectado y verificado.
                 </div>
@@ -539,7 +539,7 @@ function PantallaDeReportes() {
                     Ir a Configuración
                   </Link>
                 ) : (
-                  <p className="text-xs text-amber-700 dark:text-amber-400 italic">Pídele a un admin que configure la API key.</p>
+                  <p className="text-xs text-warning-soft-foreground italic">Pídele a un admin que configure la API key.</p>
                 )}
               </>
             )}

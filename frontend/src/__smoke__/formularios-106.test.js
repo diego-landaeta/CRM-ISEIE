@@ -51,9 +51,7 @@ const INPUTCLASS_PENDIENTES = [
   'src/modules/commissions/components/RulesDialog.tsx',
   'src/modules/conversions/components/PaymentDialog.tsx',
 ];
-const FIELD_PENDIENTES = [
-  'src/modules/change-requests/pages/ChangeRequestDetailPage.tsx',
-];
+const FIELD_PENDIENTES = [];
 
 describe('formato de los formularios (#106)', () => {
   it('la clase del campo se define en un solo sitio (más las copias que quedan, sin crecer)', () => {

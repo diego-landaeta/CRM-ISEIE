@@ -6,6 +6,7 @@ import {
 import { TrendUp, TrendDown, Minus } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
 // Cómo va el periodo, contra el periodo justo anterior del mismo tamaño, y el
 // año mes a mes debajo.
 //
@@ -28,9 +29,7 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0,
-}).format(Number(n) || 0);
+const eur = (n) => formatCurrencyShort(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 const pct = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(n) || 0)}%`;
 
@@ -61,8 +60,8 @@ function Variacion({ v, invertir = false }) {
   const bueno = invertir ? n < 0 : n > 0;
   const Icono = plano ? Minus : (n > 0 ? TrendUp : TrendDown);
   const color = plano ? 'text-muted-foreground'
-    : bueno ? 'text-emerald-600 dark:text-emerald-400'
-      : 'text-red-600 dark:text-red-400';
+    : bueno ? 'text-success-soft-foreground'
+      : 'text-destructive';
   return (
     <span className={`inline-flex items-center gap-0.5 text-xs font-semibold tabular-nums ${color}`}>
       <Icono size={12} weight="bold" />
@@ -148,11 +147,11 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
   const tinta = oscuro ? '#9a9a9a' : '#6b6b6b';
 
   if (cargando) {
-    return <div className="bg-card border border-border rounded-lg p-6 h-[420px] animate-pulse" />;
+    return <div className="h-[420px] animate-pulse border-b border-border bg-muted/40" />;
   }
   if (error) {
     return (
-      <div className="bg-card border border-border rounded-lg p-6 text-sm text-red-600 dark:text-red-400">
+      <div className="border-b border-border bg-card px-4 py-4 text-[13px] text-destructive lg:px-6">
         {error}
       </div>
     );
@@ -165,10 +164,10 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
   const sinNada = !t.ventas && !t.vendido && !t.leads;
 
   return (
-    <div className="bg-card border border-border rounded-lg p-4 sm:p-5">
+    <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div>
-          <h3 className="text-base font-bold">Evolución</h3>
+          <h3 className="text-sm font-semibold">Evolución</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {datos.granularidad === 'mes' ? 'Por meses' : 'Por días'} · comparado con{' '}
             {datos.rangoAnterior?.from} → {datos.rangoAnterior?.to}
@@ -201,14 +200,14 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
               m.clave === medidaClave ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/40'
             }`}
           >
-            <div className="text-[11px] uppercase tracking-wide text-muted-foreground font-semibold">{m.etiqueta}</div>
+            <div className="text-[11px] text-muted-foreground font-semibold">{m.etiqueta}</div>
             <div className="text-lg font-bold tabular-nums mt-0.5">{m.fmt(t[m.clave])}</div>
             <div className="flex items-center gap-1.5 mt-0.5">
               {/* La tasa varía en puntos, no en porcentaje sobre porcentaje. */}
               {m.clave === 'tasa'
                 ? <span className={`text-xs font-semibold tabular-nums ${
                     Math.abs(v.tasa || 0) < 0.005 ? 'text-muted-foreground'
-                      : (v.tasa > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400')
+                      : (v.tasa > 0 ? 'text-success-soft-foreground' : 'text-destructive')
                   }`}>
                     {v.tasa > 0 ? '+' : ''}{new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(v.tasa || 0)} pts
                   </span>
@@ -250,7 +249,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
 
           {meses.length > 1 && (
             <div className="mt-4 pt-4 border-t border-border">
-              <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">
+              <h4 className="text-xs font-bold text-muted-foreground mb-2">
                 Mes a mes · {medida.etiqueta}
               </h4>
               <div className="h-[132px] -ml-2">

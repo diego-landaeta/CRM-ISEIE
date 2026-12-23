@@ -305,7 +305,7 @@ describe('el cartel, a 375 px', () => {
 
 /* Pasada 1 del rediseño: en Por cobrar el naranja no estaba para nada. */
 describe('Por cobrar: el importe no vencido no va en naranja (pasada 1)', () => {
-  it('lo no vencido, en el color del texto; lo vencido, en rojo; la cuota, en gris', async () => {
+  it('lo no vencido, en el color del texto; lo vencido, con su pastilla roja; la cuota, en gris', async () => {
     const datos = respuestaFinanzas('/accounting/receivable').data;
     const base = datos.items[0];
     api.get.mockImplementation(async (url) => (url.startsWith('/accounting/receivable')
@@ -321,7 +321,9 @@ describe('Por cobrar: el importe no vencido no va en naranja (pasada 1)', () => 
     const importe = (tr) => tr.querySelector('td.text-right');
     expect(importe(fila('Cliente Al Dia')).className).not.toMatch(/warning|orange/);
     expect(importe(fila('Cliente Al Dia'))).toHaveClass('text-foreground');
-    expect(importe(fila('Cliente Vencido'))).toHaveClass('text-destructive');
+    expect(importe(fila('Cliente Vencido'))).toHaveClass('text-foreground');
+    expect(within(fila('Cliente Vencido')).getByText(/Vencida ·/)).toHaveClass('text-destructive');
+    expect(within(fila('Cliente Al Dia')).queryByText(/Vencida ·/)).toBeNull();
     expect(within(fila('Cliente Al Dia')).getByText(/Cuota 2/)).toHaveClass('bg-muted');
   });
 });

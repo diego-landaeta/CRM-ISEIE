@@ -101,10 +101,11 @@ export default function VerComoFunciona({ id, apagada = false, alAbrir, compacto
         aria-label={`Ver cómo funciona: ${recorrido.titulo}`}
         data-ver-como-funciona={id}
         className={compacto
-          ? 'inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted'
-          : 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted'}
+          ? 'inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium hover:bg-muted'
+          : 'inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted max-sm:w-8 max-sm:justify-center max-sm:px-0'}
       >
-        <Compass size={compacto ? 13 : 14} weight="bold" aria-hidden="true" /> {texto || 'Ver cómo funciona'}
+        {/* En el móvil, solo la brújula: con el texto, el título de la pantalla se cortaba. */}
+        <Compass size={compacto ? 14 : 16} aria-hidden="true" /> <span className={compacto ? undefined : 'max-sm:sr-only'}>{texto || 'Ver cómo funciona'}</span>
       </button>
       )}
       {abierto && createPortal(

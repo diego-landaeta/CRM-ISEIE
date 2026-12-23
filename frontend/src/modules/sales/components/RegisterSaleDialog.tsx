@@ -436,7 +436,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
     return (
       <Portal>
         <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+          <div className="fixed inset-0 bg-black/40" onClick={onClose} />
           <div role="dialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-md p-5 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-base">Venta registrada</h3>
@@ -456,10 +456,10 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
   return (
     <Portal>
       <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 bg-black/40" onClick={onClose} />
         <div role="dialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-lg flex flex-col max-h-[90vh]">
           <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 rounded-md bg-success-soft text-success-soft-foreground flex items-center justify-center flex-shrink-0">
               <Receipt size={18} weight="regular" />
             </div>
             <div className="min-w-0 flex-1">
@@ -529,7 +529,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             onClick={() => selectClient(c)}
                             className="w-full text-left px-3 py-2 hover:bg-muted text-sm border-b last:border-0 border-border"
                           >
-                            <p className="font-medium truncate">{c.nombre || '— sin nombre —'}</p>
+                            <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
                             <p className="text-[11px] text-muted-foreground truncate">{c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}</p>
                           </button>
                         ))}
@@ -540,13 +540,13 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                   <div className={`rounded-md border p-3 flex items-start gap-3 ${
                     conflictoGestora
                       ? (conflictoGestora.activo ? 'bg-warning-soft border-warning/30' : 'bg-destructive-soft border-destructive/30')
-                      : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900'
+                      : 'bg-success-soft border-success/30'
                   }`}>
                     <UserCheck size={20} weight="duotone" className={`flex-shrink-0 mt-0.5 ${
-                      conflictoGestora ? (conflictoGestora.activo ? 'text-warning' : 'text-destructive') : 'text-emerald-600'
+                      conflictoGestora ? (conflictoGestora.activo ? 'text-warning' : 'text-destructive') : 'text-success-soft-foreground'
                     }`} />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold truncate">{selectedClient.nombre || '— sin nombre —'}</p>
+                      <p className="text-sm font-semibold truncate">{selectedClient.nombre || 'Sin nombre'}</p>
                       <p className="text-xs text-muted-foreground truncate">{selectedClient.email || '—'} {selectedClient.telefono ? `· ${selectedClient.telefono}` : ''}</p>
                       {conflictoGestora ? (
                         <>
@@ -557,12 +557,12 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                               : ', que ya no está activa: la venta saldría a su nombre si no la tomas.'}
                           </p>
                           <button type="button" onClick={() => handleSave({ tomar: true })} disabled={saving}
-                            className="mt-1.5 h-8 px-3 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+                            className="mt-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
                             Asignármela y registrar la venta
                           </button>
                         </>
                       ) : (
-                        <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">Cliente seleccionado — se le añadirá una nueva venta.</p>
+                        <p className="text-xs text-success-soft-foreground mt-0.5">Cliente seleccionado — se le añadirá una nueva venta.</p>
                       )}
                     </div>
                     <button type="button" onClick={clearSelectedClient} className="text-xs text-muted-foreground hover:text-foreground underline flex-shrink-0">
@@ -609,7 +609,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             onClick={() => selectClient(c)}
                             className="w-full text-left px-3 py-2 hover:bg-muted text-sm border-b last:border-0 border-border"
                           >
-                            <p className="font-medium truncate">{c.nombre || '— sin nombre —'}</p>
+                            <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
                             <p className="text-[11px] text-muted-foreground truncate">
                               {c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}
                               {' · '}{c.responsable_nombre || 'sin gestora'}
@@ -620,17 +620,17 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                     )}
                   </div>
                 ) : (
-                  <div className="bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 rounded-md p-3 flex items-start gap-3">
-                    <UserCheck size={20} weight="duotone" className="text-sky-600 flex-shrink-0 mt-0.5" />
+                  <div className="bg-info-soft border border-info/30 rounded-md p-3 flex items-start gap-3">
+                    <UserCheck size={20} weight="duotone" className="text-info flex-shrink-0 mt-0.5" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold truncate">{selectedClient.nombre || '— sin nombre —'}</p>
+                      <p className="text-sm font-semibold truncate">{selectedClient.nombre || 'Sin nombre'}</p>
                       <p className="text-xs text-muted-foreground truncate">{selectedClient.email || '—'} {selectedClient.telefono ? `· ${selectedClient.telefono}` : ''}</p>
                       {selectedClient.responsable_nombre ? (
-                        <p className="text-xs text-sky-700 dark:text-sky-400 mt-0.5">
+                        <p className="text-xs text-info-soft-foreground mt-0.5">
                           Esta venta será de <strong>{selectedClient.responsable_nombre}</strong>, que es quien lleva el prospecto.
                         </p>
                       ) : (
-                        <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                        <p className="text-xs text-warning-soft-foreground mt-0.5">
                           Este prospecto no tiene gestora, así que la venta no será de nadie.
                         </p>
                       )}
@@ -647,7 +647,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                 con el nombre solo basta, y avisa de en que se nota. */}
             {mode === 'sin_gestora' && (
               <div className="space-y-3">
-                <p className="rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-[12px] text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-200">
+                <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground">
                   Esta venta <strong>no se le asigna a nadie</strong>: no cuenta en los
                   números de ninguna gestora ni avanza el reparto de prospectos. Con el
                   nombre basta.
@@ -727,7 +727,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                     : products.length === 0
                       ? 'Cargando las formaciones…'
                       : productosFiltrados.length === 0
-                        ? <span className="text-amber-700 dark:text-amber-400">No hay ninguna formación con ese texto. Prueba con menos palabras.</span>
+                        ? <span className="text-warning-soft-foreground">No hay ninguna formación con ese texto. Prueba con menos palabras.</span>
                         : productoId
                           ? 'Formación elegida.'
                           : `${productosFiltrados.length} ${productosFiltrados.length === 1 ? 'formación' : 'formaciones'} — elige una en la lista de arriba.`}
@@ -773,7 +773,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
               {metodo === 'fraccionado' && (
                 <div className="space-y-3 p-3 rounded-md border border-border bg-muted/20">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Plan de cuotas</span>
+                    <span className="px-1 text-xs font-medium text-muted-foreground">Plan de cuotas</span>
                     <button type="button"
                       onClick={() => { setInstallmentsDirty(false); }}
                       className="text-xs text-primary hover:underline">
@@ -797,7 +797,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                       {/* En el móvil cada cuota va en dos líneas (fecha arriba,
                           importe debajo) y la cabecera sobra: los campos dicen
                           qué son. En pantalla ancha, una línea por cuota (#106). */}
-                      <div className="hidden sm:grid grid-cols-[40px_1fr_1fr] gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+                      <div className="hidden sm:grid grid-cols-[40px_1fr_1fr] gap-2 text-xs font-medium text-muted-foreground px-1">
                         <span>#</span><span>Vencimiento</span><span className="text-right">Importe €</span>
                       </div>
                       {installments.map((it, idx) => (
@@ -821,7 +821,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             className={`${inputClass} min-w-0 text-right col-start-2 sm:col-start-auto`} />
                         </div>
                       ))}
-                      <div className={`text-xs text-right pt-1 ${installmentsMismatch ? 'text-red-600 font-semibold' : 'text-muted-foreground'}`}>
+                      <div className={`text-xs text-right pt-1 ${installmentsMismatch ? 'text-destructive font-semibold' : 'text-muted-foreground'}`}>
                         Suma: {installmentsSum.toFixed(2)} € · Total: {(parseFloat(importeTotal) || 0).toFixed(2)} €
                         {installmentsMismatch && ' no coinciden'}
                       </div>
@@ -848,7 +848,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
               Cancelar
             </button>
             <button onClick={() => handleSave()} disabled={saving}
-              className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {saving ? 'Guardando…' : 'Registrar venta'}
             </button>
           </div>

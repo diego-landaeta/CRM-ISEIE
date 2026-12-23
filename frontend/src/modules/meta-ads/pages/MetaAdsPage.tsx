@@ -38,9 +38,9 @@ function fmtDate(d?: string | null) {
 }
 
 const STATUS_TONE: Record<string, string> = {
-  ACTIVE: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  ACTIVE: 'bg-success-soft text-success-soft-foreground',
   PAUSED: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
-  DELETED: 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300',
+  DELETED: 'bg-destructive-soft text-destructive-soft-foreground',
   ARCHIVED: 'bg-muted text-muted-foreground',
 };
 
@@ -288,13 +288,13 @@ export default function MetaAdsPage() {
                 <>
                   {account.ad_account_id} · {account.currency || '—'} ·{' '}
                   Última sync: {fmtDate(account.last_synced_at)}{' '}
-                  {account.last_sync_status === 'in_progress' && <span className="text-amber-600">(en progreso…)</span>}
-                  {account.last_sync_status === 'error' && <span className="text-red-600">(error)</span>}
+                  {account.last_sync_status === 'in_progress' && <span className="text-warning-soft-foreground">(en progreso…)</span>}
+                  {account.last_sync_status === 'error' && <span className="text-destructive">(error)</span>}
                 </>
               )}
             </p>
             {!(filterAccountId == null && accounts.length > 1) && account.last_sync_error && (
-              <p className="text-[11px] text-red-600 mt-0.5" title={account.last_sync_error}>
+              <p className="text-[11px] text-destructive mt-0.5" title={account.last_sync_error}>
                 <Warning size={11} className="inline mr-0.5" />
                 Motivo: {account.last_sync_error}
               </p>
@@ -526,7 +526,7 @@ function DailyChart({ daily, currency }: { daily: MetaDashboard['daily']; curren
           <div key={d.date} className="flex flex-col items-center gap-1 min-w-[24px] group relative">
             <div className="flex items-end gap-0.5 h-24">
               <div className="w-2.5 bg-violet-400 rounded-t" style={{ height: `${hSpend}%` }} title={`Gasto: ${fmtMoney(d.spend, currency)}`} />
-              <div className="w-2.5 bg-emerald-400 rounded-t" style={{ height: `${hLeads}%` }} title={`Leads: ${d.leads}`} />
+              <div className="w-2.5 bg-success rounded-t" style={{ height: `${hLeads}%` }} title={`Leads: ${d.leads}`} />
             </div>
             <span className="text-[9px] text-muted-foreground rotate-45 origin-left">{d.date.slice(5)}</span>
             <div className="absolute bottom-full mb-1 hidden group-hover:block bg-popover border border-border rounded p-2 text-[10px] shadow-lg z-10 whitespace-nowrap">
@@ -604,7 +604,7 @@ function CampaignRow({ c, projectId, currency, dateFrom, dateTo, onAssociate, on
         </td>
         <td className="px-3 py-2.5 text-right tabular-nums text-xs"
           title="Leads que entraron al CRM con la UTM de esta campaña. Meta solo cuenta los de su propio formulario.">
-          <span className={c.leads_crm ? 'font-semibold text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'}>
+          <span className={c.leads_crm ? 'font-semibold text-success-soft-foreground' : 'text-muted-foreground'}>
             {fmtNum(c.leads_crm || 0)}
           </span><br />
           <span className="text-muted-foreground">{c.cpl_crm != null ? fmtMoney(c.cpl_crm, currency) : '—'}</span>
@@ -791,14 +791,14 @@ function ProductsViewTable({ rows, currency }: { rows: any[]; currency: string }
         </thead>
         <tbody>
           {rows.map((r) => {
-            const roiTone = r.roi_pct == null ? '' : r.roi_pct >= 0 ? 'text-emerald-600' : 'text-red-600';
+            const roiTone = r.roi_pct == null ? '' : r.roi_pct >= 0 ? 'text-success-soft-foreground' : 'text-destructive';
             return (
               <tr key={r.product_id} className="border-t border-border hover:bg-muted/30 align-top">
                 <td className="px-4 py-2.5">
                   <p className="font-medium truncate max-w-xs" title={r.producto_nombre}>{r.producto_nombre}</p>
                   <p className="text-[10px] text-muted-foreground">
                     {r.producto_precio != null && `${fmtMoney(r.producto_precio, currency)} · `}
-                    {r.producto_activo ? <span className="text-emerald-600">activo</span> : <span>inactivo</span>}
+                    {r.producto_activo ? <span className="text-success-soft-foreground">activo</span> : <span>inactivo</span>}
                   </p>
                 </td>
                 <td className="px-3 py-2.5 text-xs">

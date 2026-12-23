@@ -393,7 +393,7 @@ export default function ComisionesTutoresPage() {
                     <div className="px-4 pb-3 overflow-x-auto lg:px-6">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-left uppercase tracking-wide text-[10px] text-muted-foreground border-b border-border">
+                          <tr className="text-left text-[10px] text-muted-foreground border-b border-border">
                             <th className="py-1.5 pr-3 font-semibold">Cobro</th>
                             <th className="py-1.5 px-3 font-semibold">Alumno</th>
                             <th className="py-1.5 px-3 font-semibold">Formación</th>

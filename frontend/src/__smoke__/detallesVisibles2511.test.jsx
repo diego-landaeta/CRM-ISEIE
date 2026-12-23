@@ -134,10 +134,14 @@ describe('Ficha del alumno: el botón flotante no tapa el final (QA 25/11)', () 
         <Routes><Route path="/ficha/:id" element={<ClientDetailPage />} /></Routes>
       </MemoryRouter>,
     );
+    // Rediseño #1030: la ficha va de borde a borde; ni su contenedor ni los de encima añaden ese hueco.
     const nombre = await screen.findAllByText('María Alumna');
-    const ficha = nombre[0].closest('div[class*="max-w-[1100px]"]');
-    expect(ficha).not.toBeNull();
-    expect(ficha.className).not.toMatch(/\bpb-24\b/);
-    expect(ficha.className).not.toMatch(/\bpb-8\b/);
+    let caja = nombre[0].parentElement;
+    let vistas = 0;
+    for (; caja && caja !== document.body; caja = caja.parentElement) {
+      vistas += 1;
+      expect(caja.className).not.toMatch(/\bpb-(24|8)\b/);
+    }
+    expect(vistas).toBeGreaterThan(2);
   });
 });

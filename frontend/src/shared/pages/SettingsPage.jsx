@@ -1015,10 +1015,10 @@ function AvailabilitySection() {
                       {u.ya_no_trabaja_aqui
                         ? <span className="text-slate-500 dark:text-slate-400">Ya no trabaja aquí{u.ya_no_trabaja_aqui_desde ? ` · desde ${fmtDate(u.ya_no_trabaja_aqui_desde.slice(0, 10))}` : ''}</span>
                         : u.bloque_activo
-                          ? <span className="text-amber-700 dark:text-amber-300">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
+                          ? <span className="text-warning-soft-foreground">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
                           : u.is_available
-                            ? <span className="text-emerald-700 dark:text-emerald-300">Disponible · recibe leads</span>
-                            : <span className="text-rose-700 dark:text-rose-300">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
+                            ? <span className="text-success-soft-foreground">Disponible · recibe leads</span>
+                            : <span className="text-destructive-soft-foreground">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -1069,11 +1069,11 @@ function AvailabilitySection() {
                     {userBlocks.length > 0 && (
                       <div className="space-y-1">
                         {userBlocks.map((b) => (
-                          <div key={b.id} className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs ${b.activo ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' : 'bg-card border border-border'}`}>
+                          <div key={b.id} className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs ${b.activo ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-card border border-border'}`}>
                             <span className="font-medium tabular-nums">{fmtDate(b.fecha_inicio)} → {fmtDate(b.fecha_fin)}</span>
                             {b.activo && <span className="text-xs text-muted-foreground">activo</span>}
                             <span className="flex-1 truncate text-muted-foreground">{b.motivo || 'Sin motivo'}</span>
-                            <button onClick={() => deleteBlock(u.id, b.id)} className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 p-1 rounded transition-colors" aria-label="Eliminar bloque">
+                            <button onClick={() => deleteBlock(u.id, b.id)} className="text-destructive hover:bg-destructive-soft p-1 rounded transition-colors" aria-label="Eliminar bloque">
                               <X size={11} weight="bold" />
                             </button>
                           </div>
@@ -1236,7 +1236,7 @@ export function IntegrationsSection({ isAdmin }) {
                       </button>
                       <button
                         onClick={() => handleRemove(c, i.name)}
-                        className="h-8 w-8 rounded-md border border-border text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors inline-flex items-center justify-center"
+                        className="h-8 w-8 rounded-md border border-border text-destructive hover:bg-destructive-soft transition-colors inline-flex items-center justify-center"
                         title="Eliminar credencial"
                       >
                         <X size={12} weight="bold" />

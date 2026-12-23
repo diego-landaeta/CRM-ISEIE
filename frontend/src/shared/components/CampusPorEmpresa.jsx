@@ -60,7 +60,7 @@ export default function CampusPorEmpresa({
             {conCabeceras && (
               <div className="flex items-center gap-1.5 pt-1">
                 <Buildings size={12} className="text-muted-foreground shrink-0" />
-                <span className="flex-1 min-w-0 truncate text-[10px] font-semibold uppercase tracking-wide text-muted-foreground" title={g.nombre}>
+                <span className="flex-1 min-w-0 truncate text-[10px] font-semibold text-muted-foreground" title={g.nombre}>
                   {g.nombre}
                 </span>
                 <span className="text-[10px] text-muted-foreground">{ids.length} campus</span>
@@ -119,7 +119,7 @@ export default function CampusPorEmpresa({
                         recibe leads
                       </label>
                     ) : role === 'gestor' ? (
-                      <span className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">recibe leads</span>
+                      <span className="text-[10px] font-semibold text-success-soft-foreground bg-success-soft px-1.5 py-0.5 rounded">recibe leads</span>
                     ) : null
                   )}
                 </div>
@@ -136,7 +136,7 @@ export default function CampusPorEmpresa({
       })}
 
       {conEmpresas && faltaMigracion && (
-        <p className="text-[10px] text-amber-600 dark:text-amber-500 px-1">
+        <p className="text-[10px] text-warning-soft-foreground px-1">
           Falta aplicar la migración 203. Hasta entonces la empresa entera no se
           puede guardar: marca sus campus uno a uno o con «Marcar todos».
         </p>

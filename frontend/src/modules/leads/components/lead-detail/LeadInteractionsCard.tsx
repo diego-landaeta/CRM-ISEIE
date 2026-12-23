@@ -9,10 +9,10 @@ type InteractionTipo = Interaction['tipo'];
 
 const ICONS: Record<InteractionTipo, typeof Phone> = { llamada: Phone, email: EnvelopeSimple, whatsapp: WhatsappLogo, nota: Note };
 const COLORS: Record<InteractionTipo, string> = {
-  llamada: 'text-blue-600 bg-blue-50 dark:bg-blue-950/30',
-  email: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30',
-  whatsapp: 'text-green-600 bg-green-50 dark:bg-green-950/30',
-  nota: 'text-amber-600 bg-amber-50 dark:bg-amber-950/30',
+  llamada: 'text-info-soft-foreground bg-info-soft',
+  email: 'text-success-soft-foreground bg-success-soft',
+  whatsapp: 'text-success-soft-foreground bg-success-soft',
+  nota: 'text-warning-soft-foreground bg-warning-soft',
 };
 
 function defaultDateTimeLocal(): string {

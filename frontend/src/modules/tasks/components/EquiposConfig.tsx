@@ -154,7 +154,7 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
           quién cierra una tarea no lo dice su equipo, sino si tiene supervisor. */}
 
       <div className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cargos (de más a menos nivel)</h4>
+        <h4 className="text-xs font-semibold text-muted-foreground">Cargos (de más a menos nivel)</h4>
         <ul className="space-y-1">
           {equipo.cargos.map((c) => (
             <li key={c.id} className={`flex items-center gap-2 text-sm ${c.is_active ? '' : 'opacity-60'}`}>
@@ -183,7 +183,7 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quién está</h4>
+        <h4 className="text-xs font-semibold text-muted-foreground">Quién está</h4>
         {miembros.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
         <ul className="space-y-1">
           {miembros.map((m) => (

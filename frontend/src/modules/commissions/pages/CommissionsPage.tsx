@@ -77,9 +77,9 @@ function KpiSmall({ label, value, hint, accent }: { label: string; value: string
 
 const ESTADO_LABEL: Record<Estado, string> = { pendiente: 'Pendiente', pagado: 'Pagada', cancelado: 'Cancelada' };
 const ESTADO_BADGE: Record<Estado, string> = {
-  pendiente: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-  pagado:    'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-  cancelado: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+  pendiente: 'bg-warning-soft text-warning-soft-foreground',
+  pagado:    'bg-success-soft text-success-soft-foreground',
+  cancelado: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
 export default function CommissionsPage() {

@@ -2,7 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, MagnifyingGlass, Plus, Warning, X } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { Badge } from '@/shared/components/ui/badge';
+import { buttonVariants } from '@/shared/components/ui/button';
 import ElegirCampus from '@/shared/components/ui/ElegirCampus';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import { CifraFranja, FranjaCifras } from '@/shared/components/ui/FranjaCifras';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import Segmentado from '@/shared/components/ui/Segmentado';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 import usePermission from '@/shared/hooks/usePermission';
 import { useCampusDeLaPantalla } from '@/shared/hooks/useCampusDeLaPantalla';
 import { casaPorTrozos } from '@/shared/lib/buscarPorTrozos';
@@ -24,13 +33,13 @@ import ModulosFueraDeOrden from '../components/ModulosFueraDeOrden';
  * vienen en una sola petición para todo el campus.
  */
 
-const ORDENES: Array<{ id: OrdenFormaciones; texto: string }> = [
-  { id: 'nombre', texto: 'Nombre' },
-  { id: 'activos', texto: 'Activos' },
-  { id: 'impago', texto: 'Con impago' },
+const ORDENES: Array<{ clave: OrdenFormaciones; texto: string }> = [
+  { clave: 'nombre', texto: 'Nombre' },
+  { clave: 'activos', texto: 'Activos' },
+  { clave: 'impago', texto: 'Con impago' },
 ];
 
-type Fila = {
+type Formacion = {
   id: number;
   nombre: string;
   precio?: number | string | null;
@@ -43,7 +52,7 @@ type Fila = {
 export default function FormacionesPage() {
   const campus = useCampusDeLaPantalla();
   const { can } = usePermission();
-  const [filas, setFilas] = useState<Fila[]>([]);
+  const [filas, setFilas] = useState<Formacion[]>([]);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [texto, setTexto] = useState('');
@@ -57,7 +66,7 @@ export default function FormacionesPage() {
     setCargando(true);
     setError(null);
     client.get('/products', { params: { projectId: campus.id } })
-      .then((r) => { if (vivo) setFilas((r.data as Fila[]) ?? []); })
+      .then((r) => { if (vivo) setFilas((r.data as Formacion[]) ?? []); })
       .catch((e) => { if (vivo) { setError((e as Error).message); setFilas([]); } })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
@@ -96,137 +105,158 @@ export default function FormacionesPage() {
     return ordenarFormaciones(lista, cifras ? orden : 'nombre', cifras);
   }, [filas, texto, orden, cifras]);
 
+  const lista = !cargando && visibles.length > 0;
+
   return (
-    <div className="space-y-3 p-4 pb-8 sm:p-6">
-      <div className="flex items-center gap-2 sm:gap-3">
-        <h1 className="flex min-w-0 items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
-          <BookOpen size={20} weight="duotone" aria-hidden="true" className="shrink-0 text-primary" />
-          <span className="truncate">Formaciones</span>
-        </h1>
-        {campus.id && !cargando && (
-          <span className="hidden shrink-0 text-sm text-muted-foreground tabular-nums sm:inline">{filas.length}</span>
-        )}
-        {campus.id && can('products.create') && (
-          <Link
-            to={rutaDeFormacion('nueva', campus.id)}
-            className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-          >
-            <Plus size={14} weight="bold" aria-hidden="true" />
+    <Pantalla>
+      <PageHeader
+        title="Formaciones"
+        subtitle="Cada formación con sus módulos (título, horas y temario), sus horas, precio, fechas y tutoras. Los módulos son los que imprime el diploma."
+        detalle={campus.id && !cargando && !cifras ? String(filas.length) : null}
+        actions={campus.id && can('products.create') ? (
+          <Link to={rutaDeFormacion('nueva', campus.id)} className={buttonVariants()}>
+            <Plus size={16} aria-hidden="true" />
             Nueva formación
           </Link>
-        )}
-      </div>
-      <p className="text-sm text-muted-foreground">
-        Cada formación con sus módulos (título, horas y temario), sus horas, precio, fechas y tutoras. Los módulos son los que imprime el diploma.
-      </p>
+        ) : null}
+      />
 
       {/* CRM-ISEIE#876 (gemela de CRM#1258): de todos sus campus, no solo del elegido: va antes de elegir. */}
       <ModulosFueraDeOrden />
 
-      <ElegirCampus campus={campus} que="las formaciones" />
+      {!campus.fijo && campus.opciones?.length > 0 && (
+        <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6"><ElegirCampus campus={campus} que="las formaciones" /></div>
+      )}
 
-      {campus.id && alumnos && can('products.edit') && (
-        <AccesoAlumnosCampus campusId={campus.id} regla={alumnos.regla}
-          alGuardar={() => { alumnosApi.delCampus(campus.id!).then((r) => setAlumnos(r.data ?? null)).catch(() => {}); }} />
+      {!campus.id && !campus.fijo && campus.opciones?.length > 0 && (
+        <EmptyState icon={BookOpen} title="Elige un campus" description="Las formaciones son de un campus: elige el suyo arriba." />
       )}
 
       {campus.id && (
         <>
-          <label className="flex h-8 min-w-0 max-w-md items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary">
-            <MagnifyingGlass size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-            <input
-              value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar formación"
-              aria-label="Buscar formación" className="min-w-0 flex-1 bg-transparent text-sm outline-none"
-            />
-            {texto && (
-              <button type="button" onClick={() => setTexto('')} aria-label="Limpiar búsqueda" className="text-muted-foreground hover:text-foreground">
-                <X size={13} aria-hidden="true" />
-              </button>
-            )}
-          </label>
-
           {cifras && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-              <span>
-                <strong className="tabular-nums text-foreground">{totales.activos}</strong> alumnos activos
-                {totales.impago > 0 && <> · <strong className="tabular-nums text-destructive">{totales.impago}</strong> con impago</>}
-                {totales.baja > 0 && <> · <strong className="tabular-nums text-foreground">{totales.baja}</strong> de baja</>}
-                {alumnos?.solo_lo_suyo && ' (de tus ventas)'}
-              </span>
-              <span className="flex items-center gap-1" role="group" aria-label="Ordenar por">
-                Ordenar:
-                {ORDENES.map((o) => (
-                  <button key={o.id} type="button" onClick={() => setOrden(o.id)} aria-pressed={orden === o.id}
-                    className={`h-6 rounded-full border px-2 font-medium ${orden === o.id ? 'border-primary bg-primary text-primary-foreground' : 'border-border text-foreground hover:bg-muted'}`}>
-                    {o.texto}
-                  </button>
-                ))}
-              </span>
-            </div>
+            <FranjaCifras etiqueta="Alumnos de las formaciones">
+              <CifraFranja titulo="Formaciones" cifra={cargando ? '…' : filas.length} detalle="en el catálogo" />
+              <CifraFranja titulo="Alumnos activos" cifra={totales.activos} detalle={alumnos?.solo_lo_suyo ? 'de tus ventas' : 'en todas'} />
+              <CifraFranja titulo="Con impago" cifra={totales.impago} tono={totales.impago > 0 ? 'peligro' : 'neutro'} detalle="de los activos" />
+              <CifraFranja titulo="De baja" cifra={totales.baja} detalle={alumnos?.solo_lo_suyo ? 'de tus ventas' : 'en todas'} />
+            </FranjaCifras>
           )}
 
-          {error && <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" role="alert">{error}</p>}
-          {cargando && <p className="text-sm text-muted-foreground">Cargando…</p>}
-          {!cargando && !error && visibles.length === 0 && (
-            <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-sm text-muted-foreground">
-              {texto ? 'Ninguna formación con ese nombre.' : 'Este campus aún no tiene formaciones en el catálogo.'}
-            </p>
+          <FilaFiltros
+            etiqueta="Filtros de formaciones"
+            buscador={(
+              <label className="flex h-8 w-full min-w-0 items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 sm:w-72">
+                <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
+                <input
+                  value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar formación"
+                  aria-label="Buscar formación" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-tenue"
+                />
+                {texto && (
+                  <button type="button" onClick={() => setTexto('')} aria-label="Limpiar búsqueda" className="text-muted-foreground hover:text-foreground">
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                )}
+              </label>
+            )}
+          >
+            {cifras && (
+              <div className="flex items-center gap-2 sm:ml-auto">
+                <span className="text-[12.5px] text-muted-foreground" aria-hidden="true">Ordenar por</span>
+                <Segmentado etiqueta="Ordenar por" opciones={ORDENES} valor={orden} onCambiar={(k) => setOrden(k as OrdenFormaciones)} />
+              </div>
+            )}
+          </FilaFiltros>
+
+          {alumnos && can('products.edit') && (
+            <AccesoAlumnosCampus campusId={campus.id} regla={alumnos.regla}
+              alGuardar={() => { alumnosApi.delCampus(campus.id!).then((r) => setAlumnos(r.data ?? null)).catch(() => {}); }} />
           )}
-          {!cargando && visibles.length > 0 && (
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
-              {visibles.map((f) => (
-                <li key={f.id}>
-                  <Link to={rutaDeFormacion(f.id, campus.id!)} className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted">
-                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">{f.nombre}</span>
-                    {desbloqueo[String(f.id)] > 0 && <MarcaDesbloqueo n={desbloqueo[String(f.id)]} />}
-                    <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">
-                      {[f.horas, f.num_modulos ? `${f.num_modulos} módulos` : null, f.modalidad].filter(Boolean).join(' · ')}
-                    </span>
-                    {cifras && <CifrasAlumnos activos={cifras[String(f.id)]?.activos ?? 0} impago={cifras[String(f.id)]?.impago ?? 0} baja={cifras[String(f.id)]?.baja ?? 0} />}
-                    {f.precio != null && f.precio !== '' && (
-                      <span className="shrink-0 text-xs font-semibold tabular-nums text-foreground">
-                        {Number(f.precio).toLocaleString('es-ES')} {f.moneda || 'EUR'}
-                      </span>
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+
+          {error && <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>}
+          {cargando && <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>}
+          {!cargando && !error && visibles.length === 0 && (
+            <EmptyState icon={BookOpen}
+              title={texto ? 'Ninguna formación con ese nombre.' : 'Este campus aún no tiene formaciones en el catálogo.'} />
+          )}
+          {lista && (
+            <Tabla className="border-b border-border bg-card">
+              <thead>
+                <tr>
+                  <Th className="max-lg:pl-4">Formación</Th>
+                  <Th className="max-md:hidden">Horas</Th>
+                  <Th className="max-md:hidden">Módulos</Th>
+                  <Th className="max-lg:hidden">Modalidad</Th>
+                  {cifras && <Th numero className="max-md:hidden">Alumnos activos</Th>}
+                  {cifras && <Th className="max-md:hidden">Incidencias</Th>}
+                  <Th numero className="max-lg:pr-4 lg:pr-6">Precio</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibles.map((f) => {
+                  const c = cifras?.[String(f.id)];
+                  const datos = [f.horas, f.num_modulos ? `${f.num_modulos} módulos` : null, f.modalidad].filter(Boolean).join(' · ');
+                  return (
+                    // La fila entera lleva a la ficha: el enlace la cubre.
+                    <Fila key={f.id} className="relative">
+                      <Td className="min-w-0 whitespace-normal py-2.5 max-lg:pl-4">
+                        <Link to={rutaDeFormacion(f.id, campus.id!)}
+                          className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-foreground after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">
+                          <span className="min-w-0 [overflow-wrap:anywhere]">{f.nombre}</span>
+                          {desbloqueo[String(f.id)] > 0 && <MarcaDesbloqueo n={desbloqueo[String(f.id)]} />}
+                        </Link>
+                        {/* En el móvil, lo de las columnas va debajo del nombre. */}
+                        {datos && <p className="mt-0.5 text-xs text-tenue md:hidden">{datos}</p>}
+                        {cifras && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+                            <span className="tabular-nums">{c?.activos ?? 0} activos</span>
+                            <Incidencias impago={c?.impago} baja={c?.baja} />
+                          </div>
+                        )}
+                      </Td>
+                      <Td className="text-muted-foreground max-md:hidden">{f.horas || '—'}</Td>
+                      <Td className="tabular-nums text-muted-foreground max-md:hidden">{f.num_modulos || '—'}</Td>
+                      <Td className="text-muted-foreground max-lg:hidden">{f.modalidad || '—'}</Td>
+                      {cifras && <Td numero className={`max-md:hidden ${c?.activos ? 'font-medium' : 'text-tenue'}`}>{c?.activos ?? 0}</Td>}
+                      {cifras && (
+                        <Td className="max-md:hidden">
+                          <span className="flex items-center gap-1.5"><Incidencias impago={c?.impago} baja={c?.baja} /></span>
+                        </Td>
+                      )}
+                      <Td numero className="font-medium max-lg:pr-4 lg:pr-6">
+                        {f.precio != null && f.precio !== ''
+                          ? `${Number(f.precio).toLocaleString('es-ES')} ${f.moneda || 'EUR'}`
+                          : <span className="font-normal text-tenue">—</span>}
+                      </Td>
+                    </Fila>
+                  );
+                })}
+              </tbody>
+            </Tabla>
           )}
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }
 
 /** CRM#873: la formación tiene módulos con otros días de «se desbloquea» en Moodle. En el móvil, solo el icono. */
 function MarcaDesbloqueo({ n }: { n: number }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-1.5 py-0.5 text-xs font-semibold text-warning-soft-foreground"
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground"
       title={textoDeLaMarca(n)} aria-label={textoDeLaMarca(n)} data-testid="marca-desbloqueo">
-      <Warning size={12} weight="bold" aria-hidden="true" />
+      <Warning size={12} aria-hidden="true" />
       <span className="hidden sm:inline" aria-hidden="true">Otros días en Moodle</span>
     </span>
   );
 }
 
-/** Activos y, si hay, con impago y de baja, de una formación de la lista. */
-function CifrasAlumnos({ activos, impago, baja = 0 }: { activos: number; impago: number; baja?: number }) {
+/** Los alumnos con impago y de baja de una formación, en píldoras; sin ninguno, nada. */
+function Incidencias({ impago = 0, baja = 0 }: { impago?: number; baja?: number }) {
   return (
-    <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums" aria-label={`${activos} activos, ${impago} con impago, ${baja} de baja`}>
-      <span className={activos ? 'rounded-full bg-primary/10 px-1.5 font-semibold text-primary' : 'px-1.5 text-muted-foreground'} title="Alumnos activos">
-        {activos}
-      </span>
-      {impago > 0 && (
-        <span className="rounded-full bg-destructive-soft px-1.5 font-semibold text-destructive-soft-foreground" title="Activos con impago">
-          {impago}
-        </span>
-      )}
-      {baja > 0 && (
-        <span className="rounded-full bg-warning-soft px-1.5 font-semibold text-warning-soft-foreground" title="De baja">
-          {baja}
-        </span>
-      )}
-    </span>
+    <>
+      {impago > 0 && <Badge variant="destructive" title="Activos con impago">{impago} con impago</Badge>}
+      {baja > 0 && <Badge variant="aviso" title="De baja">{baja} de baja</Badge>}
+    </>
   );
 }

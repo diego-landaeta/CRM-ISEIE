@@ -226,9 +226,9 @@ export default function AsesorasPanel({ from, to }) {
           Pulsa cualquier número para ver los registros que hay detrás, con buscador.
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-emerald-500" /> de ventas del mes</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-500" /> de ventas anteriores</span>
-          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-sky-500" /> cuotas (plan de pago o mensualidad)</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-success" /> de ventas del mes</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-warning" /> de ventas anteriores</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-info" /> cuotas (plan de pago o mensualidad)</span>
         </div>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-md border border-border overflow-hidden">
@@ -302,7 +302,7 @@ export default function AsesorasPanel({ from, to }) {
                 <span className="text-[11px] text-muted-foreground">
                   <Num tipo="ventas" mes={m.mes}>{m.ventas.toLocaleString('es-ES')}</Num> ventas
                 </span>
-                <span className="text-[11px] text-sky-600 dark:text-sky-400">
+                <span className="text-[11px] text-info-soft-foreground">
                   <Num tipo="cobros-cuotas" mes={m.mes}>{m.cuotas.toLocaleString('es-ES')}</Num> cuotas
                 </span>
                 <span className="text-[11px] text-muted-foreground tabular-nums">{pct(tasa)}</span>
@@ -311,9 +311,9 @@ export default function AsesorasPanel({ from, to }) {
                 {m.cobrado > 0 && (
                   <span className="hidden md:flex h-2 w-28 rounded-full overflow-hidden bg-muted"
                     title={`${fmtMoney(m.cobradoPeriodo)} de ventas del mes · ${fmtMoney(m.cobradoAnteriores)} de ventas anteriores · ${fmtMoney(m.cobradoEnCuotas)} de cuotas`}>
-                    <span className="bg-emerald-500" style={{ width: `${Math.max(0, m.cobradoPeriodo / m.cobrado) * 100}%` }} />
-                    <span className="bg-amber-500" style={{ width: `${Math.max(0, m.cobradoAnteriores / m.cobrado) * 100}%` }} />
-                    <span className="bg-sky-500" style={{ width: `${Math.max(0, m.cobradoEnCuotas / m.cobrado) * 100}%` }} />
+                    <span className="bg-success" style={{ width: `${Math.max(0, m.cobradoPeriodo / m.cobrado) * 100}%` }} />
+                    <span className="bg-warning" style={{ width: `${Math.max(0, m.cobradoAnteriores / m.cobrado) * 100}%` }} />
+                    <span className="bg-info" style={{ width: `${Math.max(0, m.cobradoEnCuotas / m.cobrado) * 100}%` }} />
                   </span>
                 )}
                 <span className="text-sm font-bold w-28 text-right">
@@ -382,7 +382,7 @@ export default function AsesorasPanel({ from, to }) {
                             <td className="px-3 py-2 text-right">
                               <Num tipo="cobros-periodo" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_del_periodo)}</Num>
                             </td>
-                            <td className="px-3 py-2 text-right text-amber-700 dark:text-amber-400">
+                            <td className="px-3 py-2 text-right text-warning-soft-foreground">
                               <Num tipo="cobros-anteriores" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_anteriores)}</Num>
                               {grandes.map((g) => (
                                 <span key={g.venta_id} className="block whitespace-nowrap text-[10px] text-muted-foreground">
@@ -390,7 +390,7 @@ export default function AsesorasPanel({ from, to }) {
                                 </span>
                               ))}
                             </td>
-                            <td className="px-3 py-2 text-right text-sky-600 dark:text-sky-400">
+                            <td className="px-3 py-2 text-right text-info-soft-foreground">
                               <Num tipo="cobros-cuotas" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_en_cuotas)}</Num>
                             </td>
                             <td className="px-3 py-2 text-right">
@@ -425,10 +425,10 @@ export default function AsesorasPanel({ from, to }) {
                         <td className="px-3 py-2 text-right">
                           <Num tipo="cobros-periodo" mes={m.mes}>{fmtMoney(m.cobradoPeriodo)}</Num>
                         </td>
-                        <td className="px-3 py-2 text-right text-amber-700 dark:text-amber-400">
+                        <td className="px-3 py-2 text-right text-warning-soft-foreground">
                           <Num tipo="cobros-anteriores" mes={m.mes}>{fmtMoney(m.cobradoAnteriores)}</Num>
                         </td>
-                        <td className="px-3 py-2 text-right text-sky-600 dark:text-sky-400">
+                        <td className="px-3 py-2 text-right text-info-soft-foreground">
                           <Num tipo="cobros-cuotas" mes={m.mes}>{fmtMoney(m.cobradoEnCuotas)}</Num>
                         </td>
                         <td className="px-3 py-2 text-right">

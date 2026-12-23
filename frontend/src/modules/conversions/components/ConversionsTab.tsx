@@ -555,7 +555,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   ].map((r) => (
                     <button key={r.value} type="button"
                       onClick={() => setDeleteReason(r.value)}
-                      className={`h-9 rounded-md border text-xs font-medium ${deleteReason === r.value ? 'bg-red-600 text-white border-red-600' : 'border-border bg-card hover:bg-muted'}`}
+                      className={`h-9 rounded-md border text-xs font-medium ${deleteReason === r.value ? 'bg-destructive text-white border-destructive' : 'border-border bg-card hover:bg-muted'}`}
                     >{r.label}</button>
                   ))}
                 </div>
@@ -579,7 +579,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                 Cancelar
               </button>
               <button onClick={doDeleteConversion}
-                className="h-9 px-4 rounded-md bg-red-600 text-white text-sm font-semibold hover:bg-red-700 inline-flex items-center gap-1">
+                className="h-9 px-4 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1">
                 <Trash size={14} weight="bold" /> Eliminar
               </button>
             </div>
@@ -735,7 +735,7 @@ function PaymentInvoiceCell({ src, onChanged }: { src: FacturaSrc; onChanged: ()
         onClick={onClick}
         title={warn ? 'border-warning/40 bg-warning-soft text-warning-soft-foreground' : `Ver factura ${src.factura_codigo || ''}`}
         className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-md text-xs font-medium border ${
-          warn ? 'border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
+          warn ? 'border-warning/50 bg-warning-soft text-warning-soft-foreground'
                : 'border-border bg-card hover:bg-muted'}`}
       >
         {warn && <Warning size={12} />}

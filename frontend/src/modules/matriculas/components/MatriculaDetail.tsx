@@ -372,7 +372,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Datos de la persona, con botón para copiar. */}
             <section aria-label="Datos de la persona">
-              <h3 className="text-[11px] font-boldr text-muted-foreground mb-2">Datos de la persona</h3>
+              <h3 className="text-[11px] font-medium text-muted-foreground mb-2">Datos de la persona</h3>
               <dl className="divide-y divide-border rounded-lg border border-border">
                 {datos.map(({ etiqueta, valor }) => (
                   <div key={etiqueta} className="flex items-center justify-between gap-3 px-3 py-2">
@@ -394,7 +394,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Documentos: miniaturas, visor y «Reemplazar». */}
             <section aria-label="Documentos">
-              <h3 className="text-[11px] font-boldr text-muted-foreground mb-2">Documentos</h3>
+              <h3 className="text-[11px] font-medium text-muted-foreground mb-2">Documentos</h3>
               <div className="grid grid-cols-2 gap-3">
                 {DOCUMENTOS.map(({ clave, nombre, tipo, campo }) => {
                   const guardada = m[campo] as string | undefined;
@@ -445,7 +445,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Vínculos: su prospecto, su venta y su gestora. */}
             <section aria-label="Vínculos">
-              <h3 className="text-[11px] font-boldr text-muted-foreground mb-2">Vínculos</h3>
+              <h3 className="text-[11px] font-medium text-muted-foreground mb-2">Vínculos</h3>
               <dl className="grid grid-cols-3 gap-2 text-sm">
                 <div><dt className="text-[11px] text-muted-foreground">Prospecto</dt>
                   <dd>{m.lead_id ? <Link to={`/leads/${m.lead_id}`} className="text-primary hover:underline inline-flex items-center gap-1">Ver prospecto <ArrowSquareOut size={12} /></Link> : <span className="text-muted-foreground">Sin prospecto</span>}</dd></div>
@@ -489,7 +489,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
             {/* Las facturas de la venta (13/11/2026): número, fecha, importe, estado y su PDF. */}
             {verFacturas && m.conversion_id ? (
               <section aria-label="Facturas de la venta">
-                <h3 className="text-[11px] font-boldr text-muted-foreground mb-2">Facturas de la venta</h3>
+                <h3 className="text-[11px] font-medium text-muted-foreground mb-2">Facturas de la venta</h3>
                 {facturas === null ? (
                   <p className="text-xs text-muted-foreground">Cargando…</p>
                 ) : facturas.length === 0 ? (
@@ -518,7 +518,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Historial. */}
             <section aria-label="Historial">
-              <h3 className="text-[11px] font-boldr text-muted-foreground mb-2">Historial</h3>
+              <h3 className="text-[11px] font-medium text-muted-foreground mb-2">Historial</h3>
               {historial.length ? (
                 <ol className="space-y-1.5 text-sm">
                   {historial.map((h, i) => <li key={i} className="pl-3 border-l-2 border-border">{h}</li>)}
@@ -528,7 +528,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Lo que se apunta a mano (ya estaba en la ficha). */}
             <section aria-label="Datos a mano" className="space-y-3">
-              <h3 className="text-[11px] font-boldr text-muted-foreground">A mano</h3>
+              <h3 className="text-[11px] font-medium text-muted-foreground">A mano</h3>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-xs">
                   <span className="font-bold uppercase text-muted-foreground">DNI</span>

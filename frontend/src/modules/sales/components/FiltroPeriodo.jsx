@@ -51,37 +51,43 @@ export function mesDe(from, to) {
 
 export default function FiltroPeriodo({ valor, onChange, desde, hasta, onFechas }) {
   const activo = !desde && !hasta;
+  // Pasada 2: el mismo control que Por cobrar: un grupo de pastillas con lo elegido
+  // en gris marcado (no en azul lleno) y las dos fechas de 28 de alto al lado.
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {OPCIONES.map((o) => (
-        <button
-          key={o.k}
-          type="button"
-          onClick={() => { onFechas('', ''); onChange(o.k); }}
-          className={`h-8 px-2.5 rounded-md text-[13px] font-medium border transition-colors ${
-            activo && valor === o.k
-              ? 'bg-primary text-primary-foreground border-primary'
-              : 'bg-card border-border hover:bg-muted'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground px-1">
-        <CalendarBlank size={13} weight="bold" /> o entre fechas
+    <div className="flex flex-wrap items-center gap-2">
+      <div role="group" aria-label="Periodo" className="inline-flex h-7 max-w-full overflow-x-auto rounded-md border border-border [scrollbar-width:none]">
+        {OPCIONES.map((o, i) => {
+          const puesto = activo && valor === o.k;
+          return (
+            <button
+              key={o.k}
+              type="button"
+              aria-pressed={puesto}
+              onClick={() => { onFechas('', ''); onChange(o.k); }}
+              className={`shrink-0 whitespace-nowrap px-2.5 text-[13px] transition-colors ${i ? 'border-l border-border ' : ''}${
+                puesto ? 'bg-muted font-medium text-foreground' : 'bg-card text-secundario hover:bg-muted'
+              }`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+      <span className="inline-flex items-center gap-1 px-1 text-xs text-tenue">
+        <CalendarBlank size={16} aria-hidden="true" /> o entre fechas
       </span>
       <input
         type="date" value={desde} onChange={(e) => onFechas(e.target.value, hasta)} aria-label="Desde"
-        className="h-8 px-2 rounded-md border border-border bg-card text-[13px]"
+        className="h-7 rounded-md border border-border bg-card px-2 text-[13px] text-secundario"
       />
       <input
         type="date" value={hasta} onChange={(e) => onFechas(desde, e.target.value)} aria-label="Hasta"
-        className="h-8 px-2 rounded-md border border-border bg-card text-[13px]"
+        className="h-7 rounded-md border border-border bg-card px-2 text-[13px] text-secundario"
       />
       {(desde || hasta) && (
         <button
           type="button" onClick={() => onFechas('', '')}
-          className="h-8 px-2 rounded-md text-xs text-muted-foreground hover:bg-muted"
+          className="h-7 rounded-md px-2 text-[13px] text-primary hover:underline"
         >
           Quitar
         </button>

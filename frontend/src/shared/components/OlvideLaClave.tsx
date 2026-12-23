@@ -93,7 +93,7 @@ export default function OlvideLaClave({ correoInicial = '' }: { correoInicial?: 
           {enviando ? 'Enviando...' : 'Enviar'}
         </button>
       </div>
-      {fallo && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{fallo}</p>}
+      {fallo && <p role="alert" className="text-xs text-destructive">{fallo}</p>}
       <button
         type="button"
         onClick={() => setAbierto(false)}

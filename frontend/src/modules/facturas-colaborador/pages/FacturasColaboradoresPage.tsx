@@ -545,7 +545,7 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
             {sinFicha.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 py-1.5">
                 <Persona nombre={r.nombre} debajo={r.email} />
-                {!r.active && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
+                {!r.active && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
                 <Button size="sm" variant="outline" className="ml-auto" onClick={() => setParaRedactora(r)}>
                   <Plus size={13} weight="bold" className="mr-1.5" /> Crear su ficha
                 </Button>

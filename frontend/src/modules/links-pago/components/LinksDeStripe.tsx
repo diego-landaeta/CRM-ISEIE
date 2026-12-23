@@ -90,11 +90,11 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
   }
 
   return (
-    <div className="space-y-4" data-recorrido="links-pantalla-stripe">
+    <div data-recorrido="links-pantalla-stripe">
       {/* ─── Cobros de Stripe por vincular ─── */}
       {cobros.length > 0 && (
-        <section aria-labelledby="cobros-por-vincular" className="bg-card rounded-lg border border-warning/50">
-          <header className="p-3 sm:px-4 flex flex-wrap items-center gap-2 border-b border-border">
+        <section aria-labelledby="cobros-por-vincular" className="border-b border-border bg-card">
+          <header className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-2 border-b border-border">
             <WarningCircle size={18} className="text-warning" aria-hidden="true" />
             <h2 id="cobros-por-vincular" className="text-sm font-semibold">Cobros de Stripe por vincular ({cobros.length})</h2>
             <p className="basis-full text-xs text-muted-foreground">
@@ -110,8 +110,8 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
       )}
 
       {/* ─── Creados en Stripe ─── */}
-      <section aria-labelledby="links-creados-en-stripe" className="bg-card rounded-lg border border-border">
-        <header className="p-3 sm:px-4 flex flex-wrap items-center gap-2 border-b border-border">
+      <section aria-labelledby="links-creados-en-stripe" className="border-b border-border bg-card">
+        <header className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-2 border-b border-border">
           <StripeLogo size={18} className="text-muted-foreground" aria-hidden="true" />
           <h2 id="links-creados-en-stripe" className="text-sm font-semibold">Creados en Stripe{links.length ? ` (${links.length})` : ''}</h2>
           <button type="button" onClick={traer} disabled={!projectId || trayendo}
@@ -132,7 +132,7 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
         {!cargando && links.length > 0 && (
           <ul className="divide-y divide-border">
             {links.map((l) => (
-              <li key={l.id} className="p-3 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-stripe-id={l.id}>
+              <li key={l.id} className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-stripe-id={l.id}>
                 <span className="px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap bg-muted text-muted-foreground">Creado en Stripe</span>
                 <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${l.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
                   {l.activo ? 'Activo' : 'Desactivado'}

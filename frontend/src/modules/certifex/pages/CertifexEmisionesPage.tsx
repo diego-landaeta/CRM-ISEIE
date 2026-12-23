@@ -1,12 +1,14 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowClockwise, ArrowSquareOut, Books, Buildings, CaretDown, Certificate, CheckCircle, DownloadSimple,
-  GraduationCap, HourglassMedium, Lightning, NotePencil, PlugsConnected, SealCheck, Warning, X, XCircle,
+  GraduationCap, HourglassMedium, NotePencil, PlugsConnected, SealCheck, Warning, X,
 } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
-import Card, { CardSection } from '@/shared/components/ui/Card';
+import Chip from '@/shared/components/ui/Chip';
+import { CifraFranja, FranjaCifras } from '@/shared/components/ui/FranjaCifras';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import Persona from '@/shared/components/ui/Persona';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import StatusDot from '@/shared/components/ui/StatusDot';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
@@ -15,7 +17,7 @@ import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 // #351: el diálogo «Editar» vive en Diplomas; aquí se carga solo cuando se abre.
 const DialogoEditar = lazy(() => import('./CertifexDiplomasPage').then((m) => ({ default: m.DialogoEditar })));
-import { Avance, AvisoCasiListo, AvisoDireccionPublica, avisoSinTerminar, Barra, Buscador, Decision, EnElCrmEtiqueta, Entregas, Etiqueta, LogoCampus, Pestana, euros } from '../components/piezas';
+import { Avance, AvisoCasiListo, AvisoDireccionPublica, avisoSinTerminar, Barra, Buscador, Decision, DENTRO_DE_MATRICULAS, EnElCrmEtiqueta, Entregas, Etiqueta, LogoCampus, Pestana, euros } from '../components/piezas';
 import {
   diplomasApi,
   emisionesApi,
@@ -89,7 +91,7 @@ type Accion =
 /** Lo que hay que hacer en un curso (o en el campus), en una línea. */
 function ResumenLinea({ r }: { r: Recuentos }) {
   return (
-    <span className="flex flex-wrap gap-x-2 text-[11px] text-muted-foreground">
+    <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
       {r.porDecidir > 0 && <span className="text-info-soft-foreground">{r.porDecidir} por decidir</span>}
       {r.aprobadasSinEmitir > 0 && <span className="text-success-soft-foreground">{r.aprobadasSinEmitir} por emitir</span>}
       <span>{r.emitidas}/{r.matriculados} con título</span>
@@ -139,14 +141,14 @@ function SelectorCurso({ campus, cursos, curso, alElegir }: {
         aria-haspopup="listbox"
         aria-expanded={abierto}
         onClick={() => setAbierto((v) => !v)}
-        className="flex h-auto min-h-[44px] w-full items-center gap-2.5 rounded-md border border-border bg-muted/40 px-3 py-1.5 text-left hover:bg-muted/60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className="flex h-auto min-h-[44px] w-full items-center gap-2.5 rounded-md border border-border bg-card px-3 py-1.5 text-left hover:bg-muted/40 focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40"
       >
-        {elegido ? <GraduationCap size={16} className="flex-none text-primary" /> : <Books size={16} className="flex-none text-muted-foreground" />}
+        {elegido ? <GraduationCap size={16} className="flex-none text-muted-foreground" aria-hidden="true" /> : <Books size={16} className="flex-none text-muted-foreground" aria-hidden="true" />}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium">{elegido?.cursoNombre ?? 'Todos los cursos'}</span>
+          <span className="block truncate text-[13.5px] font-medium">{elegido?.cursoNombre ?? 'Todos los cursos'}</span>
           <ResumenLinea r={elegido ?? campus} />
         </span>
-        <span className="flex-none text-[11px] text-muted-foreground">{cursos ? `${cursos.length} cursos` : '…'}</span>
+        <span className="flex-none text-xs text-muted-foreground">{cursos ? `${cursos.length} cursos` : '…'}</span>
         <CaretDown size={13} className={cn('flex-none text-muted-foreground transition-transform', abierto && 'rotate-180')} />
       </button>
 
@@ -154,7 +156,7 @@ function SelectorCurso({ campus, cursos, curso, alElegir }: {
         <div className="absolute left-0 right-0 top-full z-40 mt-1 rounded-md border border-border bg-card shadow-lg">
           <div className="flex items-center gap-2 border-b border-border p-2">
             <div className="flex-1"><Buscador id="certifex-buscar-curso" valor={buscar} alCambiar={setBuscar} placeholder="Buscar un curso…" autoFocus /></div>
-            <Pestana activa={soloConTrabajo} onClick={() => setSoloConTrabajo((v) => !v)}>Solo con trabajo</Pestana>
+            <Chip activo={soloConTrabajo} aria-pressed={soloConTrabajo} onClick={() => setSoloConTrabajo((v) => !v)}>Solo con trabajo</Chip>
           </div>
           <ul role="listbox" className="max-h-[340px] overflow-y-auto p-1">
             <OpcionCurso activa={curso === null} icono={Books} titulo="Todos los cursos" r={campus} onClick={() => elegir(null)} />
@@ -169,7 +171,7 @@ function SelectorCurso({ campus, cursos, curso, alElegir }: {
             ))}
           </ul>
           {cursos && (
-            <div className="border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+            <div className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
               {visibles.length} de {cursos.length} cursos
             </div>
           )}
@@ -187,14 +189,14 @@ function OpcionCurso({ activa, icono: Icono, titulo, r, onClick }: {
       <button
         type="button"
         onClick={onClick}
-        className={cn('flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left transition-colors', activa ? 'bg-primary/10' : 'hover:bg-muted/60')}
+        className={cn('flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left transition-colors', activa ? 'bg-muted' : 'hover:bg-muted/60')}
       >
-        <Icono size={15} className={activa ? 'text-primary' : 'text-muted-foreground'} />
+        <Icono size={16} className="flex-none text-muted-foreground" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-[13px] font-medium', activa && 'text-primary')}>{titulo}</span>
+          <span className="block truncate text-[13px] font-medium">{titulo}</span>
           <ResumenLinea r={r} />
         </span>
-        {activa && <CheckCircle size={15} weight="fill" className="flex-none text-primary" />}
+        {activa && <CheckCircle size={16} weight="fill" className="flex-none text-primary" aria-hidden="true" />}
       </button>
     </li>
   );
@@ -213,7 +215,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
 } = {}) {
   const Cabecera = ({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }) => (
     embebida
-      ? <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"><div>{subtitle}</div>{actions && <div className="flex flex-wrap gap-2">{actions}</div>}</div>
+      ? <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-1.5 text-[13px] text-muted-foreground lg:px-6"><div className="min-w-0">{subtitle}</div>{actions && <div className="flex flex-none gap-1">{actions}</div>}</div>
       : <PageHeader title={title} subtitle={subtitle} actions={actions} />
   );
   const [conexion, setConexion] = useState<ConexionCertifex | null>(null);
@@ -469,15 +471,15 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
   const acciones = (
     <>
       {base && (
-        <Button variant="outline" size="sm" asChild>
-          <a href={base} target="_blank" rel="noreferrer noopener">
-            <ArrowSquareOut size={13} weight="bold" className="mr-1.5" /> Abrir Certifex
+        <Button variant="ghost" size="sm" className="px-2" asChild>
+          <a href={base} target="_blank" rel="noreferrer noopener" aria-label="Abrir Certifex" title="Abrir Certifex">
+            <ArrowSquareOut size={16} aria-hidden="true" />
           </a>
         </Button>
       )}
       {conexion?.conectado && (
-        <Button variant="outline" size="sm" onClick={recargarTodo} disabled={trabajando}>
-          <ArrowClockwise size={13} weight="bold" className="mr-1.5" /> Actualizar
+        <Button variant="ghost" size="sm" className="px-2" onClick={recargarTodo} disabled={trabajando} aria-label="Actualizar" title="Actualizar">
+          <ArrowClockwise size={16} aria-hidden="true" />
         </Button>
       )}
     </>
@@ -486,25 +488,23 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
   // ── sin conexión ────────────────────────────────────────────────
   if (conexion && !conexion.conectado) {
     return (
-      <div className="space-y-4">
+      <Pantalla className={embebida ? DENTRO_DE_MATRICULAS : undefined}>
         <Cabecera title="Certifex · Emisiones" subtitle="El visto bueno y la emisión de títulos en Certifex" />
-        <Card padding="none">
-          <EmptyState
+        <EmptyState
             icon={PlugsConnected}
             title="Certifex no está conectado"
             description={conexion.error || 'Faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el .env del servidor del CRM. La clave se genera en Certifex con «npm run crm:clave» y solo va en el servidor: el navegador no la ve nunca.'}
-          />
-        </Card>
-      </div>
+        />
+      </Pantalla>
     );
   }
 
   return (
-    <div className="space-y-5 pb-24">
+    <Pantalla className={embebida ? DENTRO_DE_MATRICULAS : undefined}>
       <Cabecera
         title="Certifex · Emisiones"
         subtitle={conexion?.conectado
-          ? <span className="inline-flex flex-wrap items-center gap-2">
+          ? <span className="inline-flex flex-wrap items-center gap-x-2">
               <StatusDot tono="success">Conectado{conexion.nombre ? ` como ${conexion.nombre}` : ''}</StatusDot>
               <span>· Certifex no emite nada que no se apruebe aquí</span>
             </span>
@@ -517,32 +517,30 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Resumen de todos los campus de este CRM. */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={campus ? totales.porDecidir.toLocaleString('es') : '…'} />
-        <KpiCard icon={SealCheck} iconBg="bg-success-soft text-success-soft-foreground" label="Listas para emitir" value={campus ? totales.aprobadasSinEmitir.toLocaleString('es') : '…'} />
-        <KpiCard icon={XCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Rechazadas" value={campus ? totales.rechazadas.toLocaleString('es') : '…'} />
-        <KpiCard
-          icon={Certificate}
-          label="Con título"
-          value={campus ? totales.emitidas.toLocaleString('es') : '…'}
-          badge={campus && totales.matriculados ? `${Math.round((totales.emitidas / totales.matriculados) * 100)}%` : null}
+      <FranjaCifras etiqueta="Resumen de todos los campus">
+        <CifraFranja titulo="Por decidir" cifra={campus ? totales.porDecidir.toLocaleString('es') : '…'} />
+        <CifraFranja titulo="Listas para emitir" cifra={campus ? totales.aprobadasSinEmitir.toLocaleString('es') : '…'} />
+        <CifraFranja titulo="Rechazadas" cifra={campus ? totales.rechazadas.toLocaleString('es') : '…'} />
+        <CifraFranja
+          titulo="Con título"
+          cifra={campus ? totales.emitidas.toLocaleString('es') : '…'}
+          detalle={campus && totales.matriculados ? `${Math.round((totales.emitidas / totales.matriculados) * 100)}% de los matriculados` : undefined}
         />
-      </div>
+      </FranjaCifras>
 
       {/* Los campus. */}
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-semibold">Campus <span className="font-normal text-muted-foreground">· {campus?.length ?? '…'}</span></h2>
-          <span className="text-xs text-muted-foreground">Elige un campus para ver sus cursos y sus alumnos</span>
+      <section className="border-b border-border">
+        <div className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5 lg:px-6">
+          <h2 className="text-[13.5px] font-semibold">Campus <span className="font-normal text-muted-foreground">· {campus?.length ?? '…'}</span></h2>
+          <span className="text-xs text-muted-foreground">Elige uno para ver sus cursos y sus alumnos</span>
         </div>
         {campus === null ? (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-lg bg-muted" />)}</div>
+          <div className="grid gap-4 px-4 pb-4 md:grid-cols-3 lg:px-6">{[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-md bg-muted" />)}</div>
         ) : campus.length === 0 ? (
-          <Card padding="none">
-            <EmptyState icon={Buildings} title="Este CRM no tiene campus en Certifex" description="Al dar de alta la clave del CRM en Certifex se eligen sus campus (npm run crm:clave)." />
-          </Card>
+          <EmptyState icon={Buildings} title="Este CRM no tiene campus en Certifex" description="Al dar de alta la clave del CRM en Certifex se eligen sus campus (npm run crm:clave)." />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          /* En el móvil, una tira que se desliza: apilados empujaban a los alumnos varias pantallas. */
+          <div className="flex overflow-x-auto overscroll-x-contain border-t border-border/60 max-md:sin-barra md:grid md:overflow-hidden md:[grid-template-columns:repeat(auto-fit,minmax(16rem,1fr))]">
             {campus.map((c) => {
               const activo = c.codigo === centro;
               const pct = c.matriculados ? Math.round((c.emitidas / c.matriculados) * 100) : 0;
@@ -553,31 +551,31 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                   aria-pressed={activo}
                   onClick={() => setCentro(c.codigo)}
                   className={cn(
-                    'rounded-lg border bg-card p-4 text-left shadow-sm transition-colors',
-                    activo ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-foreground/20',
+                    '-mb-px -mr-px flex flex-col border-b border-r border-border/60 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:w-[16.5rem] max-md:flex-none lg:px-6',
+                    activo ? 'bg-muted/60' : 'hover:bg-muted/40',
                   )}
                 >
-                  <div className="flex items-start gap-3">
-                    <LogoCampus c={c} />
+                  <div className="flex w-full items-start gap-2.5">
+                    <LogoCampus c={c} size={36} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate font-semibold">{c.nombre}</span>
+                        <span className="truncate text-[13.5px] font-medium">{c.nombre}</span>
                         {!c.activo && <Etiqueta tono="neutral">Inactivo</Etiqueta>}
                       </div>
                       <div className="mt-0.5 truncate text-xs text-muted-foreground">
                         {c.codigo} · {host(c.moodleUrl) ?? 'importación, sin Moodle'}
                       </div>
                     </div>
-                    {activo && <CheckCircle size={18} weight="fill" className="flex-none text-primary" />}
+                    {activo && <CheckCircle size={16} weight="fill" className="flex-none text-primary" aria-hidden="true" />}
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {c.porDecidir > 0 && <Etiqueta tono="info">{c.porDecidir} por decidir</Etiqueta>}
                     {c.aprobadasSinEmitir > 0 && <Etiqueta tono="success">{c.aprobadasSinEmitir} por emitir</Etiqueta>}
                     {c.rechazadas > 0 && <Etiqueta tono="destructive">{c.rechazadas} rechazadas</Etiqueta>}
                     {c.porDecidir + c.aprobadasSinEmitir === 0 && <Etiqueta tono="neutral">Al día</Etiqueta>}
                   </div>
-                  <div className="mt-3">
-                    <div className="mb-1 flex items-center justify-between text-xs text-muted-foreground">
+                  <div className="mt-auto w-full max-w-sm pt-2.5">
+                    <div className="mb-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>{c.emitidas.toLocaleString('es')} de {c.matriculados.toLocaleString('es')} con título</span>
                       <span>{c.cursos} {c.cursos === 1 ? 'curso' : 'cursos'}</span>
                     </div>
@@ -592,9 +590,9 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
 
       {/* Alumnos del campus elegido: el curso se elige en el desplegable. */}
       {elegido && (
-        <section className="space-y-3">
+        <section>
           {fallos.length > 0 && (
-            <div className="rounded-lg border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm">
+            <div className="border-b border-border bg-destructive-soft px-4 py-3 text-[13px] lg:px-6">
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="font-medium text-destructive-soft-foreground">
                   {fallos.length} {fallos.length === 1 ? 'no se ha podido completar' : 'no se han podido completar'}
@@ -610,34 +608,31 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
             </div>
           )}
 
-          <Card padding="none">
-            <CardSection className="flex flex-wrap items-center gap-3">
-              <LogoCampus c={elegido} size={36} />
-              <div className="min-w-0">
-                <div className="text-xs text-muted-foreground">Alumnos de</div>
-                <div className="truncate font-semibold">{elegido.nombre}</div>
-              </div>
+          <div className="bg-card">
+            <div className="flex flex-wrap items-center gap-3 px-4 pt-3 lg:px-6">
+              <h2 className="min-w-0 truncate text-[13.5px] font-semibold"><span className="font-normal text-muted-foreground">Alumnos de</span> {elegido.nombre}</h2>
               <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
                 <SelectorCurso campus={elegido} cursos={cursos} curso={curso} alElegir={(c) => { setCurso(c); setPagina(1); }} />
               </div>
               {ambito && ambito.aprobadasSinEmitir > 0 && (
-                <Button size="sm" disabled={trabajando} onClick={() => setAccion({ tipo: 'emitirTodo', n: ambito.aprobadasSinEmitir })}>
-                  <Lightning size={14} weight="bold" className="mr-1.5" />
+                <Button disabled={trabajando} onClick={() => setAccion({ tipo: 'emitirTodo', n: ambito.aprobadasSinEmitir })}>
                   {trabajando && lote ? `Emitiendo ${lote.hechas} de ${lote.total}…` : `Emitir todo lo aprobado (${ambito.aprobadasSinEmitir})`}
                 </Button>
               )}
-            </CardSection>
-            <CardSection className="flex flex-wrap items-center gap-2">
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 border-b border-border px-4 lg:px-6">
+              <div className="-ml-2.5 flex min-w-0 gap-0.5 overflow-x-auto max-lg:sin-barra">
               {ESTADOS.map((e) => (
                 <Pestana key={e.clave} activa={estado === e.clave} cuenta={ambito ? e.cuenta(ambito) : undefined}
                   onClick={() => { setEstado(e.clave); setPagina(1); }}>
                   {e.rotulo}
                 </Pestana>
               ))}
-              <div className="ml-auto min-w-[200px] flex-1 sm:max-w-[300px]">
+              </div>
+              <div className="min-w-[200px] flex-1 max-sm:order-first max-sm:basis-full max-sm:pt-3 sm:ml-auto sm:max-w-[300px]">
                 <Buscador id="certifex-buscar-alumno" valor={buscar} alCambiar={setBuscar} placeholder="Nombre o correo…" />
               </div>
-            </CardSection>
+            </div>
 
             {cargandoFilas && filas.length === 0 ? (
               <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <div key={i} className="h-10 animate-pulse rounded-md bg-muted" />)}</div>
@@ -649,12 +644,14 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[820px] text-sm">
-                  <thead className="bg-muted/40 text-[11px] uppercase tracking-wide text-muted-foreground">
-                    <tr className="border-b border-border">
-                      <th className="w-10 px-4 py-2 text-left">
+                {/* En el móvil cada fila se apila: alumno y visto bueno arriba, el resto debajo. */}
+                <table className="w-full text-[13.5px] max-md:block md:min-w-[820px]">
+                  <thead className="bg-muted/40 text-xs text-muted-foreground">
+                    <tr className="border-b border-border max-md:flex max-md:items-center max-md:[&>th:not(:first-child)]:hidden">
+                      <th className="w-10 py-2 pl-4 pr-2 text-left max-md:w-auto lg:pl-6">
                         <input id="certifex-elegir-todas" type="checkbox" aria-label="Elegir toda la página" checked={todasElegidas}
                           onChange={() => setElegidas(todasElegidas ? new Set() : new Set(filas.map((f) => f.matriculaId)))} />
+                        <span className="ml-2 font-medium md:hidden" aria-hidden="true">Toda la página</span>
                       </th>
                       <th className="px-2 py-2 text-left font-medium">Alumno</th>
                       {curso === null && <th className="px-2 py-2 text-left font-medium">Curso</th>}
@@ -664,45 +661,44 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                       <th className="px-2 py-2 pr-4 text-left font-medium">Título</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border">
+                  <tbody className="divide-y divide-border/60 max-md:block">
                     {filas.map((c) => (
                       <tr key={c.matriculaId} onClick={() => setAbierta(c)}
-                        className={cn('cursor-pointer transition-colors', elegidas.has(c.matriculaId) ? 'bg-primary/5' : 'hover:bg-muted/40')}>
-                        <td className="px-4 py-2.5 align-top" onClick={(e) => e.stopPropagation()}>
+                        className={cn('cursor-pointer transition-colors max-md:grid max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:items-start max-md:py-1.5 max-md:pr-2', elegidas.has(c.matriculaId) ? 'bg-primary/5' : 'hover:bg-muted/40')}>
+                        <td className="py-2.5 pl-4 pr-2 align-top max-md:pt-4 lg:pl-6" onClick={(e) => e.stopPropagation()}>
                           <input id={`certifex-elegir-${c.matriculaId}`} type="checkbox" aria-label={`Elegir a ${c.titular.nombre ?? c.matriculaId}`}
                             checked={elegidas.has(c.matriculaId)} onChange={() => alternar(c.matriculaId)} />
                         </td>
                         <td className="px-2 py-2.5 align-top">
-                          <div className="max-w-[240px] truncate font-medium">{c.titular.nombre || c.titular.email || '—'}</div>
-                          <div className="max-w-[240px] truncate text-xs text-muted-foreground">{c.titular.email || 'sin correo'}</div>
+                          <Persona nombre={c.titular.nombre || c.titular.email} sinNombre="—" debajo={c.titular.email || 'sin correo'} anchoClassName="md:max-w-[220px]" />
                         </td>
-                        {curso === null && <td className="px-2 py-2.5 align-top"><div className="max-w-[220px] truncate" title={c.curso.nombre}>{c.curso.nombre}</div></td>}
-                        <td className="px-2 py-2.5 text-right align-top">
+                        {curso === null && <td className="px-2 py-2.5 align-top max-md:order-4 max-md:col-span-2 max-md:col-start-2 max-md:py-1"><div className="max-w-[220px] truncate max-md:max-w-none max-md:text-[13px]" title={c.curso.nombre}>{c.curso.nombre}</div></td>}
+                        <td className="px-2 py-2.5 text-right align-top max-md:order-5 max-md:col-span-2 max-md:col-start-2 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:py-1 max-md:text-left">
                           <div className="whitespace-nowrap">
                             {c.notaFinal == null ? <span className="text-muted-foreground">—</span> : (
                               <span className={cn('tabular-nums', c.umbral != null && c.notaFinal >= c.umbral ? 'font-medium text-success-soft-foreground' : 'text-muted-foreground')}>
                                 {c.notaFinal.toLocaleString('es', { maximumFractionDigits: 2 })}
-                                {c.umbral != null && <span className="text-[11px] text-muted-foreground"> /{c.umbral}</span>}
+                                {c.umbral != null && <span className="text-xs text-muted-foreground"> /{c.umbral}</span>}
                               </span>
                             )}
                           </div>
-                          <div className="mt-1"><Avance hechas={c.actividades.calificadas} total={c.actividades.total} /></div>
-                          <div className="mt-0.5"><Entregas e={c.entregas} /></div>
+                          <div className="md:mt-1"><Avance hechas={c.actividades.calificadas} total={c.actividades.total} /></div>
+                          <div className="md:mt-0.5"><Entregas e={c.entregas} /></div>
                         </td>
-                        <td className="px-2 py-2.5 align-top"><EnElCrmEtiqueta crm={c.crm} /></td>
-                        <td className="px-2 py-2.5 align-top">
+                        <td className="px-2 py-2.5 align-top max-md:order-6 max-md:col-start-2 max-md:py-1"><EnElCrmEtiqueta crm={c.crm} /></td>
+                        <td className="px-2 py-2.5 align-top max-md:order-3">
                           <Decision c={c} />
-                          {c.decision && <div className="mt-0.5 max-w-[180px] truncate text-[11px] text-muted-foreground">{c.decision.decididoPor}</div>}
+                          {c.decision && <div className="mt-0.5 max-w-[180px] truncate text-xs text-muted-foreground max-md:max-w-[96px]">{c.decision.decididoPor}</div>}
                         </td>
-                        <td className="px-2 py-2.5 pr-4 align-top">
+                        <td className="px-2 py-2.5 pr-4 align-top max-md:order-7 max-md:col-span-2 max-md:col-start-2 max-md:py-1">
                           {c.nexpediente ? (
-                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[11px] text-primary">
-                              <Certificate size={14} /> {c.nexpediente}
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-xs">
+                              <Certificate size={16} className="text-muted-foreground" aria-hidden="true" /> {c.nexpediente}
                             </span>
                           ) : c.propuesto ? <Etiqueta tono="neutral">Propuesto</Etiqueta> : <span className="text-xs text-muted-foreground">Sin emitir</span>}
                           {/* #351: su diploma se revirtió para corregirlo; el número anulado ya no vale. */}
                           {!c.nexpediente && c.revertido && (
-                            <div className="mt-1 max-w-[220px] text-[11px] text-muted-foreground"
+                            <div className="mt-1 max-w-[220px] text-xs text-muted-foreground"
                               title={`Lo revirtió ${c.revertido.por} el ${new Date(c.revertido.en).toLocaleDateString('es-ES')}: ${c.revertido.motivo}`}>
                               Revertido · <span className="font-mono">{c.revertido.nexpediente}</span> anulado
                             </div>
@@ -714,7 +710,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                                 aria-label={`Pasar a pendientes a ${c.titular.nombre || c.titular.email || `la matrícula ${c.matriculaId}`}`}
                                 title="Pide el diploma por el alumno: pasa a Diplomas › Pendientes para revisarlo, aprobarlo y emitirlo"
                                 onClick={() => pedirAPendientes(c)}>
-                                <HourglassMedium size={14} className="mr-1.5" /> {pidiendo === c.matriculaId ? 'Pasando…' : 'Pasar a pendientes'}
+                                <HourglassMedium size={16} className="mr-1.5" aria-hidden="true" /> {pidiendo === c.matriculaId ? 'Pasando…' : 'Pasar a pendientes'}
                               </Button>
                             </div>
                           )}
@@ -727,7 +723,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
             )}
 
             {total > 0 && (
-              <CardSection className="flex flex-wrap items-center justify-between gap-2 border-t text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
                 <span>{total.toLocaleString('es')} {total === 1 ? 'matrícula' : 'matrículas'}{cargandoFilas ? ' · cargando…' : ''}</span>
                 {paginas > 1 && (
                   <span className="flex items-center gap-2">
@@ -736,32 +732,31 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                     <Button variant="outline" size="sm" disabled={pagina >= paginas || cargandoFilas} onClick={() => setPagina((p) => p + 1)}>Siguiente</Button>
                   </span>
                 )}
-              </CardSection>
+              </div>
             )}
-          </Card>
+          </div>
         </section>
       )}
 
       {/* Barra de acciones: solo con algo elegido, y dice cuántas de verdad se pueden emitir. */}
       {elegidas.size > 0 && (
-        <div className="sticky bottom-4 z-30 flex flex-wrap items-center gap-3 rounded-lg border border-primary/40 bg-card px-4 py-3 shadow-lg">
-          <span className="text-sm font-semibold">{elegidas.size} {elegidas.size === 1 ? 'elegida' : 'elegidas'}</span>
+        <div className="sticky bottom-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-y max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] border-border bg-card px-4 py-2.5 lg:px-6">
+          <span className="text-[13.5px] font-semibold">{elegidas.size} {elegidas.size === 1 ? 'elegida' : 'elegidas'}</span>
           <span className="text-xs text-muted-foreground">
             {emitibles.length} lista{emitibles.length === 1 ? '' : 's'} para emitir · {sinTitulo.length} sin título
           </span>
           <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={() => setElegidas(new Set())}>Quitar selección</button>
           <div className="ml-auto flex flex-wrap gap-2">
             <Button variant="outline" size="sm" disabled={trabajando || sinTitulo.length === 0} onClick={() => aprobar(sinTitulo.map((c) => c.matriculaId))}>
-              <CheckCircle size={14} className="mr-1.5" /> Aprobar
+              Aprobar
             </Button>
             <Button variant="outline" size="sm" disabled={trabajando} onClick={() => setAccion({ tipo: 'rechazar', ids: [...elegidas] })}>
-              <XCircle size={14} className="mr-1.5" /> Rechazar
+              Rechazar
             </Button>
-            <Button variant="secondary" size="sm" disabled={trabajando || sinTitulo.length === 0} onClick={() => setAccion({ tipo: 'aprobarEmitir', ids: sinTitulo.map((c) => c.matriculaId) })}>
-              <SealCheck size={14} className="mr-1.5" /> Aprobar y emitir ({sinTitulo.length})
+            <Button variant="outline" size="sm" disabled={trabajando || sinTitulo.length === 0} onClick={() => setAccion({ tipo: 'aprobarEmitir', ids: sinTitulo.map((c) => c.matriculaId) })}>
+              Aprobar y emitir ({sinTitulo.length})
             </Button>
             <Button size="sm" disabled={trabajando || emitibles.length === 0} onClick={() => setAccion({ tipo: 'emitir', ids: emitibles.map((c) => c.matriculaId) })}>
-              <Certificate size={14} weight="bold" className="mr-1.5" />
               {trabajando && lote ? `Emitiendo ${lote.hechas} de ${lote.total}…` : `Emitir ${emitibles.length}`}
             </Button>
           </div>
@@ -812,7 +807,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                       {puedeEditar ? (
                         <Button type="button" size="sm" variant="outline" onClick={() => { const volver = accion; setAccion(null); setEditando({ c, volver }); }}
                           aria-label={`Editar los datos de ${c.titular.nombre ?? c.titular.email} antes de emitir`}>
-                          <NotePencil size={14} className="mr-1.5" /> Editar
+                          <NotePencil size={16} className="mr-1.5" aria-hidden="true" /> Editar
                         </Button>
                       ) : (
                         <span className="text-muted-foreground">Lo revisa quien emite diplomas.</span>
@@ -825,7 +820,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
               return (
                 <>
                   {noSeEmitiran.length > 0 && (
-                    <div className="mt-3 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-foreground" role="note">
+                    <div className="mt-3 rounded-md bg-destructive-soft px-3 py-2 text-foreground" role="note">
                       <p className="flex items-start gap-1.5 font-semibold text-destructive-soft-foreground">
                         <Warning size={16} className="mt-0.5 flex-none" />
                         {noSeEmitiran.length === 1 ? 'No se emitirá' : `${noSeEmitiran.length} no se emitirán`}
@@ -837,7 +832,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                     </div>
                   )}
                   {sinTemario.length > 0 && (
-                    <div className="mt-3 rounded-md border border-border bg-warning-soft/40 px-3 py-2 text-foreground" role="note">
+                    <div className="mt-3 rounded-md bg-warning-soft px-3 py-2 text-foreground" role="note">
                       <p className="flex items-start gap-1.5 font-semibold">
                         <Warning size={16} className="mt-0.5 flex-none text-warning-soft-foreground" />
                         {sinTemario.length === 1 ? 'Saldrá «Con lo de Moodle»' : `${sinTemario.length} saldrán «Con lo de Moodle»`}
@@ -915,7 +910,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
           }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -955,8 +950,8 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
   }, [alCerrar]);
 
   const dato = (k: string, v: React.ReactNode) => (v !== null && v !== undefined && v !== '' ? (
-    <div className="flex gap-3 py-1.5 text-sm">
-      <span className="w-28 shrink-0 text-xs uppercase tracking-wide text-muted-foreground">{k}</span>
+    <div className="flex items-baseline gap-3 py-2 text-[13px]">
+      <span className="w-28 shrink-0 text-muted-foreground">{k}</span>
       <span className="min-w-0 break-words">{v}</span>
     </div>
   ) : null);
@@ -965,25 +960,25 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
 
   return (
     // `!m-0`: el contenedor de la página pone margen al primer hijo (igual que en Consultas).
-    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={alCerrar}>
+    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={alCerrar}>
       <div onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={c.titular.nombre ?? 'Ficha'}
-        className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-lg border border-border bg-card shadow-2xl">
-        <div className="flex items-start gap-3 border-b border-border p-4">
+        className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-lg border border-border bg-card">
+        <div className="flex items-start gap-3 border-b border-border p-4 sm:px-6">
           {campus && <LogoCampus c={campus} size={40} />}
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">{campus?.nombre ?? c.centro} · matrícula #{c.matriculaId}</p>
-            <h2 className="truncate font-bold">{c.titular.nombre || c.titular.email || 'Sin nombre'}</h2>
+            <h2 className="truncate text-base font-semibold">{c.titular.nombre || c.titular.email || 'Sin nombre'}</h2>
             <p className="truncate text-xs text-muted-foreground">{c.curso.nombre}</p>
           </div>
-          <button type="button" onClick={alCerrar} aria-label="Cerrar" className="shrink-0 text-muted-foreground hover:text-foreground">
-            <X size={16} weight="bold" />
+          <button type="button" onClick={alCerrar} aria-label="Cerrar" title="Cerrar" className="-mr-2 -mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+            <X size={16} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="grid gap-5 p-4 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <div className="grid gap-6 p-4 sm:px-6 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
           <div className="space-y-4">
-            <div className="divide-y divide-border">
-              {dato('Correo', c.titular.email ? <span className="select-all font-mono text-[13px]">{c.titular.email}</span> : null)}
+            <div className="divide-y divide-border/60">
+              {dato('Correo', c.titular.email ? <span className="select-all">{c.titular.email}</span> : null)}
               {dato('Nota', c.notaFinal == null ? '—' : (
                 <span className={c.umbral != null && c.notaFinal >= c.umbral ? 'font-medium text-success-soft-foreground' : ''}>
                   {c.notaFinal.toLocaleString('es', { maximumFractionDigits: 2 })}{c.umbral != null ? ` (aprueba con ${c.umbral})` : ''}
@@ -1008,8 +1003,8 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
               {dato('Certifex', c.propuesto ? 'Propuesto para título' : 'No propuesto')}
             </div>
 
-            <Card padding="sm" className="shadow-none">
-              <div className="mb-1.5 text-xs uppercase tracking-wide text-muted-foreground">Visto bueno del CRM</div>
+            <section className="border-t border-border pt-4">
+              <h3 className="mb-2 text-[13.5px] font-semibold">Visto bueno del CRM</h3>
               <div className="flex flex-wrap items-center gap-2">
                 <Decision c={c} />
                 {c.decision && <span className="text-xs text-muted-foreground">{c.decision.decididoPor} · {fecha(c.decision.decididoEn)}</span>}
@@ -1017,48 +1012,46 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
               {c.decision?.motivo && <p className="mt-1.5 text-sm italic text-muted-foreground">«{c.decision.motivo}»</p>}
               {!c.nexpediente && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {!aprobada && <Button variant="outline" size="sm" disabled={ocupado} onClick={alAprobar}><CheckCircle size={14} className="mr-1.5" /> Aprobar</Button>}
-                  {c.decision?.decision !== 'rechazada' && <Button variant="outline" size="sm" disabled={ocupado} onClick={alRechazar}><XCircle size={14} className="mr-1.5" /> Rechazar</Button>}
+                  {!aprobada && <Button variant="outline" size="sm" disabled={ocupado} onClick={alAprobar}>Aprobar</Button>}
+                  {c.decision?.decision !== 'rechazada' && <Button variant="outline" size="sm" disabled={ocupado} onClick={alRechazar}>Rechazar</Button>}
                   <Button size="sm" disabled={ocupado} onClick={alEmitir}>
-                    <Certificate size={14} weight="bold" className="mr-1.5" /> {aprobada ? 'Emitir título' : 'Aprobar y emitir'}
+                    {aprobada ? 'Emitir título' : 'Aprobar y emitir'}
                   </Button>
                 </div>
               )}
-            </Card>
+            </section>
           </div>
 
-          <div className="space-y-3">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">Título</div>
+          <div className="space-y-3 max-md:border-t max-md:border-border max-md:pt-4">
+            <h3 className="text-[13.5px] font-semibold">Título</h3>
             {!c.nexpediente ? (
-              <div className="rounded-md border border-dashed border-border">
-                <EmptyState
-                  icon={Certificate}
-                  title="Todavía sin título"
-                  description={aprobada ? 'Está aprobada: se puede emitir ahora.' : 'Primero hay que darle el visto bueno.'}
-                />
-              </div>
+              <EmptyState
+                icon={Certificate}
+                title="Todavía sin título"
+                description={aprobada ? 'Está aprobada: se puede emitir ahora.' : 'Primero hay que darle el visto bueno.'}
+              />
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-primary/5 px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[11px] uppercase tracking-wide text-muted-foreground">Nº de expediente</div>
-                    <div className="select-all font-mono font-semibold text-primary">{c.nexpediente}</div>
+                    <div className="text-xs text-muted-foreground">Nº de expediente</div>
+                    <div className="select-all font-mono text-[13.5px] font-semibold">{c.nexpediente}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {base && (
                       <Button variant="outline" size="sm" asChild>
                         <a href={`${base}/verificar?exp=${exp}`} target="_blank" rel="noreferrer noopener">
-                          <SealCheck size={14} className="mr-1.5" /> Verificación pública
+                          <SealCheck size={16} className="mr-1.5" aria-hidden="true" /> Verificación pública
                         </a>
                       </Button>
                     )}
                     {pdf && (
                       <>
                         <Button variant="outline" size="sm" asChild>
-                          <a href={pdf} target="_blank" rel="noreferrer noopener"><ArrowSquareOut size={14} className="mr-1.5" /> Abrir</a>
+                          <a href={pdf} target="_blank" rel="noreferrer noopener"><ArrowSquareOut size={16} className="mr-1.5" aria-hidden="true" /> Abrir</a>
                         </Button>
                         <Button variant="outline" size="sm" asChild>
-                          <a href={pdf} download={`${c.nexpediente}.pdf`}><DownloadSimple size={14} className="mr-1.5" /> PDF</a>
+                          <a href={pdf} download={`${c.nexpediente}.pdf`}><DownloadSimple size={16} className="mr-1.5" aria-hidden="true" /> PDF</a>
                         </Button>
                       </>
                     )}
@@ -1067,7 +1060,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
                 {errorPdf ? (
                   <p className="text-sm text-destructive">No se pudo traer el diploma: {errorPdf}</p>
                 ) : pdf ? (
-                  <iframe title={`Diploma ${c.nexpediente}`} src={pdf} className="h-[460px] w-full rounded-md border border-border bg-muted" />
+                  <iframe title={`Diploma ${c.nexpediente}`} src={pdf} className="h-[460px] w-full max-md:h-[60vh] rounded-md border border-border bg-muted" />
                 ) : (
                   <div className="h-[460px] animate-pulse rounded-md bg-muted" />
                 )}

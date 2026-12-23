@@ -381,7 +381,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
             </p>
           </div>
           <div className="shrink-0">
-            <label className="text-xs text-muted-foreground mb-1 block">Fecha <span className="text-red-500">*</span></label>
+            <label className="text-xs text-muted-foreground mb-1 block">Fecha <span className="text-destructive">*</span></label>
             <DatePickerInput
               value={fecha}
               onChange={(iso) => setValue('fecha', iso, { shouldDirty: true })}
@@ -397,9 +397,9 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="text-xs text-muted-foreground mb-1 block">
-                Nombre y apellido <span className="text-red-500">*</span>
+                Nombre y apellido <span className="text-destructive">*</span>
               </label>
-              <div className={invalidFields.has('Nombre y apellido del cliente') ? 'ring-2 ring-red-400/20 rounded-md' : ''}>
+              <div className={invalidFields.has('Nombre y apellido del cliente') ? 'ring-2 ring-destructive/20 rounded-md' : ''}>
                 <ClientCombobox
                   projectId={activeProject?.id}
                   value={cliente_nombre}
@@ -410,12 +410,12 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">
-                DNI <span className="text-red-500">*</span>
+                DNI <span className="text-destructive">*</span>
               </label>
               <input
                 {...register('cliente_dni')}
                 placeholder="39.064.302"
-                className={inp + (invalidFields.has('DNI del cliente') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
+                className={inp + (invalidFields.has('DNI del cliente') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
               />
             </div>
             <div>
@@ -450,22 +450,22 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="sm:col-span-2">
               <label className="text-xs text-muted-foreground mb-1 block">
-                Razón social <span className="text-red-500">*</span>
+                Razón social <span className="text-destructive">*</span>
               </label>
               <input
                 {...register('cliente_razon_social')}
                 placeholder="Centro Médico Artemedeci Limitada"
-                className={inp + (invalidFields.has('Razón social') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
+                className={inp + (invalidFields.has('Razón social') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
               />
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">
-                NIF <span className="text-red-500">*</span>
+                NIF <span className="text-destructive">*</span>
               </label>
               <input
                 {...register('cliente_nif')}
                 placeholder="77489760-7"
-                className={inp + (invalidFields.has('NIF de la empresa') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
+                className={inp + (invalidFields.has('NIF de la empresa') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
               />
             </div>
             <div>
@@ -518,7 +518,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
         </div>
 
         {/* Desktop header */}
-        <div className="hidden sm:grid grid-cols-12 gap-2 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide px-1 mb-2">
+        <div className="hidden sm:grid grid-cols-12 gap-2 text-[11px] font-semibold text-muted-foreground px-1 mb-2">
           <span className="col-span-6">Descripción</span>
           <span className="col-span-2 text-center">Cantidad</span>
           <span className="col-span-2 text-center">Precio (€)</span>
@@ -570,7 +570,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 onClick={() => remove(i)}
                 disabled={fields.length === 1}
                 aria-label={`Eliminar línea ${i + 1}`}
-                className="col-span-1 flex justify-center text-muted-foreground hover:text-red-500 transition-colors disabled:opacity-30 disabled:cursor-not-allowed pt-2 sm:pt-0"
+                className="col-span-1 flex justify-center text-muted-foreground hover:text-destructive transition-colors disabled:opacity-30 disabled:cursor-not-allowed pt-2 sm:pt-0"
               >
                 <Trash size={14} />
               </button>

@@ -6,25 +6,25 @@ import { ChatCircleText, WhatsappLogo, EnvelopeSimple, Phone, ArrowsClockwise, S
 const COMING = [
   {
     icon: WhatsappLogo,
-    iconClass: 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400',
+    iconClass: 'bg-success-soft text-success-soft-foreground',
     title: 'WhatsApp Business por proyecto',
     desc: 'Conecta el WhatsApp Business de cada proyecto. Plantillas, detección automática de canal en leads entrantes.',
   },
   {
     icon: EnvelopeSimple,
-    iconClass: 'bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400',
+    iconClass: 'bg-info-soft text-info-soft-foreground',
     title: 'Email transaccional (Brevo)',
     desc: 'API key de Brevo por proyecto + dominios autorizados + plantillas de bienvenida y seguimiento.',
   },
   {
     icon: Phone,
-    iconClass: 'bg-violet-100 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400',
+    iconClass: 'bg-indigo-soft text-indigo-soft-foreground',
     title: 'SMS vía Twilio',
     desc: 'Envío de SMS para confirmaciones rápidas y recordatorios de cita.',
   },
   {
     icon: PlugsConnected,
-    iconClass: 'bg-amber-100 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400',
+    iconClass: 'bg-warning-soft text-warning-soft-foreground',
     title: 'Reglas de auto-detección',
     desc: 'Mapea automáticamente el canal de origen del lead según UTMs, dominio o headers.',
   },

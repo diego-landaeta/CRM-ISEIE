@@ -9,7 +9,7 @@ import { ESTADO_DEL_CURSO, fecha } from '../lib/formato';
  * una cabecera (Curso, Categoría, Inicio, Fin) los ordena, y otra vez, al revés.
  * Solo la tabla: la paginación va fuera, para poder ponerla arriba y abajo.
  */
-const TH = 'px-4 py-2.5 lg:px-6 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground';
+const TH = 'px-4 py-2.5 lg:px-6 text-left text-xs font-semibold text-muted-foreground';
 
 function Cabecera({ campo, etiqueta, orden, sentido, onOrden, alineada = 'izquierda', soloAncha = false }: {
   campo: OrdenCursos;
@@ -28,7 +28,7 @@ function Cabecera({ campo, etiqueta, orden, sentido, onOrden, alineada = 'izquie
       <button
         type="button"
         onClick={() => onOrden(campo)}
-        className={cn('inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground focus:outline-none focus-visible:underline', activa && 'text-foreground')}
+        className={cn('inline-flex items-center gap-1 hover:text-foreground focus:outline-none focus-visible:underline', activa && 'text-foreground')}
       >
         {etiqueta}
         <Icono size={12} weight={activa ? 'bold' : 'regular'} aria-hidden="true" className={cn(!activa && 'opacity-50')} />

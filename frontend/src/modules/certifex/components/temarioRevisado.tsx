@@ -71,7 +71,7 @@ export function TemarioQueSeImprime({ filas, nombre, esDeMoodle }: {
   return (
     <div className="mt-3 rounded-md border border-border bg-muted/30 px-3 py-2 text-foreground" data-temario-a-imprimir="">
       <p className="flex items-center gap-1.5 font-semibold">
-        <BookOpenText size={16} className="flex-none text-primary" aria-hidden="true" />
+        <BookOpenText size={16} className="flex-none text-muted-foreground" aria-hidden="true" />
         {grupos.length === 1 ? 'El temario que se imprimirá' : `Los temarios que se imprimirán (${grupos.length})`}
       </p>
       <div className="mt-1.5 max-h-56 space-y-3 overflow-y-auto pr-1">
@@ -81,9 +81,9 @@ export function TemarioQueSeImprime({ filas, nombre, esDeMoodle }: {
               {g.formacion}
               {resumen(g.programa) && <span className="font-normal text-muted-foreground"> · {resumen(g.programa)}</span>}
             </p>
-            {g.aMano && <p className="text-[11px] text-muted-foreground">Programa escrito a mano en «Editar».</p>}
+            {g.aMano && <p className="text-xs text-muted-foreground">Programa escrito a mano en «Editar».</p>}
             {varias && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {g.quienes.length === 1 ? 'Para' : `Para ${g.quienes.length}`}: {g.quienes.slice(0, 4).join(', ')}{g.quienes.length > 4 ? ` y ${g.quienes.length - 4} más` : ''}
               </p>
             )}

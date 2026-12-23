@@ -108,7 +108,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
         <div className="px-5 py-4 space-y-4">
           {scope}
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Formato</div>
+            <div className="text-[11px] font-bold text-muted-foreground mb-2">Formato</div>
             <div className="grid grid-cols-3 gap-2">
               {(['csv', 'tsv', 'json'] as Format[]).map((f) => (
                 <button
@@ -128,7 +128,7 @@ export default function ExportDialog({ open, onClose, scope, title = 'Exportar',
           {columns.length > 0 && (
             <div>
               <div className="flex items-center justify-between mb-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Columnas</div>
+                <div className="text-[11px] font-bold text-muted-foreground">Columnas</div>
                 <div className="flex items-center gap-2 text-xs">
                   <button onClick={() => setSelected(Object.fromEntries(columns.map((c) => [c.key, true])))} className="text-primary hover:underline">Todas</button>
                   <span className="text-muted-foreground/40">·</span>

@@ -101,7 +101,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
         <div className="p-4 space-y-2 text-sm">
           {sinCliente && !elegido && (
             <div className="space-y-2">
-              <p className="text-amber-600 text-xs">Esta factura no tiene cliente vinculado: búscalo por NIF, correo o nombre y elige su venta.</p>
+              <p className="text-warning-soft-foreground text-xs">Esta factura no tiene cliente vinculado: búscalo por NIF, correo o nombre y elige su venta.</p>
               <label htmlFor="asociar-venta-buscar" className="block text-xs font-medium">Buscar al cliente</label>
               <div className="relative">
                 <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -111,7 +111,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
               </div>
               {buscando ? <p className="text-muted-foreground text-xs">Buscando…</p>
                 : hits === null ? null
-                : hits.length === 0 ? <p className="text-amber-600 text-xs">Ningún cliente con ventas coincide con «{busca.trim()}».</p>
+                : hits.length === 0 ? <p className="text-warning-soft-foreground text-xs">Ningún cliente con ventas coincide con «{busca.trim()}».</p>
                 : (
                   <ul className="border border-border rounded-md divide-y divide-border" aria-label="Clientes encontrados">
                     {hits.map((h) => (
@@ -135,7 +135,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
             </p>
           )}
           {leadId && (loading ? <p className="text-muted-foreground text-xs">Cargando ventas…</p>
-            : ventas.length === 0 ? <p className="text-amber-600 text-xs">El cliente no tiene ventas registradas.</p>
+            : ventas.length === 0 ? <p className="text-warning-soft-foreground text-xs">El cliente no tiene ventas registradas.</p>
             : ventas.map((v) => (
               <label key={v.id} className={`flex items-start gap-2 p-2 rounded border cursor-pointer ${sel === v.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'}`}>
                 <input type="radio" name="venta" checked={sel === v.id} onChange={() => setSel(v.id)} className="mt-1" />

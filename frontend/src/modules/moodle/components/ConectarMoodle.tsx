@@ -51,7 +51,7 @@ function AyudaToken({ funciones }: { funciones: string[] }) {
       {funciones.length > 0 && (
         <div className="mt-5">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Funciones del servicio</h4>
+            <h4 className="text-xs font-semibold text-muted-foreground">Funciones del servicio</h4>
             <button type="button" onClick={copiar} className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
               <Copy size={13} /> Copiar todas
             </button>

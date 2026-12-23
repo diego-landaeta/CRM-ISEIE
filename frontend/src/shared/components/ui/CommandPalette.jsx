@@ -454,7 +454,7 @@ export default function CommandPalette() {
           ) : (
             grouped.map(([groupLabel, items]) => (
               <div key={groupLabel} className="py-1">
-                <div className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
+                <div className="px-4 pt-2 pb-1 text-[10px] font-bold text-muted-foreground/70">
                   {groupLabel}
                 </div>
                 {items.map((it) => {

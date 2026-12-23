@@ -53,7 +53,7 @@ function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-zinc-900 text-white text-xs font-semibold px-3 py-2 rounded-lg">
-      {label}: <span className="text-blue-300">{payload[0].value} {suffix}</span>
+      {label}: <span className="text-info">{payload[0].value} {suffix}</span>
     </div>
   );
 }
@@ -79,15 +79,15 @@ function SaasMonitor({ projectId }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <CreditCard size={16} className="text-violet-600" weight="duotone" />
+        <CreditCard size={16} className="text-indigo-soft-foreground" weight="duotone" />
         <h2 className="font-semibold text-sm">Monitor SaaS — Stripe</h2>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { icon: CurrencyEur, label: 'MRR actual', value: fmtMoney(metrics.mrr), delta: mrrDelta, color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/30' },
-          { icon: Users, label: 'Suscripciones activas', value: fmtNum(metrics.activeSubs), delta: subsDelta, color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/30' },
-          { icon: TrendDown, label: 'Churn rate', value: fmtPct(metrics.churnRate), tone: metrics.churnRate > 5 ? 'red' : 'emerald', color: metrics.churnRate > 5 ? 'text-red-600 bg-red-50 dark:bg-red-950/30' : 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30' },
-          { icon: WarningCircle, label: 'Cobros fallidos', value: fmtNum(metrics.failedPayments), color: metrics.failedPayments > 0 ? 'text-amber-600 bg-amber-50 dark:bg-amber-950/30' : 'text-muted-foreground bg-muted' },
+          { icon: CurrencyEur, label: 'MRR actual', value: fmtMoney(metrics.mrr), delta: mrrDelta, color: 'text-indigo-soft-foreground bg-indigo-soft' },
+          { icon: Users, label: 'Suscripciones activas', value: fmtNum(metrics.activeSubs), delta: subsDelta, color: 'text-info-soft-foreground bg-info-soft' },
+          { icon: TrendDown, label: 'Churn rate', value: fmtPct(metrics.churnRate), tone: metrics.churnRate > 5 ? 'red' : 'emerald', color: metrics.churnRate > 5 ? 'text-destructive bg-destructive-soft' : 'text-success-soft-foreground bg-success-soft' },
+          { icon: WarningCircle, label: 'Cobros fallidos', value: fmtNum(metrics.failedPayments), color: metrics.failedPayments > 0 ? 'text-warning-soft-foreground bg-warning-soft' : 'text-muted-foreground bg-muted' },
         ].map(({ icon: Icon, label, value, delta, color }) => (
           <div key={label} className="bg-card border border-border rounded-lg p-4 space-y-2">
             <div className="flex items-center justify-between">
@@ -95,7 +95,7 @@ function SaasMonitor({ projectId }) {
                 <Icon size={16} weight="duotone" />
               </div>
               {delta && (
-                <span className={`text-[10px] font-bold flex items-center gap-0.5 ${delta.growing ? 'text-emerald-600' : 'text-red-500'}`}>
+                <span className={`text-[10px] font-bold flex items-center gap-0.5 ${delta.growing ? 'text-success-soft-foreground' : 'text-destructive'}`}>
                   {delta.growing ? <ArrowUpIcon size={10} /> : <ArrowDownIcon size={10} />}
                   {Math.abs(delta.pct)}%
                 </span>
@@ -108,21 +108,21 @@ function SaasMonitor({ projectId }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-card border border-border rounded-lg p-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-md bg-success-soft text-success-soft-foreground flex items-center justify-center flex-shrink-0">
             <ArrowUpIcon size={14} weight="bold" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Nuevas suscripciones (mes)</p>
-            <p className="text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">+{metrics.newSubs}</p>
+            <p className="text-lg font-semibold tabular-nums text-success-soft-foreground">+{metrics.newSubs}</p>
           </div>
         </div>
         <div className="bg-card border border-border rounded-lg p-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-md bg-destructive-soft text-destructive-soft-foreground flex items-center justify-center flex-shrink-0">
             <ArrowDownIcon size={14} weight="bold" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Cancelaciones (mes)</p>
-            <p className="text-lg font-semibold tabular-nums text-red-700 dark:text-red-400">−{metrics.cancelledSubs}</p>
+            <p className="text-lg font-semibold tabular-nums text-destructive-soft-foreground">−{metrics.cancelledSubs}</p>
           </div>
         </div>
       </div>
@@ -176,7 +176,7 @@ export default function DashboardPage() {
           <p className="text-xs text-destructive/80 mb-4">{error}</p>
           <button
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/40 hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:ring-offset-2"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-destructive-soft-foreground bg-destructive-soft hover:bg-destructive-soft transition-colors px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-destructive/50 focus:ring-offset-2"
           >
             <ArrowClockwise size={12} weight="bold" /> Reintentar
           </button>
@@ -463,33 +463,33 @@ export default function DashboardPage() {
 
               <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
                 <button onClick={() => navigate('/leads?qf=urgent')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-orange-300 hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/30 hover:bg-warning-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Pendientes</p>
-                  <p className="text-2xl font-semibold tabular-nums text-orange-600">{today.reminders_pendientes?.length || 0}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-warning-soft-foreground">{today.reminders_pendientes?.length || 0}</p>
                   <p className="text-[10px] text-muted-foreground">recordatorios hoy</p>
                 </button>
                 <button onClick={() => navigate('/leads')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-blue-300 hover:bg-blue-50/30 dark:hover:bg-blue-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-info/30 hover:bg-info-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Nuevos</p>
-                  <p className="text-2xl font-semibold tabular-nums text-blue-600">{today.nuevos_hoy || 0}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-info-soft-foreground">{today.nuevos_hoy || 0}</p>
                   <p className="text-[10px] text-muted-foreground">hoy ({today.nuevos_semana || 0} semana)</p>
                 </button>
                 <button onClick={() => navigate('/leads?qf=no-contact')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-amber-300 hover:bg-amber-50/30 dark:hover:bg-amber-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/30 hover:bg-warning-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Inactivos</p>
-                  <p className="text-2xl font-semibold tabular-nums text-amber-600">{today.inactivos || 0}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-warning-soft-foreground">{today.inactivos || 0}</p>
                   <p className="text-[10px] text-muted-foreground">prospectos sin actividad</p>
                 </button>
                 <button onClick={() => navigate('/accounting/receivable')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-red-300 hover:bg-red-50/30 dark:hover:bg-red-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-destructive/30 hover:bg-destructive-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Cobros vencidos</p>
-                  <p className="text-2xl font-semibold tabular-nums text-red-600">{today.cobros_vencidos || 0}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-destructive">{today.cobros_vencidos || 0}</p>
                   <p className="text-[10px] text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">ventas con la fecha de pago pasada</p>
                 </button>
                 <button onClick={() => navigate('/accounting/income')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-emerald-300 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-success/30 hover:bg-success-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Ingresos hoy</p>
-                  <p className="text-2xl font-semibold tabular-nums text-emerald-600">{new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-success-soft-foreground">{new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
                   <p className="text-[10px] text-muted-foreground">cobrado hoy</p>
                 </button>
               </div>
@@ -505,11 +505,11 @@ export default function DashboardPage() {
                         onClick={() => setDrawerLeadId(r.lead_id)}
                         className="w-full text-left bg-card border border-border rounded-md p-3 hover:bg-muted/30 transition-colors flex items-center gap-3"
                       >
-                        <div className={`w-2 h-10 rounded-full ${r.vencido ? 'bg-red-500' : 'bg-orange-500'}`} />
+                        <div className={`w-2 h-10 rounded-full ${r.vencido ? 'bg-destructive' : 'bg-warning'}`} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm truncate">{r.lead_nombre}</span>
-                            {r.vencido && <span className="text-[9px] font-bold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded">VENCIDO</span>}
+                            {r.vencido && <span className="text-[9px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">VENCIDO</span>}
                           </div>
                           <p className="text-xs text-muted-foreground truncate">{r.nota || 'Sin nota'}</p>
                         </div>
@@ -525,7 +525,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="bg-card border border-border rounded-lg p-4 text-center">
-                  <CheckCircle size={20} className="text-emerald-500 mx-auto mb-1" weight="regular" />
+                  <CheckCircle size={20} className="text-success-soft-foreground mx-auto mb-1" weight="regular" />
                   <p className="text-sm font-semibold">Nada pendiente para hoy</p>
                   <p className="text-xs text-muted-foreground">Al día con los seguimientos</p>
                 </div>

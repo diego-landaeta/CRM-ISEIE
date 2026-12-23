@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 
 /**
  * Los atajos de fecha: hoy, ayer, esta semana, este mes, mes pasado.
@@ -121,10 +122,8 @@ export default function RangoRapido({
   }, [valor?.from, valor?.to]);
 
   const sinFechas = !valor?.from && !valor?.to;
-  const clase = (puesto: boolean) => 'h-7 px-2.5 rounded-md border text-xs font-medium transition-colors '
-    + (puesto
-      ? 'border-primary bg-primary text-primary-foreground'
-      : 'border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted/60');
+  // Lo elegido, en gris marcado y no en el azul de la acción principal (pasada 2).
+  const clase = (puesto: boolean) => `h-7 px-2.5 rounded-md border border-border text-xs transition-colors ${tonoElegido(puesto)}`;
 
   return (
     <div className={`flex flex-wrap items-center gap-1 ${className}`} role="group" aria-label="Atajos de fecha">

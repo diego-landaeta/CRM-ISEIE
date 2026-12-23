@@ -429,7 +429,7 @@ export default function WooCommercePage() {
               <option value="wp_pages">Páginas WordPress (sin WC, ej. ISEIE — /wp/v2/pages?parent=N)</option>
             </select>
             {form.source_strategy === 'wp_pages' && (
-              <p className="text-[10px] text-muted-foreground mt-1.5 bg-violet-50 dark:bg-violet-950/30 border border-violet-200 dark:border-violet-800 rounded p-2">
+              <p className="text-[10px] text-muted-foreground mt-1.5 bg-indigo-soft border border-border rounded p-2">
                 Modo para sitios sin WooCommerce. Cada página hija de los IDs configurados abajo se importa como producto.
                 Para encontrar el ID de un parent: abre la página padre (ej. <code>/cursos/</code>) en wp-admin → URL contiene <code>post=NNNN</code>.
               </p>
@@ -450,7 +450,7 @@ export default function WooCommercePage() {
               Requiere wp_user + wp_app_password.
             </p>
             {discoverResult && (
-              <div className={`mt-2 p-2.5 rounded-md text-xs ${discoverResult.applied ? 'bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800' : 'bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800'}`}>
+              <div className={`mt-2 p-2.5 rounded-md text-xs ${discoverResult.applied ? 'bg-success-soft border border-success/30' : 'bg-info-soft border border-info/30'}`}>
                 <p className="font-semibold mb-1">
                   {discoverResult.applied ? 'Aplicado' : 'Detectados'}: {discoverResult.recommended_slugs.length} CPT(s)
                 </p>
@@ -548,8 +548,8 @@ export default function WooCommercePage() {
               </details>
 
               {/* Test URL */}
-              <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/20">
-                <p className="text-xs font-medium text-amber-900 dark:text-amber-300 mb-1">Probar scraper en una URL</p>
+              <div className="p-3 rounded-md bg-warning-soft">
+                <p className="text-xs font-medium text-warning-soft-foreground mb-1">Probar scraper en una URL</p>
                 <div className="flex gap-2">
                   <input
                     value={testUrl}
@@ -602,7 +602,7 @@ export default function WooCommercePage() {
                         </ul>
                       </div>
                     )}
-                    {scrapePreview.error && <div className="text-red-600">Error: {scrapePreview.error}</div>}
+                    {scrapePreview.error && <div className="text-destructive">Error: {scrapePreview.error}</div>}
                   </div>
                 )}
               </div>
@@ -634,15 +634,15 @@ export default function WooCommercePage() {
           {/* Banner de progreso en vivo */}
           {currentRun && (
             <div className={`rounded-lg border p-3 text-xs ${
-              currentRun.status === 'running' ? 'bg-blue-50 border-blue-300 dark:bg-blue-950/30 dark:border-blue-800' :
-              currentRun.status === 'success' ? 'bg-green-50 border-green-300 dark:bg-green-950/30 dark:border-green-800' :
-              currentRun.status === 'error' ? 'bg-red-50 border-red-300 dark:bg-red-950/30 dark:border-red-800' :
+              currentRun.status === 'running' ? 'bg-info-soft border-info/30' :
+              currentRun.status === 'success' ? 'bg-success-soft border-success/30' :
+              currentRun.status === 'error' ? 'bg-destructive-soft border-destructive/30' :
               'bg-muted border-border'
             }`}>
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   {currentRun.status === 'running' && (
-                    <span className="inline-block w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                    <span className="inline-block w-2 h-2 rounded-full bg-info animate-pulse" />
                   )}
                   <strong className="capitalize">{currentRun.status}</strong>
                   <span className="text-muted-foreground">
@@ -654,13 +654,13 @@ export default function WooCommercePage() {
                 </div>
                 <div className="flex items-center gap-3">
                   <span>Traidos: <strong>{currentRun.total_fetched || 0}</strong></span>
-                  <span className="text-green-700 dark:text-green-400">Creados: <strong>{currentRun.total_created || 0}</strong></span>
-                  <span className="text-blue-700 dark:text-blue-400">Actualizados: <strong>{currentRun.total_updated || 0}</strong></span>
+                  <span className="text-success-soft-foreground">Creados: <strong>{currentRun.total_created || 0}</strong></span>
+                  <span className="text-info-soft-foreground">Actualizados: <strong>{currentRun.total_updated || 0}</strong></span>
                   <span className="text-muted-foreground">Saltados: <strong>{currentRun.total_skipped || 0}</strong></span>
                 </div>
               </div>
               {currentRun.error_message && (
-                <p className="mt-2 text-red-700 dark:text-red-400 font-mono">{currentRun.error_message}</p>
+                <p className="mt-2 text-destructive-soft-foreground font-mono">{currentRun.error_message}</p>
               )}
               {currentRun.status === 'running' && (
                 <p className="mt-1 text-muted-foreground">
@@ -709,12 +709,12 @@ export default function WooCommercePage() {
           </div>
 
           {previewData.scraped && previewData.scraped.url_used && (
-            <div className="p-3 rounded-md bg-blue-50 dark:bg-blue-950/20 text-xs">
-              <div className="font-medium text-blue-900 dark:text-blue-300 mb-1">SEO page detectada (recomendada para url_info)</div>
-              <code className="text-blue-700 dark:text-blue-300 break-all">{previewData.scraped.url_used}</code>
-              <p className="mt-1 text-blue-700/80 dark:text-blue-300/80">
+            <div className="p-3 rounded-md bg-info-soft text-xs">
+              <div className="font-medium text-info-soft-foreground mb-1">SEO page detectada (recomendada para url_info)</div>
+              <code className="text-info-soft-foreground break-all">{previewData.scraped.url_used}</code>
+              <p className="mt-1 text-info-soft-foreground">
                 Para que el CRM use ESTE link en vez del de WC (que tiene sufijo numerico tipo <code>-2105-2</code>),
-                mapea <strong>URL de la landing</strong> a <code className="bg-blue-100 dark:bg-blue-900/40 px-1 rounded">scraper.url_used</code>.
+                mapea <strong>URL de la landing</strong> a <code className="bg-info-soft px-1 rounded">scraper.url_used</code>.
               </p>
             </div>
           )}
@@ -734,7 +734,7 @@ export default function WooCommercePage() {
                       <div key={target.key} className="grid grid-cols-1 md:grid-cols-[180px_1fr_200px] gap-2 items-start text-xs">
                         <label className="font-medium flex items-center gap-1 pt-2">
                           {target.label}
-                          {target.required && <span className="text-red-500">*</span>}
+                          {target.required && <span className="text-destructive">*</span>}
                           <span className="text-muted-foreground font-mono ml-1">({target.key})</span>
                         </label>
                         <div className="space-y-1.5">
@@ -894,13 +894,13 @@ export default function WooCommercePage() {
                     <tr key={r.id} className="border-b border-border/60 last:border-0">
                       <td className="px-4 py-3 text-xs">{new Date(r.started_at).toLocaleString('es-ES')}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : r.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${r.status === 'success' ? 'bg-success-soft text-success-soft-foreground' : r.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{r.status}</span>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{r.total_fetched}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-emerald-600">{r.total_created}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-blue-600">{r.total_updated}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-success-soft-foreground">{r.total_created}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-info-soft-foreground">{r.total_updated}</td>
                       <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">{r.total_skipped}</td>
-                      <td className="px-4 py-3 text-xs text-red-500 truncate max-w-[200px]">{r.error_message || ''}</td>
+                      <td className="px-4 py-3 text-xs text-destructive truncate max-w-[200px]">{r.error_message || ''}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -913,15 +913,15 @@ export default function WooCommercePage() {
                 <div key={r.id} className="px-4 py-3 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">{new Date(r.started_at).toLocaleString('es-ES')}</span>
-                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex-shrink-0 ${r.status === 'success' ? 'bg-emerald-100 text-emerald-700' : r.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>{r.status}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium flex-shrink-0 ${r.status === 'success' ? 'bg-success-soft text-success-soft-foreground' : r.status === 'error' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>{r.status}</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                     <div><div className="text-muted-foreground">Fetched</div><div className="tabular-nums">{r.total_fetched}</div></div>
-                    <div><div className="text-muted-foreground">Created</div><div className="tabular-nums text-emerald-600">{r.total_created}</div></div>
-                    <div><div className="text-muted-foreground">Updated</div><div className="tabular-nums text-blue-600">{r.total_updated}</div></div>
+                    <div><div className="text-muted-foreground">Created</div><div className="tabular-nums text-success-soft-foreground">{r.total_created}</div></div>
+                    <div><div className="text-muted-foreground">Updated</div><div className="tabular-nums text-info-soft-foreground">{r.total_updated}</div></div>
                     <div><div className="text-muted-foreground">Skipped</div><div className="tabular-nums text-muted-foreground">{r.total_skipped}</div></div>
                   </div>
-                  {r.error_message && <p className="text-[11px] text-red-500 break-words">{r.error_message}</p>}
+                  {r.error_message && <p className="text-[11px] text-destructive break-words">{r.error_message}</p>}
                 </div>
               ))}
             </div>

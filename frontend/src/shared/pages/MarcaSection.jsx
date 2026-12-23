@@ -178,7 +178,7 @@ export default function MarcaSection({ isAdmin }) {
               <input type="password" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off"
                 placeholder={brevo ? 'xkeysib-… (dejar vacío para no cambiarla)' : 'xkeysib-…'} className={`${input} font-mono`} />
               {brevo && (
-                <button type="button" onClick={quitarBrevo} className="flex-shrink-0 text-xs text-muted-foreground hover:text-red-600">Quitar</button>
+                <button type="button" onClick={quitarBrevo} className="flex-shrink-0 text-xs text-muted-foreground hover:text-destructive">Quitar</button>
               )}
             </div>
           </Campo>

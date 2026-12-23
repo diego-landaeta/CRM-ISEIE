@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { GraduationCap } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { cn } from '@/shared/lib/utils';
 
+import { formatCurrency } from '@/shared/lib/format';
 interface Row {
   product_id: number | null;
   producto: string;
@@ -45,7 +47,7 @@ interface Props {
 type Period = 'hoy' | 'semana' | 'mes' | 'custom';
 
 function fmt(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  return formatCurrency(n || 0);
 }
 
 // Fecha local en YYYY-MM-DD (sin usar toISOString para no desfasar por zona horaria).
@@ -173,10 +175,10 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
   const vacia = rows.length === 0 && !sinPrograma && !rectificativas;
 
   return (
-    <div className={`bg-card border border-border rounded-lg p-4 ${className}`}>
+    <div className={cn('bg-card border border-border rounded-lg p-4', className)}>
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <GraduationCap size={16} weight="duotone" className="text-primary" />
+          <GraduationCap size={16} className="text-muted-foreground" aria-hidden="true" />
           {title || `${etiqueta.plural} vendidos`}
         </h3>
         {/* Si el periodo lo manda la pantalla, la tarjeta no pinta su propio
@@ -261,7 +263,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
                   {esFacturado ? `facturado ${fmt(r.facturado)}` : `cobrado ${fmt(r.cobrado || 0)}`}
                 </p>
               </div>
-              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-primary/10 text-primary text-xs font-bold tabular-nums">
+              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-primary/10 text-primary text-xs font-medium tabular-nums">
                 {fmtNum(r.ventas)}
               </span>
             </li>
@@ -284,7 +286,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
                   {esFacturado ? 'facturado' : 'vendido'} {fmt(sinPrograma.facturado)} · hay que atarlas a una formación del catálogo
                 </p>
               </div>
-              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-warning-soft text-warning-soft-foreground text-xs font-bold tabular-nums">
+              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-warning-soft text-warning-soft-foreground text-xs font-medium tabular-nums">
                 {fmtNum(sinPrograma.ventas)}
               </span>
             </li>
@@ -300,7 +302,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
                   {fmt(rectificativas.facturado)} · {rectificativas.productos.map((x) => x.producto).join(', ')}
                 </p>
               </div>
-              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-muted text-muted-foreground text-xs font-bold tabular-nums"
+              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-muted text-muted-foreground text-xs font-medium tabular-nums"
                 aria-label={`${fmtNum(rectificativas.ventas)} ventas con abono`}>
                 {fmtNum(rectificativas.ventas)}
               </span>

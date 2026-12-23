@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Funnel } from '@phosphor-icons/react';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { verEmbudo, type Embudo, type FilaEmbudo } from '../api/linksPago.api';
 
 import { formatCurrency } from '@/shared/lib/format';
@@ -77,13 +77,13 @@ export default function EmbudoLinks({ ambito }: { ambito?: { projectId?: number;
   }, [desde, hasta, ambitoClave]);
 
   const filas = (vista === 'gestora' ? datos?.por_gestora : datos?.por_campus) || [];
-  const boton = (activo: boolean) => `h-8 px-3 rounded-full text-xs font-semibold border ${activo ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted'}`;
+  const boton = (activo: boolean) => `h-7 whitespace-nowrap rounded-md border border-border px-2.5 text-xs transition-colors ${tonoElegido(activo)}`;
 
   return (
-    <section className="bg-card rounded-lg border border-border p-3 sm:p-4 space-y-3" aria-labelledby="embudo-titulo" data-recorrido="links-embudo">
+    <section className="space-y-3 border-b border-border bg-card px-4 py-4 lg:px-6" aria-labelledby="embudo-titulo" data-recorrido="links-embudo">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="embudo-titulo" className="font-semibold text-sm flex items-center gap-1.5 mr-auto">
-          <Funnel size={16} aria-hidden="true" /> Resumen: creados, abiertos y pagados
+          Resumen: creados, abiertos y pagados
         </h2>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Periodo">
           {([['mes', 'Este mes'], ['anterior', 'Mes pasado'], ['30', 'Últimos 30 días'], ['otro', 'Otras fechas']] as const).map(([v, t]) => (

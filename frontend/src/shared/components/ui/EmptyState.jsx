@@ -6,10 +6,10 @@ import { cn } from '@/shared/lib/utils';
  * props:
  *  - icon: componente Phosphor
  *  - title: titulo del estado vacio
- *  - description: texto secundario
+ *  - description: texto secundario (opcional)
  *  - action: nodo opcional (boton o link)
  */
-export default function EmptyState({ icon: Icon, title, description, action = null, className = '' }) {
+export default function EmptyState({ icon: Icon, title, description = null, action = null, className = '' }) {
   return (
     <div className={cn('flex flex-col items-center justify-center px-4 py-12 text-center', className)}>
       {Icon && (

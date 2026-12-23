@@ -82,7 +82,7 @@ export default function LeadLossDialog({ open, onClose, onConfirm, loading }: Le
             <button
               onClick={() => onConfirm(buildMotivo())}
               disabled={!canConfirm || loading}
-              className="px-4 py-2 rounded-md bg-red-600 text-white text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-40"
+              className="px-4 py-2 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 transition-colors disabled:opacity-40"
             >
               {loading ? 'Guardando…' : 'Confirmar'}
             </button>

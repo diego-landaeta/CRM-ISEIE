@@ -17,7 +17,7 @@ export default function NotFoundPage() {
           </div>
         </div>
 
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary/80 mb-2">Error 404</p>
+        <p className="text-[10px] font-bold text-primary/80 mb-2">Error 404</p>
         <h1 className="text-3xl font-bold tracking-tight mb-2">Página no encontrada</h1>
         <p className="text-sm text-muted-foreground mb-7 leading-relaxed">
           La ruta que buscas no existe o se ha movido. Puedes volver atrás o ir al dashboard.
@@ -40,7 +40,7 @@ export default function NotFoundPage() {
         </div>
 
         <div className="border-t border-border pt-5">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 mb-3">Atajos</p>
+          <p className="text-[10px] font-bold text-muted-foreground/70 mb-3">Atajos</p>
           <div className="grid grid-cols-1 gap-2">
             {QUICK_LINKS.map((l) => {
               const Icon = l.icon;

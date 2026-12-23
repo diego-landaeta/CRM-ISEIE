@@ -12,10 +12,10 @@ import { Users, Receipt, CurrencyEur, ChartLineUp, TrendUp, TrendDown } from '@p
 import client from '@/shared/api/client';
 
 const ACCENT = {
-  sky: { bg: 'bg-sky-50 dark:bg-sky-950/40', text: 'text-sky-600 dark:text-sky-400' },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/40', text: 'text-emerald-600 dark:text-emerald-400' },
-  violet: { bg: 'bg-violet-50 dark:bg-violet-950/40', text: 'text-violet-600 dark:text-violet-400' },
-  amber: { bg: 'bg-amber-50 dark:bg-amber-950/40', text: 'text-amber-600 dark:text-amber-400' },
+  sky: { bg: 'bg-info-soft', text: 'text-info-soft-foreground' },
+  emerald: { bg: 'bg-success-soft', text: 'text-success-soft-foreground' },
+  violet: { bg: 'bg-indigo-soft', text: 'text-indigo-soft-foreground' },
+  amber: { bg: 'bg-warning-soft', text: 'text-warning-soft-foreground' },
 };
 
 const fmt = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Number(n || 0));
@@ -39,8 +39,8 @@ function Kpi({ icon: Icon, label, value, trend, spark, accent = 'sky' }) {
   const c = ACCENT[accent];
   const TrendIcon = trend >= 0 ? TrendUp : TrendDown;
   const trendCls = trend >= 0
-    ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400'
-    : 'text-rose-600 bg-rose-50 dark:bg-rose-950/30 dark:text-rose-400';
+    ? 'text-success-soft-foreground bg-success-soft'
+    : 'text-destructive bg-destructive-soft';
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-center justify-between mb-2">
@@ -54,7 +54,7 @@ function Kpi({ icon: Icon, label, value, trend, spark, accent = 'sky' }) {
           </span>
         )}
       </div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-[10px] font-bold text-muted-foreground mb-1">{label}</div>
       <div className="text-xl font-semibold tabular-nums tracking-tight">{value}</div>
       {spark?.length > 0 && (
         <div className="mt-2 -mx-1 text-primary">
@@ -71,11 +71,11 @@ function HeroTooltip({ active, payload, label, formatea, color, prevValue }) {
   const delta = prevValue > 0 ? Math.round(((v - prevValue) / prevValue) * 100) : null;
   return (
     <div className="rounded-lg border border-border bg-card/95 backdrop-blur shadow-lg px-3 py-2 min-w-[140px]">
-      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-[10px] font-bold text-muted-foreground mb-1">{label}</div>
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{formatea(v)}</span>
         {delta != null && delta !== 0 && (
-          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
             {delta >= 0 ? '+' : ''}{delta}%
           </span>
         )}
@@ -174,8 +174,8 @@ export default function PanelResumen({ projectId, projectName, from, to , onDato
 
   const TrendIcon = (trendRango ?? 0) >= 0 ? TrendUp : TrendDown;
   const deltaCls = (trendRango ?? 0) >= 0
-    ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-900/60'
-    : 'text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200/60 dark:border-rose-900/60';
+    ? 'text-success-soft-foreground bg-success-soft border-success/60'
+    : 'text-destructive-soft-foreground bg-destructive-soft border-destructive/60';
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
@@ -209,7 +209,7 @@ export default function PanelResumen({ projectId, projectName, from, to , onDato
                 <div className="flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full"
                     style={{ background: heroActive.color, boxShadow: `0 0 12px ${heroActive.color}` }} />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <span className="text-[11px] font-bold text-muted-foreground">
                     {heroActive.label} · {etiquetaRango}
                   </span>
                 </div>

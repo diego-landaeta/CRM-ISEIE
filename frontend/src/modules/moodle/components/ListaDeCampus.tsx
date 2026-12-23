@@ -42,7 +42,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
       <div className="relative hidden overflow-x-auto sm:block">
       <table className="w-full text-sm" data-testid="lista-campus">
         <thead className="bg-muted/40">
-          <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+          <tr className="border-b border-border text-left text-xs text-muted-foreground">
             <th scope="col" className="px-4 py-3 lg:px-6 font-semibold">Campus</th>
             <th scope="col" className="px-4 py-3 lg:px-6 font-semibold">Moodle</th>
             <th scope="col" className="px-4 py-3 lg:px-6 font-semibold text-right">Cursos activos</th>

@@ -49,7 +49,7 @@ function dias(n) {
 function Dato({ icon: Icon, titulo, valor, pie }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3">
-      <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
         {Icon && <Icon size={13} />} {titulo}
       </div>
       <div className="mt-1 text-2xl font-bold tabular-nums">{valor}</div>
@@ -157,7 +157,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
           seguimiento» en algo accionable: enseña DONDE se cae la gente. */}
       {embudo.length > 0 && (
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-[11px] font-semibold text-muted-foreground">
             Hasta qué seguimiento llega cada uno
           </p>
           {/* Siete columnas de ancho fijo no caben en un móvil (375 px): la tabla se
@@ -201,7 +201,7 @@ export default function PanelSeguimiento({ projectId, issuerId, from, to , onDat
       {/* La actividad es OTRA pregunta: lo que se hizo, entrara quien entrara.
           Va debajo y dicho aparte para que no se lea como parte de la cohorte. */}
       <div className="rounded-lg border border-dashed border-border p-3">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <p className="text-[11px] font-semibold text-muted-foreground">
           Trabajo hecho en el periodo
         </p>
         <p className="mt-1 text-normal">

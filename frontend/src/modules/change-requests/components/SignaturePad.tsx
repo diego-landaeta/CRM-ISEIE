@@ -127,7 +127,7 @@ export default function SignaturePad({ value, onChange, height = 160, readOnly =
         onPointerUp={end}
         onPointerCancel={end}
         onPointerLeave={end}
-        className={`w-full block border-2 border-dashed rounded-md bg-white touch-none ${readOnly ? 'border-border cursor-default' : empty ? 'border-zinc-300 cursor-crosshair' : 'border-emerald-400 cursor-crosshair'}`}
+        className={`w-full block border-2 border-dashed rounded-md bg-white touch-none ${readOnly ? 'border-border cursor-default' : empty ? 'border-zinc-300 cursor-crosshair' : 'border-success/50 cursor-crosshair'}`}
         style={{ height, width: '100%' }}
       />
       {empty && !readOnly && (

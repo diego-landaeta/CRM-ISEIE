@@ -11,6 +11,7 @@ const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, Recorri
 const pantallaDelRecorrido = (id: string, ruta: string) =>
   recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
 import PageHeader from '@/shared/components/ui/PageHeader';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { Button } from '@/shared/components/ui/button';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { inputClass } from '@/shared/lib/ui';
@@ -144,24 +145,29 @@ export default function NovedadesPage() {
         subtitle={`${datos.crm.nombre} · ${v.titulo} · ${fechaLarga(v.fecha)}`}
         actions={(
           <>
-            {datos.versiones.length > 1 && (
-              <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
-                className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
-                {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
-              </select>
-            )}
-            {eligePara && (
-              <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
-                data-testid="novedades-para" className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
-                {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
-              </select>
-            )}
             <Button variant="outline" onClick={pdf} disabled={yendo === 'pdf'}>
               <DownloadSimple size={14} weight="bold" aria-hidden="true" /> {yendo === 'pdf' ? 'Preparando…' : 'PDF'}
             </Button>
           </>
         )}
       />
+
+      {(datos.versiones.length > 1 || eligePara) && (
+        <FilaFiltros etiqueta="Versión y destinatario">
+          {datos.versiones.length > 1 && (
+            <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
+              className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
+              {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
+            </select>
+          )}
+          {eligePara && (
+            <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
+              data-testid="novedades-para" className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
+              {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
+            </select>
+          )}
+        </FilaFiltros>
+      )}
 
       <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
         <div className="flex items-start gap-3">

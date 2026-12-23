@@ -68,7 +68,7 @@ export default function SpamReportDialog({ open, onClose, leadId, leadNombre, on
           </p>
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label className="block text-[11px] font-bold text-muted-foreground mb-1.5">
               Motivo <span className="text-destructive normal-case font-semibold">(obligatorio)</span>
             </label>
             <textarea

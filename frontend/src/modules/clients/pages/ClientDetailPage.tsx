@@ -22,8 +22,9 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import Pestanas from '@/shared/components/ui/Pestanas';
-import MenuAcciones, { OpcionMenu, SeparadorMenu } from '@/shared/components/ui/MenuAcciones';
+import MenuAcciones, { OPCION, OpcionMenu, SeparadorMenu } from '@/shared/components/ui/MenuAcciones';
 import { Button } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib/utils';
 import {
   WhatsappLogo, EnvelopeSimple, Phone, ArrowSquareOut,
   ShoppingCart, CheckCircle, WarningCircle,
@@ -231,7 +232,8 @@ export default function ClientDetailPage() {
           )}
           <Link
             to={`/leads/${lead.id}`}
-            className={SECUNDARIO}
+            // En el móvil va en el «⋮», para que se lea el nombre.
+            className={cn(SECUNDARIO, (canManage || (user?.role === 'superadmin' && can('clients.delete'))) && 'max-sm:hidden')}
             title="Ver ficha completa en Prospectos"
             aria-label="Ver ficha completa en Prospectos"
           >
@@ -240,6 +242,9 @@ export default function ClientDetailPage() {
           </Link>
           {(canManage || (user?.role === 'superadmin' && can('clients.delete'))) && (
             <MenuAcciones etiqueta="Más acciones del cliente">
+              <Link to={`/leads/${lead.id}`} role="menuitem" className={cn(OPCION, 'sm:hidden')}>
+                <ArrowSquareOut size={16} /> Ficha completa
+              </Link>
               {canManage && (
                 <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditOpen(true)} ariaLabel="Editar datos del cliente" title="Editar nombre, email, teléfono, notas y campos personalizados">
                   Editar

@@ -738,7 +738,7 @@ export default function CrearLinkAsistente({
                 <div role="alert" data-recorrido="links-asistente-sin-clave" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
                   <WarningCircle size={18} weight="fill" className="mt-0.5 flex-shrink-0" aria-hidden="true" />
                   <p>
-                    <span className="font-semibold block">FALTA CONECTAR STRIPE</span>
+                    <span className="font-semibold block">Falta conectar Stripe</span>
                     {sinClave.error}
                   </p>
                 </div>

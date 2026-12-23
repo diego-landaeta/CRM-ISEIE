@@ -636,7 +636,7 @@ export default function InvoiceCreatePage() {
                 ]}
               />
             </Field>
-            {rectList.length === 0 && <p className="mt-1 px-1 text-xs text-amber-600">No hay facturas rectificables en esta sociedad.</p>}
+            {rectList.length === 0 && <p className="mt-1 px-1 text-xs text-warning-soft-foreground">No hay facturas rectificables en esta sociedad.</p>}
           </div>
           {rectOrig && (
             <div className="text-xs text-muted-foreground">
@@ -765,7 +765,7 @@ export default function InvoiceCreatePage() {
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground pointer-events-none">{simboloMoneda}</span>
             </div>
             <span className="col-span-2 sm:col-span-1 text-sm text-right tabular-nums font-medium">{subtotal.toFixed(2)}&nbsp;{simboloMoneda}</span>
-            <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" className="col-span-1 text-muted-foreground hover:text-red-500 text-lg leading-none">×</button>
+            <button onClick={() => setItems(items.length > 1 ? items.filter((_, i) => i !== idx) : items)} title="Quitar línea" className="col-span-1 text-muted-foreground hover:text-destructive text-lg leading-none">×</button>
           </div>
           );
         })}
@@ -876,7 +876,7 @@ export default function InvoiceCreatePage() {
               Es el que manda en la contabilidad; la divisa es solo lo que se muestra. */}
           {moneda !== 'EUR' && (
             <div className="p-2.5 rounded-md bg-warning-soft space-y-1.5">
-              <p className="px-1 text-xs text-amber-800 dark:text-amber-300">
+              <p className="px-1 text-xs text-warning-soft-foreground">
                 Los conceptos van en <strong>{moneda}</strong> (importes manuales, sin conversión automática).
                 Indica también el total en euros: es el que cuenta para la contabilidad y los reportes.
                 En la factura saldrá <strong>{totalConceptos.toFixed(2)} {moneda} ({(Number(totalEur) || 0).toFixed(2)} €)</strong>.
@@ -884,7 +884,7 @@ export default function InvoiceCreatePage() {
               <Field label="Total en euros" required htmlFor="factura-total-eur">
                 <input autoComplete="off" id="factura-total-eur" type="number" step="0.01" min="0" value={totalEur} onChange={(e) => setTotalEur(e.target.value)}
                   placeholder="0.00"
-                  className={cn(inputClass, !totalEur && 'border-amber-400')} />
+                  className={cn(inputClass, !totalEur && 'border-warning/50')} />
               </Field>
             </div>
           )}

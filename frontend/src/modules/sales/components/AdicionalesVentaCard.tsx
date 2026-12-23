@@ -6,6 +6,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { adicionalesApi, type AdicionalesDeLaVenta, type Adicional } from '../api/adicionales.api';
 
+import { formatCurrency } from '@/shared/lib/format';
 /*
   «Adicionales» en la ficha de la venta (CRM#1298 / CRM-ISEIE#913, Diego 30/11).
 
@@ -21,7 +22,7 @@ import { adicionalesApi, type AdicionalesDeLaVenta, type Adicional } from '../ap
   Sin adicional en el catálogo del campus y sin ninguno en la venta, no se pinta.
 */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => formatCurrency(n || 0);
 
 const METODOS: Array<{ v: string; t: string }> = [
   { v: 'transferencia', t: 'Transferencia' },

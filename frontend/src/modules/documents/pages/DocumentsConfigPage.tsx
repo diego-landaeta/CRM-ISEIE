@@ -284,7 +284,7 @@ export default function DocumentsConfigPage() {
                         onChange={(e) => toggleAutoEmail(p.id, e.target.checked)}
                         aria-label={`Email automático para ${p.nombre}`}
                       />
-                      <div className="w-10 h-5 bg-muted rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
+                      <div className="w-10 h-5 bg-muted rounded-full peer peer-checked:bg-success peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
                     </label>
                   </div>
                 </div>
@@ -396,7 +396,7 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
             Resultado: <span className="font-semibold tabular-nums">{preview}</span>
           </div>
           {goingDown && (
-            <div className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-md p-3 flex items-start gap-2">
+            <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning/30 rounded-md p-3 flex items-start gap-2">
               <ShieldWarning size={14} className="shrink-0 mt-0.5" />
               <span>
                 Vas a retroceder el contador. Si ya existe un documento con número <strong>{preview}</strong>,

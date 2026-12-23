@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
+import { useNavigate, useParams, Link } from 'react-router-dom';
 // La descripción viene de la web del curso: se limpia antes de pintarla (XSS), como en MultiCRM.
 import DOMPurify from 'dompurify';
-import { useParams, Link } from 'react-router-dom';
 import { useProjectContext as useProject } from '@/contexts/ProjectContext';
 import { getProduct } from '../api/products.api';
 import DossierPanel from '../components/DossierPanel';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
-import {
-  ArrowLeft, Clock, Hash, MapPin, Calendar, Link as LinkIcon,
-  Image as ImageIcon, GraduationCap, Users, Warning,
-} from '@phosphor-icons/react';
+import { Progress } from '@/shared/components/ui/progress';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { ArrowSquareOut, Package } from '@phosphor-icons/react';
 
 interface Product {
   id: number;
@@ -62,13 +64,24 @@ const SECTION_LABELS: Array<{ key: keyof Product; label: string }> = [
   { key: 'profesores_texto', label: 'Profesorado' },
 ];
 
-function MetaPill({ icon: Icon, label, value }: { icon: any; label: string; value: any }) {
+/** El precio con la moneda del producto: formatCurrency solo sabe euros. */
+function precioDe(p: Product): string {
+  const n = Number(p.precio);
+  if (p.precio == null || Number.isNaN(n)) return '—';
+  try {
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: p.moneda || 'EUR' }).format(n);
+  } catch {
+    return `${n.toLocaleString('es-ES')} ${p.moneda || ''}`.trim();
+  }
+}
+
+/** Un dato de la ficha: su nombre en gris y el valor debajo. */
+function MetaPill({ label, value }: { label: string; value: any }) {
   if (value == null || value === '') return null;
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-muted/50 border border-border text-xs">
-      <Icon size={13} weight="bold" className="text-muted-foreground" />
-      <span className="text-muted-foreground">{label}:</span>
-      <span className="font-semibold">{String(value)}</span>
+    <div className="flex max-w-full min-w-0 flex-col gap-0.5">
+      <span className="text-[12.5px] text-muted-foreground">{label}</span>
+      <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{String(value)}</span>
     </div>
   );
 }
@@ -91,55 +104,51 @@ function ConvocatoriaCard({ product }: { product: Product }) {
   const cerrada = dias != null && dias < 0;
   const cierraYa = dias != null && dias >= 0 && dias <= CIERRE_CERCA_DIAS;
 
-  const alerta = agotada || cerrada;
-  const aviso = pocas || cierraYa;
-  const tono = alerta
-    ? 'bg-destructive/10 border-destructive/40'
-    : aviso
-      ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-900'
-      : 'bg-card border-border';
+  // Lo que hay que mirar, en una píldora: el cupo y el cierre.
+  const cupo = agotada ? 'Sin plazas' : pocas ? 'Quedan pocas' : null;
+  const ocupadas = Number(product.plazas_ocupadas ?? 0);
+  const total = Number(product.plazas_totales ?? 0);
 
   return (
-    <div className={`rounded-lg border p-3 text-xs space-y-1.5 ${tono}`}>
-      <div className="flex items-center gap-2 flex-wrap">
-        <Users size={14} weight="bold" className="text-muted-foreground" />
-        <span className="font-semibold uppercase tracking-wide text-[11px] text-muted-foreground">
-          Convocatoria
-        </span>
-        {(alerta || aviso) && <Warning size={14} weight="fill" className={alerta ? 'text-destructive' : 'text-amber-600'} />}
+    <Seccion
+      titulo="Convocatoria"
+      detalle="Las ocupadas se cuentan de las ventas. Este es el número de ahora: compruébalo antes de cada envío."
+    >
+      <div className="grid max-w-3xl gap-x-10 gap-y-4 pt-1 text-sm sm:grid-cols-2">
+        {llevaPlazas && (
+          <div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>
+                <span className="font-semibold tabular-nums">{Math.max(libres, 0)}</span>{' '}
+                {libres === 1 ? 'plaza libre' : 'plazas libres'} de {product.plazas_totales}
+                <span className="text-muted-foreground"> · {product.plazas_ocupadas} {Number(product.plazas_ocupadas) === 1 ? 'ocupada' : 'ocupadas'}</span>
+              </span>
+              {/* Sobrevendida: se dice, no se esconde. Enseñar un 0 tranquilo cuando
+                  hay más matrículas que plazas es como se descubre tarde. */}
+              {libres < 0
+                ? <Badge variant="destructive">{Math.abs(libres)} por encima del cupo</Badge>
+                : cupo && <Badge variant={agotada ? 'destructive' : 'aviso'}>{cupo}</Badge>}
+            </div>
+            {total > 0 && (
+              <Progress className="mt-2 h-1.5" value={Math.min(100, Math.round((ocupadas / total) * 100))} aria-hidden="true" />
+            )}
+          </div>
+        )}
+
+        {cierre && (
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 self-start">
+            <span>Cierre: <span className="font-semibold">{new Date(cierre).toLocaleDateString('es-ES')}</span></span>
+            {dias != null && (
+              <Badge variant={cerrada ? 'destructive' : cierraYa ? 'aviso' : 'secondary'}>
+                {cerrada
+                  ? `cerró hace ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'}`
+                  : dias === 0 ? 'cierra hoy' : `quedan ${dias} ${dias === 1 ? 'día' : 'días'}`}
+              </Badge>
+            )}
+          </div>
+        )}
       </div>
-
-      {llevaPlazas && (
-        <div>
-          <span className="font-semibold text-sm">{Math.max(libres, 0)}</span>{' '}
-          {libres === 1 ? 'plaza libre' : 'plazas libres'} de {product.plazas_totales}
-          <span className="text-muted-foreground"> · {product.plazas_ocupadas} ocupadas</span>
-          {/* Sobrevendida: se dice, no se esconde. Enseñar un 0 tranquilo cuando
-              hay más matrículas que plazas es como se descubre tarde. */}
-          {libres < 0 && (
-            <span className="text-destructive font-semibold"> · {Math.abs(libres)} por encima del cupo</span>
-          )}
-        </div>
-      )}
-
-      {cierre && (
-        <div>
-          Cierre: <span className="font-semibold">{new Date(cierre).toLocaleDateString('es-ES')}</span>
-          {dias != null && (
-            <span className={cerrada ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
-              {' · '}
-              {cerrada
-                ? `cerró hace ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'}`
-                : dias === 0 ? 'cierra hoy' : `quedan ${dias} ${dias === 1 ? 'día' : 'días'}`}
-            </span>
-          )}
-        </div>
-      )}
-
-      <div className="text-[11px] text-muted-foreground">
-        Las ocupadas se cuentan de las ventas. Este es el número de ahora: compruébalo antes de cada envío.
-      </div>
-    </div>
+    </Seccion>
   );
 }
 
@@ -150,30 +159,34 @@ function SectionBlock({ label, content }: { label: string; content: string }) {
   const isLong = text.length > 600;
   const shown = expanded || !isLong ? text : text.slice(0, 600);
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-2">
-      <h3 className="font-semibold text-sm">{label}</h3>
-      <div className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
+    <Seccion titulo={label}>
+      <div className="max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/80 [overflow-wrap:anywhere]">
         {shown}
         {!expanded && isLong && '…'}
       </div>
       {isLong && (
         <button
+          type="button"
           onClick={() => setExpanded(!expanded)}
-          className="text-xs text-primary hover:underline font-medium"
+          className="mt-1 min-h-8 text-[13px] font-medium text-primary hover:underline"
         >
-          {expanded ? 'Mostrar menos' : `Mostrar todo (${text.length} chars)`}
+          {expanded ? 'Mostrar menos' : `Mostrar todo (${text.length} caracteres)`}
         </button>
       )}
-    </section>
+    </Seccion>
   );
 }
 
 export default function ProductDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const { activeProject } = useProject();
   const projectId = activeProject?.id;
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  // Un 500 no es un producto que no existe: se dice y se reintenta.
+  const [fallo, setFallo] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   // Solo un entero positivo es un producto (QA de /staging del 21/11): con
   // «cursos-moodle» u otra palabra se pedía `GET /api/products/NaN`.
   const idValido = /^[1-9]\d*$/.test(String(id || ''));
@@ -182,14 +195,36 @@ export default function ProductDetailPage() {
     if (!projectId || !id) return;
     if (!idValido) { setProduct(null); setLoading(false); return; }
     setLoading(true);
+    setFallo(null);
     getProduct(Number(id), projectId)
       .then((p: any) => setProduct(p))
+      .catch((e: any) => { setProduct(null); if (e?.status !== 404) setFallo(e?.message || 'Error del servidor'); })
       .finally(() => setLoading(false));
-  }, [id, idValido, projectId]);
+  }, [id, idValido, projectId, intento]);
 
-  if (!projectId) return <div className="p-8 text-center text-muted-foreground">Selecciona un proyecto.</div>;
-  if (loading) return <div className="p-8 text-muted-foreground">Cargando producto...</div>;
-  if (!product) return <div className="p-8 text-destructive">Producto no encontrado.</div>;
+  const cabecera = (titulo: string) => <PageHeader title={titulo} alVolver={() => navigate('/products')} />;
+
+  if (!projectId) return <Pantalla>{cabecera('Producto')}<EmptyState icon={Package} title="Selecciona un proyecto." /></Pantalla>;
+  if (loading) return <Pantalla>{cabecera('Producto')}<p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando producto…</p></Pantalla>;
+  if (fallo) return (
+    <Pantalla>
+      {cabecera('Producto')}
+      <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <div className="min-w-0">
+          <p className="font-semibold">No se ha podido cargar el producto</p>
+          <p>El servidor ha respondido con un error ({fallo}).</p>
+        </div>
+        <Button variant="outline" size="sm" className="text-foreground" onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>
+      </div>
+    </Pantalla>
+  );
+  if (!product) return (
+    <Pantalla>
+      {cabecera('Producto')}
+      <EmptyState icon={Package} title="Producto no encontrado."
+        action={<Link to="/products" className="text-[13px] font-medium text-primary hover:underline">Volver al Catálogo</Link>} />
+    </Pantalla>
+  );
 
   const hasMeta = !!(product.duracion || product.horas || product.num_modulos || product.modalidad || product.fecha_inicio_texto);
   const sectionsWithContent = SECTION_LABELS.filter((s) => product[s.key]);
@@ -198,42 +233,56 @@ export default function ProductDetailPage() {
     : [];
 
   return (
-    <div className="p-5 max-w-4xl space-y-5 pb-12">
-      <div className="flex items-start gap-3">
-        <Button variant="ghost" size="icon" asChild>
-          <Link to="/products" aria-label="Volver a productos"><ArrowLeft className="h-4 w-4" /></Link>
-        </Button>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground mb-1">
-            {product.categoria_nombre && <span className="px-2 py-0.5 bg-muted rounded">{product.categoria_nombre}</span>}
-            {product.subcategoria_nombre && <span className="px-2 py-0.5 bg-muted rounded">{product.subcategoria_nombre}</span>}
-            {product.source_type && <span className="px-2 py-0.5 bg-blue-100 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 rounded">{product.source_type}</span>}
-            {product.sku && <span className="font-mono">SKU: {product.sku}</span>}
+    <Pantalla>
+      <PageHeader
+        title={product.nombre}
+        subtitle={product.nombre}
+        alVolver={() => navigate('/products')}
+        estado={product.categoria_nombre ? <Badge variant="secondary">{product.categoria_nombre}</Badge> : null}
+      />
+
+      {/* Lo que identifica el producto. En el móvil el título de arriba se corta: aquí va el nombre entero. */}
+      <div className="flex items-start gap-4 border-b border-border bg-card px-4 py-4 lg:px-6">
+        <div className="min-w-0 flex-1">
+          <p className="mb-1 font-semibold [overflow-wrap:anywhere] lg:hidden">{product.nombre}</p>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+            {product.categoria_nombre && <Badge variant="secondary" className="sm:hidden">{product.categoria_nombre}</Badge>}
+            {product.subcategoria_nombre && <Badge variant="secondary">{product.subcategoria_nombre}</Badge>}
+            {product.source_type && <Badge>{product.source_type}</Badge>}
+            {product.sku && <span className="[overflow-wrap:anywhere]">SKU: {product.sku}</span>}
           </div>
-          <h1 className="text-xl sm:text-2xl font-semibold">{product.nombre}</h1>
           {product.descripcion && (
             <p
-              className="text-muted-foreground text-sm mt-2 whitespace-pre-wrap leading-relaxed"
+              className="mt-2 max-w-3xl whitespace-pre-wrap text-sm leading-relaxed text-foreground/80 [overflow-wrap:anywhere]"
               dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(product.descripcion) }}
             />
           )}
+          {product.url_info && (
+            <p className="mt-2 flex min-w-0 items-center gap-1.5 text-[13px]">
+              <span className="shrink-0 text-muted-foreground">Landing pública:</span>
+              <a href={product.url_info} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 text-primary hover:underline">
+                <span className="truncate">{product.url_info}</span>
+                <ArrowSquareOut size={14} aria-hidden="true" className="shrink-0" />
+              </a>
+            </p>
+          )}
         </div>
         {product.image_url && (
-          <img src={product.image_url} alt={product.nombre} className="w-32 h-32 object-cover rounded-lg border border-border" />
+          <img src={product.image_url} alt={product.nombre} className="h-20 w-20 flex-none rounded-lg border border-border object-cover sm:h-28 sm:w-28" />
         )}
       </div>
 
-      {/* META PILLS */}
-      {hasMeta && (
-        <div className="flex flex-wrap gap-2">
+      {/* Los datos, en una fila. */}
+      {(hasMeta || product.precio != null) && (
+        <div className="flex flex-wrap gap-x-10 gap-y-3 border-b border-border bg-card px-4 py-3 text-sm lg:px-6">
           {product.precio != null && (
-            <MetaPill icon={Hash} label="Precio" value={`${product.precio} ${product.moneda || ''}`} />
+            <MetaPill label="Precio" value={precioDe(product)} />
           )}
-          <MetaPill icon={Clock} label="Duración" value={product.duracion} />
-          <MetaPill icon={Clock} label="Horas" value={product.horas} />
-          <MetaPill icon={GraduationCap} label="Nº Módulos" value={product.num_modulos} />
-          <MetaPill icon={MapPin} label="Modalidad" value={product.modalidad} />
-          <MetaPill icon={Calendar} label="Fecha inicio" value={product.fecha_inicio_texto} />
+          <MetaPill label="Duración" value={product.duracion} />
+          <MetaPill label="Horas" value={product.horas} />
+          <MetaPill label="Nº Módulos" value={product.num_modulos} />
+          <MetaPill label="Modalidad" value={product.modalidad} />
+          <MetaPill label="Fecha inicio" value={product.fecha_inicio_texto} />
         </div>
       )}
 
@@ -244,40 +293,26 @@ export default function ProductDetailPage() {
           del mensaje anterior. */}
       <ConvocatoriaCard product={product} />
 
-      {/* URL info */}
-      {product.url_info && (
-        <div className="bg-card border border-border rounded-lg p-3 text-xs flex items-center gap-2">
-          <LinkIcon size={13} weight="bold" className="text-muted-foreground flex-shrink-0" />
-          <span className="text-muted-foreground">Landing pública:</span>
-          <a href={product.url_info} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline truncate flex-1">
-            {product.url_info}
-          </a>
-        </div>
-      )}
-
       {/* SECCIONES extraídas por scraper / ACF */}
       {sectionsWithContent.length === 0 && otrasSecciones.length === 0 ? (
-        <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-4 text-sm">
-          <p className="text-amber-800 dark:text-amber-300">
-            Este producto no tiene secciones extraídas (Módulos, FAQs, Profesores, etc.).
-          </p>
-          <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
-            Configura el scraper y el mapeo en <Link to="/woocommerce" className="underline font-semibold">WooCommerce → Mapeo</Link> y vuelve a importar.
+        <div className="border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+          <p>Este producto no tiene secciones extraídas (Módulos, FAQs, Profesores, etc.).</p>
+          <p>
+            Configura el scraper y el mapeo en <Link to="/woocommerce" className="font-semibold underline">WooCommerce → Mapeo</Link> y vuelve a importar.
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <>
           {sectionsWithContent.map((s) => (
             <SectionBlock key={s.key as string} label={s.label} content={product[s.key] as string} />
           ))}
           {otrasSecciones.map(([k, v]) => (
             <SectionBlock key={`otra-${k}`} label={`Otra sección: ${k}`} content={String(v)} />
           ))}
-        </div>
+        </>
       )}
 
-      <hr />
       <DossierPanel productId={product.id} projectId={projectId} />
-    </div>
+    </Pantalla>
   );
 }

@@ -178,7 +178,8 @@ export default function ConsultasPage() {
             <VerRecorrido id="consultas-chat" listo={!cargando} />
             {puedeLeerElCampus && vista === 'todas' && (
               <Button variant="outline" onClick={leerAhora} disabled={leyendo} data-recorrido="consultas-leer">
-                <ArrowsClockwise size={14} weight="bold" aria-hidden="true" /> {leyendo ? 'Leyendo…' : 'Leer el campus ahora'}
+                <ArrowsClockwise size={14} weight="bold" aria-hidden="true" className={leyendo ? 'animate-spin' : ''} />
+                <span className="max-sm:sr-only">{leyendo ? 'Leyendo…' : 'Leer el campus ahora'}</span>
               </Button>
             )}
           </>

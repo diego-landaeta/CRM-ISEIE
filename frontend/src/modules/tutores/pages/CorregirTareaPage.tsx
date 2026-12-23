@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowSquareOut, CaretLeft, CaretRight, CheckCircle, FileText, Warning,
+  ArrowSquareOut, CaretLeft, CaretRight, CheckCircle, FileText, Warning,
 } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import EmptyState from '@/shared/components/ui/EmptyState';
 import Iniciales from '@/shared/components/ui/Iniciales';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import Pestanas from '@/shared/components/ui/Pestanas';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { toast } from '@/shared/hooks/useToast';
 import { cn } from '@/shared/lib/utils';
 import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
@@ -38,16 +43,9 @@ const ORDEN: Record<EstadoEntrega, number> = { sin_corregir: 0, calificada: 1, s
 /** La calificación de un alumno: la nota, «Por corregir» o «Sin entregar». `corto` = para la lista. */
 function EstadoFila({ e, max, corto = false }: { e: EntregaDeTarea; max: number; corto?: boolean }) {
   if (e.estado === 'calificada') {
-    return (
-      <span className={cn('inline-flex items-center gap-1 text-secundario font-medium tabular-nums text-success', corto && 'rounded bg-success-soft dark:bg-success/15 px-1.5 py-0.5 text-success-soft-foreground')}>
-        {!corto && <CheckCircle size={12} weight="fill" aria-hidden />}
-        {e.nota != null ? `${numero(e.nota)}${max ? ` / ${numero(max)}` : ''}` : 'Calificada'}
-      </span>
-    );
+    return <Badge variant="exito" className="tabular-nums">{e.nota != null ? `${numero(e.nota)}${max ? ` / ${numero(max)}` : ''}` : 'Calificada'}</Badge>;
   }
-  if (e.estado === 'sin_corregir') {
-    return <span className={cn('text-secundario font-medium text-warning', corto && 'rounded bg-warning-soft dark:bg-warning/15 px-1.5 py-0.5 text-warning-soft-foreground')}>Por corregir</span>;
-  }
+  if (e.estado === 'sin_corregir') return <Badge variant="aviso">Por corregir</Badge>;
   return <span className="text-secundario text-muted-foreground">{corto ? 'Sin entregar' : 'Todavía no ha entregado'}</span>;
 }
 
@@ -68,6 +66,7 @@ export default function CorregirTareaPage() {
   const pluginMoodle = usePluginMoodle();
   const ancha = useAncha();
   const params = useParams();
+  const navigate = useNavigate();
   const projectId = Number(params.projectId);
   const cursoId = Number(params.cursoId);
   const tareaId = Number(params.tareaId);
@@ -104,6 +103,7 @@ export default function CorregirTareaPage() {
     || String(a.alumno || '').localeCompare(String(b.alumno || ''), 'es')), [datos]);
   const lista = useMemo(() => todas.filter((e) => filtro === 'todas' || e.estado === filtro), [todas, filtro]);
   const cuenta = (id: Filtro) => todas.filter((e) => id === 'todas' || e.estado === id).length;
+  const entregadas = cuenta('calificada') + cuenta('sin_corregir');
   const actual = todas.find((e) => e.alumnoId === elegido) || null;
   const max = datos?.tarea.notaMax || 0;
   const admiteComentario = datos?.tarea.comentarios !== false;
@@ -146,15 +146,16 @@ export default function CorregirTareaPage() {
     } finally { setGuardando(false); }
   }
 
+  const volver = () => navigate('/mis-cursos/campus');
   if (error) {
     return (
-      <div className="mx-auto max-w-xl space-y-3 py-6">
-        <Link to="/mis-cursos/campus" className="inline-flex items-center gap-1 text-normal font-medium text-primary hover:underline"><ArrowLeft size={14} aria-hidden /> Mi campus</Link>
-        <div role="alert" className="bg-destructive-soft dark:bg-destructive/15 px-4 py-4">
+      <Pantalla>
+        <PageHeader title="Tarea" alVolver={volver} />
+        <div role="alert" className="border-b border-border bg-destructive-soft dark:bg-destructive/15 px-4 py-3 lg:px-6">
           <p className="text-normal font-semibold text-foreground">No se ha podido abrir la tarea</p>
-          <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
+          <p className="mt-0.5 text-secundario text-muted-foreground">{error}</p>
         </div>
-      </div>
+      </Pantalla>
     );
   }
 
@@ -177,12 +178,13 @@ export default function CorregirTareaPage() {
 
   /** La calificación en columna: a la derecha, en pantallas anchas. */
   const enMoodle = soloEnMoodle && (
-    <div role="note" className="space-y-3 border-b border-border bg-muted/40 p-4">
+    <div role="note" className="space-y-3 p-4 sm:max-[1439px]:px-6">
       <p className="flex items-start gap-2 text-secundario text-foreground"><Warning size={14} className="mt-0.5 shrink-0 text-warning" aria-hidden /> {soloEnMoodle}</p>
-      <a href={datos?.tarea.moodleUrl} target="_blank" rel="noopener noreferrer"
-        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-normal font-medium text-foreground hover:bg-muted">
-        Corregir en Moodle <ArrowSquareOut size={13} aria-hidden />
-      </a>
+      <Button variant="outline" asChild>
+        <a href={datos?.tarea.moodleUrl} target="_blank" rel="noopener noreferrer">
+          Corregir en Moodle <ArrowSquareOut size={16} aria-hidden />
+        </a>
+      </Button>
     </div>
   );
 
@@ -213,7 +215,7 @@ export default function CorregirTareaPage() {
 
   /** La calificación en franja: debajo de la entrega, en pantallas medianas y pequeñas. */
   const calificacionFranja = actual && (
-    <form onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="space-y-2 bg-muted/20 px-4 py-3 sm:px-6">
+    <form onSubmit={(e) => { e.preventDefault(); guardar(true); }} className="space-y-2 px-4 py-3 sm:px-6">
       <div className="grid gap-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
         <div className="space-y-1">
           <label htmlFor="nota" className="text-xs font-medium text-muted-foreground">Nota</label>
@@ -237,50 +239,42 @@ export default function CorregirTareaPage() {
   return (
     <div className="-mx-4 -mt-4 flex min-h-[36rem] flex-col lg:-mx-6 lg:-mb-6 lg:-mt-6 lg:h-[calc(100dvh-66px)]">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-b border-border bg-card">
-        {/* La tarea, a todo lo ancho */}
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 lg:px-6">
-          <Link to="/mis-cursos/campus" aria-label="Volver a Mi campus" title="Volver a Mi campus"
-            className="-ml-1 inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
-            <ArrowLeft size={16} aria-hidden />
-          </Link>
-          <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="truncate text-normal font-semibold text-foreground">{datos?.tarea.nombre || 'Tarea'}</h1>
-              <EtiquetaEnPruebas className="hidden sm:inline-flex" />
-            </div>
-            <p className="truncate text-secundario text-muted-foreground">
-              {datos ? `${cuenta('sin_corregir')} por corregir · ${cuenta('calificada')} calificadas · ${todas.length} alumnos${max ? ` · nota sobre ${numero(max)}` : ''}` : 'Cargando…'}
-            </p>
-          </div>
-          {datos && (
-            <a href={datos.tarea.moodleUrl} target="_blank" rel="noopener noreferrer" title="Abrir la tarea en Moodle"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-secundario font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-              <span className="hidden sm:inline">Abrir en Moodle</span><span className="sr-only sm:hidden">Abrir la tarea en Moodle</span>
-              <ArrowSquareOut size={14} aria-hidden />
+        {/* La tarea, en la cabecera de la página */}
+        <PageHeader
+          title={datos?.tarea.nombre || 'Tarea'}
+          alVolver={volver}
+          estado={<EtiquetaEnPruebas />}
+          detalle={datos ? `${todas.length} ${todas.length === 1 ? 'alumno' : 'alumnos'}${max ? ` · nota sobre ${numero(max)}` : ''}` : 'Cargando…'}
+          actions={datos && (
+            <a href={datos.tarea.moodleUrl} target="_blank" rel="noopener noreferrer" title="Abrir la tarea en Moodle" aria-label="Abrir la tarea en Moodle"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+              <span className="hidden sm:inline">Abrir en Moodle</span>
+              <ArrowSquareOut size={16} aria-hidden />
             </a>
           )}
-        </header>
+        />
 
         <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)] min-[1440px]:grid-cols-[19rem_minmax(0,1fr)_21rem]">
           {/* Los alumnos */}
           <nav aria-label="Alumnos" className="flex min-h-0 flex-col border-b border-border lg:border-b-0 lg:border-r">
-            <div className="shrink-0 border-b border-border p-2">
-              <div className="grid grid-cols-3 gap-0.5 rounded-md bg-muted p-0.5" role="tablist" aria-label="Filtrar alumnos">
-                {FILTROS.map((f) => (
-                  <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} onClick={() => setFiltro(f.id)}
-                    className={cn('flex h-7 items-center justify-center gap-1 rounded px-1 text-secundario font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      filtro === f.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
-                    <span className="truncate">{f.texto}</span>
-                    <span className="tabular-nums opacity-70">{datos ? cuenta(f.id) : ''}</span>
-                  </button>
-                ))}
+            <Pestanas<Filtro> etiqueta="Filtrar alumnos" activa={filtro} onCambiar={setFiltro} className="shrink-0 px-1.5"
+              pestanas={FILTROS.map((f) => ({ clave: f.id, texto: f.texto, cuenta: datos ? cuenta(f.id) : null }))} />
+            {/* Cuánto lleva corregido de lo entregado. */}
+            {entregadas > 0 && (
+              <div className="shrink-0 border-b border-border px-4 py-2.5">
+                <p className="mb-1.5 text-secundario text-muted-foreground">
+                  <strong className="font-semibold tabular-nums text-foreground">{cuenta('calificada')}</strong> de {entregadas} {entregadas === 1 ? 'entrega calificada' : 'entregas calificadas'}
+                </p>
+                <div aria-hidden className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="h-full rounded-full bg-success transition-all" style={{ width: `${Math.round((cuenta('calificada') / entregadas) * 100)}%` }} />
+                </div>
               </div>
-            </div>
+            )}
             <ul className="max-h-64 min-h-0 flex-1 overflow-y-auto p-1 lg:max-h-none">
               {!datos && [0, 1, 2].map((i) => <li key={i} className="flex gap-3 px-3 py-2.5"><span className="h-8 w-8 animate-pulse rounded-full bg-muted" /><span className="h-8 flex-1 animate-pulse rounded bg-muted" /></li>)}
               {datos && lista.length === 0 && (
                 <li className="px-4 py-8 text-center">
-                  {filtro === 'sin_corregir' && <CheckCircle size={20} weight="duotone" className="mx-auto mb-1.5 text-success" aria-hidden />}
+                  {filtro === 'sin_corregir' && <CheckCircle size={20} className="mx-auto mb-1.5 text-success" aria-hidden />}
                   <p className="text-secundario text-muted-foreground">{filtro === 'sin_corregir' ? 'No queda nada por corregir.' : 'Nadie en este filtro.'}</p>
                 </li>
               )}
@@ -291,7 +285,7 @@ export default function CorregirTareaPage() {
                       e.alumnoId === elegido ? 'bg-muted' : 'hover:bg-muted/60')}>
                     <Iniciales nombre={e.alumno} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-2">
+                      <span className="flex items-center justify-between gap-2">
                         <span className={cn('truncate text-normal text-foreground', e.alumnoId === elegido ? 'font-semibold' : 'font-medium')}>{e.alumno || 'Alumno'}</span>
                         <span className="shrink-0"><EstadoFila e={e} max={max} corto /></span>
                       </span>
@@ -327,15 +321,8 @@ export default function CorregirTareaPage() {
                 </div>
 
                 {datos?.tarea.enunciado && (
-                  <div className="flex shrink-0 gap-4 border-b border-border px-4 sm:px-6" role="tablist" aria-label="Ver">
-                    {(['entrega', 'enunciado'] as const).map((v) => (
-                      <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-                        className={cn('-mb-px border-b-2 py-2.5 text-secundario font-medium transition-colors',
-                          vista === v ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
-                        {v === 'entrega' ? 'Entrega' : 'Enunciado'}
-                      </button>
-                    ))}
-                  </div>
+                  <Pestanas<'entrega' | 'enunciado'> etiqueta="Ver" activa={vista} onCambiar={setVista} className="shrink-0 px-1.5 sm:px-3.5"
+                    pestanas={[{ clave: 'entrega', texto: 'Entrega' }, { clave: 'enunciado', texto: 'Enunciado' }]} />
                 )}
 
                 <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
@@ -343,10 +330,8 @@ export default function CorregirTareaPage() {
                     {vista === 'enunciado' && datos ? (
                       <p className="whitespace-pre-wrap text-normal leading-7 text-foreground">{datos.tarea.enunciado}</p>
                     ) : actual.estado === 'sin_entregar' ? (
-                      <div className="rounded-md border border-dashed border-border px-6 py-12 text-center">
-                        <p className="text-normal font-medium text-foreground">Todavía no ha entregado</p>
-                        {pluginMoodle && <p className="mt-1 text-secundario text-muted-foreground">Puedes ponerle nota igualmente, por ejemplo si la entregó por otra vía.</p>}
-                      </div>
+                      <EmptyState icon={FileText} title="Todavía no ha entregado"
+                        description={pluginMoodle ? 'Puedes ponerle nota igualmente, por ejemplo si la entregó por otra vía.' : undefined} />
                     ) : (
                       <>
                         {actual.texto && <div className="whitespace-pre-wrap text-normal leading-7 text-foreground">{actual.texto}</div>}
@@ -386,7 +371,7 @@ export default function CorregirTareaPage() {
           </section>
 
           {/* La calificación, a la derecha en pantallas anchas */}
-          {ancha && <aside aria-label="Calificación" className="flex min-h-0 flex-col border-l border-border bg-muted/20">
+          {ancha && <aside aria-label="Calificación" className="flex min-h-0 flex-col border-l border-border">
             <div className="flex h-14 shrink-0 items-center border-b border-border px-4">
               <h2 className="text-normal font-semibold text-foreground">Calificación</h2>
             </div>

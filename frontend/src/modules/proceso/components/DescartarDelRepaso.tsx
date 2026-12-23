@@ -113,7 +113,7 @@ export default function DescartarDelRepaso({
           >
             <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-warning">Descartar el seguimiento</p>
+                <p className="text-xs font-semibold text-warning">Descartar el seguimiento</p>
                 <h2 id="descartar-titulo" className="mt-1 text-xl font-bold leading-snug">{quien}</h2>
               </div>
               <button type="button" onClick={cerrar} aria-label="Cancelar"

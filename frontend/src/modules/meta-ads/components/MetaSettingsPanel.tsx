@@ -171,7 +171,7 @@ function AccountInfoSection({ account }: { account: MetaAccount }) {
       ))}
       {account.last_sync_error && (
         <div className="bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 text-xs mt-3">
-          <Warning size={13} className="inline mr-1 text-red-600" weight="duotone" />
+          <Warning size={13} className="inline mr-1 text-destructive" weight="duotone" />
           <span className="font-semibold">Último error:</span> {account.last_sync_error}
         </div>
       )}
@@ -256,13 +256,13 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
       <div className="border-t border-border pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-red-700 dark:text-red-300">Desconectar completamente</p>
+            <p className="text-sm font-semibold text-destructive-soft-foreground">Desconectar completamente</p>
             <p className="text-[11px] text-muted-foreground mt-0.5">
               Borra credenciales, campañas, métricas diarias y asociaciones. La cuenta sigue activa en Meta — solo eliminamos el vínculo desde el CRM.
             </p>
           </div>
           <button onClick={onDisconnect}
-            className="h-8 px-3 rounded-md border border-red-300 dark:border-red-800 bg-card text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex-shrink-0">
+            className="h-8 px-3 rounded-md border border-destructive/30 bg-card text-xs font-semibold text-destructive hover:bg-destructive-soft flex-shrink-0">
             Desconectar
           </button>
         </div>

@@ -215,7 +215,7 @@ export default function AppLayout() {
       )}
       {(pathname.startsWith('/manual') || pathname === '/soporte') && !mobileOpen && (
         <Suspense fallback={null}>
-          <TicketsLauncher />
+          <TicketsLauncher sinBoton={pathname === '/soporte'} />
         </Suspense>
       )}
       <Suspense fallback={null}>
