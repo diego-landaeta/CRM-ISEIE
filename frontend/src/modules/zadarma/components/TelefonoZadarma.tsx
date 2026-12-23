@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Phone, PhoneCall, PhoneSlash, PhoneIncoming, Microphone, MicrophoneSlash, X, WarningCircle,
 } from '@phosphor-icons/react';
-import { getEstado, pedirTelefono, marcar, type CampusZadarma } from '../api/zadarma.api';
+import { getEstado, pedirTelefono, marcar, getLinea, seguirLinea, type CampusZadarma } from '../api/zadarma.api';
 import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
 
 /*
@@ -15,6 +15,9 @@ import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
 
   El teléfono se conecta al abrirlo, no al entrar en el CRM: la extensión puede ser de
   varias personas y, conectado, también le entran las llamadas.
+
+  Y una llamada a la vez: si otra persona está llamando por la misma extensión, se dice
+  quién y no se deja marcar hasta que termine. Lo decide el servidor (zadarma.linea.js).
 */
 
 type Fase = 'conectando' | 'listo' | 'marcando' | 'entrante' | 'hablando';
@@ -22,6 +25,8 @@ type Empresa = { clave: string; nombre: string; projectId: number; extension: st
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const ESPERA_AL_CONECTAR_MS = 30_000;
+const MIRAR_LINEA_MS = 5_000;
+const SIGO_HABLANDO_MS = 20_000;
 const FIN: Record<string, string> = {
   busy: 'Comunica.', rejected: 'No ha cogido la llamada.', canceled: 'Llamada terminada.', fin: 'Llamada terminada.',
 };
@@ -42,6 +47,12 @@ export function empresasDe(lista: CampusZadarma[]): Empresa[] {
   return [...m.values()];
 }
 
+function Reloj({ desde }: { desde: number }) {
+  const [ahora, setAhora] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t); }, []);
+  return <span className="tabular-nums">{reloj(Math.max(0, Math.floor((ahora - desde) / 1000)))}</span>;
+}
+
 export default function TelefonoZadarma() {
   const [abierto, setAbierto] = useState(false);
   const [lista, setLista] = useState<CampusZadarma[]>([]);
@@ -56,6 +67,9 @@ export default function TelefonoZadarma() {
   const [mudo, setMudo] = useState(false);
   const [desde, setDesde] = useState<number | null>(null);
   const [segundos, setSegundos] = useState(0);
+  // Otra persona llamando por la misma extensión, y desde cuándo; `enEspera`, la ficha que se quiso llamar.
+  const [ocupada, setOcupada] = useState<{ nombre: string; desde: number } | null>(null);
+  const [enEspera, setEnEspera] = useState<PeticionDeLlamada | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const pendiente = useRef<PeticionDeLlamada | null>(null);
   const faseRef = useRef<Fase>('conectando');
@@ -64,6 +78,7 @@ export default function TelefonoZadarma() {
   marcoRef.current = marco;
   const empresas = useMemo(() => empresasDe(lista), [lista]);
   const actual = empresas.find((e) => e.clave === elegida) || empresas[0] || null;
+  const campusConectado = empresas.find((e) => e.clave === marco?.clave)?.projectId ?? null;
   const enLlamada = fase === 'marcando' || fase === 'hablando' || fase === 'entrante';
 
   const ordenar = useCallback((orden: string, datos: Record<string, unknown> = {}) => {
@@ -77,14 +92,18 @@ export default function TelefonoZadarma() {
 
   const hacerLlamada = useCallback(async (p: PeticionDeLlamada) => {
     setError(null); setAviso(null); setMudo(false); setDesde(null); setSegundos(0);
-    setCon(p.nombre || null); setFase('marcando');
+    setCon(p.nombre || null); setFase('marcando'); setEnEspera(null);
     try {
       // Primero se apunta quién llama y a qué número; después se marca.
       const r = await marcar(p.leadId ? { lead_id: p.leadId } : { project_id: p.projectId, numero: p.numero || '' });
       setNumero(r.numero);
       ordenar('marcar', { numero: r.numero });
     } catch (e) {
-      setFase('listo'); setCon(null); setError(motivo(e));
+      setFase('listo'); setCon(null);
+      if ((e as { data?: { code?: string } })?.data?.code === 'LINEA_OCUPADA') {
+        setOcupada((o) => o || { nombre: 'Otra persona', desde: Date.now() });
+        if (p.leadId) setEnEspera(p);
+      } else setError(motivo(e));
     }
   }, [ordenar]);
 
@@ -172,6 +191,39 @@ export default function TelefonoZadarma() {
     return () => clearInterval(t);
   }, [desde]);
 
+  // Sin llamar: ¿está hablando otra persona por esta extensión? Al terminar, se avisa.
+  const espera = useRef<PeticionDeLlamada | null>(null);
+  espera.current = enEspera;
+  const estabaOcupada = useRef(false);
+  estabaOcupada.current = !!ocupada;
+  useEffect(() => {
+    if (fase !== 'listo' || !campusConectado) return undefined;
+    let vivo = true;
+    const mirar = async () => {
+      try {
+        const l = await getLinea(campusConectado);
+        if (!vivo) return;
+        if (l) { setAviso(null); setOcupada({ nombre: l.nombre, desde: Date.now() - l.segundos * 1000 }); return; }
+        if (estabaOcupada.current) setAviso(`Línea libre: ya puedes llamar${espera.current?.nombre ? ` a ${espera.current.nombre}` : ''}.`);
+        setOcupada(null);
+      } catch { /* sin respuesta: al marcar lo vuelve a decidir el servidor */ }
+    };
+    mirar();
+    const t = setInterval(mirar, MIRAR_LINEA_MS);
+    return () => { vivo = false; clearInterval(t); };
+  }, [fase, campusConectado]);
+
+  // En llamada (también si se ha contestado): la línea es de esta persona hasta que cuelgue.
+  useEffect(() => {
+    if (!campusConectado || (fase !== 'marcando' && fase !== 'hablando')) return undefined;
+    if (fase === 'hablando') seguirLinea(campusConectado, true);
+    const t = setInterval(() => seguirLinea(campusConectado, true), SIGO_HABLANDO_MS);
+    return () => {
+      clearInterval(t);
+      if (!['marcando', 'hablando'].includes(faseRef.current)) seguirLinea(campusConectado, false);
+    };
+  }, [fase, campusConectado]);
+
   // Salir de la página a mitad de una llamada la corta: que el navegador lo pregunte.
   useEffect(() => {
     if (!enLlamada) return undefined;
@@ -181,15 +233,17 @@ export default function TelefonoZadarma() {
   }, [enLlamada]);
 
   const llamarAlEscrito = () => {
-    if (!actual || !numero.trim() || fase !== 'listo') return;
+    if (fase !== 'listo' || ocupada) return;
+    if (enEspera) { hacerLlamada(enEspera); return; }
+    if (!actual || !numero.trim()) return;
     hacerLlamada({ projectId: actual.projectId, numero });
   };
   const pulsarTecla = (t: string) => {
     if (fase === 'hablando') ordenar('tono', { tecla: t });
-    else if (!enLlamada) setNumero((n) => n + t);
+    else if (!enLlamada) { setEnEspera(null); setNumero((n) => n + t); }
   };
   // Cerrar el panel desconecta el teléfono; en llamada no se puede cerrar sin colgar.
-  const cerrar = () => { setAbierto(false); setMarco(null); setFase('conectando'); setError(null); setAviso(null); setCon(null); setNumero(''); pendiente.current = null; };
+  const cerrar = () => { setAbierto(false); setMarco(null); setFase('conectando'); setError(null); setAviso(null); setCon(null); setNumero(''); setOcupada(null); setEnEspera(null); pendiente.current = null; };
 
   if (!abierto) return null;
   const estado = {
@@ -219,7 +273,7 @@ export default function TelefonoZadarma() {
       <div className="space-y-3 p-3">
         {empresas.length > 1 && (
           <label className="block text-xs text-muted-foreground">Llamar desde
-            <select value={actual?.clave || ''} disabled={enLlamada} onChange={(e) => { setElegida(e.target.value); conectar(e.target.value); }}
+            <select value={actual?.clave || ''} disabled={enLlamada} onChange={(e) => { setElegida(e.target.value); setOcupada(null); setEnEspera(null); conectar(e.target.value); }}
               className="mt-0.5 block h-8 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground">
               {empresas.map((e) => <option key={e.clave} value={e.clave}>{e.nombre} · ext. {e.extension}</option>)}
             </select>
@@ -227,7 +281,7 @@ export default function TelefonoZadarma() {
         )}
 
         {con && enLlamada && <p className="truncate text-center text-sm font-medium">{con}</p>}
-        <input type="tel" value={numero} readOnly={enLlamada} onChange={(e) => setNumero(e.target.value)}
+        <input type="tel" value={numero} readOnly={enLlamada} onChange={(e) => { setEnEspera(null); setNumero(e.target.value); }}
           onKeyDown={(e) => { if (e.key === 'Enter') llamarAlEscrito(); }}
           aria-label="Número al que llamar" placeholder="+34 600 000 000"
           className="h-10 w-full rounded-md border border-border bg-card px-3 text-center text-lg tabular-nums" />
@@ -239,6 +293,14 @@ export default function TelefonoZadarma() {
               {fase === 'conectando' && actual && (
                 <button type="button" onClick={() => conectar(actual.clave)} className="ml-1 font-semibold underline">Reintentar</button>
               )}
+            </div>
+          </div>
+        )}
+        {ocupada && !enLlamada && (
+          <div role="alert" className="flex gap-1.5 rounded-md bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+            <PhoneCall size={14} weight="fill" className="mt-px flex-shrink-0" aria-hidden="true" />
+            <div><p className="font-semibold">Hay una llamada en proceso</p>
+              <p>{ocupada.nombre} está llamando · <Reloj desde={ocupada.desde} />. Espera a que termine: te avisamos aquí.</p>
             </div>
           </div>
         )}
@@ -269,7 +331,7 @@ export default function TelefonoZadarma() {
             <button type="button" onClick={() => ordenar('colgar')} aria-label="Colgar" title="Colgar"
               className={`${redondo} bg-destructive text-destructive-foreground`}><PhoneSlash size={22} weight="fill" /></button>
           ) : (
-            <button type="button" onClick={llamarAlEscrito} disabled={fase !== 'listo' || !numero.trim()} aria-label="Llamar" title="Llamar"
+            <button type="button" onClick={llamarAlEscrito} disabled={fase !== 'listo' || !!ocupada || (!enEspera && !numero.trim())} aria-label="Llamar" title="Llamar"
               className={`${redondo} bg-success text-success-foreground`}><PhoneCall size={22} weight="fill" /></button>
           )}
         </div>

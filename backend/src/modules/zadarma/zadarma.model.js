@@ -133,6 +133,12 @@ export async function extensionDe(userId, projectId) {
   return rows[0]?.zadarma_extension || null;
 }
 
+/** El nombre de una persona, para decir quién está llamando. */
+export async function nombreDe(userId) {
+  const { rows } = await query('SELECT nombre FROM users WHERE id = $1', [userId]);
+  return rows[0]?.nombre || 'Otra persona';
+}
+
 export async function apuntarPedida({ projectId, leadId, userId, extension, numero }) {
   const { rows } = await query(
     `INSERT INTO llamadas_pedidas (project_id, lead_id, user_id, extension, numero)

@@ -18,6 +18,7 @@ vi.mock('../src/modules/zadarma/zadarma.model.js', async (original) => ({
   credencialesDelCampus: async () => (base.conectado ? { projectId: 1, clave: 'k', secreto: 's' } : null),
   extensionDe: async () => base.extension,
   leadParaLlamar: async () => base.lead,
+  nombreDe: async () => 'Yo',
 }));
 
 const { telefono, marcar, dominioDelCrm } = await import('../src/modules/zadarma/zadarma.service.js');

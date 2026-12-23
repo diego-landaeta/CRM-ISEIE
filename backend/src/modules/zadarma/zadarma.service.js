@@ -1,5 +1,6 @@
 import * as model from './zadarma.model.js';
 import { pedirCallback, claveDelTelefono, firmaDelAvisoValida, huellaDelAviso } from './zadarma.client.js';
+import { cogerLinea, quienLlama, soltarLinea } from './zadarma.linea.js';
 import { explicarPermisosRecordados } from '../permissions/permissions.service.js';
 import { addInteraction } from '../leads/lead.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -95,7 +96,7 @@ export async function marcar(user, { leadId = null, projectId = null, numero: es
     campus = lead.project_id;
     telefonoCrudo = lead.telefono;
   }
-  const { extension } = await cuentaYExtension(user, campus);
+  const { credenciales, extension } = await cuentaYExtension(user, campus);
   const numero = numeroParaZadarma(telefonoCrudo);
   if (!numero) {
     throw new AppError(leadId ? 'Este contacto no tiene un teléfono al que se pueda llamar.' : 'Ese número no es válido.', 400, 'SIN_TELEFONO');
@@ -104,8 +105,36 @@ export async function marcar(user, { leadId = null, projectId = null, numero: es
   if (!leadId && !/^\s*(\+|00)/.test(escrito) && numero.length <= 10) {
     throw new AppError('Pon el prefijo del país delante, por ejemplo +34 para España.', 400, 'FALTA_PREFIJO');
   }
-  await model.apuntarPedida({ projectId: campus, leadId, userId: user.userId, extension, numero });
+  // La extensión puede ser de todo el equipo: una llamada a la vez.
+  const clave = claveDeLinea(credenciales, extension);
+  const nombre = await model.nombreDe(user.userId);
+  const otra = cogerLinea(clave, { userId: user.userId, nombre, nueva: true });
+  if (otra) throw new AppError(`Hay una llamada en proceso: ${otra.nombre} está llamando. Espera a que termine.`, 409, 'LINEA_OCUPADA');
+  try {
+    await model.apuntarPedida({ projectId: campus, leadId, userId: user.userId, extension, numero });
+  } catch (err) {
+    soltarLinea(clave, user.userId);
+    throw err;
+  }
   return { extension, numero: `+${numero}`, lead_id: leadId };
+}
+
+/** La línea es la extensión DENTRO de su cuenta: la 100 de otra empresa es otra línea. */
+const claveDeLinea = (credenciales, extension) => `${credenciales.clave}|${extension}`;
+
+/** GET /api/zadarma/linea/:projectId: quién está llamando ahora por la extensión de esta persona, o null. */
+export async function linea(user, projectId) {
+  const { credenciales, extension } = await cuentaYExtension(user, projectId);
+  return quienLlama(claveDeLinea(credenciales, extension), user.userId);
+}
+
+/** POST /api/zadarma/linea: «sigo hablando» (cada 20 s) o «he colgado». */
+export async function seguirLinea(user, projectId, sigue) {
+  const { credenciales, extension } = await cuentaYExtension(user, projectId);
+  const clave = claveDeLinea(credenciales, extension);
+  if (sigue) return cogerLinea(clave, { userId: user.userId, nombre: await model.nombreDe(user.userId) });
+  soltarLinea(clave, user.userId);
+  return null;
 }
 
 /** POST /api/zadarma/llamar */

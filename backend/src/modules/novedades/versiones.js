@@ -13,6 +13,29 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.25",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.25",
+    "intro": "Una llamada a la vez: el teléfono avisa si alguien está llamando.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "«Hay una llamada en proceso»",
+            "texto": "Si otra persona está llamando con la misma extensión, el teléfono te dice quién y cuánto lleva, y no deja marcar hasta que termine. Con el teléfono abierto, te avisa en cuanto la línea queda libre.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.24",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.24",

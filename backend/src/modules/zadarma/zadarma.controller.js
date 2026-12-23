@@ -1,7 +1,7 @@
 import * as service from './zadarma.service.js';
 import * as model from './zadarma.model.js';
 import * as empresa from './zadarma.empresa.js';
-import { llamarSchema, telefonoSchema, marcarSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
+import { llamarSchema, telefonoSchema, marcarSchema, lineaSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import pool from '../../shared/config/db.js';
@@ -35,6 +35,23 @@ export async function marcar(req, res, next) {
   try {
     const b = validar(marcarSchema, req.body);
     res.json({ success: true, data: await service.marcar(req.user, { leadId: b.lead_id, projectId: b.project_id, numero: b.numero }) });
+  } catch (err) { next(err); }
+}
+
+// GET /api/zadarma/linea/:campus: ¿hay alguien llamando por mi extensión?
+export async function linea(req, res, next) {
+  try {
+    const { project_id: projectId } = validar(telefonoSchema, { project_id: req.params.campus });
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await service.linea(req.user, projectId) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/zadarma/linea  { project_id, sigue }
+export async function seguirLinea(req, res, next) {
+  try {
+    const { project_id: projectId, sigue } = validar(lineaSchema, req.body);
+    res.json({ success: true, data: await service.seguirLinea(req.user, projectId, sigue) });
   } catch (err) { next(err); }
 }
 
