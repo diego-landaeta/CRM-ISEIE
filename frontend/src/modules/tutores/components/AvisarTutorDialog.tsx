@@ -106,7 +106,7 @@ export function VistaPrevia({ html, titulo = 'Vista previa del correo al tutor' 
   const reducido = escala < 1;
   return (
     <div ref={caja} data-escala={escala.toFixed(3)}
-      className="relative w-full h-[26rem] sm:h-[30rem] overflow-hidden bg-white">
+      className="relative w-full h-[26rem] sm:h-[30rem] lg:h-auto lg:flex-1 lg:min-h-0 overflow-hidden bg-white">
       <iframe title={titulo} sandbox="" srcDoc={correoEnClaro(html)}
         className="absolute left-0 top-0 border-0 bg-white"
         style={reducido
@@ -194,7 +194,7 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
       <div className="fixed inset-0 !m-0 z-[80] flex items-stretch sm:items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !enviando && onClose()} />
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId}
-          className="relative bg-card border border-border sm:rounded-lg shadow-2xl w-full sm:max-w-3xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col">
+          className="relative bg-card border border-border sm:rounded-lg shadow-2xl w-full sm:max-w-2xl lg:max-w-5xl h-full sm:h-auto sm:max-h-[90vh] lg:h-[44rem] flex flex-col">
           <div className="flex items-start justify-between gap-3 p-4 border-b border-border shrink-0">
             <div className="min-w-0">
               <h2 id={tituloId} className="font-semibold truncate">
@@ -210,7 +210,9 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
             </button>
           </div>
 
-          <div className="p-4 space-y-5 overflow-y-auto flex-1 min-h-0">
+          {/* En escritorio, los datos a la izquierda y el correo entero a la derecha. */}
+          <div className={`flex-1 min-h-0 overflow-y-auto ${aviso ? 'lg:overflow-hidden lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]' : ''}`}>
+            <div className="p-4 space-y-5 lg:overflow-y-auto">
             {error && (
               <p role="alert" className="text-sm rounded-md bg-destructive-soft text-destructive-soft-foreground p-3">{error}</p>
             )}
@@ -249,28 +251,30 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
                 )}
 
                 {/* Como en cualquier correo: de quién sale, a quién va, asunto y nota. */}
-                <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3 gap-y-3 text-sm">
+                <div className="space-y-4 text-sm">
                   {/* Con qué remitente sale y adónde contesta (CRM#1251 / CRM-ISEIE#869). */}
                   {aviso.remitente && (
-                    <>
-                      <span className="text-muted-foreground">De</span>
-                      <div data-remitente className="break-words">
-                        <p>{aviso.remitente.nombre}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {aviso.remitente.email ? `${aviso.remitente.email} · recibe las respuestas` : 'Con el remitente de la marca'}
-                        </p>
-                      </div>
-                    </>
+                    <div data-remitente className="break-words">
+                      <p className="text-xs text-muted-foreground mb-0.5">De</p>
+                      <p>{aviso.remitente.nombre}</p>
+                      <p className="text-muted-foreground">{aviso.remitente.email || 'Con el remitente de la marca'}</p>
+                    </div>
                   )}
-                  <span className="text-muted-foreground">Para</span>
-                  <p className="break-words">{aviso.email}</p>
-                  <label htmlFor={`${tituloId}-asunto`} className="text-muted-foreground self-center">Asunto</label>
-                  <input id={`${tituloId}-asunto`} value={asunto} onChange={(e) => setAsunto(e.target.value)} maxLength={200} disabled={enviando}
-                    className="w-full min-w-0 h-9 px-2.5 rounded-md border border-border bg-background outline-none focus:ring-2 focus:ring-primary/40" />
-                  <label htmlFor={`${tituloId}-nota`} className="text-muted-foreground pt-2">Nota</label>
-                  <textarea id={`${tituloId}-nota`} value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} rows={2} disabled={enviando}
-                    placeholder="Opcional. Una devolución, algo que explicarle…"
-                    className="w-full min-w-0 px-2.5 py-2 rounded-md border border-border bg-background outline-none focus:ring-2 focus:ring-primary/40 resize-y" />
+                  <div className="break-words">
+                    <p className="text-xs text-muted-foreground mb-0.5">Para</p>
+                    <p>{aviso.email}</p>
+                  </div>
+                  <label className="block">
+                    <span className="block text-xs text-muted-foreground mb-1">Asunto</span>
+                    <input value={asunto} onChange={(e) => setAsunto(e.target.value)} maxLength={200} disabled={enviando}
+                      className="w-full h-9 px-2.5 rounded-md border border-border bg-background outline-none focus:ring-2 focus:ring-primary/40" />
+                  </label>
+                  <label className="block">
+                    <span className="block text-xs text-muted-foreground mb-1">Nota (opcional)</span>
+                    <textarea value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} rows={3} disabled={enviando}
+                      placeholder="Una devolución, algo que explicarle…"
+                      className="block w-full px-2.5 py-2 rounded-md border border-border bg-background outline-none focus:ring-2 focus:ring-primary/40 resize-y" />
+                  </label>
                 </div>
 
                 {!aviso.tieneIban && (
@@ -279,15 +283,18 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
                     <span>No tenemos su IBAN. El correo se lo pide: cuando conteste, hay que meterlo en su ficha.</span>
                   </p>
                 )}
-
-                {/* El correo tal cual sale (ver «VistaPrevia»). */}
-                <div className="-mx-4 -mb-4 border-t border-border">
-                  <p className="px-4 py-2 text-xs text-muted-foreground">
-                    Vista previa{nota.trim() ? ' (la nota se añade al enviar)' : ''}
-                  </p>
-                  <VistaPrevia html={aviso.html} />
-                </div>
               </>
+            )}
+            </div>
+
+            {/* El correo tal cual sale (ver «VistaPrevia»). */}
+            {aviso && (
+              <div className="border-t lg:border-t-0 lg:border-l border-border lg:flex lg:flex-col lg:min-h-0">
+                <p className="px-4 py-2 text-xs text-muted-foreground">
+                  Así le llega{nota.trim() ? '; la nota se añade al enviar' : ''}
+                </p>
+                <VistaPrevia html={aviso.html} />
+              </div>
             )}
           </div>
 
