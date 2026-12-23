@@ -38,4 +38,13 @@ router.get('/reporte', puede('reports.mis_informes'), ctrl.reporte);
 router.get('/extensiones', puede('integrations.view'), projectAccess, ctrl.extensiones);
 router.put('/extensiones', puede('integrations.edit'), projectAccess, ctrl.guardarExtensiones);
 
+// Por empresa (Diego, 23/12/2026): la cuenta y las extensiones, una vez para todos sus campus.
+// Sin `projectAccess`: el servicio recorta por los campus de quien pide; otra empresa, 404.
+router.get('/empresas', puede('integrations.view'), ctrl.empresas);
+router.put('/empresas/:issuerId', puede('integrations.edit'), ctrl.guardarEmpresa);
+router.post('/empresas/:issuerId/probar', puede('integrations.edit'), ctrl.probarEmpresa);
+router.delete('/empresas/:issuerId', puede('integrations.edit'), ctrl.quitarEmpresa);
+router.get('/empresas/:issuerId/extensiones', puede('integrations.view'), ctrl.extensionesEmpresa);
+router.put('/empresas/:issuerId/extensiones', puede('integrations.edit'), ctrl.guardarExtensionesEmpresa);
+
 export default router;

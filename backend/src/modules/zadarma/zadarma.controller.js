@@ -1,6 +1,7 @@
 import * as service from './zadarma.service.js';
 import * as model from './zadarma.model.js';
-import { llamarSchema, extensionesSchema, avisoSchema } from './zadarma.validation.js';
+import * as empresa from './zadarma.empresa.js';
+import { llamarSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import pool from '../../shared/config/db.js';
@@ -89,3 +90,25 @@ export async function aviso(req, res, next) {
     res.json({ success: true, data: hecho });
   } catch (err) { next(err); }
 }
+
+// ─── Por empresa (23/12/2026) ───────────────────────────────────────────────
+
+const deEmpresa = (hacer) => async (req, res, next) => {
+  try {
+    const issuerId = validar(issuerSchema, req.params.issuerId);
+    res.json({ success: true, data: await hacer(req, issuerId) });
+  } catch (err) { next(err); }
+};
+
+// GET /api/zadarma/empresas
+export async function empresas(req, res, next) {
+  try { res.json({ success: true, data: await empresa.empresas(req.user) }); } catch (err) { next(err); }
+}
+// PUT /api/zadarma/empresas/:issuerId  { api_key?, api_secret?, zona_horaria? }
+export const guardarEmpresa = deEmpresa((req, id) => empresa.guardar(req.user, id, validar(cuentaSchema, req.body || {})));
+export const probarEmpresa = deEmpresa((req, id) => empresa.probar(req.user, id));
+export const quitarEmpresa = deEmpresa((req, id) => empresa.quitar(req.user, id));
+export const extensionesEmpresa = deEmpresa((req, id) => empresa.extensiones(req.user, id));
+// PUT /api/zadarma/empresas/:issuerId/extensiones  { extensiones: [{ user_id, extension }] }
+export const guardarExtensionesEmpresa = deEmpresa((req, id) => empresa.guardarExtensiones(
+  req.user, id, validar(extensionesEmpresaSchema, req.body || {}).extensiones));
