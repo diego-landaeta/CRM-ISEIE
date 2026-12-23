@@ -210,7 +210,8 @@ describe('llamar (POST /api/zadarma/llamar)', () => {
     const r = await request.get('/api/zadarma/estado').set(como(ANA));
     expect(r.status).toBe(200);
     const mios = r.body.data.filter((c) => ids.projects.includes(c.project_id));
-    expect(mios).toEqual([{ project_id: A, extension: '101' }]);
+    // Este campus no tiene empresa: sale con su propio nombre (el teléfono deja elegir desde cuál se llama).
+    expect(mios).toEqual([{ project_id: A, extension: '101', issuer_id: null, empresa: expect.any(String) }]);
   });
 });
 

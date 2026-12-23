@@ -1,7 +1,7 @@
 import * as service from './zadarma.service.js';
 import * as model from './zadarma.model.js';
 import * as empresa from './zadarma.empresa.js';
-import { llamarSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
+import { llamarSchema, telefonoSchema, marcarSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import pool from '../../shared/config/db.js';
@@ -18,6 +18,23 @@ export async function llamar(req, res, next) {
   try {
     const { lead_id: leadId } = validar(llamarSchema, req.body);
     res.json({ success: true, data: await service.llamar(req.user, leadId) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/zadarma/telefono  { project_id }. La clave es de esta persona: que no la guarde nadie por el camino.
+export async function telefono(req, res, next) {
+  try {
+    const { project_id: projectId } = validar(telefonoSchema, req.body);
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, data: await service.telefono(req.user, projectId) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/zadarma/marcar  { lead_id } o { project_id, numero }
+export async function marcar(req, res, next) {
+  try {
+    const b = validar(marcarSchema, req.body);
+    res.json({ success: true, data: await service.marcar(req.user, { leadId: b.lead_id, projectId: b.project_id, numero: b.numero }) });
   } catch (err) { next(err); }
 }
 

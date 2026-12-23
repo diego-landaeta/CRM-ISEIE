@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1076 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
+1080 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -862,6 +862,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | emparejar | `PATCH /api/monitask/personas/:id` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | actividad | `GET /api/monitask/actividad` | (no existía) | (ruta nueva) | `monitask.view` |
 | dias | `GET /api/monitask/actividad/:id/dias` | (no existía) | (ruta nueva) | `monitask.view` |
+| detalleDelDia | `GET /api/monitask/actividad/:id/dias/:dia` | (no existía) | (ruta nueva) | `monitask.view` |
+| captura | `GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms` | (no existía) | (ruta nueva) | `monitask.capturas` |
 | cotejo | `GET /api/monitask/cotejo` | (no existía) | (ruta nueva) | `monitask.view` |
 | vueltaOAuth | `GET /api/monitask/oauth/callback` | (no existía) | (ruta nueva) | — |
 
@@ -1492,6 +1494,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | eco | `GET /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
 | aviso | `POST /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
 | llamar | `POST /api/zadarma/llamar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| telefono | `POST /api/zadarma/telefono` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| marcar | `POST /api/zadarma/marcar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
 | estado | `GET /api/zadarma/estado` | (no existía) | (ruta nueva) | `zadarma.llamar` |
 | reporte | `GET /api/zadarma/reporte` | (no existía) | (ruta nueva) | `reports.mis_informes` |
 | extensiones | `GET /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
@@ -1858,6 +1862,7 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver la actividad de Monitask | `monitask.view` | Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas). | Admin |  |
+| Ver las capturas de Monitask | `monitask.capturas` | Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda. | Admin | `monitask.view` |
 | Configurar Monitask | `monitask.configurar` | Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM. | Admin |  |
 
 ### Integraciones

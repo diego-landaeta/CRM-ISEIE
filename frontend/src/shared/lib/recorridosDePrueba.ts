@@ -383,11 +383,11 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
       {
         donde: anclaje('zadarma-extensiones'),
         titulo: 'La extensión de cada persona',
-        texto: 'Elige en la lista cuál es la de cada quien y pulsa «Guardar extensiones». El punto verde dice si está conectada: para llamar, cada persona tiene que tener abierta la suya en la app de Zadarma o en su teléfono.',
+        texto: 'Elige en la lista cuál es la de cada quien y pulsa «Guardar extensiones». Varias personas pueden tener la misma. Para llamar desde el CRM no hace falta instalar nada.',
       },
       {
         titulo: 'A llamar',
-        texto: 'En la ficha del prospecto, junto al teléfono, pulsa «Zadarma». Suena primero tu extensión y, al descolgar, llama al contacto. Al colgar, la llamada se apunta sola en su ficha y cuenta en «Llamadas por Zadarma», en Reportes.',
+        texto: 'En la ficha del prospecto, junto al teléfono, pulsa «Zadarma»: llama ahí mismo y hablas con el micrófono del ordenador. Para otro número, el teléfono de la cabecera. Al colgar, la llamada se apunta sola en su ficha y cuenta en «Llamadas por Zadarma», en Reportes.',
       },
       {
         titulo: 'Y dejarlo limpio',

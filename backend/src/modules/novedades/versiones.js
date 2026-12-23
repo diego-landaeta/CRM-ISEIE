@@ -13,6 +13,43 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.23",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.23",
+    "intro": "Llama desde el propio CRM y mira el día completo de cada persona en Monitask.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "El teléfono del CRM",
+            "texto": "Pulsa «Zadarma» en la ficha de un prospecto y habla con el micrófono del ordenador, sin instalar nada. Para llamar a otro número, pulsa el teléfono de la cabecera, escríbelo con su prefijo (+34…) y llama. Al colgar, la llamada se apunta sola.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos"
+          }
+        ]
+      },
+      {
+        "titulo": "Equipo",
+        "items": [
+          {
+            "titulo": "Monitask: tramos y capturas de cada día",
+            "texto": "En Actividad, abre una persona y pulsa un día: verás a qué hora empezó y acabó cada tramo, cuánto duró y sus capturas de pantalla.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/equipo/actividad"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.22",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.22",
