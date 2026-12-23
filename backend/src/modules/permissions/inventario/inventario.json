@@ -22613,6 +22613,30 @@
   ]
  },
  {
+  "id": "POST /api/whatsapp-app/app/entrar",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/entrar",
+  "relativa": "POST /app/entrar",
+  "controlador": "entrar",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/salir",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/salir",
+  "relativa": "POST /app/salir",
+  "controlador": "salir",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp-app/app/yo",
   "tipo": "ruta",
   "modulo": "whatsapp-app",
@@ -22680,6 +22704,30 @@
   "ruta": "/api/whatsapp-app/app/fin-envio",
   "relativa": "POST /app/fin-envio",
   "controlador": "finEnvio",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/app/whatsapp/estado",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/app/whatsapp/estado",
+  "relativa": "GET /app/whatsapp/estado",
+  "controlador": "estadoWhatsapp",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/whatsapp/conectar",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/whatsapp/conectar",
+  "relativa": "POST /app/whatsapp/conectar",
+  "controlador": "conectarWhatsapp",
   "publica": true,
   "guardias": [],
   "puertas": []
