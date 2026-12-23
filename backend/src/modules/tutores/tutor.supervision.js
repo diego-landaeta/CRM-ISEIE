@@ -32,7 +32,7 @@ import { existeEquipos, existeTipos, ES_REDACTORA } from '../tasks/tasks.equipos
 const NO_ENCONTRADO = () => new AppError('Tutor no encontrado', 404, 'NOT_FOUND');
 
 /** Los campus de quien mira, para filtrar con `= ANY`: null = todos; sin ninguno, [-1]. */
-async function campusQueMira(req) {
+export async function campusQueMira(req) {
   const mios = await misCampus(req);
   if (mios === null) return null;
   return mios.length ? mios : [-1];
@@ -72,7 +72,7 @@ export async function exigirTutorSupervisable(req, tutorId) {
  * equipo, solo los de las empresas de esos campus. `n` es el parámetro con los campus
  * (o NULL = todos).
  */
-function sqlTareaDeTutora(t, n, { equipos, tipos }) {
+export function sqlTareaDeTutora(t, n, { equipos, tipos }) {
   const sueltas = `(${n}::int[] IS NULL OR ${t}.project_id = ANY(${n}::int[]))`;
   if (!equipos) return sueltas;
   const deEquipo = `EXISTS (SELECT 1 FROM task_teams tt_s WHERE tt_s.id = ${t}.team_id
@@ -82,7 +82,7 @@ function sqlTareaDeTutora(t, n, { equipos, tipos }) {
 }
 
 /** Las tareas de hace más de un mes ya hechas no se enseñan: no dicen nada de hoy. */
-const VIVA = (t) => `(${t}.archived_at IS NULL AND (${t}.status <> 'hecha' OR ${t}.completed_at IS NULL OR ${t}.completed_at > NOW() - INTERVAL '30 days'))`;
+export const VIVA = (t) => `(${t}.archived_at IS NULL AND (${t}.status <> 'hecha' OR ${t}.completed_at IS NULL OR ${t}.completed_at > NOW() - INTERVAL '30 days'))`;
 
 /** GET /api/tutores/supervision — los tutores de mis campus, con lo que tienen entre manos. */
 export async function lista(req) {

@@ -42,6 +42,8 @@ import { RECORRIDOS_APOSTILLAS, type IdRecorridoApostillas } from '@/shared/lib/
 import { RECORRIDOS_ACADEMICO, type IdRecorridoAcademico } from '@/shared/lib/recorridosAcademico';
 // Qué documento lleva cada cuota de la venta (CRM#1338, gemela CRM-ISEIE#952), en su propio fichero.
 import { RECORRIDOS_CUOTAS_Y_FACTURAS, type IdRecorridoCuotasYFacturas } from '@/shared/lib/recorridosCuotasYFacturas';
+// Diplomas: revisar el temario, aprobar y emitir (#954, gemela CRM#1340), en su propio fichero.
+import { RECORRIDOS_DIPLOMAS, type IdRecorridoDiplomas } from '@/shared/lib/recorridosDiplomas';
 
 /**
  * LOS RECORRIDOS DE STRIPE Y DE LOS COBROS (Diego, 18/11: «deben haber tutorial
@@ -115,6 +117,7 @@ export type IdRecorridoCobros =
   | IdRecorridoAcademico
   | IdRecorridoCuentaMoodle
   | IdRecorridoCuotasYFacturas
+  | IdRecorridoDiplomas
   | IdRecorridoImpagos
   | IdRecorridoSubirCampus;
 
@@ -580,7 +583,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA_J,
   // ─── 9 · El Manual, «Cómo se usa» de WhatsApp, Pregunta a tus datos, el Árbol de productos y Actividad (#619, tanda M): `recorridosGestoraK.ts` ───
   ...RECORRIDOS_GESTORA_K,
-  // ─── 9 · Diplomas, Certificaciones, las de las tutoras, Formaciones y la ficha de producto (#619, tanda O): `recorridosGestoraL.ts` ───
+  // ─── 9 · Certificaciones, las de las tutoras, Formaciones y la ficha de producto (#619, tanda O): `recorridosGestoraL.ts` ───
   ...RECORRIDOS_GESTORA_L,
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
@@ -593,6 +596,8 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_CUENTA_MOODLE,
   // ─── Cuotas y facturas de la venta (CRM#1338 / CRM-ISEIE#952): `recorridosCuotasYFacturas.ts` ───
   ...RECORRIDOS_CUOTAS_Y_FACTURAS,
+  // ─── Diplomas: revisar el temario, aprobar y emitir (#954 / CRM#1340): `recorridosDiplomas.ts` ───
+  ...RECORRIDOS_DIPLOMAS,
   // ─── Impagos y suspensiones (CRM-ISEIE#1028): `recorridosImpagos.ts` ───
   ...RECORRIDOS_IMPAGOS,
   // ─── 16 · Subir al campus, para las tutoras redactoras (Diego, 14/12): `recorridosSubirCampus.ts` ───

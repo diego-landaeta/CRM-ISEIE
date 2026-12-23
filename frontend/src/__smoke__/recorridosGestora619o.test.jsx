@@ -188,7 +188,6 @@ const enRuta = (ruta, patron, el) => (
   <MemoryRouter initialEntries={[ruta]}><Routes><Route path={patron} element={el} /></Routes></MemoryRouter>
 );
 const PANTALLAS = {
-  diplomas: { pintar: () => enRuta('/matriculas/diplomas', '/matriculas/diplomas', <MatriculasPage />), cargada: 'Alumna Por Decidir' },
   // Con las emisiones a la vista, las consultas de la web no están: se salta.
   certificaciones: {
     pintar: () => enRuta('/matriculas/certificaciones', '/matriculas/certificaciones', <MatriculasPage />),
@@ -251,15 +250,14 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe('diplomas y tutoras, en el modelo (#619, tanda O)', () => {
-  it('son seis y están registrados con los demás (VerRecorrido y la prueba a 375 los ven)', () => {
-    expect(Object.keys(RECORRIDOS_GESTORA_L)).toEqual(['diplomas', 'certificaciones', 'corregir-tarea', 'curso-completo', 'formaciones', 'ficha-producto']);
+describe('certificaciones y tutoras, en el modelo (#619, tanda O)', () => {
+  it('son cinco y están registrados con los demás (VerRecorrido y la prueba a 375 los ven)', () => {
+    expect(Object.keys(RECORRIDOS_GESTORA_L)).toEqual(['certificaciones', 'corregir-tarea', 'curso-completo', 'formaciones', 'ficha-producto']);
     for (const id of IDS) expect(RECORRIDOS_COBROS[id]).toBe(RECORRIDOS_GESTORA_L[id]);
   });
 
   it('cada uno con el permiso con el que el menú y el servidor dejan ver su pantalla', () => {
     expect(Object.fromEntries(Object.values(RECORRIDOS_GESTORA_L).map((r) => [r.id, r.permiso]))).toEqual({
-      diplomas: ['diplomas.view', 'diplomas.emit'],
       certificaciones: 'certifex_consultas.view',
       'corregir-tarea': ['tutores.mis_cursos', 'tutores.campus_administracion'],
       'curso-completo': ['tutores.mis_cursos', 'tutores.campus_administracion'],
@@ -271,9 +269,6 @@ describe('diplomas y tutoras, en el modelo (#619, tanda O)', () => {
   it('el servidor pide justo esos permisos', () => {
     const leer = (f) => fs.readFileSync(path.join(BACKEND, f), 'utf8');
     const certifex = leer('modules/certifex/certifex.routes.js');
-    expect(certifex).toContain("const verDiplomas = puede('diplomas.view', 'diplomas.emit');");
-    expect(certifex).toContain("const emitirDiplomas = puede('diplomas.emit');");
-    expect(certifex).toContain("router.post('/diplomas/nuevo', emitirDiplomas");
     expect(certifex).toContain("router.get('/consultas', puede('certifex_consultas.view')");
     expect(certifex).toContain("router.get('/emisiones', puede('diplomas.view_emisiones')");
     const tutores = fs.readdirSync(path.join(BACKEND, 'modules/tutores')).filter((f) => f.endsWith('.routes.js')).map((f) => leer(`modules/tutores/${f}`)).join('\n');
@@ -312,12 +307,6 @@ describe('diplomas y tutoras, en el modelo (#619, tanda O)', () => {
     expect(recorridosDeLaRuta('/products/formaciones/11')).toEqual(['ficha-formacion']);
   });
 
-  it('quien solo ve los diplomas no oye hablar de «Nuevo diploma»', () => {
-    const soloVer = pasosPara(RECORRIDOS_GESTORA_L.diplomas, (k) => k === 'diplomas.view').map((p) => p.titulo);
-    expect(soloVer).not.toContain('Nuevo diploma');
-    expect(soloVer).toHaveLength(RECORRIDOS_GESTORA_L.diplomas.pasos.length - 1);
-  });
-
   it('a quien solo atiende las consultas de la web, Certificaciones le explica solo eso', () => {
     const soporte = pasosPara(RECORRIDOS_GESTORA_L.certificaciones, (k) => k === 'certifex_consultas.view').map((p) => p.titulo);
     expect(soporte).toEqual(['Certificaciones', 'Consultas de la web', 'Y listo']);
@@ -354,14 +343,6 @@ describe('lo que no está, se salta solo', () => {
     render(enRuta('/matriculas/certificaciones?vista=consultas', '/matriculas/certificaciones', <MatriculasPage />));
     await screen.findByText('Academia de Ejemplo', {}, { timeout: 5000 });
     expect(await abrirYRecorrer('certificaciones')).toEqual(['Certificaciones', 'Emisiones o consultas', 'Consultas de la web', 'Y listo']);
-  });
-
-  it('Diplomas en solo lectura: sin «Nuevo diploma»', async () => {
-    permisos.delete('diplomas.emit');
-    permisos.delete('diplomas.view_emisiones');
-    await pintar('diplomas');
-    expect(screen.queryByRole('button', { name: /Nuevo diploma/ })).toBeNull();
-    expect(await abrirYRecorrer('diplomas')).toEqual(titulos('diplomas', ['Nuevo diploma']));
   });
 
   it('Corregir tarea sin la nota desde el CRM: «Corregir en Moodle» en vez de la nota', async () => {

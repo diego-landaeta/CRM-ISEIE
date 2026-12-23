@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { recalcularCobrado } from '../conversions/cobrado.js';
@@ -350,7 +351,7 @@ function construirFiltro({ projectId, projectIds = null, status, linked, search,
   }
   // Recortado: un espacio pegado al nombre dejaba el buscador a cero.
   const termino = typeof search === 'string' ? search.trim() : '';
-  if (termino) { conds.push(`(LOWER(sp.customer_email) LIKE $${i} OR LOWER(sp.customer_name) LIKE $${i} OR sp.stripe_id LIKE $${i})`); params.push(`%${termino.toLowerCase()}%`); i++; }
+  if (termino) { conds.push(`(LOWER(sp.customer_email) LIKE $${i} OR LOWER(sp.customer_name) LIKE $${i} OR sp.stripe_id LIKE $${i}${idDeFicha(termino) ? ` OR sp.lead_id = ${idDeFicha(termino)}` : ''})`); params.push(`%${termino.toLowerCase()}%`); i++; }
   if (from) { conds.push(`sp.stripe_created_at >= $${i++}`); params.push(from); }
   if (to)   { conds.push(`sp.stripe_created_at <= $${i++}`); params.push(to); }
   return { where: conds.join(' AND '), params };

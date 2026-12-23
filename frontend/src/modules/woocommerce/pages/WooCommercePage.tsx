@@ -8,6 +8,7 @@ import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/r
 import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda I).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt' | 'wp_pages';
@@ -348,6 +349,21 @@ export default function WooCommercePage() {
             WordPress con el scraper, cada uno en su caja. */}
         <div data-recorrido="woo-credenciales" className="space-y-3">
         <h3 className="font-bold">Credenciales</h3>
+        <PasoAPaso
+          id="woocommerce"
+          abiertoAlEmpezar={!creds}
+          que={<>La conexión con la tienda WooCommerce de este campus, para traer sus cursos al catálogo del CRM sin copiarlos a mano. Solo lee la tienda: no cambia nada en ella.</>}
+          pasos={[
+            <>En «Dirección de la tienda», la de la web con <code>https://</code> y sin nada detrás (por ejemplo <code>https://mitienda.com</code>).</>,
+            <>En el WordPress de la tienda, con un usuario administrador: <Ruta>WooCommerce › Ajustes › Avanzado › API REST › Añadir clave</Ruta>. Descripción «CRM», usuario el tuyo y permisos <Ruta>Lectura</Ruta>. Pulsa <Ruta>Generar clave API</Ruta>.</>,
+            <>Copia la <Ruta>Clave de cliente</Ruta> (empieza por <code>ck_</code>) en «Clave de cliente» y la <Ruta>Clave secreta de cliente</Ruta> (<code>cs_</code>) en «Clave secreta de cliente». La secreta solo se ve en ese momento.</>,
+            <>Elige la <Ruta>Divisa por defecto</Ruta> de los precios de la tienda y, si quieres que se mantenga al día sola, marca <Ruta>Sincronización automática</Ruta>.</>,
+            <>Solo si los cursos están en tipos de entrada propios o en campos de ACF: en el WordPress, <Ruta>Usuarios › Perfil › Contraseñas de aplicación</Ruta>, escribe «CRM» y pulsa <Ruta>Añadir nueva contraseña de aplicación</Ruta>. Pon aquí ese usuario y la contraseña generada.</>,
+            <>Pulsa <Ruta>Guardar</Ruta>.</>,
+          ]}
+          alGuardar={<>Las claves se guardan cifradas y la secreta no vuelve a enseñarse (al editar, déjala vacía para mantenerla). Con la sincronización automática, el servidor mira la tienda cada tantos minutos e importa si cambia el número de productos.</>}
+          comprobar={<>Pulsa <Ruta>Preview primer producto</Ruta>: si sale un curso de la tienda con su nombre y su precio, la conexión va. Revisa el mapeo de campos, guárdalo e importa; los cursos aparecen en Productos.</>}
+        />
         <label className="block text-xs">
           <span className="font-bold uppercase text-muted-foreground">Dirección de la tienda</span>
           <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />

@@ -2,11 +2,12 @@ import type { RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import { FINAL_RECORRIDO as FINAL, anclaje } from '@/shared/lib/recorridosComun';
 
 /**
- * DIPLOMAS Y TUTORAS (#619, tanda O; gemela de CRM#941, del plan de CRM#1584).
+ * CERTIFICACIONES Y TUTORAS (#619, tanda O; gemela de CRM#941, del plan de CRM#1584).
  * Las pantallas que se cerraron en los últimos 60 días sin recorrido:
  *
- *  · Diplomas y Certificaciones (Matrículas, de Certifex). Su botón va
- *    en la cabecera de Matrículas, que es la que las pinta.
+ *  · Certificaciones (Matrículas, de Certifex). Su botón va en la cabecera
+ *    de Matrículas, que es la que la pinta. Diplomas ya tiene el suyo
+ *    (`recorridosDiplomas.ts`).
  *  · Corregir tarea y Curso completo, de «Mi campus» de las tutoras.
  *  · La lista de Formaciones (Productos), con la marca «Otros días en Moodle».
  *  · La ficha de un producto del catálogo, con su dossier.
@@ -31,7 +32,6 @@ import { FINAL_RECORRIDO as FINAL, anclaje } from '@/shared/lib/recorridosComun'
  */
 
 export type IdRecorridoGestoraL =
-  | 'diplomas'
   | 'certificaciones'
   | 'corregir-tarea'
   | 'curso-completo'
@@ -44,63 +44,6 @@ type RecorridoGestoraL = Omit<RecorridoCobros, 'id'> & { id: IdRecorridoGestoraL
 const MIS_CURSOS: RecorridoCobros['permiso'] = ['tutores.mis_cursos', 'tutores.campus_administracion'];
 
 export const RECORRIDOS_GESTORA_L: Record<IdRecorridoGestoraL, RecorridoGestoraL> = {
-  // ─── Matrículas › Diplomas (Certifex) ──────────────────────────────────────
-  diplomas: {
-    id: 'diplomas',
-    rutas: ['/matriculas/diplomas'],
-    titulo: 'Diplomas',
-    // Como el menú y el servidor (`verDiplomas`): verlos o emitirlos.
-    permiso: ['diplomas.view', 'diplomas.emit'],
-    pantalla: ['modules/matriculas/pages/MatriculasPage.tsx', 'modules/certifex/pages/CertifexDiplomasPage.tsx'],
-    pasos: [
-      {
-        titulo: 'Los diplomas',
-        texto: 'Lo que piden los alumnos al terminar en Moodle y los diplomas que emite Certifex: aquí se revisan, se aprueban, se emiten y se envían. Son {pasos} pasos.',
-      },
-      {
-        donde: anclaje('diplomas-acciones'),
-        titulo: 'Conexión, Actualizar y Excel',
-        texto: 'Si el CRM está conectado con Certifex. «Actualizar» vuelve a leerlo todo y «Exportar a Excel» baja lo de la pestaña en la que estás, con sus filtros. Emitir no avisa al alumno: el correo sale solo cuando lo envías.',
-      },
-      {
-        donde: anclaje('diplomas-nuevo'),
-        // Como el servidor (`POST /certifex/diplomas/nuevo`).
-        permiso: 'diplomas.emit',
-        titulo: 'Nuevo diploma',
-        texto: 'Para hacer uno sin que el alumno lo pida desde Moodle: campus, cliente, formación del catálogo y el nombre que se imprimirá. Queda en «Por decidir», como los demás.',
-      },
-      {
-        donde: anclaje('diplomas-cifras'),
-        titulo: 'Las cifras',
-        texto: 'Por decidir, por enviar al alumno, vigentes, rechazadas y revocados: del campus elegido en el filtro o de todos.',
-      },
-      {
-        donde: anclaje('diplomas-pestanas'),
-        titulo: 'Las pestañas',
-        texto: 'Pendientes: lo que han pedido. Terminaron sin pedir: Moodle los da por terminados y aún no lo han pedido. Emitidos, Rechazados, Revocados y, si los hay, Revertidos: los anulados para corregirlos.',
-      },
-      {
-        donde: anclaje('diplomas-filtros'),
-        titulo: 'Filtrar y buscar',
-        texto: 'Por campus y, con un campus elegido, por formación; por fechas, salvo en «Terminaron sin pedir»; y por nombre o correo (en Emitidos, también por nº de expediente). «Limpiar filtros» lo quita todo.',
-      },
-      {
-        donde: anclaje('diplomas-por-enviar'),
-        titulo: 'Emitidos sin enviar',
-        texto: 'Ya tienen diploma y el alumno aún no sabe nada. Se revisa el PDF de cada uno y, al enviarlo, le llega el correo con su diploma.',
-      },
-      {
-        donde: anclaje('diplomas-por-decidir'),
-        titulo: 'Por decidir',
-        texto: 'Cada solicitud con el nombre que se imprimirá, la formación y su programa, la nota y si compró en el CRM. Revisa el nombre antes de aprobar; sin DNI no se emite.',
-      },
-      {
-        titulo: 'Y listo',
-        texto: FINAL,
-      },
-    ],
-  },
-
   // ─── Matrículas › Certificaciones (Certifex) ───────────────────────────────
   certificaciones: {
     id: 'certificaciones',

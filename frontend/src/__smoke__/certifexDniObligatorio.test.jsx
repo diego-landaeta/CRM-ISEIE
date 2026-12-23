@@ -23,7 +23,8 @@ const datos = vi.hoisted(() => {
     curso: { ref: 12, nombre: 'Máster en Prueba' }, notaFinal: 8, umbral: 5, completado: true,
     actividades: { total: 4, calificadas: 4 }, propuesto: true, nexpediente: null,
     solicitud: { en: '2026-10-20T09:00:00Z', nombre }, decision: null, crm: null, edicion: null, firma: null,
-    programaCrm: { programa: { horas: 100, modulos: [{ titulo: 'Módulo uno' }] }, formacion: null, motivo: null, editado: false, elegida: false },
+    // #954: con el temario revisado (formación elegida en «Editar»), para que la fila ofrezca «Aprobar y emitir».
+    programaCrm: { programa: { horas: 100, modulos: [{ titulo: 'Módulo uno' }] }, formacion: null, motivo: null, editado: false, elegida: true },
     ...extra,
   });
   const aprobada = { decision: { decision: 'aprobada', motivo: null, decididoPor: 'x', decididoEn: '2026-10-20T10:00:00Z', refExterna: null } };
@@ -110,6 +111,7 @@ describe('el DNI es obligatorio para emitir el diploma', () => {
     fireEvent.click(lote);
     const dialogo = await screen.findByRole('dialog');
     expect(dialogo.textContent).toContain('2 sin DNI no entran: el DNI es obligatorio en el diploma');
+    fireEvent.click(within(dialogo).getByRole('checkbox', { name: /He revisado el temario/ })); // #954
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir' }));
     await waitFor(() => expect(api.aprobarEmitir).toHaveBeenCalledTimes(1));
     expect(api.aprobarEmitir).toHaveBeenCalledWith([1]);
@@ -130,6 +132,7 @@ describe('el DNI es obligatorio para emitir el diploma', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Emitir 1$/ }));
     const dialogo = await screen.findByRole('dialog');
     expect(dialogo.textContent).toContain('1 sin DNI no entra');
+    fireEvent.click(within(dialogo).getByRole('checkbox', { name: /He revisado el temario/ })); // #954
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir' }));
     await waitFor(() => expect(api.emitir).toHaveBeenCalledWith([4]));
   });
@@ -139,7 +142,9 @@ describe('el DNI es obligatorio para emitir el diploma', () => {
     api.aprobarEmitir.mockImplementation(async () => ({ data: { resultados: [{ matriculaId: 1, ok: false, fase: 'emitir_bloqueado', codigo: 'FALTA_DNI', error: motivo }] } }));
     await abrir();
     fireEvent.click(botonDe('Ana Con Documento'));
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Emitir' }));
+    const dialogo = await screen.findByRole('dialog');
+    fireEvent.click(within(dialogo).getByRole('checkbox', { name: /He revisado el temario/ })); // #954
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Emitir' }));
     const alerta = await screen.findByRole('alert');
     expect(alerta.textContent).toContain('Ana Con Documento');
     expect(alerta.textContent).toContain(motivo);

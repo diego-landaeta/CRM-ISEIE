@@ -293,8 +293,8 @@ describe('a 375 px, todos los recorridos, paso a paso', () => {
     }
   });
 
-  it('entre ellos, Diplomas, Certificaciones, los de las tutoras, Formaciones y la ficha de producto (#619, tanda O), con todos sus pasos', () => {
-    expect(Object.keys(RECORRIDOS_GESTORA_L)).toEqual(['diplomas', 'certificaciones', 'corregir-tarea', 'curso-completo', 'formaciones', 'ficha-producto']);
+  it('entre ellos, Certificaciones, los de las tutoras, Formaciones y la ficha de producto (#619, tanda O), con todos sus pasos', () => {
+    expect(Object.keys(RECORRIDOS_GESTORA_L)).toEqual(['certificaciones', 'corregir-tarea', 'curso-completo', 'formaciones', 'ficha-producto']);
     for (const r of Object.values(RECORRIDOS_GESTORA_L)) {
       const fila = TODOS.find(([id]) => id === r.id);
       expect(fila, r.id).toBeTruthy();
