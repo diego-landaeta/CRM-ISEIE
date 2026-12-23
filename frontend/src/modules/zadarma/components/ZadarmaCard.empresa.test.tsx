@@ -32,6 +32,24 @@ describe('ZadarmaCard por empresa', () => {
     expect(screen.getByTestId('zadarma-empresa-9')).toBeTruthy();
   });
 
+  it('la extensión se elige de las que hay en Zadarma, y la de otra persona no se puede coger', async () => {
+    get.mockImplementation(async (url: string) => ({
+      success: true,
+      data: url === '/zadarma/empresas' ? [UNO]
+        : url.endsWith('/centralita') ? [{ extension: '100', nombre: 'Ana', conectada: true }, { extension: '101', nombre: 'Extension 101', conectada: false }]
+          : [{ user_id: 1, nombre: 'Ana', role: 'gestor', extension: '100' }, { user_id: 2, nombre: 'Eva', role: 'gestor', extension: null }],
+    }));
+    put.mockImplementation(async () => ({ success: true, data: [] }));
+    render(<ZadarmaCard issuerId={8} />);
+    const lista = await screen.findByTestId('zadarma-centralita');
+    expect(lista.textContent).toContain('sin asignar · sin conectar');
+    const deEva = screen.getByLabelText('Extensión de Eva') as HTMLSelectElement;
+    expect([...deEva.options].find((o) => o.value === '100')?.disabled).toBe(true);
+    fireEvent.change(deEva, { target: { value: '101' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar extensiones/ }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/zadarma/empresas/8/extensiones', { extensiones: [{ user_id: 2, extension: '101' }] }));
+  });
+
   it('avisa de los campus que faltan y «Guardar» los completa sin mandar claves', async () => {
     render(<ZadarmaCard issuerId={8} />);
     const t = await screen.findByTestId('zadarma-empresa-8');

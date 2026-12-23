@@ -44,6 +44,7 @@ router.get('/empresas', puede('integrations.view'), ctrl.empresas);
 router.put('/empresas/:issuerId', puede('integrations.edit'), ctrl.guardarEmpresa);
 router.post('/empresas/:issuerId/probar', puede('integrations.edit'), ctrl.probarEmpresa);
 router.delete('/empresas/:issuerId', puede('integrations.edit'), ctrl.quitarEmpresa);
+router.get('/empresas/:issuerId/centralita', puede('integrations.view'), ctrl.centralitaEmpresa);
 router.get('/empresas/:issuerId/extensiones', puede('integrations.view'), ctrl.extensionesEmpresa);
 router.put('/empresas/:issuerId/extensiones', puede('integrations.edit'), ctrl.guardarExtensionesEmpresa);
 

@@ -13,6 +13,31 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.20",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.20",
+    "intro": "Zadarma y Monitask, a la vista y con su tutorial.",
+    "grupos": [
+      {
+        "titulo": "Llamadas y equipo",
+        "items": [
+          {
+            "titulo": "Zadarma: elige la extensión de una lista",
+            "texto": "La tarjeta enseña las extensiones que hay en Zadarma, de quién es cada una y si está conectada. «Ver cómo funciona» lo explica paso a paso, hasta la primera llamada.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/accounting/integrations"
+          },
+          {
+            "titulo": "Monitask: de qué empresa es cada persona",
+            "texto": "En Actividad se puede filtrar por empresa. En Integraciones, cada conexión dice con qué cuenta de Monitask se entró y avisa si está repetida en otra.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/equipo/actividad"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.19",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.19",

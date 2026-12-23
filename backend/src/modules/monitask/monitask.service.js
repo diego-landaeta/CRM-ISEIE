@@ -70,6 +70,19 @@ export function urlDeVuelta(resultado, motivo = null, env = process.env) {
 let enMarcha = false;
 export const sincronizando = () => enMarcha;
 
+/**
+ * Con qué cuenta de Monitask se entró, leído del propio token (es un JWT): su correo y
+ * su empresa allí. Solo para enseñarlo; sin token, o si no se puede leer, null.
+ */
+export function cuentaDe(c) {
+  if (!c?.access_cifrado) return null;
+  try {
+    const carga = JSON.parse(Buffer.from(decrypt(c.access_cifrado, c.access_iv, c.access_tag).split('.')[1], 'base64url').toString('utf8'));
+    const empresa = carga.CompanyId ?? carga.companyId ?? null;
+    return carga.email || empresa ? { correo: carga.email || null, empresa: empresa == null ? null : String(empresa) } : null;
+  } catch { return null; }
+}
+
 /** Lo que enseña la tarjeta de UNA conexión. Nunca un secreto ni un token, ni cifrado. */
 function estadoDe(c, env = process.env) {
   return {
@@ -91,6 +104,7 @@ function estadoDe(c, env = process.env) {
     ultima_sync: c?.ultima_sync_resultado || null,
     ultimo_error: c?.ultimo_error || null,
     ultimo_error_at: c?.ultimo_error_at || null,
+    cuenta: cuentaDe(c)?.correo || null,
   };
 }
 
@@ -101,11 +115,18 @@ function estadoDe(c, env = process.env) {
 export async function estado(env = process.env) {
   const lista = await model.conexiones();
   const principal = lista.find((c) => Number(c.id) === 1) || null;
+  // Dos sociedades con la misma cuenta de Monitask traen las mismas horas: se avisa.
+  const empresas = new Map(lista.map((c) => [Number(c.id), cuentaDe(c)?.empresa || null]));
+  const repetida = (c) => {
+    const suya = empresas.get(Number(c.id));
+    const otra = suya && lista.find((o) => Number(o.id) !== Number(c.id) && empresas.get(Number(o.id)) === suya);
+    return otra ? (otra.nombre || otra.issuer_nombre || `Cuenta ${otra.id}`) : null;
+  };
   return {
     activo: monitaskActivo(env),
     ...estadoDe(principal, env),
     id: 1,
-    conexiones: lista.map((c) => estadoDe(c, env)),
+    conexiones: lista.map((c) => ({ ...estadoDe(c, env), cuenta_repetida_con: repetida(c) })),
     sincronizando: enMarcha,
   };
 }
@@ -531,6 +552,8 @@ export async function actividad({ desde, hasta, ambito, monitaskId = null, proye
     colaborador_nombre: f.colaborador_nombre,
     user_id: f.user_id,
     usuario_nombre: f.usuario_nombre,
+    conexion_id: f.conexion_id == null ? null : Number(f.conexion_id),
+    empresa: f.empresa || null,
     horas: horas(f.segundos),
     horas_activas: f.segundos_activos === null ? null : horas(f.segundos_activos),
     actividad_pct: pct(f.segundos_activos, f.segundos_medidos),

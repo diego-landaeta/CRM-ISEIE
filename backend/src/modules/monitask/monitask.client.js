@@ -64,6 +64,9 @@ export function urlDeAutorizacion({ clientId, redirectUri, state, codeChallenge,
     redirect_uri: redirectUri,
     scope: alcances(env),
     state,
+    // Siempre pide la cuenta: con la sesión de otra empresa abierta, Monitask entraba con ella
+    // sin preguntar y las horas de una acababan en la otra (23/12/2026).
+    prompt: 'login',
     ...(codeChallenge ? { code_challenge: codeChallenge, code_challenge_method: 'S256' } : {}),
   });
   return `${URL_AUTORIZAR}?${p}`;

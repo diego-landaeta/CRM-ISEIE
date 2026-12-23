@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1060 rutas en 75 módulos, y 31 acciones con condición dentro de una ruta.
+1061 rutas en 75 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1480,6 +1480,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | (anónima) | `PUT /api/zadarma/empresas/:issuerId` | (no existía) | (ruta nueva) | `integrations.edit` |
 | (anónima) | `POST /api/zadarma/empresas/:issuerId/probar` | (no existía) | (ruta nueva) | `integrations.edit` |
 | (anónima) | `DELETE /api/zadarma/empresas/:issuerId` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `GET /api/zadarma/empresas/:issuerId/centralita` | (no existía) | (ruta nueva) | `integrations.view` |
 | (anónima) | `GET /api/zadarma/empresas/:issuerId/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
 | (anónima) | `PUT /api/zadarma/empresas/:issuerId/extensiones` | (no existía) | (ruta nueva) | `integrations.edit` |
 

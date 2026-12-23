@@ -28,6 +28,10 @@ export interface ConexionMonitask {
     // Cuántas entradas y tramos de actividad mandó Monitask y cuántas entendió el CRM.
     leidas?: { entradas?: { llegan: number; se_entienden: number }; actividad?: { llegan: number; se_entienden: number } };
   } | null;
+  /** El correo de Monitask con el que se entró en esta cuenta. */
+  cuenta?: string | null;
+  /** Otra sociedad conectada con la MISMA cuenta de Monitask: una de las dos sobra. */
+  cuenta_repetida_con?: string | null;
   ultimo_error: string | null;
   ultimo_error_at: string | null;
 }
@@ -49,6 +53,9 @@ export interface ActividadPersona {
   colaborador_nombre: string | null;
   user_id: number | null;
   usuario_nombre: string | null;
+  conexion_id?: number | null;
+  /** La sociedad de cuya cuenta de Monitask llegó. */
+  empresa?: string | null;
   horas: number;
   horas_activas: number | null;
   actividad_pct: number | null;

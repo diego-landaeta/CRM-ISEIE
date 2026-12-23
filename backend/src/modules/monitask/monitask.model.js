@@ -328,6 +328,7 @@ export async function actividadPorPersona({ desde, hasta, ambito, monitaskId = n
     `SELECT mp.monitask_id, mp.nombre, mp.correo,
             mp.colaborador_id, c.nombre AS colaborador_nombre,
             mp.user_id, u.nombre AS usuario_nombre,
+            mp.conexion_id, COALESCE(mc.nombre, ii.razon_social) AS empresa,
             COALESCE(SUM(d.segundos), 0)::int AS segundos,
             SUM(d.segundos_activos)::int AS segundos_activos,
             COALESCE(SUM(d.segundos) FILTER (WHERE d.segundos_activos IS NOT NULL), 0)::int AS segundos_medidos,
@@ -336,6 +337,8 @@ export async function actividadPorPersona({ desde, hasta, ambito, monitaskId = n
        LEFT JOIN monitask_dias d ON d.monitask_id = mp.monitask_id AND d.dia BETWEEN $1::date AND $2::date
        LEFT JOIN colaboradores c ON c.id = mp.colaborador_id
        LEFT JOIN users u ON u.id = mp.user_id
+       LEFT JOIN monitask_conexion mc ON mc.id = mp.conexion_id
+       LEFT JOIN invoice_issuers ii ON ii.id = mc.issuer_id
       WHERE ${EN_AMBITO('$3')}
         AND ($4::bigint IS NULL OR mp.monitask_id = $4)
         AND ($5::text IS NULL OR EXISTS (
@@ -343,7 +346,7 @@ export async function actividadPorPersona({ desde, hasta, ambito, monitaskId = n
                WHERE d2.monitask_id = mp.monitask_id AND d2.dia BETWEEN $1::date AND $2::date
                  AND p->>'nombre' ILIKE $5))
         AND COALESCE(mp.emparejado, '') <> 'ninguno'
-      GROUP BY mp.monitask_id, c.nombre, u.nombre
+      GROUP BY mp.monitask_id, c.nombre, u.nombre, mc.nombre, ii.razon_social
       ORDER BY segundos DESC, mp.nombre`,
     [desde, hasta, ambito, monitaskId, filtroProyecto]
   );

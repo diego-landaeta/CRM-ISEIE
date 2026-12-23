@@ -23049,6 +23049,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/zadarma/empresas/:issuerId/centralita",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas/:issuerId/centralita",
+  "relativa": "GET /empresas/:issuerId/centralita",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/zadarma/empresas/:issuerId/extensiones",
   "tipo": "ruta",
   "modulo": "zadarma",

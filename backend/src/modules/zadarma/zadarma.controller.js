@@ -108,6 +108,7 @@ export async function empresas(req, res, next) {
 export const guardarEmpresa = deEmpresa((req, id) => empresa.guardar(req.user, id, validar(cuentaSchema, req.body || {})));
 export const probarEmpresa = deEmpresa((req, id) => empresa.probar(req.user, id));
 export const quitarEmpresa = deEmpresa((req, id) => empresa.quitar(req.user, id));
+export const centralitaEmpresa = deEmpresa((req, id) => empresa.centralita(req.user, id));
 export const extensionesEmpresa = deEmpresa((req, id) => empresa.extensiones(req.user, id));
 // PUT /api/zadarma/empresas/:issuerId/extensiones  { extensiones: [{ user_id, extension }] }
 export const guardarExtensionesEmpresa = deEmpresa((req, id) => empresa.guardarExtensiones(
