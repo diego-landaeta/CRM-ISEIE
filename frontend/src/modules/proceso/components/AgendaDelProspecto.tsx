@@ -51,6 +51,7 @@ export default function AgendaDelProspecto({
   alCopiar,
   alCorreo,
   alCambiar,
+  contactos,
 }: {
   leadId: number;
   /** De qué proyecto es: sus plantillas son las que valen. */
@@ -68,6 +69,8 @@ export default function AgendaDelProspecto({
    * refresca, la cabecera sigue enseñando el de antes.
    */
   alCambiar?: () => void;
+  /** Cuántas interacciones tiene: al registrar una se vuelve a pedir la agenda. */
+  contactos?: number;
 }) {
   const [pasos, setPasos] = useState<PasoDeLead[] | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -80,7 +83,7 @@ export default function AgendaDelProspecto({
       .catch(() => { if (vivo) setPasos([]); })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
-  }, [leadId]);
+  }, [leadId, contactos]);
 
   async function alternar(p: PasoDeLead) {
     if (guardando) return;
@@ -147,7 +150,8 @@ export default function AgendaDelProspecto({
 
   // El que ya cubrio un contacto no cuenta (13/10): es el mismo paso que la cola.
   const siguiente = pasos.find((p) => !p.hecho && p.estado === 'pendiente' && !p.con_contacto) || null;
-  const hechos = pasos.filter((p) => p.hecho).length;
+  // Los que ya cubrió un contacto de antes salen tachados igual que los marcados.
+  const hechos = pasos.filter((p) => p.hecho || p.con_contacto).length;
 
   return (
     // `data-recorrido`: el paso «El proceso comercial» del recorrido de la ficha (#619).
@@ -258,7 +262,7 @@ export default function AgendaDelProspecto({
       ) : (
         <p className="mb-3 text-[11px] text-muted-foreground">
           {pasos.some((p) => !p.hecho && p.estado === 'pendiente')
-            ? 'Al día: los pasos que quedan ya tienen un contacto apuntado. Táchalos cuando estén dados.'
+            ? 'Al día: todos los pasos tienen ya su contacto.'
             : 'No queda ningún paso pendiente con esta persona.'}
         </p>
       )}
@@ -280,7 +284,7 @@ export default function AgendaDelProspecto({
                   p.a_mano
                     ? `Lo marcó ${p.hecho_por_nombre || 'alguien'}. Púlsalo para desmarcarlo.`
                     : conContacto
-                      ? 'Ya hay un contacto apuntado para este paso. Márcalo cuando lo hayas dado.'
+                      ? 'Ya cubierto por un contacto apuntado.'
                       : 'Marcar este paso como hecho'
                 }
                 className={
@@ -293,11 +297,13 @@ export default function AgendaDelProspecto({
                     ? <CircleNotch size={14} className="animate-spin text-muted-foreground" />
                     : p.hecho
                       ? <CheckCircle size={14} weight="fill" className="text-success" />
+                      : conContacto
+                       ? <CheckCircle size={14} weight="regular" className="text-success" />
                       : p.vencido
                        ? <WarningCircle size={14} weight="fill" className="text-destructive" />
                         : <Circle size={14} className="text-muted-foreground/40" />}
                 </span>
-                <span className={`min-w-0 flex-1 truncate ${p.hecho ? 'text-muted-foreground line-through' : esSiguiente ? 'font-semibold' : ''}`}>
+                <span className={`min-w-0 flex-1 truncate ${p.hecho || conContacto ? 'text-muted-foreground line-through' : esSiguiente ? 'font-semibold' : ''}`}>
                   {p.nombre || p.clave}
                 </span>
                 {conContacto && (
@@ -327,7 +333,8 @@ export default function AgendaDelProspecto({
 
       {/* Que se sepa sin preguntar: la casilla no manda nada, solo apunta. */}
       <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
-        Marca cada paso cuando lo hayas dado: apuntar el contacto no lo marca solo.
+        Al registrar un contacto se tacha solo el paso que toca, uno por día. También
+        puedes marcarlo o desmarcarlo aquí.
         La casilla no envía nada.
       </p>
 
