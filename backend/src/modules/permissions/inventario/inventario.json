@@ -2559,6 +2559,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/connectors/lectura-mensajes",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/lectura-mensajes",
+  "relativa": "GET /lectura-mensajes",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "connectors.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/connectors/lectura-mensajes/:empresaId/control",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/lectura-mensajes/:empresaId/control",
+  "relativa": "GET /lectura-mensajes/:empresaId/control",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.administrar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/connectors/:id/mcp-url",
   "tipo": "ruta",
   "modulo": "connectors",
