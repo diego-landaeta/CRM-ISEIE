@@ -292,7 +292,7 @@ describe('Análisis de ventas · los filtros en la dirección', () => {
       compartidas: 'solo', search: 'ana', page: 2, from: '2026-01-01', to: '2026-06-30',
     }));
     expect(screen.getByLabelText('Reparto')).toHaveValue('solo');
-    expect(screen.getByPlaceholderText('Cliente, email o programa…')).toHaveValue('ana');
+    expect(screen.getByPlaceholderText('Cliente, email, programa o ID de ficha…')).toHaveValue('ana');
   });
 
   it('cambiar el filtro cambia la dirección y vuelve a la primera página', async () => {
@@ -308,7 +308,7 @@ describe('Análisis de ventas · los filtros en la dirección', () => {
 
   it('buscar y cambiar de vista también van a la dirección', async () => {
     const { busqueda } = abrir(SalesAnalysisPage, ANALISIS, ANALISIS);
-    fireEvent.change(screen.getByPlaceholderText('Cliente, email o programa…'), { target: { value: ' Luis ' } });
+    fireEvent.change(screen.getByPlaceholderText('Cliente, email, programa o ID de ficha…'), { target: { value: ' Luis ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
     await waitFor(() => expect(busqueda().get('q')).toBe('Luis'));
     fireEvent.click(screen.getByRole('button', { name: /Por asesora/ }));
@@ -331,7 +331,7 @@ describe('Análisis de ventas · los filtros en la dirección', () => {
     await waitFor(() => expect(busqueda().get('reparto')).toBeNull());
     expect(busqueda().get('q')).toBeNull();
     expect(busqueda().get('desde')).toBeNull();
-    expect(screen.getByPlaceholderText('Cliente, email o programa…')).toHaveValue('');
+    expect(screen.getByPlaceholderText('Cliente, email, programa o ID de ficha…')).toHaveValue('');
     await waitFor(() => expect(ultima('/ventas/resumen')).not.toHaveProperty('compartidas'));
   });
 });

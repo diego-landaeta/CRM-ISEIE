@@ -52,7 +52,7 @@ const EXTENSIONES = {
   'application/pdf': 'pdf',
 };
 
-const extensionDe = (mime, nombreArchivo) => {
+export const extensionDe = (mime, nombreArchivo) => {
   const limpio = String(mime || '').split(';')[0].trim();
   if (EXTENSIONES[limpio]) return EXTENSIONES[limpio];
   const delNombre = String(nombreArchivo || '').split('.').pop();

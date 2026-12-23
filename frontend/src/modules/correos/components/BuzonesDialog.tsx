@@ -13,6 +13,7 @@ import { invoicesApi } from '@/modules/invoices/api/invoices.api';
 import {
   correosApi, type Buzon, type BuzonForm, type OfertaCorreoEmpresa,
 } from '../api/correos.api';
+import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 /**
  * Los buzones de correo que lee la Bandeja (CRM-ISEIE#701, gemela de CRM#1032).
@@ -404,6 +405,7 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
   return (
     <form onSubmit={guardar} className="flex-1 flex flex-col min-h-0">
       <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <GuiaBuzon nuevo={!cambio} />
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className={ROTULO}>Nombre *</span>
@@ -499,5 +501,26 @@ function FormBuzon({ buzon, onCancelar, onGuardado }: {
         </button>
       </footer>
     </form>
+  );
+}
+
+/** El paso a paso de un buzón (#893). */
+function GuiaBuzon({ nuevo }: { nuevo: boolean }) {
+  return (
+    <PasoAPaso
+      id="buzon"
+      abiertoAlEmpezar={nuevo}
+      que={<>Un buzón de correo de la empresa (facturación, soporte, admisiones…) que el CRM lee para la Bandeja y por el que envía. Se conecta con su dirección y su contraseña, como en cualquier programa de correo.</>}
+      pasos={[
+        <>Si el buzón aún no existe, créalo en Hostinger: <EnlaceFuera href="https://hpanel.hostinger.com/emails">hPanel › Correos electrónicos</EnlaceFuera> › el dominio › <Ruta>Crear cuenta de correo</Ruta>. Ahí mismo se le pone o se le cambia la contraseña.</>,
+        <><Ruta>Nombre</Ruta>: cómo lo verás en la Bandeja, por ejemplo «Facturación ISEIE».</>,
+        <><Ruta>Dirección del buzón</Ruta> y <Ruta>Contraseña</Ruta>: las mismas con que se entra en el webmail de Hostinger.</>,
+        <><Ruta>Campus</Ruta>: de quién es (déjalo en «Todos los campus» si eres soporte o superadmin y no es de uno solo). <Ruta>Empresa de facturación</Ruta>: elígela si por este buzón salen las facturas de esa empresa; si no, déjalo en «No es de facturación».</>,
+        <>Si el correo no es de Hostinger, abre <Ruta>Servidor (si no es Hostinger)</Ruta> y pon el servidor IMAP y el puerto que da tu proveedor (en Gmail, <code>imap.gmail.com</code>, 993, y una «contraseña de aplicación» en lugar de la normal).</>,
+        <>Pulsa <Ruta>Probar conexión</Ruta> antes de guardar y, si entra, <Ruta>{nuevo ? 'Conectar' : 'Guardar'}</Ruta>.</>,
+      ]}
+      alGuardar={<>La contraseña se guarda cifrada y no se vuelve a enseñar, ni a ti; para cambiarla, escribe la nueva al editar el buzón. Desde ese momento la Bandeja lee este buzón en vez del que hubiera en el servidor.</>}
+      comprobar={<>«Probar conexión» dice si entra o por qué no (contraseña, servidor o puerto). Después, el buzón sale en esta lista con cuándo se leyó por última vez y en el selector de la Bandeja; mándale un correo de prueba y debe aparecer en unos minutos.</>}
+    />
   );
 }

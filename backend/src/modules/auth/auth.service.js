@@ -58,7 +58,11 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export async function login(email, password, ipAddress) {
+/**
+ * El usuario de ese correo y contraseña, o el error de siempre. Lo comparten el
+ * login de la web y el de la app de escritorio de WhatsApp (CRM#1572).
+ */
+export async function comprobarCredenciales(email, password) {
   const user = await authModel.findUserByEmail(email);
   if (!user) {
     throw new AppError('Credenciales incorrectas', 401, 'INVALID_CREDENTIALS');
@@ -72,6 +76,11 @@ export async function login(email, password, ipAddress) {
   if (!validPassword) {
     throw new AppError('Credenciales incorrectas', 401, 'INVALID_CREDENTIALS');
   }
+  return user;
+}
+
+export async function login(email, password, ipAddress) {
+  const user = await comprobarCredenciales(email, password);
 
   const projects = await authModel.getUserProjects(user.id, user.role);
   const activeProjectId = projects.length > 0 ? projects[0].id : null;
