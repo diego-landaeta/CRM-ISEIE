@@ -1,3 +1,5 @@
+import Persona from '@/shared/components/ui/Persona';
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
@@ -494,11 +496,11 @@ export default function ClientsPage() {
                       onClick={() => navigate(`/clients/${item.id}`)}
                     >
                       <td className="px-4 py-3 font-semibold whitespace-nowrap">
-                        <div>{item.nombre}</div>
+                        <Persona nombre={item.nombre} />
                         {item.suspendido_moodle && <SuspendidoEnMoodle />}
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{item.email || '—'}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground font-mono whitespace-nowrap">
+                      <td className="px-4 py-3 text-muted-foreground tabular-nums whitespace-nowrap">
                         {item.telefono || '—'}
                       </td>
                       <td className="px-4 py-3">
@@ -511,7 +513,7 @@ export default function ClientsPage() {
                         <InstallmentsCell client={item} />
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span className="inline-flex min-w-8 justify-center px-2 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300 text-xs font-semibold tabular-nums">
+                        <span className="tabular-nums">
                           {Number(item.total_pagos) || 0}
                         </span>
                       </td>
@@ -547,7 +549,8 @@ export default function ClientsPage() {
                     className="p-4 space-y-3 cursor-pointer active:bg-muted/40 transition-colors"
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                      <Iniciales nombre={item.nombre} neutro />
+                      <div className="min-w-0 flex-1">
                         <div className="font-semibold truncate">{item.nombre}</div>
                         {item.suspendido_moodle && <SuspendidoEnMoodle />}
                         <div className="text-xs text-muted-foreground truncate">{item.email}</div>

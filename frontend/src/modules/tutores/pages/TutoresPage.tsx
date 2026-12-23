@@ -1,3 +1,4 @@
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GraduationCap, Plus, X, Warning, Trash, CheckCircle, Copy, ArrowsClockwise, Key, UserMinus, PencilSimple, MagnifyingGlass, Bank } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -546,9 +547,11 @@ export default function TutoresPage() {
   const fila = (t: Tutor) => (
     <button key={t.id} type="button" onClick={() => elegir(t)}
       aria-current={t.id === elegido?.id ? 'true' : undefined}
-      className={`w-full text-left px-4 py-2.5 transition-colors border-l-2 lg:px-6 ${
+      className={`grid w-full grid-cols-[32px_minmax(0,1fr)] gap-x-2.5 text-left px-4 py-2.5 transition-colors border-l-2 lg:px-6 ${
         t.id === elegido?.id ? 'bg-primary/10 border-l-primary' : 'hover:bg-muted/50 border-l-transparent'
       }`}>
+      <Iniciales nombre={t.nombre} neutro />
+      <div className="min-w-0">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-sm truncate">{t.nombre}</span>
         <span className={`text-[11px] ${grisDeFila(t)} shrink-0 tabular-nums`}>
@@ -585,6 +588,7 @@ export default function TutoresPage() {
           aún no ha entrado
         </div>
       )}
+      </div>
     </button>
   );
 

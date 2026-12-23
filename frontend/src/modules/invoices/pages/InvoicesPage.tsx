@@ -1,3 +1,4 @@
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useEffect, useState, useCallback, type ReactNode } from 'react';
 import { Receipt, Eye, PaperPlaneTilt, CheckCircle, X, MagnifyingGlass, Gear, ArrowCounterClockwise, FileText, DownloadSimple, Trash, LinkSimple, ArrowUUpLeft, PencilSimple, CalendarBlank, CaretRight } from '@phosphor-icons/react';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
@@ -927,8 +928,13 @@ export default function InvoicesPage() {
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:text-xs max-sm:text-muted-foreground">{fmtDate(inv.fecha_emision)}</td>
                   <td className="px-3 py-2 max-sm:col-start-1 max-sm:row-start-1">
-                    <div className="font-medium">{inv.cliente_nombre}</div>
-                    <div className="text-[11px] text-muted-foreground max-sm:hidden">{inv.cliente_nif}</div>
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Iniciales nombre={inv.cliente_nombre} neutro className="max-sm:hidden" />
+                      <div className="min-w-0">
+                        <div className="font-medium">{inv.cliente_nombre}</div>
+                        <div className="text-xs text-tenue max-sm:hidden">{inv.cliente_nif}</div>
+                      </div>
+                    </div>
                   </td>
                   {porSociedad && (
                     <td className="px-3 py-2 text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-4">{inv.proyecto_nombre || '—'}</td>

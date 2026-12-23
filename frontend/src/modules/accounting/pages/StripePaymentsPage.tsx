@@ -1,3 +1,4 @@
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useEffect, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -225,8 +226,13 @@ export default function StripePaymentsPage() {
                     {fmtDate(p.stripe_created_at)}
                   </Td>
                   <Td className="py-2 max-sm:contents">
-                    <div className="truncate font-medium max-sm:col-start-1 max-sm:row-start-1">{p.customer_name || '—'}</div>
-                    <div className="truncate text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">{p.customer_email || '—'}</div>
+                    <div className="flex min-w-0 items-center gap-2.5 max-sm:contents">
+                      <Iniciales nombre={p.customer_name || p.customer_email} neutro className="max-sm:hidden" />
+                      <div className="min-w-0 max-sm:contents">
+                        <div className="truncate font-medium max-sm:col-start-1 max-sm:row-start-1">{p.customer_name || '—'}</div>
+                        <div className="truncate text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">{p.customer_email || '—'}</div>
+                      </div>
+                    </div>
                   </Td>
                   <Td numero className="py-2 font-semibold max-sm:col-start-2 max-sm:row-start-1">
                     {fmt(p.amount)}

@@ -1,3 +1,4 @@
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowsClockwise, ChatCircleText, LockKey, MagnifyingGlass } from '@phosphor-icons/react';
@@ -229,7 +230,9 @@ export default function ConsultasPage() {
         <ul className="divide-y divide-border rounded-lg border border-border bg-card" aria-label="Consultas" data-recorrido="consultas-lista">
           {lista.map((c) => (
             <li key={c.id}>
-              <Link to={`/consultas/${c.id}`} className="block px-4 py-3 hover:bg-muted/50">
+              <Link to={`/consultas/${c.id}`} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 px-4 py-3 hover:bg-muted/50">
+                <Iniciales nombre={c.alumno_nombre} neutro />
+                <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-sm">{c.alumno_nombre || 'Alumno sin nombre'}</span>
                   <Semaforo c={c} plazoHoras={plazo} />
@@ -240,6 +243,7 @@ export default function ConsultasPage() {
                   {c.sin_enviar > 0 ? ' · respuesta sin llegar al campus' : ''}
                 </p>
                 {c.ultimo_mensaje && <p className="mt-1 text-sm text-foreground line-clamp-2">{c.ultimo_mensaje}</p>}
+                </div>
               </Link>
             </li>
           ))}

@@ -1,3 +1,4 @@
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LinkSimple, Plus, Copy, XCircle, ArrowSquareOut } from '@phosphor-icons/react';
@@ -193,48 +194,57 @@ export default function LinksDePagoPage() {
               const vivo = l.estado === 'creado' || l.estado === 'abierto';
               const est = ESTADOS[l.estado] || ESTADOS.creado;
               return (
-                <li key={l.id} className="p-3 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-id={l.id}>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${est.tono}`} data-recorrido="links-pantalla-estado">{est.texto}</span>
-                  <span className="font-semibold tabular-nums">
-                    {dinero(l.importe, l.moneda)}
-                    {/* Con descuento (CRM#982), el precio de antes, tachado. */}
-                    {l.descuento_tipo && Number(l.descuento_importe) > 0 && l.precio_original != null && (
-                      <s className="font-normal text-xs text-muted-foreground ml-1" title="Precio antes del descuento">{dinero(l.precio_original, l.moneda)}</s>
-                    )}
-                    {l.modalidad === 'cuotas' && l.num_cuotas
-                      ? <span className="font-normal text-xs text-muted-foreground">
-                        {l.importe_inicial != null ? ` · ${resumenDelPlan(l)}` : ` en ${l.num_cuotas} cuotas (${dinero(l.importe_cuota, l.moneda)} con el link)`}
+                <li key={l.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3.5 text-[13.5px] lg:grid-cols-[32px_minmax(0,1fr)_auto] lg:px-6" data-link-id={l.id}>
+                  <Iniciales nombre={l.lead_nombre} neutro />
+                  <div className="min-w-0">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      {/* Un link sin prospecto (20/11): al pagarse, el CRM le pone el prospecto y la venta que crea. */}
+                      {l.lead_id
+                        ? <Link to={`/leads/${l.lead_id}`} className="font-medium underline-offset-2 hover:underline min-w-0 truncate">{l.lead_nombre || `Prospecto ${l.lead_id}`}</Link>
+                        : <span className="text-muted-foreground">Sin prospecto todavía</span>}
+                      <span className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${est.tono}`} data-recorrido="links-pantalla-estado">{est.texto}</span>
+                      {/* ── CRM#986 · códigos promocionales: el que usó el alumno, o que el link los admite ── */}
+                      {l.promo_codigo || Number(l.promo_descuento) > 0 ? (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold whitespace-nowrap" title="Código promocional que usó el alumno">
+                          {l.promo_codigo || 'Código'} −{dinero(l.promo_descuento, l.moneda)}
+                        </span>
+                      ) : l.codigos_promo && vivo ? (
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">admite códigos</span>
+                      ) : null}
+                      {/* ── fin CRM#986 ── */}
+                    </div>
+                    <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {dinero(l.importe, l.moneda)}
+                        {/* Con descuento (CRM#982), el precio de antes, tachado. */}
+                        {l.descuento_tipo && Number(l.descuento_importe) > 0 && l.precio_original != null && (
+                          <s className="font-normal text-xs text-muted-foreground ml-1" title="Precio antes del descuento">{dinero(l.precio_original, l.moneda)}</s>
+                        )}
+                        {l.modalidad === 'cuotas' && l.num_cuotas
+                          ? <span className="font-normal text-xs text-muted-foreground">
+                            {l.importe_inicial != null ? ` · ${resumenDelPlan(l)}` : ` en ${l.num_cuotas} cuotas (${dinero(l.importe_cuota, l.moneda)} con el link)`}
+                          </span>
+                          : null}
                       </span>
-                      : null}
-                  </span>
-                  {/* ── CRM#986 · códigos promocionales: el que usó el alumno, o que el link los admite ── */}
-                  {l.promo_codigo || Number(l.promo_descuento) > 0 ? (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold whitespace-nowrap" title="Código promocional que usó el alumno">
-                      {l.promo_codigo || 'Código'} −{dinero(l.promo_descuento, l.moneda)}
-                    </span>
-                  ) : l.codigos_promo && vivo ? (
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">admite códigos</span>
-                  ) : null}
-                  {/* ── fin CRM#986 ── */}
-                  {/* Un link sin prospecto (20/11): al pagarse, el CRM le pone el prospecto y la venta que crea. */}
-                  {l.lead_id
-                    ? <Link to={`/leads/${l.lead_id}`} className="font-medium underline-offset-2 hover:underline truncate max-w-[200px]">{l.lead_nombre || `Prospecto ${l.lead_id}`}</Link>
-                    : <span className="text-muted-foreground italic">Sin prospecto todavía</span>}
-                  <span className="text-xs text-muted-foreground truncate max-w-[240px]" title={l.product_nombre || ''}>{l.product_nombre || '—'}</span>
-                  {l.conversion_id
-                    ? <Link to={`/ventas/${l.conversion_id}`} className="text-xs underline" title={l.venta_producto_nombre || ''} data-recorrido="links-pantalla-venta">Venta n.º {l.conversion_id}</Link>
-                    : <span className="text-xs text-muted-foreground" data-recorrido="links-pantalla-venta">{l.estado === 'creado' || l.estado === 'abierto' ? 'la venta se crea al pagar' : 'sin venta'}</span>}
-                  <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
-                    {l.project_nombre ? `${l.project_nombre} · ` : ''}{l.creado_por_nombre || '—'} · {cuando(l.created_at)}
-                    {vivo && l.caduca_el && <> · caduca {cuando(l.caduca_el)}</>}
-                    {l.estado === 'pagado' && l.pagado_el && <> · pagado {cuando(l.pagado_el)}</>}
-                    {l.estado === 'caducado' && l.caduca_el && <> · caducó {cuando(l.caduca_el)}</>}
-                    {l.estado === 'anulado' && <> · anulado: {l.motivo_anulacion}</>}
-                  </span>
-                  <DatosDeSeguimiento link={l} />
-                  <span className="ml-auto flex flex-wrap items-center gap-1.5" data-recorrido="links-pantalla-acciones">
+                      <span aria-hidden="true">·</span>
+                      <span className="min-w-0 max-w-full truncate" title={l.product_nombre || ''}>{l.product_nombre || '—'}</span>
+                      <span aria-hidden="true">·</span>
+                      {l.conversion_id
+                        ? <Link to={`/ventas/${l.conversion_id}`} className="underline" title={l.venta_producto_nombre || ''} data-recorrido="links-pantalla-venta">Venta n.º {l.conversion_id}</Link>
+                        : <span className="text-muted-foreground" data-recorrido="links-pantalla-venta">{l.estado === 'creado' || l.estado === 'abierto' ? 'la venta se crea al pagar' : 'sin venta'}</span>}
+                    </div>
+                      <p className="mt-0.5 text-xs text-tenue">
+                        {l.project_nombre ? `${l.project_nombre} · ` : ''}{l.creado_por_nombre || '—'} · {cuando(l.created_at)}
+                        {vivo && l.caduca_el && <> · caduca {cuando(l.caduca_el)}</>}
+                        {l.estado === 'pagado' && l.pagado_el && <> · pagado {cuando(l.pagado_el)}</>}
+                        {l.estado === 'caducado' && l.caduca_el && <> · caducó {cuando(l.caduca_el)}</>}
+                        {l.estado === 'anulado' && <> · anulado: {l.motivo_anulacion}</>}
+                      </p>
+                      <DatosDeSeguimiento link={l} />
+                  </div>
+                  <span className="col-start-2 flex flex-wrap items-center gap-1.5 self-center lg:col-start-3 lg:justify-end" data-recorrido="links-pantalla-acciones">
                     {vivo && l.url && (
-                      <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[240px]" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</span>
+                      <span className="max-w-[220px] truncate text-xs text-tenue lg:hidden 2xl:inline" title={l.url}>{l.url.replace(/^https?:\/\//, '')}</span>
                     )}
                     <BotonRenovar link={l} onRenovado={() => cargar()} />
                     <EnviarLink link={l} />

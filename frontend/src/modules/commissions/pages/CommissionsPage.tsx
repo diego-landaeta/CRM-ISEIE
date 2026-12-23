@@ -1,3 +1,4 @@
+import Persona from '@/shared/components/ui/Persona';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -253,10 +254,7 @@ export default function CommissionsPage() {
               <div className="divide-y divide-border">
                 {visible.map((r) => (
                   <div key={r.id} className="px-4 lg:px-6 py-3 md:grid md:grid-cols-[1.4fr_1.2fr_0.8fr_0.5fr_0.7fr_0.7fr_0.4fr] md:gap-3 md:items-center hover:bg-muted/40 transition-colors">
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">{r.user_nombre}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{r.lead_nombre}</div>
-                    </div>
+                    <Persona nombre={r.user_nombre} debajo={r.lead_nombre} />
                     <div className="text-xs text-muted-foreground truncate mt-1 md:mt-0">{r.product_nombre || r.producto_contratado}</div>
                     <div className="text-xs text-muted-foreground tabular-nums">{fmt(r.importe_base)}</div>
                     <div className="text-xs tabular-nums">{pctFmt(r.pct)}</div>

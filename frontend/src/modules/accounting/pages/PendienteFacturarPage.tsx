@@ -2,6 +2,7 @@
 // o cualquier conversion con importe_total = 0, para que las gestoras las
 // completen con el importe real.
 
+import Persona from '@/shared/components/ui/Persona';
 import { useState, useEffect, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { formatDate } from '@/shared/lib/format';
@@ -140,14 +141,15 @@ export default function PendienteFacturarPage() {
                 {items.map((c) => (
                   <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="font-semibold text-primary hover:underline">
-                        {c.lead_nombre || `Lead #${c.lead_id}`}
-                      </button>
-                      {c.lead_email && <p className="text-xs text-muted-foreground">{c.lead_email}</p>}
+                      <Persona nombre={c.lead_nombre} debajo={c.lead_email}>
+                        <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="hover:underline underline-offset-4">
+                          {c.lead_nombre || `Prospecto ${c.lead_id}`}
+                        </button>
+                      </Persona>
                     </td>
                     <td className="px-4 py-3">{c.producto_contratado || <span className="italic text-muted-foreground">Sin programa</span>}</td>
                     <td className="px-4 py-3 text-muted-foreground">{fmtDate(c.fecha_conversion)}</td>
-                    <td className="px-4 py-3 text-right tabular-nums font-bold text-amber-700 dark:text-amber-400">
+                    <td className="px-4 py-3 text-right tabular-nums font-semibold">
                       {fmt(c.importe_total)}
                     </td>
                     <td className="px-4 py-3 text-right">

@@ -1,3 +1,4 @@
+import Persona from '@/shared/components/ui/Persona';
 import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -410,8 +411,7 @@ export default function MatriculasPage() {
                   {data.map(m => (
                     <tr key={m.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <div className="font-semibold">{m.lead_nombre || '—'}</div>
-                        <div className="text-xs text-muted-foreground">{m.lead_email}</div>
+                        <Persona nombre={m.lead_nombre} debajo={m.lead_email} anchoClassName="max-w-56" />
                       </td>
                       <td className="px-4 py-3 text-xs">{m.curso || '—'}</td>
                       <td className="px-4 py-3 text-xs">

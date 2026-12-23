@@ -1,3 +1,4 @@
+import Persona from '@/shared/components/ui/Persona';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { payableApi } from '../api/payable.api';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -150,8 +151,7 @@ export default function AccountsPayablePage() {
                   {items.map(r => (
                     <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <div className="font-semibold">{r.proveedor}</div>
-                        {r.proyecto_nombre && <div className="text-[10px] text-muted-foreground">{r.proyecto_nombre}</div>}
+                        <Persona nombre={r.proveedor} debajo={r.proyecto_nombre} />
                       </td>
                       <td className="px-4 py-3">{r.concepto}</td>
                       <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted">{r.categoria}</span></td>

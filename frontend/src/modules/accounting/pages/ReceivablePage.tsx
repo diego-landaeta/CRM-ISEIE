@@ -1,3 +1,6 @@
+import Persona from '@/shared/components/ui/Persona';
+import { Badge } from '@/shared/components/ui/badge';
+import { diasHasta } from '@/shared/lib/fechas';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { accountingApi } from '../api/accounting.api';
@@ -308,8 +311,7 @@ export default function ReceivablePage() {
                 {visibles.map(r => (
                   <tr key={`${r.tipo}-${r.ref_id}`} className="border-b last:border-0 hover:bg-muted/30 cursor-pointer" onClick={() => navigate(`/leads/${r.lead_id}`)}>
                     <td className="px-4 py-3">
-                      <div className="font-semibold">{r.cliente}</div>
-                      <div className="text-xs text-muted-foreground">{r.cliente_email}</div>
+                      <Persona nombre={r.cliente} debajo={r.cliente_email} anchoClassName="max-w-56" />
                     </td>
                     {/* Una línea por fila (pasada 1): el concepto largo se corta, con
                         el texto entero al pasar el ratón; proyecto, gestora y fecha no
@@ -326,10 +328,10 @@ export default function ReceivablePage() {
                     <td className={`px-4 py-3 text-right tabular-nums font-semibold ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       {r.vence ? (
-                        <span className={r.vencido ? 'text-destructive font-semibold' : ''}>
-                          {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-1" />}
-                          {formatDate(r.vence)}
-                        </span>
+                        <>
+                          {r.vencido && <div><Badge variant="destructive">Vencida hace {Math.max(1, -(diasHasta(r.vence) ?? -1))} {diasHasta(r.vence) === -1 ? 'día' : 'días'}</Badge></div>}
+                          <span className={r.vencido ? 'text-xs text-tenue' : undefined}>{formatDate(r.vence)}</span>
+                        </>
                       ) : <span className="text-muted-foreground">Sin fecha</span>}
                     </td>
                   </tr>

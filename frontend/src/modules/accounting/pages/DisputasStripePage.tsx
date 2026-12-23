@@ -1,3 +1,4 @@
+import Persona from '@/shared/components/ui/Persona';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowSquareOut, ArrowsClockwise, EnvelopeSimple, CheckCircle, NotePencil } from '@phosphor-icons/react';
@@ -396,8 +397,7 @@ export default function DisputasStripePage() {
                     <tr key={`${d.project_id}-${d.dispute_id}`} className="border-t border-border align-top">
                       <td className="px-3 py-2 whitespace-nowrap">{fecha(d.stripe_created_at)}</td>
                       <td className="px-3 py-2">
-                        <span className="font-medium">{d.customer_name || '—'}</span>
-                        {d.customer_email && <span className="block text-[11px] text-muted-foreground break-all">{d.customer_email}</span>}
+                        <Persona nombre={d.customer_name || d.customer_email} debajo={d.customer_name ? d.customer_email : undefined} anchoClassName="max-w-48" />
                       </td>
                       <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{dinero(d.amount, d.currency)}</td>
                       <td className="px-3 py-2">{MOTIVOS[d.reason || ''] || d.reason || '—'}</td>
