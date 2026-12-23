@@ -13,6 +13,25 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.15",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.15",
+    "intro": "Las facturas hechas a mano de madrugada salen con el día correcto.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "La fecha de la factura es la de España",
+            "texto": "Si hacías una factura a mano sin ponerle fecha entre las 00:00 y la 01:00 (hasta las 02:00 en verano), salía con el día anterior. Ahora sale con el día de España a cualquier hora. Las facturas ya emitidas no cambian.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/accounting/facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.14",
     "fecha": "2026-12-22",
     "titulo": "Versión 3.1.14",
