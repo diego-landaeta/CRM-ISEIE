@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { verifyToken } from '../../shared/middleware/auth.js';
 import { puede } from '../../shared/middleware/permissions.js';
 import { conClaveDeApp } from './whatsapp-app.auth.js';
@@ -8,6 +9,18 @@ const router = Router();
 
 // ── La app (con su clave, sin sesión): PUBLICAS_CON_CLAVE en el inventario ──
 // El cuerpo del archivo lo lee app.js en bruto (express.raw), antes del JSON general.
+// Entrar con el correo y la contraseña del CRM (Diego, 23/12: «con login y ya», sin
+// código). Mismo freno que el login de la web: 10 fallos cada 15 minutos por IP.
+const entrarLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Demasiados intentos. Intenta de nuevo en 15 minutos.', code: 'RATE_LIMITED' },
+});
+router.post('/app/entrar', entrarLimiter, ctrl.entrar);
+router.post('/app/salir', conClaveDeApp, ctrl.salir);
 router.get('/app/yo', conClaveDeApp, ctrl.yo);
 router.post('/app/latido', conClaveDeApp, ctrl.latido);
 router.post('/app/lote', conClaveDeApp, ctrl.lote);
