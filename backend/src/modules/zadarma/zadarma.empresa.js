@@ -218,32 +218,19 @@ export async function extensiones(user, issuerId) {
 export async function guardarExtensiones(user, issuerId, lista) {
   const suyas = await deLaEmpresa(user, issuerId);
   const projectIds = suyas.map((f) => Number(f.project_id));
-  try {
-    await enTransaccion(async (client) => {
-      const { rows } = await client.query(
-        `SELECT project_id, user_id FROM user_projects
-          WHERE active AND project_id = ANY($1::int[]) AND user_id = ANY($2::int[])`,
-        [projectIds, lista.map((x) => x.user_id)]);
-      const dentro = new Set(rows.map((r) => Number(r.user_id)));
-      const fuera = lista.filter((x) => !dentro.has(x.user_id)).map((x) => x.user_id);
-      if (fuera.length) throw new AppError('Alguna de esas personas no está en esta empresa.', 400, 'FUERA_DE_LA_EMPRESA', { user_ids: fuera });
-      // Una extensión es de una sola persona en toda la empresa, aunque no compartan campus.
-      const nuevas = lista.map((x) => x.extension).filter(Boolean);
-      const { rows: ocupadas } = await client.query(
-        `SELECT up.zadarma_extension AS extension, u.nombre FROM user_projects up JOIN users u ON u.id = up.user_id AND u.active
-          WHERE up.active AND up.project_id = ANY($1::int[]) AND up.zadarma_extension = ANY($2::text[])
-            AND NOT (up.user_id = ANY($3::int[])) LIMIT 1`,
-        [projectIds, nuevas, lista.map((x) => x.user_id)]);
-      if (ocupadas.length) throw new AppError(`La extensión ${ocupadas[0].extension} ya es de ${ocupadas[0].nombre}.`, 409, 'EXTENSION_OCUPADA');
-      for (const pid of projectIds) {
-        const aqui = new Set(rows.filter((r) => Number(r.project_id) === pid).map((r) => Number(r.user_id)));
-        const suya = lista.filter((x) => aqui.has(x.user_id));
-        if (suya.length) await model.ponerExtensiones(client, pid, suya);
-      }
-    });
-  } catch (err) {
-    if (err.code === '23505') throw new AppError('Esa extensión ya es de otra persona en esta empresa.', 409, 'EXTENSION_OCUPADA');
-    throw err;
-  }
+  await enTransaccion(async (client) => {
+    const { rows } = await client.query(
+      `SELECT project_id, user_id FROM user_projects
+        WHERE active AND project_id = ANY($1::int[]) AND user_id = ANY($2::int[])`,
+      [projectIds, lista.map((x) => x.user_id)]);
+    const dentro = new Set(rows.map((r) => Number(r.user_id)));
+    const fuera = lista.filter((x) => !dentro.has(x.user_id)).map((x) => x.user_id);
+    if (fuera.length) throw new AppError('Alguna de esas personas no está en esta empresa.', 400, 'FUERA_DE_LA_EMPRESA', { user_ids: fuera });
+    for (const pid of projectIds) {
+      const aqui = new Set(rows.filter((r) => Number(r.project_id) === pid).map((r) => Number(r.user_id)));
+      const suya = lista.filter((x) => aqui.has(x.user_id));
+      if (suya.length) await model.ponerExtensiones(client, pid, suya);
+    }
+  });
   return extensiones(user, issuerId);
 }

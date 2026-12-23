@@ -253,6 +253,24 @@ describe('el aviso de fin de llamada (POST /api/zadarma/webhook)', () => {
     expect(contactos[0].nota).toContain('2 min 05 s');
   });
 
+  it('extensión compartida: cuenta para quien pulsó el botón; sin botón, sin asignar', async () => {
+    await q('UPDATE user_projects SET zadarma_extension = $1 WHERE user_id = $2 AND project_id = $3', ['101', DAYANA.id, A]);
+    try {
+      zadarmaSimulado();
+      expect((await request.post('/api/zadarma/llamar').set(como(DAYANA)).send({ lead_id: L_DAYANA })).status).toBe(200);
+      const ahora = (await q("SELECT to_char(NOW() AT TIME ZONE 'Europe/Madrid', 'YYYY-MM-DD HH24:MI:SS') AS t"))[0].t;
+      const suya = avisoSaliente({ pbx: `${MARCA}-comp1`, destino: '34600333444', inicio: ahora });
+      expect((await enviarAviso(suya, firmaDe(suya))).body.data).toMatchObject({ leadId: L_DAYANA, userId: DAYANA.id });
+      const suelta = avisoSaliente({ pbx: `${MARCA}-comp2`, destino: '34699999993', inicio: ahora });
+      expect((await enviarAviso(suelta, firmaDe(suelta))).body.data).toMatchObject({ userId: null, interaccionId: null });
+    } finally {
+      await q('UPDATE user_projects SET zadarma_extension = $1 WHERE user_id = $2 AND project_id = $3', ['102', DAYANA.id, A]);
+      await q('DELETE FROM llamadas WHERE pbx_call_id = ANY($1::text[])', [[`${MARCA}-comp1`, `${MARCA}-comp2`]]);
+      await q("DELETE FROM lead_interactions WHERE lead_id = $1 AND created_by = $2 AND nota LIKE 'Llamada saliente por Zadarma%'", [L_DAYANA, DAYANA.id]);
+      await q('DELETE FROM llamadas_pedidas WHERE lead_id = $1 AND user_id = $2', [L_DAYANA, DAYANA.id]);
+    }
+  });
+
   it('el mismo aviso firmado con otro pbx_call_id (que no va firmado) tampoco suma', async () => {
     const c = avisoSaliente({ pbx: `${MARCA}-orig`, destino: '34699999992', inicio: '2026-10-16 11:00:00', estado: 'no answer', duracion: 0 });
     expect((await enviarAviso(c, firmaDe(c))).status).toBe(200);
