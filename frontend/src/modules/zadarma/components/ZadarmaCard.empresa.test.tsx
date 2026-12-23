@@ -63,4 +63,13 @@ describe('ZadarmaCard por empresa', () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith('/zadarma/empresas/8', { zona_horaria: 'Europe/Madrid' }));
     await waitFor(() => expect(within(t).queryByTestId('zadarma-faltan')).toBeNull());
   });
+
+  it('el aviso de saldo: solo viaja lo que se cambia', async () => {
+    render(<ZadarmaCard issuerId={8} />);
+    const t = await screen.findByTestId('zadarma-empresa-8');
+    expect((within(t).getByLabelText('Cuando quede esto o menos (€)') as HTMLInputElement).value).toBe('5');
+    fireEvent.change(within(t).getByLabelText('Avisar del saldo bajo a'), { target: { value: 'avisos@ejemplo.test' } });
+    fireEvent.click(within(t).getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/zadarma/empresas/8', { zona_horaria: 'Europe/Madrid', aviso_saldo_correo: 'avisos@ejemplo.test' }));
+  });
 });
