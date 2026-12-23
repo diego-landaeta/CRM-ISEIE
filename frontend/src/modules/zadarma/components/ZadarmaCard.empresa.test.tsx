@@ -8,6 +8,7 @@ const get = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/api/client', () => ({ default: { get, put, post: vi.fn(), delete: vi.fn() }, getAccessToken: () => null }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 const { default: ZadarmaCard } = await import('./ZadarmaCard');
 
 const base = { secret_preview: null, zadarma_secret_preview: null, zona_horaria: 'Europe/Madrid', last_test_status: null, last_test_message: null, last_test_at: null };

@@ -373,7 +373,7 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
       {
         donde: anclaje('zadarma-claves'),
         titulo: 'La clave y el secreto',
-        texto: 'Se copian de Zadarma, en Ajustes › Integraciones y API. Pega los dos, pulsa «Guardar» y después «Probar conexión»: tiene que salir el saldo de la cuenta.',
+        texto: 'Se copian de Zadarma, en Ajustes › Integraciones y API. Pega los dos, pulsa «Guardar» y después «Probar conexión»: tiene que salir el saldo. A propósito: con un secreto mal copiado, la prueba tiene que decir que no son válidos.',
       },
       {
         donde: anclaje('zadarma-avisos'),
@@ -386,8 +386,12 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
         texto: 'Elige en la lista cuál es la de cada quien y pulsa «Guardar extensiones». El punto verde dice si está conectada: para llamar, cada persona tiene que tener abierta la suya en la app de Zadarma o en su teléfono.',
       },
       {
-        titulo: 'Y a llamar',
+        titulo: 'A llamar',
         texto: 'En la ficha del prospecto, junto al teléfono, pulsa «Zadarma». Suena primero tu extensión y, al descolgar, llama al contacto. Al colgar, la llamada se apunta sola en su ficha y cuenta en «Llamadas por Zadarma», en Reportes.',
+      },
+      {
+        titulo: 'Y dejarlo limpio',
+        texto: `Si para probar le diste a alguien una extensión que no es suya, elige «Sin extensión» y guarda: si no, las llamadas de otra persona contarían como suyas. ${REPETIR}`,
       },
     ],
   },
