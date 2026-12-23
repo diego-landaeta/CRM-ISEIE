@@ -189,8 +189,8 @@ export default function IntegrationsPage() {
       <div id="integracion-monitask" className={anillo('monitask')}>
         <MonitaskCard />
       </div>
-      {/* Zadarma (la centralita): por empresa, como Monitask (Diego, 23/12). */}
-      {zadarma && <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard issuerId={activeIssuerId} projectId={pid} /></div>}
+      {/* Zadarma (la centralita): por empresa, como Monitask (Diego, 23/12). Aquí hay una sola. */}
+      {zadarma && <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard projectId={pid} /></div>}
 
       {!pid ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
