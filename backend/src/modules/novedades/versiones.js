@@ -34,6 +34,17 @@ const LISTA = [
             "ruta": "/equipo/actividad"
           }
         ]
+      },
+      {
+        "titulo": "Tutores",
+        "items": [
+          {
+            "titulo": "La apostilla no cuenta en la comisión del tutor",
+            "texto": "Si se vende con la formación, la comisión del tutor sale solo de lo cobrado por la formación.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/tutores"
+          }
+        ]
       }
     ]
   },
