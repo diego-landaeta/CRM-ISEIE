@@ -2559,12 +2559,12 @@
   "puertas": []
  },
  {
-  "id": "GET /api/connectors/claude-diario",
+  "id": "GET /api/connectors/lectura-mensajes",
   "tipo": "ruta",
   "modulo": "connectors",
   "metodo": "GET",
-  "ruta": "/api/connectors/claude-diario",
-  "relativa": "GET /claude-diario",
+  "ruta": "/api/connectors/lectura-mensajes",
+  "relativa": "GET /lectura-mensajes",
   "controlador": null,
   "publica": false,
   "guardias": [

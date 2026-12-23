@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { CRON, instrucciones, nombreDelArchivo } from './instrucciones';
 
-describe('el .md del Claude diario', () => {
+describe('el .md de la lectura de mensajes', () => {
   it('es de una sola empresa y manda parar si ve otra', () => {
     const md = instrucciones({ empresa: 'Empresa Uno S.L.', campus: ['Norte', 'Sur'] });
     expect(md).toContain('SOLO para esta empresa');
