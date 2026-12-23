@@ -34,7 +34,7 @@ const { permisos, api, yo, ambito, datos } = vi.hoisted(() => ({
 }));
 
 // Certificaciones y Diplomas se encienden por configuración: aquí, encendidas.
-vi.mock('@/shared/lib/certifexPanel', () => ({ CERTIFEX_PANEL: true }));
+vi.mock('@/shared/lib/certifexPanel', () => ({ useCertifexPanel: () => true }));
 vi.mock('@/shared/api/client', () => ({
   default: {
     get: (...a) => api.get(...a),
