@@ -123,7 +123,7 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
       {
         donde: anclaje('facturacion-pausada'),
         titulo: 'El aviso de pausa',
-        texto: 'Si está pausada, este aviso sale arriba a superadmin y admin: el motivo, desde cuándo y cuántos cobros esperan. Si no lo ves, la facturación va bien.',
+        texto: 'Si está pausada, este aviso sale arriba a superadmin y admin: una sola línea con el motivo y desde cuándo; al desplegarlo, cuántos cobros esperan. Si no lo ves, la facturación va bien.',
       },
       {
         donde: anclaje('facturacion-errores'),

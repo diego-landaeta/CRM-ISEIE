@@ -100,6 +100,8 @@ export const listLeadsSchema = z.object({
     .optional(),
   productId: z.coerce.number().int().positive().optional(),
   search: z.string().max(100).optional(),
+  // Buscar también por NIF (asociar una factura sin cliente a su venta, 21/12/2026).
+  porNif: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(500).default(20),
   includeConverted: z.coerce.boolean().optional(),

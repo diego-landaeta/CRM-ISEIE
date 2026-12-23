@@ -75,6 +75,8 @@ router.get('/curso/:productId/brochure', puede('tutores.mis_cursos', 'tutores.ge
 // que redactan en Moodle y sus tareas. SOLO LEE: aquí no hay ninguna ruta que escriba. Antes
 // que `/:id`, o «supervision» se leería como un id.
 router.get('/supervision', puede('tutores.supervisar'), ctrl.supervisionLista);
+// El resumen de los lunes (#877): el correo que le llegaría, con sus datos de ahora. Solo lee.
+router.get('/supervision/resumen-semanal', puede('tutores.supervisar'), ctrl.supervisionResumenSemanal);
 router.get('/supervision/:id/mi-campus', puede('tutores.supervisar'), ctrl.supervisionMiCampus);
 router.get('/supervision/:id/tareas', puede('tutores.supervisar'), ctrl.supervisionTareas);
 // Lo que redacta en Moodle (CRM#1026): con la misma condición que la ficha, aún sin aprobar.

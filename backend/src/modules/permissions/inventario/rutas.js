@@ -21,6 +21,9 @@ export const TECNICOS = new Set([
   'multerMiddleware', 'validatePdfMagicBytes', 'rateLimit', 'limite', 'recibir',
   'codigoConFormato', 'pagoConFormato', 'urlPersonal', 'metodoNoPermitido', 'jsonParser', 'urlencodedParser', 'textParser',
   'comprobarInterruptor', 'verificarTokenMcp', 'metadatosServidor', 'rawParser',
+  // La clave de la app de escritorio de WhatsApp (CRM#1572), como la del MCP: la ruta queda
+  // «sin sesión» y su permiso lo dice PUBLICAS_CON_CLAVE (whatsapp.usar, mirado dentro).
+  'conClaveDeApp',
   // El interruptor de un módulo (soloConModulo, CRM#1276): apagado, 404 para todos; no decide quién entra.
   'comprobarModulo',
   'recibirArchivoSubido', 'guardarCuerpoCrudo',

@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
 import { PASO_CERRADO } from '../../shared/utils/pasoCerrado.js';
 import { EN_EL_PROCESO } from '../../shared/utils/enElProceso.js';
@@ -339,7 +340,7 @@ export async function colaDelDia({
   let pBusca = '';
   if (busca && String(busca).trim()) {
     const q = `%${String(busca).trim()}%`;
-    pBusca = `AND (l.nombre ILIKE $${i} OR l.email ILIKE $${i} OR l.telefono ILIKE $${i})`;
+    pBusca = `AND (l.nombre ILIKE $${i} OR l.email ILIKE $${i} OR l.telefono ILIKE $${i}${idDeFicha(busca) ? ` OR l.id = ${idDeFicha(busca)}` : ''})`;
     par.push(q);
     i += 1;
   }
@@ -648,7 +649,7 @@ export async function baseDeSeguimiento({
   let pBusca = '';
   if (busca && String(busca).trim()) {
     const q = `%${String(busca).trim()}%`;
-    pBusca = `AND (l.nombre ILIKE $${i} OR l.email ILIKE $${i} OR l.telefono ILIKE $${i})`;
+    pBusca = `AND (l.nombre ILIKE $${i} OR l.email ILIKE $${i} OR l.telefono ILIKE $${i}${idDeFicha(busca) ? ` OR l.id = ${idDeFicha(busca)}` : ''})`;
     i += 1;
     par.push(q);
   }
