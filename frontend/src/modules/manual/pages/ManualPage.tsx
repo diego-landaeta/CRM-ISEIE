@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import {
   BookOpen, SquaresFour, Users, UserCheck, Package, Megaphone,
   MagnifyingGlass, Robot, Sparkle, Calculator, Gear, ArrowRight,
@@ -10,6 +10,8 @@ import {
   ShieldCheck, WebhooksLogo, Tag, ToggleRight, Upload, Eye,
   MagnifyingGlass as Search, Command, Lightning,
   PlugsConnected, CalendarBlank,
+  ChatText, Stamp, Prohibit, ArrowsLeftRight, ShieldWarning,
+  Kanban, ChalkboardTeacher, ChatsCircle, Student,
 } from '@phosphor-icons/react';
 import { MARCA } from '@/shared/config/marca';
 import { ETIQUETA_VERSION } from '@/shared/config/version';
@@ -17,24 +19,49 @@ import { ETIQUETA_VERSION } from '@/shared/config/version';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /* ─── Navigation ──────────────────────────────────────────── */
-const SECTIONS = [
-  { id: 'introduccion', label: 'Introducción', icon: BookOpen },
-  { id: 'dashboard',    label: 'Dashboard',    icon: SquaresFour },
-  { id: 'prospectos',   label: 'Prospectos',   icon: Users },
-  { id: 'clientes',     label: 'Clientes',     icon: UserCheck },
-  { id: 'productos',    label: 'Productos',    icon: Package },
-  { id: 'matriculas',   label: 'Solicitud de admisión',   icon: GraduationCap },
-  { id: 'campanas',     label: 'Campañas',     icon: Megaphone },
-  { id: 'seo',          label: 'Tráfico orgánico', icon: MagnifyingGlass },
-  { id: 'ia',           label: 'IA y Reportes', icon: Robot },
-  { id: 'contabilidad', label: 'Contabilidad', icon: Calculator },
-  { id: 'facturacion',  label: 'Facturación',  icon: Receipt },
-  { id: 'documentos',   label: 'Certificados', icon: Receipt },
-  { id: 'configuracion',label: 'Configuración',icon: Gear },
-  { id: 'integraciones',label: 'Integraciones (Make)', icon: PlugsConnected },
-  { id: 'disponibilidad',label: 'Disponibilidad',icon: CalendarBlank },
-  { id: 'atajos',       label: 'Atajos',       icon: Keyboard },
+// `claves`: lo que encuentra el buscador además del nombre (#1584). Sin tildes
+// ni mayúsculas, que el buscador las quita al comparar.
+const SECTIONS: { id: string; label: string; icon: React.ElementType; claves: string }[] = [
+  { id: 'introduccion', label: 'Introducción', icon: BookOpen, claves: 'roles superadmin admin gestor proyecto campus menu' },
+  { id: 'dashboard',    label: 'Dashboard',    icon: SquaresFour, claves: 'inicio kpi tu dia de hoy recordatorios pendientes' },
+  { id: 'prospectos',   label: 'Prospectos',   icon: Users, claves: 'leads filtros pipeline ficha conversion venta acciones masivas audiencia meta csv' },
+  { id: 'clientes',     label: 'Clientes',     icon: UserCheck, claves: 'alumnos convertidos compras cobrado pendiente' },
+  { id: 'productos',    label: 'Productos',    icon: Package, claves: 'catalogo cursos formaciones precio dossier pdf' },
+  { id: 'matriculas',   label: 'Solicitud de admisión',   icon: GraduationCap, claves: 'matricula admision solicitud webhook' },
+  { id: 'whatsapp',     label: 'WhatsApp',     icon: WhatsappLogo, claves: 'chat mensajes conexion enlazar numero codigo qr plantillas banco de mensajes actividad nota de voz llamadas bloqueo topes desvincular' },
+  { id: 'apostillas',   label: 'Apostillas',   icon: Stamp, claves: 'apostilla la haya tramite documentos atascadas adicionales' },
+  { id: 'tareas',       label: 'Tareas',       icon: Kanban, claves: 'tablero tarea columnas por hacer en curso en revision hecha supervisor aprobar devolver archivar historial configurar areas equipos' },
+  { id: 'tutores',      label: 'Tutores',      icon: ChalkboardTeacher, claves: 'tutor profesor profesora formaciones porcentaje comisiones iban retirar sin tutor no disponible vacaciones' },
+  { id: 'consultas',    label: 'Consultas de alumnos', icon: ChatsCircle, claves: 'consulta duda alumno chat moodle responder tutora plazo nota interna respuestas guardadas carga de trabajo metricas sin mensajes' },
+  { id: 'mi-campus',    label: 'Mi campus',    icon: Student, claves: 'moodle corregir entregas nota por responder por desarrollar cursos alumnos supervision tutores comisiones' },
+  { id: 'campanas',     label: 'Campañas',     icon: Megaphone, claves: 'meta ads google ads publicidad cpa' },
+  { id: 'seo',          label: 'Tráfico orgánico', icon: MagnifyingGlass, claves: 'seo search console gsc organico keywords' },
+  { id: 'ia',           label: 'IA y Reportes', icon: Robot, claves: 'reportes informes mrr suscripciones excel csv claude' },
+  { id: 'contabilidad', label: 'Contabilidad', icon: Calculator, claves: 'ingresos egresos cuentas por cobrar por pagar comisiones nominas' },
+  { id: 'facturacion',  label: 'Facturación',  icon: Receipt, claves: 'factura emitir empresa emisora serie numeracion iva coletilla plantilla rectificativa abono' },
+  { id: 'documentos',   label: 'Certificados', icon: Receipt, claves: 'certificado diploma pdf' },
+  { id: 'links-pago',   label: 'Links de pago', icon: Link, claves: 'link de pago enlace stripe cobrar tarjeta cuotas plan de pago cobro automatico descuento renovar caducado anular' },
+  { id: 'impagos',      label: 'Impagos y suspensiones', icon: Prohibit, claves: 'impago vencida cuota sin pagar suspender suspension suspendido reactivar reactivado moodle acceso campus aviso vencimiento acordar fecha' },
+  { id: 'conciliacion', label: 'Conciliación', icon: ArrowsLeftRight, claves: 'conciliar enlazar factura cobro sin factura cargos de stripe sin asociar asociar pago seguros tolerancia pagos stripe' },
+  { id: 'disputas',     label: 'Disputas de Stripe', icon: ShieldWarning, claves: 'disputa reclamacion contracargo chargeback banco plazo responder' },
+  { id: 'configuracion',label: 'Configuración',icon: Gear, claves: 'usuarios crear usuario proyecto modulos api keys campos personalizados webhook' },
+  { id: 'integraciones',label: 'Integraciones (Make)', icon: PlugsConnected, claves: 'make webhook escenario http json' },
+  { id: 'disponibilidad',label: 'Disponibilidad',icon: CalendarBlank, claves: 'vacaciones ausencia baja round robin reparto bloques' },
+  { id: 'atajos',       label: 'Atajos',       icon: Keyboard, claves: 'teclado ctrl k atajo' },
 ];
+
+/** Sin tildes ni mayúsculas: «Conciliación» y «conciliacion» son lo mismo. */
+const sinTildes = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Las secciones que tienen todas las palabras buscadas, en su nombre o en sus claves. */
+function buscarSecciones(texto: string) {
+  const palabras = sinTildes(texto).split(/\s+/).filter(Boolean);
+  if (sinTildes(texto).trim().length < 2) return [];
+  return SECTIONS.filter((s) => {
+    const donde = sinTildes(`${s.label} ${s.claves}`);
+    return palabras.every((p) => donde.includes(p));
+  });
+}
 
 /* ─── Primitives ──────────────────────────────────────────── */
 // Asignamos un numero secuencial a cada seccion del manual — usado en
@@ -181,6 +208,10 @@ function StatusBadge({ label, color }: { label: string; color: string }) {
 /* ─── Main component ──────────────────────────────────────── */
 export default function ManualPage() {
   const [activeId, setActiveId] = useState('introduccion');
+  // El buscador del manual (#1584).
+  const [busqueda, setBusqueda] = useState('');
+  const resultados = useMemo(() => buscarSecciones(busqueda), [busqueda]);
+  const buscando = busqueda.trim().length >= 2;
   const contentRef = useRef(null);
 
   function scrollTo(id) {
@@ -204,9 +235,12 @@ export default function ManualPage() {
   // Agrupacion editorial del sidebar — 3 categorias semantica claras.
   const NAV_GROUPS: { label: string; ids: string[] }[] = [
     { label: 'Empezar',    ids: ['introduccion', 'dashboard', 'atajos'] },
-    { label: 'Operación',  ids: ['prospectos', 'clientes', 'productos', 'matriculas'] },
+    { label: 'Operación',  ids: ['prospectos', 'clientes', 'productos', 'matriculas', 'whatsapp', 'apostillas', 'tareas'] },
+    { label: 'Campus y tutores', ids: ['tutores', 'consultas', 'mi-campus'] },
+    { label: 'Cobros',     ids: ['links-pago', 'impagos', 'conciliacion', 'disputas'] },
     { label: 'Análisis',   ids: ['campanas', 'seo', 'ia'] },
-    { label: 'Sistema',    ids: ['contabilidad', 'facturacion', 'documentos', 'configuracion'] },
+    // Integraciones y Disponibilidad estaban en la página pero no en el índice.
+    { label: 'Sistema',    ids: ['contabilidad', 'facturacion', 'documentos', 'configuracion', 'integraciones', 'disponibilidad'] },
   ];
 
   return (
@@ -277,7 +311,9 @@ export default function ManualPage() {
           <div className="mt-8 flex flex-wrap gap-2" data-recorrido="manual-accesos">
             {[
               { id: 'prospectos',   label: 'Empezar con prospectos' },
-              { id: 'documentos',   label: 'Emitir factura' },
+              { id: 'facturacion',  label: 'Emitir factura' },
+              { id: 'links-pago',   label: 'Crear un link de pago' },
+              { id: 'whatsapp',     label: 'Enlazar WhatsApp' },
               { id: 'configuracion',label: 'Crear un usuario' },
               { id: 'atajos',       label: 'Atajos de teclado' },
             ].map(q => (
@@ -291,6 +327,47 @@ export default function ManualPage() {
                 <ArrowRight size={11} weight="bold" className="text-muted-foreground" />
               </button>
             ))}
+          </div>
+
+          {/* El buscador (#1584): busca en el nombre de cada sección y en sus claves. */}
+          <div className="mt-6 max-w-xl" data-recorrido="manual-buscador">
+            <div className="relative">
+              <Search size={15} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                aria-label="Buscar en el manual"
+                placeholder="Buscar: link de pago, disputa, plantilla…"
+                className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-[14px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              />
+            </div>
+            {buscando && resultados.length > 0 && (
+              <ul aria-label="Resultados del manual" className="mt-2 rounded-lg border border-border bg-card divide-y divide-border overflow-hidden">
+                {resultados.map((s) => {
+                  const Icon = s.icon;
+                  return (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo(s.id)}
+                        className="w-full flex items-center gap-3 px-3 py-2 text-left text-[13px] text-foreground hover:bg-muted/60 focus:outline-none focus:bg-muted/60"
+                      >
+                        <span className="text-[10px] font-mono w-6 text-right tabular-nums text-muted-foreground/70">{SECTION_NUMBER[s.id]}</span>
+                        <Icon size={14} weight="duotone" className="text-muted-foreground flex-shrink-0" />
+                        <span className="flex-1 truncate">{s.label}</span>
+                        <ArrowRight size={11} weight="bold" className="text-muted-foreground" />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {buscando && resultados.length === 0 && (
+              <p role="status" className="mt-2 text-[13px] text-muted-foreground">
+                Nada con «{busqueda.trim()}». Prueba con otra palabra.
+              </p>
+            )}
           </div>
 
           <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-0 border-y border-border divide-x divide-border">
@@ -531,6 +608,285 @@ export default function ManualPage() {
           Las solicitudes de admisión llegan automáticamente desde formularios externos.
           En la pestaña «Webhooks de admisión» genera tokens, obtén el endpoint y configura tu formulario.
         </P>
+
+        {/* ── WHATSAPP (#1584) ── */}
+        <SectionHeader id="whatsapp" icon={WhatsappLogo} label="WhatsApp" color="emerald"
+          description="Escribir a los prospectos con tu número desde el CRM: chat, plantillas, conexión, banco de mensajes y actividad" />
+        <P>
+          Enlazas tu número de WhatsApp al CRM y escribes desde aquí. Cada conversación se guarda y se une
+          sola a la ficha del prospecto que tiene ese teléfono. Está en el menú, en <strong>WhatsApp</strong>.
+        </P>
+        <Callout type="warn">
+          No es la vía oficial de WhatsApp y el número se puede bloquear. Usa un número de empresa, nunca el personal.
+        </Callout>
+
+        <SubHeader>Enlazar tu número (una vez)</SubHeader>
+        <Steps items={[
+          { title: 'Ve a WhatsApp › Conexión', desc: 'Lee el aviso y marca la casilla. Sin la casilla no sale el código.' },
+          { title: 'Elige qué te traes del móvil', desc: '«Empezar de cero» es lo recomendado: solo entra lo que llegue desde ahora. El último mes o todo el historial se guardan en el CRM y ya no se quitan solos.' },
+          { title: 'Pulsa «Enlazar mi número» y escanea el código', desc: 'En el móvil: WhatsApp › Dispositivos vinculados › Vincular un dispositivo. El código se renueva solo.' },
+          { title: 'Listo', desc: 'Las conversaciones nuevas aparecen solas en el chat. «Desvincular mi número» lo quita cuando quieras; antes te pregunta.' },
+        ]} />
+        <Callout type="info">
+          <strong>Si se desconecta:</strong> arriba del chat sale «No tienes WhatsApp enlazado» y la caja de escribir
+          se pone gris. Vuelve a enlazar en Conexión. Lo guardado no se pierde, pero lo que llegó mientras estaba
+          desconectado no vuelve a entrar.
+        </Callout>
+
+        <SubHeader>El chat</SubHeader>
+        <P>A la izquierda, tus conversaciones. En el centro, la abierta. Al lado, la ficha del prospecto.</P>
+        <FeatureGrid>
+          <FeatureCard icon={ChatText} title="Escribir a un prospecto">
+            El lápiz encima de la lista. Busca por nombre, email o teléfono. Si ya te escribió, su conversación ya está en la lista.
+          </FeatureCard>
+          <FeatureCard icon={ArrowsDownUp} title="Responder, reenviar o corregir">
+            Pasa el ratón por un mensaje: responder citado, reenviar a otro chat o corregir (durante 15 minutos).
+          </FeatureCard>
+          <FeatureCard icon={Upload} title="Archivos y notas de voz">
+            El clip, o pega la imagen en la caja, o arrástrala. El micrófono graba una nota de voz y se manda sola.
+          </FeatureCard>
+          <FeatureCard icon={Warning} title="Un mensaje con ⚠ no salió">
+            Debajo tiene «Reintentar»: lo vuelve a mandar con el mismo texto.
+          </FeatureCard>
+          <FeatureCard icon={Tag} title="Estado del prospecto">
+            Cámbialo sin salir del chat. Una conversación sin ficha es alguien que aún no está en el CRM: créale la ficha desde ahí.
+          </FeatureCard>
+          <FeatureCard icon={Trash} title="Si te pide que no le escribas">
+            «Más acciones» › «No volver a escribir a este número». El CRM no le manda nada más, ni con plantilla.
+          </FeatureCard>
+        </FeatureGrid>
+        <P>
+          Las <strong>llamadas</strong> se cogen y se hacen en el móvil, no en el CRM. El CRM avisa mientras suena y
+          apunta las perdidas en el chat y en la ficha del prospecto.
+        </P>
+        <Callout type="warn">
+          Para que no bloqueen tu número, el CRM pone topes: <strong>6 mensajes por minuto, 60 por hora y 300 al día</strong> por
+          número. Si sale «Vas muy rápido», espera. Mandar el mismo texto idéntico a muchas personas seguidas es lo que más
+          rápido acaba en bloqueo: cambia algo cada vez.
+        </Callout>
+
+        <SubHeader>Plantillas</SubHeader>
+        <P>
+          Los mensajes del proceso comercial, por el día que toca: Día 1 · Primer contacto, Día 2 · Prueba social,
+          Día 3 · Última plaza, Día 4 · Último recurso y Fin de mes · Seguimiento. Se copian desde
+          <strong> WhatsApp › Plantillas</strong> o se usan desde el chat con el botón «Plantillas».
+        </P>
+        <Steps items={[
+          { title: 'Pulsa «Nueva»', desc: 'Si llevas «Todos» arriba, elige antes un campus: la plantilla se guarda en uno concreto.' },
+          { title: 'Escribe el nombre y el texto', desc: '«Insertar dato» pone el nombre, la formación… donde está el cursor, y se rellena con los datos de cada persona. Lo que va [entre corchetes] lo completas tú antes de enviar.' },
+          { title: 'Para todo el equipo o solo para ti', desc: 'Las compartidas las ve todo el equipo y solo un administrador las cambia. Las tuyas, solo tú.' },
+        ]} />
+
+        <SubHeader>Banco de mensajes</SubHeader>
+        <P>
+          No es el chat: aquí se busca, se audita y se lleva una copia de todo lo que ha pasado por WhatsApp, aunque esa
+          sesión ya no esté enlazada. Mira por <strong>Mensajes</strong> (uno por fila) o <strong>Por número</strong>, filtra
+          por texto, número y fechas, y descarga en CSV o Excel todo lo filtrado. Una gestora ve lo de su número; quien
+          supervisa, lo de sus campus.
+        </P>
+
+        <SubHeader>Actividad</SubHeader>
+        <P>
+          Si cada gestora responde: una fila por persona, con cuántos le escribieron, a cuántos respondió, cuántos esperan
+          respuesta, cuánto tarda en responder y cuántos mensajes y audios mandó. Hoy, los últimos 7 días o los últimos 30.
+          «Apuntó» son los contactos que registró en las fichas. Sin número conectado, las cifras del chat salen a cero.
+        </P>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> Chat y Conexión, quien tiene permiso para usar WhatsApp. Plantillas y Banco de mensajes
+          llevan su propio permiso, y Actividad es de quien ve Reportes. Tus compañeros no ven tus conversaciones; la
+          administración de tus campus sí. La guía completa está en <strong>WhatsApp › Cómo se usa</strong>.
+        </Callout>
+
+        {/* ── APOSTILLAS (#1584) ── */}
+        <SectionHeader id="apostillas" icon={Stamp} label="Apostillas" color="indigo"
+          description="El trámite de cada apostilla de La Haya vendida, paso a paso" />
+        <P>
+          Cada apostilla que se vende, en qué paso va y quién la lleva. Está en <strong>Clientes › Apostillas</strong>.
+          Es una pantalla del equipo: desde aquí no se escribe nada al alumno.
+        </P>
+
+        <SubHeader>De dónde sale cada una</SubHeader>
+        <Steps items={[
+          { title: 'Se vende en la venta', desc: 'En «Adicionales», marca «Apostilla de La Haya» y su precio. También se puede añadir luego desde la ficha de la venta.' },
+          { title: 'Cuenta en la venta', desc: 'Suma al total y sale como línea aparte en la factura.' },
+          { title: 'Aparece sola en Apostillas', desc: 'Al guardar la venta. «Nueva apostilla» es solo para una cuyo cobro no está en el CRM.' },
+        ]} />
+
+        <SubHeader>Los pasos</SubHeader>
+        <div className="flex flex-wrap items-center gap-2 my-3">
+          {['Por iniciar', 'Documentación', 'En trámite', 'Apostillada', 'Enviada', 'Entregada'].map((paso, i, todos) => (
+            <span key={paso} className="inline-flex items-center gap-2">
+              <StatusBadge label={paso} color={i === todos.length - 1 ? 'green' : 'indigo'} />
+              {i < todos.length - 1 && <CaretRight size={11} className="text-muted-foreground" />}
+            </span>
+          ))}
+        </div>
+        <P>
+          Debajo de cada paso dice qué hay que hacer para pasar al siguiente. Pulsa una apostilla para abrir su ficha:
+          ahí se cambia de paso, se suben los documentos y queda el historial.
+        </P>
+        <FeatureGrid>
+          <FeatureCard icon={Warning} title="Solo atascadas">
+            Las que llevan demasiados días en el mismo paso. Salen en amarillo, y su gestora recibe un aviso en la campana.
+            A los cuántos días, se elige por campus.
+          </FeatureCard>
+          <FeatureCard icon={Link} title="Sin asociar">
+            Cobros de un link de apostilla que no se sabe de quién son. Hay que unirlos a su cliente.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> quien tiene el permiso de Apostillas. Asociar cobros, crear una apostilla a mano y
+          cambiar el aviso de atascadas llevan su propio permiso.
+        </Callout>
+
+        {/* ── TAREAS (#1584, Manual-2) ── */}
+        <SectionHeader id="tareas" icon={Kanban} label="Tareas" color="indigo"
+          description="Un solo tablero para todo el equipo, con filtros, revisión e historial" />
+        <P>
+          El tablero de <strong>Tareas</strong> tiene cuatro columnas: <strong>Por hacer</strong>, <strong>En curso</strong>,{' '}
+          <strong>En revisión</strong> y <strong>Hecha</strong>. Es un solo tablero: lo que se ve lo deciden los filtros, no
+          hay uno por persona.
+        </P>
+        <SubHeader>Qué ver</SubHeader>
+        <FeatureGrid>
+          <FeatureCard icon={Eye} title="«Ver»">
+            Mis tareas, las de mi equipo o todo. «Todo» nunca enseña más de lo que deja tu permiso.
+          </FeatureCard>
+          <FeatureCard icon={MagnifyingGlass} title="Filtros">
+            Persona, equipo, área, campus, prioridad, etiqueta y proyecto propio. Y un buscador por el título o la descripción.
+          </FeatureCard>
+          <FeatureCard icon={ChartLineUp} title="Cifras del equipo">
+            Con el permiso de ver todo el equipo: por persona y por área, cuántas tiene abiertas, vencidas y cerradas.
+          </FeatureCard>
+        </FeatureGrid>
+        <SubHeader>Crear y cerrar una tarea</SubHeader>
+        <Steps items={[
+          { title: 'Crear tarea', desc: 'El título, a quién le toca, la fecha límite, la prioridad y, si quieres, el campus, el área, las etiquetas y una lista de pasos. Si puedes asignar, también eliges un supervisor.' },
+          { title: 'Moverla', desc: 'Arrástrala de columna o cámbiala desde la tarea. En la tarea quedan los comentarios, los enlaces y su historial.' },
+          { title: 'Cerrarla', desc: 'Sin supervisor, la pasa a «Hecha» quien la lleva. Con supervisor, quien la lleva pulsa «Mandar a revisar» y la cierra el supervisor con «Aprobar».' },
+          { title: 'Devolverla', desc: 'Una hecha o en revisión puede volver a «En curso» con «Devolver», y hay que decir el motivo.' },
+        ]} />
+        <Callout type="tip">
+          <strong>Archivar no borra:</strong> la tarea sale del tablero, pero sigue contando en las cifras del equipo.
+        </Callout>
+        <SubHeader>Historial y configuración</SubHeader>
+        <FeatureGrid>
+          <FeatureCard icon={CheckCircle} title="Historial de tareas">
+            Lo que ya está hecho: quién lo hizo, quién lo cerró y cuándo. Por semana, por mes o todo, con lo que hizo cada persona.
+          </FeatureCard>
+          <FeatureCard icon={Gear} title="Configurar tablero">
+            Las columnas (añadir, ordenar, renombrar o archivar), las áreas y los proyectos propios. Vale para todo el equipo.
+            Las cuatro columnas fijas no se archivan, ni una que tenga tareas.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> cada uno, su tablero. Ver todo el equipo, asignar a otros, devolver, archivar y
+          configurar el tablero llevan cada uno su permiso. Quién cierra una tarea no es un permiso: lo decide la propia tarea.
+        </Callout>
+
+        {/* ── TUTORES (#1584, Manual-2) ── */}
+        <SectionHeader id="tutores" icon={ChalkboardTeacher} label="Tutores" color="teal"
+          description="Quién imparte cada formación, cuánto cobra y qué consultas atiende" />
+        <P>
+          En <strong>Tutores</strong>, a la izquierda está la lista y a la derecha la ficha del tutor que elijas. Busca por nombre o
+          correo, sin preocuparte de las tildes. Los retirados no salen salvo que marques la casilla de debajo.
+        </P>
+        <Steps items={[
+          { title: 'Nuevo tutor', desc: 'Sus datos y su IBAN. Desde su ficha se editan, se le cambia la contraseña (si eres admin) o se retira.' },
+          { title: 'Sus formaciones', desc: 'Cada una con su campus, el porcentaje que cobra de lo que se cobra de ella y desde y hasta cuándo. «Editar» cambia porcentaje y fechas sin perder lo pagado; «Desactivar» la apaga sin borrarla.' },
+          { title: 'Sus consultas', desc: 'En qué campus atiende las dudas de los alumnos y si está matriculado en ese Moodle: sin matrícula no le llegan. «Marcar no disponible» pasa sus consultas a otro tutor mientras esté fuera.' },
+        ]} />
+        <Callout type="warn">
+          <strong>Retirar no borra:</strong> lo que ya ganó un tutor se le sigue debiendo.
+        </Callout>
+        <FeatureGrid>
+          <FeatureCard icon={Warning} title="Sin tutor">
+            Las formaciones que ya han cobrado algo y no tienen tutor: ese dinero no le genera comisión a nadie. «Asignar tutor»
+            lleva a Tutores con la formación ya elegida.
+          </FeatureCard>
+          <FeatureCard icon={Coins} title="Comisiones de tutores">
+            Lo que se debe a cada tutor por lo cobrado de sus formaciones, en Finanzas. Liquidarlas mueve dinero y lleva su propio permiso.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> quien gestiona colaboraciones da de alta tutores, les asigna formaciones y ve sus fichas.
+          Liquidar comisiones, cambiar porcentajes y poner contraseñas llevan cada uno su permiso.
+        </Callout>
+
+        {/* ── CONSULTAS (#1584, Manual-2) ── */}
+        <SectionHeader id="consultas" icon={ChatsCircle} label="Consultas de alumnos" color="emerald"
+          description="Las dudas que el alumno escribe en el chat de Moodle, contestadas desde el CRM" />
+        <P>
+          Lo que el alumno escribe en el chat de su campus llega a <strong>Consultas</strong>. La respuesta le sale en Moodle,
+          a nombre de su tutora. El CRM lee los campus cada 5 minutos; «Leer el campus ahora» no espera.
+        </P>
+        <SubHeader>Contestar</SubHeader>
+        <Steps items={[
+          { title: 'Pendientes primero', desc: 'Las que esperan respuesta. El color dice cuánto llevan: verde, a tiempo; ámbar, cerca del plazo; rojo, pasado.' },
+          { title: 'Abrir la consulta', desc: 'Toda la conversación por días. La doble marca dice que la respuesta ya está en el campus; si no llegó, sale «Reintentar».' },
+          { title: 'Escribir', desc: 'Con respuestas guardadas (las tuyas y las del campus) y adjuntos: PDF, imágenes, Word, Excel o texto. Ctrl + Intro envía.' },
+          { title: 'Enviar o enviar y cerrar', desc: '«Enviar» la deja abierta; «Enviar y cerrar» la da por resuelta. Si el alumno vuelve a escribir por privado, se abre sola.' },
+        ]} />
+        <Callout type="tip">
+          <strong>Nota interna:</strong> para dejar algo al resto del equipo sin que lo vea el alumno. Administración solo puede dejar notas: responde la tutora.
+        </Callout>
+        <SubHeader>Las demás pestañas</SubHeader>
+        <FeatureGrid>
+          <FeatureCard icon={UserPlus} title="Alumnos sin mensajes">
+            Matriculados que aún no han hablado con su tutor. Los días se cuentan desde la matrícula: ámbar desde el 5 y rojo desde el 7.
+            «Escribir al alumno» le manda un mensaje al campus.
+          </FeatureCard>
+          <FeatureCard icon={Bell} title="Mi carga de trabajo">
+            La tutora dice si tiene carga baja, media, alta o completa y en qué está. Hay que guardarla una vez por semana o sale
+            «desactualizada». Con «Completa» no le entran consultas nuevas si hay otro tutor en el campus.
+          </FeatureCard>
+          <FeatureCard icon={Users} title="Tutores">
+            Para quien lleva el equipo: la carga de cada tutor al lado de lo que cuenta el CRM, y los campus sin tutor, cuyas consultas entran sin asignar.
+          </FeatureCard>
+          <FeatureCard icon={ChartLineUp} title="Métricas">
+            La primera respuesta y la resolución (mediana y media), cuántas en plazo, las de fuera de plazo y el ranking de tutores y campus.
+          </FeatureCard>
+          <FeatureCard icon={ChatText} title="Respuestas del campus">
+            Las que coordinación deja preparadas para todas las tutoras de un campus. <Kbd>{'{nombre}'}</Kbd> se cambia por el del alumno.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> la tutora, su bandeja, su carga y sus métricas. El panel de todos lo ve quien tiene el
+          permiso de ver consultas. Reasignar, leer los campus y sincronizar alumnos llevan el de gestionarlas.
+        </Callout>
+
+        {/* ── MI CAMPUS (#1584, Manual-2) ── */}
+        <SectionHeader id="mi-campus" icon={Student} label="Mi campus" color="blue"
+          description="Lo que a una tutora le toca en Moodle, sin entrar en Moodle" />
+        <P>
+          <strong>Mi campus</strong> junta lo de todos los campus de la tutora, o solo los que pulse: lo elegido se queda guardado.
+          Arriba, la cuenta de lo de hoy y «Actualizar» para volver a leer Moodle.
+        </P>
+        <FeatureGrid>
+          <FeatureCard icon={ChatText} title="Por responder">
+            Las consultas que esperan, con su último mensaje. «Responder» contesta ahí mismo y el alumno lo ve en Moodle, a su nombre.
+          </FeatureCard>
+          <FeatureCard icon={CheckCircle} title="Por corregir">
+            Cada entrega sin nota, la más antigua primero. «Corregir» abre la entrega para poner la nota y el comentario, que el alumno ve en Moodle.
+          </FeatureCard>
+          <FeatureCard icon={BookOpen} title="Cada curso">
+            Lo pendiente de ese curso, todas sus tareas y sus alumnos con el último acceso y el % hecho.
+          </FeatureCard>
+          <FeatureCard icon={FileText} title="Por desarrollar">
+            Los cursos que prepara: el plazo, el % de módulos y si ya están la foto y el vídeo.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="warn">
+          <strong>Campus sin conectar:</strong> si en un campus su cuenta de Moodle no está unida a la del CRM, sale aparte. Lo arregla coordinación.
+        </Callout>
+        <P>
+          La pestaña <strong>Mis cursos y comisiones</strong> tiene sus cursos en el CRM y lo que le corresponde.
+          Administración tiene su propio «Mi campus» con todos los cursos de sus campus, solo para mirar. Lo que abra en Moodle se abre con su cuenta.
+          Quien supervisa tutores ve, en <strong>Supervisión de tutores</strong>, lo de cada tutor sin tocar nada.
+        </P>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> la tutora, lo suyo. El «Mi campus» de administración y la supervisión de tutores llevan cada uno su permiso.
+        </Callout>
 
         {/* ── CAMPAÑAS ── */}
         <SectionHeader id="campanas" icon={Megaphone} label="Campañas publicitarias" color="rose"
@@ -806,6 +1162,244 @@ export default function ManualPage() {
           Una vez generado el PDF, el documento queda guardado y la numeración avanza. Si necesitas
           regenerar el PDF (ej. cambio en la plantilla), usa <strong>Regenerar</strong> desde la lista —
           mantiene el mismo número. La eliminación es irreversible y rompe la secuencia legal.
+        </Callout>
+
+        {/* ── LINKS DE PAGO (#1584) ── */}
+        <SectionHeader id="links-pago" icon={Link} label="Links de pago" color="violet"
+          description="Cobrar con tarjeta por un enlace de Stripe: el cobro entra solo en la venta y en su cuota" />
+        <P>
+          Un link de pago es un enlace de Stripe. El alumno lo abre y paga con tarjeta, y el cobro entra solo en el CRM,
+          en su venta y en su cuota. Se crean y se siguen en <strong>Links de pago</strong>, en el menú detrás de Ventas.
+        </P>
+
+        <SubHeader>Crear un link</SubHeader>
+        <Steps items={[
+          { title: 'Pulsa «Crear link de pago»', desc: 'En Links de pago o en la ficha de la venta. Desde la venta, el alumno y la venta ya salen puestos.' },
+          { title: 'Elige el curso', desc: 'Busca por el nombre; al lado sale su precio del catálogo. Si llevas más de un campus, elige antes de cuál es: el cobro va a la cuenta de Stripe de ese campus.' },
+          { title: 'Ajusta el importe si hace falta', desc: 'Otro importe, o un descuento en € o en %: sale el total con el precio de antes tachado. El tope de descuento del campus manda: si te pasas, no deja crear.' },
+          { title: 'Cómo paga', desc: '«Pago único»: todo de una vez. «Inicial + cuotas»: el link cobra la inicial, guarda la tarjeta y Stripe cobra solas las demás, una al mes.' },
+          { title: 'Para quién (opcional)', desc: 'Busca al prospecto y elige «Venta nueva» (se crea al pagar) o una venta suya. Si no pones a nadie, al pagar el CRM busca su ficha por el correo o la crea.' },
+          { title: 'Crear link', desc: 'Lo crea en Stripe y te lo enseña: «Copiar», «Abrir» y, si va para un prospecto, «Enviar por WhatsApp» o «Enviar por correo».' },
+        ]} />
+        <Callout type="tip">
+          Lo más rápido es al registrar la venta. Si paga de una vez, deja marcado «Generar link de pago de Stripe». Si va
+          a plazos, te pregunta «¿Se cobra con link de pago?»: con «Sí», un link por cuota. Al terminar te los da para copiar.
+        </Callout>
+
+        <SubHeader>Cómo va cada link</SubHeader>
+        <div className="flex flex-wrap gap-2 my-3">
+          {[
+            { label: 'Pendiente', color: 'gray' },
+            { label: 'Abierto', color: 'amber' },
+            { label: 'Pagado', color: 'green' },
+            { label: 'Caducado', color: 'red' },
+            { label: 'Anulado', color: 'gray' },
+          ].map(s => <StatusBadge key={s.label} label={s.label} color={s.color} />)}
+        </div>
+        <FeatureGrid>
+          <FeatureCard icon={Eye} title="Si lo abre y no paga">
+            Debajo de cada link sale cuándo lo abrió, si se te avisó a ti y los recordatorios que le llegaron por correo a las 24 y a las 72 horas. Es el momento de escribirle.
+          </FeatureCard>
+          <FeatureCard icon={ArrowsDownUp} title="Renovar un caducado">
+            Un link caducado no se puede pagar. «Renovar» crea uno igual con un clic y te lo deja copiado.
+          </FeatureCard>
+          <FeatureCard icon={Export} title="Mandarlo">
+            «Copiar mensaje» lo deja listo, con su texto, para WhatsApp o un correo. Con tu WhatsApp conectado, «Enviar por WhatsApp» lo manda en su conversación.
+          </FeatureCard>
+          <FeatureCard icon={Trash} title="Anular">
+            Si te equivocaste, «Anular» y escribe por qué. Se desactiva en Stripe y queda apuntado quién y cuándo.
+          </FeatureCard>
+        </FeatureGrid>
+
+        <SubHeader>Cuando el alumno paga (lo hace solo)</SubHeader>
+        <P>
+          No hay que apuntar nada. El cobro entra en su venta, salda su cuota con la etiqueta Stripe y va a la cola de
+          facturación de <strong>Finanzas › Facturación</strong>: una factura por cobro. El link pasa a «Pagado». Si aún no
+          había venta, la crea el CRM al entrar el pago y te avisa.
+        </P>
+
+        <SubHeader>Cobro automático de las cuotas</SubHeader>
+        <P>Para que Stripe cobre solas las cuotas en sus fechas, sin perseguir ninguna.</P>
+        <Steps items={[
+          { title: 'En la venta, «Generar plan de pago»', desc: 'La venta tiene que estar en cuotas. Si no lo está, crea antes su plan de cuotas.' },
+          { title: 'Marca «Cobrar automáticamente con Stripe en las fechas de las cuotas»', desc: 'Y pulsa «Activar y generar el link de la cuota …».' },
+          { title: 'Manda al alumno solo ese link', desc: 'Paga la primera cuota, guarda su tarjeta y acepta los cobros siguientes.' },
+          { title: 'Stripe cobra el resto en su fecha', desc: 'Cada cuota cobrada entra en la venta, se salda y va a la cola de facturación.' },
+        ]} />
+        <P>
+          En la venta ves la tarjeta guardada y, cuota a cuota, qué hará Stripe: cuándo la cobra, si ya la cobró o si falló
+          (sin saldo, tarjeta caducada…) y si se reintenta. Si cambias una fecha o un importe del plan, pasa solo a Stripe;
+          mientras, sale «Cambio pendiente de pasar a Stripe». Si lo quitas, Stripe deja de cobrar solo y la tarjeta se queda
+          guardada por si se vuelve a activar.
+        </P>
+        <Callout type="warn">
+          Si sale «Todavía no se pueden crear links» o «Cuotas no disponibles», el campus no tiene Stripe conectado para los
+          links o no tiene permitido el cobro automático. Lo conecta un admin en Configuración › Integraciones › Links de pago.
+          Mientras, cobra con «Pago único» o con un link por cuota.
+        </Callout>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> quien puede crear links o ver los de todos, y solo con los links encendidos en el CRM.
+          Cada gestora ve los suyos; quien ve los de todos, los de sus campus. Ahí también salen los links creados directamente
+          en Stripe: si uno se paga y el CRM no sabe de qué venta es, aparece en «Cobros de Stripe por vincular». Activar el
+          cobro automático lleva su propio permiso.
+        </Callout>
+
+        {/* ── IMPAGOS (#1584) ── */}
+        <SectionHeader id="impagos" icon={Prohibit} label="Impagos y suspensiones" color="red"
+          description="El aviso del día que vence una cuota, la suspensión en Moodle y la vuelta al pagar" />
+        <P>
+          Para no perseguir a mano las cuotas sin pagar. Está en <strong>Finanzas › Impagos y suspensiones</strong>.
+          Lo importante pasa solo: el CRM lo revisa cada hora.
+        </P>
+
+        <SubHeader>Los tres momentos (los hace el CRM solo)</SubHeader>
+        <Steps items={[
+          { title: 'Vence la cuota y no está pagada', desc: 'Ese mismo día, aviso a la comercial del alumno.' },
+          { title: 'Pasan los días de margen sin pago ni acuerdo', desc: 'Se suspende su cuenta del campus: no puede entrar, pero no se desmatricula ni se borra nada. Ese día le llega un correo.' },
+          { title: 'Paga o se acuerda otra fecha', desc: 'Vuelve a entrar al campus sola, en menos de una hora, y le llega otro correo. No hay que tocar nada en Moodle.' },
+        ]} />
+        <Callout type="info">
+          Si algo no cuadra, el CRM no suspende y lo deja en la pantalla con el motivo: un pago de Stripe sin asociar que puede
+          ser suyo, una fecha anterior a la venta, un error del campus o el máximo del día. Míralo y, si está bien, «Volver a revisar».
+        </Callout>
+
+        <SubHeader>Cada campus va aparte</SubHeader>
+        <FeatureGrid>
+          <FeatureCard icon={ToggleRight} title="Apagado">
+            Como empieza todo. No avisa ni suspende a nadie de ese campus.
+          </FeatureCard>
+          <FeatureCard icon={Bell} title="Solo avisos">
+            Avisa a la comercial el día que vence, pero nunca suspende.
+          </FeatureCard>
+          <FeatureCard icon={Prohibit} title="Suspender en Moodle">
+            Avisa y, pasados los días de margen, suspende.
+          </FeatureCard>
+          <FeatureCard icon={Gear} title="Ajustes">
+            Días hasta suspender (de 1 a 30), máximo de suspensiones al día, el correo de facturación que ve el alumno y
+            «Ver el correo», para ver cómo le llega.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="warn">
+          Antes de encender la suspensión, el CRM pide confirmarlo. Solo cuentan las cuotas que venzan desde ese día: nadie se
+          queda sin acceso por deudas antiguas. Si Make ya suspende en ese campus, apágalo allí para que no lo hagan los dos.
+        </Callout>
+
+        <SubHeader>El día a día</SubHeader>
+        <FeatureGrid>
+          <FeatureCard icon={Bell} title="Vencen hoy sin pagar">
+            Su comercial ya tiene el aviso.
+          </FeatureCard>
+          <FeatureCard icon={Warning} title="Se suspenden mañana">
+            Es la última oportunidad: llama hoy. Si promete pagar más tarde, acuerda otra fecha y no se suspende.
+          </FeatureCard>
+          <FeatureCard icon={LockKey} title="Suspendidos y reactivados">
+            Quién está sin acceso por impago, desde cuándo y por qué cuota. Cuando paga, pasa a «Reactivados» solo.
+          </FeatureCard>
+          <FeatureCard icon={CalendarCheck} title="Acordar otra fecha">
+            En la ficha del alumno, la tarjeta «Pagos y acceso al campus»: pon el día y lo que se habló. La cuota vence ese
+            día; hasta entonces no hay aviso ni suspensión, y si estaba suspendido y no debe otra, vuelve a entrar.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> quien tiene el permiso de Impagos (administración, soporte y gestoras). Cambiar los
+          ajustes de un campus y acordar otra fecha llevan su propio permiso. La tarjeta de la ficha solo sale si el alumno
+          tiene cuotas vencidas, que vencen esta semana, o ha estado suspendido.
+        </Callout>
+
+        {/* ── CONCILIACIÓN (#1584) ── */}
+        <SectionHeader id="conciliacion" icon={ArrowsLeftRight} label="Conciliación" color="blue"
+          description="Que cada factura tenga su cobro y cada cargo de Stripe esté en un cobro del CRM" />
+        <P>
+          En <strong>Finanzas › Conciliación</strong>, con dos pestañas: <strong>Facturas y cobros</strong> y
+          <strong> Cargos de Stripe</strong>. Enlazar no cambia el número, el importe ni los datos del cliente de una factura.
+        </P>
+
+        <SubHeader>Facturas y cobros</SubHeader>
+        <Steps items={[
+          { title: 'Elige el campus y el mes', desc: 'Arriba ves cuántas hay de cada tipo.' },
+          { title: 'Facturas sin cobro', desc: 'Cada factura propone los cobros que le pueden corresponder: mismo campus, mismo importe, a 7 días o menos y del mismo cliente (por venta, correo, nombre o NIF). «Enlazar» la une con el que es.' },
+          { title: 'Cobros sin factura', desc: 'Con la factura que les puede corresponder. Si no tienen ninguna, «Emitir factura» te lleva a la cola de facturación de su campus.' },
+          { title: '«Enlazar todas las seguras»', desc: 'Una pareja es segura si la factura solo casa con ese cobro y el cobro solo con esa factura. Se enlazan de una vez; antes pide confirmar.' },
+        ]} />
+
+        <SubHeader>Cargos de Stripe</SubHeader>
+        <P>
+          Lo cobrado en Stripe que no está en ningún cobro del CRM, por campus y por mes. Se abre en el mes actual.
+          Cada cargo dice qué toca hacer:
+        </P>
+        <FeatureGrid>
+          <FeatureCard icon={Link} title="Con cobro">
+            Hay un cobro en el CRM que le corresponde. «Enlazar» los une sin crear nada.
+          </FeatureCard>
+          <FeatureCard icon={Receipt} title="Con venta, sin cobro">
+            El alumno tiene venta, pero el cobro no está apuntado. «Apuntar el cobro en esa venta» lo apunta, salda su cuota
+            y lo deja en la cola de facturación.
+          </FeatureCard>
+          <FeatureCard icon={Package} title="Sin venta">
+            El alumno no tiene venta en el CRM. «Crear la venta» la abre con el alumno y el importe puestos.
+          </FeatureCard>
+          <FeatureCard icon={CheckCircle} title="Seguros">
+            Un solo cobro candidato que ningún otro cargo pide. Con un campus elegido arriba, «Enlazar todos los seguros» los une de una vez.
+          </FeatureCard>
+        </FeatureGrid>
+        <Callout type="warn">
+          Cada candidato dice por qué casa: su venta, el correo, el nombre u otro pagador de la ficha. Si casa solo por el
+          importe y el día, o por una cuota pendiente del mismo importe, la tarjeta es de otra persona: compruébalo antes.
+        </Callout>
+        <P>
+          <strong>Tolerancia de la cuota:</strong> cuánto puede faltar o sobrar a un cobro para saldar su cuota entera (de 0 a
+          50 €), por redondeos o comisiones. La diferencia queda anotada en la cuota. La ve quien ve Stripe; la cambia quien
+          asocia pagos.
+        </P>
+
+        <SubHeader>Cobros sin asociar</SubHeader>
+        <P>
+          En <strong>Finanzas › Pagos Stripe</strong> entran solos, cada cinco minutos, los pagos con tarjeta de tus campus.
+          «Sincronizar» trae los de los últimos 30 días, con un campus elegido arriba. Un pago en rojo no está unido a ningún
+          alumno: el filtro «Sin asociar» deja solo esos.
+        </P>
+        <Steps items={[
+          { title: 'Pulsa «Asociar»', desc: 'Elige su venta y sale su factura.' },
+          { title: 'O pon el correo del pago en la ficha del alumno', desc: 'Y pulsa «Sincronizar»: se une solo.' },
+        ]} />
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> administración, cada uno sus campus. «Facturas y cobros» pide gestionar facturas;
+          «Cargos de Stripe» y asociar pagos, editar Stripe. Si solo tienes una, la otra pestaña no sale.
+        </Callout>
+
+        {/* ── DISPUTAS (#1584) ── */}
+        <SectionHeader id="disputas" icon={ShieldWarning} label="Disputas de Stripe" color="amber"
+          description="Cuando un alumno reclama un pago a su banco: el plazo, quién la lleva y cómo se responde" />
+        <P>
+          Una disputa es cuando el alumno reclama un pago a su banco. Stripe retiene ese dinero hasta que se resuelve, y hay
+          un plazo para responder. Están en <strong>Finanzas › Disputas de Stripe</strong>.
+        </P>
+        <Callout type="warn">
+          Si no se responde antes del plazo, la disputa se pierde. Empieza siempre por las que vencen pronto.
+        </Callout>
+
+        <SubHeader>Qué hacer con una disputa</SubHeader>
+        <Steps items={[
+          { title: 'Mira las que corren prisa', desc: 'Arriba, las abiertas de tus campus con su importe y las que vencen pronto. Tú eliges cuántos días son «pronto».' },
+          { title: 'Responde en Stripe', desc: 'Pulsa «Stripe» en su fila y sube las pruebas (la factura, los correos o mensajes con el alumno, su acceso al campus) antes de la fecha de «Responder antes de». Al lado tienes su venta y su ficha.' },
+          { title: 'Apúntalo en «Gestionar»', desc: 'Quién se encarga, notas para el equipo y márcala como respondida cuando ya esté contestada en Stripe. Así no llega el aviso de que vence. Todo queda en su historial.' },
+        ]} />
+
+        <SubHeader>Lo que hace solo</SubHeader>
+        <FeatureGrid>
+          <FeatureCard icon={ArrowsDownUp} title="Entran solas">
+            Cada media hora, con un aviso. «Traer ahora» las pide a Stripe en el momento, para el campus elegido arriba.
+          </FeatureCard>
+          <FeatureCard icon={Envelope} title="Avisa por correo">
+            A los admins de cada empresa: al entrar, a pocos días de vencer y al resolverse. Dirección puede añadir correos que las reciben todas.
+          </FeatureCard>
+        </FeatureGrid>
+        <P>
+          Se pueden agrupar por empresa o por campus, y ver las abiertas, las cerradas o todas. En Pagos Stripe, un pago en
+          disputa sale marcado: púlsalo para ver el detalle.
+        </P>
+        <Callout type="info">
+          <strong>Quién lo ve:</strong> administración con permiso para editar Stripe, cada uno las de sus campus.
         </Callout>
 
         {/* ── CONFIGURACIÓN ── */}
