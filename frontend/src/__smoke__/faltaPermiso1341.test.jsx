@@ -110,7 +110,7 @@ describe('en las pantallas', () => {
     const { unmount } = render(<ConversionsTab lead={{ id: 3, nombre: 'Ana' }} projectId={1} canManage porQueNoBorrar={sinBorrar} />);
     const borrar = await screen.findByTestId('borrar-venta-no-permitido');
     expect(borrar.title).toContain('«Borrar conversiones»');
-    expect(screen.getByRole('button', { name: /Editar/ }).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.getByRole('menuitem', { name: /Editar/ }).getAttribute('aria-disabled')).toBeNull();
     unmount();
 
     render(<ConversionsTab lead={{ id: 3, nombre: 'Ana' }} projectId={1} canManage={false}

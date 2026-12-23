@@ -289,8 +289,8 @@ export default function ConnectorsPage() {
           : projectId ? activeProject?.nombre || '' : 'Todos los proyectos'}`}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="ghost" onClick={cargar} disabled={cargando}>
-              <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
+            <Button variant="ghost" onClick={cargar} disabled={cargando} title="Actualizar" aria-label="Actualizar">
+              <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> <span className="max-sm:hidden">Actualizar</span>
             </Button>
             <Button onClick={() => setEditando(null)}>
               <Plus size={15} weight="bold" /> Nuevo conector

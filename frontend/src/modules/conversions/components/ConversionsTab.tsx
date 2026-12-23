@@ -6,7 +6,7 @@ import PaymentDialog from './PaymentDialog';
 import RefundDialog from './RefundDialog';
 import InstallmentsDialog from './InstallmentsDialog';
 import EditConversionDialog from './EditConversionDialog';
-import { Plus, Receipt, CreditCard, Trash, WarningCircle, CheckCircle, ArrowCounterClockwise, Coins, PencilSimple, Warning, UserMinus, X } from '@phosphor-icons/react';
+import { Plus, Receipt, CreditCard, Trash, CheckCircle, ArrowCounterClockwise, PencilSimple, Warning, UserMinus, X } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import InvoiceButton from '@/modules/invoices/components/InvoiceButton';
@@ -16,6 +16,8 @@ import SendInvoiceDialog from '@/modules/invoices/components/SendInvoiceDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
 import { motivoParaNoBorrar, avisoNuevo, COBRO_NO_SE_BORRA, VENTA_NO_SE_BORRA } from '../api/cobroBloqueo';
 import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
+import { Badge } from '@/shared/components/ui/badge';
+import MenuAcciones, { OpcionMenu, SeparadorMenu, OPCION } from '@/shared/components/ui/MenuAcciones';
 import BajaAlumnoCard from '@/modules/sales/components/BajaAlumnoCard';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 
@@ -37,6 +39,8 @@ interface ConversionsTabProps {
   porQueNo?: string | null;
   /** Con `canManage` pero sin poder borrar ventas: por qué (CRM#1341). «Eliminar» sale apagado y lo dice. */
   porQueNoBorrar?: string | null;
+  /** La pantalla ya enseña facturado, pagado y pendiente: aquí no se repiten. */
+  sinResumen?: boolean;
   /**
    * Tras cada cambio guardado aquí (no en la primera carga): la ficha vuelve a pedir
    * su resumen, que es lo que enseñan la cabecera y la columna (CLICK-PATH-005).
@@ -44,7 +48,7 @@ interface ConversionsTabProps {
   alCambiar?: () => void;
 }
 
-export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar, alCambiar }: ConversionsTabProps) {
+export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar, sinResumen, alCambiar }: ConversionsTabProps) {
   // En una referencia: `load` se queda guardado en el oyente de «ventas:cambiadas».
   const alCambiarRef = useRef(alCambiar);
   alCambiarRef.current = alCambiar;
@@ -229,30 +233,34 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   const totalPendiente = totalFacturado - totalPagado;
 
   return (
-    <div className="space-y-6">
-      {/* Un solo resumen, sin cajas: lo facturado, lo pagado y lo que falta. «Nueva conversión»
-          va al lado, en secundario, para no competir con «Crear link de pago». */}
+    <div className="space-y-5">
+      {/* Un solo resumen, sin cajas: lo facturado, lo pagado y lo que falta. En la ficha
+          del cliente ya está en su franja de cifras (`sinResumen`) y aquí no se repite. */}
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <dl className="grid grid-cols-3 gap-x-8 gap-y-1">
-          <div>
-            <dt className="text-xs text-muted-foreground">Facturado</dt>
-            <dd className="text-lg font-semibold tabular-nums">{formatCurrency(totalFacturado)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Pagado</dt>
-            <dd className="text-lg font-semibold tabular-nums text-success">{formatCurrency(totalPagado)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Pendiente</dt>
-            <dd className={`text-lg font-semibold tabular-nums ${totalPendiente > 0 ? 'text-warning' : 'text-muted-foreground'}`}>{formatCurrency(totalPendiente)}</dd>
-          </div>
-        </dl>
+        {sinResumen ? (
+          <h2 className="self-center text-sm font-semibold">Lo que ha comprado</h2>
+        ) : (
+          <dl className="grid grid-cols-3 gap-x-8 gap-y-1">
+            <div>
+              <dt className="text-xs text-muted-foreground">Facturado</dt>
+              <dd className="text-lg font-semibold tabular-nums">{formatCurrency(totalFacturado)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Pagado</dt>
+              <dd className="text-lg font-semibold tabular-nums">{formatCurrency(totalPagado)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Pendiente</dt>
+              <dd className={`text-lg font-semibold tabular-nums ${totalPendiente > 0 ? '' : 'text-muted-foreground'}`}>{formatCurrency(totalPendiente)}</dd>
+            </div>
+          </dl>
+        )}
         {canManage && (
           <button
             onClick={() => setDialogOpen(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-border bg-card text-[13px] font-medium hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
-            <Plus size={14} weight="bold" />
+            <Plus size={14} />
             Nueva conversión
           </button>
         )}
@@ -277,49 +285,45 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className="divide-y divide-border border-t border-border">
           {conversions.map((c) => {
             const pendiente = Number(c.importe_total) - Number(c.importe_pagado);
             const pagado = pendiente === 0;
             const vencido = c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
 
             return (
-              <div key={c.id} className="bg-card border border-border rounded-md p-5">
-                {/* Gemela de CRM#917: en el móvil la fila de botones iba al lado
-                    del programa y sacaba la página de la pantalla. En pantallas
-                    estrechas baja debajo y salta de línea; en el PC sigue a la
-                    derecha, en una línea. */}
+              <div key={c.id} className="py-5 last:pb-1">
+                {/* Gemela de CRM#917: en el móvil la fila de botones baja debajo del programa y salta de
+                    línea, para no sacar la página de la pantalla; en el PC va a la derecha.
+                    CRM-ISEIE#1066: el nombre del curso guarda un ancho mínimo para que no lo aplasten.
+                    A la vista, lo de cobrar; lo demás de la venta, en su «⋮». */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
-                  {/* CRM-ISEIE#1066: con «Dar de baja» la fila de botones aplastaba el nombre
-                      del curso (una palabra por línea). El título guarda un ancho mínimo y los
-                      botones bajan de línea cuando no caben. */}
                   <div className="min-w-0 sm:flex-1 sm:min-w-[12rem]">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h3 className="font-semibold">{c.producto_contratado}</h3>
-                      {pagado && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300"><CheckCircle size={10} weight="fill" /> Pagado</span>}
-                      {vencido && <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300"><WarningCircle size={10} weight="fill" /> Vencido</span>}
-                      {!pagado && !vencido && <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300">Pendiente</span>}
+                      <h3 className="text-[15px] font-semibold">{c.producto_contratado}</h3>
+                      {pagado && <Badge variant="exito">Pagado</Badge>}
+                      {vencido && <Badge variant="destructive">Vencido</Badge>}
+                      {!pagado && !vencido && <Badge variant="aviso">Pendiente</Badge>}
                       {c.baja_fecha && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-muted text-muted-foreground"
-                          title={`Alumno de baja desde el ${formatDate(c.baja_fecha)}`}>
-                          <UserMinus size={10} weight="bold" /> {String(c.baja_fecha).slice(0, 10) > hoyEnMadrid() ? 'Baja programada' : 'De baja'}
-                        </span>
+                        <Badge variant="secondary" title={`Alumno de baja desde el ${formatDate(c.baja_fecha)}`}>
+                          {String(c.baja_fecha).slice(0, 10) > hoyEnMadrid() ? 'Baja programada' : 'De baja'}
+                        </Badge>
                       )}
                     </div>
-                    <div className="text-xs text-muted-foreground">
-                      {formatDate(c.fecha_conversion)} {c.metodo_pago ? `• ${c.metodo_pago}` : ''}
-                      {c.fecha_compromiso_pago && ` • Compromiso: ${formatDate(c.fecha_compromiso_pago)}`}
-                      {c.fecha_inicio && ` • Inicio del curso: ${formatDate(c.fecha_inicio)}`}
+                    <div className="text-[13px] text-muted-foreground">
+                      {formatDate(c.fecha_conversion)}{c.metodo_pago ? ` · ${c.metodo_pago}` : ''}
+                      {c.fecha_compromiso_pago && ` · Compromiso: ${formatDate(c.fecha_compromiso_pago)}`}
+                      {c.fecha_inicio && ` · Inicio del curso: ${formatDate(c.fecha_inicio)}`}
                     </div>
                   </div>
                   {canManage && (
-                    <div className="flex flex-wrap gap-1 sm:justify-end sm:max-w-[65%]">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:justify-end sm:max-w-[65%]">
                       {!pagado && (
                         <button
                           onClick={() => setPaymentDialogConv(c)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20"
+                          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] bg-primary/10 text-primary text-[13px] font-medium hover:bg-primary/15"
                         >
-                          <CreditCard size={14} weight="bold" />
+                          <CreditCard size={14} />
                           Abonar
                         </button>
                       )}
@@ -338,67 +342,52 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                         />
                       )}
                       <button
-                        onClick={() => setEditDialogConv(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
-                        title="Editar datos de la conversión (producto, importe, fechas, método)"
-                      >
-                        <PencilSimple size={14} weight="bold" />
-                        Editar
-                      </button>
-                      <button
                         onClick={() => setInstallmentsDialogConv(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
+                        className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-[13px] font-medium hover:bg-muted"
                         title={c.metodo_pago === 'fraccionado' ? 'Ver/editar cuotas' : 'Convertir a fraccionado'}
                       >
-                        <Coins size={14} weight="bold" />
                         {c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
                       </button>
-                      <button
-                        onClick={() => setBajaConv(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
-                        title={c.baja_fecha ? 'Ver, cambiar o deshacer la baja del alumno' : 'Dar de baja al alumno: deja el curso o no pagará más'}
-                      >
-                        <UserMinus size={14} weight="bold" />
-                        {c.baja_fecha ? 'Baja' : 'Dar de baja'}
-                      </button>
-                      {Number(c.importe_pagado) > 0 && (
-                        <button
-                          onClick={() => setRefundDialogConv(c)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
-                          title="Registrar devolución (fase de prueba)"
-                        >
-                          <ArrowCounterClockwise size={14} weight="bold" />
-                          Devolver
-                          <span className="text-[10px] font-medium text-muted-foreground">(prueba)</span>
-                        </button>
-                      )}
-                      {porQueNoBorrar ? (
-                        <AccionNoPermitida porque={porQueNoBorrar} ariaLabel="Eliminar (no disponible)" testId="borrar-venta-no-permitido"
-                          className="p-1 rounded-md text-muted-foreground">
-                          <Trash size={14} weight="bold" />
-                        </AccionNoPermitida>
-                      ) : (
-                        <button
-                          onClick={() => handleDeleteConversion(c.id)}
-                          className="p-1 rounded-md hover:bg-red-50 text-muted-foreground hover:text-red-600"
-                          title="Eliminar"
-                        >
-                          <Trash size={14} weight="bold" />
-                        </button>
-                      )}
+                      <MenuAcciones flotante etiqueta={`Más acciones de ${c.producto_contratado || 'la venta'}`}>
+                        <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditDialogConv(c)}
+                          title="Editar datos de la conversión (producto, importe, fechas, método)">
+                          Editar
+                        </OpcionMenu>
+                        <OpcionMenu icono={<UserMinus size={16} />} onClick={() => setBajaConv(c)}
+                          title={c.baja_fecha ? 'Ver, cambiar o deshacer la baja del alumno' : 'Dar de baja al alumno: deja el curso o no pagará más'}>
+                          {c.baja_fecha ? 'Baja' : 'Dar de baja'}
+                        </OpcionMenu>
+                        {Number(c.importe_pagado) > 0 && (
+                          <OpcionMenu icono={<ArrowCounterClockwise size={16} />} onClick={() => setRefundDialogConv(c)}
+                            title="Registrar devolución (fase de prueba)">
+                            Devolver (prueba)
+                          </OpcionMenu>
+                        )}
+                        <SeparadorMenu />
+                        {porQueNoBorrar ? (
+                          <AccionNoPermitida porque={porQueNoBorrar} ariaLabel="Eliminar (no disponible)" testId="borrar-venta-no-permitido" className={OPCION}>
+                            <Trash size={16} />
+                            Eliminar
+                          </AccionNoPermitida>
+                        ) : (
+                          <OpcionMenu icono={<Trash size={16} />} onClick={() => handleDeleteConversion(c.id)} title="Eliminar">
+                            Eliminar
+                          </OpcionMenu>
+                        )}
+                      </MenuAcciones>
                     </div>
                   )}
                   {/* Sin poder gestionarla: no se esconde, sale apagado y dice por qué (gemela de CRM#1341). */}
                   {!canManage && porQueNo && (
-                    <div className="flex flex-wrap gap-1 sm:justify-end sm:max-w-[65%]" data-testid="venta-acciones-no-permitidas">
+                    <div className="flex flex-wrap gap-1.5 sm:justify-end sm:max-w-[65%]" data-testid="venta-acciones-no-permitidas">
                       <AccionNoPermitida porque={porQueNo} testId="editar-venta-no-permitido"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold">
-                        <PencilSimple size={14} weight="bold" />
+                        className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-[13px] font-medium">
+                        <PencilSimple size={14} />
                         Editar
                       </AccionNoPermitida>
                       <AccionNoPermitida porque={porQueNo} ariaLabel="Eliminar (no disponible)"
-                        className="p-1 rounded-md text-muted-foreground">
-                        <Trash size={14} weight="bold" />
+                        className="grid h-8 w-8 place-items-center rounded-[7px] text-muted-foreground">
+                        <Trash size={16} />
                       </AccionNoPermitida>
                     </div>
                   )}
@@ -406,14 +395,14 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
 
                 {/* Items comprados (multi-producto) */}
                 {c.items && c.items.length > 0 && (
-                  <div className="mb-3 border border-border rounded-md divide-y divide-border">
+                  <div className="mb-3 divide-y divide-border/60 border-y border-border/60">
                     {c.items.map((it) => (
-                      <div key={it.id} className="flex items-center justify-between px-3 py-1.5 text-xs">
-                        <span className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1 rounded bg-primary/10 text-primary font-bold text-[10px]">{it.cantidad}×</span>
+                      <div key={it.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                        <span className="min-w-0">
+                          <span className="text-muted-foreground tabular-nums">{it.cantidad}×</span>{' '}
                           {it.descripcion}
                         </span>
-                        <span className="tabular-nums text-muted-foreground">
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
                           {formatCurrency(Number(it.precio_unitario))} {it.cantidad > 1 && `· ${formatCurrency(Number(it.subtotal))}`}
                         </span>
                       </div>
@@ -423,11 +412,11 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
 
                 {/* Desglose descuento + IVA */}
                 {(c.descuento_tipo !== 'none' || Number(c.descuento_importe) > 0) && (
-                  <div className="mb-3 bg-emerald-50/50 dark:bg-emerald-950/10 border border-emerald-200 dark:border-emerald-900 rounded-md px-3 py-2 text-xs space-y-0.5">
+                  <div className="mb-3 space-y-1 text-[13px]">
                     <div className="flex justify-between text-muted-foreground">
                       <span>Subtotal</span><span className="tabular-nums">{formatCurrency(Number(c.subtotal_bruto || c.importe_total))}</span>
                     </div>
-                    <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
+                    <div className="flex justify-between font-medium">
                       <span>Descuento {c.descuento_tipo === 'pct' ? `(${Number(c.descuento_valor)}%)` : '(monto)'}</span>
                       <span className="tabular-nums">−{formatCurrency(Number(c.descuento_importe))}</span>
                     </div>
@@ -461,8 +450,8 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   />
                 )}
                 {(Number(c.payments_count) || 0) > 0 && (
-                  <details open={c.metodo_pago === 'fraccionado'} className="text-xs mt-3">
-                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground font-semibold">
+                  <details open={c.metodo_pago === 'fraccionado'} className="mt-4 text-[13px]">
+                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                       Ver historial de {c.payments_count} pago{Number(c.payments_count) !== 1 ? 's' : ''}
                     </summary>
                     <PaymentsList
@@ -477,28 +466,25 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
 
                 {/* Devoluciones (FASE DE PRUEBA) */}
                 {(refundsByConv[c.id]?.length || 0) > 0 && (
-                  <div className="mt-3 pt-3 border-t border-amber-200 dark:border-amber-900">
-                    <div className="flex items-center gap-2 mb-2">
-                      <ArrowCounterClockwise size={12} className="text-amber-600" weight="bold" />
-                      <span className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-300">
-                        Devoluciones registradas — fase de prueba
-                      </span>
-                      <span className="text-[10px] text-muted-foreground ml-auto">
+                  <div className="mt-4 border-t border-border/60 pt-3">
+                    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
+                      <span className="font-medium">Devoluciones (en pruebas)</span>
+                      <span className="text-muted-foreground tabular-nums">
                         Neto cobrado: {formatCurrency(Number(c.importe_pagado) - (refundsByConv[c.id] || []).reduce((s, r) => s + Number(r.importe), 0))}
                       </span>
                     </div>
-                    <div className="space-y-1">
+                    <div className="divide-y divide-border/60">
                       {(refundsByConv[c.id] || []).map((r) => (
-                        <div key={r.id} className="flex items-center gap-2 text-[11px] bg-amber-50/50 dark:bg-amber-950/20 rounded px-2 py-1">
-                          <span className="font-mono text-muted-foreground">{r.fecha}</span>
-                          <span className="font-semibold text-amber-700 dark:text-amber-300 tabular-nums">−{formatCurrency(r.importe)}</span>
-                          <span className="flex-1 text-muted-foreground truncate">{r.motivo || '(sin motivo)'}</span>
-                          {r.created_by_nombre && <span className="text-muted-foreground italic">por {r.created_by_nombre}</span>}
+                        <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-[13px]">
+                          <span className="text-muted-foreground tabular-nums">{formatDate(r.fecha)}</span>
+                          <span className="font-medium tabular-nums">−{formatCurrency(r.importe)}</span>
+                          <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.motivo || '(sin motivo)'}</span>
+                          {r.created_by_nombre && <span className="text-muted-foreground">por {r.created_by_nombre}</span>}
                           {canManage && (
                             <button onClick={() => handleDeleteRefund(r.id)}
-                              className="text-muted-foreground hover:text-red-600 p-0.5"
-                              title="Eliminar devolución">
-                              <Trash size={10} weight="bold" />
+                              className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
+                              title="Eliminar devolución" aria-label="Eliminar devolución">
+                              <Trash size={14} />
                             </button>
                           )}
                         </div>
@@ -655,21 +641,17 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
     : null;
 
   return (
-    <ul className="mt-2 space-y-1">
+    <ul className="mt-2 divide-y divide-border/60 border-y border-border/60">
       {payments.map(p => (
-        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 bg-muted/30 rounded px-2 py-1.5">
+        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 text-[13px]">
           <div className="min-w-0">
             <span className="font-semibold tabular-nums whitespace-nowrap">{formatCurrency(p.importe)}</span>
             <span className="text-muted-foreground ml-2 whitespace-nowrap">{formatDate(p.fecha)}</span>
             {p.id === initialId && (
-              <span className="ml-2 inline-flex items-center rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800 dark:bg-violet-950/50 dark:text-violet-300">
-                Inicial pagada
-              </span>
+              <Badge variant="secondary" className="ml-2">Inicial pagada</Badge>
             )}
             {(p.pagado_por_stripe || p.metodo === 'tarjeta_stripe') && (
-              <span className="ml-2 inline-flex items-center rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
-                Pagado por Stripe
-              </span>
+              <Badge variant="secondary" className="ml-2">Pagado por Stripe</Badge>
             )}
             {p.cuota_numero && <span className="text-muted-foreground ml-2 whitespace-nowrap">· Cuota {p.cuota_numero}</span>}
             {/* La nota que pone el CRM al cobrar una cuota es «Cuota N»: ya sale arriba. */}
@@ -690,10 +672,10 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
                     toast({ title: NO_SE_ELIMINA, description: motivo, variant: 'destructive' });
                   }
                 }}
-                className="text-muted-foreground hover:text-red-600 p-0.5"
+                className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"
                 title={motivoParaNoBorrar(p) || 'Eliminar pago'}
                 aria-label="Eliminar pago">
-                <Trash size={12} weight="bold" />
+                <Trash size={14} />
               </button>
             )}
           </div>
@@ -751,13 +733,13 @@ function PaymentInvoiceCell({ src, onChanged }: { src: FacturaSrc; onChanged: ()
     <>
       <button
         onClick={onClick}
-        title={warn ? 'Faltan datos: complétalos para descargar/enviar' : `Ver factura ${src.factura_codigo || ''}`}
-        className={`inline-flex items-center gap-1 h-6 px-2 rounded text-[10px] font-semibold border ${
+        title={warn ? 'border-warning/40 bg-warning-soft text-warning-soft-foreground' : `Ver factura ${src.factura_codigo || ''}`}
+        className={`inline-flex items-center gap-1 h-7 px-2.5 rounded-md text-xs font-medium border ${
           warn ? 'border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300'
                : 'border-border bg-card hover:bg-muted'}`}
       >
-        {warn ? <Warning size={11} weight="bold" /> : <Receipt size={11} weight="bold" />}
-        {isDraft ? 'BORRADOR' : `Nº ${src.factura_codigo || ''}`}{src.factura_anulada ? ' · anulada' : ''}{incompleta ? ' · faltan datos' : ''}
+        {warn && <Warning size={12} />}
+        {isDraft ? 'Borrador' : `Nº ${src.factura_codigo || ''}`}{src.factura_anulada ? ' · anulada' : ''}{incompleta ? ' · faltan datos' : ''}
       </button>
       {emitOpen && inv && (
         <EmitirBorradorDialog
@@ -793,49 +775,52 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
 
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   const pagadas = cuotas.filter((q) => q.fecha_cobro).length;
+  // La primera sin cobrar es la que toca: solo ella lleva el botón con borde.
+  const laQueToca = cuotas.find((q) => !q.fecha_cobro)?.id;
 
   return (
-    <div className="mt-3 border-t border-border pt-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2">
-        <span className="text-[10px] font-bold uppercase text-muted-foreground flex items-center gap-1">
-          <Coins size={12} weight="bold" /> Plan de cuotas — {pagadas}/{cuotas.length} pagadas
+    <div className="mt-3">
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+        <span className="font-medium">Plan de cuotas</span>
+        <span className="text-muted-foreground tabular-nums">{pagadas}/{cuotas.length} pagadas</span>
+        <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <span className="block h-full rounded-full bg-success" style={{ width: `${(pagadas / cuotas.length) * 100}%` }} />
         </span>
         {canManage && (
-          <button onClick={onManage} className="text-[11px] text-primary hover:underline">Gestionar cuotas</button>
+          <button onClick={onManage} className="ml-auto text-primary hover:underline">Gestionar cuotas</button>
         )}
       </div>
-      <ul className="space-y-1">
+      <ul className="divide-y divide-border/60 border-y border-border/60">
         {cuotas.map((q) => {
           const pagada = !!q.fecha_cobro;
           const vence = q.fecha_vencimiento ? new Date(q.fecha_vencimiento) : null;
           const vencida = !pagada && vence !== null && vence < hoy;
           return (
-            <li key={q.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded px-2 py-1.5 text-xs bg-muted/30">
-              <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center justify-center min-w-[22px] h-[18px] px-1 rounded bg-primary/10 text-primary font-bold text-[10px]">#{q.numero}</span>
-                <span className="font-semibold tabular-nums">{formatCurrency(Number(pagada ? (q.importe_cobrado ?? q.importe_previsto) : q.importe_previsto))}</span>
+            // En el móvil la factura baja a otra línea y la fecha no se parte.
+            <li key={q.id} className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-[13px]">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+                <span className="w-4 text-right text-muted-foreground tabular-nums">{q.numero}</span>
+                <span className="min-w-[4.5rem] font-medium tabular-nums">{formatCurrency(Number(pagada ? (q.importe_cobrado ?? q.importe_previsto) : q.importe_previsto))}</span>
                 {pagada ? (
-                  <span className="text-green-600 dark:text-green-400 inline-flex items-center gap-1 whitespace-nowrap">
-                    <CheckCircle size={11} weight="fill" /> Pagada {formatDate(q.fecha_cobro!)}
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground">
+                    <CheckCircle size={14} weight="fill" className="text-success" /> Pagada {formatDate(q.fecha_cobro!)}
                   </span>
                 ) : (
-                  <span className={`whitespace-nowrap ${vencida ? "text-red-600 dark:text-red-400 font-medium" : "text-muted-foreground"}`}>
+                  <span className={`whitespace-nowrap ${vencida ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
                     Vence {formatDate(q.fecha_vencimiento)}{vencida ? ' · vencida' : ''}
                   </span>
                 )}
                 {pagada && (q.pagado_por_stripe || q.metodo === 'tarjeta_stripe') && (
-                  <span className="inline-flex items-center rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
-                    Pagado por Stripe
-                  </span>
+                  <Badge variant="secondary">Pagado por Stripe</Badge>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
+              <div className="ml-auto flex flex-shrink-0 items-center gap-1.5">
                 {pagada ? (
                   <PaymentInvoiceCell src={q} onChanged={reload} />
                 ) : canManage && (
                   <button onClick={onManage}
-                    className="inline-flex items-center gap-1 h-6 px-2 rounded text-[10px] font-semibold border border-primary/40 bg-primary/10 text-primary hover:bg-primary/20">
-                    <CreditCard size={11} weight="bold" /> Registrar pago
+                    className={`inline-flex h-7 items-center rounded-md px-2.5 text-xs font-medium ${q.id === laQueToca ? 'border border-border bg-card text-foreground hover:bg-muted' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+                    Registrar pago
                   </button>
                 )}
               </div>

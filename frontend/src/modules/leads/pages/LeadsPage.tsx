@@ -1172,7 +1172,7 @@ export default function LeadsPage() {
           detrás de PROCESO_EN_PRUEBAS, como antes; la cola y el proceso
           comercial siguen en el menú de Prospectos. */}
       {PROCESO_EN_PRUEBAS && (
-        <div className="border-t border-border bg-background px-4 py-5 lg:px-6">
+        <div>
           <LoQueTocaHoyYManana projectId={proyectoDeLaCola} projectIds={campusCsv} onAbrir={(id) => setDrawerLeadId(id)} />
         </div>
       )}

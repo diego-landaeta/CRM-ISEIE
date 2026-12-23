@@ -154,9 +154,9 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
 
   const cls = size === 'md'
     ? 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border text-sm font-semibold'
-    : 'inline-flex items-center gap-1 h-7 px-2 rounded text-[11px] font-semibold border';
+    : 'inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] text-[13px] font-medium border';
   const skin = (isDraft || incompleta)
-    ? 'border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-300'
+    ? 'border-warning/40 bg-warning-soft text-warning-soft-foreground'
     : 'border-border bg-card hover:bg-muted';
 
   return (
@@ -167,9 +167,9 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
           : existing ? `Ver ${existing.tipo === 'proforma' ? 'proforma' : 'factura'} ${existing.codigo || ''}`
           : sinPago ? 'Sin pago aún: se emitirá una PROFORMA (no factura). Al registrar el pago se generará la factura.'
           : 'Emitir factura'}>
-        {(isDraft || incompleta) ? <Warning size={size === 'md' ? 14 : 12} weight="bold" /> : <Receipt size={size === 'md' ? 14 : 12} weight="bold" />}
+        {(isDraft || incompleta) ? <Warning size={14} /> : <Receipt size={14} />}
         {existing
-          ? (isDraft ? 'BORRADOR — emitir' : incompleta ? `Nº ${existing.codigo} — completar` : `Nº ${existing.codigo}`)
+          ? (isDraft ? 'Borrador: emitir' : incompleta ? `Nº ${existing.codigo} · completar` : `Nº ${existing.codigo}`)
           : sinPago ? 'Emitir proforma' : 'Emitir factura'}
       </button>
 

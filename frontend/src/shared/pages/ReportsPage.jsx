@@ -1,15 +1,22 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import {
-  ChartLineUp, ChartBar, ChartPie, ChartDonut, Download,
-  Users, Receipt, CurrencyEur, ArrowsClockwise, TrendUp, TrendDown,
+  ChartLineUp, Download,
+  ArrowsClockwise,
   Sparkle, CheckCircle, X,
 } from '@phosphor-icons/react';
 import {
-  LineChart, Line, AreaChart, Area, XAxis, YAxis, Tooltip,
+  LineChart, Line, XAxis, YAxis, Tooltip,
   ResponsiveContainer, CartesianGrid,
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import Chip from '@/shared/components/ui/Chip';
+import Segmentado from '@/shared/components/ui/Segmentado';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { Pantalla, Seccion, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { useDashboardSummary } from '@/shared/hooks/useDashboardSummary';
 import client from '@/shared/api/client';
 // Faltaba: los botones de PDF y Excel llamaban a `toast` sin importarlo y, al acabar,
@@ -36,47 +43,6 @@ import InformeMensual from '@/modules/reports/components/InformeMensual';
 // Apostillas de La Haya (gemela de CRM#1130): cuántas, cuánto dinero, por estado, campus y mes.
 import CifrasApostillas from '@/modules/apostillas/components/CifrasApostillas';
 
-const REPORT_CATEGORIES = [
-  {
-    title: 'Prospectos',
-    description: 'Volumen, canales, conversiones y tiempo de respuesta.',
-    icon: Users,
-    accent: 'sky',
-    reports: [
-      { label: 'Nuevos prospectos por canal', icon: ChartBar },
-      { label: 'Tasa de conversión por gestor', icon: ChartLineUp },
-      { label: 'Tiempo medio hasta primer contacto', icon: ChartPie },
-    ],
-  },
-  {
-    title: 'Ventas',
-    description: 'Ingresos, productos top y desempeño temporal.',
-    icon: Receipt,
-    accent: 'emerald',
-    reports: [
-      { label: 'Ingresos por producto', icon: ChartBar },
-      { label: 'Ventas mes a mes', icon: ChartLineUp },
-      { label: 'Distribución por método de pago', icon: ChartDonut },
-    ],
-  },
-  {
-    title: 'Comisiones',
-    description: 'A pagar, pagadas y comparativa entre gestores.',
-    icon: CurrencyEur,
-    accent: 'violet',
-    reports: [
-      { label: 'Comisiones del mes', icon: ChartBar },
-      { label: 'Ranking de gestores', icon: ChartLineUp },
-    ],
-  },
-];
-
-const ACCENT = {
-  sky:     { bg: 'bg-sky-50 dark:bg-sky-950/30',         text: 'text-sky-600 dark:text-sky-400' },
-  emerald: { bg: 'bg-emerald-50 dark:bg-emerald-950/30', text: 'text-emerald-600 dark:text-emerald-400' },
-  violet:  { bg: 'bg-violet-50 dark:bg-violet-950/30',   text: 'text-violet-600 dark:text-violet-400' },
-  amber:   { bg: 'bg-amber-50 dark:bg-amber-950/30',     text: 'text-amber-600 dark:text-amber-400' },
-};
 
 // Los atajos van por CALENDARIO y viven en `rangosDeFecha`, el mismo fichero en
 // los dos CRMs. Antes eran dias rodantes —«ultimos 7 dias»—, que no es lo que
@@ -100,37 +66,13 @@ function fmtMoney(n) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 
-function Sparkline({ data, color = 'hsl(var(--primary))', height = 32 }) {
-  const series = useMemo(
-    () => (data || []).map((v, i) => ({ i, v: Number(v || 0) })),
-    [data],
-  );
-  if (series.length < 2) {
-    return <div style={{ height }} className="w-full bg-muted/30 rounded" />;
-  }
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={series} margin={{ top: 2, right: 2, bottom: 0, left: 2 }}>
-        <Line
-          type="monotone"
-          dataKey="v"
-          stroke={color}
-          strokeWidth={1.5}
-          dot={false}
-          isAnimationActive={false}
-        />
-      </LineChart>
-    </ResponsiveContainer>
-  );
-}
-
 function HeroTooltip({ active, payload, label, fmt, color, prevValue }) {
   if (!active || !payload?.length) return null;
   const v = payload[0]?.value ?? 0;
   const delta = prevValue > 0 ? Math.round(((v - prevValue) / prevValue) * 100) : null;
   return (
     <div className="rounded-lg border border-border bg-card/95 backdrop-blur shadow-lg px-3 py-2 min-w-[140px]">
-      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-xs text-muted-foreground mb-1">{label}</div>
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{fmt(v)}</span>
         {delta != null && delta !== 0 && (
@@ -143,72 +85,26 @@ function HeroTooltip({ active, payload, label, fmt, color, prevValue }) {
   );
 }
 
-function HeroChart({ heroActive, heroSerie, setHeroSerie, HERO_SERIES, heroData, heroHasData, heroTotal, heroLast, heroDelta, heroAvg, heroMax, unidad = 'periodo', heroRango = 0, trendRango = null, etiquetaRango = 'periodo' }) {
-  const TrendIcon = (trendRango ?? 0) >= 0 ? TrendUp : TrendDown;
-  const deltaCls = (trendRango ?? 0) >= 0
-    ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-900/60'
-    : 'text-rose-700 bg-rose-50 dark:bg-rose-950/40 dark:text-rose-300 border-rose-200/60 dark:border-rose-900/60';
-
+function HeroChart({ heroActive, heroSerie, setHeroSerie, HERO_SERIES, heroData, heroHasData, heroLast, heroAvg, heroMax, unidad = 'periodo', etiquetaRango = 'periodo' }) {
   return (
-    <div className="relative rounded-2xl border border-border bg-gradient-to-br from-card via-card to-muted/20 overflow-hidden">
-      {/* Header con KPI grande + delta + serie toggle */}
-      <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-4 flex-wrap">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span
-              className="w-1.5 h-1.5 rounded-full"
-              style={{ background: heroActive.color, boxShadow: `0 0 12px ${heroActive.color}` }}
-            />
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              {heroActive.label} · {etiquetaRango}
-            </span>
-          </div>
-          <div className="flex items-baseline gap-3 flex-wrap">
-            {/* Manda lo filtrado, no el ultimo punto de la serie. */}
-            <span
-              className="text-3xl sm:text-4xl font-bold tabular-nums tracking-tight"
-              style={{ color: heroActive.color }}
-            >
-              {heroActive.fmt(heroRango)}
-            </span>
-            {trendRango != null && (
-              <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${deltaCls}`}>
-                <TrendIcon size={11} weight="bold" />
-                {trendRango >= 0 ? '+' : ''}{trendRango}%
-                <span className="opacity-60 ml-1">vs periodo anterior</span>
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
-            <span>Último {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(heroLast)}</strong></span>
-            <span className="opacity-40">·</span>
-            <span>Media por {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(Math.round(heroAvg))}</strong></span>
-            <span className="opacity-40">·</span>
-            <span>Pico: <strong className="text-foreground tabular-nums">{heroActive.fmt(heroMax)}</strong></span>
-          </div>
+    <div>
+      {/* La cifra de la serie ya va en la franja de arriba: aquí, cómo ha ido. */}
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">Evolución: {heroActive.label.toLowerCase()}</h2>
+          <p className="mt-0.5 flex flex-wrap gap-x-2 text-[12.5px] text-muted-foreground">
+            <span>{etiquetaRango}</span>
+            <span>· Último {unidad}: <strong className="font-medium tabular-nums text-foreground">{heroActive.fmt(heroLast)}</strong></span>
+            <span>· Media por {unidad}: <strong className="font-medium tabular-nums text-foreground">{heroActive.fmt(Math.round(heroAvg))}</strong></span>
+            <span>· Pico: <strong className="font-medium tabular-nums text-foreground">{heroActive.fmt(heroMax)}</strong></span>
+          </p>
         </div>
-
-        <div className="inline-flex rounded-lg border border-border bg-card p-1 shadow-sm flex-shrink-0">
-          {Object.entries(HERO_SERIES).map(([key, s]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setHeroSerie(key)}
-              className={`inline-flex items-center gap-1 px-3 h-7 rounded-md text-[11px] font-semibold transition-all ${
-                heroSerie === key
-                  ? 'shadow-sm text-white'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              style={heroSerie === key ? { background: s.color } : undefined}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
+        <Segmentado etiqueta="Qué se dibuja" valor={heroSerie} onCambiar={setHeroSerie}
+          opciones={Object.entries(HERO_SERIES).map(([clave, s]) => ({ clave, texto: s.label }))} />
       </div>
 
       {/* Chart */}
-      <div className="h-56 sm:h-64 w-full px-2 pb-2">
+      <div className="h-56 w-full sm:h-64">
         {heroHasData ? (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={heroData} margin={{ top: 16, right: 24, bottom: 4, left: 8 }}>
@@ -287,35 +183,6 @@ function HeroChart({ heroActive, heroSerie, setHeroSerie, HERO_SERIES, heroData,
   );
 }
 
-function Kpi({ icon: Icon, label, value, trend, spark, accent = 'sky' }) {
-  const c = ACCENT[accent];
-  const TrendIcon = trend >= 0 ? TrendUp : TrendDown;
-  const trendCls = trend >= 0
-    ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30 dark:text-emerald-400'
-    : 'text-rose-600 bg-rose-50 dark:bg-rose-950/30 dark:text-rose-400';
-  return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <div className="flex items-center justify-between mb-2">
-        <div className={`w-8 h-8 rounded-md ${c.bg} ${c.text} flex items-center justify-center`}>
-          <Icon size={15} weight="duotone" />
-        </div>
-        {trend != null && (
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
-            <TrendIcon size={9} weight="bold" />
-            {Math.abs(trend)}%
-          </span>
-        )}
-      </div>
-      <div className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">{label}</div>
-      <div className="text-xl font-semibold tabular-nums tracking-tight">{value}</div>
-      {spark?.length > 0 && (
-        <div className="mt-2 -mx-1 text-primary">
-          <Sparkline data={spark} color="currentColor" height={28} />
-        </div>
-      )}
-    </div>
-  );
-}
 
 /**
  * Reportes es de quien tiene permiso para ver informes (#203 B, como en
@@ -400,11 +267,6 @@ function PantallaDeReportes() {
   const heroCampo = heroActive.campo;
   // Como se llama cada punto de la serie, para no decir 'semana' cuando es un mes.
   const unidad = { day: 'día', week: 'semana', month: 'mes' }[panel?.rango?.grano || 'day'];
-  // Lo que se ve en grande es lo del rango filtrado; para la tasa no se suma,
-  // se usa el porcentaje del periodo que ya calcula el backend.
-  const heroKpiKey = { leads: 'prospectos', conversiones: 'ventas', ingresos: 'ingresos', tasa: 'tasa' }[heroSerie] || 'ingresos';
-  const heroRango = Number(panel?.kpis?.[heroKpiKey]?.value || 0);
-  const trendRango = panel?.kpis?.[heroKpiKey]?.trend ?? null;
   const etiquetaRango = rango.from && rango.to
     ? `${new Date(`${rango.from}T00:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} – ${new Date(`${rango.to}T00:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: '2-digit' })}`
     : 'periodo';
@@ -425,8 +287,6 @@ function PantallaDeReportes() {
   const heroTotal = heroData.reduce((s, d) => s + d.value, 0);
   const heroHasData = heroData.some((d) => d.value > 0);
   const heroLast = heroData[heroData.length - 1]?.value ?? 0;
-  const heroPrev = heroData[heroData.length - 2]?.value ?? 0;
-  const heroDelta = heroPrev > 0 ? Math.round(((heroLast - heroPrev) / heroPrev) * 100) : heroLast > 0 ? 100 : 0;
   const heroMax = Math.max(...heroData.map((d) => d.value), 0);
   const heroAvg = heroData.length > 0 ? heroTotal / heroData.length : 0;
 
@@ -476,89 +336,69 @@ function PantallaDeReportes() {
     } finally { setBajando(false); }
   }
 
+  // La fecha de un extremo del rango, dicha corta.
+  const dia = (iso, conAno) => new Date(`${iso}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(conAno ? { year: 'numeric' } : {}) });
+  // Cada cifra, comparada con el periodo anterior del mismo largo.
+  const frente = (t) => (t == null ? undefined : `${t > 0 ? '+' : ''}${t} % frente al periodo anterior`);
+  const FECHA = 'h-8 w-[8.5rem] px-2 rounded-[7px] border border-border bg-card text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40';
+
   return (
-    <div className="space-y-6">
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Reportes</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Métricas de negocio del CRM. Genera, descarga y comparte.
-          </p>
+    <Pantalla>
+      <PageHeader
+        title="Reportes"
+        /* Qué periodo se está viendo, dicho con palabras (#325): cada cifra de
+           abajo es de este periodo, no del histórico. */
+        detalle={rango.from && rango.to ? (
+          <span data-testid="periodo-del-informe" className="tabular-nums"
+            title="Al abrir Reportes empieza en «Este mes»; las cifras de abajo son de este periodo, no del histórico.">
+            {dia(rango.from)}{' – '}{dia(rango.to, true)}
+            {atajoActivo ? ` · ${ATAJOS.find((a) => a.clave === atajoActivo)?.etiqueta}` : ' · a medida'}
+          </span>
+        ) : null}
+        actions={(
+          <>
+            <Button variant="ghost" size="sm" className="px-2" onClick={() => window.location.reload()}
+              aria-label="Actualizar" title="Refrescar todos los datos del reporte">
+              <ArrowsClockwise size={15} />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={descargarPanel} disabled={bajando || !panel} aria-label="Descargar Excel"
+              title="Descarga en Excel el resumen, la evolución y el detalle por asesora">
+              <Download size={14} weight="bold" /> {bajando ? 'Generando…' : 'Excel'}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={descargarPdf} disabled={bajandoPdf || !panel} aria-label="Descargar PDF"
+              title="Descarga el resumen, la evolución y las asesoras en PDF">
+              <Download size={14} weight="bold" /> {bajandoPdf ? 'Generando…' : 'PDF'}
+            </Button>
+          </>
+        )}
+      />
+
+      <FilaFiltros etiqueta="Periodo del informe">
+        <div className="flex items-center gap-1.5" role="group" aria-label="Periodos rápidos">
+          {ATAJOS.map((a) => (
+            <Chip key={a.clave} activo={atajoActivo === a.clave} aria-pressed={atajoActivo === a.clave}
+              onClick={() => setRango(a.calcular(new Date()))}>
+              {a.etiqueta}
+            </Chip>
+          ))}
         </div>
+        {/* Las fechas mandan: los presets solo las rellenan. */}
+        <input type="date" value={rango.from} max={rango.to || undefined} aria-label="Desde" className={FECHA}
+          onChange={(e) => setRango((v) => ({ ...v, from: e.target.value }))} />
+        <input type="date" value={rango.to} min={rango.from || undefined} aria-label="Hasta" className={FECHA}
+          onChange={(e) => setRango((v) => ({ ...v, to: e.target.value }))} />
+      </FilaFiltros>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-1 flex-wrap" role="group" aria-label="Periodos rápidos">
-            {ATAJOS.map((a) => (
-              <button
-                key={a.clave}
-                type="button"
-                onClick={() => setRango(a.calcular(new Date()))}
-                aria-pressed={atajoActivo === a.clave}
-                className={
-                  'h-8 px-2.5 rounded-md border text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ' +
-                  (atajoActivo === a.clave
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')
-                }
-              >
-                {a.etiqueta}
-              </button>
-            ))}
-          </div>
-          {/* Las fechas mandan: los presets solo las rellenan. */}
-          <input
-            type="date"
-            value={rango.from}
-            max={rango.to || undefined}
-            onChange={(e) => setRango((v) => ({ ...v, from: e.target.value }))}
-            className="h-9 px-2 rounded-md bg-card border border-border text-sm"
-            aria-label="Desde"
-          />
-          <input
-            type="date"
-            value={rango.to}
-            min={rango.from || undefined}
-            onChange={(e) => setRango((v) => ({ ...v, to: e.target.value }))}
-            className="h-9 px-2 rounded-md bg-card border border-border text-sm"
-            aria-label="Hasta"
-          />
-          <button
-            type="button"
-            onClick={descargarPanel}
-            disabled={bajando || !panel}
-            title="Descarga en Excel el resumen, la evolucion y el detalle por asesora"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-40"
-          >
-            <Download size={14} weight="bold" />
-            {bajando ? 'Generando…' : 'Descargar Excel'}
-          </button>
-          <button
-            type="button"
-            onClick={descargarPdf}
-            disabled={bajandoPdf || !panel}
-            title="Descarga el resumen, la evolución y las asesoras en PDF"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground"
-          >
-            <Download size={14} weight="bold" />
-            {bajandoPdf ? 'Generando…' : 'Descargar PDF'}
-          </button>
-        </div>
-      </header>
+      {/* Lo primero, las cifras del periodo comparadas con el anterior. */}
+      <FranjaCifras etiqueta="Cifras del periodo">
+        <CifraFranja titulo="Prospectos" cifra={fmt(leads.value)} detalle={frente(leads.trend)} />
+        <CifraFranja titulo="Ventas" cifra={fmt(conversiones.value)} detalle={frente(conversiones.trend)} />
+        <CifraFranja titulo="Ingresos" cifra={fmtMoney(ingresos.value)} detalle={frente(ingresos.trend)} />
+        <CifraFranja titulo="Tasa conv." cifra={`${Math.round(Number(tasa.value || 0))}%`} detalle={frente(tasa.trend)} />
+      </FranjaCifras>
 
-      {/* Qué periodo se está viendo, dicho con palabras (#325): cada cifra de
-          abajo es de este periodo, no del histórico. */}
-      {rango.from && rango.to && (
-        <p className="text-xs text-muted-foreground" data-testid="periodo-del-informe">
-          Periodo que estás viendo: <strong className="text-foreground">
-            {new Date(`${rango.from}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
-            {' – '}
-            {new Date(`${rango.to}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })}
-          </strong>
-          {atajoActivo ? ` (${ATAJOS.find((a) => a.clave === atajoActivo)?.etiqueta})` : ' (a medida)'}.
-          {' '}Al abrir Reportes empieza en «Este mes»; las cifras de abajo son de este periodo, no del histórico.
-        </p>
-      )}
-
+      {/* Cada bloque del informe, de borde a borde y separado por una línea. */}
+      <div className={BLOQUES_PLANOS}>
       {/* Actividad por comercial (#203, parte B): arriba del todo, «es lo
           primero que se mira por la mañana». Con sus propios atajos (Ayer por
           defecto), aparte del periodo del resto del informe. */}
@@ -573,35 +413,12 @@ function PantallaDeReportes() {
       <PanelSeguimiento projectId={activeProject?.id} from={rango.from} to={rango.to}
         onDatos={setPanelSeguimiento} />
 
-      {/* Hero — Resumen del periodo cableado a /leads/dashboard-summary */}
-      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h2 className="font-semibold tracking-tight">Resumen del periodo</h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {atajoActivo
-                ? ATAJOS.find((a) => a.clave === atajoActivo).etiqueta
-                : `${rango.from} – ${rango.to}`}
-              {activeProject?.nombre ? ` · ${activeProject.nombre}` : ''}
-            </p>
-          </div>
-        </div>
-
+      {/* La evolución del periodo, con su selector de serie. Las cifras van arriba, en la franja. */}
+      <div>
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-32 rounded-xl bg-muted/40 animate-pulse" />
-            ))}
-          </div>
+          <div className="h-64 animate-pulse rounded-md bg-muted/40" />
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
-              <Kpi icon={Users}       label="Prospectos"  value={fmt(leads.value)}        trend={leads.trend}        spark={leads.spark}        accent="sky" />
-              <Kpi icon={Receipt}     label="Ventas"      value={fmt(conversiones.value)} trend={conversiones.trend} spark={conversiones.spark} accent="emerald" />
-              <Kpi icon={CurrencyEur} label="Ingresos"    value={fmtMoney(ingresos.value)} trend={ingresos.trend}    spark={ingresos.spark}     accent="violet" />
-              <Kpi icon={ChartLineUp} label="Tasa conv."  value={`${Math.round(Number(tasa.value || 0))}%`} trend={tasa.trend} spark={tasa.spark} accent="amber" />
-            </div>
-
             <HeroChart
               heroActive={heroActive}
               heroSerie={heroSerie}
@@ -609,14 +426,10 @@ function PantallaDeReportes() {
               HERO_SERIES={HERO_SERIES}
               heroData={heroData}
               heroHasData={heroHasData}
-              heroTotal={heroTotal}
               heroLast={heroLast}
-              heroDelta={heroDelta}
               heroAvg={heroAvg}
               heroMax={heroMax}
             unidad={unidad}
-            heroRango={heroRango}
-            trendRango={trendRango}
             etiquetaRango={etiquetaRango}
           />
           </>
@@ -658,81 +471,17 @@ function PantallaDeReportes() {
         </>
       )}
 
-      {/* Categorías de reportes */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold tracking-tight">Reportes disponibles</h2>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            title="Refrescar todos los datos del reporte"
-            className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
-          >
-            <ArrowsClockwise size={12} />
-            Actualizar
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {REPORT_CATEGORIES.map((cat) => {
-            const c = ACCENT[cat.accent];
-            return (
-              <div key={cat.title} className="rounded-2xl border border-border bg-card overflow-hidden">
-                <div className="p-5 border-b border-border">
-                  <div className={`w-10 h-10 rounded-lg ${c.bg} ${c.text} flex items-center justify-center mb-3`}>
-                    <cat.icon size={20} weight="duotone" />
-                  </div>
-                  <h3 className="font-semibold text-foreground">{cat.title}</h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{cat.description}</p>
-                </div>
-                <div className="p-2">
-                  {cat.reports.map((r) => (
-                    <button
-                      key={r.label}
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-md hover:bg-muted text-sm text-left transition-colors group"
-                    >
-                      <r.icon size={15} weight="duotone" className="text-muted-foreground group-hover:text-primary transition-colors" />
-                      <span className="flex-1 text-foreground">{r.label}</span>
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 opacity-0 group-hover:opacity-100 transition-opacity">
-                        Ver
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card p-5">
-        <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-            <Sparkle size={20} weight="duotone" />
-          </div>
-          <div className="flex-1">
-            <h3 className="font-semibold tracking-tight flex items-center gap-2">
-              Reportes IA
-              {claudeConfigured && (
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-                  <CheckCircle size={10} weight="fill" /> Conectado
-                </span>
-              )}
-            </h3>
-            <p className="text-xs text-muted-foreground mt-1 mb-3 max-w-lg leading-relaxed">
-              Genera reportes ejecutivos mensuales analizados con Claude AI — qué funcionó, qué bajó, qué requiere atención.
-              {!claudeConfigured && ' Requiere configurar API key de Anthropic.'}
-            </p>
-            <button
-              onClick={() => setIaModal(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-card border border-primary/30 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
-            >
-              <Sparkle size={12} weight="duotone" />
-              {claudeConfigured ? 'Generar reporte' : 'Activar reportes IA'}
-            </button>
-          </div>
-        </div>
       </div>
+
+      <Seccion
+        titulo="Reportes con IA"
+        detalle={`Un informe del mes: qué funcionó, qué bajó y qué requiere atención.${claudeConfigured ? '' : ' Requiere configurar la API key de Anthropic.'}`}
+        accion={(
+          <Button variant="outline" size="sm" onClick={() => setIaModal(true)}>
+            {claudeConfigured ? 'Generar reporte' : 'Activar reportes IA'}
+          </Button>
+        )}
+      />
 
       {iaModal && (
         <div
@@ -797,6 +546,6 @@ function PantallaDeReportes() {
           </div>
         </div>
       )}
-    </div>
+    </Pantalla>
   );
 }

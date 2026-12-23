@@ -330,6 +330,7 @@ export default function ClientDetailPage() {
             {tab === 'compras' && (
               <Suspense fallback={<div className="text-sm text-muted-foreground">Cargando compras…</div>}>
                 <ConversionsTab
+                  sinResumen
                   lead={lead}
                   projectId={lead?.project_id || activeProject?.id}
                   canManage={canManage}
