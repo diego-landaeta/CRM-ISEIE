@@ -66,7 +66,7 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
             )}
           </div>
 
-          {n.message && <p className="mt-1 text-[13px] text-muted-foreground line-clamp-2">{n.message}</p>}
+          {n.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{n.message}</p>}
         </div>
 
         {n.link_path
@@ -84,12 +84,12 @@ function Seccion({
   return (
     <section>
       <header className="flex h-9 items-center gap-2 border-b border-border/60 bg-muted/30 px-4 lg:px-6">
-        <h3 className="text-[12.5px] font-medium text-muted-foreground">{titulo}</h3>
-        {sinLeer > 0 && <span className="text-[12.5px] font-semibold tabular-nums text-foreground">{sinLeer}</span>}
+        <h3 className="text-xs font-medium text-muted-foreground">{titulo}</h3>
+        {sinLeer > 0 && <span className="text-xs font-semibold tabular-nums text-foreground">{sinLeer}</span>}
         <span className="ml-auto hidden text-xs text-tenue sm:inline">{ayuda}</span>
       </header>
       {avisos.length === 0 ? (
-        <p className="px-4 py-3.5 text-[13px] text-tenue lg:px-6">Nada por aquí.</p>
+        <p className="px-4 py-3.5 text-sm text-tenue lg:px-6">Nada por aquí.</p>
       ) : (
         <ul className="divide-y divide-border/60">
           {avisos.map((n) => <Fila key={n.grupo} n={n} alAbrir={alAbrir} />)}

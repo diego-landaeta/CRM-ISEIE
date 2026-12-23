@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import DOMPurify from 'dompurify';
-import { EnvelopeSimple, PaperPlaneTilt, CaretDown, CaretRight, Spinner, Lightning } from '@phosphor-icons/react';
+import { PaperPlaneTilt, CaretDown, CaretRight, Spinner, Lightning } from '@phosphor-icons/react';
 import { leadEmailsApi, type LeadEmail } from '../api/lead-emails.api';
 import { lista } from '@/shared/lib/lista';
 
@@ -56,7 +56,7 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSe
     <div className="bg-card p-5 rounded-lg border border-border">
       <div className="flex items-center justify-between mb-3 gap-3">
         <h3 className="font-semibold flex items-center gap-2">
-          <EnvelopeSimple size={16} weight="regular" /> Emails enviados
+          Emails enviados
           {emails && emails.length > 0 && (
             <span className="text-xs font-medium text-muted-foreground tabular-nums">({emails.length})</span>
           )}
@@ -120,12 +120,12 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSe
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-medium text-sm truncate">{e.subject}</span>
-                      <time className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                      <time className="text-xs text-muted-foreground tabular-nums shrink-0">
                         {formatDateTime(e.sent_at)}
                       </time>
                     </div>
                     {e.user_nombre && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">por {e.user_nombre}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">por {e.user_nombre}</p>
                     )}
                   </div>
                 </button>
@@ -137,7 +137,7 @@ export default function LeadEmailsCard({ leadId, hasEmail, onCompose, onEnrollSe
                       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(e.body_html) }}
                     />
                     {e.brevo_msg_id && (
-                      <p className="text-[10px] text-muted-foreground mt-2 font-mono">
+                      <p className="text-[11px] text-muted-foreground mt-2 font-mono">
                         Brevo ID: {e.brevo_msg_id}
                       </p>
                     )}

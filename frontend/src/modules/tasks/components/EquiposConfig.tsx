@@ -53,31 +53,31 @@ export function EquiposConfig() {
 
   return (
     <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
+      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
         Cada equipo es de una empresa. Sus cargos tienen un <strong>nivel</strong>: se asignan tareas a quien tiene un nivel
         menor; el nivel más bajo solo se crea las suyas. Admin y superadmin asignan en todos.
       </p>
       <form onSubmit={crear} className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <div className="flex-1 min-w-[12rem]">
-          <label className="mb-1 block text-[12.5px] text-muted-foreground">Nuevo equipo</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Nuevo equipo</label>
           <input value={nuevo.name} onChange={(e) => setNuevo({ ...nuevo, name: e.target.value })} maxLength={80}
             placeholder="Desarrollo y SEO, Temarios…" className={inputClass} />
         </div>
         {empresas.length > 1 && (
           <div>
-            <label className="mb-1 block text-[12.5px] text-muted-foreground">Empresa</label>
+            <label className="mb-1 block text-xs text-muted-foreground">Empresa</label>
             <Select<number> value={nuevo.issuer_id} onChange={(v) => setNuevo({ ...nuevo, issuer_id: v })}
               options={empresas.map((e) => ({ value: e.id, label: e.razon_social }))} ariaLabel="Empresa" size="sm" className="w-56" />
           </div>
         )}
         <div>
-          <label className="mb-1 block text-[12.5px] text-muted-foreground">Color</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Color</label>
           <Select<string> value={nuevo.color} onChange={(v) => setNuevo({ ...nuevo, color: v })} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
         </div>
         {/* De tutores (04/11/2026): a un equipo de tutores se puede meter a tutores; se elige al crearlo.
             De tutoras redactoras (23/11/2026, CRM-ISEIE#687): su tablero aparte, solo ellas y quien lo dirige. */}
         <div>
-          <label className="mb-1 block text-[12.5px] text-muted-foreground">Tipo</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Tipo</label>
           <Select<TipoEquipo> value={nuevo.tipo} onChange={(v) => setNuevo({ ...nuevo, tipo: v })}
             options={[...OPCIONES_TIPO_NUEVO]}
             ariaLabel="Tipo de equipo" size="sm" className="w-44" />
@@ -88,7 +88,7 @@ export function EquiposConfig() {
       </form>
 
       {equipos.length === 0 && (
-        <p className="px-4 py-6 text-center text-[13px] text-muted-foreground lg:px-6">Todavía no hay equipos.</p>
+        <p className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Todavía no hay equipos.</p>
       )}
       <ul>
         {equipos.map((t) => (
@@ -99,8 +99,8 @@ export function EquiposConfig() {
                 <span className={`w-2.5 h-2.5 rounded-full ${boardColor(t.color).dot}`} aria-hidden />
                 <span className="truncate text-sm font-medium">{t.name}</span>
                 <span className="text-xs text-muted-foreground truncate">· {t.empresa}</span>
-                {etiquetaDeTipo(t.tipo) && <span className="text-[11px] font-medium text-muted-foreground">{etiquetaDeTipo(t.tipo)}</span>}
-                {!t.is_active && <span className="text-[11px] font-medium text-muted-foreground">Archivado</span>}
+                {etiquetaDeTipo(t.tipo) && <span className="text-xs font-medium text-muted-foreground">{etiquetaDeTipo(t.tipo)}</span>}
+                {!t.is_active && <span className="text-xs font-medium text-muted-foreground">Archivado</span>}
               </span>
               <span className="text-xs text-muted-foreground flex items-center gap-1"><Users size={13} /> {t.miembros}</span>
             </button>
@@ -137,7 +137,7 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
     <div className="space-y-4 border-t border-border/60 bg-muted/20 px-4 py-3 lg:px-6">
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-[12rem]">
-          <label className="mb-1 block text-[12.5px] text-muted-foreground">Nombre</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Nombre</label>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} className={inputClass} />
         </div>
         <Button variant="outline" disabled={!nombre.trim() || nombre.trim() === equipo.name}

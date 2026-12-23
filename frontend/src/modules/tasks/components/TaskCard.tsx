@@ -53,7 +53,7 @@ export function TaskCard({
       } hover:border-foreground/25 transition-colors duration-150 group focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-1`}
     >
       {/* 1. De qué es: prioridad, área, campus, proyecto propio y equipo. */}
-      <div className="flex h-5 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11.5px] text-muted-foreground">
+      <div className="flex h-5 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11px] text-muted-foreground">
         {/* Solo la alta lleva color (pasada 3): media y baja, en gris, como un dato más. */}
         {task.priority === 'alta' ? (
           <span className={`inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold px-1.5 py-px rounded ${prioridad.chip}`}>
@@ -94,14 +94,14 @@ export function TaskCard({
 
       {/* 2. El título: siempre el alto de dos líneas, para que todas midan igual. */}
       <div className="flex items-start justify-between gap-2">
-        <p className="line-clamp-2 min-h-[2.25rem] min-w-0 flex-1 break-words text-[13px] font-semibold leading-[1.125rem]">{task.title}</p>
+        <p className="line-clamp-2 min-h-[2.25rem] min-w-0 flex-1 break-words text-sm font-semibold leading-[1.125rem]">{task.title}</p>
         {draggable && (
           <DotsSixVertical size={14} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-0.5" />
         )}
       </div>
 
       {/* 3. Cuándo se creó y cuándo se terminó (Diego, 27/10/2026), y sus etiquetas. */}
-      <div className="flex h-5 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11.5px] text-muted-foreground">
+      <div className="flex h-5 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11px] text-muted-foreground">
         <span className="shrink-0" title={`Creada el ${fechaYHora(task.created_at)}${task.created_by_name ? ` por ${task.created_by_name}` : ''}`}>
           Creada {fechaCorta(task.created_at)}
         </span>
@@ -117,14 +117,14 @@ export function TaskCard({
           </span>
         )}
         {(task.tags || []).map((t) => (
-          <span key={t.id} className={`shrink-0 text-[10.5px] font-semibold px-1.5 py-px rounded ${tagChip(t.color)}`}>
+          <span key={t.id} className={`shrink-0 text-[11px] font-semibold px-1.5 py-px rounded ${tagChip(t.color)}`}>
             {t.name}
           </span>
         ))}
       </div>
 
       {/* 4. El plazo, lo que lleva dentro y quién la lleva. */}
-      <div className="mt-auto flex h-6 min-w-0 items-center gap-2.5 whitespace-nowrap text-[11.5px] text-muted-foreground">
+      <div className="mt-auto flex h-6 min-w-0 items-center gap-2.5 whitespace-nowrap text-xs text-muted-foreground">
         {vence && (
           <span className={`inline-flex shrink-0 items-center gap-1 font-semibold px-1.5 py-0.5 rounded ${vence.classes}`} title="Fecha límite">
             <CalendarBlank size={10} weight="bold" />
@@ -152,12 +152,12 @@ export function TaskCard({
         {/* A quién le toca: el círculo y su nombre, no solo la inicial (Diego, 21/12/2026). */}
         {showAssignee && task.assigned_to && (
           <span className="ml-auto inline-flex min-w-0 items-center gap-1.5" title={task.assigned_to_name || ''}>
-            <span data-testid="tarjeta-persona" className="min-w-0 truncate text-[11px] font-medium text-foreground/80">
+            <span data-testid="tarjeta-persona" className="min-w-0 truncate text-xs font-medium text-foreground/80">
               {nombreCorto(task.assigned_to_name)}
             </span>
             <span
               aria-hidden
-              className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[10px] font-semibold ${avatarColorFor(task.assigned_to)}`}
+              className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-[11px] font-semibold ${avatarColorFor(task.assigned_to)}`}
             >
               {getInitials(task.assigned_to_name)}
             </span>

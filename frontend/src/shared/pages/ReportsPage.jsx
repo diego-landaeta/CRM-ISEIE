@@ -15,6 +15,7 @@ import { Button } from '@/shared/components/ui/button';
 import Chip from '@/shared/components/ui/Chip';
 import Segmentado from '@/shared/components/ui/Segmentado';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { Pantalla, Seccion, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { useDashboardSummary } from '@/shared/hooks/useDashboardSummary';
@@ -76,7 +77,7 @@ function HeroTooltip({ active, payload, label, fmt, color, prevValue }) {
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{fmt(v)}</span>
         {delta != null && delta !== 0 && (
-          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
+          <span className={`text-xs font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
             {delta >= 0 ? '+' : ''}{delta}%
           </span>
         )}
@@ -92,7 +93,7 @@ function HeroChart({ heroActive, heroSerie, setHeroSerie, HERO_SERIES, heroData,
       <div className="flex flex-wrap items-start justify-between gap-3 pb-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold">Evolución: {heroActive.label.toLowerCase()}</h2>
-          <p className="mt-0.5 flex flex-wrap gap-x-2 text-[12.5px] text-muted-foreground">
+          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
             <span>{etiquetaRango}</span>
             <span>· Último {unidad}: <strong className="font-medium tabular-nums text-foreground">{heroActive.fmt(heroLast)}</strong></span>
             <span>· Media por {unidad}: <strong className="font-medium tabular-nums text-foreground">{heroActive.fmt(Math.round(heroAvg))}</strong></span>
@@ -340,7 +341,6 @@ function PantallaDeReportes() {
   const dia = (iso, conAno) => new Date(`${iso}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', ...(conAno ? { year: 'numeric' } : {}) });
   // Cada cifra, comparada con el periodo anterior del mismo largo.
   const frente = (t) => (t == null ? undefined : `${t > 0 ? '+' : ''}${t} % frente al periodo anterior`);
-  const FECHA = 'h-8 w-[8.5rem] px-2 rounded-[7px] border border-border bg-card text-[13px] tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/40';
 
   return (
     <Pantalla>
@@ -383,10 +383,9 @@ function PantallaDeReportes() {
           ))}
         </div>
         {/* Las fechas mandan: los presets solo las rellenan. */}
-        <input type="date" value={rango.from} max={rango.to || undefined} aria-label="Desde" className={FECHA}
-          onChange={(e) => setRango((v) => ({ ...v, from: e.target.value }))} />
-        <input type="date" value={rango.to} min={rango.from || undefined} aria-label="Hasta" className={FECHA}
-          onChange={(e) => setRango((v) => ({ ...v, to: e.target.value }))} />
+        <EntreFechas desde={rango.from} hasta={rango.to} acotar
+          onDesde={(d) => setRango((v) => ({ ...v, from: d }))}
+          onHasta={(d) => setRango((v) => ({ ...v, to: d }))} />
       </FilaFiltros>
 
       {/* Lo primero, las cifras del periodo comparadas con el anterior. */}
@@ -527,14 +526,14 @@ function PantallaDeReportes() {
                 </p>
                 <ol className="text-xs text-muted-foreground space-y-1.5 mb-5 list-decimal pl-5">
                   <li>Crea una key en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" className="text-primary hover:underline">console.anthropic.com</a>.</li>
-                  <li>Cópiala (empieza por <code className="text-[10px] bg-muted px-1 py-0.5 rounded">sk-ant-…</code>).</li>
+                  <li>Cópiala (empieza por <code className="text-[11px] bg-muted px-1 py-0.5 rounded">sk-ant-…</code>).</li>
                   <li>Pégala en Configuración → APIs globales → Anthropic Claude.</li>
                 </ol>
                 {isAdmin ? (
                   <Link
                     to="/configuracion"
                     onClick={() => setIaModal(false)}
-                    className="inline-flex items-center justify-center w-full gap-1.5 h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                    className="inline-flex items-center justify-center w-full gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
                   >
                     Ir a Configuración
                   </Link>

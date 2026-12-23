@@ -123,7 +123,7 @@ export default function NotificacionesPage() {
           <Button size="sm" onClick={handleEnable}>Activar notificaciones</Button>
         )}
       >
-        <p className="max-w-3xl text-[13px] text-muted-foreground">
+        <p className="max-w-3xl text-sm text-muted-foreground">
           {activas ? (
             <>
               Tu navegador entregará alertas según las preferencias configuradas abajo.
@@ -154,7 +154,7 @@ export default function NotificacionesPage() {
       <QueAvisosQuiero />
 
       {/* Por dónde llegan los avisos: plegado, para quien lo busque. */}
-      <details className="group border-b border-border bg-card px-4 text-[13px] text-muted-foreground lg:px-6">
+      <details className="group border-b border-border bg-card px-4 text-sm text-muted-foreground lg:px-6">
         <summary className="flex h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
           Por dónde te llegan los avisos
           <CaretDown size={16} aria-hidden="true" className="text-tenue transition-transform group-open:rotate-180" />

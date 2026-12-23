@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { ChartPieSlice } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 import { formatCurrencyShort } from '@/shared/lib/format';
@@ -130,7 +129,7 @@ export default function DesgloseVentas({ projectId, from, to, responsableId = nu
     <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <ChartPieSlice size={16} weight="duotone" className="text-primary" />
+          
           De qué se compone
         </h3>
         {data?.totales ? (

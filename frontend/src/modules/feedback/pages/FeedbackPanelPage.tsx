@@ -153,7 +153,7 @@ export default function FeedbackPanelPage() {
       </FilaFiltros>
 
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-[13px] lg:px-6">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm lg:px-6">
           <span>No se han podido cargar las cifras de feedback: {error}</span>
           <Button type="button" variant="outline" size="sm" onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>
         </div>
@@ -168,7 +168,7 @@ export default function FeedbackPanelPage() {
         <Cifra etiqueta="Tasa de respuesta" valor={t ? `${Number(t.tasa).toLocaleString('es-ES')} %` : undefined} cargando={cargando} />
       </FranjaCifras>
       {t && (t.en_revision + t.bloqueados + t.sin_correo + t.fallidos) > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border bg-card px-4 py-2 text-[13px] text-muted-foreground lg:px-6">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground lg:px-6">
           <span>No salieron y no cuentan como enviados:</span>
           {t.en_revision > 0 && <BotonTexto onClick={() => abrir('Esperando revisión', { que: 'revision' }, t.en_revision)}>{t.en_revision} esperando revisión</BotonTexto>}
           {t.bloqueados > 0 && <BotonTexto onClick={() => abrir('Parados por el freno de pruebas', { que: 'bloqueados' }, t.bloqueados)}>{t.bloqueados} parados por el freno de pruebas</BotonTexto>}
@@ -180,7 +180,7 @@ export default function FeedbackPanelPage() {
       {/* ── Por qué no compran ─────────────────────────────────────── */}
       <Seccion titulo="Por qué no compran">
         {!cargando && !error && totalRespuestas === 0 && (
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {rango.from || rango.to ? 'Todavía no ha contestado nadie en estas fechas.' : 'Todavía no ha contestado nadie.'}
           </p>
         )}
@@ -189,7 +189,7 @@ export default function FeedbackPanelPage() {
             <li key={m.clave}>
               <button type="button" onClick={() => abrir(textoMotivo(m.clave), { que: 'respondidos', motivo: m.clave }, m.n)}
                 className="w-full rounded-[7px] px-2 py-1.5 text-left hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring/40">
-                <span className="flex items-baseline justify-between gap-3 text-[13px]">
+                <span className="flex items-baseline justify-between gap-3 text-sm">
                   <span className={m.clave === 'sin_respuesta' ? 'font-semibold text-warning-soft-foreground' : ''}>
                     {textoMotivo(m.clave)}
                     {m.clave === 'sin_respuesta' && <span className="ml-2 text-xs font-normal">· depende de nosotros</span>}
@@ -213,7 +213,7 @@ export default function FeedbackPanelPage() {
             {/* El motivo ya tiene sus barras arriba: aquí solo lo que escribieron en «Otro motivo». */}
             {datos!.preguntas.filter((p) => p.clave !== 'motivo' || (p.escritos || []).length > 0).map((p) => (
               <div key={p.clave} className={p.tipo === 'texto' || p.clave === 'motivo' ? 'lg:col-span-2' : ''}>
-                <h3 className="text-[13px] font-semibold">{p.clave === 'motivo' ? 'Lo que escribieron en «Otro motivo»' : p.texto}</h3>
+                <h3 className="text-sm font-semibold">{p.clave === 'motivo' ? 'Lo que escribieron en «Otro motivo»' : p.texto}</h3>
                 <p className="text-xs text-muted-foreground">
                   {p.clave === 'motivo'
                     ? `${p.escritos_total ?? p.escritos!.length} de ${p.respondieron} ${p.respondieron === 1 ? 'respuesta' : 'respuestas'}`
@@ -226,7 +226,7 @@ export default function FeedbackPanelPage() {
                 {p.tipo !== 'texto' && p.clave !== 'motivo' && (
                   <ul className="mt-2 space-y-1.5">
                     {(p.opciones || []).map((o) => (
-                      <li key={o.clave} className="text-[13px]">
+                      <li key={o.clave} className="text-sm">
                         <span className="flex justify-between gap-3"><span>{p.tipo === 'escala' ? `${o.clave} · ${o.texto}` : o.texto}</span>
                           <span className="tabular-nums text-muted-foreground">{o.n} · {pct(o.n, p.respondieron)}</span></span>
                         <span className="mt-0.5 block h-1.5 overflow-hidden rounded-full bg-muted">
@@ -242,11 +242,11 @@ export default function FeedbackPanelPage() {
                 )}
                 {(p.tipo === 'texto' || (p.escritos || []).length > 0) && (
                   (p.escritos || []).length === 0
-                    ? <p className="mt-2 text-[13px] text-muted-foreground">Nadie ha escrito nada todavía.</p>
+                    ? <p className="mt-2 text-sm text-muted-foreground">Nadie ha escrito nada todavía.</p>
                     : (
                       <ul className="mt-2 border-t border-border/60">
                         {p.escritos!.map((e, k) => (
-                          <li key={k} className="border-b border-border/60 py-2 text-[13px] last:border-b-0">
+                          <li key={k} className="border-b border-border/60 py-2 text-sm last:border-b-0">
                             {e.nota != null && <span className="mr-1.5 font-semibold tabular-nums">{e.nota}/5</span>}
                             <span className="italic">«{e.texto}»</span>
                             <span className="mt-0.5 block text-xs text-muted-foreground">
@@ -375,7 +375,7 @@ function Cifra({ etiqueta, valor, cargando, onClick }: {
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick}
       className={`min-w-0 px-4 py-3.5 text-left lg:px-6 ${onClick ? 'hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : ''}`}>
-      <span className="block truncate text-[12.5px] text-muted-foreground">{etiqueta}</span>
+      <span className="block truncate text-xs text-muted-foreground">{etiqueta}</span>
       <span className="mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]">{cargando ? '…' : (valor ?? '—')}</span>
     </Tag>
   );
@@ -462,7 +462,7 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
           {filas && filas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nadie.</p>}
           {filas && filas.length > 0 && (
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="sticky top-0 bg-card text-[11px] uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 bg-card text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Persona</th>
                   <th className="px-2 py-2 text-left font-semibold">Campus · gestora</th>

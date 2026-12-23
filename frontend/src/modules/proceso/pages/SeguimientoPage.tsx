@@ -65,7 +65,7 @@ function Contador({ etiqueta, valor, activo, onClick, tono = '' }: {
         + (activo ? 'bg-info-soft' : 'hover:bg-muted/40')
       }
     >
-      <span className={'block truncate text-[12.5px] ' + (tono || (activo ? 'text-primary' : 'text-muted-foreground'))}>
+      <span className={'block truncate text-xs ' + (tono || (activo ? 'text-primary' : 'text-muted-foreground'))}>
         {etiqueta}
       </span>
       <span className="mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]">{valor}</span>
@@ -443,7 +443,7 @@ export default function SeguimientoPage() {
 
   // Rediseño CRM#1441: de borde a borde, sin tarjetas. Los campos, con la medida de
   // los de Cobros.
-  const campo = 'h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  const campo = 'h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
   return (
     // El margen de scroll, como en Ventas (#619): Pantalla ya lo pone; en el
@@ -493,7 +493,7 @@ export default function SeguimientoPage() {
           {/* Los que NUNCA recibieron un contacto. Van aparte porque no son
               «un seguimiento más»: son los que se perdieron sin que nadie les
               escribiera, y es lo primero que hay que tapar. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5 lg:px-6">
+          <div className="fila-desliza flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5 lg:px-6">
             <Chip
               data-recorrido="seguimiento-sin-contactar"
               onClick={() => setSoloSinContactar((v) => !v)}
@@ -504,7 +504,7 @@ export default function SeguimientoPage() {
             >
               Sin contactar nunca
             </Chip>
-            <label className="inline-flex items-center gap-1.5 text-[13px]">
+            <label className="inline-flex items-center gap-1.5 text-sm">
               <input
                 type="checkbox"
                 checked={todosMarcados}
@@ -513,7 +513,7 @@ export default function SeguimientoPage() {
               />
               Marcar los {visibles.length} de la lista
             </label>
-            <p className="text-[12.5px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {resumen.total} en total · se muestran {base.length}
               {base.length < resumen.total && ', los más olvidados primero'}
             </p>
@@ -524,7 +524,7 @@ export default function SeguimientoPage() {
       {/* LOS FILTROS. Van al servidor; ver el comentario de arriba.
           `max-w-full`: un nombre de formación largo no ensancha la pantalla a
           375 px ni saca de ella el cartel del recorrido (#619). */}
-      <div data-recorrido="seguimiento-filtros" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <div data-recorrido="seguimiento-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <label className="relative min-w-[220px] flex-1">
           <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
           <input
@@ -566,7 +566,7 @@ export default function SeguimientoPage() {
             onClick={() => {
               setBusca(''); setProducto(''); setEstado(''); setBloque(null); setSoloSinContactar(false);
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-[7px] px-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-8 items-center gap-1 rounded-[7px] px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X size={13} aria-hidden="true" /> Quitar filtros
           </button>
@@ -702,7 +702,7 @@ export default function SeguimientoPage() {
           pegada y nadie baja más allá de la tercera pantalla. */}
       {totalPaginas > 1 && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-          <span className="text-[12.5px] tabular-nums text-muted-foreground">
+          <span className="text-xs tabular-nums text-muted-foreground">
             Página {pagina} de {totalPaginas} · {total} en total
           </span>
           <div className="flex items-center gap-1">
@@ -752,7 +752,7 @@ export default function SeguimientoPage() {
         />
       )}
 
-      <p className="px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+      <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
         Al apuntar un contacto, la persona <strong className="text-foreground">sale de este repaso</strong> y no vuelve
         a salir hasta dentro de un mes. Copiar el mensaje no cuenta: copiar no es escribirle.
       </p>

@@ -74,16 +74,16 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
           </div>
           <div className="space-y-3">
             <div>
-              <label className="text-[10px] font-medium text-muted-foreground block mb-1">Importe</label>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">Importe</label>
               <input required type="number" step="0.01" max={String(pendiente)} value={data.importe} onChange={e => setData({ ...data, importe: e.target.value })} className={inputClass + ' tabular-nums'} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-[10px] font-medium text-muted-foreground block mb-1">Fecha</label>
+                <label className="text-xs font-medium text-muted-foreground block mb-1">Fecha</label>
                 <input type="date" value={data.fecha_pago} onChange={e => setData({ ...data, fecha_pago: e.target.value })} className={inputClass} required />
               </div>
               <div>
-                <label className="text-[10px] font-medium text-muted-foreground block mb-1">Método</label>
+                <label className="text-xs font-medium text-muted-foreground block mb-1">Método</label>
                 <Select<string>
                   value={data.metodo}
                   onChange={(v) => setData({ ...data, metodo: v })}
@@ -103,14 +103,14 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               {saving ? 'Guardando...' : 'Registrar pago'}
             </button>

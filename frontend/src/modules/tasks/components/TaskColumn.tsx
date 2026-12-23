@@ -80,7 +80,7 @@ export function TaskColumn({
         <div className="flex h-7 items-center justify-between">
           <div className="flex items-center gap-2">
             <span className={`w-2 h-2 rounded-full ${dot}`} aria-hidden="true" />
-            <span className="text-[13px] font-semibold">{label}</span>
+            <span className="text-sm font-semibold">{label}</span>
             <span className="text-xs text-tenue tabular-nums">{tasks.length}</span>
           </div>
           <div className="flex items-center gap-1">
@@ -121,7 +121,7 @@ export function TaskColumn({
         ))}
         {dropIndex === tasks.length && tasks.length > 0 && linea}
         {tasks.length === 0 && (
-          <div className="border-2 border-dashed border-border rounded-lg p-6 text-center text-[13px] text-muted-foreground">
+          <div className="border-2 border-dashed border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
             <ListChecks size={20} className="mx-auto mb-1 opacity-40" />
             {dropIndex !== null ? 'Suelta aquí' : 'Sin tareas'}
           </div>

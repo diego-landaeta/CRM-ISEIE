@@ -50,7 +50,7 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
         <p className="font-semibold text-sm">
           {estado.apagado ? 'El MCP está apagado: Claude no puede consultar el CRM' : 'Interruptor de emergencia · el MCP está encendido'}
         </p>
-        <p className="text-[12.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {estado.porEnv
             ? 'Apagado desde el servidor (MCP_DISABLED=1). Para encenderlo hay que quitarlo del .env y reiniciar.'
             : estado.apagado
@@ -62,7 +62,7 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
         <button
           onClick={() => cambiar(!estado.apagado)}
           disabled={cambiando}
-          className={`inline-flex items-center h-8 px-2.5 rounded-[7px] text-[13px] font-medium disabled:opacity-50 ${estado.apagado
+          className={`inline-flex items-center h-8 px-2.5 rounded-[7px] text-sm font-medium disabled:opacity-50 ${estado.apagado
             ? 'text-success hover:bg-muted'
             : 'text-destructive hover:bg-destructive-soft'}`}
         >{estado.apagado ? 'Encender el MCP' : 'Apagar el MCP'}</button>

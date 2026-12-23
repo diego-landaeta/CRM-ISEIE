@@ -230,7 +230,7 @@ function NombreDiploma({ c }: { c: Solicitud }) {
   const delAlumno = c.solicitud?.nombreAlumno?.trim() || '';
   return (
     <div className="min-w-0 max-w-[280px]">
-      <div className="truncate text-[13.5px] font-semibold text-foreground" title={pedido || undefined}>
+      <div className="truncate text-sm font-semibold text-foreground" title={pedido || undefined}>
         {pedido || <span className="italic text-muted-foreground">Sin nombre</span>}
       </div>
       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
@@ -429,7 +429,7 @@ function FirmaDelAlumnoBloque({ c, alCambiar }: { c: Solicitud; alCambiar: () =>
 
   return (
     <fieldset className="min-w-0 border-t border-border pt-3 [min-inline-size:0]">
-      <legend className="pr-2 text-[13.5px] font-semibold">Firma del alumno</legend>
+      <legend className="pr-2 text-sm font-semibold">Firma del alumno</legend>
       {firma ? (
         <>
           <div className="flex h-28 items-center justify-center overflow-hidden rounded-md border border-border" style={CUADROS}>
@@ -642,7 +642,7 @@ function SaludCampus({ campus }: { campus: CampusCertifex[] | null }) {
   return (
     <>
       {mal.map((c) => (
-        <div key={c.codigo} role="status" className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+        <div key={c.codigo} role="status" className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
           <Warning size={16} className="mt-0.5 flex-none" aria-hidden="true" />
           <span>
             El cron del campus <strong>{c.nombre || c.codigo}</strong>{' '}
@@ -1430,7 +1430,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
 
   return (
     <Pantalla className={DENTRO_DE_MATRICULAS}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border px-4 py-2 text-[13px] text-muted-foreground lg:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border px-4 py-2 text-sm text-muted-foreground lg:px-6">
         <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
           {conexion?.conectado
             ? <StatusDot tono="success">Conectado{conexion.nombre ? ` como ${conexion.nombre}` : ''}</StatusDot>
@@ -1480,7 +1480,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       </FranjaCifras>
 
       {correoApagado && (
-        <div role="status" className="flex items-start gap-2.5 border-b border-border bg-warning-soft px-4 py-3 text-[13px] text-warning-soft-foreground lg:px-6">
+        <div role="status" className="flex items-start gap-2.5 border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
           <Warning size={16} className="mt-0.5 flex-none" aria-hidden="true" />
           <div className="flex-1">
             <p className="font-semibold">Aprobado, pero el correo está apagado en el servidor de Certifex</p>
@@ -1491,7 +1491,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       )}
 
       {fallos.length > 0 && (
-        <div role="alert" className="border-b border-border bg-destructive-soft px-4 py-3 text-[13px] lg:px-6">
+        <div role="alert" className="border-b border-border bg-destructive-soft px-4 py-3 text-sm lg:px-6">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="font-medium text-destructive-soft-foreground">
               {cuantos(fallos)} {cuantos(fallos) === 1 ? 'no se ha podido completar' : 'no se han podido completar'}
@@ -1521,7 +1521,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       )}
 
       {notas.length > 0 && (
-        <div role="status" className="border-b border-border bg-warning-soft px-4 py-3 text-[13px] lg:px-6">
+        <div role="status" className="border-b border-border bg-warning-soft px-4 py-3 text-sm lg:px-6">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <span className="font-medium text-warning-soft-foreground">
               {notas.length} {notas.length === 1 ? 'diploma emitido' : 'diplomas emitidos'} sin programa del CRM: llevan lo de Moodle
@@ -1569,20 +1569,20 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                 options={cursos.map((c) => ({ value: String(c.cursoRef), label: c.cursoNombre }))}
               />
             ) : (
-              <span className="flex h-8 items-center whitespace-nowrap px-1 text-[13px] text-tenue">Elige antes un campus</span>
+              <span className="flex h-8 items-center whitespace-nowrap px-1 text-sm text-tenue">Elige antes un campus</span>
             )}
           </div>
           {conFechas && (
             <>
-              <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 {fechaRotulo} desde
                 <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)}
-                  className="h-8 rounded-md border border-border bg-card px-2 text-[13px] text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
+                  className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
               </label>
-              <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 hasta
                 <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)}
-                  className="h-8 rounded-md border border-border bg-card px-2 text-[13px] text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
+                  className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
               </label>
             </>
           )}
@@ -1591,21 +1591,21 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               placeholder={pestana === 'enviados' || pestana === 'revocados' || pestana === 'revertidos' ? 'Nombre, nº de expediente o titulación…' : 'Nombre o correo…'} />
           </div>
           {hayFiltros && (
-            <button type="button" className="h-8 text-[13px] text-muted-foreground underline hover:text-foreground"
+            <button type="button" className="h-8 text-sm text-muted-foreground underline hover:text-foreground"
               onClick={() => { setCentro(''); setCurso(''); setDesde(''); setHasta(''); setBuscar(''); setFiltroAviso(''); }}>
               Limpiar filtros
             </button>
           )}
         </div>
         {pestana === 'terminados' && (
-          <div className="border-b border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+          <div className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
             Moodle da la formación por terminada, pero el alumno aún no ha pedido su diploma. Cuando lo pida, pasará a Pendientes.
             {!soloLectura && ' Si no lo va a pedir, pásalo tú con «Pasar a pendientes» y emítelo desde allí.'}
           </div>
         )}
         {pestana === 'enviados' && (
           <div role="group" aria-label="Aviso al alumno" className="flex items-center gap-2 overflow-x-auto border-b border-border px-4 py-2 max-lg:sin-barra sm:flex-wrap lg:px-6">
-            <span className="flex-none text-[13px] text-muted-foreground">Aviso al alumno:</span>
+            <span className="flex-none text-sm text-muted-foreground">Aviso al alumno:</span>
             {([['', 'Todos'], ['pendiente', 'Pendiente de aviso'], ['enviado', 'Enviado'], ['no_salio', 'No salió'], ['fuera', 'Emitido fuera del CRM']] as [FiltroAviso | '', string][]).map(([k, r]) => (
               <Chip key={k || 'todos'} activo={filtroAviso === k} aria-pressed={filtroAviso === k} onClick={() => setFiltroAviso(k)}>{r}</Chip>
             ))}
@@ -1623,7 +1623,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               description={hayFiltros ? 'Prueba con otros filtros o límpialos.' : 'Cuando Moodle dé una formación por terminada y el alumno no pida su diploma, aparecerá aquí.'} />
           ) : (
             <TablaDesplazable>
-              <table className="w-full min-w-[860px] text-[13.5px]">
+              <table className="w-full min-w-[860px] text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b border-border">
                     <Th className="pl-4 lg:pl-6">Alumno</Th>
@@ -1692,7 +1692,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               <div className="border-b border-border px-4 py-3 lg:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-[13.5px] font-semibold">Aprobados sin diploma ({despues.sinEmitir.length})</h3>
+                    <h3 className="text-sm font-semibold">Aprobados sin diploma ({despues.sinEmitir.length})</h3>
                     <p className="text-xs text-muted-foreground">El visto bueno está dado y no tienen diploma: la emisión no terminó, o se revirtió para corregirlo. Se puede emitir.</p>
                   </div>
                   {!soloLectura && (
@@ -1734,7 +1734,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               </div>
             )}
             <div className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5 lg:px-6">
-              <h3 className="text-[13.5px] font-semibold">Por decidir</h3>
+              <h3 className="text-sm font-semibold">Por decidir</h3>
               {!soloLectura && <span className="text-xs text-muted-foreground">Revisa el nombre que se imprimirá antes de aprobar</span>}
             </div>
             {solicitudes.length === 0 ? (
@@ -1745,7 +1745,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               />
             ) : (
               <TablaDesplazable>
-                <table className="w-full min-w-[980px] text-[13.5px]">
+                <table className="w-full min-w-[980px] text-sm">
                   <thead className="text-xs text-muted-foreground">
                     <tr className="border-b border-border">
                       {!soloLectura && <th className="w-10 py-2 pl-4 pr-2 text-left lg:pl-6"><Casilla id="diplomas-elegir-todas" etiqueta="Elegir toda la página" marcada={todas} alCambiar={() => setElegidas(todas ? new Set() : new Set(filasClave))} /></th>}
@@ -1860,7 +1860,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               description={hayFiltros ? 'Prueba con otros filtros o límpialos.' : 'Lo que rechaces aparecerá aquí, con el motivo, para avisar al alumno.'} />
           ) : (
             <TablaDesplazable>
-              <table className="w-full min-w-[980px] text-[13.5px]">
+              <table className="w-full min-w-[980px] text-sm">
                 <thead className="text-xs text-muted-foreground">
                   <tr className="border-b border-border">
                     {/* El aviso de rechazo es de administración: quien solo emite, aquí solo mira. */}
@@ -1890,7 +1890,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                           </div>
                         </td>
                         <td className="px-2 py-3"><div className="max-w-[200px] truncate" title={c.curso.nombre}>{c.curso.nombre}</div><div className="text-xs text-muted-foreground">{nombreCampus(c.centro)}</div></td>
-                        <td className="px-2 py-3"><p className="max-w-[260px] text-[13px] text-muted-foreground">«{c.decision?.motivo || 'sin motivo'}»</p></td>
+                        <td className="px-2 py-3"><p className="max-w-[260px] text-sm text-muted-foreground">«{c.decision?.motivo || 'sin motivo'}»</p></td>
                         <td className="whitespace-nowrap px-2 py-3 text-xs">{fecha(c.decision?.decididoEn)}<div className="max-w-[160px] truncate text-muted-foreground" title={c.decision?.decididoPor}>{c.decision?.decididoPor}</div></td>
                         <td className={cn('px-2 py-3', !administra && 'pr-4 lg:pr-6')}>
                           {!a ? <StatusDot tono="neutral">Sin avisar</StatusDot>
@@ -1921,7 +1921,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
           />
         ) : (
           <TablaDesplazable>
-            <table className="w-full min-w-[980px] text-[13.5px]">
+            <table className="w-full min-w-[980px] text-sm">
               <thead className="text-xs text-muted-foreground">
                 <tr className="border-b border-border">
                   {pestana === 'enviados' && !soloLectura && <th className="w-10 py-2 pl-4 pr-2 text-left lg:pl-6"><Casilla id="diplomas-elegir-todas" etiqueta="Elegir toda la página" marcada={todas} alCambiar={() => setElegidas(todas ? new Set() : new Set(filasClave))} /></th>}
@@ -1954,7 +1954,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                       ) : pestana === 'revertidos' ? (
                         <>
                           <td className="whitespace-nowrap px-2 py-3 text-xs">{fecha(d.anulacion?.en)}<div className="max-w-[160px] truncate text-muted-foreground" title={d.anulacion?.por ?? undefined}>{d.anulacion?.por || '—'}</div></td>
-                          <td className="px-2 py-3"><p className="max-w-[260px] text-[13px] text-muted-foreground">«{d.anulacion?.motivo || 'sin motivo'}»</p></td>
+                          <td className="px-2 py-3"><p className="max-w-[260px] text-sm text-muted-foreground">«{d.anulacion?.motivo || 'sin motivo'}»</p></td>
                           <td className="px-2 py-3">{d.anulacion?.sustituidaPor
                             ? <>
                                 <span className="select-all font-mono text-xs">{d.anulacion.sustituidaPor}</span>
@@ -1977,7 +1977,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                       ) : (
                         <>
                           <td className="whitespace-nowrap px-2 py-3 text-xs">{fecha(d.revocacion?.en)}<div className="max-w-[160px] truncate text-muted-foreground" title={d.revocacion?.por ?? undefined}>{d.revocacion?.por || '—'}</div></td>
-                          <td className="px-2 py-3"><p className="max-w-[260px] text-[13px] text-muted-foreground">«{d.revocacion?.motivo || 'sin motivo'}»</p></td>
+                          <td className="px-2 py-3"><p className="max-w-[260px] text-sm text-muted-foreground">«{d.revocacion?.motivo || 'sin motivo'}»</p></td>
                         </>
                       )}
                       <td className={cn('px-2 py-3 pr-4 lg:pr-6', accionesTd(elegidas.has(k)))}>
@@ -2024,7 +2024,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
         )}
 
         {total > 0 && !error && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
             <span>{total.toLocaleString('es')} {total === 1 ? 'fila' : 'filas'}{cargando ? ' · cargando…' : ''}</span>
             {paginas > 1 && (
               <span className="flex items-center gap-2">
@@ -2043,7 +2043,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
         // avisos tapaban sus botones.
         <div className="sticky bottom-[var(--sube)] z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border bg-card px-4 py-2.5 transition-[bottom] max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom)+var(--sube))] lg:px-6"
           style={{ '--sube': `${toasts.length ? 16 + Math.min(toasts.length, 3) * 92 : 0}px` } as React.CSSProperties}>
-          <span className="text-[13.5px] font-semibold">{elegidas.size} {elegidas.size === 1 ? 'elegida' : 'elegidas'}</span>
+          <span className="text-sm font-semibold">{elegidas.size} {elegidas.size === 1 ? 'elegida' : 'elegidas'}</span>
           <button type="button" className="text-xs text-muted-foreground underline hover:text-foreground" onClick={() => setElegidas(new Set())}>Quitar selección</button>
           <div className="ml-auto flex flex-wrap gap-2">
             {pestana === 'pendientes' && (
@@ -2431,7 +2431,7 @@ function BloquePorAvisar({ filas, nombreCampus, elegidas, alternar, todas, ocupa
     <div className="border-b border-border">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 lg:px-6">
         <div>
-          <h3 className="text-[13.5px] font-semibold">Emitidos, falta enviarlos al alumno ({filas.length})</h3>
+          <h3 className="text-sm font-semibold">Emitidos, falta enviarlos al alumno ({filas.length})</h3>
           <p className="text-xs text-muted-foreground">
             {soloLectura
               ? 'Administración revisa el PDF de cada uno y lo envía al alumno.'
@@ -2445,7 +2445,7 @@ function BloquePorAvisar({ filas, nombreCampus, elegidas, alternar, todas, ocupa
         )}
       </div>
       <TablaDesplazable>
-        <table className="w-full min-w-[860px] text-[13.5px]">
+        <table className="w-full min-w-[860px] text-sm">
           <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
               {!soloLectura && <th className="w-10 py-2 pl-4 pr-2 text-left lg:pl-6"><Casilla id="diplomas-aviso-todas" etiqueta="Elegir todos los pendientes de aviso" marcada={marcadas.length === filas.length} alCambiar={todas} /></th>}
@@ -2663,7 +2663,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
     }
   }
 
-  const campo = 'mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40';
+  const campo = 'mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40';
   const formaciones = (catalogo?.formaciones ?? []).filter((f) => f.activa).concat((catalogo?.formaciones ?? []).filter((f) => !f.activa));
   const elegida = formaciones.find((f) => String(f.id) === producto) ?? null;
 
@@ -2763,7 +2763,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
               </label>
             )}
 
-            {error && <p className="rounded-md bg-destructive-soft px-3 py-2 text-[13px] text-destructive-soft-foreground" role="alert">{error}</p>}
+            {error && <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" role="alert">{error}</p>}
           </div>
 
           <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
@@ -2938,7 +2938,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
     }
   }
 
-  const campo = 'mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40';
+  const campo = 'mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40';
   const opciones = [
     { value: '', label: 'Automática (la que encaje con el curso)' },
     ...(catalogo?.formaciones ?? []).map((f) => ({
@@ -3022,7 +3022,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
 
             {/* #954: sin el temario revisado no se puede aprobar. Se dice qué hacer. */}
             {pedirTemario && !temarioValidado(c) && (
-              <div role="note" data-temario="sin-revisar" className="rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-foreground">
+              <div role="note" data-temario="sin-revisar" className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
                 <p className="flex items-start gap-1.5 font-semibold">
                   <BookOpenText size={16} className="mt-0.5 flex-none" aria-hidden="true" /> Revisa el temario antes de aprobar
                 </p>
@@ -3090,7 +3090,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
 
             {/* Programa a imprimir: el del catálogo o uno escrito a mano. */}
             <fieldset className="min-w-0 border-t border-border pt-3 [min-inline-size:0]">
-              <legend className="pr-2 text-[13.5px] font-semibold">Programa a imprimir</legend>
+              <legend className="pr-2 text-sm font-semibold">Programa a imprimir</legend>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs">
                   {tocado
@@ -3126,7 +3126,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
                         <span className="w-6 flex-none text-right text-xs tabular-nums text-muted-foreground">{i + 1}.</span>
                         <input value={m.titulo} maxLength={300} aria-label={`Título del módulo ${i + 1}`} placeholder="Título del módulo"
                           onChange={(e) => cambiarForm((f) => ({ ...f, modulos: f.modulos.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)) }))}
-                          className="h-8 min-w-0 flex-1 rounded-md border border-border bg-card px-2.5 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
+                          className="h-8 min-w-0 flex-1 rounded-md border border-border bg-card px-2.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
                         <IconoAccion etiqueta={`Quitar el módulo ${i + 1}`} peligro onClick={() => cambiarForm((f) => ({ ...f, modulos: f.modulos.filter((_, j) => j !== i) }))}>
                           <Trash size={16} aria-hidden="true" />
                         </IconoAccion>
@@ -3149,7 +3149,7 @@ export function DialogoEditar({ c, alCerrar, alGuardar, alCambiarFirma, puedeSin
               <p className="text-xs text-muted-foreground">Correo, formación o programa revisados por {ed.por} el {fechaHora(ed.en)}.</p>
             )}
             {error && (
-              <div role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-[13px] text-destructive-soft-foreground">{error}</div>
+              <div role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">{error}</div>
             )}
           </div>
 
@@ -3234,10 +3234,10 @@ export function DialogoCorregir({ d, campo = 'alumno_nombre', ocupado, error, al
               <span className="text-xs font-medium text-muted-foreground">{esTitulo ? 'Título correcto (el que se imprime en el diploma)' : 'Nombre correcto'}</span>
               {esTitulo ? (
                 <textarea data-autofocus value={valor} onChange={(e) => setValor(e.target.value)} rows={3} maxLength={MAX_TITULO + 20} aria-invalid={!!errorValor}
-                  className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
+                  className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
               ) : (
                 <input data-autofocus value={valor} onChange={(e) => setValor(e.target.value)} maxLength={160} aria-invalid={!!errorValor}
-                  className="mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
+                  className="mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
               )}
               {errorValor && valor !== actual && <span className="mt-0.5 block text-xs text-destructive">{errorValor}</span>}
               {esTitulo && <span className="mt-0.5 block text-right text-xs tabular-nums text-muted-foreground">{limpiarTitulo(valor).length}/{MAX_TITULO}</span>}
@@ -3246,13 +3246,13 @@ export function DialogoCorregir({ d, campo = 'alumno_nombre', ocupado, error, al
               <span className="text-xs font-medium text-muted-foreground">Motivo (obligatorio)</span>
               <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={MOTIVO_MAX} aria-invalid={!!errorMotivo}
                 placeholder={esTitulo ? 'Ej.: el curso cambió de nombre, faltaba «Máster en»…' : 'Ej.: faltaba una tilde, el segundo apellido estaba mal…'}
-                className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 text-[13px] focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
+                className="mt-1 w-full rounded-md border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/40" />
               <span className="mt-0.5 flex justify-between gap-2 text-xs">
                 <span className={errorMotivo ? 'text-destructive' : 'text-muted-foreground'}>{errorMotivo || (!m ? `Mínimo ${MOTIVO_MIN} caracteres.` : '')}</span>
                 <span className="tabular-nums text-muted-foreground">{motivo.length}/{MOTIVO_MAX}</span>
               </span>
             </label>
-            {error && <div role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-[13px] text-destructive-soft-foreground">{error}</div>}
+            {error && <div role="alert" className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">{error}</div>}
           </div>
           <div className="flex justify-end gap-2 border-t border-border px-5 py-3">
             <button type="button" onClick={alCancelar} disabled={ocupado} className={buttonVariants({ variant: 'outline' })}>Cancelar</button>

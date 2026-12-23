@@ -144,7 +144,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
             <EmitirFacturaCobro conversionId={conversion.id} paymentId={cobrado} />
             <QueEsCadaUna />
             <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
+              <button type="button" onClick={onClose} className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
             </div>
           </div>
         </div>
@@ -183,7 +183,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <div>
-              <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Importe del abono (EUR) *</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Importe del abono (EUR) *</label>
               <input
                 type="number"
                 step="0.01"
@@ -199,12 +199,12 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
             </div>
 
             <div>
-              <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Fecha</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Fecha</label>
               <input type="date" aria-label="Fecha del abono" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })} className={inputClass} />
             </div>
 
             <div>
-              <label htmlFor="abono-metodo" className="text-[11px] font-medium text-muted-foreground mb-1 block">Forma de pago</label>
+              <label htmlFor="abono-metodo" className="text-xs font-medium text-muted-foreground mb-1 block">Forma de pago</label>
               <select id="abono-metodo" value={form.metodo}
                 onChange={e => setForm({ ...form, metodo: e.target.value as MetodoPago | '' })}
                 className={inputClass}>
@@ -214,7 +214,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
 
             {esBancario(form.metodo) && (
               <div>
-                <label htmlFor="abono-referencia" className="text-[11px] font-medium text-muted-foreground mb-1 block">Referencia del banco (opcional)</label>
+                <label htmlFor="abono-referencia" className="text-xs font-medium text-muted-foreground mb-1 block">Referencia del banco (opcional)</label>
                 <input id="abono-referencia" value={form.referencia} maxLength={120}
                   onChange={e => setForm({ ...form, referencia: e.target.value })}
                   placeholder="Nº de operación o concepto" className={inputClass} />
@@ -222,7 +222,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
             )}
 
             <div>
-              <label className="text-[11px] font-medium text-muted-foreground mb-1 block">Notas</label>
+              <label className="text-xs font-medium text-muted-foreground mb-1 block">Notas</label>
               <input value={form.notas} onChange={e => setForm({ ...form, notas: e.target.value })} placeholder="Primer plazo, segunda cuota, etc..." className={inputClass} />
             </div>
 
@@ -230,8 +230,8 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
             <DocumentoAlCobrar conversionId={conversion.id} importe={Number(form.importe)} fecha={form.fecha} />
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
-              <button type="submit" disabled={saving} className="h-9 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              <button type="button" onClick={onClose} className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
+              <button type="submit" disabled={saving} className="h-8 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {saving ? 'Guardando...' : 'Registrar abono'}
               </button>
             </div>

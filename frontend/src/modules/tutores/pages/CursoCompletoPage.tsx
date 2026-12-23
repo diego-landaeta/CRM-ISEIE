@@ -76,13 +76,13 @@ function Actividad({ a, projectId, cursoId }: { a: ActividadDelCurso; projectId:
       </span>
       {a.tarea && enElCrm ? (
         <Link to={`/mis-cursos/campus/tarea/${projectId}/${cursoId}/${a.tarea.id}`}
-          className={cn('inline-flex h-7 shrink-0 items-center rounded-[7px] px-2.5 text-[13px] font-medium',
+          className={cn('inline-flex h-7 shrink-0 items-center rounded-[7px] px-2.5 text-sm font-medium',
             porCorregir > 0 ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border bg-card text-foreground hover:bg-muted')}>
           {porCorregir > 0 ? 'Corregir' : 'Ver'}
         </Link>
       ) : (
         <a href={a.url || undefined} target="_blank" rel="noopener noreferrer" aria-label={`Abrir «${a.nombre || tipo}» en Moodle`}
-          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-foreground hover:bg-muted">
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-sm font-medium text-foreground hover:bg-muted">
           <span className="hidden sm:inline">Moodle</span> <ArrowSquareOut size={13} aria-hidden />
         </a>
       )}
@@ -150,8 +150,8 @@ export default function CursoCompletoPage() {
 
       {error && (
         <div role="alert" className="border-b border-border bg-destructive-soft px-4 py-3 lg:px-6">
-          <p className="text-[13px] font-semibold text-destructive-soft-foreground">No se ha podido abrir el curso</p>
-          <p className="mt-0.5 text-[12.5px] text-destructive-soft-foreground">{error}</p>
+          <p className="text-sm font-semibold text-destructive-soft-foreground">No se ha podido abrir el curso</p>
+          <p className="mt-0.5 text-xs text-destructive-soft-foreground">{error}</p>
           <Button size="sm" className="mt-2" onClick={cargar}>Volver a intentarlo</Button>
         </div>
       )}
@@ -180,7 +180,7 @@ export default function CursoCompletoPage() {
               </span>
             </span>
             {s.actividades.some((a) => (a.tarea?.porCorregir ?? 0) > 0) && (
-              <span className="inline-flex h-[22px] shrink-0 items-center rounded-[6px] bg-warning-soft px-2 text-[12px] font-medium text-warning-soft-foreground dark:bg-warning/15">Por corregir</span>
+              <span className="inline-flex h-[22px] shrink-0 items-center rounded-[6px] bg-warning-soft px-2 text-xs font-medium text-warning-soft-foreground dark:bg-warning/15">Por corregir</span>
             )}
           </summary>
           {s.actividades.length > 0 ? (

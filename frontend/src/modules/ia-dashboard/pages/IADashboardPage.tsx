@@ -75,7 +75,7 @@ export default function IADashboardPage() {
         <div className="border-b border-border bg-card px-4 py-8 text-center text-sm lg:px-6">
           <WarningCircle size={24} className="text-destructive mx-auto mb-2" weight="regular" aria-hidden="true" />
           <p className="text-destructive font-semibold mb-1">No se pudieron cargar las metricas</p>
-          <p className="text-[12.5px] text-muted-foreground">{error}</p>
+          <p className="text-xs text-muted-foreground">{error}</p>
         </div>
       ) : loading ? (
         <div className="grid grid-cols-2 border-b border-border md:grid-cols-4" aria-busy="true">
@@ -143,7 +143,7 @@ export default function IADashboardPage() {
               titulo="Evolucion MRR"
               detalle="Últimos 12 meses"
               accion={mrrDelta && (
-                <span className={`text-[12.5px] font-semibold ${mrrDelta.growing ? 'text-success' : 'text-destructive'}`}>
+                <span className={`text-xs font-semibold ${mrrDelta.growing ? 'text-success' : 'text-destructive'}`}>
                   {mrrDelta.growing ? '↑' : '↓'} {Math.abs(mrrDelta.pct)}% vs mes anterior
                 </span>
               )}
@@ -168,7 +168,7 @@ export default function IADashboardPage() {
               titulo={<MetricLabel term="Churn">Churn rate mensual</MetricLabel>}
               detalle="Tendencia de cancelaciones"
               accion={churnTrend && (
-                <span className={`text-[12.5px] font-semibold ${churnTrend.improving ? 'text-success' : 'text-destructive'}`}>
+                <span className={`text-xs font-semibold ${churnTrend.improving ? 'text-success' : 'text-destructive'}`}>
                   {churnTrend.improving ? '↓' : '↑'} {Math.abs(churnTrend.delta)} pp vs mes ant.
                 </span>
               )}

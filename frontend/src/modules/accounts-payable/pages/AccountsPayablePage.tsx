@@ -88,7 +88,7 @@ export default function AccountsPayablePage() {
             onClick={() => setDialog('new')}
             data-recorrido="pagar-nueva"
             aria-label="Nueva factura"
-            className="inline-flex items-center gap-2 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="inline-flex items-center gap-2 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nueva factura</span>
           </button>
@@ -113,7 +113,7 @@ export default function AccountsPayablePage() {
                 key={e.v}
                 onClick={() => setFilterEstado(e.v)}
                 aria-pressed={filterEstado === e.v}
-                className={`h-8 px-3 rounded-md text-[13px] transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${filterEstado === e.v ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
+                className={`h-8 px-3 rounded-md text-sm transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${filterEstado === e.v ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
               >
                 {e.label}
               </button>
@@ -134,7 +134,7 @@ export default function AccountsPayablePage() {
             {/* Tabla escritorio */}
             <div className="hidden md:block overflow-x-auto">
               <table className="tabla-cifras w-full text-sm lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-                <thead className="text-[12px] text-muted-foreground border-b border-border">
+                <thead className="text-xs text-muted-foreground border-b border-border">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-medium">Proveedor</th>
                     <th className="text-left px-4 py-2.5 font-medium">Concepto</th>

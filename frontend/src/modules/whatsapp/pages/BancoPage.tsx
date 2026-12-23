@@ -179,7 +179,7 @@ export default function BancoPage() {
     [enCurso],
   );
 
-  const campo = 'h-8 px-2.5 rounded-md border border-border bg-card text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  const campo = 'h-8 px-2.5 rounded-md border border-border bg-card text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   // `color-scheme` oscuro en el tema oscuro: el icono del calendario de las
   // fechas y la lista del desplegable los pinta el navegador y no siguen los
@@ -198,7 +198,7 @@ export default function BancoPage() {
                 type="button"
                 disabled={descargando}
                 onClick={() => descargar('csv')}
-                className="h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 inline-flex items-center gap-1.5"
               >
                 <DownloadSimple size={15} /> CSV
               </button>
@@ -206,7 +206,7 @@ export default function BancoPage() {
                 type="button"
                 disabled={descargando}
                 onClick={() => descargar('xlsx')}
-                className="h-8 px-3 rounded-[7px] border border-border text-[13px] font-medium hover:bg-muted disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="h-8 px-3 rounded-[7px] border border-border text-sm font-medium hover:bg-muted disabled:opacity-50 inline-flex items-center gap-1.5"
               >
                 <DownloadSimple size={15} />
                 {descargando ? 'Preparando…' : 'Excel'}
@@ -225,7 +225,7 @@ export default function BancoPage() {
               type="button"
               onClick={() => setVista(id)}
               aria-pressed={vista === id}
-              className={`-mb-px h-11 px-3 border-b-2 text-[13px] font-medium transition-colors ${
+              className={`-mb-px h-11 px-3 border-b-2 text-sm font-medium transition-colors ${
                 vista === id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -383,7 +383,7 @@ export default function BancoPage() {
                           {/* En un grupo hace falta saber quien lo dijo: sin
                               esto todos los mensajes salen iguales. */}
                           {m.participante_nombre && (
-                            <span className="block text-[11px] text-muted-foreground">{m.participante_nombre}</span>
+                            <span className="block text-xs text-muted-foreground">{m.participante_nombre}</span>
                           )}
                         </td>
                         <td className="px-4 py-2.5 whitespace-nowrap">
@@ -397,7 +397,7 @@ export default function BancoPage() {
                             {m.texto || <span className="text-muted-foreground">—</span>}
                           </span>
                           {m.con_adjunto && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                               <Paperclip size={11} weight="bold" />
                               {m.nombre_archivo || 'archivo'}
                             </span>

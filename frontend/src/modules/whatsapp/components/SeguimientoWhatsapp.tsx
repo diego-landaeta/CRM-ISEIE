@@ -88,7 +88,7 @@ export function SugerenciaIA({ fila }: { fila: FilaSeguimiento }) {
           <button
             type="button"
             onClick={copiar}
-            className="inline-flex h-7 shrink-0 items-center self-start rounded-md border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted"
+            className="inline-flex h-7 shrink-0 items-center self-start rounded-md border border-border bg-card px-2.5 text-sm font-medium hover:bg-muted"
           >
             Copiar
           </button>
@@ -199,7 +199,7 @@ export default function SeguimientoWhatsapp({
                         {propio && (
                           <Link
                             to={`/whatsapp/chat?conv=${f.conversacion_id}`}
-                            className="ml-auto inline-flex h-7 shrink-0 items-center rounded-md border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted sm:ml-0"
+                            className="ml-auto inline-flex h-7 shrink-0 items-center rounded-md border border-border bg-card px-2.5 text-sm font-medium hover:bg-muted sm:ml-0"
                           >
                             Abrir chat
                           </Link>

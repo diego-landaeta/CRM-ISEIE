@@ -42,15 +42,15 @@ export default function WebhookCard({ webhook, onToggleActive, onToggleListen, o
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="font-bold">{webhook.nombre}</h3>
-          <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold">
+          <span className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold">
             <DestIcon size={10} weight="bold" /> {dest.label}
           </span>
           {webhook.awaiting_sample && (
-            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground font-bold animate-pulse">
+            <span className="inline-flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground font-bold animate-pulse">
               ● ESCUCHANDO
             </span>
           )}
-          {!webhook.active && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted font-bold">INACTIVO</span>}
+          {!webhook.active && <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted font-bold">INACTIVO</span>}
         </div>
         <p className="text-xs text-muted-foreground mt-0.5 truncate">
           {/* Los que crearon algo; los rechazados están en el historial de su ficha. */}

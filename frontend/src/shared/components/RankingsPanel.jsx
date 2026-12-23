@@ -155,7 +155,7 @@ export default function RankingsPanel({ from, to }) {
               type="button"
               onClick={() => { setVista(k); setBusca(''); }}
               className={`px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                vista === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                vista === k ? 'bg-muted text-foreground' : 'hover:bg-muted'
               }`}
             >
               {v.etiqueta}
@@ -171,7 +171,7 @@ export default function RankingsPanel({ from, to }) {
           placeholder={`Buscar ${conf.etiqueta.toLowerCase()}…`}
           className="h-8 px-2.5 rounded-md border border-border bg-background text-xs flex-1 min-w-[180px]"
         />
-        <span className="text-[11px] text-muted-foreground tabular-nums">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {visibles.length} filas · {fmtNum(total.ventas)} ventas · {fmtMoney(total.vendido)}
         </span>
         <button
@@ -192,7 +192,7 @@ export default function RankingsPanel({ from, to }) {
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[11px]">
+          <table className="w-full text-xs">
             <thead className="bg-muted/50 text-muted-foreground">
               <tr>
                 {conf.cols.map((c) => (

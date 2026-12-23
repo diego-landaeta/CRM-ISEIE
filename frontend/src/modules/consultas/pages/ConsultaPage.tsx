@@ -403,7 +403,7 @@ function Guardadas({ lista, texto, alElegir, alCrear, alBorrar, alCerrar }: {
             <button type="button" onClick={() => alElegir(g.texto)} className="min-w-0 flex-1 rounded-md px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="flex items-center gap-1.5 text-secundario font-medium text-foreground">
                 {g.titulo}
-                {!g.personal && <span className="rounded-full bg-info-soft dark:bg-info/15 px-1.5 py-px text-[10px] font-medium text-info-soft-foreground">Del campus{g.campus ? ` · ${g.campus}` : ''}</span>}
+                {!g.personal && <span className="rounded-full bg-info-soft dark:bg-info/15 px-1.5 py-px text-[11px] font-medium text-info-soft-foreground">Del campus{g.campus ? ` · ${g.campus}` : ''}</span>}
               </span>
               <span className="line-clamp-2 text-secundario text-muted-foreground">{g.texto}</span>
             </button>
@@ -806,7 +806,7 @@ export default function ConsultaPage() {
                               ))}
                             </ul>
                           )}
-                          <span className={cn('-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] leading-4 tabular-nums',
+                          <span className={cn('-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-xs leading-4 tabular-nums',
                             delTutor ? 'text-primary-foreground/80 dark:text-muted-foreground' : 'text-muted-foreground')}>
                             <time dateTime={m.escrito_at || undefined}>{hora(m.escrito_at)}</time>
                             {delTutor && m.en_el_campus && (
@@ -897,7 +897,7 @@ export default function ConsultaPage() {
                       )}
                       </>}
                       <span className="ml-auto hidden whitespace-nowrap pr-2 text-secundario text-muted-foreground 2xl:inline">
-                        <kbd className="rounded border border-border bg-muted px-1 font-sans text-[10px]">Ctrl</kbd> <kbd className="rounded border border-border bg-muted px-1 font-sans text-[10px]">Intro</kbd> envía
+                        <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px]">Ctrl</kbd> <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px]">Intro</kbd> envía
                       </span>
                       {modoReal === 'respuesta' && (
                         <Button type="button" variant="ghost" size="sm" disabled={ocupado} onClick={() => enviar(true)} className="ml-auto h-8 px-2.5 text-secundario md:ml-0 lg:hidden 2xl:inline-flex" title="Enviar y cerrar (Ctrl + Mayús + Intro)">

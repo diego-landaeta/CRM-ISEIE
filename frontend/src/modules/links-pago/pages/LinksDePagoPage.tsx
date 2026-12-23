@@ -129,7 +129,7 @@ export default function LinksDePagoPage() {
             <VerRecorrido id="links-pago" listo={!cargando} compacto />
             {puedeCrear && (
               <button type="button" onClick={() => setCreando('unico')} data-recorrido="links-pantalla-crear"
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 whitespace-nowrap">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 whitespace-nowrap">
                 <Plus size={16} aria-hidden="true" /> Crear link de pago
               </button>
             )}
@@ -137,11 +137,12 @@ export default function LinksDePagoPage() {
         )}
       />
 
-      <div className="space-y-6 px-4 py-6 lg:px-6">
+      <div className="px-4 lg:px-6 [&>*]:my-4">
       {conectar?.activo === false && <AvisoCobroAutoApagado motivo={conectar.motivo} />}
       {conectar?.activo === true && Array.isArray(conectar.campus) && conectar.campus.length > 0 && (
         <AvisoConectarStripe campus={conectar.campus} proyectos={projects} />
       )}
+      </div>
 
       {/*
         LOS DOS RECORRIDOS (CRM#982, Diego 21/11: «son dos recorridos, hay que
@@ -164,10 +165,9 @@ export default function LinksDePagoPage() {
 
       {/* El resumen por gestora y por campus (CRM#987). */}
       <EmbudoLinks ambito={ambitoComoObjeto({ activeIssuerId: activeIssuerId ?? null, activeProject: { id: proyectoId } })} />
-      </div>
 
       {/* El estado, con el chip de los filtros (no píldoras azules): es lo que filtra la lista. */}
-      <div className="flex flex-wrap gap-1.5 border-y border-border bg-card px-4 py-3 lg:px-6" role="group" aria-label="Filtrar por estado" data-recorrido="links-pantalla-filtros">
+      <div className="fila-desliza flex flex-wrap gap-1.5 border-b border-border bg-card px-4 py-2.5 lg:px-6" role="group" aria-label="Filtrar por estado" data-recorrido="links-pantalla-filtros">
         {FILTROS.map((f) => (
           <Chip key={f.v || 'todos'} onClick={() => { setEstado(f.v); setPagina(1); }}
             aria-pressed={estado === f.v} activo={estado === f.v}>
@@ -188,7 +188,7 @@ export default function LinksDePagoPage() {
             </p>
             {puedeCrear && !estado && (
               <button type="button" onClick={() => setCreando('unico')}
-                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
                 <Plus size={14} weight="bold" aria-hidden="true" /> Crear el primero
               </button>
             )}
@@ -200,7 +200,7 @@ export default function LinksDePagoPage() {
               const vivo = l.estado === 'creado' || l.estado === 'abierto';
               const est = ESTADOS[l.estado] || ESTADOS.creado;
               return (
-                <li key={l.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3.5 text-[13.5px] lg:grid-cols-[32px_minmax(0,1fr)_auto] lg:px-6" data-link-id={l.id}>
+                <li key={l.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 gap-y-2 px-4 py-3.5 text-sm lg:grid-cols-[32px_minmax(0,1fr)_auto] lg:px-6" data-link-id={l.id}>
                   <Iniciales nombre={l.lead_nombre} neutro />
                   <div className="min-w-0">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -219,7 +219,7 @@ export default function LinksDePagoPage() {
                       ) : null}
                       {/* ── fin CRM#986 ── */}
                     </div>
-                    <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[13px] text-muted-foreground">
+                    <div className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
                       <span className="font-semibold tabular-nums text-foreground">
                         {dinero(l.importe, l.moneda)}
                         {/* Con descuento (CRM#982), el precio de antes, tachado. */}
@@ -257,15 +257,15 @@ export default function LinksDePagoPage() {
                     {vivo && l.url && (
                       <>
                         <button type="button" onClick={() => copiarLink(l.url!)}
-                          className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                          className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
                           <Copy size={13} weight="bold" aria-hidden="true" /> Copiar
                         </button>
                         <a href={l.url} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                          className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
                           <ArrowSquareOut size={13} weight="bold" aria-hidden="true" /> Abrir
                         </a>
                         <button type="button" onClick={() => { setErrorAnular(null); setAnulando(l); }}
-                          className="inline-flex items-center gap-1 border border-border bg-card text-destructive hover:bg-destructive-soft justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                          className="inline-flex items-center gap-1 border border-border bg-card text-destructive hover:bg-destructive-soft justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
                           <XCircle size={13} weight="bold" aria-hidden="true" /> Anular
                         </button>
                       </>

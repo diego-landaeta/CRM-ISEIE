@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowsClockwise, Info, MagnifyingGlass, PlugsConnected, Warning, Lightbulb,
+  ArrowsClockwise, Info, MagnifyingGlass, Warning, Lightbulb,
 } from '@phosphor-icons/react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -16,6 +16,7 @@ import {
 import { useOrganicTraffic, PRESET_PERIODS, type Preset } from '../hooks/useOrganicTraffic';
 import { LineaSemana, useSemanaGsc } from '../components/LineaSemana';
 import { BotonCsv, consultasEnCsv, paginasEnCsv, nombreFichero } from '../components/ExportarCsvGsc';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /**
  * Tráfico orgánico (CRM#36): lo que pasa en Google antes de la visita, de UN
@@ -179,7 +180,7 @@ export default function SeoPage() {
       <Pantalla>
         {selector}
         <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
-          <h2 className="text-sm font-semibold flex items-center gap-2"><PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene Search Console conectado</h2>
+          <h2 className="text-sm font-semibold flex items-center gap-2">{campus.nombre || 'Este campus'} no tiene Search Console conectado</h2>
           <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
             <li>En Google Cloud, activa la «Google Search Console API» y crea una cuenta de servicio con su clave en JSON (puede ser la misma de Google Analytics).</li>
             <li>En Search Console, en <em>Configuración › Usuarios y permisos</em> de la propiedad, añade el correo de la cuenta de servicio (permiso «Restringido» basta).</li>
@@ -227,16 +228,9 @@ export default function SeoPage() {
               </button>
             ))}
           </div>
-          <label className="text-xs text-muted-foreground">Desde
-            <input type="date" value={seo.range.fechaDesde} max={seo.range.fechaHasta}
-              onChange={(e) => seo.setCustomRange({ ...seo.range, fechaDesde: e.target.value })}
-              className="block h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground" />
-          </label>
-          <label className="text-xs text-muted-foreground">Hasta
-            <input type="date" value={seo.range.fechaHasta} min={seo.range.fechaDesde}
-              onChange={(e) => seo.setCustomRange({ ...seo.range, fechaHasta: e.target.value })}
-              className="block h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground" />
-          </label>
+          <EntreFechas desde={seo.range.fechaDesde} hasta={seo.range.fechaHasta} acotar
+            onDesde={(d) => seo.setCustomRange({ ...seo.range, fechaDesde: d })}
+            onHasta={(d) => seo.setCustomRange({ ...seo.range, fechaHasta: d })} />
           {puedeSincronizar && (
             <button type="button" onClick={sincronizar} disabled={sincronizando}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
@@ -260,14 +254,14 @@ export default function SeoPage() {
             <Cifra titulo="Posición media" valor={pos(t.posicion)} detalle={<Variacion ahora={t.posicion} antes={conAnterior ? a!.posicion : null} menosEsMejor enPuntos />} />
           </FranjaCifras>
           {conAnterior && (
-            <p className="border-b border-border bg-card px-4 py-2 text-[11px] text-muted-foreground lg:px-6">
+            <p className="border-b border-border bg-card px-4 py-2 text-xs text-muted-foreground lg:px-6">
               Periodo anterior: {diaCorto(a!.desde)} – {diaCorto(a!.hasta)}. En la posición, bajar es mejorar.
             </p>
           )}
 
           <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
             <h2 className="text-sm font-semibold mb-1">Clics por día</h2>
-            <p className="text-[11px] text-muted-foreground mb-2">Pasa el ratón por un día para ver sus impresiones, CTR y posición. Un hueco es un día que Search Console aún no tiene, no un cero.</p>
+            <p className="text-xs text-muted-foreground mb-2">Pasa el ratón por un día para ver sus impresiones, CTR y posición. Un hueco es un día que Search Console aún no tiene, no un cero.</p>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={r.dias} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -285,7 +279,7 @@ export default function SeoPage() {
           {/* Indexación de las páginas de formación */}
           <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
             <h2 className="text-sm font-semibold mb-1">Páginas de formación sin indexar</h2>
-            <p className="text-[11px] text-muted-foreground mb-2">
+            <p className="text-xs text-muted-foreground mb-2">
               Google revisa una vez al día la página de cada formación (la URL de su ficha de producto).
               {seo.indexacion && ` ${num(seo.indexacion.indexadas)} indexadas · ${num(seo.indexacion.no_indexadas)} sin indexar${seo.indexacion.errores ? ` · ${num(seo.indexacion.errores)} sin poder mirar` : ''}.`}
             </p>
@@ -295,7 +289,7 @@ export default function SeoPage() {
               <p className="text-sm text-success">Todas las páginas de formación revisadas están indexadas.</p>
             ) : (
               <div className="-mx-4 overflow-x-auto border-t border-border lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-                <table className="w-full text-[11px]">
+                <table className="w-full text-xs">
                   <thead className="border-b border-border text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 text-left font-medium">Formación</th>
@@ -328,7 +322,7 @@ export default function SeoPage() {
               <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                 <div>
                   <h2 className="text-sm font-semibold">Búsquedas</h2>
-                  <p className="text-[11px] text-muted-foreground">Lo que escribe la gente en Google antes de entrar. Google oculta las poco frecuentes.</p>
+                  <p className="text-xs text-muted-foreground">Lo que escribe la gente en Google antes de entrar. Google oculta las poco frecuentes.</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <label className="relative">
@@ -347,7 +341,7 @@ export default function SeoPage() {
                 <p className="text-sm text-muted-foreground py-3">No hay búsquedas en el periodo.</p>
               ) : (
                 <div className="-mx-4 overflow-x-auto max-h-[520px] overflow-y-auto border-t border-border lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-xs">
                     <thead className="border-b border-border bg-card text-muted-foreground sticky top-0">
                       <tr>
                         <th className="px-3 py-2 text-left font-medium">Búsqueda</th>
@@ -380,7 +374,7 @@ export default function SeoPage() {
               <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                 <div>
                   <h2 className="text-sm font-semibold">Páginas</h2>
-                  <p className="text-[11px] text-muted-foreground max-w-md">
+                  <p className="text-xs text-muted-foreground max-w-md">
                     <Lightbulb size={12} className="inline -mt-0.5 text-warning" /> <strong>Oportunidad</strong>: Google ya la enseña
                     (100 impresiones o más, en las dos primeras páginas) pero se pincha menos de la mitad que la media del campus
                     ({pct(seo.paginas?.ctr_medio)}): toca mejorar el título y la descripción.
@@ -407,7 +401,7 @@ export default function SeoPage() {
                 <p className="text-sm text-muted-foreground py-3">{soloOportunidades ? 'Ninguna página es oportunidad en este periodo.' : 'No hay páginas en el periodo.'}</p>
               ) : (
                 <div className="-mx-4 overflow-x-auto max-h-[520px] overflow-y-auto border-t border-border lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-xs">
                     <thead className="border-b border-border bg-card text-muted-foreground sticky top-0">
                       <tr>
                         <th className="px-3 py-2 text-left font-medium">Página</th>
@@ -444,7 +438,7 @@ export default function SeoPage() {
             </section>
           </div>
 
-          <p className="flex items-start gap-1.5 px-4 py-3 text-[11px] text-muted-foreground lg:px-6">
+          <p className="flex items-start gap-1.5 px-4 py-3 text-xs text-muted-foreground lg:px-6">
             <Info size={12} className="mt-0.5 shrink-0" />
             Los clics de Search Console no son las visitas de Google Analytics: GA4 no cuenta a quien rechaza las cookies y un clic no
             siempre abre sesión. Search Console va 2–3 días por detrás, por eso el periodo acaba hace 3 días.

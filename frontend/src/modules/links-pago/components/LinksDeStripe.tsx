@@ -133,13 +133,13 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
           <ul className="divide-y divide-border">
             {links.map((l) => (
               <li key={l.id} className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-stripe-id={l.id}>
-                <span className="px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap bg-muted text-muted-foreground">Creado en Stripe</span>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${l.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
+                <span className="px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap bg-muted text-muted-foreground">Creado en Stripe</span>
+                <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${l.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
                   {l.activo ? 'Activo' : 'Desactivado'}
                 </span>
                 <span className="font-semibold tabular-nums">{l.importe != null ? dinero(l.importe, l.moneda || 'EUR') : 'Importe libre'}</span>
                 <span className="text-xs text-muted-foreground truncate max-w-[260px]" title={l.nombre || ''}>{l.nombre || '—'}</span>
-                {l.codigos_promocionales && <span className="text-[11px] text-muted-foreground">admite códigos promocionales</span>}
+                {l.codigos_promocionales && <span className="text-xs text-muted-foreground">admite códigos promocionales</span>}
                 <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
                   {l.project_nombre ? `${l.project_nombre} · ` : ''}
                   {l.cobros ? `${l.cobros} cobro${l.cobros === 1 ? '' : 's'} · ${dinero(l.cobrado, 'EUR')}` : 'sin cobros'}
@@ -248,7 +248,7 @@ function CobroPendiente({ cobro, onElegir }: { cobro: CobroPorVincular; onElegir
           {resultados.map((v) => (
             <span key={v.conversion_id} className="inline-flex items-center gap-1">
               <BotonVenta v={v} />
-              <Link to={RUTA_VENTA(v.conversion_id!)} className="text-[11px] underline text-muted-foreground" target="_blank" rel="noopener noreferrer">ver</Link>
+              <Link to={RUTA_VENTA(v.conversion_id!)} className="text-xs underline text-muted-foreground" target="_blank" rel="noopener noreferrer">ver</Link>
             </span>
           ))}
         </div>

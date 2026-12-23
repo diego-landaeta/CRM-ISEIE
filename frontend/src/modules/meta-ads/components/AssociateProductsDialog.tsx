@@ -107,7 +107,7 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
               <p className="text-xs text-muted-foreground truncate" title={scope.nombre}>
                 <strong>{scope.nombre}</strong>
               </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {scope.type === 'campaign'
                   ? 'Marca los programas que esta campaña promociona. El CRM cruzará el gasto Meta con las ventas para calcular ROI.'
                   : 'Marca los productos que este conjunto promociona. Más granular que asociar a campaña — recomendado cuando una sola campaña tiene varios adsets por producto.'}
@@ -144,7 +144,7 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-medium truncate">{p.nombre}</p>
-                          {p.precio && <p className="text-[11px] text-muted-foreground">{p.precio} {p.moneda || ''}</p>}
+                          {p.precio && <p className="text-xs text-muted-foreground">{p.precio} {p.moneda || ''}</p>}
                         </div>
                       </button>
                     </li>
@@ -159,10 +159,10 @@ export default function AssociateProductsDialog({ open, projectId, scope: scopeP
               {selected.size} {selected.size === 1 ? 'producto' : 'productos'} seleccionado{selected.size === 1 ? '' : 's'}
             </span>
             <div className="flex gap-2">
-              <button onClick={onClose} disabled={saving} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              <button onClick={onClose} disabled={saving} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
                 Cancelar
               </button>
-              <button onClick={handleSave} disabled={saving} className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              <button onClick={handleSave} disabled={saving} className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {saving ? 'Guardando…' : 'Guardar asociaciones'}
               </button>
             </div>

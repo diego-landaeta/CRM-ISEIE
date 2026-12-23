@@ -65,7 +65,7 @@ export default function Topbar({ className }) {
         {!ocupado && (
           <div className="min-w-0 flex-1 basis-auto">
             {titulo && (
-              <h1 className="truncate text-[15px] font-semibold leading-tight max-lg:text-[17px]">{titulo}</h1>
+              <h1 className="truncate text-base font-semibold leading-tight">{titulo}</h1>
             )}
           </div>
         )}

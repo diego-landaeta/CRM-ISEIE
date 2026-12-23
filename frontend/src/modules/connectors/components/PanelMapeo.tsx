@@ -216,7 +216,7 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                                 <span className="font-medium">{d.label}</span>
                                 {d.required && <span className="text-destructive ml-0.5">*</span>}
                                 {d.group && (
-                                  <span className="block text-[11px] text-muted-foreground">{d.group}</span>
+                                  <span className="block text-xs text-muted-foreground">{d.group}</span>
                                 )}
                               </td>
                               <td className="px-3 py-2">

@@ -642,7 +642,7 @@ export default function CrearLinkAsistente({
     ? ` (precio ${dinero(hecho.precio_original, hecho.moneda)} menos ${dinero(hecho.descuento_importe, hecho.moneda)} de descuento)`
     : '';
 
-  const campo = 'w-full h-10 px-3 rounded-md border border-border bg-card text-sm';
+  const campo = 'w-full h-9 px-3 rounded-md border border-border bg-card text-sm';
   const lead = prospecto?.lead;
   const waConectado = useWhatsappConectado(!!hecho && !!(lead || conversacionId));
   const ventas = prospecto?.ventas || [];
@@ -686,20 +686,20 @@ export default function CrearLinkAsistente({
               <div className="flex gap-2">
                 <input readOnly value={hecho.url || ''} aria-label="Link de pago" className={`${campo} font-mono text-xs`} onFocus={(e) => e.target.select()} />
                 <button type="button" onClick={() => hecho.url && copiarLink(hecho.url)}
-                  className="inline-flex items-center gap-1 h-10 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                  className="inline-flex items-center gap-1 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
                   <Copy size={14} weight="bold" aria-hidden="true" /> Copiar
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {hecho.url && (
                   <a href={hecho.url} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                    className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                     <ArrowSquareOut size={14} weight="bold" aria-hidden="true" /> Abrir
                   </a>
                 )}
                 {hecho.url && (
                   <button type="button" onClick={() => copiarMensaje(hecho, lead?.nombre)}
-                    className="inline-flex items-center gap-1 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                    className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                     <ChatText size={14} weight="bold" aria-hidden="true" /> Copiar mensaje
                   </button>
                 )}
@@ -714,7 +714,7 @@ export default function CrearLinkAsistente({
                 )}
                 {lead && can('leads.enviar_correo') && lead.email && (
                   <button type="button" onClick={() => setCorreoAbierto(true)}
-                    className="inline-flex items-center gap-1 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                    className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                     <EnvelopeSimple size={14} weight="bold" aria-hidden="true" /> Enviar por correo
                   </button>
                 )}
@@ -808,7 +808,7 @@ export default function CrearLinkAsistente({
                       <input id="link-descuento" type="text" inputMode="decimal" value={descValor} aria-label="Descuento"
                         placeholder="0" onChange={(e) => setDescValor(e.target.value)} className={`${campo} tabular-nums`} />
                       <select value={descTipo} aria-label="Tipo de descuento" onChange={(e) => setDescTipo(e.target.value as TipoDescuento)}
-                        className="h-10 px-2 rounded-md border border-border bg-card text-sm">
+                        className="h-9 px-2 rounded-md border border-border bg-card text-sm">
                         <option value="pct">%</option>
                         <option value="monto">{mon === 'EUR' ? '€' : mon}</option>
                       </select>
@@ -1065,13 +1065,13 @@ export default function CrearLinkAsistente({
 
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             <button type="button" onClick={onClose} disabled={enviando}
-              className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               {hecho || sinClave ? 'Cerrar' : 'Cancelar'}
             </button>
             {!hecho && (
               <button type="button" onClick={() => enviar()} disabled={enviando || motivos.length > 0} data-recorrido="links-asistente-crear"
                 title={motivos[0] || undefined}
-                className="inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                className="inline-flex items-center h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {enviando ? 'Creando…' : 'Crear link'}
               </button>
             )}

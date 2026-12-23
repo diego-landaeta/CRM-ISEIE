@@ -77,7 +77,7 @@ function EnvioEnLaCola({ c, puedeCambiar, onCambiar }: { c: ColaItem; puedeCambi
   const e = c.envio_factura;
   if (!e) return null;
   return (
-    <span className="block whitespace-normal text-[10px] text-muted-foreground" data-recorrido="cola-envio-factura">
+    <span className="block whitespace-normal text-xs text-muted-foreground" data-recorrido="cola-envio-factura">
       {e.auto ? `PDF al alumno: ${e.email || 'sin correo'}` : 'PDF: lo envía la gestora'}
       {puedeCambiar && (
         <button type="button" onClick={onCambiar} className="ml-1 font-semibold text-primary hover:underline">Cambiar</button>
@@ -96,7 +96,7 @@ function EstadoDatosFiscales({ d }: { d: ColaItem['datos_fiscales'] }) {
   if (!texto) return null;
   const tono = necesitaPersona(d) ? 'text-warning-soft-foreground' : 'text-muted-foreground';
   return (
-    <span className={`block whitespace-normal text-[10px] ${tono}`} title={d.detalle || d.motivo || undefined} data-recorrido="cola-datos-fiscales">
+    <span className={`block whitespace-normal text-xs ${tono}`} title={d.detalle || d.motivo || undefined} data-recorrido="cola-datos-fiscales">
       {texto}
     </span>
   );
@@ -281,12 +281,12 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
         <div className="min-w-0">
           <h3 className="text-sm font-semibold">Cola de facturación{titulo ? ` · ${titulo}` : ''}</h3>
           {!colaVacia && (
-            <p className="mt-0.5 text-[13px] text-muted-foreground">En orden de fecha, para que la numeración no se descoloque.</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">En orden de fecha, para que la numeración no se descoloque.</p>
           )}
         </div>
         {/* Sin nada que facturar, una línea: los dos ceros no dicen nada más. */}
         {colaVacia ? (
-          <p className="text-[13px] text-muted-foreground">Todo facturado</p>
+          <p className="text-sm text-muted-foreground">Todo facturado</p>
         ) : (
           <dl className="flex shrink-0 items-baseline gap-6 text-sm">
             <div>
@@ -332,7 +332,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
       {cola.length > 0 && (
         <div className="mt-3">
           <div className="-mx-4 max-h-72 overflow-auto border-y border-border lg:-mx-6">
-            <table className="w-full text-[11px]">
+            <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6">
               <thead className="bg-muted/50 text-muted-foreground sticky top-0">
                 <tr>
                   <th className="text-left px-2 py-1.5 font-bold">Fecha del pago</th>
@@ -358,7 +358,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                     <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">
                       {fecha(c.fecha)}
                       {c.hora && (
-                        <span className="block text-[10px] tabular-nums"
+                        <span className="ml-1.5 text-xs tabular-nums text-tenue"
                           title={c.origen === 'stripe' ? 'Hora del cargo en Stripe (hora de España)' : 'Hora en que se apuntó el cobro (hora de España)'}>
                           {c.hora}
                         </span>
@@ -369,7 +369,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                       {c.motivo && (
                         <span
                           data-recorrido="cola-motivo"
-                          className="block w-fit mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold"
+                          className="block w-fit mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[11px] font-semibold"
                           title={c.posible_duplicada
                             ? textoDuplicada(c.posible_duplicada)
                             : undefined}
@@ -379,13 +379,13 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                       )}
                       {c.se_adelanta && (
                         <span data-recorrido="cola-se-adelanta" title={c.se_adelanta.texto}
-                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-info-soft text-info-soft-foreground text-[10px] font-semibold">
+                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-semibold">
                           Va antes: en Stripe es anterior
                         </span>
                       )}
                       {c.factura_posterior && (
                         <span data-recorrido="cola-llego-tarde" title={c.factura_posterior.texto}
-                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold">
+                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[11px] font-semibold">
                           Llegó tarde: la {c.factura_posterior.numero} ya salió
                         </span>
                       )}
@@ -396,7 +396,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                         <button type="button" onClick={() => quitarPausa(c)} disabled={quitandoPausa === c.payment_id}
                           data-recorrido="cola-quitar-pausa"
                           title="Con los datos fiscales ya corregidos, la factura sale sola con los de la ficha del alumno. Si aún faltan, te dice cuáles."
-                          className="mt-0.5 text-[10px] font-semibold text-primary hover:underline disabled:opacity-50">
+                          className="mt-0.5 text-xs font-semibold text-primary hover:underline disabled:opacity-50">
                           {quitandoPausa === c.payment_id ? 'Quitando la pausa…' : 'Quitar la pausa'}
                         </button>
                       )}
@@ -436,7 +436,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
             </table>
           </div>
           {estado.pagos_sin_factura > cola.length && (
-            <p className="text-[10px] text-muted-foreground mt-1.5">
+            <p className="text-xs text-muted-foreground mt-1.5">
               Mostrando los {cola.length} más antiguos de {estado.pagos_sin_factura}.
             </p>
           )}
@@ -445,19 +445,19 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
       {(estado.proformas_pendientes?.length || 0) > 0 && (
         <div className="mt-4 border-t border-border pt-4">
-          <h4 className="text-[11px] font-bold text-warning-soft-foreground mb-2">
+          <h4 className="text-xs font-bold text-warning-soft-foreground mb-2">
             Proformas esperando visto bueno ({estado.proformas_pendientes!.length})
           </h4>
           <div className="space-y-1.5">
             {estado.proformas_pendientes!.map((pf) => (
               <div key={pf.id} className="flex items-center justify-between gap-3 bg-warning-soft rounded-md px-3 py-2">
                 <div className="min-w-0">
-                  <p className="text-[12px] font-semibold truncate">{pf.cliente_nombre || 'Sin nombre'}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs font-semibold truncate">{pf.cliente_nombre || 'Sin nombre'}</p>
+                  <p className="text-xs text-muted-foreground">
                     {pf.creada_por ? `${pf.creada_por} · ` : ''}{fecha(pf.created_at)}
                   </p>
                 </div>
-                <span className="text-[12px] font-bold tabular-nums">{fmt(pf.total)}</span>
+                <span className="text-xs font-bold tabular-nums">{fmt(pf.total)}</span>
                 {puedeFacturar && (
                   <button
                     type="button"

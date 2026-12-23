@@ -85,8 +85,8 @@ export default function WhatsappWidgetPage() {
   // Rediseño CRM#1441: de borde a borde, sin tarjetas. Cada bloque en su sección y
   // los avisos como franjas.
   const titulo = (<span className="flex items-center gap-2"><WhatsappLogo size={22} weight="fill" className="text-success" /> Widget WhatsApp</span>) as unknown as string;
-  const campo = 'h-8 w-full rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-  const etiqueta = 'text-[12.5px] font-medium text-muted-foreground';
+  const campo = 'h-8 w-full rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  const etiqueta = 'text-xs font-medium text-muted-foreground';
 
   if (!pid) {
     return (
@@ -104,7 +104,7 @@ export default function WhatsappWidgetPage() {
             titulo={activeIssuerId ? activeIssuer?.nombre || 'la empresa' : 'todos los campus'}
           />
         </div>
-        <p className="border-b border-border px-4 py-2.5 text-[12.5px] text-muted-foreground lg:px-6">
+        <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
           El botón (gestoras, textos y el código para la web) se configura en cada campus: elígelo en la cabecera.
         </p>
       </Pantalla>
@@ -135,7 +135,7 @@ export default function WhatsappWidgetPage() {
       <div className="bg-warning-soft border border-warning/30 rounded-md p-3 flex items-start gap-2 text-xs">
         <div>
           <strong className="text-warning-soft-foreground">Los cambios se reflejan en ~1 minuto</strong>
-          <p className="text-[12.5px] text-warning-soft-foreground mt-0.5">
+          <p className="text-xs text-warning-soft-foreground mt-0.5">
             Si activas/desactivas una gestora o cambias el mensaje, los visitantes verán el cambio en menos de 1 minuto. El widget carga de forma asíncrona (impacto SEO cero).
           </p>
         </div>
@@ -151,41 +151,41 @@ export default function WhatsappWidgetPage() {
         data-recorrido="widget-codigo"
         titulo="Código para tu sitio web"
         accion={
-          <span className="inline-flex h-[22px] items-center rounded-[6px] bg-success-soft px-2 text-[12px] font-medium text-success-soft-foreground">
+          <span className="inline-flex h-[22px] items-center rounded-[6px] bg-success-soft px-2 text-xs font-medium text-success-soft-foreground">
             {activeInWidget.length} gestoras activas
           </span>
         }
       >
         <div className="max-w-4xl space-y-3 pt-1">
-          <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <label htmlFor="idioma-codigo" className={etiqueta}>Idioma del botón</label>
             <select id="idioma-codigo" value={idiomaCodigo} onChange={(e) => setIdiomaCodigo(e.target.value as IdiomaWidget | '')}
-              className="h-8 rounded-[7px] border border-border bg-card px-2 text-[13px]">
+              className="h-8 rounded-[7px] border border-border bg-card px-2 text-sm">
               <option value="">Automático (el de cada página)</option>
               {IDIOMAS_WIDGET.map((i) => <option key={i.codigo} value={i.codigo}>Siempre en {i.nombre}</option>)}
             </select>
-            <span className="text-[12.5px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {idiomaCodigo ? 'Para webs de un solo idioma.' : 'Una web con varios idiomas usa el mismo código: cada página sale en el suyo.'}
             </span>
           </div>
-          <p className="text-[12.5px] text-muted-foreground">
-            Copia este código y pégalo antes del <code className="px-1 bg-muted rounded text-[12px]">&lt;/body&gt;</code> de tu landing
+          <p className="text-xs text-muted-foreground">
+            Copia este código y pégalo antes del <code className="px-1 bg-muted rounded text-xs">&lt;/body&gt;</code> de tu landing
             (en WordPress: Elementor → Configuración del sitio → Código personalizado → "End of body").
           </p>
           <div className="flex gap-2 items-stretch">
             <textarea readOnly value={embedCode} onClick={(e) => (e.target as HTMLTextAreaElement).select()}
-              className="flex-1 h-32 px-3 py-2 rounded-[7px] border border-border bg-muted/50 text-[12px] font-mono resize-none" />
+              className="flex-1 h-32 px-3 py-2 rounded-[7px] border border-border bg-muted/50 text-xs font-mono resize-none" />
             <Button variant="outline" onClick={copyEmbed} className="self-start">
               {copied ? <><CheckCircle size={14} weight="bold" className="text-success" /> Copiado</> : <><Copy size={14} weight="bold" /> Copiar</>}
             </Button>
           </div>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             El botón es HTML inline → aparece <strong>siempre</strong>, fijo abajo-derecha, sin que WP Rocket/LiteSpeed lo bloqueen.
             La rotación de gestoras se actualiza desde el CRM automáticamente.
             Si en Configuración › Asignación de leads está encendida para este campus, el botón lleva a la gestora activa a la que le toca;
             si no hay ninguna activa, sigue al azar. Pulsar no asigna nada: cuenta cuando la persona escribe o cuando se registra el lead.
           </p>
-          <a href={dataUrl} target="_blank" rel="noopener noreferrer" className="text-[12.5px] text-primary hover:underline inline-flex items-center gap-1">
+          <a href={dataUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline inline-flex items-center gap-1">
             Ver datos del widget <ArrowSquareOut size={12} />
           </a>
         </div>
@@ -211,7 +211,7 @@ export default function WhatsappWidgetPage() {
               })}
             />
             {idiomaTab !== 'es' && (
-              <p className="mt-1.5 text-[12px] text-muted-foreground">
+              <p className="mt-1.5 text-xs text-muted-foreground">
                 Lo ven las páginas de la web en {IDIOMAS_WIDGET.find((i) => i.codigo === idiomaTab)?.nombre}. Si lo dejas vacío, sale el texto por defecto (el que ves en gris).
               </p>
             )}
@@ -249,7 +249,7 @@ export default function WhatsappWidgetPage() {
 
                 <div>
                   <label className={etiqueta}>Plantilla del mensaje</label>
-                  <div className="mt-1 mb-2 rounded-[7px] bg-info-soft px-3 py-2 text-[12px]">
+                  <div className="mt-1 mb-2 rounded-[7px] bg-info-soft px-3 py-2 text-xs">
                     <strong className="text-info-soft-foreground">Variables disponibles:</strong>
                     <div className="flex flex-wrap gap-2 mt-1">
                       <code className="bg-muted px-1.5 py-0.5 rounded">{'{{nombre}}'}</code>
@@ -267,7 +267,7 @@ export default function WhatsappWidgetPage() {
                   <input value={template} onChange={e => poner('template', e.target.value)}
                     placeholder={defecto?.template || 'Hola {{nombre}} de {{project}}. Quiero información sobre: {{url}}'} maxLength={1000}
                     className={`${campo} font-mono`} />
-                  <div className="mt-2 rounded-[7px] border border-border bg-muted/30 px-3 py-2 text-[12.5px]">
+                  <div className="mt-2 rounded-[7px] border border-border bg-muted/30 px-3 py-2 text-xs">
                     <div className="text-muted-foreground">Vista previa · {IDIOMAS_WIDGET.find((i) => i.codigo === idiomaTab)?.nombre}</div>
                     <div className="mt-1"><b className="text-success">{nombreG}</b> {welcome || defecto?.welcome}</div>
                     <div className="mt-0.5 italic text-success">«{preview}»</div>
@@ -313,11 +313,11 @@ export default function WhatsappWidgetPage() {
             <table className="w-full text-sm">
               <thead className="bg-muted/50 border-b">
                 <tr>
-                  <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">Gestora (interno)</th>
-                  <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">WhatsApp (sin +)</th>
-                  <th className="px-3 py-2 text-left text-[11px] text-muted-foreground">Nombre visible en el botón</th>
-                  <th className="px-3 py-2 text-center text-[11px] text-muted-foreground">En widget (todos proyectos)</th>
-                  <th className="px-3 py-2 text-center text-[11px] text-muted-foreground">Excluir solo aquí</th>
+                  <th className="px-3 py-2 text-left text-xs text-muted-foreground">Gestora (interno)</th>
+                  <th className="px-3 py-2 text-left text-xs text-muted-foreground">WhatsApp (sin +)</th>
+                  <th className="px-3 py-2 text-left text-xs text-muted-foreground">Nombre visible en el botón</th>
+                  <th className="px-3 py-2 text-center text-xs text-muted-foreground">En widget (todos proyectos)</th>
+                  <th className="px-3 py-2 text-center text-xs text-muted-foreground">Excluir solo aquí</th>
                 </tr>
               </thead>
               <tbody>
@@ -329,9 +329,9 @@ export default function WhatsappWidgetPage() {
                       <td className="px-3 py-2">
                         <div className="font-medium flex items-center gap-1.5">
                           {u.nombre}
-                          {inRotation && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground">EN WIDGET</span>}
+                          {inRotation && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground">EN WIDGET</span>}
                         </div>
-                        <div className="text-[11px] text-muted-foreground">{u.role}</div>
+                        <div className="text-xs text-muted-foreground">{u.role}</div>
                       </td>
                       <td className="px-3 py-2">
                         <input value={u.whatsapp_phone || ''}
@@ -369,7 +369,7 @@ export default function WhatsappWidgetPage() {
         )}
       </Seccion>
 
-      <div className="border-b border-border bg-info-soft px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+      <div className="border-b border-border bg-info-soft px-4 py-3 text-xs text-muted-foreground lg:px-6">
         <strong>Cómo funciona:</strong>
         <ul className="list-disc list-inside mt-1 space-y-0.5">
           <li>Solo aparecen los usuarios asignados a <strong>{config.project_nombre}</strong>. Si falta alguien, asignalo desde Configuración del proyecto.</li>

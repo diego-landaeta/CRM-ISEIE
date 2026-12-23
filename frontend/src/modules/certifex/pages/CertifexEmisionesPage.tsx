@@ -145,7 +145,7 @@ function SelectorCurso({ campus, cursos, curso, alElegir }: {
       >
         {elegido ? <GraduationCap size={16} className="flex-none text-muted-foreground" aria-hidden="true" /> : <Books size={16} className="flex-none text-muted-foreground" aria-hidden="true" />}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px] font-medium">{elegido?.cursoNombre ?? 'Todos los cursos'}</span>
+          <span className="block truncate text-sm font-medium">{elegido?.cursoNombre ?? 'Todos los cursos'}</span>
           <ResumenLinea r={elegido ?? campus} />
         </span>
         <span className="flex-none text-xs text-muted-foreground">{cursos ? `${cursos.length} cursos` : '…'}</span>
@@ -193,7 +193,7 @@ function OpcionCurso({ activa, icono: Icono, titulo, r, onClick }: {
       >
         <Icono size={16} className="flex-none text-muted-foreground" aria-hidden="true" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium">{titulo}</span>
+          <span className="block truncate text-sm font-medium">{titulo}</span>
           <ResumenLinea r={r} />
         </span>
         {activa && <CheckCircle size={16} weight="fill" className="flex-none text-primary" aria-hidden="true" />}
@@ -215,7 +215,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
 } = {}) {
   const Cabecera = ({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }) => (
     embebida
-      ? <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-1.5 text-[13px] text-muted-foreground lg:px-6"><div className="min-w-0">{subtitle}</div>{actions && <div className="flex flex-none gap-1">{actions}</div>}</div>
+      ? <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-1.5 text-sm text-muted-foreground lg:px-6"><div className="min-w-0">{subtitle}</div>{actions && <div className="flex flex-none gap-1">{actions}</div>}</div>
       : <PageHeader title={title} subtitle={subtitle} actions={actions} />
   );
   const [conexion, setConexion] = useState<ConexionCertifex | null>(null);
@@ -531,7 +531,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       {/* Los campus. */}
       <section className="border-b border-border">
         <div className="flex flex-wrap items-baseline gap-x-3 px-4 py-2.5 lg:px-6">
-          <h2 className="text-[13.5px] font-semibold">Campus <span className="font-normal text-muted-foreground">· {campus?.length ?? '…'}</span></h2>
+          <h2 className="text-sm font-semibold">Campus <span className="font-normal text-muted-foreground">· {campus?.length ?? '…'}</span></h2>
           <span className="text-xs text-muted-foreground">Elige uno para ver sus cursos y sus alumnos</span>
         </div>
         {campus === null ? (
@@ -559,7 +559,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                     <LogoCampus c={c} size={36} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="truncate text-[13.5px] font-medium">{c.nombre}</span>
+                        <span className="truncate text-sm font-medium">{c.nombre}</span>
                         {!c.activo && <Etiqueta tono="neutral">Inactivo</Etiqueta>}
                       </div>
                       <div className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -592,7 +592,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       {elegido && (
         <section>
           {fallos.length > 0 && (
-            <div className="border-b border-border bg-destructive-soft px-4 py-3 text-[13px] lg:px-6">
+            <div className="border-b border-border bg-destructive-soft px-4 py-3 text-sm lg:px-6">
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="font-medium text-destructive-soft-foreground">
                   {fallos.length} {fallos.length === 1 ? 'no se ha podido completar' : 'no se han podido completar'}
@@ -610,7 +610,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
 
           <div className="bg-card">
             <div className="flex flex-wrap items-center gap-3 px-4 pt-3 lg:px-6">
-              <h2 className="min-w-0 truncate text-[13.5px] font-semibold"><span className="font-normal text-muted-foreground">Alumnos de</span> {elegido.nombre}</h2>
+              <h2 className="min-w-0 truncate text-sm font-semibold"><span className="font-normal text-muted-foreground">Alumnos de</span> {elegido.nombre}</h2>
               <div className="order-last w-full sm:order-none sm:ml-auto sm:w-auto">
                 <SelectorCurso campus={elegido} cursos={cursos} curso={curso} alElegir={(c) => { setCurso(c); setPagina(1); }} />
               </div>
@@ -645,7 +645,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
             ) : (
               <div className="overflow-x-auto">
                 {/* En el móvil cada fila se apila: alumno y visto bueno arriba, el resto debajo. */}
-                <table className="w-full text-[13.5px] max-md:block md:min-w-[820px]">
+                <table className="w-full text-sm max-md:block md:min-w-[820px]">
                   <thead className="bg-muted/40 text-xs text-muted-foreground">
                     <tr className="border-b border-border max-md:flex max-md:items-center max-md:[&>th:not(:first-child)]:hidden">
                       <th className="w-10 py-2 pl-4 pr-2 text-left max-md:w-auto lg:pl-6">
@@ -672,7 +672,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                         <td className="px-2 py-2.5 align-top">
                           <Persona nombre={c.titular.nombre || c.titular.email} sinNombre="—" debajo={c.titular.email || 'sin correo'} anchoClassName="md:max-w-[220px]" />
                         </td>
-                        {curso === null && <td className="px-2 py-2.5 align-top max-md:order-4 max-md:col-span-2 max-md:col-start-2 max-md:py-1"><div className="max-w-[220px] truncate max-md:max-w-none max-md:text-[13px]" title={c.curso.nombre}>{c.curso.nombre}</div></td>}
+                        {curso === null && <td className="px-2 py-2.5 align-top max-md:order-4 max-md:col-span-2 max-md:col-start-2 max-md:py-1"><div className="max-w-[220px] truncate max-md:max-w-none max-md:text-sm" title={c.curso.nombre}>{c.curso.nombre}</div></td>}
                         <td className="px-2 py-2.5 text-right align-top max-md:order-5 max-md:col-span-2 max-md:col-start-2 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:py-1 max-md:text-left">
                           <div className="whitespace-nowrap">
                             {c.notaFinal == null ? <span className="text-muted-foreground">—</span> : (
@@ -723,7 +723,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
             )}
 
             {total > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
                 <span>{total.toLocaleString('es')} {total === 1 ? 'matrícula' : 'matrículas'}{cargandoFilas ? ' · cargando…' : ''}</span>
                 {paginas > 1 && (
                   <span className="flex items-center gap-2">
@@ -741,7 +741,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       {/* Barra de acciones: solo con algo elegido, y dice cuántas de verdad se pueden emitir. */}
       {elegidas.size > 0 && (
         <div className="sticky bottom-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-y max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] border-border bg-card px-4 py-2.5 lg:px-6">
-          <span className="text-[13.5px] font-semibold">{elegidas.size} {elegidas.size === 1 ? 'elegida' : 'elegidas'}</span>
+          <span className="text-sm font-semibold">{elegidas.size} {elegidas.size === 1 ? 'elegida' : 'elegidas'}</span>
           <span className="text-xs text-muted-foreground">
             {emitibles.length} lista{emitibles.length === 1 ? '' : 's'} para emitir · {sinTitulo.length} sin título
           </span>
@@ -950,7 +950,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
   }, [alCerrar]);
 
   const dato = (k: string, v: React.ReactNode) => (v !== null && v !== undefined && v !== '' ? (
-    <div className="flex items-baseline gap-3 py-2 text-[13px]">
+    <div className="flex items-baseline gap-3 py-2 text-sm">
       <span className="w-28 shrink-0 text-muted-foreground">{k}</span>
       <span className="min-w-0 break-words">{v}</span>
     </div>
@@ -1004,7 +1004,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
             </div>
 
             <section className="border-t border-border pt-4">
-              <h3 className="mb-2 text-[13.5px] font-semibold">Visto bueno del CRM</h3>
+              <h3 className="mb-2 text-sm font-semibold">Visto bueno del CRM</h3>
               <div className="flex flex-wrap items-center gap-2">
                 <Decision c={c} />
                 {c.decision && <span className="text-xs text-muted-foreground">{c.decision.decididoPor} · {fecha(c.decision.decididoEn)}</span>}
@@ -1023,7 +1023,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
           </div>
 
           <div className="space-y-3 max-md:border-t max-md:border-border max-md:pt-4">
-            <h3 className="text-[13.5px] font-semibold">Título</h3>
+            <h3 className="text-sm font-semibold">Título</h3>
             {!c.nexpediente ? (
               <EmptyState
                 icon={Certificate}
@@ -1035,7 +1035,7 @@ function Ficha({ c, campus, base, ocupado, alCerrar, alAprobar, alRechazar, alEm
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs text-muted-foreground">Nº de expediente</div>
-                    <div className="select-all font-mono text-[13.5px] font-semibold">{c.nexpediente}</div>
+                    <div className="select-all font-mono text-sm font-semibold">{c.nexpediente}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {base && (

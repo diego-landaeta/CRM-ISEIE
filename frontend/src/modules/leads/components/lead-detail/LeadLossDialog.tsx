@@ -60,7 +60,7 @@ export default function LeadLossDialog({ open, onClose, onConfirm, loading }: Le
 
           {reason && (
             <div className="mt-3">
-              <label className="block text-[11px] font-medium text-muted-foreground mb-1.5">
+              <label className="block text-xs font-medium text-muted-foreground mb-1.5">
                 Detalle {needsDetail ? <span className="text-destructive normal-case font-semibold">(obligatorio)</span> : <span className="text-muted-foreground normal-case font-normal">(opcional)</span>}
               </label>
               <textarea
@@ -71,7 +71,7 @@ export default function LeadLossDialog({ open, onClose, onConfirm, loading }: Le
                 className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none"
                 maxLength={500}
               />
-              <p className="text-[10px] text-muted-foreground mt-1 text-right tabular-nums">{detalle.length} / 500</p>
+              <p className="text-xs text-muted-foreground mt-1 text-right tabular-nums">{detalle.length} / 500</p>
             </div>
           )}
 

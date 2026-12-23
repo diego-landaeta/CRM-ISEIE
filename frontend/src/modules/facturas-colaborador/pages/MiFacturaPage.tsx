@@ -71,17 +71,17 @@ export default function MiFacturaPage() {
                       : m.importe_acordado !== null ? `Acordado: ${euros(m.importe_acordado, m.moneda)}` : 'Sin importe acordado'}
                   </p>
                 </div>
-                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${ESTADO[m.estado].clase}`}>
+                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO[m.estado].clase}`}>
                   {m.estado === 'recibida' || m.estado === 'sin_factura' || m.estado === 'anulada' || m.estado === 'caducado' ? ESTADO[m.estado].rotulo : 'Pendiente'}
                 </span>
                 {/* El pago, aparte del estado de la factura: «Pagada 05/10 · Transferencia» o «Por pagar». */}
                 {m.recibida && (m.pago ? (
-                  <span data-recorrido="mi-factura-pago" className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium bg-success-soft text-success-soft-foreground">
+                  <span data-recorrido="mi-factura-pago" className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium bg-success-soft text-success-soft-foreground">
                     Pagada {diaDelPago(m.pago.pagada_at)}{m.pago.forma_pago ? ` · ${FORMA_PAGO_ES[m.pago.forma_pago]}` : ''}
                   </span>
                 ) : (
                   // Primero la empresa la revisa y la valida; después la paga (CRM#710).
-                  <span data-recorrido="mi-factura-pago" className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium bg-warning-soft text-warning-soft-foreground"
+                  <span data-recorrido="mi-factura-pago" className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium bg-warning-soft text-warning-soft-foreground"
                     title={m.validada === false ? 'La empresa la está revisando. Cuando la valide, se paga.' : 'Validada por la empresa: se paga en cuanto se haga la transferencia.'}>
                     {m.validada === false ? 'En revisión' : 'Validada · por pagar'}
                   </span>

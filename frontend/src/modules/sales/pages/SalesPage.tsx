@@ -136,7 +136,7 @@ export default function SalesPage() {
                 aria-haspopup="menu"
                 aria-expanded={menuAbierto}
                 title={allProjects ? 'Selecciona un proyecto concreto para registrar una venta' : 'Por la fecha indicada se marca como histórica (anterior a hoy) o del día.'}
-                className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
               >
                 <Plus size={14} weight="bold" />
                 Nueva venta
@@ -159,7 +159,7 @@ export default function SalesPage() {
                       <User size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
                       <span>
                         <span className="block text-sm font-semibold">Venta propia</span>
-                        <span className="block text-[11px] text-muted-foreground">La registras tú y cuenta para ti.</span>
+                        <span className="block text-xs text-muted-foreground">La registras tú y cuenta para ti.</span>
                       </span>
                     </button>
                     {puedeDeOtra && (
@@ -170,7 +170,7 @@ export default function SalesPage() {
                         <Users size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
                         <span>
                           <span className="block text-sm font-semibold">Venta de otra gestora</span>
-                          <span className="block text-[11px] text-muted-foreground">Eliges el prospecto y la venta queda de quien lo lleva.</span>
+                          <span className="block text-xs text-muted-foreground">Eliges el prospecto y la venta queda de quien lo lleva.</span>
                         </span>
                       </button>
                     )}
@@ -182,7 +182,7 @@ export default function SalesPage() {
                         <Robot size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
                         <span>
                           <span className="block text-sm font-semibold">Venta automática (sin gestora)</span>
-                          <span className="block text-[11px] text-muted-foreground">De cero y sin dueño: no cuenta para nadie.</span>
+                          <span className="block text-xs text-muted-foreground">De cero y sin dueño: no cuenta para nadie.</span>
                         </span>
                       </button>
                     )}
@@ -197,7 +197,7 @@ export default function SalesPage() {
               onClick={() => abrirVenta('existing')}
               disabled={!hasActiveCtx || allProjects}
               title={allProjects ? 'Selecciona un proyecto concreto para registrar una venta' : 'Por la fecha indicada se marca como histórica (anterior a hoy) o del día.'}
-              className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
             >
               <Plus size={14} weight="bold" />
               Nueva venta
@@ -209,7 +209,7 @@ export default function SalesPage() {
 
       {/* Los filtros, junto al periodo (#1390): en la cabecera, con las acciones,
           los botones caían en cuatro filas a 1280 px. */}
-      <div role="group" aria-label="Filtros de las ventas" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <div role="group" aria-label="Filtros de las ventas" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {hasActiveCtx && !allProjects && (
           <FiltroPeriodo
             valor={periodo} onChange={setPeriodo}
@@ -218,7 +218,7 @@ export default function SalesPage() {
         )}
         <div className="flex flex-wrap items-center gap-1.5">
           {veGestoras && !allProjects && (
-            <div className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[13px] text-secundario">
+            <div className="flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-sm text-secundario">
               <UsersThree size={16} className="text-muted-foreground" />
               <select
                 value={responsableId ?? ''}
@@ -233,7 +233,7 @@ export default function SalesPage() {
             </div>
           )}
           {(opcionesPais.length > 0 || paisEntrada) && (
-            <div className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[13px] text-secundario">
+            <div className="flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-sm text-secundario">
               <GlobeHemisphereWest size={16} className="text-muted-foreground" />
               <select
                 value={paisEntrada}
@@ -249,7 +249,7 @@ export default function SalesPage() {
           )}
           {/* La etiqueta, a la vista (UX 28/11, #1266): solo con el icono, «Todas
               las ventas» no decía que esto filtra las compartidas. */}
-          <div className="flex h-7 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[13px] text-secundario">
+          <div className="flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-sm text-secundario">
             <Handshake size={16} className="text-muted-foreground" aria-hidden="true" />
             <label htmlFor="ventas-reparto" className="sr-only">Reparto</label>
             <select
@@ -268,7 +268,7 @@ export default function SalesPage() {
             <button
               type="button"
               onClick={() => setFiltros.reset()}
-              className="h-7 px-2 text-[13px] text-primary hover:underline whitespace-nowrap"
+              className="h-7 px-2 text-sm text-primary hover:underline whitespace-nowrap"
             >
               Quitar filtros
             </button>

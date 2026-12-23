@@ -874,7 +874,7 @@ export function EntradaProximamente({ label, icon: Icon, collapsed = false, comp
       aria-label={`${label} — Próximamente`}
       className={movil ? cn(FILA_MOVIL, 'text-muted-foreground/50 cursor-not-allowed select-none', compacta && 'pl-11') : cn(
         'relative flex items-center text-muted-foreground/50 cursor-not-allowed select-none',
-        compacta ? 'gap-2 px-3 py-1.5 rounded-lg text-[12px]' : 'rounded-md text-[13px]',
+        compacta ? 'gap-2 px-3 py-1.5 rounded-lg text-xs' : 'rounded-md text-sm',
         !compacta && (collapsed ? 'justify-center h-9' : 'gap-2.5 px-3 py-1.5'),
       )}
     >
@@ -925,7 +925,7 @@ export function NavItem({ to, label, icon: Icon, end, comingSoon, collapsed, onC
       <span className="relative">
         {Icon && <Icon size={16} weight="regular" className={isActive && !movil ? 'text-foreground' : movil ? 'text-muted-foreground' : 'text-tenue'} />}
         {collapsed && badge && (
-          <span className="absolute -top-1 -right-1.5 min-w-[14px] h-3.5 px-1 rounded-full bg-primary text-primary-foreground text-[8px] font-bold flex items-center justify-center">
+          <span className="absolute -top-1 -right-1.5 min-w-[14px] h-3.5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
             {badge > 9 ? '9+' : badge}
           </span>
         )}
@@ -1359,7 +1359,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
         className="fixed inset-x-0 top-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 flex flex-col bg-card lg:hidden"
       >
         <div className="flex h-14 flex-none items-center gap-2.5 border-b border-border px-4">
-          <h2 className="text-[17px] font-semibold">Más</h2>
+          <h2 className="text-base font-semibold">Más</h2>
           <span className="flex-1" />
           {logo('h-7 w-7')}
         </div>
@@ -1414,7 +1414,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
               </div>
             )}
             <div className={cn(FILA_MOVIL, 'font-normal text-muted-foreground active:bg-transparent')}>
-              <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+              <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
                 {user?.avatar_url ? (
                   <img src={`/api/users/${user.id}/avatar`} alt="" width={24} height={24} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 ) : initials}
@@ -1487,7 +1487,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
               const ev = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true });
               window.dispatchEvent(ev);
             }}
-            className="min-w-0 flex-1 h-8 px-[9px] rounded-[7px] border border-border bg-lienzo text-tenue hover:text-foreground transition-colors group flex items-center gap-2 text-[13px]"
+            className="min-w-0 flex-1 h-8 px-[9px] rounded-[7px] border border-border bg-lienzo text-tenue hover:text-foreground transition-colors group flex items-center gap-2 text-sm"
             aria-label="Abrir buscador (Cmd+K)"
           >
             <MagnifyingGlass size={16} weight="regular" className="flex-shrink-0" />
@@ -1542,7 +1542,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
             </div>
             {!collapsed && (
               <div className="flex-1 min-w-0 text-left">
-                <p className="text-[13px] text-foreground truncate">{user?.nombre || 'Sin sesión'}</p>
+                <p className="text-sm text-foreground truncate">{user?.nombre || 'Sin sesión'}</p>
                 <p className="text-xs text-tenue truncate">{rolLabel}</p>
               </div>
             )}
@@ -1596,7 +1596,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
               <UserMenuItem icon={SignOut} label="Cerrar sesión" tone="danger" onClick={() => { setUserMenuOpen(false); handleLogout(); }} />
               {/* La versión, la de Novedades: estaba junto al nombre, arriba. */}
               {ETIQUETA_VERSION && (
-                <p className="px-3 pb-1 pt-1.5 text-[11px] tabular-nums text-tenue" title={`Versión ${VERSION_APP}`}>{MARCA} · {ETIQUETA_VERSION}</p>
+                <p className="px-3 pb-1 pt-1.5 text-xs tabular-nums text-tenue" title={`Versión ${VERSION_APP}`}>{MARCA} · {ETIQUETA_VERSION}</p>
               )}
             </div>
           </div>
@@ -1663,7 +1663,7 @@ function UserMenuItem({ icon: Icon, label, onClick, tone = 'default' }) {
       role="menuitem"
       onClick={onClick}
       className={cn(
-        'w-full flex items-center gap-2.5 px-2.5 mx-1 rounded-md py-1.5 text-[13px] font-medium transition-colors whitespace-nowrap',
+        'w-full flex items-center gap-2.5 px-2.5 mx-1 rounded-md py-1.5 text-sm font-medium transition-colors whitespace-nowrap',
         toneClasses
       )}
       style={{ width: 'calc(100% - 8px)' }}

@@ -247,7 +247,7 @@ export default function CorregirTareaPage() {
           detalle={datos ? `${todas.length} ${todas.length === 1 ? 'alumno' : 'alumnos'}${max ? ` · nota sobre ${numero(max)}` : ''}` : 'Cargando…'}
           actions={datos && (
             <a href={datos.tarea.moodleUrl} target="_blank" rel="noopener noreferrer" title="Abrir la tarea en Moodle" aria-label="Abrir la tarea en Moodle"
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
               <span className="hidden sm:inline">Abrir en Moodle</span>
               <ArrowSquareOut size={16} aria-hidden />
             </a>

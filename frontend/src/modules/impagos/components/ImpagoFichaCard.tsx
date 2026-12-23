@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Prohibit, CalendarCheck, ClockCounterClockwise } from '@phosphor-icons/react';
+import { Prohibit, ClockCounterClockwise } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
@@ -102,7 +102,7 @@ export default function ImpagoFichaCard({ leadId, alCambiar }: { leadId: number;
     <div className="bg-card p-5 rounded-lg border border-border" data-recorrido="ficha-impago" data-testid="ficha-impago">
       <div className="flex items-start gap-2 mb-1">
         <h3 className="font-semibold flex items-center gap-2 flex-1">
-          <CalendarCheck size={18} weight="duotone" className="text-primary" /> Pagos y acceso al campus
+          Pagos y acceso al campus
         </h3>
         <VerRecorrido id="impago-ficha" compacto />
       </div>

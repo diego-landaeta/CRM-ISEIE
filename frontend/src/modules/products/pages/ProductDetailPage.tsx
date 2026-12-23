@@ -80,7 +80,7 @@ function MetaPill({ label, value }: { label: string; value: any }) {
   if (value == null || value === '') return null;
   return (
     <div className="flex max-w-full min-w-0 flex-col gap-0.5">
-      <span className="text-[12.5px] text-muted-foreground">{label}</span>
+      <span className="text-xs text-muted-foreground">{label}</span>
       <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{String(value)}</span>
     </div>
   );
@@ -168,7 +168,7 @@ function SectionBlock({ label, content }: { label: string; content: string }) {
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
-          className="mt-1 min-h-8 text-[13px] font-medium text-primary hover:underline"
+          className="mt-1 min-h-8 text-sm font-medium text-primary hover:underline"
         >
           {expanded ? 'Mostrar menos' : `Mostrar todo (${text.length} caracteres)`}
         </button>
@@ -205,11 +205,11 @@ export default function ProductDetailPage() {
   const cabecera = (titulo: string) => <PageHeader title={titulo} alVolver={() => navigate('/products')} />;
 
   if (!projectId) return <Pantalla>{cabecera('Producto')}<EmptyState icon={Package} title="Selecciona un proyecto." /></Pantalla>;
-  if (loading) return <Pantalla>{cabecera('Producto')}<p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando producto…</p></Pantalla>;
+  if (loading) return <Pantalla>{cabecera('Producto')}<p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando producto…</p></Pantalla>;
   if (fallo) return (
     <Pantalla>
       {cabecera('Producto')}
-      <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">
+      <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">
         <div className="min-w-0">
           <p className="font-semibold">No se ha podido cargar el producto</p>
           <p>El servidor ha respondido con un error ({fallo}).</p>
@@ -222,7 +222,7 @@ export default function ProductDetailPage() {
     <Pantalla>
       {cabecera('Producto')}
       <EmptyState icon={Package} title="Producto no encontrado."
-        action={<Link to="/products" className="text-[13px] font-medium text-primary hover:underline">Volver al Catálogo</Link>} />
+        action={<Link to="/products" className="text-sm font-medium text-primary hover:underline">Volver al Catálogo</Link>} />
     </Pantalla>
   );
 
@@ -245,7 +245,7 @@ export default function ProductDetailPage() {
       <div className="flex items-start gap-4 border-b border-border bg-card px-4 py-4 lg:px-6">
         <div className="min-w-0 flex-1">
           <p className="mb-1 font-semibold [overflow-wrap:anywhere] lg:hidden">{product.nombre}</p>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
             {product.categoria_nombre && <Badge variant="secondary" className="sm:hidden">{product.categoria_nombre}</Badge>}
             {product.subcategoria_nombre && <Badge variant="secondary">{product.subcategoria_nombre}</Badge>}
             {product.source_type && <Badge>{product.source_type}</Badge>}
@@ -258,7 +258,7 @@ export default function ProductDetailPage() {
             />
           )}
           {product.url_info && (
-            <p className="mt-2 flex min-w-0 items-center gap-1.5 text-[13px]">
+            <p className="mt-2 flex min-w-0 items-center gap-1.5 text-sm">
               <span className="shrink-0 text-muted-foreground">Landing pública:</span>
               <a href={product.url_info} target="_blank" rel="noopener noreferrer" className="inline-flex min-w-0 items-center gap-1 text-primary hover:underline">
                 <span className="truncate">{product.url_info}</span>
@@ -295,7 +295,7 @@ export default function ProductDetailPage() {
 
       {/* SECCIONES extraídas por scraper / ACF */}
       {sectionsWithContent.length === 0 && otrasSecciones.length === 0 ? (
-        <div className="border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+        <div className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
           <p>Este producto no tiene secciones extraídas (Módulos, FAQs, Profesores, etc.).</p>
           <p>
             Configura el scraper y el mapeo en <Link to="/woocommerce" className="font-semibold underline">WooCommerce → Mapeo</Link> y vuelve a importar.

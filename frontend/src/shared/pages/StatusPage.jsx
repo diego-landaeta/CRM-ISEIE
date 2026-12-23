@@ -74,7 +74,7 @@ export default function StatusPage() {
           <div className="text-sm font-semibold">
             {allOperational ? 'Todos los sistemas operativos' : loading ? 'Cargando estado...' : 'Hay incidencias activas'}
           </div>
-          <div className="mt-0.5 text-[12.5px] text-muted-foreground">
+          <div className="mt-0.5 text-xs text-muted-foreground">
             Actualizado {new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
@@ -100,9 +100,9 @@ export default function StatusPage() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium">{c.name}</div>
-                <div className="text-[12px] text-tenue">/{c.slug}</div>
+                <div className="text-xs text-tenue">/{c.slug}</div>
               </div>
-              <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ring-1 ${TONE_CLASS[meta.tone]}`}>
+              <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ring-1 ${TONE_CLASS[meta.tone]}`}>
                 {meta.label}
               </span>
             </div>
@@ -116,8 +116,8 @@ export default function StatusPage() {
           {incidents.map((i) => (
             <div key={i.id} className="border-t border-border/60 bg-warning-soft/40 px-4 py-3 lg:px-6">
               <div className="mb-1 text-sm font-semibold">{i.title}</div>
-              {i.description && <p className="text-[12.5px] leading-relaxed text-muted-foreground">{i.description}</p>}
-              <div className="mt-2 text-[12px] text-tenue">
+              {i.description && <p className="text-xs leading-relaxed text-muted-foreground">{i.description}</p>}
+              <div className="mt-2 text-xs text-tenue">
                 Severidad: {i.severity} · Estado: {i.status}
               </div>
             </div>

@@ -179,12 +179,12 @@ export default function DialogoRepartoVenta({
           </div>
 
           {!sumaOk && (
-            <p className="text-[11px] text-destructive">
+            <p className="text-xs text-destructive">
               Los porcentajes tienen que sumar 100%.
             </p>
           )}
           {repetidas && (
-            <p className="text-[11px] text-destructive">Hay una persona repetida.</p>
+            <p className="text-xs text-destructive">Hay una persona repetida.</p>
           )}
 
           <div>

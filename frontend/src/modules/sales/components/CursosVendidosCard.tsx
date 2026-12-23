@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { GraduationCap } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { cn } from '@/shared/lib/utils';
 
 import { formatCurrency } from '@/shared/lib/format';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 interface Row {
   product_id: number | null;
   producto: string;
@@ -178,7 +178,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
     <div className={cn('bg-card border border-border rounded-lg p-4', className)}>
       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <GraduationCap size={16} className="text-muted-foreground" aria-hidden="true" />
+          
           {title || `${etiqueta.plural} vendidos`}
         </h3>
         {/* Si el periodo lo manda la pantalla, la tarjeta no pinta su propio
@@ -204,11 +204,9 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
 
       {!mandaFuera && period === 'custom' && (
         <div className="flex items-center gap-2 mb-3 text-xs">
-          <input type="date" value={customFrom} max={customTo || undefined} onChange={(e) => setCustomFrom(e.target.value)}
-            className="h-8 px-2 rounded border border-border bg-background text-xs" />
-          <span className="text-muted-foreground">→</span>
-          <input type="date" value={customTo} min={customFrom || undefined} onChange={(e) => setCustomTo(e.target.value)}
-            className="h-8 px-2 rounded border border-border bg-background text-xs" />
+          <EntreFechas desde={customFrom} hasta={customTo} acotar
+            onDesde={setCustomFrom}
+            onHasta={setCustomTo} />
         </div>
       )}
 
@@ -216,7 +214,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
       <div className="flex items-end justify-between mb-3 px-1">
         <div>
           <div className="text-3xl font-bold tabular-nums leading-none">{loading ? '—' : fmtNum(totalCursos)}</div>
-          <div className="text-[11px] text-muted-foreground mt-1">
+          <div className="text-xs text-muted-foreground mt-1">
             {esFacturado
               ? (totalCursos === 1 ? 'venta facturada' : 'ventas facturadas')
               : (totalCursos === 1 ? `${etiqueta.singular.toLowerCase()} vendido` : `${etiqueta.plural.toLowerCase()} vendidos`)}
@@ -226,7 +224,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
           <div className="text-sm font-semibold tabular-nums">{fmt(totalImporte)}</div>
           {/* Lo que dice la cifra, con su nombre: «facturado» solo cuando son
               facturas. Antes ponía «facturado» a lo vendido. */}
-          <div className="text-[11px] text-muted-foreground">{esFacturado ? 'facturado' : 'vendido'}</div>
+          <div className="text-xs text-muted-foreground">{esFacturado ? 'facturado' : 'vendido'}</div>
         </div>
       </div>
 
@@ -234,7 +232,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
           «se enseñan aparte, como "ventas sin cobro (en proformas)"; cuando se
           cobran pasan a contar como venta». */}
       {!loading && sinCobro && (
-        <p className="mb-3 px-1 text-[11px] text-muted-foreground">
+        <p className="mb-3 px-1 text-xs text-muted-foreground">
           + <strong className="text-foreground tabular-nums">{fmtNum(sinCobro.ventas)}</strong>{' '}
           sin cobro · <span className="tabular-nums">{fmt(sinCobro.importe)}</span> (proformas):
           cuentan como venta cuando se cobran.
@@ -259,7 +257,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
             <li key={`${r.product_id ?? 'np'}-${i}`} className="py-2 flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate" title={r.producto}>{r.producto}</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {esFacturado ? `facturado ${fmt(r.facturado)}` : `cobrado ${fmt(r.cobrado || 0)}`}
                 </p>
               </div>
@@ -271,7 +269,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
           {rows.length > TOP && (
             <li className="py-1.5 text-center">
               <button type="button" onClick={() => setVerTodos((v) => !v)}
-                className="text-[11px] font-semibold text-primary hover:underline">
+                className="text-xs font-semibold text-primary hover:underline">
                 {verTodos ? `Ver solo los ${TOP} primeros` : `Ver todos (${fmtNum(rows.length)})`}
               </button>
             </li>
@@ -282,7 +280,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
             <li className="py-2 flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate text-warning-soft-foreground">Sin programa asignado</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {esFacturado ? 'facturado' : 'vendido'} {fmt(sinPrograma.facturado)} · hay que atarlas a una formación del catálogo
                 </p>
               </div>
@@ -298,7 +296,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
               title={rectificativas.productos.map((x) => `${x.producto}: ${fmt(x.facturado)}`).join('\n')}>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">Rectificativas (abonos)</p>
-                <p className="text-[11px] text-muted-foreground truncate">
+                <p className="text-xs text-muted-foreground truncate">
                   {fmt(rectificativas.facturado)} · {rectificativas.productos.map((x) => x.producto).join(', ')}
                 </p>
               </div>

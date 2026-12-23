@@ -16,12 +16,12 @@ export default function CampusPendientes({ campus, puedeConectar }: { campus: Ca
             <Link
               to={`/conexion/moodle/${c.id}`}
               aria-label={`Conectar el Moodle de ${c.nombre}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-medium text-primary transition-colors hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plugs size={15} weight="bold" /> Conectar
             </Link>
           ) : (
-            <span className="shrink-0 text-[12.5px] text-muted-foreground">Lo conecta un super admin</span>
+            <span className="shrink-0 text-xs text-muted-foreground">Lo conecta un super admin</span>
           )}
         </li>
       ))}

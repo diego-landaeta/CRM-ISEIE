@@ -72,8 +72,8 @@ export default function AlumnosDeFormacion({ productId, campusId }: { productId:
       )}
       sinRelleno
     >
-      {error && <p className="bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>}
-      {cargando && !datos && <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>}
+      {error && <p className="bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>}
+      {cargando && !datos && <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
 
       {r && (
         <>
@@ -86,7 +86,7 @@ export default function AlumnosDeFormacion({ productId, campusId }: { productId:
             <Dato etiqueta="Cuotas pendientes" valor={r.pendiente} />
             <Dato etiqueta="Impago" valor={r.impago} peligro={r.impago > 0} />
           </dl>
-          <details className="px-4 text-[13px] text-muted-foreground lg:px-6">
+          <details className="px-4 text-sm text-muted-foreground lg:px-6">
             <summary className="inline-flex cursor-pointer py-1.5 font-medium hover:text-foreground">Cómo se cuenta</summary>
             <p className="max-w-3xl pb-2 leading-relaxed">
               Activo: venta sin anular ni devolver, sin baja y con el acceso vigente (la baja se apunta en la venta y cuenta desde su fecha). El acceso acaba con la fecha de fin de la formación, su
@@ -104,7 +104,7 @@ export default function AlumnosDeFormacion({ productId, campusId }: { productId:
           </div>
 
           {lista.length === 0 ? (
-            <p className="border-t border-border/60 px-4 py-6 text-center text-[13px] text-muted-foreground lg:px-6">
+            <p className="border-t border-border/60 px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">
               {datos.alumnos.length ? 'Ningún alumno con este filtro.' : 'Esta formación aún no tiene ventas.'}
             </p>
           ) : (
@@ -112,7 +112,7 @@ export default function AlumnosDeFormacion({ productId, campusId }: { productId:
               {lista.map((a) => (
                 <li key={`${a.lead_id ?? 'v'}-${a.venta_id}`}>
                   <Link to={rutaDeVenta(a.venta_id)}
-                    className="flex items-center gap-3 px-4 py-2 text-[13.5px] transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
+                    className="flex items-center gap-3 px-4 py-2 text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
                     <span className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
                       <Persona
                         nombre={a.nombre || a.email || `Venta ${a.venta_id}`}
@@ -120,7 +120,7 @@ export default function AlumnosDeFormacion({ productId, campusId }: { productId:
                         className="sm:flex-1"
                       />
                       <span className="flex flex-wrap items-center gap-1.5 max-sm:pl-[42px] sm:shrink-0">
-                        <span className="text-[13px] text-muted-foreground" title={a.detalle_fin}>
+                        <span className="text-sm text-muted-foreground" title={a.detalle_fin}>
                           {a.fin_acceso ? `${a.estado === 'terminado' ? 'Acabó' : a.estado === 'baja' ? 'Baja el' : 'Hasta'} ${fechaCorta(a.fin_acceso)}` : 'Sin fecha'}
                         </span>
                         <Badge variant={a.estado === 'activo' ? 'default' : a.estado === 'baja' ? 'aviso' : 'secondary'}>{textoEstado(a)}</Badge>
@@ -143,8 +143,8 @@ export default function AlumnosDeFormacion({ productId, campusId }: { productId:
 function Dato({ etiqueta, valor, peligro }: { etiqueta: string; valor: number; peligro?: boolean }) {
   return (
     <div className="min-w-0">
-      <dt className="truncate text-[12.5px] text-muted-foreground">{etiqueta}</dt>
-      <dd className={cn('text-[15px] font-semibold tabular-nums', peligro && 'text-destructive')}>{valor}</dd>
+      <dt className="truncate text-xs text-muted-foreground">{etiqueta}</dt>
+      <dd className={cn('text-base font-semibold tabular-nums', peligro && 'text-destructive')}>{valor}</dd>
     </div>
   );
 }

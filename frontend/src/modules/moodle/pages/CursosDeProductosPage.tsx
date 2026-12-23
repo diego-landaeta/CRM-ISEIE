@@ -177,14 +177,14 @@ export default function CursosDeProductosPage() {
       ) : (
         <>
           {errorMoodle && (
-            <p className="flex items-center gap-2 border-b border-border bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6" role="status">
+            <p className="flex items-center gap-2 border-b border-border bg-warning-soft px-4 py-2 text-sm text-warning-soft-foreground lg:px-6" role="status">
               <Warning size={15} weight="bold" aria-hidden="true" className="shrink-0" />
               <span className="min-w-0">{errorMoodle}</span>
             </p>
           )}
           {resumen && resumen.vendidos_sin_curso > 0 && (
             <button type="button" onClick={() => setFiltro('vendidos_sin_curso')}
-              className="flex w-full items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2 text-left text-[13px] text-destructive-soft-foreground hover:opacity-90 lg:px-6"
+              className="flex w-full items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2 text-left text-sm text-destructive-soft-foreground hover:opacity-90 lg:px-6"
               data-recorrido="cursos-producto-aviso">
               <Warning size={15} weight="bold" aria-hidden="true" className="shrink-0" />
               <span className="min-w-0 flex-1">
@@ -192,19 +192,19 @@ export default function CursosDeProductosPage() {
                 {resumen.vendidos_sin_curso === 1 ? ' producto vendido sin curso' : ' productos vendidos sin curso'}
                 <span className="hidden sm:inline">: la matrícula automática no puede matricular a sus alumnos</span>
               </span>
-              <span className="shrink-0 text-[12.5px] font-medium underline">Ver</span>
+              <span className="shrink-0 text-xs font-medium underline">Ver</span>
             </button>
           )}
           {/* Las ventas ya hechas de productos con curso que no tienen fecha de inicio (CRM#1036). */}
           <VentasSinFechaInicio projectId={campus.id} />
 
           {/* Buscar y filtrar. */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6" data-recorrido="cursos-producto-filtros">
+          <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6" data-recorrido="cursos-producto-filtros">
             <label className="flex h-8 min-w-0 flex-1 basis-56 items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 focus-within:border-primary sm:max-w-sm">
               <MagnifyingGlass size={14} aria-hidden="true" className="shrink-0 text-muted-foreground" />
               <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar producto o curso…"
                 aria-label="Buscar producto o curso" autoComplete="off"
-                className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+                className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
               {texto && (
                 <button type="button" onClick={() => setTexto('')} aria-label="Limpiar búsqueda" className="text-muted-foreground hover:text-foreground">
                   <X size={13} weight="bold" />
@@ -223,7 +223,7 @@ export default function CursosDeProductosPage() {
           </div>
 
           {error ? (
-            <p className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>
+            <p className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>
           ) : cargando ? (
             <div aria-busy="true" aria-label="Cargando productos">
               {[0, 1, 2, 3].map((i) => <div key={i} className="h-11 animate-pulse border-b border-border/60 bg-muted/40" />)}
@@ -246,23 +246,23 @@ export default function CursosDeProductosPage() {
                       <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                         <div className="flex min-w-0 items-center gap-1.5 sm:w-[45%] sm:shrink-0">
                           <span className="truncate text-sm font-medium text-foreground" title={p.nombre}>{p.nombre}</span>
-                          {!p.activo && <span className="inline-flex h-[20px] shrink-0 items-center rounded-[6px] bg-muted px-1.5 text-[12px] text-muted-foreground">desactivado</span>}
+                          {!p.activo && <span className="inline-flex h-[20px] shrink-0 items-center rounded-[6px] bg-muted px-1.5 text-xs text-muted-foreground">desactivado</span>}
                           {p.ventas > 0 && (
-                            <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums" title="Ventas de este producto en el campus">
+                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title="Ventas de este producto en el campus">
                               {p.ventas} {p.ventas === 1 ? 'venta' : 'ventas'}
                             </span>
                           )}
                         </div>
-                        <div className="flex min-w-0 items-center gap-1.5 text-[13px] sm:text-sm">
+                        <div className="flex min-w-0 items-center gap-1.5 text-sm sm:text-sm">
                           {curso ? (
                             <>
                               <LinkSimple size={13} aria-hidden="true" className="shrink-0 text-success" />
                               <span className="truncate text-foreground" title={nombreCurso(curso, curso.curso_moodle_id)}>
                                 {nombreCurso(curso, curso.curso_moodle_id)}
                               </span>
-                              <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums">#{curso.curso_moodle_id}</span>
+                              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">#{curso.curso_moodle_id}</span>
                               {p.cursos.length > 1 && (
-                                <span className="shrink-0 text-[12px] text-muted-foreground" title={p.cursos.map((c) => nombreCurso(c, c.curso_moodle_id)).join(' · ')}>
+                                <span className="shrink-0 text-xs text-muted-foreground" title={p.cursos.map((c) => nombreCurso(c, c.curso_moodle_id)).join(' · ')}>
                                   +{p.cursos.length - 1}
                                 </span>
                               )}

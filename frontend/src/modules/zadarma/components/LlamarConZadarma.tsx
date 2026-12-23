@@ -70,7 +70,7 @@ export default function LlamarConZadarma({
     return (
       <button type="button" onClick={pulsar} title={titulo}
         aria-label="Llamar con Zadarma"
-        className={`inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-[7px] border bg-card px-3 text-[13px] font-medium transition-colors
+        className={`inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-[7px] border bg-card px-3 text-sm font-medium transition-colors
                     hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50
                     ${sinExtension ? 'border-border text-muted-foreground' : 'border-primary/40 text-primary'}`}>
         <PhoneOutgoing size={16} aria-hidden="true" />
@@ -84,7 +84,7 @@ export default function LlamarConZadarma({
     return (
       <button type="button" onClick={pulsar} title={titulo}
         aria-label="Llamar con Zadarma"
-        className="group grid justify-items-center gap-1 text-[11.5px] text-muted-foreground focus-visible:outline-none disabled:opacity-50">
+        className="group grid justify-items-center gap-1 text-xs text-muted-foreground focus-visible:outline-none disabled:opacity-50">
         <span className={`grid h-11 w-11 place-items-center rounded-full border transition-colors group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring
                           ${sinExtension ? 'border-border text-muted-foreground' : 'border-primary/40 text-primary'}`}>
           <PhoneOutgoing size={16} aria-hidden="true" />

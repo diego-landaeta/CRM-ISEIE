@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ATAJOS, ESTE_ANO, rangoDe, type Rango } from './RangoRapido';
+import EntreFechas from './EntreFechas';
 
-const CAMPO = 'h-8 min-w-0 rounded-md max-sm:rounded-full border border-border bg-card px-2 text-[13px]';
+const CAMPO = 'h-8 min-w-0 rounded-md max-sm:rounded-full border border-border bg-card px-2 text-sm';
 
 /**
  * El periodo en UN desplegable: los mismos atajos que `RangoRapido` y, con
@@ -41,15 +42,10 @@ export default function SelectorPeriodo({ valor, alElegir, id, esteAno = false, 
         <option value="fechas">Elegir fechas</option>
       </select>
       {elegido === 'fechas' && (
-        <div className="flex min-w-0 items-center gap-2 text-[13px]">
-          <label htmlFor={`${id}-desde`} className="sr-only">Desde</label>
-          <input id={`${id}-desde`} type="date" value={valor.from} max={valor.to || undefined}
-            onChange={(e) => alElegir({ ...valor, from: e.target.value })} className={CAMPO} />
-          <span aria-hidden="true" className="text-muted-foreground">a</span>
-          <label htmlFor={`${id}-hasta`} className="sr-only">Hasta</label>
-          <input id={`${id}-hasta`} type="date" value={valor.to} min={valor.from || undefined}
-            onChange={(e) => alElegir({ ...valor, to: e.target.value })} className={CAMPO} />
-        </div>
+        <EntreFechas desde={valor.from} hasta={valor.to} acotar
+          onDesde={(d) => alElegir({ ...valor, from: d })}
+          onHasta={(d) => alElegir({ ...valor, to: d })}
+          idDesde={`${id}-desde`} idHasta={`${id}-hasta`} />
       )}
     </>
   );

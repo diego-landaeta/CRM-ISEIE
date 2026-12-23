@@ -50,7 +50,7 @@ function sinDatosParaSalir(inv: Invoice) {
 
 const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
-const FILTRO = 'h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]';
+const FILTRO = 'h-8 min-w-0 rounded-md border border-border bg-card px-2 text-sm';
 
 /** Una acción del «⋮» de una factura. `si`: si se enseña; `recorrido`: el nombre con el que la señala un recorrido. */
 interface AccionFactura {
@@ -64,7 +64,7 @@ function Plegado({ titulo, cuantos, importe, testid, children }: {
 }) {
   return (
     <details data-testid={testid} className="group border-b border-border">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-[13px] hover:bg-muted/50 lg:px-6 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 py-2 text-sm hover:bg-muted/50 lg:px-6 [&::-webkit-details-marker]:hidden">
         <CaretRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
         <span className="font-medium">{titulo}</span>
         <span className="tabular-nums text-muted-foreground">{cuantos}</span>
@@ -79,7 +79,7 @@ function FilaPendiente({ nombre, detalle, importe, children }: {
   nombre: string; detalle: string; importe: string; children?: ReactNode;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-[13px] lg:px-6">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border px-4 py-2 text-sm lg:px-6">
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{nombre}</p>
         <p className="truncate text-xs text-muted-foreground" title={detalle}>{detalle}</p>
@@ -453,7 +453,7 @@ export default function InvoicesPage() {
       <button onClick={() => setEmittingInv(inv)}
         title={borrador ? 'Validar los datos y emitir la factura (asigna número fiscal)'
           : faltaNifCliente(inv) ? AVISO_FALTAN_DATOS_FISCALES : `Para descargar/enviar debes rellenar: ${invoiceFaltantes(inv).join(', ')}`}
-        className="inline-flex h-8 items-center whitespace-nowrap rounded-md border border-border px-2.5 text-[13px] font-medium hover:bg-muted max-sm:border-transparent max-sm:px-2 max-sm:text-primary">
+        className="inline-flex h-8 items-center whitespace-nowrap rounded-md border border-border px-2.5 text-sm font-medium hover:bg-muted max-sm:border-transparent max-sm:px-2 max-sm:text-primary">
         {borrador ? 'Validar y emitir' : 'Completar datos'}
       </button>
     );
@@ -578,7 +578,7 @@ export default function InvoicesPage() {
                 gestoras pueden ver la pestaña pero no crear abonos. */}
             {!(esAbonos && !canManage) && (
               <Link to={esAbonos ? 'nueva?tipo=rectificativa' : esProformas ? 'nueva?tipo=proforma' : 'nueva'}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
                 {esProformas ? <FileText size={14} weight="bold" /> : <Receipt size={14} weight="bold" />}
                 {esAbonos ? 'Nuevo abono' : esProformas ? 'Nueva proforma' : 'Nueva factura'}
               </Link>
@@ -654,7 +654,7 @@ export default function InvoicesPage() {
       )}
 
       {porSociedad && (
-        <p className="border-b border-border px-4 py-2 text-[13px] text-muted-foreground lg:px-6">
+        <p className="border-b border-border px-4 py-2 text-sm text-muted-foreground lg:px-6">
           Facturas de <strong className="font-medium text-foreground">{nombreSociedad(allIssuers.find((i) => String(i.id) === filterIssuer)) || 'la sociedad'}</strong>
           {filterProject
             ? <> · proyecto <strong className="font-medium text-foreground">{sociedadProjects.find((p) => String(p.id) === filterProject)?.nombre}</strong></>
@@ -667,7 +667,7 @@ export default function InvoicesPage() {
       {!esProformas && puedeFacturar && stripeSinAsociar.length > 0 && (
         <Plegado testid="stripe-sin-asociar" titulo="Cobros de Stripe sin asociar" cuantos={stripeSinAsociar.length}
           importe={fmt(stripeSinAsociar.reduce((s, c) => s + Number(c.amount || 0), 0))}>
-          <p className="px-4 pb-2 text-[13px] text-muted-foreground lg:px-6">
+          <p className="px-4 pb-2 text-sm text-muted-foreground lg:px-6">
             No generan factura hasta asociarlos a un cliente.{' '}
             <Link to="/accounting/pagos-stripe" className="font-medium text-primary hover:underline">Asociar en Pagos Stripe</Link>
           </p>
@@ -679,7 +679,7 @@ export default function InvoicesPage() {
             ))}
           </ul>
           {stripeSinAsociar.length > 8 && (
-            <p className="px-4 py-2 text-[13px] text-muted-foreground lg:px-6">y {stripeSinAsociar.length - 8} más</p>
+            <p className="px-4 py-2 text-sm text-muted-foreground lg:px-6">y {stripeSinAsociar.length - 8} más</p>
           )}
         </Plegado>
       )}
@@ -689,7 +689,7 @@ export default function InvoicesPage() {
       {!porSociedad && !esProformas && puedeFacturar && ventasSinFactura.length > 0 && (
         <Plegado testid="ventas-sin-factura" titulo="Ventas sin factura" cuantos={ventasSinFactura.length}
           importe={fmt(ventasSinFactura.reduce((s, v) => s + Number(v.importe_total || 0), 0))}>
-          <p className="px-4 pb-2 text-[13px] text-muted-foreground lg:px-6">Las ya cobradas se emiten desde la cola, en su orden.</p>
+          <p className="px-4 pb-2 text-sm text-muted-foreground lg:px-6">Las ya cobradas se emiten desde la cola, en su orden.</p>
           <ul>
             {ventasSinFactura.map((v) => (
               <FilaPendiente key={v.conversion_id} nombre={v.cliente_nombre}
@@ -702,12 +702,12 @@ export default function InvoicesPage() {
                     <Link
                       to={`?cobro=${v.primer_cobro_id}${v.project_id ? `&campus=${v.project_id}` : ''}`}
                       onClick={() => setTab('facturas')}
-                      className="text-[13px] font-medium text-primary hover:underline"
+                      className="text-sm font-medium text-primary hover:underline"
                       title="Ya tiene cobros: su factura sale de la cola de facturación, por orden de fecha. Te lleva a ese cobro en la cola.">
                       Ver en la cola
                     </Link>
                   ) : (
-                    <span className="text-[13px] text-muted-foreground" title="Ya tiene cobros: su factura sale de la cola de facturación, por orden de fecha.">
+                    <span className="text-sm text-muted-foreground" title="Ya tiene cobros: su factura sale de la cola de facturación, por orden de fecha.">
                       En la cola
                     </span>
                   )
@@ -733,7 +733,7 @@ export default function InvoicesPage() {
         <div className="relative min-w-48 flex-1 max-sm:basis-full">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Nº de factura, cliente, NIF o ID de ficha" aria-label="Buscar factura" className="w-full h-8 pl-8 pr-3 rounded-md border border-border bg-background text-[13px]" />
+            placeholder="Nº de factura, cliente, NIF o ID de ficha" aria-label="Buscar factura" className="w-full h-8 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
       )}>
         {isAdmin && sociedadesVisibles.length > 1 && (
@@ -812,7 +812,7 @@ export default function InvoicesPage() {
             <p className="text-xs text-muted-foreground">{esAbonos ? 'Las facturas rectificativas (abono) que emitas aparecerán aquí.' : esProformas ? 'Genera una con “Nueva proforma”.' : 'Cuando emitas una factura desde una conversión aparecerá aquí.'}</p>
           </div>
         ) : (
-          <table className="tabla-cifras w-full text-[13px]">
+          <table className="tabla-cifras w-full text-sm">
             <thead className="max-sm:hidden bg-muted/50 border-y">
               <tr>
                 <th className="px-3 py-2 text-left text-xs text-muted-foreground">Código</th>
@@ -844,7 +844,7 @@ export default function InvoicesPage() {
                       <span className="ml-1.5 text-[11px] font-medium px-1.5 py-px rounded-full bg-warning-soft text-warning-soft-foreground" title="Factura en moneda extranjera">{inv.moneda}</span>
                     )}
                     {inv.rectifica_codigo && (
-                      <div className="text-[10px] text-muted-foreground font-normal">rectifica {inv.rectifica_codigo}</div>
+                      <div className="text-xs text-muted-foreground font-normal">rectifica {inv.rectifica_codigo}</div>
                     )}
                     {/* Anulada (CRM#793) o con rectificativa (3.1.12): el número sigue ahí, con su abono. */}
                     {(() => {
@@ -856,7 +856,7 @@ export default function InvoicesPage() {
                             title={an.entera ? 'Anulada: sigue en la serie, y su rectificativa la deja a cero' : 'Su rectificativa abona solo una parte'}>
                             {an.entera ? 'Anulada' : 'Rectificada en parte'}
                           </span>
-                          <div className="text-[10px] text-muted-foreground whitespace-normal break-words max-w-[16rem]">
+                          <div className="text-xs text-muted-foreground whitespace-normal break-words max-w-[16rem]">
                             {an.abonos
                               ? `${an.entera ? 'Factura anulada' : 'Rectificada en parte'} con la rectificativa ${an.abonos}`
                               : 'Factura anulada'}
@@ -882,7 +882,7 @@ export default function InvoicesPage() {
                           Cuota
                         </span>
                         {inv.fecha_de_la_venta && (
-                          <span className="ml-1 text-[10px] text-muted-foreground font-normal whitespace-nowrap">
+                          <span className="ml-1 text-xs text-muted-foreground font-normal whitespace-nowrap">
                             venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
@@ -911,7 +911,7 @@ export default function InvoicesPage() {
                           Misma venta
                         </span>
                         {inv.fecha_de_la_venta && (
-                          <span className="ml-1 text-[10px] text-muted-foreground font-normal whitespace-nowrap">
+                          <span className="ml-1 text-xs text-muted-foreground font-normal whitespace-nowrap">
                             venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
@@ -950,7 +950,7 @@ export default function InvoicesPage() {
                     {inv.total_divisa != null && inv.moneda && inv.moneda !== 'EUR' ? (
                       <>
                         {fmtMoneda(Number(inv.total_divisa), inv.moneda)}
-                        <span className="block text-[10px] font-normal text-muted-foreground">({fmt(Number(inv.total))})</span>
+                        <span className="block text-xs font-normal text-muted-foreground">({fmt(Number(inv.total))})</span>
                       </>
                     ) : fmt(Number(inv.total))}
                   </td>
@@ -977,7 +977,7 @@ export default function InvoicesPage() {
                     )}
                     {/* La factura salió sola sin mandarse (#764, 24/11). */}
                     {inv.envio_nota && !inv.sent_at && (
-                      <span className="mt-0.5 block text-[10px] text-warning-soft-foreground max-w-[14rem] whitespace-normal">{inv.envio_nota}</span>
+                      <span className="mt-0.5 block text-xs text-warning-soft-foreground max-w-[14rem] whitespace-normal">{inv.envio_nota}</span>
                     )}
                   </td>
                   {/* A la vista, «Ver» y lo que le falte a la factura; lo demás, en «⋮».
@@ -988,7 +988,7 @@ export default function InvoicesPage() {
                         {pendienteDe(inv)}
                         <button onClick={() => verPdf(inv)}
                           title={faltaAlgo(inv) ? 'Ver vista preliminar (con marca de agua — faltan datos del cliente)' : 'Ver PDF'}
-                          className="inline-flex h-8 items-center rounded-md px-2 text-[13px] text-primary hover:bg-muted">
+                          className="inline-flex h-8 items-center rounded-md px-2 text-sm text-primary hover:bg-muted">
                           Ver
                         </button>
                       </div>
@@ -1061,16 +1061,16 @@ export default function InvoicesPage() {
               <button onClick={() => { descargar(descargarInv); setDescargarInv(null); }}
                 className="w-full text-left p-3 rounded-md border border-border hover:bg-muted/50">
                 <div className="text-sm font-semibold">Factura del alumno</div>
-                <div className="text-[11px] text-muted-foreground">Importe bruto: {fmt(Number(descargarInv.total))} — lo que pagó el alumno. Es la factura fiscal.</div>
+                <div className="text-xs text-muted-foreground">Importe bruto: {fmt(Number(descargarInv.total))} — lo que pagó el alumno. Es la factura fiscal.</div>
               </button>
               <button onClick={() => { descargar(descargarInv, 'gestor'); setDescargarInv(null); }}
                 className="w-full text-left p-3 rounded-md border border-border hover:bg-indigo-soft">
                 <div className="text-sm font-semibold text-indigo-soft-foreground">Copia de gestión</div>
-                <div className="text-[11px] text-muted-foreground">Importe neto liquidado por Stripe (descontada su comisión). Uso interno.</div>
+                <div className="text-xs text-muted-foreground">Importe neto liquidado por Stripe (descontada su comisión). Uso interno.</div>
               </button>
             </div>
             <div className="flex justify-end mt-4">
-              <button onClick={() => setDescargarInv(null)} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+              <button onClick={() => setDescargarInv(null)} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
             </div>
           </div>
         </div>
@@ -1114,7 +1114,7 @@ export default function InvoicesPage() {
             </p>
             <div className="flex justify-end gap-2">
               <button onClick={() => setDeletingInv(null)} disabled={deleting}
-                className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">Cancelar</button>
+                className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">Cancelar</button>
               <button disabled={deleting}
                 onClick={async () => {
                   setDeleting(true);
@@ -1126,7 +1126,7 @@ export default function InvoicesPage() {
                     toast({ title: 'Error', description: e?.data?.error || e?.message, variant: 'destructive' });
                   } finally { setDeleting(false); }
                 }}
-                className="h-9 px-4 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1.5 disabled:opacity-50">
+                className="h-8 px-4 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1.5 disabled:opacity-50">
                 <Trash size={15} weight="bold" /> {deleting ? 'Eliminando…' : 'Eliminar'}
               </button>
             </div>
@@ -1150,7 +1150,7 @@ export default function InvoicesPage() {
                   onClick={() => { switchProject(p.id); setSocPrompt(null); }}
                   className="w-full text-left px-3 py-2 rounded-md border border-border hover:bg-muted text-sm font-medium flex items-center justify-between">
                   <span>{p.nombre}</span>
-                  <span className="text-[11px] text-primary font-semibold">Entrar →</span>
+                  <span className="text-xs text-primary font-semibold">Entrar →</span>
                 </button>
               ))}
               {proyectosDeSociedad(socPrompt.id).length === 0 && (
@@ -1158,7 +1158,7 @@ export default function InvoicesPage() {
               )}
             </div>
             <div className="flex justify-end">
-              <button onClick={() => setSocPrompt(null)} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+              <button onClick={() => setSocPrompt(null)} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
             </div>
           </div>
         </div>

@@ -125,7 +125,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
           {conRecorrido && <VerRecorrido id="link-de-pago" listo={!cargando} compacto />}
           {puedeCrear && (
             <button type="button" onClick={() => setCreando(true)} data-recorrido="links-crear"
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-[13px] font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
               <Plus size={14} weight="bold" aria-hidden="true" /> Crear link de pago
             </button>
           )}
@@ -135,7 +135,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
       <div data-recorrido="links-lista">
       {cargando && <p className="text-xs text-muted-foreground">Cargando…</p>}
       {!cargando && links.length === 0 && (
-        <p className="text-[13px] text-muted-foreground">Todavía no se le ha mandado ningún link de pago.</p>
+        <p className="text-sm text-muted-foreground">Todavía no se le ha mandado ningún link de pago.</p>
       )}
       {!cargando && links.length > 0 && (
         <ul className="divide-y divide-border">

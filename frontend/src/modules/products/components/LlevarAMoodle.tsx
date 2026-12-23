@@ -107,12 +107,12 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
   return (
     <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
       <div className="max-w-4xl text-sm" data-testid="moodle-vista-previa">
-        <p className="mb-2 text-[13px] font-medium text-foreground">
+        <p className="mb-2 text-sm font-medium text-foreground">
           {actualizar ? 'Qué se va a actualizar en Moodle' : 'Qué se va a crear en Moodle'}
         </p>
-        {cargando && <p className="text-[13px] text-muted-foreground">Mirando el campus…</p>}
+        {cargando && <p className="text-sm text-muted-foreground">Mirando el campus…</p>}
         {error && (
-          <p className="rounded-md bg-destructive-soft px-3 py-2 text-[13px] text-destructive-soft-foreground" role="alert">
+          <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" role="alert">
             {error}
           </p>
         )}
@@ -120,7 +120,7 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
           <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]">
             {vista.accion === 'crear' && (
               <>
-                <dt className="text-[13px] text-muted-foreground">
+                <dt className="text-sm text-muted-foreground">
                   <label htmlFor={`moodle-categoria-${formacion.id}`}>Categoría</label>
                 </dt>
                 <dd>
@@ -137,7 +137,7 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
                     </p>
                   )}
                 </dd>
-                <dt className="text-[13px] text-muted-foreground">
+                <dt className="text-sm text-muted-foreground">
                   <label htmlFor={`moodle-corto-${formacion.id}`}>Nombre corto</label>
                 </dt>
                 <dd>
@@ -152,13 +152,13 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
                   )}
                   {problemaCorto && <p className="mt-1 text-xs text-destructive">{problemaCorto}</p>}
                 </dd>
-                <dt className="text-[13px] text-muted-foreground">Visibilidad</dt>
+                <dt className="text-sm text-muted-foreground">Visibilidad</dt>
                 <dd>Oculto a los alumnos: lo publicas tú en Moodle cuando esté listo.</dd>
               </>
             )}
             {vista.accion === 'actualizar' && (
               <>
-                <dt className="text-[13px] text-muted-foreground">Curso</dt>
+                <dt className="text-sm text-muted-foreground">Curso</dt>
                 <dd>
                   {vista.cursos_unidos.map((c) => (
                     <span key={c.id}>
@@ -175,14 +175,14 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
             )}
             {(vista.inicio || vista.fin) && (
               <>
-                <dt className="text-[13px] text-muted-foreground">Fechas</dt>
+                <dt className="text-sm text-muted-foreground">Fechas</dt>
                 <dd>{vista.inicio || '—'} → {vista.fin || '—'}</dd>
               </>
             )}
-            <dt className="text-[13px] text-muted-foreground">Secciones</dt>
+            <dt className="text-sm text-muted-foreground">Secciones</dt>
             <dd>
               {distintos.size > 0 && (
-                <p className="mb-2 flex items-start gap-1.5 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-foreground" role="status" data-testid="moodle-desbloqueo-distinto">
+                <p className="mb-2 flex items-start gap-1.5 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground" role="status" data-testid="moodle-desbloqueo-distinto">
                   <Warning size={16} className="mt-px shrink-0" aria-hidden="true" />
                   {distintos.size === 1
                     ? 'En Moodle, un módulo tiene otros días de «se desbloquea» que aquí: los cambiaron allí a mano.'
@@ -210,7 +210,7 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
             </dd>
           </dl>
         )}
-        {vista?.aviso && <p className="mt-2 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-foreground">{vista.aviso}</p>}
+        {vista?.aviso && <p className="mt-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">{vista.aviso}</p>}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -218,7 +218,7 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
           <GraduationCap size={16} aria-hidden="true" />
           {actualizar ? 'Actualizar en Moodle' : 'Crear en Moodle'}
         </Button>
-        {motivo && <span className="text-[13px] text-muted-foreground">{motivo}</span>}
+        {motivo && <span className="text-sm text-muted-foreground">{motivo}</span>}
       </div>
       <ConfirmDialog
         open={preguntando}

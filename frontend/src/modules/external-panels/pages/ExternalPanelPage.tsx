@@ -36,7 +36,7 @@ export default function ExternalPanelPage() {
           title="Panel no encontrado"
           description="Este panel ya no existe en el proyecto activo, o no tiene permiso. Verifica la configuración en Ajustes → Paneles externos."
           action={
-            <Link to="/" className="text-[13px] font-medium text-primary hover:underline">Volver al inicio</Link>
+            <Link to="/" className="text-sm font-medium text-primary hover:underline">Volver al inicio</Link>
           }
         />
         </div>
@@ -53,8 +53,8 @@ export default function ExternalPanelPage() {
         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary/10 text-primary">
           <Globe size={20} weight="regular" aria-hidden="true" />
         </div>
-        <h1 className="text-[15px] font-semibold">{panel.label}</h1>
-        <p className="mx-auto max-w-md text-[13px] text-muted-foreground">
+        <h1 className="text-base font-semibold">{panel.label}</h1>
+        <p className="mx-auto max-w-md text-sm text-muted-foreground">
           Este panel está configurado para abrirse en una pestaña nueva.
         </p>
         <a
@@ -77,7 +77,7 @@ export default function ExternalPanelPage() {
         <div className="flex items-center gap-2 min-w-0">
           <Globe size={15} className="text-muted-foreground flex-shrink-0" weight="regular" aria-hidden="true" />
           <h1 className="text-sm font-semibold truncate">{panel.label}</h1>
-          <span className="text-[12px] text-tenue truncate hidden sm:inline">{panel.url}</span>
+          <span className="text-xs text-tenue truncate hidden sm:inline">{panel.url}</span>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <button

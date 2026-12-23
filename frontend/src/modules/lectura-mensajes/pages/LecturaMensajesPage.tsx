@@ -50,7 +50,7 @@ function Paso({ n, titulo, hecho, children }: { n: number; titulo: string; hecho
           </p>
         )}
       </div>
-      <div className="min-w-0 max-w-2xl space-y-3 text-[13px]">{children}</div>
+      <div className="min-w-0 max-w-2xl space-y-3 text-sm">{children}</div>
     </section>
   );
 }
@@ -115,9 +115,9 @@ export default function LecturaMensajesPage() {
     <Pantalla>
       <PageHeader title="Lectura de mensajes con IA" subtitle="Cada mañana, Claude lee los chats de WhatsApp de una empresa y deja los pendientes en la Cola del día." />
 
-      {fallo && <p role="alert" className="border-b border-border px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>}
+      {fallo && <p role="alert" className="border-b border-border px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>}
       {estado && !estado.puede_evaluar && (
-        <p className="border-b border-border bg-warning-soft px-4 py-3 text-[13px] text-warning-soft-foreground lg:px-6">
+        <p className="border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
           Tu usuario no tiene el permiso <b>«Evaluar los chats de WhatsApp con IA»</b>. Actívalo en tu ficha de usuario; sin él, Claude no puede leer los chats ni guardar los pendientes.
         </p>
       )}

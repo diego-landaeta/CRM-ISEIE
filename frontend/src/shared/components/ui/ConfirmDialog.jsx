@@ -118,11 +118,11 @@ export default function ConfirmDialog({
           </div>
           <div className="flex justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" data-autofocus onClick={cancelar} disabled={loading}
-              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-[13px] font-medium hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               {cancelLabel}
             </button>
             <button type="button" onClick={confirmar} disabled={loading || confirmDisabled}
-              className={`inline-flex items-center h-8 px-3 rounded-md text-white text-[13px] font-medium disabled:opacity-50 ${style.confirmBg}`}>
+              className={`inline-flex items-center h-8 px-3 rounded-md text-white text-sm font-medium disabled:opacity-50 ${style.confirmBg}`}>
               {loading ? 'Procesando…' : confirmLabel}
             </button>
           </div>

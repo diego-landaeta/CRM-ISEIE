@@ -53,7 +53,7 @@ export default function ContadorConsultas({ collapsed = false }) {
   return (
     <span aria-label={`${n} por contestar`} title={`${n} por contestar`}
       className={collapsed
-        ? 'absolute right-1 top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-primary px-1 text-[8px] font-bold text-primary-foreground'
+        ? 'absolute right-1 top-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground'
         : 'ml-auto text-xs font-semibold tabular-nums text-primary'}>
       {texto}
     </span>

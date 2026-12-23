@@ -73,7 +73,7 @@ export default function PosiblesRepetidasCard({ projectId }: { projectId: number
       </button>
 
       {abierta && (
-        <div className="space-y-3 border-t border-border/60 px-4 py-3 text-[13px] lg:px-6">
+        <div className="space-y-3 border-t border-border/60 px-4 py-3 text-sm lg:px-6">
           {error && <p className="text-destructive">{error}</p>}
           {!error && !grupos && <p className="text-muted-foreground">Buscando…</p>}
           {grupos && grupos.length === 0 && (

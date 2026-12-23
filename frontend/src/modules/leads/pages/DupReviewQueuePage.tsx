@@ -117,7 +117,7 @@ export default function DupReviewQueuePage() {
       />
 
       {/* Un chip por estado, con su cuenta; a la derecha, refrescar. */}
-      <div data-recorrido="revision-estados" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <div data-recorrido="revision-estados" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         {([
           { key: 'pending', label: 'Pendientes', tone: 'amber', count: counts.pending },
           { key: 'approved', label: 'Aprobados', tone: 'emerald', count: counts.approved },
@@ -147,7 +147,7 @@ export default function DupReviewQueuePage() {
         <div className="px-4 py-10 text-center text-muted-foreground lg:px-6">
           <CheckCircle size={40} weight="duotone" className="mx-auto mb-2 text-success" />
           <p className="text-sm font-semibold">Sin {statusFilter === 'pending' ? 'pendientes' : 'registros'}</p>
-          <p className="mt-1 text-[12.5px]">Los duplicados que entren por webhook aparecerán aquí.</p>
+          <p className="mt-1 text-xs">Los duplicados que entren por webhook aparecerán aquí.</p>
         </div>
       ) : (
         // Un caso por fila, de borde a borde: el nuevo a la izquierda y el
@@ -168,7 +168,7 @@ export default function DupReviewQueuePage() {
                     )}
                   </div>
                   <p className="text-sm font-medium">{it.lead_nombre || '— sin nombre —'}</p>
-                  <p className="text-[12.5px] text-muted-foreground">{it.lead_email || it.lead_telefono || '—'}</p>
+                  <p className="text-xs text-muted-foreground">{it.lead_email || it.lead_telefono || '—'}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Producto: <strong className="font-medium text-foreground">{it.lead_producto || '—'}</strong> · Gestor: {it.lead_responsable_nombre || 'sin asignar'} · Estado: {it.lead_status || '—'}
                   </p>
@@ -192,7 +192,7 @@ export default function DupReviewQueuePage() {
                     </button>
                   </div>
                   <p className="text-sm font-medium">{it.original_nombre || '— sin nombre —'}</p>
-                  <p className="text-[12.5px] text-muted-foreground">{it.original_email || '—'}</p>
+                  <p className="text-xs text-muted-foreground">{it.original_email || '—'}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     Gestor: {it.original_responsable_nombre || 'sin asignar'} · Estado: {it.original_status || '—'}
                   </p>
@@ -211,7 +211,7 @@ export default function DupReviewQueuePage() {
                     className="text-destructive hover:bg-destructive-soft hover:text-destructive">
                     <X size={14} aria-hidden="true" /> Descartar
                   </Button>
-                  <button onClick={() => navigate(`/leads/${it.lead_id}`)} className="ml-auto text-[12.5px] font-medium text-primary hover:underline">
+                  <button onClick={() => navigate(`/leads/${it.lead_id}`)} className="ml-auto text-xs font-medium text-primary hover:underline">
                     Ver ficha del nuevo →
                   </button>
                 </div>
@@ -241,12 +241,12 @@ export default function DupReviewQueuePage() {
           <div className="fixed inset-0 bg-black/40" onClick={() => setRejectFor(null)} />
           <div className="relative w-full max-w-md space-y-3 rounded-lg border border-border bg-card p-5 shadow-lg">
             <h3 className="font-semibold">Descartar lead #{rejectFor.lead_id}</h3>
-            <p className="text-[12.5px] text-muted-foreground">El prospecto se marcará como eliminado (soft-delete). Si es un error puedes restaurarlo después desde Papelera.</p>
+            <p className="text-xs text-muted-foreground">El prospecto se marcará como eliminado (soft-delete). Si es un error puedes restaurarlo después desde Papelera.</p>
             <div>
-              <label className="mb-1 block text-[12.5px] text-muted-foreground">Motivo (opcional)</label>
+              <label className="mb-1 block text-xs text-muted-foreground">Motivo (opcional)</label>
               <textarea value={rejectNotas} onChange={(e) => setRejectNotas(e.target.value)} rows={3}
                 placeholder="Ej: claramente es spam / prospecto duplicado de prueba / etc."
-                className="w-full resize-none rounded-[7px] border border-border bg-card px-3 py-2 text-[13px] placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                className="w-full resize-none rounded-[7px] border border-border bg-card px-3 py-2 text-sm placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setRejectFor(null)}>Cancelar</Button>

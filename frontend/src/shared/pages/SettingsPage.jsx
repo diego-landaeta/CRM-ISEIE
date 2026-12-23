@@ -177,7 +177,7 @@ export default function SettingsPage() {
                   <Link
                     key={item.label}
                     to={item.to}
-                    className="flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[13.5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <Icon size={16} className="flex-shrink-0" aria-hidden="true" />
                     <span className="flex-1 truncate">{item.label}</span>
@@ -192,7 +192,7 @@ export default function SettingsPage() {
                   type="button"
                   onClick={() => setTab(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-[13.5px] transition-colors ${
+                  className={`flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors ${
                     isActive
                       ? 'bg-muted font-semibold text-foreground'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -238,8 +238,8 @@ function SectionHeader({ title, subtitle, action }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <h2 className="text-[15px] font-semibold">{title}</h2>
-        {subtitle && <p className="text-[12.5px] text-muted-foreground mt-0.5">{subtitle}</p>}
+        <h2 className="text-base font-semibold">{title}</h2>
+        {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -334,7 +334,7 @@ function UsersSection({ isAdmin }) {
             onClick={() => setShowInvite(true)}
             disabled={!isAdmin}
             title={!isAdmin ? 'Necesitas rol admin' : undefined}
-            className="flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={14} weight="bold" />
             Invitar usuario
@@ -381,7 +381,7 @@ function UsersSection({ isAdmin }) {
                   <td className="px-4 py-3">
                     <Badge variant={u.active ? 'exito' : 'secondary'}>{u.active ? 'Activo' : 'Inactivo'}</Badge>
                     {bloqueosBrevo.get(u.id) && (
-                      <span data-recorrido="brevo-marca" className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-destructive" title={textoDelBloqueo(bloqueosBrevo.get(u.id))}>
+                      <span data-recorrido="brevo-marca" className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-destructive" title={textoDelBloqueo(bloqueosBrevo.get(u.id))}>
                         <span className="w-1.5 h-1.5 rounded-full bg-destructive flex-shrink-0" />
                         Correo bloqueado en Brevo
                       </span>
@@ -570,7 +570,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
             <input id="edit-user-email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} type="email" maxLength={255}
               readOnly={!isSuperadmin} disabled={!isSuperadmin}
               className={`w-full h-9 px-3 rounded-md border border-border bg-background text-sm ${isSuperadmin ? '' : 'opacity-60 cursor-not-allowed'}`} />
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {isSuperadmin
                 ? 'Es con lo que entra: al cambiarlo, con el viejo ya no podrá (una sesión que ya tuviera abierta puede seguir hasta 8 horas). Se le avisa por correo en la dirección vieja. Si recibe prospectos por Make, cámbialo también allí.'
                 : 'Solo un superadmin puede cambiar el correo.'}
@@ -578,7 +578,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
             {/* «Reenviar enlace de acceso» al correo nuevo (#246). A un tutor no le
                 sale ningún correo mientras siga el freno: se dice en vez de esconderlo. */}
             {cambiaElCorreo && (user.role === 'tutor' ? (
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 A los tutores no se les manda ningún correo por ahora: si lo necesita, ponle tú una contraseña abajo y pásasela.
               </p>
             ) : (
@@ -586,7 +586,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
                 <input type="checkbox" checked={reenviarEnlace} onChange={(e) => setReenviarEnlace(e.target.checked)} className="mt-0.5" />
                 <span>
                   Reenviar enlace de acceso
-                  <span className="block text-[10px] text-muted-foreground">Le llega a la dirección nueva para poner su contraseña.</span>
+                  <span className="block text-xs text-muted-foreground">Le llega a la dirección nueva para poner su contraseña.</span>
                 </span>
               </label>
             ))}
@@ -635,14 +635,14 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
                 );
               })}
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Opcional. Suma los permisos de otro rol sin perder los de este.
             </p>
           </div>
           <div>
             <label htmlFor="edit-user-tel" className="text-xs text-muted-foreground mb-1 block">Teléfono (WhatsApp)</label>
             <input id="edit-user-tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" className="w-full h-9 px-3 rounded-md border border-border bg-background text-sm" />
-            <p className="text-[10px] text-muted-foreground mt-1">Se usa para el widget de WhatsApp y el contacto del gestor.</p>
+            <p className="text-xs text-muted-foreground mt-1">Se usa para el widget de WhatsApp y el contacto del gestor.</p>
           </div>
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">Proyectos asignados</label>
@@ -683,7 +683,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted">Cancelar</button>
-          <button onClick={save} disabled={saving} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <button onClick={save} disabled={saving} className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </div>
@@ -699,7 +699,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
                 {savingPass ? '…' : 'Cambiar'}
               </button>
             </div>
-            <p className="text-[10px] text-muted-foreground">Mínimo 8 caracteres, con una mayúscula y un número. Se la comunicas tú al usuario. Al cambiarla, con la anterior ya no entra; una sesión que ya tuviera abierta puede seguir hasta 8 horas.</p>
+            <p className="text-xs text-muted-foreground">Mínimo 8 caracteres, con una mayúscula y un número. Se la comunicas tú al usuario. Al cambiarla, con la anterior ya no entra; una sesión que ya tuviera abierta puede seguir hasta 8 horas.</p>
           </div>
         )}
       </div>
@@ -838,7 +838,7 @@ export function InviteUserModal({ projects, onClose, onCreated, empresas, faltaM
             />
             {/* Los roles que no se pueden dar, con su porqué, a la vista sin abrir la lista. */}
             {ROLES_ALTA.some(([v]) => motivoPrincipal(v)) && (
-              <ul className="mt-1 space-y-1 text-[10px] text-muted-foreground">
+              <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
                 {ROLES_ALTA.filter(([v]) => motivoPrincipal(v)).map(([v]) => (
                   <li key={v} data-testid={`rol-no-asignable-${v}`}>
                     <span className="font-medium text-foreground/80">{NOMBRE_ROL[v]}.</span> {motivoPrincipal(v)}
@@ -874,7 +874,7 @@ export function InviteUserModal({ projects, onClose, onCreated, empresas, faltaM
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <button onClick={onClose} className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted">Cancelar</button>
-          <button onClick={submit} disabled={saving} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <button onClick={submit} disabled={saving} className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             {saving ? 'Invitando…' : 'Invitar'}
           </button>
         </div>
@@ -1023,7 +1023,7 @@ function AvailabilitySection() {
                   </div>
                   <div className="flex items-center gap-2">
                     {u.bloques_futuros > 0 && (
-                      <span className="text-[10px] text-muted-foreground tabular-nums">{u.bloques_futuros} bloque{u.bloques_futuros === 1 ? '' : 's'}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{u.bloques_futuros} bloque{u.bloques_futuros === 1 ? '' : 's'}</span>
                     )}
                       <label className="inline-flex items-center cursor-pointer gap-2">
                       <input
@@ -1053,15 +1053,15 @@ function AvailabilitySection() {
                   <div className="bg-muted/30 px-4 py-3 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.5fr_auto] gap-2 items-end">
                       <div>
-                        <label className="block text-[13px] font-medium mb-1">Desde</label>
+                        <label className="block text-sm font-medium mb-1">Desde</label>
                         <input type="date" value={newBlock.fecha_inicio} onChange={(e) => setNewBlock({ ...newBlock, fecha_inicio: e.target.value })} className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <div>
-                        <label className="block text-[13px] font-medium mb-1">Hasta</label>
+                        <label className="block text-sm font-medium mb-1">Hasta</label>
                         <input type="date" value={newBlock.fecha_fin} onChange={(e) => setNewBlock({ ...newBlock, fecha_fin: e.target.value })} className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <div>
-                        <label className="block text-[13px] font-medium mb-1">Motivo</label>
+                        <label className="block text-sm font-medium mb-1">Motivo</label>
                         <input type="text" value={newBlock.motivo} onChange={(e) => setNewBlock({ ...newBlock, motivo: e.target.value })} placeholder="Vacaciones, baja, formación…" className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <button onClick={() => addBlock(u.id)} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">+ Añadir</button>
@@ -1297,7 +1297,7 @@ export function IntegrationsSection({ isAdmin }) {
                 />
               </div>
             )}
-            <label className="block text-[13px] font-medium mb-1.5">
+            <label className="block text-sm font-medium mb-1.5">
               {editing.label}
             </label>
             <input
@@ -1309,7 +1309,7 @@ export function IntegrationsSection({ isAdmin }) {
               autoComplete="off"
               className="w-full h-11 px-3 rounded-lg border border-border bg-background text-sm font-mono outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
-            <p className="text-[11px] text-muted-foreground mt-2 flex items-start gap-1.5">
+            <p className="text-xs text-muted-foreground mt-2 flex items-start gap-1.5">
               <Lock size={11} weight="duotone" className="flex-shrink-0 mt-0.5" />
               Se cifra con AES-256-GCM antes de guardar. Sólo se puede sobrescribir, nunca leer en claro desde la UI.
             </p>
@@ -1321,7 +1321,7 @@ export function IntegrationsSection({ isAdmin }) {
               <button
                 onClick={handleSave}
                 disabled={saving || !value.trim()}
-                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 {saving ? 'Guardando…' : 'Guardar y cifrar'}
               </button>
@@ -1395,7 +1395,7 @@ function AvisosSection() {
         subtitle="A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas. Antes solo se tocaba en el servidor."
       />
 
-      <div className="-mx-4 border-y border-border px-4 py-3 text-[13px] lg:-mx-6 lg:px-6">
+      <div className="-mx-4 border-y border-border px-4 py-3 text-sm lg:-mx-6 lg:px-6">
         <button type="button" onClick={() => setVerPasos(!verPasos)} aria-expanded={verPasos}
           className="font-semibold inline-flex items-center gap-1">
           {verPasos ? <CaretDown size={12} /> : <CaretRight size={12} />} Cómo funciona
@@ -1429,7 +1429,7 @@ function AvisosSection() {
               <div key={a.clave} className="py-3 border-t border-border/60 first:border-t-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor={`aviso-${a.clave}`} className="text-sm font-medium flex-1 min-w-[220px]">{a.etiqueta}</label>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                     {ORIGEN[a.origen]}
                   </span>
                   <input id={`aviso-${a.clave}`} type="text" value={valor}
@@ -1444,8 +1444,8 @@ function AvisosSection() {
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-1">{a.descripcion}</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{pie}</p>
+                <p className="text-xs text-muted-foreground mt-1">{a.descripcion}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{pie}</p>
                 {a.clave === 'EMAIL_LISTA_BLANCA' && valor.trim() && (
                   <div className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 flex items-start gap-2">
                     <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
@@ -1468,7 +1468,7 @@ function AvisosSection() {
               className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Descartar</button>
           )}
           <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
-            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+            className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
             {guardando ? 'Guardando…' : cambiados.length ? `Guardar (${cambiados.length})` : 'Guardar'}
           </button>
         </div>

@@ -257,7 +257,7 @@ export default function DialogoPaso({
           <button
             type="button"
             onClick={onCerrar}
-            className="h-9 rounded-md border border-border bg-card px-4 text-normal font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40"
+            className="h-8 rounded-md border border-border bg-card px-4 text-normal font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40"
           >
             Cancelar
           </button>
@@ -265,7 +265,7 @@ export default function DialogoPaso({
             type="button"
             onClick={() => { if (comprobar()) onGuardar(datos); }}
             disabled={guardando}
-            className="h-9 rounded-md bg-primary px-4 text-normal font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
+            className="h-8 rounded-md bg-primary px-4 text-normal font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
           >
             {guardando ? 'Guardando…' : esNuevo ? 'Crear paso' : 'Guardar cambios'}
           </button>

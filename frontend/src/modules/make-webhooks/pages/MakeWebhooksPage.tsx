@@ -71,7 +71,7 @@ export default function MakeWebhooksPage() {
           <button
             onClick={createNew}
             disabled={creating || !activeProject?.id}
-            className="inline-flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+            className="inline-flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <Plus size={14} weight="bold" /> Nuevo conector
           </button>
@@ -99,9 +99,9 @@ export default function MakeWebhooksPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-sm truncate">{w.label}</p>
-                  <p className="text-[12px] text-muted-foreground font-mono truncate">/{w.slug}</p>
+                  <p className="text-xs text-muted-foreground font-mono truncate">/{w.slug}</p>
                 </div>
-                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${
+                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${
                   w.mode === 'active'
                     ? 'bg-success-soft text-success-soft-foreground'
                     : 'bg-warning-soft text-warning-soft-foreground'
@@ -109,7 +109,7 @@ export default function MakeWebhooksPage() {
                   {w.mode === 'active' ? 'ACTIVO' : 'TEST'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-2 mt-3 text-[12px]">
+              <div className="grid grid-cols-3 gap-2 mt-3 text-xs">
                 <div>
                   <p className="text-muted-foreground">Recibidos</p>
                   <p className="font-semibold tabular-nums">{w.total_received}</p>
@@ -124,7 +124,7 @@ export default function MakeWebhooksPage() {
                 </div>
               </div>
               {w.last_received_at && (
-                <p className="text-[12px] text-muted-foreground mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Último: {new Date(w.last_received_at).toLocaleString('es-ES')}
                 </p>
               )}

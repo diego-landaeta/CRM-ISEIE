@@ -112,7 +112,7 @@ export default function RevenuePage() {
   const recent = conversions.slice(0, 20);
 
   const tipoDe = (c, corto = false) => (
-    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
+    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
       {c.tipo_pago === 'pago_completo' ? 'Completo' : corto || c.tipo_pago === 'abono_parcial' ? 'Parcial' : c.tipo_pago || '—'}
     </span>
   );
@@ -157,7 +157,7 @@ export default function RevenuePage() {
         {loading ? (
           <div className="px-4 pb-4 lg:px-6"><SkeletonTable rows={4} columns={5} className="border-0 rounded-none" /></div>
         ) : recent.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[13px] text-muted-foreground lg:px-6">No hay conversiones para este proyecto aun.</p>
+          <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">No hay conversiones para este proyecto aun.</p>
         ) : (
           <>
             <div className="hidden md:block">
@@ -178,7 +178,7 @@ export default function RevenuePage() {
                       <td className="px-5 py-3 text-muted-foreground">{c.producto_contratado || '—'}</td>
                       <td className="px-5 py-3 font-bold">{fmt(c.importe_total)} &euro;</td>
                       <td className="px-5 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
+                        <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
                           {c.tipo_pago === 'pago_completo' ? 'Completo' : c.tipo_pago === 'abono_parcial' ? 'Parcial' : c.tipo_pago || '—'}
                         </span>
                       </td>
@@ -195,7 +195,7 @@ export default function RevenuePage() {
                     <span className="truncate text-sm font-medium">{c.lead_nombre || '—'}</span>
                     <span className="flex-shrink-0 text-sm font-semibold tabular-nums">{fmt(c.importe_total)} &euro;</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-[12.5px] text-muted-foreground">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="min-w-0 truncate">{c.producto_contratado || '—'}</span>
                     <span className="ml-auto flex flex-shrink-0 items-center gap-2">{tipoDe(c, true)}<span className="text-tenue">{fmtDate(c.fecha_conversion)}</span></span>
                   </div>

@@ -80,7 +80,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
             {data.titular ? (
               <div className="flex items-center gap-2.5" title={`La venta cuenta entera para ${data.titular.nombre || 'su vendedora'}.`}>
                 <Iniciales nombre={data.titular.nombre} neutro />
-                <div className="min-w-0 text-[13px]">
+                <div className="min-w-0 text-sm">
                   <div className="truncate font-medium"><NombreGestora id={data.titular.user_id} nombre={data.titular.nombre} /></div>
                   <p className={`text-xs ${data.titular.activo === false ? 'text-destructive' : 'text-tenue'}`}>
                     {data.titular.de_la_venta ? 'Fijada en esta venta' : 'La del prospecto'}
@@ -88,13 +88,13 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
                   </p>
                 </div>
               </div>
-            ) : <p className="text-[13px] text-muted-foreground">Sin vendedora.</p>}
+            ) : <p className="text-sm text-muted-foreground">Sin vendedora.</p>}
           </>
         ) : (
           <>
             <ul className="space-y-2">
               {data.partes.map((p) => (
-                <li key={p.user_id} className="flex items-center gap-2.5 text-[13px]">
+                <li key={p.user_id} className="flex items-center gap-2.5 text-sm">
                   <Iniciales nombre={p.nombre} neutro />
                   <span className="min-w-0 flex-1 truncate font-medium">
                     <NombreGestora id={p.user_id} nombre={p.nombre} />
@@ -109,11 +109,11 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
               ))}
             </ul>
             {data.nota && (
-              <p className="mt-2 border-t border-border pt-2 text-[11px] text-muted-foreground whitespace-pre-line">
+              <p className="mt-2 border-t border-border pt-2 text-xs text-muted-foreground whitespace-pre-line">
                 {data.nota}
               </p>
             )}
-            <p className="mt-2 text-[11px] text-muted-foreground">
+            <p className="mt-2 text-xs text-muted-foreground">
               {data.repartida_por ? `Repartida por ${data.repartida_por}` : 'Venta repartida'}
               {data.repartida_el ? ` · ${new Date(data.repartida_el).toLocaleDateString('es-ES')}` : ''}
               {' · '}cada una suma su parte en Ventas.
@@ -122,7 +122,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
               <button
                 type="button"
                 onClick={deshacer}
-                className="mt-2 text-[11px] font-medium text-destructive hover:underline"
+                className="mt-2 text-xs font-medium text-destructive hover:underline"
               >
                 Deshacer el reparto
               </button>

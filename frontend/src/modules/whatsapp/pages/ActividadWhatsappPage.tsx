@@ -97,7 +97,7 @@ export default function ActividadWhatsappPage() {
         actions={<VerRecorrido id="whatsapp-actividad" listo={!cargando} />}
       />
 
-      <div data-recorrido="wa-actividad-periodo" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <div data-recorrido="wa-actividad-periodo" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         {PERIODOS.map((p) => (
           <Chip
             key={p.clave}
@@ -112,11 +112,11 @@ export default function ActividadWhatsappPage() {
 
       <div data-recorrido="wa-actividad-tabla" className="border-b border-border bg-card">
         {cargando ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
         ) : error ? (
-          <p className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">{error}</p>
+          <p className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">{error}</p>
         ) : !filas.length ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Nadie ha tenido actividad en este periodo.</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Nadie ha tenido actividad en este periodo.</p>
         ) : (
           <Tabla>
             <thead>
@@ -137,7 +137,7 @@ export default function ActividadWhatsappPage() {
                 return (
                   <FilaTabla key={f.id}>
                     <Td className="font-medium">{f.nombre}</Td>
-                    <Td className={`text-[12.5px] ${n.aviso ? 'text-muted-foreground' : 'text-success'}`}>{n.texto}</Td>
+                    <Td className={`text-xs ${n.aviso ? 'text-muted-foreground' : 'text-success'}`}>{n.texto}</Td>
                     <Td numero>{f.chats}</Td>
                     <Td numero>{f.respondidos}</Td>
                     <Td numero className={f.sin_responder ? 'font-semibold text-warning-soft-foreground' : ''}>{f.sin_responder}</Td>

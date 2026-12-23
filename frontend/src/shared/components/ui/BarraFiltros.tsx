@@ -11,7 +11,7 @@ import { TIRA_FILTROS } from './FilaFiltros';
  * había que abrirlo. Un filtro escondido es un filtro que se olvida puesto, y
  * entonces la pantalla miente sin avisar.
  *
- * Sigue la maqueta: buscador ancho, los desplegables que más se usan, y a la
+ * Sigue la propuesta: buscador ancho, los desplegables que más se usan, y a la
  * derecha limpiar y actualizar. Lo que no cabe va detrás de `extra` — pero lo
  * que cabe, se ve.
  */
@@ -55,13 +55,11 @@ interface Props {
   /** Píldoras de lo que está filtrado ahora mismo, debajo de la fila. */
   activos?: ReactNode;
   className?: string;
-  /** Con dos desplegables y un `extra` que cabe al lado (las fechas): todo en una fila. */
-  enUnaFila?: boolean;
 }
 
 // Rediseño #1441: campos de 32 px, como los botones.
-const CAMPO = 'h-8 rounded-md border border-border bg-card px-2.5 text-[13px] text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20';
-const BOTON = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-[13px] font-medium text-foreground hover:bg-muted';
+const CAMPO = 'h-8 rounded-md border border-border bg-card px-2.5 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/20';
+const BOTON = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-sm font-medium text-foreground hover:bg-muted';
 
 export default function BarraFiltros({
   busqueda,
@@ -76,28 +74,18 @@ export default function BarraFiltros({
   nuevos = 0,
   activos = null,
   className,
-  enUnaFila = false,
 }: Props) {
-  // Las rejillas van ESCRITAS, no construidas: Tailwind lee el código fuente
-  // tal cual, así que una clase montada con una plantilla —
-  // `xl:grid-cols-[${x}]`— no llega nunca a compilarse y la fila sale a partes
-  // iguales. Ya me pasó una vez y no se ve hasta que lo miras en pantalla.
-  const REJILLA = enUnaFila ? 'xl:grid-cols-[minmax(180px,1fr)_150px_140px_auto]' : [
-    'xl:grid-cols-[minmax(200px,1fr)_auto]',
-    'xl:grid-cols-[minmax(200px,1fr)_170px_auto]',
-    'xl:grid-cols-[minmax(200px,1fr)_170px_170px_auto]',
-    'xl:grid-cols-[minmax(200px,1fr)_170px_170px_170px_auto]',
-  ][Math.min(desplegables.length, 3)];
-
   return (
     // Rediseño #1441: sin recuadro; la fila va sobre la página, como el resto de la barra.
     <div className={cn('space-y-2', className)}>
       <div>
-        {/* items-start: si los botones bajan de línea, la lupa no se descuelga del buscador. */}
+        {/* Una sola línea: el buscador y los desplegables parten de un ancho corto y crecen
+            hasta llenar la fila. Primero encogen, y solo si aun así no caben baja el último.
+            Con anchos fijos, a 1280 px los botones caían solos a una segunda fila. */}
         {/* En el móvil, el buscador a lo ancho y lo demás en una tira que se desliza:
             uno por línea se comían media pantalla. */}
-        <div className={cn('flex flex-wrap items-start gap-2 xl:grid', REJILLA)}>
-          <label className="relative min-w-48 flex-1 max-sm:basis-full xl:min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-0 flex-[3_1_11rem] max-sm:basis-full">
             <span className="sr-only">{placeholder}</span>
             <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
@@ -118,7 +106,7 @@ export default function BarraFiltros({
               aria-label={d.nombre}
               value={d.valor}
               onChange={(e) => d.onChange(e.target.value)}
-              className={cn(CAMPO, 'min-w-0')}
+              className={cn(CAMPO, 'min-w-0 sm:max-w-[11rem] sm:flex-[1_1_7rem]')}
             >
               {d.opciones.map((o) => (
                 <option key={o.value || o.label} value={o.value}>{o.label}</option>
@@ -126,9 +114,7 @@ export default function BarraFiltros({
             </select>
           ))}
 
-          {/* flex-wrap: con tres desplegables y un `extra` (Soporte, como admin) la fila
-              no cabía a 1280 px con el menú abierto y la página se salía 82 px (QA, 07/12). */}
-          <div className={cn('flex items-center gap-1.5 empty:hidden max-sm:gap-2 sm:flex-wrap sm:justify-end', extra && !enUnaFila && 'xl:col-span-full')}>
+          <div className="flex items-center gap-1.5 empty:hidden max-sm:gap-2 sm:contents">
             {extra}
             {onLimpiar && hayFiltros && (
               <button
@@ -136,10 +122,10 @@ export default function BarraFiltros({
                 onClick={onLimpiar}
                 aria-label="Limpiar"
                 title="Limpiar los filtros"
-                className={BOTON}
+                className={cn(BOTON, 'w-8 flex-none justify-center px-0')}
               >
                 <Broom size={14} />
-                <span className={enUnaFila ? 'xl:hidden' : undefined}>Limpiar</span>
+                <span className="sr-only">Limpiar</span>
               </button>
             )}
             {onActualizar && (
@@ -147,12 +133,13 @@ export default function BarraFiltros({
                 type="button"
                 onClick={onActualizar}
                 aria-label={nuevos > 0 ? `Actualizar. Han entrado ${nuevos}` : 'Actualizar'}
-                className={cn(BOTON, 'relative')}
+                title="Actualizar"
+                className={cn(BOTON, 'relative w-8 flex-none justify-center px-0')}
               >
                 <ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} />
-                Actualizar
+                <span className="sr-only">Actualizar</span>
                 {nuevos > 0 && (
-                  <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-success px-1 text-[10px] font-medium text-success-foreground">
+                  <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-success px-1 text-[11px] font-medium text-success-foreground">
                     {nuevos > 9 ? '9+' : nuevos}
                   </span>
                 )}

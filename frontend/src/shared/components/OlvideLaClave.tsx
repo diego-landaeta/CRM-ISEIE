@@ -88,7 +88,7 @@ export default function OlvideLaClave({ correoInicial = '' }: { correoInicial?: 
           type="button"
           onClick={pedir}
           disabled={enviando}
-          className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           {enviando ? 'Enviando...' : 'Enviar'}
         </button>

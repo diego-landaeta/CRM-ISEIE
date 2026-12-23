@@ -115,14 +115,14 @@ export default function VentasSinFormacionPage() {
         <div className="border-b border-border bg-card px-4 py-8 text-center lg:px-6">
           <WarningCircle size={24} className="mx-auto mb-2 text-muted-foreground" weight="duotone" aria-hidden="true" />
           <p className="text-sm font-semibold">No se han podido cargar las ventas sin formación</p>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">No es que no haya: el servidor no ha respondido. Vuelve a intentarlo.</p>
+          <p className="mt-1 text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido. Vuelve a intentarlo.</p>
           <Button variant="outline" onClick={() => cargar()} className="mt-3">Reintentar</Button>
         </div>
       ) : !datos || datos.total === 0 ? (
         <div className="border-b border-border bg-card px-4 py-8 text-center lg:px-6">
           <GraduationCap size={24} className="mx-auto mb-2 text-success" weight="duotone" aria-hidden="true" />
           <p className="text-sm font-semibold">Todas las ventas cobradas tienen su formación</p>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">No hay nada que cruzar en este proyecto.</p>
+          <p className="mt-1 text-xs text-muted-foreground">No hay nada que cruzar en este proyecto.</p>
         </div>
       ) : (
         <>
@@ -138,7 +138,7 @@ export default function VentasSinFormacionPage() {
 
           {/* Por qué esto importa, en una línea: sin esto la lista parece
               una tarea administrativa y es dinero que alguien no cobra. */}
-          <div data-recorrido="sinformacion-aviso" className="border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+          <div data-recorrido="sinformacion-aviso" className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
             Mientras una venta no diga de qué formación es, <strong>su profesor no cobra comisión</strong> por
             ella y en los informes sale como «servicio académico». Las sugerencias se confirman una a una: atar
             un cobro a la formación equivocada se le paga a quien no era.
@@ -162,13 +162,13 @@ export default function VentasSinFormacionPage() {
                     <Td>{formatDate(f.fecha)}</Td>
                     <Td className="py-1.5">
                       <p className="font-medium">{f.alumno || '—'}</p>
-                      <p className="text-[12px] text-tenue">{f.alumnoEmail || ''}</p>
+                      <p className="text-xs text-tenue">{f.alumnoEmail || ''}</p>
                     </Td>
-                    <Td className="whitespace-normal text-[13px]">
+                    <Td className="whitespace-normal text-sm">
                       {f.texto || <span className="text-warning">— no dice nada —</span>}
                     </Td>
                     <Td numero>{eur(f.cobrado)}</Td>
-                    <Td className="whitespace-normal text-[13px]">
+                    <Td className="whitespace-normal text-sm">
                       {f.sugerencia
                         ? <span className="text-success">{f.sugerencia.nombre}</span>
                         : <span className="text-muted-foreground">sin candidato único</span>}
@@ -200,7 +200,7 @@ export default function VentasSinFormacionPage() {
           </div>
 
           {sinSugerencia > 0 && (
-            <p data-recorrido="sinformacion-a-mano" className="flex items-start gap-1.5 px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+            <p data-recorrido="sinformacion-a-mano" className="flex items-start gap-1.5 px-4 py-3 text-xs text-muted-foreground lg:px-6">
               <WarningCircle size={13} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
               Las {sinSugerencia} de «sin candidato único» son las que hay que mirar con Diego: o no dicen
               nada, o su texto encaja con más de un curso del catálogo y no se puede adivinar cuál.

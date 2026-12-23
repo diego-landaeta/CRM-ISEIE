@@ -27,7 +27,7 @@ export default function BotonTelefono({ enMenu = false, plegado = false, onAbrir
   if (enMenu) {
     return (
       <button type="button" onClick={() => { abrirTelefono(); onAbrir?.(); }} aria-label="Llamar por teléfono" title="Llamar a un número"
-        className={`mb-2.5 flex h-8 w-full flex-shrink-0 items-center gap-2 rounded-md border border-border bg-lienzo text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${plegado ? 'justify-center' : 'px-[9px]'}`}>
+        className={`mb-2.5 flex h-8 w-full flex-shrink-0 items-center gap-2 rounded-md border border-border bg-lienzo text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${plegado ? 'justify-center' : 'px-[9px]'}`}>
         <Phone size={16} weight="fill" className="flex-shrink-0 text-primary" />
         {!plegado && <span className="truncate">Teléfono</span>}
       </button>

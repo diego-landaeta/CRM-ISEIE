@@ -71,13 +71,13 @@ export function sucesosDeLaFicha(interacciones: Interaction[], timeline: Timelin
 function FilaSuceso({ s }: { s: Suceso }) {
   const Icono = s.icono;
   return (
-    <li className="grid grid-cols-[28px_1fr_auto] gap-3 border-b border-border/60 py-3.5 text-[13.5px]">
+    <li className="grid grid-cols-[28px_1fr_auto] gap-3 border-b border-border/60 py-3.5 text-sm">
       <span className="grid h-7 w-7 place-items-center rounded-full bg-muted text-muted-foreground" aria-hidden="true"><Icono size={16} /></span>
       <div className="min-w-0">
         <div className="font-medium">{s.titulo}</div>
         {s.detalle && <div className="break-words text-muted-foreground">{s.detalle}</div>}
       </div>
-      <span className="whitespace-nowrap text-[12.5px] tabular-nums text-tenue">{s.cuando}</span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-tenue">{s.cuando}</span>
     </li>
   );
 }
@@ -144,9 +144,9 @@ function Pendiente({ resumen, reminders, onIrAPagos, onPosponer: posponer, onHec
   if (!vencida && !recordatorio) return null;
   const onPosponer = () => posponer(quePosponer(pende));
   const caja = 'mx-7 mb-1 mt-4 flex items-center gap-3 rounded-[10px] border border-border px-4 py-3.5';
-  const ghost = 'inline-flex h-7 items-center gap-[7px] rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
+  const ghost = 'inline-flex h-7 items-center gap-[7px] rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground';
   // Con borde, no azul: el único botón azul de la ficha es «Link de pago», arriba.
-  const primario = 'inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted';
+  const primario = 'inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted';
   if (vencida) {
     const dias = -(diasHasta(vencida.fecha_vencimiento) ?? 0);
     return (
@@ -154,7 +154,7 @@ function Pendiente({ resumen, reminders, onIrAPagos, onPosponer: posponer, onHec
         <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-destructive-soft text-destructive" aria-hidden="true"><CreditCard size={16} /></span>
         <div className="min-w-0 flex-1">
           <div className="font-semibold">Cobrar la cuota {vencida.numero} · {euros(vencida.importe_previsto)}</div>
-          <div className="text-[13px] text-muted-foreground">Vencida {dias === 1 ? 'ayer' : `hace ${dias} días`}, el {diaYMes(vencida.fecha_vencimiento)}.</div>
+          <div className="text-sm text-muted-foreground">Vencida {dias === 1 ? 'ayer' : `hace ${dias} días`}, el {diaYMes(vencida.fecha_vencimiento)}.</div>
         </div>
         <button type="button" onClick={onPosponer} className={ghost} title="Programar un recordatorio para otro día"><Clock size={16} aria-hidden="true" />Posponer</button>
         <button type="button" onClick={onIrAPagos} className={primario}>Ir a cobrar</button>
@@ -166,7 +166,7 @@ function Pendiente({ resumen, reminders, onIrAPagos, onPosponer: posponer, onHec
       <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-warning-soft text-warning-soft-foreground" aria-hidden="true"><Bell size={16} /></span>
       <div className="min-w-0 flex-1">
         <div className="font-semibold">Recordatorio · {formatDia(recordatorio!.fecha_recordatorio)}</div>
-        <div className="truncate text-[13px] text-muted-foreground">{recordatorio!.nota || 'Sin nota'}</div>
+        <div className="truncate text-sm text-muted-foreground">{recordatorio!.nota || 'Sin nota'}</div>
       </div>
       <button type="button" onClick={onPosponer} className={ghost}><Clock size={16} aria-hidden="true" />Posponer</button>
       <button type="button" onClick={() => onHecho(recordatorio!.id)} className={primario}>Hecho</button>
@@ -229,13 +229,13 @@ export default function FichaActividad({
           <div data-recorrido="ficha-interacciones" className="px-7">
             {pestana !== 'todo' && (
               <div className="flex justify-end pt-3">
-                <button type="button" onClick={onNuevaInteraccion} className="text-[13px] font-medium text-primary hover:underline">+ Nueva interacción</button>
+                <button type="button" onClick={onNuevaInteraccion} className="text-sm font-medium text-primary hover:underline">+ Nueva interacción</button>
               </div>
             )}
             {lista.length ? (
               <ul>{lista.map((s) => <FilaSuceso key={s.id} s={s} />)}</ul>
             ) : (
-              <p className="py-10 text-center text-[13px] text-muted-foreground">{vacio[pestana]}</p>
+              <p className="py-10 text-center text-sm text-muted-foreground">{vacio[pestana]}</p>
             )}
           </div>
         </PanelPestana>
@@ -282,12 +282,12 @@ export function ActividadEnMovil({ interacciones, timeline, resumen, onNuevaInte
       />
       <PanelPestana className="px-4">
         <div className="flex justify-end pt-3">
-          <button type="button" onClick={onNuevaInteraccion} className="text-[13px] font-medium text-primary hover:underline">+ Nueva interacción</button>
+          <button type="button" onClick={onNuevaInteraccion} className="text-sm font-medium text-primary hover:underline">+ Nueva interacción</button>
         </div>
         {lista.length ? (
           <ul>{lista.map((s) => <FilaSuceso key={s.id} s={s} />)}</ul>
         ) : (
-          <p className="py-10 text-center text-[13px] text-muted-foreground">{vacio[filtro]}</p>
+          <p className="py-10 text-center text-sm text-muted-foreground">{vacio[filtro]}</p>
         )}
       </PanelPestana>
     </div>

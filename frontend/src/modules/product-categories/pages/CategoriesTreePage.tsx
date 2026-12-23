@@ -50,7 +50,7 @@ interface CategoryFormState {
 const ORIGEN: Record<string, string> = { manual: 'Manual', wc: 'WooCommerce', wp_menu: 'Menú WP' };
 
 // Los avisos de la pantalla: una tira de borde a borde.
-const AVISO = 'border-b border-border px-4 py-2.5 text-[13px] lg:px-6';
+const AVISO = 'border-b border-border px-4 py-2.5 text-sm lg:px-6';
 
 function NodeRow({
   node,
@@ -89,7 +89,7 @@ function NodeRow({
   return (
     <div>
       <div
-        className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2 border-b border-border/60 pr-4 text-[13.5px] hover:bg-muted/40 sm:py-1 lg:pr-6"
+        className="group flex flex-wrap items-center gap-x-2 gap-y-1 py-2 border-b border-border/60 pr-4 text-sm hover:bg-muted/40 sm:py-1 lg:pr-6"
         style={{ paddingLeft: `${Math.min(depth, 5) * 22 + 14}px` }}
       >
         {hasChildren ? (
@@ -219,7 +219,7 @@ function FormModal({
               </button>
             </div>
             <div>
-              <label htmlFor="categoria-nombre" className="mb-1 block text-[13px] font-medium">Nombre</label>
+              <label htmlFor="categoria-nombre" className="mb-1 block text-sm font-medium">Nombre</label>
               <input
                 id="categoria-nombre"
                 data-autofocus
@@ -440,7 +440,7 @@ export default function CategoriesTreePage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre…"
               aria-label="Buscar categoría"
-              className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-tenue"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue"
             />
           </label>
         )}
@@ -456,7 +456,7 @@ export default function CategoriesTreePage() {
           <option value="wc">Solo WC</option>
           <option value="wp_menu">Solo del menú WP</option>
         </select>
-        <label className="flex min-h-8 cursor-pointer items-center gap-2 text-[13px]">
+        <label className="flex min-h-8 cursor-pointer items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={hideEmpty}
@@ -466,7 +466,7 @@ export default function CategoriesTreePage() {
         </label>
       </FilaFiltros>
 
-      {loading && <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando árbol…</p>}
+      {loading && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando árbol…</p>}
 
       {error && (
         <div role="alert" className={`${AVISO} flex flex-wrap items-center gap-x-3 gap-y-2 bg-destructive-soft text-destructive-soft-foreground`}>

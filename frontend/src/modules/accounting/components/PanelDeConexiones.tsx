@@ -94,7 +94,7 @@ const AYUDA: Record<Estado, string> = {
 };
 
 export function Pastilla({ estado, compacta = false, texto }: { estado: Estado; compacta?: boolean; texto?: string }) {
-  const base = `inline-flex items-center gap-1 font-medium rounded-full whitespace-nowrap ${compacta ? 'text-[11.5px] px-2 py-px' : 'text-xs px-2.5 py-0.5'}`;
+  const base = `inline-flex items-center gap-1 font-medium rounded-full whitespace-nowrap ${compacta ? 'text-[11px] px-2 py-px' : 'text-xs px-2.5 py-0.5'}`;
   if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}>{texto ?? TEXTO.ok}</span>;
   if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}>{texto ?? TEXTO.error}</span>;
   if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>{texto ?? TEXTO.sin_probar}</span>;
@@ -171,31 +171,31 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
 
   // Rediseño #1441 (pasada 3), como «Conexiones» en la propuesta (mocks/v2/ajustes.png): una fila
   // por servicio —nombre, para qué sirve, su estado y el botón— agrupadas, sin tarjetas en rejilla.
-  const BOTON = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  const BOTON = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
   // En el móvil el estado va debajo del nombre: al lado dejaba la frase en cuatro líneas de tres palabras.
   const FILA = 'flex items-center gap-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1.5';
   const ESTADO = 'shrink-0 max-sm:col-start-1 max-sm:row-start-2';
   return (
     <section aria-labelledby="panel-conexiones-titulo" className="space-y-6" data-testid="panel-conexiones">
       <div>
-        <h2 id="panel-conexiones-titulo" className="text-[15px] font-semibold">Tus conexiones</h2>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">
+        <h2 id="panel-conexiones-titulo" className="text-base font-semibold">Tus conexiones</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">
           {varios ? 'Pulsa un estado en la tabla de abajo para conectarlo en ese campus.' : '«Conectar» te lleva al paso a paso de cada una.'}
         </p>
-        <p className="mt-1 text-[13px] font-medium" data-testid="panel-conexiones-faltan">
+        <p className="mt-1 text-sm font-medium" data-testid="panel-conexiones-faltan">
           {faltan === 0 ? 'Todo lo que se puede conectar está conectado.' : faltan === 1 ? 'Falta 1 conexión por hacer.' : `Faltan ${faltan} conexiones por hacer.`}
         </p>
       </div>
 
       {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
         <div key={grupo} className="space-y-2" data-testid={`grupo-${grupo}`}>
-          <h3 className="text-[13px] font-medium text-muted-foreground">{grupo}</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">{grupo}</h3>
           <ul className="divide-y divide-border border-y border-border">
             {items.map(({ def, estado, texto }) => (
               <li key={def.clave} className={FILA}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{def.nombre}</p>
-                  <p className="text-[13px] text-muted-foreground">{def.frase}</p>
+                  <p className="text-sm text-muted-foreground">{def.frase}</p>
                 </div>
                 <span className={ESTADO} title={AYUDA[estado]}>
                   <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
@@ -213,13 +213,13 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
       ))}
       {equipo.length > 0 && (
         <div className="space-y-2" data-testid="grupo-Equipo">
-          <h3 className="text-[13px] font-medium text-muted-foreground">Equipo · de todo el CRM</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">Equipo · de todo el CRM</h3>
           <ul className="divide-y divide-border border-y border-border">
             {equipo.map((e) => (
               <li key={e.nombre} className={FILA}>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">{e.nombre}</p>
-                  <p className="text-[13px] text-muted-foreground">{e.frase}</p>
+                  <p className="text-sm text-muted-foreground">{e.frase}</p>
                 </div>
                 <span className={ESTADO} title={AYUDA[e.estado]}><Pastilla estado={e.estado} compacta /></span>
                 {e.estado !== 'apagado' && (
@@ -285,7 +285,7 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'}>
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-[11px] font-bold text-muted-foreground">{g.nombre}</th>
+                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-xs font-bold text-muted-foreground">{g.nombre}</th>
               </tr>
               {g.campus.map(fila)}
             </tbody>

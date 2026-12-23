@@ -1,7 +1,7 @@
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, GlobeHemisphereWest,
+  Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -92,9 +92,9 @@ export function configEnVista(c: Pick<ConfigAsignacion, 'ambito' | 'issuer_id' |
 }
 
 function ParaQuien({ c }: { c: ConfigAsignacion }) {
-  if (c.ambito === 'todas') return <span className="rounded bg-info-soft px-1.5 py-0.5 text-[10px] font-semibold text-info-soft-foreground">Todas las empresas</span>;
-  if (c.ambito === 'empresa') return <span className="rounded bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success-soft-foreground">Toda {c.empresa || 'la empresa'}</span>;
-  return <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">{c.proyecto || 'Un campus'}</span>;
+  if (c.ambito === 'todas') return <span className="rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-semibold text-info-soft-foreground">Todas las empresas</span>;
+  if (c.ambito === 'empresa') return <span className="rounded bg-success-soft px-1.5 py-0.5 text-[11px] font-semibold text-success-soft-foreground">Toda {c.empresa || 'la empresa'}</span>;
+  return <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold text-primary">{c.proyecto || 'Un campus'}</span>;
 }
 
 /** La clave recién creada: se enseña una vez, con la dirección de la entrada. */
@@ -206,19 +206,19 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
   return (
     <section aria-label={`Destinos por país de ${c.nombre}`} className="space-y-1.5 rounded-md border border-border p-2.5">
       <div className="flex items-center gap-2">
-        <h4 className="mr-auto flex items-center gap-1.5 text-xs font-semibold"><GlobeHemisphereWest size={13} /> Destinos por país</h4>
+        <h4 className="mr-auto flex items-center gap-1.5 text-xs font-semibold">Destinos por país</h4>
         {puedeEditar && !abierto && (
           <button type="button" onClick={abrir} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted"><Plus size={12} /> Añadir país</button>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Quien entra por la web de un país con destino aquí (p. ej. ie.… → Irlanda) va a ese escenario de Make, con la gestora ya elegida, para contestarle en su idioma; sin destino, al 1 o al 2 como siempre.
       </p>
       {paises.length > 0 && (
         <ul className="space-y-1">
           {paises.map((d) => (
             <li key={d.pais} className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold">{d.pais}</span>
+              <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">{d.pais}</span>
               <span className="mr-auto">{nombreDelPais(d.pais)} · {d.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{d.cola}</span>
               {puedeEditar && (
                 <>
@@ -234,7 +234,7 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
           ))}
         </ul>
       )}
-      {!paises.length && !abierto && <p className="text-[11px] italic text-muted-foreground">Ninguno: todos van al escenario 1 o 2.</p>}
+      {!paises.length && !abierto && <p className="text-xs italic text-muted-foreground">Ninguno: todos van al escenario 1 o 2.</p>}
       {abierto && (
         <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
           <Field label="País (código de dos letras)" required htmlFor={`asig-pais-${c.id}`} error={errorPais}
@@ -313,14 +313,14 @@ function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; pue
           <button type="button" onClick={() => { setSede(''); setPais(''); setAbierto(true); }} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted"><Plus size={12} /> Añadir sede</button>
         )}
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         Si la entrada no trae la web, el país sale de la última línea del correo, «Enviado desde &lt;sede&gt;»: cada sede de aquí con su país (decide el destino por país y queda como país del prospecto); las que no estén, sin país, como hoy.
       </p>
       {sedes.length > 0 ? (
         <ul className="space-y-1">
           {sedes.map((s) => (
             <li key={s.sede} className="flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="mr-auto">«{s.sede}» → <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold">{s.pais}</span> {nombreDelPais(s.pais)}</span>
+              <span className="mr-auto">«{s.sede}» → <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-semibold">{s.pais}</span> {nombreDelPais(s.pais)}</span>
               {puedeEditar && (
                 <button type="button" onClick={() => quitar(s)} disabled={guardando} aria-label={`Quitar la sede ${s.sede}`} className="inline-flex h-7 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold text-destructive hover:bg-destructive/10 disabled:opacity-50">
                   <Trash size={12} /> Quitar
@@ -329,7 +329,7 @@ function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; pue
             </li>
           ))}
         </ul>
-      ) : !abierto && <p className="text-[11px] italic text-muted-foreground">Ninguna: el país solo sale de la web.</p>}
+      ) : !abierto && <p className="text-xs italic text-muted-foreground">Ninguna: el país solo sale de la web.</p>}
       {abierto && (
         <div className="space-y-2 rounded-md border border-border bg-muted/30 p-2.5">
           <Field label="Sede (tal como sale tras «Enviado desde»)" required htmlFor={`asig-sede-${c.id}`}
@@ -476,10 +476,10 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
 
   return (
     <section className="space-y-3 pt-4" aria-labelledby="asig-registro">
-      <div className="flex flex-wrap items-center gap-2 px-4 lg:px-6">
-        <h2 id="asig-registro" className="mr-auto flex items-center gap-2 font-semibold">Registro de decisiones
-          {vista.tipo !== 'todo' && <span className="text-xs font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
-        </h2>
+      <h2 id="asig-registro" className="px-4 lg:px-6 flex items-center gap-2 text-sm font-semibold">Registro de decisiones
+        {vista.tipo !== 'todo' && <span className="text-xs font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
+      </h2>
+      <div className="fila-desliza flex flex-wrap items-center gap-2 px-4 lg:px-6">
         {campusAElegir.length > 1 && (
           <Select<number | null> value={filtro.campusId} onChange={(v) => setFiltro((f) => ({ ...f, campusId: v }))} size="sm" ariaLabel="Campus"
             options={[{ value: null, label: 'Todos los campus' }, ...campusAElegir.map((p) => ({ value: Number(p.id), label: p.nombre }))]} />
@@ -494,13 +494,13 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
       </div>
       <div className="overflow-x-auto border-y border-border bg-card">
         <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-          <thead className={cn('text-left text-[12px] text-muted-foreground', !filas.length && 'max-sm:hidden')}>
+          <thead className={cn('text-left text-xs text-muted-foreground', !filas.length && 'max-sm:hidden')}>
             <tr><th className="px-3 py-2">Cuándo</th><th className="px-3 py-2">Campus · formulario</th><th className="px-3 py-2">Escenario</th><th className="px-3 py-2">Gestora · por qué</th><th className="px-3 py-2">Envío</th></tr>
           </thead>
           <tbody>
             {filas.map((d) => (
               <tr key={d.id} className="border-t border-border align-top">
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded bg-muted px-1 text-[10px]">prueba</span>}</td>
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded bg-muted px-1 text-[11px]">prueba</span>}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.proyecto}</div><div className="text-xs text-muted-foreground">{d.cliente || '—'}{d.cliente_email ? ` · ${d.cliente_email}` : ''}</div></td>
                 <td className="whitespace-nowrap px-3 py-2">{d.pais_destino ? <span title={`Destino de ${nombreDelPais(d.pais_destino)}`}>Destino {d.pais_destino}</span> : d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.responsable || '—'}{d.lead_id ? <span className="ml-1 text-xs text-muted-foreground">· lead #{d.lead_id}</span> : null}</div><div className="text-xs text-muted-foreground">{d.motivo?.texto || ''}</div></td>
@@ -578,7 +578,7 @@ export default function AsignacionLeadsPage() {
     <Pantalla>
       <PageHeader title="Asignación de leads" subtitle="A quién va cada formulario: a la gestora que está trabajando ahora o, si no hay nadie, al escenario de siempre."
         actions={puedeEditar ? (
-          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
+          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
             <Plus size={15} /> Nueva
           </button>
         ) : undefined} />
@@ -626,7 +626,7 @@ export default function AsignacionLeadsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="mr-auto font-semibold">{c.nombre}</h3>
                 <ParaQuien c={c} />
-                <span className={cn('rounded px-1.5 py-0.5 text-[10px] font-semibold', c.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>{c.activo ? 'Encendida' : 'Apagada'}</span>
+                <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', c.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>{c.activo ? 'Encendida' : 'Apagada'}</span>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                 <dt className="text-muted-foreground">Activa si</dt><dd>alguna acción en los últimos {c.ventana_min} min</dd>

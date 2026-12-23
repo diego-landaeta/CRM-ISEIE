@@ -255,7 +255,7 @@ export default function ConexionPage() {
       {/* El subtítulo no se ve en la barra; enlazando el de otra persona, lo que
           hace falta (su móvil delante) se dice a la vista. */}
       {!sesion.esMia && (
-        <p className="border-b border-border bg-info-soft px-4 py-2 text-[13px] text-info-soft-foreground lg:px-6">
+        <p className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6">
           Estás enlazando el número de {sesion.nombre}. Necesitas su móvil delante para meter el código.
         </p>
       )}
@@ -364,7 +364,7 @@ export default function ConexionPage() {
                         {o.etiqueta}
                       </span>
                     )}
-                    <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{o.pie}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{o.pie}</span>
                   </span>
                 </label>
               ))}
@@ -489,7 +489,7 @@ export default function ConexionPage() {
                         «Empezar de cero» es lo normal: entrarán según te escriban.</>}
                 </p>
                 {/* La salida, dicha antes de que la busque. */}
-                <p className="text-[12.5px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   ¿Echas algo en falta? WhatsApp manda el historial de una vez y no se puede volver a pedir a
                   medias: hay que <strong className="text-foreground">desvincular y enlazar otra vez</strong>,
                   eligiendo cuánto traerte. Lo que ya está guardado no se pierde.
@@ -497,7 +497,7 @@ export default function ConexionPage() {
               </>
             )}
             {(sync?.adjuntosPendientes ?? 0) > 0 && (
-              <p className="text-[12.5px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Descargando {sync?.adjuntosPendientes} archivos en segundo plano.
               </p>
             )}
@@ -529,7 +529,7 @@ export default function ConexionPage() {
               su hora, para que no se te escape ninguna.
             </p>
             {!llamada.disponible ? (
-              <p className="text-[12.5px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Ahora mismo no se pueden leer estos ajustes. Vuelve a intentarlo en un momento.
               </p>
             ) : (
@@ -543,7 +543,7 @@ export default function ConexionPage() {
                     )} />
                   <span>
                     Rechazar las llamadas y contestar con un mensaje.
-                    <span className="mt-0.5 block text-[12.5px] text-muted-foreground">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                       Si lo dejas apagado, el teléfono suena como siempre y la llamada se apunta igual.
                     </span>
                   </span>

@@ -22,6 +22,7 @@ import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
 import { RANGO_EN_GRIS, SELECT_PASTILLA } from '@/shared/lib/pastillas';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 function fmt(n: unknown) {
   return new Intl.NumberFormat('es-ES', {
@@ -163,23 +164,17 @@ export default function SalesAnalysisPage() {
       </div>
 
       {/* Filtros comunes a las tres vistas: pastillas en una fila, sin recuadro, y el buscador a la derecha. */}
-      <div data-recorrido="analisis-filtros" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <div data-recorrido="analisis-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {/* Los mismos atajos que en Facturacion: un solo componente para que no
             acaben comportandose distinto en cada pantalla. */}
         <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} className={RANGO_EN_GRIS} />
         {/* Cada etiqueta con su control (#1390, como Ingresos en el #886):
             sueltos, al partirse la fila «Reparto» se quedaba al final de una y
             su desplegable saltaba a la siguiente. */}
-        <span className="inline-flex items-center">
-          <label className="sr-only" htmlFor="analisis-desde">Desde</label>
-          <input id="analisis-desde" type="date" title="Desde" value={rango.from} onChange={(e) => filtrar({ desde: e.target.value })}
-            className={SELECT_PASTILLA} />
-        </span>
-        <span className="inline-flex items-center">
-          <label className="sr-only" htmlFor="analisis-hasta">Hasta</label>
-          <input id="analisis-hasta" type="date" title="Hasta" value={rango.to} onChange={(e) => filtrar({ hasta: e.target.value })}
-            className={SELECT_PASTILLA} />
-        </span>
+        <EntreFechas desde={rango.from} hasta={rango.to}
+          onDesde={(d) => filtrar({ desde: d })}
+          onHasta={(d) => filtrar({ hasta: d })}
+          idDesde="analisis-desde" idHasta="analisis-hasta" />
         <span className="inline-flex items-center">
           <label className="sr-only" htmlFor="analisis-compartidas">Reparto</label>
           <select
@@ -204,7 +199,7 @@ export default function SalesAnalysisPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cliente, email, programa o ID de ficha…"
-              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2 text-[13px]"
+              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-2 text-sm"
             />
           </div>
           <Button type="submit" variant="outline">
@@ -216,7 +211,7 @@ export default function SalesAnalysisPage() {
             type="button"
             // Limpia también la dirección. La vista se queda: no es un filtro.
             onClick={() => { setSearch(''); setFiltros({ desde: '', hasta: '', q: '', reparto: 'todas', pagina: '' }); }}
-            className="text-[13px] text-primary hover:underline whitespace-nowrap"
+            className="text-sm text-primary hover:underline whitespace-nowrap"
           >
             Quitar filtros
           </button>

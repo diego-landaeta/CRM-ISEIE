@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { CalendarBlank } from '@phosphor-icons/react';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 // El periodo de la pantalla de Ventas, elegido una sola vez.
 //
@@ -64,7 +64,7 @@ export default function FiltroPeriodo({ valor, onChange, desde, hasta, onFechas 
               type="button"
               aria-pressed={puesto}
               onClick={() => { onFechas('', ''); onChange(o.k); }}
-              className={`shrink-0 whitespace-nowrap px-2.5 text-[13px] transition-colors ${i ? 'border-l border-border ' : ''}${
+              className={`shrink-0 whitespace-nowrap px-2.5 text-sm transition-colors ${i ? 'border-l border-border ' : ''}${
                 puesto ? 'bg-muted font-medium text-foreground' : 'bg-card text-secundario hover:bg-muted'
               }`}
             >
@@ -73,21 +73,13 @@ export default function FiltroPeriodo({ valor, onChange, desde, hasta, onFechas 
           );
         })}
       </div>
-      <span className="inline-flex items-center gap-1 px-1 text-xs text-tenue">
-        <CalendarBlank size={16} aria-hidden="true" /> o entre fechas
-      </span>
-      <input
-        type="date" value={desde} onChange={(e) => onFechas(e.target.value, hasta)} aria-label="Desde"
-        className="h-7 rounded-md border border-border bg-card px-2 text-[13px] text-secundario"
-      />
-      <input
-        type="date" value={hasta} onChange={(e) => onFechas(desde, e.target.value)} aria-label="Hasta"
-        className="h-7 rounded-md border border-border bg-card px-2 text-[13px] text-secundario"
-      />
+      <EntreFechas desde={desde} hasta={hasta}
+        onDesde={(d) => onFechas(d, hasta)}
+        onHasta={(d) => onFechas(desde, d)} />
       {(desde || hasta) && (
         <button
           type="button" onClick={() => onFechas('', '')}
-          className="h-7 rounded-md px-2 text-[13px] text-primary hover:underline"
+          className="h-7 rounded-md px-2 text-sm text-primary hover:underline"
         >
           Quitar
         </button>

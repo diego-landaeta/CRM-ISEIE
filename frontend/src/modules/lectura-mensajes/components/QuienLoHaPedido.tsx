@@ -73,16 +73,16 @@ export default function QuienLoHaPedido({ empresaId, nombre, recargar }: {
   return (
     <Seccion aria-label="Quién lo ha pedido" titulo="Quién lo ha pedido" sinRelleno
       detalle={<>Quién ha conectado un Claude a {nombre} y cada día que se han leído sus chats.</>}>
-      {fallo ? <p role="alert" className="px-4 pb-4 text-[13px] text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>
-        : !filas ? <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
-        : !filas.length ? <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Nadie lo ha pedido todavía.</p>
+      {fallo ? <p role="alert" className="px-4 pb-4 text-sm text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>
+        : !filas ? <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>
+        : !filas.length ? <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Nadie lo ha pedido todavía.</p>
         : (
           <>
             {/* En el móvil, cada paso en dos líneas: quién y cuándo, y debajo qué hizo. */}
             <ul className="divide-y divide-border border-t border-border sm:hidden">
               {filas.map((f, i) => (
                 <li key={`${f.cuando}-${f.que}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 py-3">
-                  <span className="min-w-0 break-words text-[13px] font-medium">{f.persona ?? 'Usuario borrado'}</span>
+                  <span className="min-w-0 break-words text-sm font-medium">{f.persona ?? 'Usuario borrado'}</span>
                   <span className="text-xs tabular-nums text-muted-foreground">{cuando(f.cuando)}</span>
                   <span className="col-span-2 text-xs text-muted-foreground">
                     {quePaso(f)}
@@ -92,7 +92,7 @@ export default function QuienLoHaPedido({ empresaId, nombre, recargar }: {
               ))}
             </ul>
             <div className="hidden overflow-x-auto sm:block">
-              <table className="w-full text-[13px]">
+              <table className="w-full text-sm">
                 <thead>
                   <tr className="border-y border-border bg-muted/40 text-left text-xs text-muted-foreground">
                     <th className="py-2 pl-4 pr-3 font-medium lg:pl-6">Cuándo</th>

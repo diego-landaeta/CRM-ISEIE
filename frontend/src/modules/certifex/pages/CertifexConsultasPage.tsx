@@ -82,7 +82,7 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
             {rotulo}
           </Chip>
         ))}
-        <span className="text-[13px] text-tenue sm:ml-auto">{total} {total === 1 ? 'consulta' : 'consultas'}</span>
+        <span className="text-sm text-tenue sm:ml-auto">{total} {total === 1 ? 'consulta' : 'consultas'}</span>
         <Button variant="ghost" size="sm" className="px-2" onClick={cargar} disabled={cargando} aria-label={cargando ? 'Cargando…' : 'Actualizar'} title="Actualizar">
           <ArrowClockwise size={16} className={cargando ? 'animate-spin' : undefined} aria-hidden="true" />
         </Button>
@@ -109,11 +109,11 @@ export default function CertifexConsultasPage({ embebida = false }: { embebida?:
                   <Iniciales nombre={quien} neutro />
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="min-w-0 truncate text-[13.5px] font-medium">{quien}</span>
+                      <span className="min-w-0 truncate text-sm font-medium">{quien}</span>
                       <span className="shrink-0 text-xs text-tenue">{c.tipo === 'centro' ? 'Campus' : 'Consulta'}</span>
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">{c.nombre} · {c.email} · {cuando(c.recibidaEn)}</span>
-                    <span className="mt-1 line-clamp-2 text-[13px]">{c.mensaje}</span>
+                    <span className="mt-1 line-clamp-2 text-sm">{c.mensaje}</span>
                   </span>
                   <Badge variant={ESTADO[c.estado].tono} className="shrink-0">{ESTADO[c.estado].rotulo}</Badge>
                 </button>
@@ -162,7 +162,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
   }
 
   const dato = (k: string, v: React.ReactNode) => (v ? (
-    <div className="flex items-baseline gap-3 py-1.5 text-[13px]">
+    <div className="flex items-baseline gap-3 py-1.5 text-sm">
       <span className="w-24 shrink-0 text-muted-foreground sm:w-28">{k}</span>
       <span className="min-w-0 break-words">{v}</span>
     </div>
@@ -201,7 +201,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
             {dato('En Certifex', `#${c.certifexId}`)}
           </div>
 
-          <div className="whitespace-pre-wrap break-words rounded-md bg-muted/50 px-3 py-2.5 text-[13.5px] leading-6">{c.mensaje}</div>
+          <div className="whitespace-pre-wrap break-words rounded-md bg-muted/50 px-3 py-2.5 text-sm leading-6">{c.mensaje}</div>
 
           <label className="block space-y-1.5">
             <span className="text-xs text-muted-foreground">Estado</span>
@@ -209,7 +209,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
               id={`certifex-${c.id}-estado`}
               value={estado}
               onChange={(e) => setEstado(e.target.value as EstadoConsulta)}
-              className="h-9 w-full rounded-md border border-border bg-background px-2 text-[13px]"
+              className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm"
             >
               {(Object.keys(ESTADO) as EstadoConsulta[]).map((e) => (
                 <option key={e} value={e}>{ESTADO[e].rotulo}</option>
@@ -223,7 +223,7 @@ function Detalle({ c, alCerrar, alGuardar }: {
               value={nota}
               onChange={(e) => setNota(e.target.value)}
               placeholder="Qué se ha hecho, quién lo lleva… Solo la ve el equipo."
-              className="min-h-[90px] w-full rounded-md border border-border bg-background px-3 py-2 text-[13px]"
+              className="min-h-[90px] w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
             />
           </label>
           <p className="text-xs text-muted-foreground">

@@ -19,7 +19,7 @@ export default function EmptyState({ icon: Icon, title, description = null, acti
       )}
       {title && <h3 className="text-sm font-medium text-foreground mb-1">{title}</h3>}
       {description && (
-        <p className="text-[13px] text-muted-foreground mb-4 max-w-sm">{description}</p>
+        <p className="text-sm text-muted-foreground mb-4 max-w-sm">{description}</p>
       )}
       {action}
     </div>

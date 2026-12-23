@@ -202,7 +202,7 @@ export default function ShortcutsConfigPage() {
       />
 
       {error && (
-        <div className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <div className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">
           {error}
         </div>
       )}
@@ -253,14 +253,14 @@ export default function ShortcutsConfigPage() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium">{item.label}</div>
-                            <div className="truncate text-[12px] text-tenue">
+                            <div className="truncate text-xs text-tenue">
                               {item.route || item.action || ''}
                             </div>
                           </div>
                         </div>
                         {isOn && (
                           <div className="ml-7 mt-2 flex flex-wrap items-center gap-1.5 border-l border-border/60 pl-3">
-                            <span className="mr-0.5 text-[12px] text-muted-foreground">Visible para:</span>
+                            <span className="mr-0.5 text-xs text-muted-foreground">Visible para:</span>
                             {ROLES.map(r => {
                               const checked = showAll || (itemRoles?.includes(r.id) ?? false);
                               return (
@@ -269,7 +269,7 @@ export default function ShortcutsConfigPage() {
                                   type="button"
                                   onClick={() => toggleRole(p.id, item.id, r.id)}
                                   title={`${r.full}${showAll ? ' (todos seleccionados — clic restringe solo a este)' : ''}`}
-                                  className={`inline-flex h-[22px] items-center rounded-[6px] border px-1.5 text-[12px] font-medium transition-colors ${
+                                  className={`inline-flex h-[22px] items-center rounded-[6px] border px-1.5 text-xs font-medium transition-colors ${
                                     checked
                                       ? 'border-primary bg-info-soft text-primary'
                                       : 'border-border bg-card text-muted-foreground hover:text-foreground'
@@ -280,7 +280,7 @@ export default function ShortcutsConfigPage() {
                               );
                             })}
                             {showAll && (
-                              <span className="ml-1 text-[12px] text-success">todos</span>
+                              <span className="ml-1 text-xs text-success">todos</span>
                             )}
                           </div>
                         )}
@@ -290,7 +290,7 @@ export default function ShortcutsConfigPage() {
                 </ul>
                 <div className="flex items-center justify-end gap-2 border-t border-border/60 px-4 py-2.5 lg:px-6">
                   {isDirty && !isSaving && (
-                    <span className="text-[12.5px] text-warning">Cambios sin guardar</span>
+                    <span className="text-xs text-warning">Cambios sin guardar</span>
                   )}
                   <Button
                     size="sm"
@@ -316,7 +316,7 @@ export default function ShortcutsConfigPage() {
 
       <section className="flex items-start gap-3 border-b border-border px-4 py-3 lg:px-6">
         <Check size={16} weight="regular" className="mt-0.5 flex-shrink-0 text-success" />
-        <div className="max-w-4xl space-y-1.5 text-[13px] text-muted-foreground">
+        <div className="max-w-4xl space-y-1.5 text-sm text-muted-foreground">
           <p className="font-medium text-foreground">Cómo aparecen</p>
           <p>
             Aquí se eligen los atajos de cada proyecto. El rayo del pie del menú lateral (en el móvil,

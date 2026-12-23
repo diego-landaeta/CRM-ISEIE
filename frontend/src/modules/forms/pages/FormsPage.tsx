@@ -124,7 +124,7 @@ export default function FormsPage() {
               data-recorrido="forms-nuevo"
               onClick={() => setEditing({ nombre: '', kind: 'form', template_kind: 'contacto_basico', config: { color: '#4361ee', button_label: 'Enviar', success_msg: 'Gracias!' }, schema: {}, field_mapping: {}, active: true })}
               aria-label="Nuevo form"
-              className="inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex items-center gap-1.5 h-8 px-3 sm:px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={14} /> <span className="hidden sm:inline">Nuevo form</span>
             </button>

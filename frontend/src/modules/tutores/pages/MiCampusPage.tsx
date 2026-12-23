@@ -629,7 +629,7 @@ export default function MiCampusPage() {
       <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="flex max-w-full overflow-x-auto border-b border-border px-2 lg:px-4">
         {pestanas.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={vista === t.id} onClick={() => irA(t.id)}
-            className={cn('-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-[13px] font-medium transition-colors',
+            className={cn('-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors',
               vista === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
             {t.label}
           </button>

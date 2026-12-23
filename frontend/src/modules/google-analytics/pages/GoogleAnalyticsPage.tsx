@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowsClockwise, ArrowRight, FileCsv, Info, MagnifyingGlass, PlugsConnected, Warning,
+  ArrowsClockwise, ArrowRight, FileCsv, Info, MagnifyingGlass, Warning,
 } from '@phosphor-icons/react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -13,6 +13,7 @@ import { toast } from '@/shared/hooks/useToast';
 import {
   googleAnalyticsApi, type Embudo, type EstadoCampus, type PaginaGA,
 } from '../api/googleAnalytics.api';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /**
  * Google Analytics: lo que pasa antes del lead (CRM#55).
@@ -80,8 +81,8 @@ function Paso({ valor, texto }: { valor: string; texto: string }) {
   return (
     <div className="flex flex-col items-center justify-center px-2 text-muted-foreground" aria-hidden="true">
       <ArrowRight size={16} />
-      <span className="text-[11px] tabular-nums font-medium text-foreground">{valor}</span>
-      <span className="text-[10px]">{texto}</span>
+      <span className="text-xs tabular-nums font-medium text-foreground">{valor}</span>
+      <span className="text-xs">{texto}</span>
     </div>
   );
 }
@@ -191,7 +192,7 @@ export default function GoogleAnalyticsPage() {
       <Pantalla>
         {selector}
         <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
-          <h2 className="text-sm font-semibold flex items-center gap-2"><PlugsConnected size={16} /> {campus.nombre || 'Este campus'} no tiene Google Analytics conectado</h2>
+          <h2 className="text-sm font-semibold flex items-center gap-2">{campus.nombre || 'Este campus'} no tiene Google Analytics conectado</h2>
           <ol className="mt-3 space-y-1.5 text-sm text-muted-foreground list-decimal pl-5">
             <li>En Google Cloud, crea una cuenta de servicio y descarga su clave en JSON.</li>
             <li>En GA4, en <em>Administrar › Gestión del acceso a la propiedad</em>, da a su correo el rol <strong>Lector</strong>.</li>
@@ -223,14 +224,9 @@ export default function GoogleAnalyticsPage() {
           )}
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="text-xs text-muted-foreground">Desde
-            <input type="date" value={desde} max={hasta} onChange={(e) => setDesde(e.target.value)}
-              className="block h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground" />
-          </label>
-          <label className="text-xs text-muted-foreground">Hasta
-            <input type="date" value={hasta} min={desde} onChange={(e) => setHasta(e.target.value)}
-              className="block h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground" />
-          </label>
+          <EntreFechas desde={desde} hasta={hasta} acotar
+            onDesde={setDesde}
+            onHasta={setHasta} />
           {puedeSincronizar && (
             <button type="button" onClick={sincronizar} disabled={sincronizando}
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
@@ -259,7 +255,7 @@ export default function GoogleAnalyticsPage() {
           {/* Sesiones por día */}
           <section className="border-b border-border bg-card px-4 py-5 lg:px-6">
             <h2 className="text-sm font-semibold mb-1">Sesiones por día</h2>
-            <p className="text-[11px] text-muted-foreground mb-2">Pasa el ratón por un día para ver sus prospectos y ventas. Un hueco es un día sin dato de GA4, no un cero.</p>
+            <p className="text-xs text-muted-foreground mb-2">Pasa el ratón por un día para ver sus prospectos y ventas. Un hueco es un día sin dato de GA4, no un cero.</p>
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={embudo.dias} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
@@ -278,7 +274,7 @@ export default function GoogleAnalyticsPage() {
             {/* Por canal */}
             <section className="min-w-0 border-b border-border px-4 py-5 lg:px-6 xl:border-b-0 xl:border-r">
               <h2 className="text-sm font-semibold mb-1">Por dónde llegan</h2>
-              <p className="text-[11px] text-muted-foreground mb-3">Canal de la sesión según GA4.</p>
+              <p className="text-xs text-muted-foreground mb-3">Canal de la sesión según GA4.</p>
               {embudo.canales.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Sin sesiones en el periodo.</p>
               ) : (
@@ -302,7 +298,7 @@ export default function GoogleAnalyticsPage() {
               <div className="flex flex-wrap items-start justify-between gap-2 mb-2 px-4 lg:px-6">
                 <div>
                   <h2 className="text-sm font-semibold">Por página de entrada</h2>
-                  <p className="text-[11px] text-muted-foreground max-w-xl">
+                  <p className="text-xs text-muted-foreground max-w-xl">
                     Si un curso no vende: ¿nadie entra en su página o entran y no piden información? Los prospectos se
                     cuentan por la página por la que llegaron al formulario.
                   </p>
@@ -324,7 +320,7 @@ export default function GoogleAnalyticsPage() {
                 <p className="px-4 py-3 text-sm text-muted-foreground lg:px-6">No hay páginas en el periodo.</p>
               ) : (
                 <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-                  <table className="w-full text-[11px] whitespace-nowrap">
+                  <table className="w-full text-xs whitespace-nowrap">
                     <thead className="border-b border-border text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2 text-left font-medium">Página</th>
@@ -355,7 +351,7 @@ export default function GoogleAnalyticsPage() {
                   </table>
                 </div>
               )}
-              <p className="flex items-start gap-1.5 px-4 py-3 text-[11px] text-muted-foreground lg:px-6">
+              <p className="flex items-start gap-1.5 px-4 py-3 text-xs text-muted-foreground lg:px-6">
                 <Info size={12} className="mt-0.5 shrink-0" />
                 El diagnóstico compara con la media del campus ({pct(media)}) y solo opina con {MIN_SESIONES} sesiones o más.
               </p>

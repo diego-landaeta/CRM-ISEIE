@@ -75,7 +75,7 @@ export default function AcuerdoDialog({ cuota, hoy, guardando, error, onGuardar,
             <button type="button" onClick={onCerrar} disabled={guardando}
               className="h-9 px-3 rounded-md border border-border text-sm font-medium hover:bg-muted">Cancelar</button>
             <button type="submit" disabled={fueraDeRango || guardando}
-              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar el acuerdo'}
             </button>
           </div>

@@ -83,7 +83,7 @@ function Aviso({ activo, payload, etiqueta, medida }) {
         </div>
       ))}
       {fila.etiquetaAnterior && (
-        <div className="text-[10px] text-muted-foreground/70 mt-1">antes: {fila.etiquetaAnterior}</div>
+        <div className="text-xs text-muted-foreground/70 mt-1">antes: {fila.etiquetaAnterior}</div>
       )}
     </div>
   );
@@ -151,7 +151,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
   }
   if (error) {
     return (
-      <div className="border-b border-border bg-card px-4 py-4 text-[13px] text-destructive lg:px-6">
+      <div className="border-b border-border bg-card px-4 py-4 text-sm text-destructive lg:px-6">
         {error}
       </div>
     );
@@ -173,36 +173,21 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
             {datos.rangoAnterior?.from} → {datos.rangoAnterior?.to}
           </p>
         </div>
-        {/* Elegir la magnitud en vez de apilar ejes: una gráfica, una escala. */}
-        <div className="flex flex-wrap gap-1">
-          {MEDIDAS.map((m) => (
-            <button
-              key={m.clave} type="button" onClick={() => setMedidaClave(m.clave)}
-              aria-pressed={m.clave === medidaClave}
-              className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-colors ${
-                m.clave === medidaClave
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border border-border text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {m.etiqueta}
-            </button>
-          ))}
-        </div>
       </div>
 
-      {/* La comparación en números, para no tener que medirla a ojo en la línea. */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">
+      {/* La comparación en números, y a la vez lo que elige la gráfica (una magnitud, una
+          escala). Había además una fila de botones con los mismos cinco nombres. */}
+      <div role="group" aria-label="Qué se ve en la gráfica" className="-mx-4 mb-4 flex overflow-x-auto border-y border-border sin-barra lg:-mx-6">
         {MEDIDAS.map((m) => (
           <button
-            key={m.clave} type="button" onClick={() => setMedidaClave(m.clave)}
-            className={`text-left rounded-md border p-2.5 transition-colors ${
-              m.clave === medidaClave ? 'border-primary/50 bg-primary/5' : 'border-border hover:bg-muted/40'
+            key={m.clave} type="button" onClick={() => setMedidaClave(m.clave)} aria-pressed={m.clave === medidaClave}
+            className={`min-w-[9rem] flex-1 border-l border-border px-4 py-2.5 text-left transition-colors first:border-l-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:first:pl-6 ${
+              m.clave === medidaClave ? 'bg-muted' : 'hover:bg-muted/40'
             }`}
           >
-            <div className="text-[11px] text-muted-foreground font-semibold">{m.etiqueta}</div>
-            <div className="text-lg font-bold tabular-nums mt-0.5">{m.fmt(t[m.clave])}</div>
-            <div className="flex items-center gap-1.5 mt-0.5">
+            <div className="text-xs text-muted-foreground">{m.etiqueta}</div>
+            <div className="mt-0.5 text-xl font-semibold tabular-nums">{m.fmt(t[m.clave])}</div>
+            <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap">
               {/* La tasa varía en puntos, no en porcentaje sobre porcentaje. */}
               {m.clave === 'tasa'
                 ? <span className={`text-xs font-semibold tabular-nums ${
@@ -212,7 +197,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
                     {v.tasa > 0 ? '+' : ''}{new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(v.tasa || 0)} pts
                   </span>
                 : <Variacion v={v[m.clave]} />}
-              <span className="text-[11px] text-muted-foreground/70 tabular-nums">antes {m.fmt(ta[m.clave])}</span>
+              <span className="text-xs text-muted-foreground/70 tabular-nums">antes {m.fmt(ta[m.clave])}</span>
             </div>
           </button>
         ))}

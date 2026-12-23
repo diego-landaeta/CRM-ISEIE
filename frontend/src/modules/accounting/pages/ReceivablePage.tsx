@@ -1,6 +1,4 @@
 import Persona from '@/shared/components/ui/Persona';
-import { Badge } from '@/shared/components/ui/badge';
-import { diasHasta } from '@/shared/lib/fechas';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { accountingApi } from '../api/accounting.api';
@@ -23,6 +21,8 @@ import {
   CurrencyEur, WarningCircle, CaretLeft, CaretRight,
   ListBullets, CalendarBlank,
 } from '@phosphor-icons/react';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 // «1.800 €», como la propuesta (pasada 2): con el punto de los miles siempre (es-ES
 // no lo pone a cuatro cifras: «6750 €») y los céntimos solo cuando los hay.
@@ -152,13 +152,13 @@ export default function ReceivablePage() {
   const PERIODOS = [
     { l: 'Este mes', desde: ymd(new Date(ahora.getFullYear(), ahora.getMonth(), 1)), hasta: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0)) },
     { l: 'Próx. mes', desde: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 1)), hasta: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 2, 0)) },
-    { l: 'Todas', desde: '', hasta: '' },
+    { l: 'Siempre', desde: '', hasta: '' },
   ];
 
   const nVencidas = resumen?.count_vencidas ?? 0;
-  // Los filtros, como pastillas de la propuesta (28 de alto): el nombre va dentro
+  // Los filtros, como pastillas de la propuesta (32 de alto): el nombre va dentro
   // (la primera opción) y en el `aria-label`, sin etiqueta encima.
-  const CAMPO = 'h-7 w-full rounded-md border border-border bg-card px-2.5 text-[13px] text-secundario sm:w-auto';
+  const CAMPO = 'h-8 min-w-0 w-full rounded-md border border-border bg-card px-2.5 text-sm text-secundario sm:w-auto';
 
   return (
     /* La forma nueva (pasada 2): cifras de borde a borde, filtros sin recuadro y la
@@ -204,7 +204,7 @@ export default function ReceivablePage() {
 
       {/* Filtros: sin recuadro, en la fila de la página. Lo vencido, primero (J5): es a lo
           que se viene aquí. */}
-      <div data-recorrido="cobrar-filtros" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <FilaFiltros recorrido="cobrar-filtros" etiqueta="Filtros de los cobros">
         {view === 'lista' && (
           <>
             {/* Las pastillas de la propuesta: «Todas» y «Vencidas · N», la que filtra. */}
@@ -233,28 +233,27 @@ export default function ReceivablePage() {
         {view === 'lista' && (
           <>
             {/* Un solo grupo, como Lista/Calendario: lo elegido en gris marcado. */}
-            <div role="group" aria-label="Periodo" className="inline-flex h-7 overflow-hidden rounded-md border border-border">
+            <div role="group" aria-label="Periodo" className="inline-flex h-8 flex-none overflow-hidden rounded-[7px] border border-border">
               {PERIODOS.map((b, i) => {
                 const activo = from === b.desde && to === b.hasta;
                 return (
                   <button key={b.l} type="button" onClick={() => { setFrom(b.desde); setTo(b.hasta); }} aria-pressed={activo}
-                    className={`px-2.5 text-[13px] ${i ? 'border-l border-border ' : ''}${activo ? 'bg-muted text-foreground font-medium' : 'bg-card text-secundario hover:bg-muted'}`}>
+                    className={`whitespace-nowrap px-2.5 text-sm ${i ? 'border-l border-border ' : ''}${activo ? 'bg-muted text-foreground font-medium' : 'bg-card text-secundario hover:bg-muted'}`}>
                     {b.l}
                   </button>
                 );
               })}
             </div>
             {/* Desde y hasta, a la derecha como el buscador de la propuesta; en el móvil, de dos en dos. */}
-            <div className="grid grid-cols-2 gap-2 max-sm:w-full sm:ml-auto sm:flex sm:items-center">
-              <input type="date" aria-label="Desde" title="Desde" value={from} onChange={e => setFrom(e.target.value)} className={CAMPO} />
-              <input type="date" aria-label="Hasta" title="Hasta" value={to} onChange={e => setTo(e.target.value)} className={CAMPO} />
-            </div>
+            <EntreFechas desde={from} hasta={to} className="sm:ml-auto"
+              onDesde={setFrom}
+              onHasta={setTo} />
           </>
         )}
         {view === 'calendario' && (
           <p className="text-xs text-muted-foreground">El calendario muestra todas las cuotas por su fecha de cobro. Usa las flechas para cambiar de mes.</p>
         )}
-      </div>
+      </FilaFiltros>
 
       {loading ? (
         <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={5} columns={6} /></div>

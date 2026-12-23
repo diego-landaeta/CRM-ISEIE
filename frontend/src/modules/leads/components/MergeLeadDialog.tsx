@@ -138,11 +138,11 @@ export default function MergeLeadDialog({ open, winner, projectId, initialLoserI
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="ej: vito o victoriano@email.com"
-                className="w-full h-10 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm"
+                className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm"
                 autoFocus
               />
             </div>
-            {loading && <p className="text-[11px] text-muted-foreground mt-1">Buscando…</p>}
+            {loading && <p className="text-xs text-muted-foreground mt-1">Buscando…</p>}
           </div>
 
           {results.length > 0 && (
@@ -153,8 +153,8 @@ export default function MergeLeadDialog({ open, winner, projectId, initialLoserI
                   onClick={() => setSelected(r)}
                   className={`w-full text-left px-3 py-2 text-sm hover:bg-muted ${selected?.id === r.id ? 'bg-primary/10' : ''}`}
                 >
-                  <p className="font-semibold">{r.nombre} <span className="text-[10px] text-muted-foreground">#{r.id}</span></p>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="font-semibold">{r.nombre} <span className="text-xs text-muted-foreground">#{r.id}</span></p>
+                  <p className="text-xs text-muted-foreground">
                     {r.email || 'Sin email'} · {r.status || ''}
                     {r.responsable_nombre && ` · Asignado a ${r.responsable_nombre}`}
                   </p>
@@ -181,7 +181,7 @@ export default function MergeLeadDialog({ open, winner, projectId, initialLoserI
 
         <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving}
-            className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+            className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
           <button

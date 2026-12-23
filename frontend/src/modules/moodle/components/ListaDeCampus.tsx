@@ -28,7 +28,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
             >
               <span className="min-w-0 space-y-1">
                 <span className={cn('block truncate text-sm font-medium', c.configurado ? 'text-foreground' : 'text-muted-foreground')}>{c.nombre}</span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <Estado c={c} />
                   {c.cursos && <span className="tabular-nums">{c.cursos.activos} activos · {c.cursos.total} en total</span>}
                 </span>

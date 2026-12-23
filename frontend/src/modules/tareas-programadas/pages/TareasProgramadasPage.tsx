@@ -22,7 +22,7 @@ const ORIGEN: Record<Origen, string> = { pantalla: 'del CRM', servidor: 'del ser
 function Procedencia({ o, variable }: { o: Origen; variable?: string | null }) {
   return (
     <span title={o === 'servidor' && variable ? `Fijado en el servidor: ${variable} en el .env` : undefined}
-      className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-[12px] font-medium ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+      className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-xs font-medium ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
       {o === 'servidor' ? 'fijado en el servidor' : ORIGEN[o]}
     </span>
   );
@@ -98,8 +98,8 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-[220px] flex-1">
           <p className="text-sm font-medium">{t.titulo}</p>
-          {t.frase && <p className="text-[12.5px] text-muted-foreground">{t.frase}</p>}
-          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground">
+          {t.frase && <p className="text-xs text-muted-foreground">{t.frase}</p>}
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             {t.apagada.valor
               ? <span className="inline-flex items-center gap-1"><Power size={12} /> Apagada</span>
               : ultima
@@ -110,14 +110,14 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
             {t.corriendo && <span>· corriendo ahora</span>}
           </p>
           {t.modulo && !t.modulo.encendido && !t.apagada.valor && (
-            <p className="flex items-start gap-1 text-[12px] text-warning-soft-foreground" data-testid={`modulo-apagado-${t.nombre}`}>
+            <p className="flex items-start gap-1 text-xs text-warning-soft-foreground" data-testid={`modulo-apagado-${t.nombre}`}>
               <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Su módulo ({t.modulo.clave}) está apagado: no da la vuelta hasta que lo enciendan arriba.
             </p>
           )}
-          {t.cambiadoPor && <p className="text-[12px] text-tenue">Cambiada en el CRM por {t.cambiadoPor} {hace(t.cambiadoAt)}.</p>}
+          {t.cambiadoPor && <p className="text-xs text-tenue">Cambiada en el CRM por {t.cambiadoPor} {hace(t.cambiadoAt)}.</p>}
         </div>
 
-        <div className="flex flex-col items-end gap-2 text-[12.5px]">
+        <div className="flex flex-col items-end gap-2 text-xs">
           <label className="inline-flex items-center gap-2">
             <Procedencia o={t.apagada.origen} variable={t.apagada.variable} />
             <span className="font-medium">{encendida ? 'Encendida' : 'Apagada'}</span>
@@ -137,7 +137,7 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               <input type="number" min={1} max={t.cada.maxMinutos ?? 10080} value={minutos} onChange={(e) => setMinutos(e.target.value)} onKeyDown={alPulsar}
                 aria-invalid={!!aviso && cambioRitmo}
                 disabled={!puedeCambiar || guardando} aria-label={`${t.titulo}: cada cuántos minutos`}
-                className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-[13px] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
               min
             </label>
             <span className="whitespace-nowrap text-tenue">({ritmo(t.cada.minutos)})</span>
@@ -160,7 +160,7 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
                 <input type="number" min={0} max={23} value={horas[h.variable] ?? ''} disabled={!puedeCambiar || guardando}
                   onChange={(e) => setHoras((x) => ({ ...x, [h.variable]: e.target.value }))} onKeyDown={alPulsar}
                   aria-label={`${t.titulo}: ${h.etiqueta}`}
-                  className="h-7 w-16 rounded-[7px] border border-border bg-card px-2 text-[13px] tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                  className="h-7 w-16 rounded-[7px] border border-border bg-card px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
                 h
               </label>
               {h.origen === 'pantalla' && puedeCambiar && (
@@ -234,7 +234,7 @@ export default function TareasProgramadasPage() {
           : 'Qué está encendido y lo que el CRM hace solo, cada cierto tiempo'}
       />
 
-      <div className="border-b border-border px-4 py-2.5 text-[13px] lg:px-6">
+      <div className="border-b border-border px-4 py-2.5 text-sm lg:px-6">
         <button type="button" onClick={() => setVerAyuda(!verAyuda)} aria-expanded={verAyuda}
           className="inline-flex items-center gap-1.5 text-primary hover:underline">
           <Question size={12} weight="bold" /> {verAyuda ? 'Ocultar' : 'Cómo funciona'}
@@ -251,10 +251,10 @@ export default function TareasProgramadasPage() {
         )}
       </div>
 
-      {error && <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">No se han podido cargar las tareas: {error}</p>}
-      {!tareas && !error && <p className="border-b border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>}
+      {error && <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">No se han podido cargar las tareas: {error}</p>}
+      {!tareas && !error && <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
       {tareas && tareas.length === 0 && (
-        <p className="border-b border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">Este servidor no tiene tareas programadas (en pruebas automáticas o recién arrancado).</p>
+        <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">Este servidor no tiene tareas programadas (en pruebas automáticas o recién arrancado).</p>
       )}
 
       {modulos.length > 0 && (
@@ -272,12 +272,12 @@ export default function TareasProgramadasPage() {
             <div className="relative w-40 sm:w-64">
               <MagnifyingGlass size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-tenue" aria-hidden="true" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar una tarea" aria-label="Buscar una tarea"
-                className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
             </div>
           )}
         >
           {vistas.length === 0 && (
-            <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Ninguna tarea con «{busca.trim()}».</p>
+            <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Ninguna tarea con «{busca.trim()}».</p>
           )}
           {vistas.length > 0 && (
             <ul>

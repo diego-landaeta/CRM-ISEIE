@@ -17,6 +17,7 @@ import {
   Plus,
   Trash,
 } from '@phosphor-icons/react';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 const PayableDialog = lazy(() => import('../components/PayableDialog'));
@@ -94,7 +95,7 @@ export default function AccountsPayablePage() {
           <button
             onClick={() => setDialog('new')}
             aria-label="Nueva factura"
-            className="inline-flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
+            className="inline-flex items-center gap-2 h-8 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nueva factura</span>
           </button>
@@ -118,21 +119,18 @@ export default function AccountsPayablePage() {
                 key={e.v}
                 onClick={() => setFilterEstado(e.v)}
                 aria-pressed={filterEstado === e.v}
-                className={`h-8 px-3 rounded-md text-[13px] transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${filterEstado === e.v ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
+                className={`h-8 px-3 rounded-md text-sm transition-colors whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${filterEstado === e.v ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}
               >
                 {e.label}
               </button>
             ))}
             <span className="w-px h-6 bg-border mx-1" />
-            <label className="text-[13px] text-muted-foreground whitespace-nowrap">Desde</label>
-            <input type="date" value={rango.from} onChange={(e) => setRango((v) => ({ ...v, from: e.target.value }))}
-              className="h-8 px-2 rounded-md border border-border bg-card text-[13px]" />
-            <label className="text-[13px] text-muted-foreground whitespace-nowrap">Hasta</label>
-            <input type="date" value={rango.to} onChange={(e) => setRango((v) => ({ ...v, to: e.target.value }))}
-              className="h-8 px-2 rounded-md border border-border bg-card text-[13px]" />
+            <EntreFechas desde={rango.from} hasta={rango.to}
+              onDesde={(d) => setRango((v) => ({ ...v, from: d }))}
+              onHasta={(d) => setRango((v) => ({ ...v, to: d }))} />
             {(rango.from || rango.to) && (
               <button type="button" onClick={() => setRango({ from: '', to: '' })}
-                className="text-[11px] text-primary hover:underline whitespace-nowrap">Quitar fechas</button>
+                className="text-xs text-primary hover:underline whitespace-nowrap">Quitar fechas</button>
             )}
           </div>
         </div>
@@ -148,7 +146,7 @@ export default function AccountsPayablePage() {
             {/* Desktop table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="tabla-cifras w-full text-sm">
-                <thead className="text-[12px] text-muted-foreground border-b border-border">
+                <thead className="text-xs text-muted-foreground border-b border-border">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-medium">Proveedor</th>
                     <th className="text-left px-4 py-2.5 font-medium">Concepto</th>
@@ -166,7 +164,7 @@ export default function AccountsPayablePage() {
                     <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3">
                         <div className="font-semibold">{r.proveedor}</div>
-                        {r.proyecto_nombre && <div className="text-[10px] text-muted-foreground">{r.proyecto_nombre}</div>}
+                        {r.proyecto_nombre && <div className="text-xs text-muted-foreground">{r.proyecto_nombre}</div>}
                       </td>
                       <td className="px-4 py-3">{r.concepto}</td>
                       <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted">{r.categoria}</span></td>
@@ -249,7 +247,7 @@ export default function AccountsPayablePage() {
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs pt-1">
                     <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                      <span className="px-2 py-0.5 rounded bg-muted text-[10px] font-medium flex-shrink-0">{r.categoria}</span>
+                      <span className="px-2 py-0.5 rounded bg-muted text-[11px] font-medium flex-shrink-0">{r.categoria}</span>
                       {r.fecha_compromiso_pago && (
                         <span className={r.vencido ? 'text-destructive font-semibold' : ''}>
                           {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-0.5" />}

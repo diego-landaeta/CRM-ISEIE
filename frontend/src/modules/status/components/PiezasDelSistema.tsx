@@ -84,7 +84,7 @@ function Chapa({ estado }: { estado: Estado }) {
   const p = PINTA[estado] ?? PINTA.sin_datos;
   const Icono = p.icono;
   return (
-    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium gap-1.5 shrink-0 ${p.clase}`}>
+    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1.5 shrink-0 ${p.clase}`}>
       <Icono size={13} weight="fill" aria-hidden="true" /> {p.texto}
     </span>
   );
@@ -178,7 +178,7 @@ export default function PiezasDelSistema() {
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors text-muted-foreground disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+          className="flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors text-muted-foreground disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Comprobar

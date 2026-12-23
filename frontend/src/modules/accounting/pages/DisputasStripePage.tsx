@@ -18,7 +18,7 @@ import usePermission from '@/shared/hooks/usePermission';
 import DisputaGestionDialog from '../components/DisputaGestionDialog';
 import DisputasAvisosDialog from '../components/DisputasAvisosDialog';
 
-const FILTRO = 'h-8 min-w-0 max-w-[14rem] rounded-md border border-border bg-card px-2 text-[13px]';
+const FILTRO = 'h-8 min-w-0 max-w-[14rem] rounded-md border border-border bg-card px-2 text-sm';
 
 /*
   DISPUTAS DE STRIPE (#396).
@@ -104,7 +104,7 @@ function Plazo({ f }: { f: string | null }) {
   return (
     <span className={urgente ? 'font-semibold text-destructive' : ''}>
       {fecha(f)}
-      <span className="block text-[11px] text-muted-foreground font-normal">
+      <span className="block text-xs text-muted-foreground font-normal">
         {d < 0 ? 'vencida' : d === 0 ? 'vence hoy' : `quedan ${d} día${d === 1 ? '' : 's'}`}
       </span>
     </span>
@@ -234,7 +234,7 @@ export default function DisputasStripePage() {
           <VerRecorrido id="disputas-stripe" listo={!cargando} />
           {unCampus && (
           <button type="button" onClick={traerAhora} disabled={trayendo} data-recorrido="disputas-traer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             <ArrowsClockwise size={14} className={trayendo ? 'animate-spin' : ''} />
             {trayendo ? 'Trayendo…' : 'Traer ahora'}
           </button>
@@ -308,7 +308,7 @@ export default function DisputasStripePage() {
         </select>
         {hayFiltro && (
           <button type="button" onClick={() => { setEmpresa(''); setCampus(''); setDesde(''); setHasta(''); }}
-            className="h-8 px-1 text-[13px] text-primary hover:underline">Quitar filtros</button>
+            className="h-8 px-1 text-sm text-primary hover:underline">Quitar filtros</button>
         )}
       </FilaFiltros>
       {fechasAlReves && <p role="alert" className="px-4 py-2 text-xs text-destructive font-medium lg:px-6">La fecha «desde» va después de «hasta»: no puede haber ninguna.</p>}
@@ -320,11 +320,11 @@ export default function DisputasStripePage() {
             <div key={vista === 'empresa' ? String(g.empresa_id ?? 'sin') : String(g.project_id)}
               className="border-border px-4 py-3 max-sm:border-b sm:border-r lg:px-6">
               <p className="text-sm font-semibold">{vista === 'empresa' ? g.empresa : g.proyecto}</p>
-              {vista === 'proyecto' && <p className="text-[11px] text-muted-foreground">{g.empresa}</p>}
+              {vista === 'proyecto' && <p className="text-xs text-muted-foreground">{g.empresa}</p>}
               <p className="text-sm mt-1">
                 <strong>{g.abiertas}</strong> abierta{g.abiertas === 1 ? '' : 's'} · <span className="tabular-nums">{importes(g.importes)}</span>
               </p>
-              {g.vencenPronto > 0 && <p className="text-[11px] font-semibold text-destructive mt-0.5">{g.vencenPronto} vence{g.vencenPronto === 1 ? '' : 'n'} pronto</p>}
+              {g.vencenPronto > 0 && <p className="text-xs font-semibold text-destructive mt-0.5">{g.vencenPronto} vence{g.vencenPronto === 1 ? '' : 'n'} pronto</p>}
             </div>
           ))}
         </div>
@@ -377,7 +377,7 @@ export default function DisputasStripePage() {
           {/* `relative`: el `sr-only` de la cabecera es absoluto; sin esto se escapa y en móvil la página se desplaza de lado. */}
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-              <thead className="text-left text-[12px] text-muted-foreground">
+              <thead className="text-left text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 font-medium">Fecha</th>
                   <th className="px-3 py-2 font-medium">Cliente</th>
@@ -407,8 +407,8 @@ export default function DisputasStripePage() {
                         {vista === 'empresa' && <span className="block">{d.proyecto}</span>}
                         {d.conversion_id
                           ? <Link to={`/ventas/${d.conversion_id}`} className="text-primary hover:underline">Venta {d.conversion_id}{d.formacion ? ` · ${d.formacion}` : ''}</Link>
-                          : <span className="text-[11px] text-muted-foreground">{d.stripe_payment_id ? 'Pago sin venta asociada' : 'Pago no está en el CRM'}</span>}
-                        {d.lead_id && <Link to={`/leads/${d.lead_id}`} className="block text-[11px] text-primary hover:underline">Ficha del cliente</Link>}
+                          : <span className="text-xs text-muted-foreground">{d.stripe_payment_id ? 'Pago sin venta asociada' : 'Pago no está en el CRM'}</span>}
+                        {d.lead_id && <Link to={`/leads/${d.lead_id}`} className="block text-xs text-primary hover:underline">Ficha del cliente</Link>}
                       </td>
                       <td className="px-3 py-2">
                         <span className={`block ${d.responsable ? '' : 'text-muted-foreground'}`}>{d.responsable || 'Nadie'}</span>

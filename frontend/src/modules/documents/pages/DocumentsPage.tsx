@@ -96,7 +96,7 @@ function PreviewModal({ doc, onClose }: PreviewModalProps) {
             <button
               onClick={openNewTab}
               aria-label="Abrir previsualización en pestaña nueva"
-              className="inline-flex items-center gap-1.5 border border-border hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+              className="inline-flex items-center gap-1.5 border border-border hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
               title="Abrir en pestaña nueva"
             >
               <ArrowsOut size={13} /> <span className="hidden sm:inline">Pantalla completa</span>
@@ -266,7 +266,7 @@ export default function DocumentsPage() {
             <button
               type="button"
               onClick={() => setTab('certificate')}
-              className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+              className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
             >
               <Certificate size={15} /> <span className="hidden sm:inline">Nuevo</span> Certificado
             </button>
@@ -311,7 +311,7 @@ export default function DocumentsPage() {
             <>
               {/* Desktop table */}
               <div className="hidden md:block overflow-x-auto">
-                <table className="w-full border-collapse text-[13.5px]">
+                <table className="w-full border-collapse text-sm">
                   <thead>
                     <tr>
                       <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Número</th>
@@ -326,7 +326,7 @@ export default function DocumentsPage() {
                       <tr key={doc.id} className="transition-colors hover:bg-muted/40">
                         <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-mono text-xs font-semibold">{doc.number}</td>
                         <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
-                          <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium gap-1 ${
+                          <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1 ${
                             doc.type === 'invoice'
                               ? 'bg-info-soft text-info-soft-foreground'
                               : 'bg-warning-soft text-warning-soft-foreground'
@@ -425,7 +425,7 @@ export default function DocumentsPage() {
                   <div key={doc.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium gap-1 ${
+                        <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1 ${
                           doc.type === 'invoice'
                             ? 'bg-info-soft text-info-soft-foreground'
                             : 'bg-warning-soft text-warning-soft-foreground'
@@ -433,10 +433,10 @@ export default function DocumentsPage() {
                           {doc.type === 'invoice' ? <Receipt size={10} /> : <Certificate size={10} />}
                           {TYPE_LABEL[doc.type]}
                         </span>
-                        <span className="font-mono text-[12px] font-semibold">{doc.number}</span>
+                        <span className="font-mono text-xs font-semibold">{doc.number}</span>
                       </div>
                       <p className="text-sm truncate">{doc.client_nombre || '—'}</p>
-                      <p className="text-[12px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {new Date(doc.created_at).toLocaleDateString('es-ES')}
                       </p>
                     </div>

@@ -59,7 +59,7 @@ const esEnlaceDeVideo = (u: string) => /(youtube\.com|youtu\.be|vimeo\.com)\//i.
 const tamano = (b: number | null | undefined) => (b == null ? '' : b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 const fecha = (iso: string) => new Date(iso).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-const CAMPO = 'w-full rounded-md border border-border bg-background px-2.5 text-[13px] outline-none focus:border-primary disabled:opacity-60';
+const CAMPO = 'w-full rounded-md border border-border bg-background px-2.5 text-sm outline-none focus:border-primary disabled:opacity-60';
 
 const VACIO = { tipo: 'archivo' as TipoContenido, nombre: '', descripcion: '', url: '', texto: '', fechaEntrega: '', visible: false, archivo: null as File | null, videoComo: 'archivo' as 'archivo' | 'enlace' };
 
@@ -199,7 +199,7 @@ export default function SubirContenidoPage() {
       />
 
       {error && (
-        <p className="flex items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">
+        <p className="flex items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6" role="alert">
           <Warning size={16} aria-hidden="true" className="shrink-0" />
           <span className="min-w-0">{error}</span>
         </p>
@@ -231,7 +231,7 @@ export default function SubirContenidoPage() {
           <label className="flex h-8 min-w-0 flex-1 basis-56 items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary sm:max-w-sm">
             <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
             <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar el curso…"
-              aria-label="Buscar el curso" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+              aria-label="Buscar el curso" autoComplete="off" className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
             {buscar && (
               <button type="button" onClick={() => setBuscar('')} aria-label="Limpiar búsqueda" className="text-muted-foreground hover:text-foreground">
                 <X size={14} aria-hidden="true" />
@@ -268,7 +268,7 @@ export default function SubirContenidoPage() {
               {cursosFiltrados.slice(0, 60).map((c) => (
                 <li key={c.id}>
                   <button type="button" onClick={() => setCursoId(c.id)}
-                    className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2 text-left text-[13.5px] transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
+                    className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
                     <span className="min-w-0 flex-1 truncate font-medium">{c.nombre || `Curso ${c.id}`}</span>
                     {!c.visible && <Badge variant="secondary" className="shrink-0">oculto</Badge>}
                     <CaretRight size={14} aria-hidden="true" className="shrink-0 text-tenue" />
@@ -303,7 +303,7 @@ export default function SubirContenidoPage() {
                     <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold tabular-nums text-muted-foreground">{m.numero}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-2">
-                        <p className="min-w-0 truncate text-[13.5px] font-medium">{m.nombre || (m.numero === 0 ? 'General' : `Módulo ${m.numero}`)}</p>
+                        <p className="min-w-0 truncate text-sm font-medium">{m.nombre || (m.numero === 0 ? 'General' : `Módulo ${m.numero}`)}</p>
                         {!m.visible && <Badge variant="secondary" className="shrink-0">oculto</Badge>}
                       </div>
                       {m.actividades.length > 0 ? (
@@ -365,7 +365,7 @@ export default function SubirContenidoPage() {
                   <Field label="Archivo" required error={errores.archivo} hint={`Hasta ${topeMb} MB.${form.tipo === 'video' ? ' Un vídeo largo pesa mucho: si ya está en YouTube o Vimeo, mejor el enlace.' : ''}`}>
                     <input type="file" accept={tipo.accept} disabled={subiendo}
                       onChange={(e) => setForm((f) => ({ ...f, archivo: e.target.files?.[0] ?? null, nombre: f.nombre || (e.target.files?.[0]?.name.replace(/\.[^.]+$/, '') ?? '') }))}
-                      className="block w-full text-[13px] file:mr-2.5 file:h-8 file:rounded-md file:border file:border-solid file:border-border file:bg-card file:px-3 file:text-[13px] file:font-medium file:text-foreground" />
+                      className="block w-full text-sm file:mr-2.5 file:h-8 file:rounded-md file:border file:border-solid file:border-border file:bg-card file:px-3 file:text-sm file:font-medium file:text-foreground" />
                   </Field>
                 )}
 
@@ -433,14 +433,14 @@ export default function SubirContenidoPage() {
                     <li key={s.id} className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
                       <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground"><Icono size={16} /></span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13.5px] font-medium">{s.nombre}</p>
+                        <p className="truncate text-sm font-medium">{s.nombre}</p>
                         <p className="truncate text-xs text-muted-foreground max-sm:whitespace-normal">
                           {t?.label} · módulo {s.seccion}{s.archivo_bytes ? ` · ${tamano(s.archivo_bytes)}` : ''} · {s.subido_por ?? '—'} · {fecha(s.created_at)}
                         </p>
                       </div>
                       <Badge variant={s.visible ? 'exito' : 'secondary'} className="shrink-0" title={s.visible ? undefined : 'Oculto a los alumnos'}>{s.visible ? 'Visible' : 'Oculto'}</Badge>
                       {s.url && (
-                        <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                        <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary hover:underline">
                           Abrir <ArrowSquareOut size={14} aria-hidden="true" />
                         </a>
                       )}

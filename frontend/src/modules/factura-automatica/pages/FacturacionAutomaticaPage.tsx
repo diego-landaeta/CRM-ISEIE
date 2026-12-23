@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowClockwise,
+  ArrowClockwise,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -89,12 +89,9 @@ export default function FacturacionAutomaticaPage() {
 
   return (
     <Pantalla>
-      <div className="px-4 pt-3 lg:px-6">
-      <Link to="/accounting/facturas" className="inline-flex min-h-8 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft size={14} /> Facturas
-      </Link>
-      </div>
       <PageHeader
+        backTo="/accounting/facturas"
+        backLabel="Facturas"
         title="Facturación automática"
         subtitle={panel
           ? (panel.activa
@@ -105,7 +102,7 @@ export default function FacturacionAutomaticaPage() {
           <span className="flex sm:gap-2">
             <VerRecorrido id="facturacion-automatica" listo={!cargando} />
             <button type="button" onClick={cargar} aria-label="Actualizar" title="Actualizar"
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
               <ArrowClockwise size={14} /> <span className="max-sm:hidden">Actualizar</span>
             </button>
           </span>
@@ -136,7 +133,7 @@ export default function FacturacionAutomaticaPage() {
           <p className="px-4 pb-5 text-sm text-muted-foreground lg:px-6">{cargando ? 'Cargando…' : 'Nada: todo sale solo o está esperando al alumno.'}</p>
         ) : (
           <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-            <table className="tabla-cifras w-full text-[13px]">
+            <table className="tabla-cifras w-full text-sm">
               <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-3 py-2 font-medium text-left">Alumno</th>
@@ -150,20 +147,20 @@ export default function FacturacionAutomaticaPage() {
                   <tr key={a.id} className="border-b border-border/50 last:border-0 align-top">
                     <td className="px-3 py-2">
                       <span className="font-medium">{a.alumno || '—'}</span>
-                      <span className="block text-[11px] text-muted-foreground">{a.campus}{a.gestora ? ` · ${a.gestora}` : ''}</span>
+                      <span className="block text-xs text-muted-foreground">{a.campus}{a.gestora ? ` · ${a.gestora}` : ''}</span>
                     </td>
                     <td className="px-3 py-2">
                       <span className="font-semibold text-warning-soft-foreground">{a.motivo}</span>
-                      {a.detalle && <span className="block text-[11px] text-muted-foreground max-w-[28rem] whitespace-normal">{a.detalle}</span>}
+                      {a.detalle && <span className="block text-xs text-muted-foreground max-w-[28rem] whitespace-normal">{a.detalle}</span>}
                     </td>
-                    <td className="px-3 py-2 text-[12px] max-w-[24rem] whitespace-normal">{a.texto}</td>
+                    <td className="px-3 py-2 text-xs max-w-[24rem] whitespace-normal">{a.texto}</td>
                     <td className="px-3 py-2 text-right whitespace-nowrap">
                       {a.donde === 'cola' && a.cobro_id ? (
-                        <Link to={`/accounting/facturas?cobro=${a.cobro_id}&campus=${a.project_id}`} className="text-[12px] font-semibold text-primary hover:underline">Abrir en la cola</Link>
+                        <Link to={`/accounting/facturas?cobro=${a.cobro_id}&campus=${a.project_id}`} className="text-xs font-semibold text-primary hover:underline">Abrir en la cola</Link>
                       ) : a.donde === 'config' ? (
-                        <Link to="/accounting/facturas/configuracion" className="text-[12px] font-semibold text-primary hover:underline">Configuración</Link>
+                        <Link to="/accounting/facturas/configuracion" className="text-xs font-semibold text-primary hover:underline">Configuración</Link>
                       ) : (
-                        <Link to={`/ventas/${a.conversion_id}`} className="text-[12px] font-semibold text-primary hover:underline">Ver la venta</Link>
+                        <Link to={`/ventas/${a.conversion_id}`} className="text-xs font-semibold text-primary hover:underline">Ver la venta</Link>
                       )}
                     </td>
                   </tr>
@@ -189,7 +186,7 @@ export default function FacturacionAutomaticaPage() {
           <p className="px-4 pb-5 text-sm text-muted-foreground lg:px-6">{cargando ? 'Cargando…' : 'Ninguno.'}</p>
         ) : (
           <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-            <table className="tabla-cifras w-full text-[13px]">
+            <table className="tabla-cifras w-full text-sm">
               <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-3 py-2 font-medium text-left">Alumno</th>
@@ -204,21 +201,21 @@ export default function FacturacionAutomaticaPage() {
                   <tr key={f.id} className="border-b border-border/50 last:border-0 align-top">
                     <td className="px-3 py-2">
                       <Link to={`/ventas/${f.conversion_id}`} className="font-medium hover:underline">{f.alumno || '—'}</Link>
-                      <span className="block text-[11px] text-muted-foreground">{f.campus}{f.gestora ? ` · ${f.gestora}` : ''}</span>
+                      <span className="block text-xs text-muted-foreground">{f.campus}{f.gestora ? ` · ${f.gestora}` : ''}</span>
                     </td>
                     <td className="px-3 py-2">
                       {f.enviado_a || <span className="text-destructive">{f.envio_error || 'no salió'}</span>}
-                      <span className="block text-[11px] text-muted-foreground">{cuando(f.enviado_at)}</span>
+                      <span className="block text-xs text-muted-foreground">{cuando(f.enviado_at)}</span>
                     </td>
                     <td className="px-3 py-2"><Chip s={f.estado === 'revision' ? 'revision' : f.situacion} /></td>
-                    <td className="px-3 py-2 text-[12px]">
+                    <td className="px-3 py-2 text-xs">
                       {f.respondido_at ? `Contestó ${cuando(f.respondido_at)}`
                         : f.origen_datos === 'ficha' ? 'Sin respuesta: con su ficha'
                           : `Hasta ${cuando(f.caduca_at)}`}
                     </td>
-                    <td className="px-3 py-2 text-[12px]">
+                    <td className="px-3 py-2 text-xs">
                       {f.facturas ? `${f.facturas} emitida${f.facturas > 1 ? 's' : ''}` : '—'}
-                      <span className={`block text-[11px] ${f.factura_envio_auto !== true ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`}>
+                      <span className={`block text-xs ${f.factura_envio_auto !== true ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`}>
                         {f.factura_envio_auto !== true ? f.envio_nota : `PDF a ${f.envio_email || '—'}`}
                       </span>
                     </td>
@@ -240,7 +237,7 @@ export default function FacturacionAutomaticaPage() {
           <p className="px-4 pb-5 text-sm text-muted-foreground lg:px-6">{cargando ? 'Cargando…' : 'Todavía ninguna.'}</p>
         ) : (
           <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-            <table className="tabla-cifras w-full text-[13px]">
+            <table className="tabla-cifras w-full text-sm">
               <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
                   <th className="px-3 py-2 font-medium text-left">Número</th>
@@ -253,19 +250,19 @@ export default function FacturacionAutomaticaPage() {
                 {panel.facturas.map((i) => (
                   <tr key={i.id} className="border-b border-border/50 last:border-0 align-top">
                     <td className="px-3 py-2">
-                      <span className="font-mono text-[12px] font-semibold">{i.codigo}</span>
-                      <span className="block text-[11px] text-muted-foreground">{formatDateNumeric(i.fecha)} · {i.campus}</span>
+                      <span className="font-mono text-xs font-semibold">{i.codigo}</span>
+                      <span className="block text-xs text-muted-foreground">{formatDateNumeric(i.fecha)} · {i.campus}</span>
                     </td>
                     <td className="px-3 py-2">
                       {i.conversion_id
                         ? <Link to={`/ventas/${i.conversion_id}`} className="hover:underline">{i.cliente_nombre || '—'}</Link>
                         : (i.cliente_nombre || '—')}
-                      <span className="block text-[11px] text-muted-foreground">
+                      <span className="block text-xs text-muted-foreground">
                         {i.cliente_nif || 'sin NIF'} · {i.origen_datos === 'ficha' ? 'con su ficha' : 'con el formulario'}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums font-semibold">{euros(i.total)}</td>
-                    <td className="px-3 py-2 text-[12px]">
+                    <td className="px-3 py-2 text-xs">
                       {i.sent_at
                         ? <span className="text-success">{i.sent_to_email ? `Enviado a ${i.sent_to_email}` : (i.envio_nota || 'Enviada')} · {cuando(i.sent_at)}</span>
                         : i.envio_nota
@@ -313,7 +310,7 @@ const TIPOS: Record<string, string> = {
 function ListaDeIncidencias({ lista }: { lista: Incidencia[] }) {
   if (!lista.length) return null;
   return (
-    <ul className="space-y-1 text-[12px] max-h-72 overflow-y-auto">
+    <ul className="space-y-1 text-xs max-h-72 overflow-y-auto">
       {lista.map((i, k) => (
         <li key={k} className="flex gap-2">
           <span className="font-semibold whitespace-nowrap text-warning-soft-foreground">{TIPOS[i.tipo] || i.tipo}</span>
@@ -388,7 +385,7 @@ function AuditoriaFacturacion() {
               </div>
             ) : <p className="text-muted-foreground">Todavía no ha dado ninguna vuelta.</p>}
             {historial && (historial.pausas.length > 0 || historial.vueltas.length > 0) && (
-              <div className="grid md:grid-cols-2 gap-4 text-[12px]">
+              <div className="grid md:grid-cols-2 gap-4 text-xs">
                 <div>
                   <h3 className="font-semibold mb-1">Vueltas</h3>
                   <ul className="space-y-0.5">
@@ -417,18 +414,18 @@ function AuditoriaFacturacion() {
 
         <div className="border-t border-border pt-3 space-y-2" data-recorrido="fa-pasada-en-seco">
           <h3 className="font-semibold">Pasada en seco</h3>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Las mismas comprobaciones, sin guardar, pausar ni avisar a nadie. Sin fecha, desde la que usaría la auditoría
             (el día de su primera vuelta): lo de antes no cuenta, para que las cargas antiguas no pausen la facturación.
           </p>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="text-[12px] space-y-1">
+            <label className="text-xs space-y-1">
               <span className="block font-medium">Desde (opcional)</span>
               <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)}
                 className="h-9 px-2 rounded-md border border-border bg-background text-sm" />
             </label>
             <button type="button" onClick={simular} disabled={simulando}
-              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
               {simulando ? 'Mirando…' : 'Hacer la pasada en seco'}
             </button>
           </div>
@@ -475,7 +472,7 @@ type RegistroFila = {
 const ORIGEN_TEXTO: Record<Origen, string> = { pantalla: 'desde la pantalla', servidor: 'del servidor (.env)', serie: 'de serie' };
 
 function Origencito({ o }: { o: Origen }) {
-  return <span className="text-[10px] text-muted-foreground">({ORIGEN_TEXTO[o]})</span>;
+  return <span className="text-xs text-muted-foreground">({ORIGEN_TEXTO[o]})</span>;
 }
 
 function AjustesFacturacionAutomatica() {
@@ -562,7 +559,7 @@ function AjustesFacturacionAutomatica() {
         <div>
           <h3 className="font-semibold mb-2">Por campus</h3>
           <div className="overflow-x-auto border-t border-border [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
-            <table className="tabla-cifras w-full text-[13px]">
+            <table className="tabla-cifras w-full text-sm">
               <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr><th className="px-3 py-2 font-medium text-left">Campus</th><th className="px-3 py-2 font-medium text-left">Factura automáticamente</th></tr>
               </thead>
@@ -632,21 +629,21 @@ function AjustesFacturacionAutomatica() {
           </div>
 
           <label className="block space-y-1">
-            <span className="text-[12px] font-medium">Correos de más para la auditoría (además de administración)</span>
+            <span className="text-xs font-medium">Correos de más para la auditoría (además de administración)</span>
             <input type="text" value={correos} onChange={(e) => setCorreos(e.target.value)} placeholder="correo@dominio.com, otro@dominio.com"
               className="h-9 w-full px-2 rounded-md border border-border bg-background text-sm" />
           </label>
 
           <button type="button" onClick={guardar} disabled={guardando}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar ajustes'}
           </button>
         </div>
 
         {registro && registro.length > 0 && (
           <div className="border-t border-border pt-3">
-            <h3 className="font-semibold mb-1 text-[12px]">Registro de cambios</h3>
-            <ul className="space-y-0.5 text-[12px] text-muted-foreground max-h-48 overflow-y-auto">
+            <h3 className="font-semibold mb-1 text-xs">Registro de cambios</h3>
+            <ul className="space-y-0.5 text-xs text-muted-foreground max-h-48 overflow-y-auto">
               {registro.map((r) => (
                 <li key={r.id}>
                   {cuando(r.created_at)} · {r.usuario || 'alguien'} ·{' '}

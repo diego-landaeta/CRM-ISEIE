@@ -29,7 +29,7 @@ export default function PaisesPorCampus() {
     <div className="space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6">
       {campus.length > 1 && (
         <label className="block space-y-1 max-w-sm">
-          <span className="text-[13px] font-medium">Campus</span>
+          <span className="text-sm font-medium">Campus</span>
           <select
             value={id ?? ''}
             onChange={(e) => setId(Number(e.target.value))}

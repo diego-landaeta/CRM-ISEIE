@@ -186,13 +186,36 @@ export default function CorreosPage() {
       <PageHeader
         title="Correos"
         subtitle="Lo que llega a los buzones conectados, con su texto"
-        actions={<VerRecorrido id="correos" listo={!cargando} />}
+        actions={(
+          <>
+            <VerRecorrido id="correos" listo={!cargando} />
+            <div data-recorrido="correos-buzon" className="flex items-center gap-2">
+            {puedeConectar && (
+              <Button variant="outline" size="sm" title="Buzones" className="h-8 max-sm:px-2" onClick={() => setGestionando(true)}>
+                <GearSix size={16} className="sm:mr-1.5" />
+                <span className="max-sm:sr-only">Buzones{buzones.length ? ` (${buzones.length})` : ''}</span>
+                {fallando > 0 && (
+                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-destructive font-semibold"
+                    title={fallando === 1 ? 'Un buzón no se puede leer' : `${fallando} buzones no se pueden leer`}>
+                    <Warning size={12} weight="fill" /> {fallando === 1 ? '1 falla' : `${fallando} fallan`}
+                  </span>
+                )}
+              </Button>
+            )}
+            {puedeTraer && (
+              <Button variant="outline" size="sm" title="Traer del buzón" className="h-8 max-sm:px-2" onClick={traerDelBuzon} disabled={trayendo}>
+                <TrayArrowDown size={16} className="sm:mr-1.5" />
+                <span className="max-sm:sr-only">{trayendo ? 'Leyendo el buzón…' : 'Traer del buzón'}</span>
+              </Button>
+            )}
+            </div>
+          </>
+        )}
       />
 
       {/* Filtros */}
       <FilaFiltros etiqueta="Filtros de correos">
-        <div data-recorrido="correos-buscar" className="flex items-center gap-2">
-        <div className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-card min-w-[15rem]">
+        <div data-recorrido="correos-buscar" className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-card min-w-0 max-sm:w-full sm:flex-[1_1_12rem] sm:max-w-sm">
           <MagnifyingGlass size={13} className="text-muted-foreground shrink-0" />
           <input
             value={busca}
@@ -210,7 +233,6 @@ export default function CorreosPage() {
         </div>
 
         <RangoRapido valor={rango} alElegir={setRango} />
-        </div>
 
         {/* El buzón: uno, o todos juntos con su etiqueta. Solo si hay más de uno. */}
         {buzones.length > 1 && (
@@ -219,32 +241,14 @@ export default function CorreosPage() {
             onChange={(e) => setBuzon(e.target.value)}
             aria-label="Buzón"
             data-recorrido="correos-elegir-buzon"
-            className="h-8 px-2 rounded-md border border-border bg-card text-xs font-medium max-w-full sm:max-w-[14rem]"
+            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm max-w-full sm:max-w-[14rem]"
           >
             <option value="">Todos los buzones</option>
             {buzones.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
           </select>
         )}
 
-        <div className="flex items-center gap-2 sm:ml-auto" data-recorrido="correos-buzon">
-          {puedeConectar && (
-            <Button variant="outline" size="sm" onClick={() => setGestionando(true)}>
-              <GearSix size={13} weight="bold" className="mr-1.5" />
-              Buzones{buzones.length ? ` (${buzones.length})` : ''}
-              {fallando > 0 && (
-                <span className="ml-1.5 inline-flex items-center gap-0.5 text-destructive font-semibold"
-                  title={fallando === 1 ? 'Un buzón no se puede leer' : `${fallando} buzones no se pueden leer`}>
-                  <Warning size={12} weight="fill" /> {fallando === 1 ? '1 falla' : `${fallando} fallan`}
-                </span>
-              )}
-            </Button>
-          )}
-          {puedeTraer && (
-            <Button variant="outline" size="sm" onClick={traerDelBuzon} disabled={trayendo}>
-              <TrayArrowDown size={13} weight="bold" className="mr-1.5" />
-              {trayendo ? 'Leyendo…' : 'Traer del buzón'}
-            </Button>
-          )}
+        <div className="flex items-center sm:ml-auto">
           <Button variant="ghost" size="sm" className="px-2" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
             <ArrowClockwise size={15} className={cargando ? 'animate-spin' : undefined} />
           </Button>
@@ -281,7 +285,7 @@ export default function CorreosPage() {
                     <span className="truncate text-sm font-medium">{conNombre(c.de_quien, c.remitente || '(sin remitente)')}</span>
                     <span className="flex-none text-xs tabular-nums text-tenue">{cuando(c.cuando)}</span>
                   </span>
-                  <span className="block truncate text-[13px] text-muted-foreground">{c.asunto}</span>
+                  <span className="block truncate text-sm text-muted-foreground">{c.asunto}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
                 {/* El buzón por el que entró. */}
                 {c.buzon_nombre && (
@@ -324,7 +328,7 @@ export default function CorreosPage() {
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
               <div className="min-w-0">
-                <h2 className="text-[15px] font-semibold truncate">{abierto.asunto}</h2>
+                <h2 className="text-base font-semibold truncate">{abierto.asunto}</h2>
                 <p className="text-xs text-muted-foreground break-words">
                   {abierto.remitente ? `${conNombre(abierto.de_quien, abierto.remitente)} → ` : ''}
                   {abierto.destinatarios}

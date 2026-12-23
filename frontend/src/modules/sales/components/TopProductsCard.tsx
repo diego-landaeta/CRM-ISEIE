@@ -109,7 +109,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
         <h3 className="text-sm font-semibold">
           {title}
         </h3>
-        <span className="text-[11px] text-muted-foreground">{periodo}</span>
+        <span className="text-xs text-muted-foreground">{periodo}</span>
       </div>
       {loading ? (
         <div className="space-y-2">
@@ -126,7 +126,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
               <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0 bg-muted text-muted-foreground">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate" title={r.producto}>{r.producto}</p>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {r.ventas} {esFacturado
                     ? (r.ventas === 1 ? 'venta facturada' : 'ventas facturadas')
                     : <>{r.ventas === 1 ? 'venta' : 'ventas'} · cobrado {fmt(r.cobrado)}</>}
@@ -139,7 +139,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
       )}
 
       {sinAsignar && (
-        <p className="mt-3 pt-2.5 border-t border-border text-[11px] text-muted-foreground leading-relaxed">
+        <p className="mt-3 pt-2.5 border-t border-border text-xs text-muted-foreground leading-relaxed">
           <strong>{sinAsignar.ventas}</strong>{' '}
           {sinAsignar.ventas === 1 ? 'venta no dice qué programa se vendió' : 'ventas no dicen qué programa se vendió'}
           {' '}({fmt(sinAsignar.facturado)}). No entran en este ranking porque «pendiente
@@ -151,7 +151,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
       {/* Las ventas sin ningún cobro no entran en el ranking —es la regla de
           Ventas— pero se dicen (#225): cuando se cobren, contarán. */}
       {sinCobro && (
-        <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
+        <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
           <strong className="text-foreground">{sinCobro.ventas}</strong>{' '}
           {sinCobro.ventas === 1 ? 'venta sin cobro' : 'ventas sin cobro'} ({fmt(sinCobro.importe)}, en proformas):
           entran en el ranking cuando se cobran.

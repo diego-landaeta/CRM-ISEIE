@@ -89,7 +89,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
             value={adAccountId}
             onChange={(e) => setAdAccountId(e.target.value.trim())}
             placeholder="act_1234567890"
-            className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm font-mono"
+            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono"
           />
         </div>
         <div>
@@ -125,7 +125,7 @@ export default function ConnectWizard({ projectId, projectName, onConnected }: P
         <button
           onClick={handleConnect}
           disabled={saving || testing || !adAccountId || !token}
-          className="h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+          className="h-9 px-5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
         >
           {saving ? 'Conectando…' : 'Conectar y empezar backfill (90 días)'}
         </button>

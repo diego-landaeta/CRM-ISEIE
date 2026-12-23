@@ -77,7 +77,7 @@ export function BotonCsv({ etiqueta, generar, nombre, filas, tope, recortada }: 
       : `Exporta las ${filas} ${etiqueta} que se ven.`;
   return (
     <button type="button" onClick={() => descargar(generar(), nombre)} disabled={filas === 0} title={ayuda}
-      className="inline-flex h-7 items-center gap-[7px] whitespace-nowrap rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-40">
+      className="inline-flex h-7 items-center gap-[7px] whitespace-nowrap rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground disabled:opacity-40">
       <FileCsv size={14} weight="bold" aria-hidden="true" /> Exportar CSV{recortada && filas > 0 ? ` (de las ${tope} primeras)` : ''}
     </button>
   );

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  EnvelopeSimple, CheckCircle, XCircle, ShieldWarning, ArrowClockwise,
+  CheckCircle, XCircle, ShieldWarning, ArrowClockwise,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
@@ -88,7 +88,7 @@ export default function CorreosEnviados() {
       <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
         <div className="min-w-0">
           <h2 className="font-semibold text-foreground flex items-center gap-2">
-            <EnvelopeSimple size={17} aria-hidden="true" />
+            
             Correos del CRM
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
@@ -99,7 +99,7 @@ export default function CorreosEnviados() {
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="shrink-0 flex items-center gap-1.5 border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+          className="shrink-0 flex items-center gap-1.5 border border-border hover:bg-muted text-muted-foreground disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Actualizar
@@ -173,11 +173,11 @@ export default function CorreosEnviados() {
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="text-sm font-medium text-foreground break-words">{e.asunto}</span>
-                  <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${E.fondo}`}>
+                  <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${E.fondo}`}>
                     {E.texto}
                   </span>
                   {e.intentos > 1 && (
-                    <span className="text-[12px] text-muted-foreground">{e.intentos} intentos</span>
+                    <span className="text-xs text-muted-foreground">{e.intentos} intentos</span>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground break-all mt-0.5">{e.destinatarios}</p>

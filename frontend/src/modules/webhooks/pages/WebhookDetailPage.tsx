@@ -2,7 +2,7 @@ import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
-  ArrowLeft, Copy, FloppyDisk, Power, Users, GraduationCap, Trash,
+  Copy, FloppyDisk, Power, Users, GraduationCap, Trash,
 } from '@phosphor-icons/react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
@@ -187,19 +187,14 @@ export default function WebhookDetailPage() {
         // duplicado): los que fallan no cuentan. «Recibidos» hacía creer que no
         // había llegado nada aunque el historial tuviera avisos.
         subtitle={`${webhook.submissions_count || 0} procesados con éxito · ${webhook.embed_id}`}
+        backTo="/conexion/webhooks/prospectos"
+        backLabel="Volver"
         actions={
           <div className="flex items-center gap-2">
-            <Link
-              to="/conexion/webhooks/prospectos"
-              aria-label="Volver"
-              className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            >
-              <ArrowLeft size={14} /> <span className="hidden sm:inline">Volver</span>
-            </Link>
             <button
               onClick={toggleActive}
               aria-label={webhook.active ? 'Apagar' : 'Encender'}
-              className={`flex items-center gap-1 h-8 px-3 rounded-full text-[13px] font-medium ${
+              className={`flex items-center gap-1 h-8 px-3 rounded-full text-sm font-medium ${
                 webhook.active
                   ? 'bg-success-soft text-success-soft-foreground'
                   : 'bg-muted text-muted-foreground'
@@ -211,7 +206,7 @@ export default function WebhookDetailPage() {
               onClick={save}
               disabled={!dirty || saving}
               aria-label="Guardar"
-              className="flex items-center gap-1 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium disabled:opacity-50"
+              className="flex items-center gap-1 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
             >
               <FloppyDisk size={14} /> <span className="hidden sm:inline">{saving ? 'Guardando...' : 'Guardar'}</span>
             </button>
@@ -264,7 +259,7 @@ export default function WebhookDetailPage() {
                   <d.Icon size={18} weight={sel ? 'fill' : 'regular'} className={sel ? 'text-foreground' : 'text-muted-foreground'} />
                   <div>
                     <p className="text-sm font-medium">{d.label}</p>
-                    <p className="text-[11px] text-muted-foreground">{d.desc}</p>
+                    <p className="text-xs text-muted-foreground">{d.desc}</p>
                   </div>
                 </button>
               );
@@ -340,7 +335,7 @@ export default function WebhookDetailPage() {
                   <li>Apunta tu MX al subdominio Mailgun</li>
                 </ol>
               </div>
-              <p className="text-[11px] italic text-muted-foreground">
+              <p className="text-xs italic text-muted-foreground">
                 El sistema detecta automáticamente el formato (Cloudflare/Brevo/Mailgun/SendGrid) y extrae los campos del email
                 (Nombre, Email, Teléfono, Mensaje…) sin importar si el email viene como tabla HTML (Elementor) o texto plano (CF7).
               </p>
@@ -381,7 +376,7 @@ export default function WebhookDetailPage() {
       <section className="flex justify-end px-4 py-4 lg:px-6">
         <button
           onClick={remove}
-          className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-destructive hover:bg-destructive-soft transition-colors"
+          className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-sm font-medium text-destructive hover:bg-destructive-soft transition-colors"
         >
           <Trash size={13} /> Eliminar webhook
         </button>

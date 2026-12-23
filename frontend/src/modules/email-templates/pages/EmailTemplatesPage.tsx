@@ -94,7 +94,7 @@ export default function EmailTemplatesPage() {
         actions={isAdmin && can('email_templates.create') ? (
           <button
             onClick={() => setEditing('new')}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
+            className="inline-flex items-center gap-2 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
           >
             <Plus size={14} /> Nueva plantilla
           </button>
@@ -126,7 +126,7 @@ export default function EmailTemplatesPage() {
               <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="font-medium text-sm truncate">{t.name}</h3>
-                  <p className="text-[12px] text-muted-foreground truncate">{t.subject}</p>
+                  <p className="text-xs text-muted-foreground truncate">{t.subject}</p>
                 </div>
                 {!t.active && <span className="shrink-0 text-[11px] font-medium px-1.5 py-px rounded-full bg-muted text-muted-foreground">Inactiva</span>}
               </div>
@@ -259,8 +259,8 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
         </div>
 
         <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/20">
-          <button onClick={onClose} disabled={saving} className="h-9 px-4 rounded-md border border-border bg-card text-sm hover:bg-muted">Cancelar</button>
-          <button onClick={submit} disabled={saving} className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <button onClick={onClose} disabled={saving} className="h-8 px-4 rounded-md border border-border bg-card text-sm hover:bg-muted">Cancelar</button>
+          <button onClick={submit} disabled={saving} className="inline-flex items-center gap-1.5 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando...' : 'Guardar'}
           </button>
         </div>
@@ -278,7 +278,7 @@ function VariablePicker({ variables, onPick }: { variables: TemplateVariable[]; 
           type="button"
           onClick={() => onPick(v.token)}
           title={v.desc}
-          className="text-[10px] font-mono h-5 px-1.5 rounded bg-muted hover:bg-primary/10 hover:text-primary border border-border transition-colors"
+          className="text-[11px] font-mono h-5 px-1.5 rounded bg-muted hover:bg-primary/10 hover:text-primary border border-border transition-colors"
         >
           {v.token}
         </button>

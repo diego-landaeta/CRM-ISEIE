@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowClockwise, CalendarX, Prohibit, ArrowCounterClockwise, WarningCircle, Clock, GearSix, EnvelopeSimple, CaretDown } from '@phosphor-icons/react';
+import { ArrowClockwise, CalendarX, Prohibit, ArrowCounterClockwise, WarningCircle, Clock, EnvelopeSimple, CaretDown } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
@@ -37,7 +37,7 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2.5">
           <h2 id={id} className="flex shrink-0 items-center gap-2 text-sm font-semibold">{icono} {titulo}</h2>
           <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">0</span>
-          <p className="min-w-0 text-[13px] text-muted-foreground max-sm:basis-full max-sm:pl-6">{vacio}</p>
+          <p className="min-w-0 text-sm text-muted-foreground max-sm:basis-full max-sm:pl-6">{vacio}</p>
           <span className="sr-only">{ayuda}</span>
         </div>
       </section>
@@ -158,7 +158,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
   const sinCorreo = modo === 'suspender' && !correo.trim() && !a.correo_sociedad;
   const botonCorreo = (
     <button type="button" onClick={() => setViendoCorreo(true)} data-testid="ver-correo-alumno"
-      className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted">
+      className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-sm font-medium hover:bg-muted">
       <EnvelopeSimple size={14} /> Ver el correo
     </button>
   );
@@ -224,7 +224,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
             className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm" />
         </div>
         <button type="submit" disabled={!cambiado || diasMal || topeMal || correoMal || guardando}
-          className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
+          className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
         {botonCorreo}
@@ -305,14 +305,14 @@ export default function ImpagosPage() {
       {ajustes && (
         <section className="border-b border-border" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
           <div className="px-4 py-3 flex flex-wrap items-center gap-2">
-            <h2 id="impagos-ajustes" className="font-semibold text-sm flex items-center gap-2"><GearSix size={16} /> Campus</h2>
+            <h2 id="impagos-ajustes" className="font-semibold text-sm flex items-center gap-2">Campus</h2>
             {/* Con todo apagado, esto explica la pantalla entera: se lee, no va en gris (pasada 1). */}
             {encendidos.length ? (
               <span className="text-xs text-muted-foreground">
                 {encendidos.map((a) => `${a.campus}: ${MODO_CORTO[a.modo]}`).join(' · ')}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-warning" aria-hidden="true" />
                 Ningún campus encendido: no se avisa ni se suspende a nadie.
               </span>

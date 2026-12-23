@@ -132,7 +132,7 @@ export default function ClientsFiltersBar(props: Props) {
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-[7px] border text-[13px] font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
+          className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-[7px] border text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
             activePills.length > 0
               ? 'border-primary/40 bg-primary/10 text-primary'
               : 'border-border bg-card hover:bg-muted'
@@ -141,7 +141,7 @@ export default function ClientsFiltersBar(props: Props) {
           <Funnel size={14} weight={activePills.length > 0 ? 'fill' : 'bold'} />
           Filtros
           {activePills.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold leading-none">
               {activePills.length}
             </span>
           )}
@@ -307,7 +307,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[140px_1fr] items-center gap-2">
-      <label className="text-[11px] font-medium text-muted-foreground">{label}</label>
+      <label className="text-xs font-medium text-muted-foreground">{label}</label>
       <div className="min-w-0">{children}</div>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CaretDown, Target, Info } from '@phosphor-icons/react';
+import { CaretDown, Info } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import BaremoDeLaTasa, { CLASE_DEL_TONO } from './BaremoDeLaTasa';
 import {
@@ -83,21 +83,21 @@ export default function TasaDeCierre({
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h2 className="font-semibold text-base flex items-center gap-1.5">
-            <Target size={16} weight="duotone" /> Tasa de cierre
+            Tasa de cierre
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">{tasa.definicion}</p>
         </div>
         <div className="text-right">
           <div className="text-3xl font-semibold tabular-nums">{pct(tasa.tasa)}</div>
-          <p className="text-[11px] text-muted-foreground">del periodo</p>
+          <p className="text-xs text-muted-foreground">del periodo</p>
           {/* Qué significa (#39): el tramo del baremo, si lo hay; y, para una gestora, frente al equipo. */}
           {tasa.lectura && (
-            <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[12px] font-semibold ${CLASE_DEL_TONO[tasa.lectura.tono]}`}>
+            <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-semibold ${CLASE_DEL_TONO[tasa.lectura.tono]}`}>
               {tasa.lectura.etiqueta}
             </span>
           )}
           {tasa.equipo != null && (
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               frente al <strong className="tabular-nums">{pct(tasa.equipo)}</strong> del equipo
             </p>
           )}
@@ -125,7 +125,7 @@ export default function TasaDeCierre({
               <CaretDown size={11} weight="bold" className={abierto === lado ? 'rotate-180' : ''} />
             </div>
             <div className="text-2xl font-semibold tabular-nums">{valor}</div>
-            <div className="text-[12px] text-muted-foreground">¿de dónde sale?</div>
+            <div className="text-xs text-muted-foreground">¿de dónde sale?</div>
           </button>
         ))}
       </div>
@@ -138,7 +138,7 @@ export default function TasaDeCierre({
             <p className="text-xs text-muted-foreground p-3">Nadie en este tramo.</p>
           ) : (
             <div className="max-h-72 overflow-y-auto">
-              <table className="w-full border-collapse text-[13.5px]">
+              <table className="w-full border-collapse text-sm">
                 <thead className="sticky top-0 bg-card">
                   <tr>
                     <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Nombre</th>
@@ -185,7 +185,7 @@ export default function TasaDeCierre({
               <div
                 key={m.mes}
                 title={`${m.mes}: ${m.cerrados} de ${m.leads}${m.madura ? '' : ' — mes sin cerrar, todavía puede subir'}`}
-                className={`rounded-md border px-2 py-1 text-[12px] tabular-nums ${
+                className={`rounded-md border px-2 py-1 text-xs tabular-nums ${
                   m.madura ? 'border-border' : 'border-dashed border-border text-muted-foreground/60'
                 }`}
               >
@@ -196,7 +196,7 @@ export default function TasaDeCierre({
             ))}
           </div>
           {sinMadurar > 0 && (
-            <p className="text-[12px] text-muted-foreground mt-1.5 flex items-center gap-1">
+            <p className="text-xs text-muted-foreground mt-1.5 flex items-center gap-1">
               <Info size={11} /> Los meses de línea discontinua no han cerrado: casi todo el mundo
               compra en el mes de entrar, así que todavía pueden subir. No se puntúan.
             </p>

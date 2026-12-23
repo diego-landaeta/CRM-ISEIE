@@ -214,7 +214,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
           <p className="text-sm text-muted-foreground">Lo que te corresponde por lo que se ha cobrado de tus formaciones</p>
           <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
-            className="h-8 px-2 rounded-[7px] border border-border bg-card text-[13px]" />
+            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
         </div>
       ) : (
         <PageHeader
@@ -222,7 +222,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           subtitle="Lo que te corresponde por lo que se ha cobrado de tus formaciones"
           actions={(
             <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
-              className="h-8 px-2 rounded-[7px] border border-border bg-card text-[13px]" />
+              className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
           )}
         />
       )}
@@ -334,11 +334,11 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                     } ${c.rige_hoy ? '' : 'opacity-60'}`}>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-sm leading-snug">{c.formacion}</p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
+                      <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
                         {c.proyecto} · {euros(c.precio)} · tu {Number(c.pct)} % · desde el {soloFecha(c.vigente_desde)}
                         {!c.rige_hoy && ' · no vigente'}
                       </p>
-                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                      <p className="text-xs text-muted-foreground tabular-nums">
                         {d
                           ? `${d.alumnos.size} ${d.alumnos.size === 1 ? 'alumno' : 'alumnos'} · ${d.cobros} ${d.cobros === 1 ? 'cobro' : 'cobros'} · ${euros(d.base)} cobrados`
                           : 'sin cobros este mes'}
@@ -387,7 +387,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                   <FilePdf size={20} weight="fill" className="text-destructive shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium truncate">{ficha.brochure.filename_original}</span>
-                    <span className="block text-[11px] text-muted-foreground">
+                    <span className="block text-xs text-muted-foreground">
                       Brochure del curso · versión {ficha.brochure.version}
                       {ficha.brochure.size_bytes ? ` · ${Math.round(ficha.brochure.size_bytes / 1024)} KB` : ''}
                     </span>

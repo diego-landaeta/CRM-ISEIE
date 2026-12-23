@@ -46,12 +46,12 @@ export default function ChannelsConfigPage() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold">Backend pendiente</h2>
-            <span className="inline-flex h-[22px] items-center rounded-[6px] bg-warning-soft px-2 text-[12px] font-medium text-warning-soft-foreground">
+            <span className="inline-flex h-[22px] items-center rounded-[6px] bg-warning-soft px-2 text-xs font-medium text-warning-soft-foreground">
               En breve
             </span>
           </div>
           <p className="mt-1 max-w-4xl text-sm leading-relaxed text-muted-foreground">
-            El endpoint <code className="rounded bg-muted px-1 py-0.5 text-[12px]">/api/project-channels</code> aún no existe.
+            El endpoint <code className="rounded bg-muted px-1 py-0.5 text-xs">/api/project-channels</code> aún no existe.
             Mientras tanto, el panel flotante de la esquina inferior derecha (WhatsApp Web, Webmail) sigue funcionando
             con configuración local en cada navegador.
           </p>
@@ -72,7 +72,7 @@ export default function ChannelsConfigPage() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h4 className="mb-0.5 text-sm font-medium">{c.title}</h4>
-                  <p className="text-[12.5px] leading-relaxed text-muted-foreground">{c.desc}</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{c.desc}</p>
                 </div>
               </article>
             );
@@ -82,7 +82,7 @@ export default function ChannelsConfigPage() {
 
       <section className="flex items-start gap-3 border-b border-border px-4 py-3 lg:px-6">
         <ArrowsClockwise size={16} weight="regular" className="mt-0.5 flex-shrink-0 text-muted-foreground" />
-        <div className="max-w-4xl text-[13px] text-muted-foreground">
+        <div className="max-w-4xl text-sm text-muted-foreground">
           <p className="mb-1 font-medium text-foreground">Mientras llega...</p>
           <p>
             Las plantillas de WhatsApp por proyecto se editan desde la <Link to="/leads" className="text-primary font-medium hover:underline">página de prospectos</Link> &gt; menú &quot;Editar plantillas&quot;.

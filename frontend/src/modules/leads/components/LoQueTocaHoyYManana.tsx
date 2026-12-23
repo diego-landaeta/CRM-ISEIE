@@ -69,7 +69,7 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
       <div className="flex flex-wrap items-start justify-between gap-2 px-4 lg:px-6">
         <div>
           <h2 id="lo-que-toca-titulo" className="text-sm font-semibold">Lo que toca</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Del proceso comercial: a quién hay que escribir o llamar cada día.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Del proceso comercial: a quién hay que escribir o llamar cada día.</p>
         </div>
         {atrasados > 0 && (
           <Link to="/leads/cola?tramo=atrasados"
@@ -107,7 +107,7 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
             {lista.map((p) => (
               <li key={`${p.lead_id}-${p.paso_id ?? p.clave}`}>
                 <button type="button" onClick={() => onAbrir(p.lead_id)}
-                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13.5px] transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
                   <Persona nombre={p.lead_nombre} className="min-w-0 flex-1" debajo={[p.paso_nombre || p.clave, p.producto].filter(Boolean).join(' · ')} />
                   {p.gestora && <span className="flex-none text-xs text-muted-foreground max-sm:hidden">{p.gestora}</span>}
                 </button>
@@ -117,7 +117,7 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
         )}
         {resumen && cuantos(dia) > (lista?.length ?? 0) && (
           <Link to={`/leads/cola?tramo=${dia}`}
-            className="inline-flex items-center gap-1 px-4 py-3 text-[13px] font-medium text-primary hover:underline lg:px-6">
+            className="inline-flex items-center gap-1 px-4 py-3 text-sm font-medium text-primary hover:underline lg:px-6">
             Ver los {cuantos(dia)} de {dia === 'hoy' ? 'hoy' : 'mañana'} en la cola <ArrowRight size={12} weight="bold" />
           </Link>
         )}
@@ -127,17 +127,17 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
           Como enlaces al pie y no como tres botones: en el móvil eran tres cajas apiladas. */}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border/60 px-4 py-3 lg:px-6">
         <Link to="/leads/cola"
-          className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
           <ListChecks size={14} weight="bold" className="text-muted-foreground" aria-hidden="true" /> La cola del día
         </Link>
         {PROCESO_EN_PRUEBAS && (
         <Link to="/leads/seguimiento"
-          className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
           <ArrowCounterClockwise size={14} weight="bold" className="text-muted-foreground" aria-hidden="true" /> Seguimiento de fin de mes
         </Link>
         )}
         <Link to="/leads/proceso"
-          className="inline-flex items-center gap-1.5 rounded-sm text-[13px] font-medium text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
           <Gear size={14} weight="bold" aria-hidden="true" /> Proceso comercial
         </Link>
       </div>

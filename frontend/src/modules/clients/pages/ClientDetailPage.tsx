@@ -205,7 +205,7 @@ export default function ClientDetailPage() {
     const pendiente = Number(c.importe_total || 0) - Number(c.importe_pagado || 0);
     return c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
   });
-  const SECUNDARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40';
+  const SECUNDARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40';
 
   // La forma nueva (pasada 2, J3): la misma que la ficha del prospecto. El nombre y la
   // vuelta, en la barra; las cifras de borde a borde y los bloques separados por líneas.
@@ -387,7 +387,7 @@ export default function ClientDetailPage() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="mb-0.5 flex items-center justify-between gap-2">
-                              <span className="text-[13px] font-semibold capitalize text-foreground">{item.tipo}</span>
+                              <span className="text-sm font-semibold capitalize text-foreground">{item.tipo}</span>
                               <span className="flex-shrink-0 text-xs text-tenue">{fmtDateTime(item.fecha || item.created_at)}</span>
                             </div>
                             <p className="text-sm leading-relaxed text-muted-foreground">{item.nota || '—'}</p>

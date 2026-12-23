@@ -82,10 +82,10 @@ export default function LlamadasZadarma({ ambito }: { ambito: Ambito }) {
     <section className="bg-card px-4 py-5 lg:px-6" aria-labelledby="llamadas-zadarma-titulo">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
         <div className="min-w-0">
-          <h2 id="llamadas-zadarma-titulo" className="text-[15px] font-semibold">
+          <h2 id="llamadas-zadarma-titulo" className="text-base font-semibold">
             Llamadas por Zadarma
           </h2>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Se apuntan solas al colgar, para la extensión que llamó o cogió.
           </p>
         </div>

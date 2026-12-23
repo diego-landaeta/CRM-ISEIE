@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Package, X, PencilSimple, Check, MagnifyingGlass, Star } from '@phosphor-icons/react';
+import { Plus, X, PencilSimple, Check, MagnifyingGlass, Star } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
@@ -103,12 +103,12 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin, alCargar 
     <div className="bg-card border border-border rounded-lg p-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Package size={16} weight="duotone" className="text-info-soft-foreground" />
+          
           Programas de interés
-          <span className="text-[11px] font-normal text-muted-foreground">({items.length})</span>
+          <span className="text-xs font-normal text-muted-foreground">({items.length})</span>
         </h3>
         {!addOpen && (
-          <button onClick={() => setAddOpen(true)} className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1">
+          <button onClick={() => setAddOpen(true)} className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
             <Plus size={12} weight="bold" /> Añadir programa
           </button>
         )}
@@ -149,16 +149,16 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin, alCargar 
                       {it.is_principal && <Star size={12} weight="fill" className="text-warning-soft-foreground" />}
                       <span className="truncate" title={it.product_nombre}>{nombreConCatalogo(it.product_nombre, it.product_pais)}</span>
                     </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Gestor: {it.responsable_id ? <NombreGestora id={it.responsable_id} nombre={it.responsable_nombre || 'sin asignar'} /> : 'sin asignar'}
                       {it.status && ` · ${it.status}`}
                       {!it.is_principal && it.added_via !== 'manual' && (
-                        <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-muted">
+                        <span className="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-muted">
                           {VIA_LABEL[it.added_via] || it.added_via}
                         </span>
                       )}
                     </p>
-                    {it.notas && <p className="text-[11px] text-muted-foreground italic mt-1 line-clamp-2">{it.notas}</p>}
+                    {it.notas && <p className="text-xs text-muted-foreground italic mt-1 line-clamp-2">{it.notas}</p>}
                   </div>
                   {!it.is_principal && isAdmin && can('leads.edit') && it.id != null && (
                     <div className="flex gap-1 flex-shrink-0">
@@ -207,7 +207,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
   return (
     <div className="bg-muted/30 border border-border rounded-md p-3 space-y-2 mb-3">
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Programa *</label>
+        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Programa *</label>
         <div className="relative mb-1">
           <MagnifyingGlass size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar…"
@@ -220,7 +220,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
         </select>
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Gestor (opcional)</label>
+        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Gestor (opcional)</label>
         <select value={responsableId} onChange={(e) => setResponsableId(e.target.value ? Number(e.target.value) : '')}
           className="w-full h-8 px-2 rounded border border-border bg-card text-xs">
           <option value="">— Sin asignar —</option>
@@ -228,7 +228,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
         </select>
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Notas (opcional)</label>
+        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Notas (opcional)</label>
         <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={2}
           className="w-full px-2 py-1 rounded border border-border bg-card text-xs resize-none" />
       </div>

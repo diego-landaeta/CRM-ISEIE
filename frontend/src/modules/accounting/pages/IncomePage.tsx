@@ -92,7 +92,7 @@ function Tipo({ tipo, compartida }: { tipo: string; compartida?: boolean }) {
     ? <span className={`${base} bg-info-soft text-info-soft-foreground`}>Cuota</span>
     : tipo === 'parte'
       ? <span className={`${base} bg-muted text-muted-foreground`}>Misma venta</span>
-      : <span className="text-[13px] text-muted-foreground">Venta</span>;
+      : <span className="text-sm text-muted-foreground">Venta</span>;
   if (!compartida) return etiqueta;
   // Atendida entre dos gestoras: cada una cuenta su parte. Se dice aqui para
   // que un 2,5 en el equipo no parezca un error de la pantalla.
@@ -318,7 +318,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             type="button"
             onClick={() => setRegisterOpen(true)}
             data-recorrido="ventas-nueva"
-            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90"
           >
             <Plus size={14} />
             Nueva venta
@@ -365,7 +365,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             <div hidden={!verFiltros}
               role="dialog"
               aria-label="Filtros de las ventas"
-              className={`absolute left-0 z-20 mt-1 ${verFiltros ? 'flex' : 'hidden'} w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-[10px] border border-border bg-card p-3 shadow-popover [&>span]:flex [&>span]:flex-col [&>span]:items-stretch [&>span]:gap-1 [&_label]:text-[12px] [&_label]:text-muted-foreground [&_select]:h-8 [&_select]:w-full [&_select]:max-w-none [&_input]:h-8 [&_input]:w-full`}
+              className={`absolute left-0 z-20 mt-1 ${verFiltros ? 'flex' : 'hidden'} w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-[10px] border border-border bg-card p-3 shadow-popover [&>span]:flex [&>span]:flex-col [&>span]:items-stretch [&>span]:gap-1 [&_label]:text-xs [&_label]:text-muted-foreground [&_select]:h-8 [&_select]:w-full [&_select]:max-w-none [&_input]:h-8 [&_input]:w-full`}
             >
           {isAdmin && gestores.length > 0 && (
             <span className="inline-flex items-center">
@@ -374,7 +374,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                 id="ingresos-gestora"
                 value={viewUserId}
                 onChange={(e) => setViewUserId(e.target.value)}
-                className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
+                className="h-8 rounded-md border border-border bg-card px-2 text-sm"
               >
                 <option value="all">Todas las gestoras</option>
                 {gestores.map((g) => (
@@ -392,7 +392,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                 id="ingresos-curso"
                 value={filterCurso}
                 onChange={(e) => setFilterCurso(e.target.value)}
-                className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
+                className="h-8 rounded-md border border-border bg-card px-2 text-sm"
               >
                 <option value="all">Todos los cursos</option>
                 {cursos.map((c) => <option key={c} value={c}>{decodificarEntidades(c)}</option>)}
@@ -405,7 +405,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               id="filtro-compartidas"
               value={filterCompartidas}
               onChange={(e) => setFiltros({ reparto: e.target.value })}
-              className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
+              className="h-8 rounded-md border border-border bg-card px-2 text-sm"
             >
               <option value="todas">Todas</option>
               <option value="solo">Solo compartidas</option>
@@ -433,7 +433,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           )}
           {(viewUserId !== 'all' || filterCurso !== 'all' || filterCompartidas !== 'todas' || rango.from !== esteMes.from || rango.to !== esteMes.to) && (
             // Limpia también la dirección.
-            <button type="button" onClick={() => setFiltros.reset()} className="text-[13px] text-primary hover:underline">
+            <button type="button" onClick={() => setFiltros.reset()} className="text-sm text-primary hover:underline">
               Quitar filtros
             </button>
           )}
@@ -508,11 +508,11 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         <div data-recorrido="ventas-por-proyecto" className="border-b border-border bg-card overflow-hidden">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between lg:px-6">
             <span className="text-sm font-semibold">Por proyecto · {activeIssuer.nombre}</span>
-            <span className="text-[11px] text-muted-foreground">{totales.porProyecto.length} con movimiento</span>
+            <span className="text-xs text-muted-foreground">{totales.porProyecto.length} con movimiento</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-muted/40 text-[11px] text-muted-foreground">
+              <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
                   <th className="text-left px-4 py-2 font-bold">Proyecto</th>
                   <th className="text-right px-4 py-2 font-bold">Ventas</th>
@@ -550,13 +550,13 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
       {/* Lo unico que hay que HACER: las ventas que esperan factura. */}
       {totales.pendientesDeFacturar > 0 && (
         <div data-recorrido="ventas-esperan-factura" className="border-b border-border bg-warning-soft px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 lg:px-6">
-          <p className="text-[13px] text-warning-soft-foreground"
+          <p className="text-sm text-warning-soft-foreground"
             title={totales.noRequiereFactura > 0 ? `Otras ${totales.noRequiereFactura} sin factura están marcadas «no requiere factura»` : 'Las demás están facturadas'}>
             <strong>{totales.pendientesDeFacturar}</strong>{' '}
             {totales.pendientesDeFacturar === 1 ? 'venta de estas fechas espera factura' : 'ventas de estas fechas esperan factura'}.
           </p>
           <button type="button" onClick={() => navigate('/accounting/facturas')}
-            className="ml-auto text-[13px] font-medium text-warning-soft-foreground underline underline-offset-2 hover:no-underline">
+            className="ml-auto text-sm font-medium text-warning-soft-foreground underline underline-offset-2 hover:no-underline">
             Ir a facturarlas
           </button>
         </div>
@@ -575,21 +575,21 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
       */}
       {totales.facturasDeAntes?.n > 0 && (
         <details data-recorrido="ventas-facturas-de-antes" className="group border-b border-border px-4 lg:px-6">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-[13px] [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-sm [&::-webkit-details-marker]:hidden">
             <CaretRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
             <span className="font-medium">Facturas que no son de estas ventas</span>
             <span className="tabular-nums text-muted-foreground">{totales.facturasDeAntes.n}</span>
             <span className="ml-auto whitespace-nowrap font-medium tabular-nums">{fmt(totales.facturasDeAntes.importe)}</span>
           </summary>
           <div className="pb-3">
-          <p className="max-w-[70ch] text-[13px] text-muted-foreground">
+          <p className="max-w-[70ch] text-sm text-muted-foreground">
             Una venta a plazos emite una factura por cada cobro, en el mes en que se cobra. Por eso
             Facturación enseña más filas que Ventas en las mismas fechas.
           </p>
           {/* El reparto de Facturacion, TAL CUAL: los mismos numeros que se ven
               alli con este filtro. Si no coinciden, es un fallo. */}
           {totales.facturadoEnPeriodo?.n > 0 && (
-            <p className="mt-1 max-w-[70ch] text-[13px] text-muted-foreground">
+            <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">
               En estas fechas se emitieron <strong>{totales.facturadoEnPeriodo.n}</strong>{' '}
               {totales.facturadoEnPeriodo.n === 1 ? 'factura' : 'facturas'} por{' '}
               <strong>{fmt(totales.facturadoEnPeriodo.importe)}</strong>:{' '}
@@ -738,7 +738,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
                   <Iniciales nombre={r.cliente} neutro className="row-span-3 self-start" />
                   <span className="min-w-0 text-sm font-medium break-words">{r.cliente || 'Sin nombre'}</span>
-                  <span className="text-right text-[13px] font-semibold tabular-nums">{fmt(r.total)}</span>
+                  <span className="text-right text-sm font-semibold tabular-nums">{fmt(r.total)}</span>
                   <span className="truncate text-xs text-muted-foreground">{decodificarEntidades(r.producto) || '—'}</span>
                   <span className={`text-right text-xs ${r.estado === 'pagado' ? 'text-muted-foreground' : 'font-medium text-warning-soft-foreground'}`}>
                     {r.estado === 'pagado' ? 'Pagado' : r.estado === 'parcial' ? `Faltan ${euros(Number(r.total || 0) - Number(r.pagado || 0))}` : 'Sin cobrar'}

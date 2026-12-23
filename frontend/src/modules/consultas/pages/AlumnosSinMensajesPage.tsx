@@ -169,19 +169,19 @@ export default function AlumnosSinMensajesPage() {
           </div>
         )}
 
-        <p data-recorrido="consultas-alumnos-colores" className="border-b border-border/60 px-4 py-2 text-[12.5px] text-muted-foreground lg:px-6">
+        <p data-recorrido="consultas-alumnos-colores" className="border-b border-border/60 px-4 py-2 text-xs text-muted-foreground lg:px-6">
           Días sin contacto desde la matrícula: ámbar desde el día {dias.ambar} y rojo desde el {dias.rojo}.
           La lista se actualiza con el campus una vez al día.
         </p>
 
         {!cargando && total > lista.length && (
-          <p className="border-b border-border bg-info-soft px-4 py-2 text-[13px] text-info-soft-foreground lg:px-6" role="status">
+          <p className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6" role="status">
             Se ven los {lista.length} más antiguos de {total}. Los demás saldrán a medida que se contacte con estos.
           </p>
         )}
 
         {cargando ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
         ) : lista.length === 0 ? (
           <EmptyState icon={UserCircleMinus} title="Nadie sin contactar"
             description={deTodos ? 'Todos los alumnos matriculados tienen ya una conversación con su tutor.' : 'Ya has hablado con todos tus alumnos.'} />
@@ -234,7 +234,7 @@ export default function AlumnosSinMensajesPage() {
           </div>
         )}
         {!deTodos && lista.length > 0 && (
-          <p className="px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+          <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
             Lo que escribas queda en <Link to="/consultas" className="underline">Consultas</Link> como una conversación más.
           </p>
         )}

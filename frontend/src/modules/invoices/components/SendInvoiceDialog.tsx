@@ -53,7 +53,7 @@ export default function SendInvoiceDialog({ invoice, onClose, onSent }: Props) {
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               className="w-full h-9 px-2 mt-1 rounded border border-border bg-background" />
             {!invoice.cliente_email && (
-              <p className="text-warning-soft-foreground text-[11px] mt-1">La factura no tenía email guardado. Verifica antes de enviar.</p>
+              <p className="text-warning-soft-foreground text-xs mt-1">La factura no tenía email guardado. Verifica antes de enviar.</p>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -63,11 +63,11 @@ export default function SendInvoiceDialog({ invoice, onClose, onSent }: Props) {
 
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
           <button onClick={onClose}
-            className="h-9 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted">
+            className="h-8 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted">
             No por ahora
           </button>
           <button onClick={send} disabled={sending}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <PaperPlaneTilt size={14} weight="bold" /> {sending ? 'Enviando…' : 'Enviar'}
           </button>
         </div>

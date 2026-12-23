@@ -337,9 +337,9 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
               tono={r.total > 0 && r.recibidas === r.total ? 'bien' : 'neutro'} />
             {/* Cada moneda por su lado: «356,03 US$ y 600,00 €». */}
             <CifraFranja titulo="Importe recibido"
-              cifra={r.por_moneda ? r.por_moneda.map((s) => euros(s.importe_recibido, s.moneda)).join(' y ') : euros(r.importe_recibido)} />
+              cifra={r.por_moneda?.length ? r.por_moneda.map((s) => euros(s.importe_recibido, s.moneda)).join(' y ') : euros(r.importe_recibido || 0)} />
             <CifraFranja titulo="Acordado"
-              cifra={r.por_moneda ? r.por_moneda.map((s) => euros(s.importe_acordado, s.moneda)).join(' y ') : euros(r.importe_acordado)} />
+              cifra={r.por_moneda?.length ? r.por_moneda.map((s) => euros(s.importe_acordado, s.moneda)).join(' y ') : euros(r.importe_acordado || 0)} />
           </FranjaCifras>
         )}
         {!datos || datos.facturas.length === 0 ? (
@@ -545,7 +545,7 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
             {sinFicha.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 py-1.5">
                 <Persona nombre={r.nombre} debajo={r.email} />
-                {!r.active && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
+                {!r.active && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
                 <Button size="sm" variant="outline" className="ml-auto" onClick={() => setParaRedactora(r)}>
                   <Plus size={13} weight="bold" className="mr-1.5" /> Crear su ficha
                 </Button>

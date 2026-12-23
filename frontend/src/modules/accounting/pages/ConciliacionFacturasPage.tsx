@@ -187,7 +187,7 @@ export default function ConciliacionFacturasPage() {
             <VerRecorrido id="conciliacion-facturas" listo={!cargando} />
             {r && r.seguras > 0 && (
           <button type="button" onClick={() => setConfirmar(true)} disabled={cargando || todas} data-recorrido="conciliacion-todas"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
             <LinkSimple size={14} weight="bold" /> Enlazar todas las seguras ({r.seguras})
           </button>
         )}
@@ -197,15 +197,15 @@ export default function ConciliacionFacturasPage() {
 
       <FilaFiltros recorrido="conciliacion-filtros">
         <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus"
-          className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]">
+          className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-sm">
           <option value="">Los campus de arriba</option>
           {misCampus.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
         </select>
         <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mes"
-          className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]" />
+          className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-sm" />
         {mes && (
           <button type="button" onClick={() => setMes('')}
-            className="h-8 px-2 rounded-md text-[13px] text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+            className="h-8 px-2 rounded-md text-sm text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             Todos los meses
           </button>
         )}
@@ -239,7 +239,7 @@ export default function ConciliacionFacturasPage() {
             ) : (
               <div className="relative overflow-x-auto">
                 <table className="w-full text-sm block sm:table [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-                  <thead className="hidden sm:table-header-group text-left text-[12px] text-muted-foreground">
+                  <thead className="hidden sm:table-header-group text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Factura</th>
                       <th className="px-3 py-2 font-medium">Cliente</th>
@@ -256,20 +256,20 @@ export default function ConciliacionFacturasPage() {
                         </td>
                         <td className="px-3 py-2 sm:min-w-[10rem] max-sm:col-start-1 max-sm:row-start-1">
                           <span className="font-medium">{f.cliente_nombre}</span>
-                          {f.cliente_email && <span className="block text-[11px] text-muted-foreground break-all">{f.cliente_email}</span>}
+                          {f.cliente_email && <span className="block text-xs text-muted-foreground break-all">{f.cliente_email}</span>}
                         </td>
                         <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold max-sm:col-start-2 max-sm:row-start-1">{euros(f.total)}</td>
                         <td className="px-3 py-2 sm:min-w-[16rem] max-sm:col-span-2 max-sm:row-start-3">
                           {f.candidatos.length === 0 ? (
-                            <span className="text-[11px] text-muted-foreground"><span title={`Mismo importe, cliente y fecha a ${datos.dias} días`}>Sin cobro que case</span></span>
+                            <span className="text-xs text-muted-foreground"><span title={`Mismo importe, cliente y fecha a ${datos.dias} días`}>Sin cobro que case</span></span>
                           ) : (
                             <ul className="space-y-2">
                               {f.candidatos.map((c) => (
                                 <li key={c.payment_id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                   <span className="whitespace-nowrap">{fecha(c.fecha)}</span>
                                   <span className="font-medium">{c.cliente || 'Sin nombre'}</span>
-                                  <Link to={`/ventas/${c.conversion_id}`} className="text-[11px] text-primary hover:underline">Venta {c.conversion_id}</Link>
-                                  <span className="text-[11px] text-muted-foreground">{POR[c.por]} · {c.dias} día{c.dias === 1 ? '' : 's'}</span>
+                                  <Link to={`/ventas/${c.conversion_id}`} className="text-xs text-primary hover:underline">Venta {c.conversion_id}</Link>
+                                  <span className="text-xs text-muted-foreground">{POR[c.por]} · {c.dias} día{c.dias === 1 ? '' : 's'}</span>
                                   {c.segura && <Seguro />}
                                   <button type="button" onClick={() => enlazar(f.id, c.payment_id, f.codigo)}
                                     disabled={enlazando !== null}
@@ -300,7 +300,7 @@ export default function ConciliacionFacturasPage() {
             ) : (
               <div className="relative overflow-x-auto">
                 <table className="w-full text-sm block sm:table [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-                  <thead className="hidden sm:table-header-group text-left text-[12px] text-muted-foreground">
+                  <thead className="hidden sm:table-header-group text-left text-xs text-muted-foreground">
                     <tr>
                       <th className="px-3 py-2 font-medium">Cobro</th>
                       <th className="px-3 py-2 font-medium">Cliente</th>
@@ -313,11 +313,11 @@ export default function ConciliacionFacturasPage() {
                       <tr key={c.id} className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3 max-sm:[&>td]:!p-0">
                         <td className="px-3 py-2 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-2">
                           <span className="font-semibold">{fecha(c.fecha)}</span>
-                          <span className="block text-[11px] text-muted-foreground">{c.campus}{c.de_stripe ? ' · Stripe' : c.metodo ? ` · ${c.metodo}` : ''}</span>
+                          <span className="block text-xs text-muted-foreground">{c.campus}{c.de_stripe ? ' · Stripe' : c.metodo ? ` · ${c.metodo}` : ''}</span>
                         </td>
                         <td className="px-3 py-2 sm:min-w-[10rem] max-sm:col-start-1 max-sm:row-start-1">
                           <span className="font-medium">{c.cliente || 'Sin nombre'}</span>
-                          <Link to={`/ventas/${c.conversion_id}`} className="block text-[11px] text-primary hover:underline">
+                          <Link to={`/ventas/${c.conversion_id}`} className="block text-xs text-primary hover:underline">
                             Venta {c.conversion_id}{c.producto ? ` · ${c.producto}` : ''}
                           </Link>
                         </td>
@@ -329,7 +329,7 @@ export default function ConciliacionFacturasPage() {
                                 <li key={f.invoice_id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                   <span className="font-semibold">{f.codigo}</span>
                                   <span className="whitespace-nowrap">{fecha(f.fecha)}</span>
-                                  <span className="text-[11px] text-muted-foreground">{POR[f.por]} · {f.dias} día{f.dias === 1 ? '' : 's'}</span>
+                                  <span className="text-xs text-muted-foreground">{POR[f.por]} · {f.dias} día{f.dias === 1 ? '' : 's'}</span>
                                   {f.segura && <Seguro />}
                                   <button type="button" onClick={() => enlazar(f.invoice_id, c.id, f.codigo)}
                                     disabled={enlazando !== null}
@@ -347,7 +347,7 @@ export default function ConciliacionFacturasPage() {
                               Emitir factura <ArrowRight size={12} weight="bold" />
                             </button>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground">{FUERA[c.fuera_de_cola || ''] || 'Fuera de la cola'}</span>
+                            <span className="text-xs text-muted-foreground">{FUERA[c.fuera_de_cola || ''] || 'Fuera de la cola'}</span>
                           )}
                         </td>
                       </tr>

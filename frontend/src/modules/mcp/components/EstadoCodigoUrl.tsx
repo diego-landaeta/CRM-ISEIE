@@ -82,7 +82,7 @@ export default function EstadoCodigoUrl({ codigo, tokenId, onCambio }: {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className={`inline-flex items-start gap-1 text-[12px] ${color}`}>
+        <span className={`inline-flex items-start gap-1 text-xs ${color}`}>
           <Icono size={12} weight="bold" className="mt-0.5 shrink-0" /> {codigo.texto}
         </span>
         {codigo.estado !== 'bloqueada' && hayAutorizadaCerrada && (
@@ -90,7 +90,7 @@ export default function EstadoCodigoUrl({ codigo, tokenId, onCambio }: {
             type="button"
             onClick={desbloquear}
             disabled={desbloqueando}
-            className="inline-flex shrink-0 items-center gap-1 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium"
+            className="inline-flex shrink-0 items-center gap-1 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
           ><LockKeyOpen size={12} weight="bold" /> Desbloquear desde aquí</button>
         )}
         {codigo.estado !== 'bloqueada' && (
@@ -99,7 +99,7 @@ export default function EstadoCodigoUrl({ codigo, tokenId, onCambio }: {
             onClick={sacarCodigo}
             disabled={pidiendo}
             title="El código solo vale para esta URL"
-            className="inline-flex shrink-0 items-center gap-1 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium"
+            className="inline-flex shrink-0 items-center gap-1 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
           ><LockKey size={12} weight="bold" /> {elCodigo ? 'Sacar otro' : 'Sacar código'}</button>
         )}
       </div>
@@ -109,16 +109,16 @@ export default function EstadoCodigoUrl({ codigo, tokenId, onCambio }: {
           <button
             type="button"
             onClick={() => { navigator.clipboard?.writeText(elCodigo.codigo); toast({ title: 'Código copiado' }); }}
-            className="inline-flex items-center gap-1 text-[12px] font-semibold text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
           ><Copy size={12} weight="bold" /> Copiar</button>
-          <span className="text-[12px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Caduca en {Math.floor(quedan / 60)}:{String(quedan % 60).padStart(2, '0')} y vale una sola vez, solo para esta URL.
             Díselo a Claude: «mi código es {elCodigo.codigo}».
           </span>
         </div>
       )}
       {!elCodigo && codigo.estado !== 'bloqueada' && (
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Claude te pide el código la primera vez que se conecta con esta URL; después no lo vuelve a pedir.
         </p>
       )}
@@ -166,7 +166,7 @@ export function FilaConexion({ conexion: c, onCambio, deOtraPersona = false }: {
 
   const pendiente = c.estado === 'pendiente';
   return (
-    <li className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1 text-[12px] ${
+    <li className={`flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border px-2 py-1 text-xs ${
       pendiente ? 'border-warning bg-warning-soft' : 'border-border bg-card'}`}
     >
       <span className="inline-flex items-center gap-1 font-semibold">
@@ -186,14 +186,14 @@ export function FilaConexion({ conexion: c, onCambio, deOtraPersona = false }: {
             type="button"
             onClick={() => decidir('autorizar')}
             disabled={ocupado}
-            className="inline-flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium"
+            className="inline-flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
           ><CheckCircle size={12} weight="bold" /> Autorizar</button>
         )}
         <button
           type="button"
           onClick={() => decidir('rechazar')}
           disabled={ocupado}
-          className="inline-flex items-center gap-1 border border-border bg-card text-destructive hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium"
+          className="inline-flex items-center gap-1 border border-border bg-card text-destructive hover:bg-muted disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"
         ><XCircle size={12} weight="bold" /> {pendiente ? 'Rechazar' : 'Quitar'}</button>
       </span>
     </li>

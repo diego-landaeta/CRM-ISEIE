@@ -65,10 +65,10 @@ export default function AnularFacturaDialog({ invoice, onClose, onAnulada }: {
           )}
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} disabled={working} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} disabled={working} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button onClick={anular} disabled={working || !valido}
             title={valido ? undefined : 'Indica el motivo para poder anular'}
-            className="h-9 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+            className="h-8 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <X size={14} weight="bold" /> {working ? 'Anulando…' : 'Anular y emitir su abono'}
           </button>
         </div>

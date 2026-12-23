@@ -52,13 +52,13 @@ function CaminoEnElMovil() {
       {pantallas.map((p, i) => (
         <div key={p.titulo} className="flex items-center gap-3">
           <div className="w-[132px] rounded-lg border border-border bg-muted/40 overflow-hidden">
-            <div className="bg-success text-success-foreground text-[10px] font-semibold px-2 py-1.5 truncate">
+            <div className="bg-success text-success-foreground text-xs font-semibold px-2 py-1.5 truncate">
               {p.titulo}
             </div>
             <ul className="p-1.5 space-y-1">
               {p.filas.map((f) => (
                 <li key={f}
-                  className={`text-[10px] leading-tight px-1.5 py-1 rounded ${
+                  className={`text-[11px] leading-tight px-1.5 py-1 rounded ${
                     f === p.marca
                       ? 'bg-success text-success-foreground font-semibold'
                       : 'text-muted-foreground'
@@ -67,7 +67,7 @@ function CaminoEnElMovil() {
                 </li>
               ))}
             </ul>
-            <p className="text-[9px] text-muted-foreground px-2 pb-1.5 border-t border-border pt-1">{p.pie}</p>
+            <p className="text-xs text-muted-foreground px-2 pb-1.5 border-t border-border pt-1">{p.pie}</p>
           </div>
           {i < pantallas.length - 1 && (
             <span className="text-muted-foreground/50 text-lg" aria-hidden="true">→</span>

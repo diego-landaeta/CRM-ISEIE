@@ -71,7 +71,7 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
           <div className="min-w-0">
             <h2 id="audit-title" className="font-semibold text-sm">Historial de auditoría</h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">{doc.number}</p>
+            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{doc.number}</p>
           </div>
           <button
             type="button"
@@ -134,8 +134,8 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
                         )}
                         {e.metadata && Object.keys(e.metadata).length > 0 && (
                           <details className="mt-1">
-                            <summary className="cursor-pointer text-[11px] opacity-70 hover:opacity-100">Metadata</summary>
-                            <pre className="text-[10px] mt-1 bg-background border border-border rounded p-2 overflow-x-auto">{JSON.stringify(e.metadata, null, 2)}</pre>
+                            <summary className="cursor-pointer text-xs opacity-70 hover:opacity-100">Metadata</summary>
+                            <pre className="text-[11px] mt-1 bg-background border border-border rounded p-2 overflow-x-auto">{JSON.stringify(e.metadata, null, 2)}</pre>
                           </details>
                         )}
                       </div>

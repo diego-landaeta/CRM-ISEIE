@@ -91,7 +91,7 @@ function TodosLosCampus() {
             type="button"
             onClick={() => cargar(true)}
             disabled={actualizando}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
           >
             <ArrowsClockwise size={15} className={actualizando ? 'animate-spin' : undefined} /> Actualizar
           </button>

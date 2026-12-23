@@ -150,7 +150,7 @@ export default function FormacionesPage() {
                 <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
                 <input
                   value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar formación"
-                  aria-label="Buscar formación" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-tenue"
+                  aria-label="Buscar formación" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue"
                 />
                 {texto && (
                   <button type="button" onClick={() => setTexto('')} aria-label="Limpiar búsqueda" className="text-muted-foreground hover:text-foreground">
@@ -162,7 +162,7 @@ export default function FormacionesPage() {
           >
             {cifras && (
               <div className="flex items-center gap-2 sm:ml-auto">
-                <span className="text-[12.5px] text-muted-foreground" aria-hidden="true">Ordenar por</span>
+                <span className="text-xs text-muted-foreground" aria-hidden="true">Ordenar por</span>
                 <Segmentado etiqueta="Ordenar por" opciones={ORDENES} valor={orden} onCambiar={(k) => setOrden(k as OrdenFormaciones)} />
               </div>
             )}
@@ -173,8 +173,8 @@ export default function FormacionesPage() {
               alGuardar={() => { alumnosApi.delCampus(campus.id!).then((r) => setAlumnos(r.data ?? null)).catch(() => {}); }} />
           )}
 
-          {error && <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>}
-          {cargando && <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>}
+          {error && <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>}
+          {cargando && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
           {!cargando && !error && visibles.length === 0 && (
             <EmptyState icon={BookOpen}
               title={texto ? 'Ninguna formación con ese nombre.' : 'Este campus aún no tiene formaciones en el catálogo.'} />

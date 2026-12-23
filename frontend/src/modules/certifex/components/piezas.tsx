@@ -218,7 +218,7 @@ export function Buscador({ id, valor, alCambiar, placeholder, autoFocus }: { id:
         autoFocus={autoFocus}
         onChange={(e) => alCambiar(e.target.value)}
         placeholder={placeholder}
-        className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
+        className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
       />
     </div>
   );
@@ -234,7 +234,7 @@ export function AvisoDireccionPublica({ conexion }: { conexion: ConexionCertifex
   const d = conexion?.conectado ? conexion.direccionPublica : undefined;
   if (!d || d.ok) return null;
   return (
-    <div role="status" className="flex items-start gap-2.5 border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+    <div role="status" className="flex items-start gap-2.5 border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
       <LinkBreak size={16} className="mt-0.5 flex-none" aria-hidden />
       <div>
         <p className="font-medium">Los enlaces a Certifex no abren desde fuera</p>
@@ -269,7 +269,7 @@ export const TITULO_SIN_DNI = 'Falta el DNI (o NIE o pasaporte) del alumno: es o
  */
 export function AvisoCasiListo() {
   return (
-    <div role="note" className="border-b border-border bg-info-soft px-4 py-2 text-[13px] text-info-soft-foreground lg:px-6">
+    <div role="note" className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6">
       {/* Una línea; lo demás, al pulsarla. */}
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
@@ -277,7 +277,7 @@ export function AvisoCasiListo() {
           <span className="min-w-0 font-medium">El DNI del alumno es obligatorio en el diploma</span>
           <CaretDown size={14} className="flex-none transition-transform group-open:rotate-180" aria-hidden />
         </summary>
-        <p className="mt-1 max-w-[80ch] pl-6 text-[13px] leading-5">
+        <p className="mt-1 max-w-[80ch] pl-6 text-sm leading-5">
           {FIRMA_EN_DIPLOMA
             ? 'La firma del alumno se coge de su solicitud de admisión o se sube en «Revisar datos antes de aprobar», y se imprime sobre «El interesado». '
             : 'La firma de la institución ya va impresa. La del alumno no va en el diploma: sobre «El interesado» sale solo su nombre. '}

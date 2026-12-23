@@ -61,7 +61,7 @@ function KpiSmall({ label, value, hint, tone }) {
   }[tone] || '';
   return (
     <div className="rounded-2xl bg-card border border-border p-5">
-      <div className="text-[11px] font-semibold text-muted-foreground mb-2">{label}</div>
+      <div className="text-xs font-semibold text-muted-foreground mb-2">{label}</div>
       <div className={`text-2xl font-semibold tracking-tight tabular-nums ${toneClass}`}>{value}</div>
       {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
     </div>
@@ -177,7 +177,7 @@ export default function SalesPage() {
               URL.revokeObjectURL(url);
             }}
             disabled={!filtered.length}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-card border border-border text-sm font-medium hover:bg-muted transition-colors text-foreground flex-1 sm:flex-none disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Download size={14} weight="bold" />
             Exportar
@@ -185,7 +185,7 @@ export default function SalesPage() {
           <button
             type="button"
             onClick={() => setRegisterOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors flex-1 sm:flex-none"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors flex-1 sm:flex-none"
           >
             <Plus size={14} weight="bold" />
             Nueva venta
@@ -221,7 +221,7 @@ export default function SalesPage() {
             <button
               type="button"
               onClick={() => setViewUserId('all')}
-              className="text-[11px] text-primary hover:underline"
+              className="text-xs text-primary hover:underline"
             >
               Quitar filtro
             </button>
@@ -260,7 +260,7 @@ export default function SalesPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por prospecto, producto o referencia…"
-            className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+            className="w-full h-9 pl-9 pr-3 rounded-lg border border-border bg-card text-foreground text-sm placeholder:text-muted-foreground focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 outline-none transition-all"
           />
         </div>
 
@@ -276,7 +276,7 @@ export default function SalesPage() {
               }`}
             >
               {s.label}
-              <span className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[10px] font-semibold ${
+              <span className={`inline-flex items-center justify-center min-w-[20px] h-[18px] px-1.5 rounded-full text-[11px] font-semibold ${
                 status === s.id ? 'bg-background/15' : 'bg-muted'
               }`}>
                 {counts[s.id] || 0}
@@ -291,7 +291,7 @@ export default function SalesPage() {
 
       {/* Tabla */}
       <div className="rounded-2xl border border-border bg-card overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.5fr_1.2fr_0.9fr_0.9fr_0.7fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold text-muted-foreground">
+        <div className="hidden md:grid grid-cols-[1.5fr_1.2fr_0.9fr_0.9fr_0.7fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-xs font-bold text-muted-foreground">
           <div>Prospecto</div>
           <div>Producto</div>
           <div className="text-right">Total</div>
@@ -330,26 +330,26 @@ export default function SalesPage() {
                   <div className="flex items-start justify-between gap-3 md:block min-w-0">
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{c.lead_nombre || '—'}</div>
-                      <div className="text-[11px] text-muted-foreground truncate">{c.lead_email || `lead #${c.lead_id}`}</div>
+                      <div className="text-xs text-muted-foreground truncate">{c.lead_email || `lead #${c.lead_id}`}</div>
                     </div>
-                    <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_BADGE[status] || ''}`}>
+                    <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}
                     </span>
                   </div>
                   <div className="min-w-0 mt-1 md:mt-0">
                     <div className="truncate text-xs md:text-sm">{c.producto_nombre || '—'}</div>
-                    <div className="text-[11px] text-muted-foreground">{formatDate(c.fecha_conversion || c.created_at)}</div>
+                    <div className="text-xs text-muted-foreground">{formatDate(c.fecha_conversion || c.created_at)}</div>
                   </div>
                   <div className="flex justify-between gap-4 md:block mt-2 md:mt-0 md:text-right text-sm">
-                    <span className="text-[10px] text-muted-foreground md:hidden">Total</span>
+                    <span className="text-xs text-muted-foreground md:hidden">Total</span>
                     <span className="tabular-nums font-medium">{formatMoney(c.importe_total, c.moneda || 'EUR')}</span>
                   </div>
                   <div className="flex justify-between gap-4 md:block md:text-right text-sm">
-                    <span className="text-[10px] text-muted-foreground md:hidden">Pagado</span>
+                    <span className="text-xs text-muted-foreground md:hidden">Pagado</span>
                     <span className="tabular-nums text-muted-foreground">{formatMoney(c.importe_pagado, c.moneda || 'EUR')}</span>
                   </div>
                   <div className="hidden md:flex md:justify-center">
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${STATUS_BADGE[status] || ''}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}
                     </span>
                   </div>

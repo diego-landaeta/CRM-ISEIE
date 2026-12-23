@@ -170,12 +170,12 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
                 <tr key={c.id} className={`border-b border-border last:border-0 ${c.active ? '' : 'opacity-60'}`}>
                   <td className="px-4 py-3">
                     <p className="font-semibold">{c.label}</p>
-                    {!c.active && <p className="text-[11px] text-muted-foreground">Apagada: sus URLs no traen nada</p>}
+                    {!c.active && <p className="text-xs text-muted-foreground">Apagada: sus URLs no traen nada</p>}
                   </td>
                   <td className="px-4 py-3"><ParaQuien c={c} /></td>
                   <td className="px-4 py-3">
                     <p>{c.creado_por || '—'}</p>
-                    <p className="text-[11px] text-muted-foreground">{fecha(c.created_at)}</p>
+                    <p className="text-xs text-muted-foreground">{fecha(c.created_at)}</p>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
                     {c.personas_con_url
@@ -185,7 +185,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
                   <td className="px-4 py-3 text-muted-foreground">{fecha(c.ultimo_uso_claude)}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-2">
-                      {c.mcp_mio && <code className="text-[12px] text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
+                      {c.mcp_mio && <code className="text-xs text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
                       <button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
                         className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] px-2 text-xs font-medium text-primary hover:bg-muted disabled:opacity-50">
                         <Robot size={12} /> {c.mcp_mio ? 'URL nueva' : 'Sacar mi URL'}
@@ -194,7 +194,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
                     {/* Los dos tiempos de la URL (#192 y #194, Diego 05/10). */}
                     {c.mcp_mio && (
                       <div className="mt-1 space-y-0.5">
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-xs text-muted-foreground">
                           {!c.mcp_mio.vivo ? 'Caducada: saca una URL nueva'
                             : c.mcp_mio.expires_at ? `La URL caduca el ${fecha(c.mcp_mio.expires_at)}` : 'La URL no caduca'}
                         </p>

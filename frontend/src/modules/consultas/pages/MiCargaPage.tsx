@@ -98,15 +98,15 @@ export default function MiCargaPage() {
           actions={<VerRecorrido id="consultas-carga" listo={!!datos} />} />
 
         {error && !datos ? (
-          <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">
+          <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">
             No se ha podido cargar tu carga de trabajo: {error}
           </p>
         ) : !datos ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
         ) : (
           <>
             {datos.desactualizada && (
-              <div role="status" className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6">
+              <div role="status" className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2 text-sm text-warning-soft-foreground lg:px-6">
                 <Warning size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>
                   {datos.actual
@@ -136,7 +136,7 @@ export default function MiCargaPage() {
                     {NIVELES.map((n) => (
                       <button key={n.valor} type="button" role="radio" aria-checked={nivel === n.valor}
                         onClick={() => { setNivel(n.valor); setFaltaNivel(false); }}
-                        className={`h-8 rounded-[7px] border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${nivel === n.valor ? 'border-primary bg-info-soft text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}>
+                        className={`h-8 rounded-[7px] border px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${nivel === n.valor ? 'border-primary bg-info-soft text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}>
                         {n.texto}
                       </button>
                     ))}
@@ -147,7 +147,7 @@ export default function MiCargaPage() {
                     className={`${inputClass} h-auto py-2`} />
                 </Field>
                 <div data-recorrido="consultas-carga-guardar" className="flex items-center justify-between gap-2">
-                  <span className="text-[12.5px] text-muted-foreground">
+                  <span className="text-xs text-muted-foreground">
                     {datos.actual ? `Última actualización: ${fechaHora(datos.actual.created_at)}` : 'Sin actualizar todavía'}
                   </span>
                   <Button onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</Button>
@@ -157,7 +157,7 @@ export default function MiCargaPage() {
 
             <Seccion titulo="Historial" data-recorrido="consultas-carga-historial" sinRelleno={datos.historial.length > 0}>
               {datos.historial.length === 0 ? (
-                <p className="text-[13px] text-muted-foreground">Sin cambios todavía.</p>
+                <p className="text-sm text-muted-foreground">Sin cambios todavía.</p>
               ) : (
                 <ul aria-label="Historial de la carga">
                   {datos.historial.map((h) => (

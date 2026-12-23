@@ -153,7 +153,7 @@ function BloqueCampus({ c }: { c: CampusDelAlumno }) {
           {c.cursos.map((k) => <FilaCurso key={k.id} curso={k} />)}
         </ul>
       )}
-      {c.avisoNotas && <p className="text-[11px] text-muted-foreground">{c.avisoNotas}</p>}
+      {c.avisoNotas && <p className="text-xs text-muted-foreground">{c.avisoNotas}</p>}
     </section>
   );
 }

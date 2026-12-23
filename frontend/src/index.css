@@ -272,7 +272,7 @@
   }
 
   :is(#main-content, [role="dialog"]) table:not(.tabla-libre, .markdown-body table) > thead > tr > th {
-    font-size: 0.78125rem;                /* 12,5 px */
+    font-size: 0.75rem;                   /* 12 px, como el resto de lo secundario */
     font-weight: 500;
     line-height: 1.25rem;
     letter-spacing: normal;
@@ -374,6 +374,23 @@
      Con variante: `max-sm:sin-barra`. */
   .sin-barra { scrollbar-width: none; }
   .sin-barra::-webkit-scrollbar { display: none; }
+
+  /* Lo que no dice su tamaño sale a 13, no a los 16 del navegador (rediseño #1441). */
+  #main-content { font-size: 0.8125rem; line-height: 1.25rem; }
+
+  /* Una fila de filtros montada a mano (rediseño #1441). En el móvil no se parte en cuatro
+     líneas: se desliza con el dedo, con el buscador delante. En el PC, los desplegables
+     encogen antes de bajar. Dentro no puede ir nada que abra un panel propio: se recortaría. */
+  .fila-desliza > select { min-width: 0; }
+  @media (max-width: 639px) {
+    .fila-desliza { position: relative; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .fila-desliza::-webkit-scrollbar { display: none; }
+    .fila-desliza > * { flex: none; margin-left: 0; }
+    .fila-desliza .flex-wrap { flex-wrap: nowrap; }
+    .fila-desliza p, .fila-desliza span { white-space: nowrap; }
+    .fila-desliza > select { width: auto; max-width: 62vw; }
+    .fila-desliza > :has(> input[placeholder]), .fila-desliza > input[placeholder] { order: -1; width: 62vw; max-width: none; }
+  }
 
   /* El aviso de «hay más» al final de una fila que desliza: un hueco de 24 px
      pegado al borde derecho que pasa del fondo transparente al de la página.

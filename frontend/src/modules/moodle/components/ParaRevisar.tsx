@@ -121,7 +121,7 @@ export default function ParaRevisar({ proyectoId, version, onVer }: {
               aria-expanded={activo}
               onClick={() => setAbierto(activo ? null : c.clave)}
               className={cn(
-                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40',
+                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40',
                 activo ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
@@ -149,7 +149,7 @@ export default function ParaRevisar({ proyectoId, version, onVer }: {
                   <p className="truncate text-sm font-medium">{c.nombre.trim()}</p>
                   <p className="text-xs text-muted-foreground">{caso.detalle(c)}</p>
                 </div>
-                <button type="button" onClick={() => onVer(c)} className="shrink-0 rounded-[7px] px-2.5 py-1 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Ver</button>
+                <button type="button" onClick={() => onVer(c)} className="shrink-0 rounded-[7px] px-2.5 py-1 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Ver</button>
               </li>
             );
           })}

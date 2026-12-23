@@ -257,7 +257,7 @@ export default function BotonRecorrido({ className, lateral = false, extraGenera
           aria-expanded={deLaPantalla.length > 1 ? abierto : undefined}
           title={`Abre ${queAbre}`}
           data-abre={deLaPantalla.length === 1 ? 'pantalla' : deLaPantalla.length === 0 ? 'general' : 'menu'}
-          className="inline-flex items-center gap-1.5 rounded-l-md px-2.5 text-[13px] font-medium hover:bg-muted"
+          className="inline-flex items-center gap-1.5 rounded-l-md px-2.5 text-sm font-medium hover:bg-muted"
         >
           <Compass size={16} weight="bold" aria-hidden="true" />
           <span className="hidden sm:inline">Recorrido</span>

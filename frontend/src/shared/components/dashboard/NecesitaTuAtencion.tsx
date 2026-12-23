@@ -200,7 +200,7 @@ export default function NecesitaTuAtencion({ sinPrimario = false, sinGestora = n
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{f.titulo}</p>
-                <p className="truncate text-[13px] text-muted-foreground">{f.detalle}</p>
+                <p className="truncate text-sm text-muted-foreground">{f.detalle}</p>
               </div>
               {/* Un solo botón azul por zona: el de la primera fila (ninguno con `sinPrimario`). */}
               <Button type="button" size="sm" variant={i === 0 && !sinPrimario ? 'default' : 'outline'} onClick={() => navigate(f.a)}>
@@ -217,7 +217,7 @@ export default function NecesitaTuAtencion({ sinPrimario = false, sinGestora = n
         </div>
       )}
       {!cargando && visibles.length === 0 && (
-        <p className="flex items-center gap-2 border-b border-border/60 px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
+        <p className="flex items-center gap-2 border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
           <CheckCircle size={16} className="text-success" aria-hidden="true" />
           Nada pendiente por aquí. Todo al día.
         </p>

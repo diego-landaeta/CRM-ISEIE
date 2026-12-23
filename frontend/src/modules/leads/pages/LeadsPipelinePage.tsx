@@ -115,23 +115,23 @@ function LeadCard({ lead, onClick, onDragStart, onDragEnd }: LeadCardProps) {
     >
       {/* 1. Quién es */}
       <div className="flex h-9 min-w-0 items-center gap-2.5">
-        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-semibold flex-shrink-0 ${avatarColorFor(lead.id)}`}>
+        <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-semibold flex-shrink-0 ${avatarColorFor(lead.id)}`}>
           {getInitials(lead.nombre)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold leading-tight truncate">{lead.nombre}</p>
-          <p className="text-[11.5px] text-muted-foreground truncate">{lead.email || 'Sin correo'}</p>
+          <p className="text-sm font-semibold leading-tight truncate">{lead.nombre}</p>
+          <p className="text-xs text-muted-foreground truncate">{lead.email || 'Sin correo'}</p>
         </div>
         <DotsSixVertical size={14} className="text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
       </div>
 
       {/* 2. Qué le interesa (siempre la línea, aunque no haya programa) */}
-      <p className="h-5 truncate text-[12px] leading-5 text-muted-foreground" title={lead.producto_interes || undefined}>
+      <p className="h-5 truncate text-xs leading-5 text-muted-foreground" title={lead.producto_interes || undefined}>
         {lead.producto_interes || 'Sin programa de interés'}
       </p>
 
       {/* 3. Próximo contacto y canal */}
-      <div className="flex h-6 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[11.5px] text-muted-foreground">
+      <div className="flex h-6 min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-xs text-muted-foreground">
         {info ? (
           <span className={`inline-flex shrink-0 items-center gap-1 font-semibold px-1.5 py-0.5 rounded ${info.classes}`}>
             <CalendarBlank size={11} weight="bold" />
@@ -144,7 +144,7 @@ function LeadCard({ lead, onClick, onDragStart, onDragEnd }: LeadCardProps) {
       </div>
 
       {/* 4. Gestora y antigüedad */}
-      <div className="flex h-5 min-w-0 items-center gap-1 border-t border-border/60 pt-2 text-[11.5px] text-muted-foreground">
+      <div className="flex h-5 min-w-0 items-center gap-1 border-t border-border/60 pt-2 text-[11px] text-muted-foreground">
         <User size={12} weight="regular" className="shrink-0" />
         {/* En ISEIE, el nombre de la gestora lleva su ficha (NombreGestora). */}
         {quien ? (
@@ -349,7 +349,7 @@ export default function LeadsPipelinePage() {
             <button
               onClick={() => setFormOpen(true)}
               aria-label="Nuevo prospecto"
-              className="flex items-center gap-2 h-9 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2"
+              className="flex items-center gap-2 h-8 px-3 sm:px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2"
             >
               <Plus size={16} weight="bold" /> <span className="hidden sm:inline">Nuevo prospecto</span>
             </button>
@@ -360,8 +360,8 @@ export default function LeadsPipelinePage() {
       {/* Filtros de próximo contacto */}
       {/* Pasada 3: una fila sin caja y sin emojis; el elegido, en gris marcado (es un filtro). */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3" role="group" aria-label="Próximo contacto">
-        <span className="text-[13px] text-muted-foreground">Próximo contacto</span>
-        <div className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5 text-[13px]">
+        <span className="text-sm text-muted-foreground">Próximo contacto</span>
+        <div className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5 text-sm">
           {([
             { k: 'todos', label: 'Todos' },
             { k: 'vencidos', label: 'Vencidos' },
@@ -383,7 +383,7 @@ export default function LeadsPipelinePage() {
             </button>
           ))}
         </div>
-        <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">
+        <span className="ml-auto text-sm text-muted-foreground tabular-nums">
           {filteredCount} visibles
         </span>
       </div>
@@ -416,7 +416,7 @@ export default function LeadsPipelinePage() {
               <div className="mb-2 border-b border-border px-1 pb-2 pt-1">
                 <div className="flex h-7 items-center gap-2">
                   <div className={`w-2 h-2 rounded-full ${col.dot}`} />
-                  <span className="text-[13px] font-semibold">{col.label}</span>
+                  <span className="text-sm font-semibold">{col.label}</span>
                   <span className="text-xs text-tenue tabular-nums">{colLeads.length}</span>
                 </div>
               </div>
@@ -440,7 +440,7 @@ export default function LeadsPipelinePage() {
                   />
                 ))}
                 {colLeads.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-border p-6 text-center text-[13px] text-muted-foreground">
+                  <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
                     <Users size={20} className="mx-auto mb-1 opacity-40" weight="regular" />
                     Sin prospectos
                   </div>

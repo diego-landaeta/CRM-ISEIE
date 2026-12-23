@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { X, EnvelopeSimple, WarningCircle } from '@phosphor-icons/react';
+import { X, WarningCircle } from '@phosphor-icons/react';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
 import { impagosApi, errorDe, type CorreoAlumno } from '../api/impagos.api';
 
@@ -68,7 +68,7 @@ export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar
         <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
           <div className="min-w-0">
             <h2 id={`${id}-t`} className="text-base font-semibold flex items-center gap-2">
-              <EnvelopeSimple size={18} className="text-primary" /> El correo que recibe el alumno
+              El correo que recibe el alumno
             </h2>
             <p className="text-xs text-muted-foreground">{campus} · así le llega, con un nombre de ejemplo</p>
           </div>
@@ -79,7 +79,7 @@ export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar
         <div className="px-4 pt-3 flex gap-1.5" role="tablist" aria-label="Qué correo">
           {PESTANAS.map((p) => (
             <button key={p.tipo} type="button" role="tab" aria-selected={tipo === p.tipo} onClick={() => setTipo(p.tipo)}
-              className={`h-8 px-3 rounded-md text-xs font-semibold border ${tipo === p.tipo ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted'}`}>
+              className={`h-8 px-3 rounded-md text-xs font-semibold border ${tipo === p.tipo ? 'border-foreground/30 bg-muted text-foreground' : 'border-border hover:bg-muted'}`}>
               {p.texto}
             </button>
           ))}

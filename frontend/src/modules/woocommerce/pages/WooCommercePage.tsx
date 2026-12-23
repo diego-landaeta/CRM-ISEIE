@@ -429,7 +429,7 @@ export default function WooCommercePage() {
               <option value="wp_pages">Páginas WordPress (sin WC, ej. ISEIE — /wp/v2/pages?parent=N)</option>
             </select>
             {form.source_strategy === 'wp_pages' && (
-              <p className="text-[10px] text-muted-foreground mt-1.5 bg-indigo-soft border border-border rounded p-2">
+              <p className="text-[11px] text-muted-foreground mt-1.5 bg-indigo-soft border border-border rounded p-2">
                 Modo para sitios sin WooCommerce. Cada página hija de los IDs configurados abajo se importa como producto.
                 Para encontrar el ID de un parent: abre la página padre (ej. <code>/cursos/</code>) en wp-admin → URL contiene <code>post=NNNN</code>.
               </p>
@@ -441,11 +441,11 @@ export default function WooCommercePage() {
               type="button"
               onClick={handleAutoDiscover}
               disabled={discovering}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-primary/30 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold disabled:opacity-50"
             >
               {discovering ? 'Detectando...' : 'Auto-detectar CPTs'}
             </button>
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Llama a <code>/wp-json/wp/v2/types</code> con las credenciales WP de arriba, descubre los CPTs custom con ACF (cursos, masters...) y los configura solo.
               Requiere wp_user + wp_app_password.
             </p>
@@ -462,7 +462,7 @@ export default function WooCommercePage() {
                   ))}
                 </ul>
                 {discoverResult.cpt_sync_enabled && (
-                  <p className="mt-1.5 text-[10px] italic">Detectado: el WC vincula productos a CPT via <code>_cpt_sync_source_id</code>.</p>
+                  <p className="mt-1.5 text-xs italic">Detectado: el WC vincula productos a CPT via <code>_cpt_sync_source_id</code>.</p>
                 )}
               </div>
             )}
@@ -478,7 +478,7 @@ export default function WooCommercePage() {
                 rows={4}
                 className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm font-mono"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">Se llamara a {`{store_url}`}/wp-json/wp/v2/{`{slug}`} con el WP user/App Password.</p>
+              <p className="text-xs text-muted-foreground mt-1">Se llamara a {`{store_url}`}/wp-json/wp/v2/{`{slug}`} con el WP user/App Password.</p>
             </label>
           )}
 
@@ -492,7 +492,7 @@ export default function WooCommercePage() {
                 rows={5}
                 className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm font-mono"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Ejemplo ISEIE: <code>3248</code>=cursos, <code>3327</code>=masters, <code>4651</code>=diplomados, <code>5762/6812</code>=subcategorías diplomados, <code>26212</code>=cosmética.
                 Se importan todas las páginas hijas (incluyendo nietas) de cada ID.
               </p>
@@ -508,7 +508,7 @@ export default function WooCommercePage() {
               onChange={e => setForm({ ...form, scraper_enabled: e.target.checked })}
             />
             <strong>Scraper HTML del permalink</strong>
-            <span className="text-[10px] text-muted-foreground">- extrae presentacion, modulos, FAQs, etc. de cada producto</span>
+            <span className="text-xs text-muted-foreground">- extrae presentacion, modulos, FAQs, etc. de cada producto</span>
           </label>
 
           {form.scraper_enabled && (
@@ -541,7 +541,7 @@ export default function WooCommercePage() {
                       />
                     </div>
                   ))}
-                  <p className="text-[10px] text-muted-foreground pt-1">
+                  <p className="text-xs text-muted-foreground pt-1">
                     Los keywords se buscan en los &lt;h2&gt; del HTML publico del producto (case + acento insensitive). Orden = prioridad.
                   </p>
                 </div>
@@ -577,14 +577,14 @@ export default function WooCommercePage() {
                   </button>
                 </div>
                 {scrapePreview && (
-                  <div className="mt-2 text-[11px] space-y-1 max-h-96 overflow-auto">
+                  <div className="mt-2 text-xs space-y-1 max-h-96 overflow-auto">
                     <div><strong>Título:</strong> {scrapePreview.titulo || <em>-</em>}</div>
                     {scrapePreview.meta_box && Object.keys(scrapePreview.meta_box).length > 0 && (
                       <div>
                         <strong>Meta box:</strong>
                         <ul className="ml-3 list-disc">
                           {Object.entries(scrapePreview.meta_box).map(([k, v]: [string, any]) => (
-                            <li key={k}><code className="text-[10px]">{k}</code>: {v.text}{v.value != null && <> - valor=<code>{v.value}</code></>}{v.unit && <> - unidad=<code>{v.unit}</code></>}{v.iso_date && <> - ISO=<code>{v.iso_date}</code></>}</li>
+                            <li key={k}><code className="text-xs">{k}</code>: {v.text}{v.value != null && <> - valor=<code>{v.value}</code></>}{v.unit && <> - unidad=<code>{v.unit}</code></>}{v.iso_date && <> - ISO=<code>{v.iso_date}</code></>}</li>
                           ))}
                         </ul>
                       </div>
@@ -595,8 +595,8 @@ export default function WooCommercePage() {
                         <ul className="ml-3 list-disc">
                           {Object.entries(scrapePreview.sections).map(([k, v]: [string, any]) => (
                             <li key={k}>
-                              <code className="text-[10px]">{k}</code> - {String(v).length} chars
-                              <div className="text-muted-foreground italic text-[10px] line-clamp-2">{String(v).slice(0, 200)}...</div>
+                              <code className="text-xs">{k}</code> - {String(v).length} chars
+                              <div className="text-muted-foreground italic text-xs line-clamp-2">{String(v).slice(0, 200)}...</div>
                             </li>
                           ))}
                         </ul>
@@ -723,7 +723,7 @@ export default function WooCommercePage() {
           <div className="space-y-4">
             {Array.from(new Set(previewData.targets.filter(t => t.type !== 'array_subfield' && t.type !== 'wildcard_object').map(t => t.group))).map((group) => (
               <div key={group}>
-                <h4 className="text-[11px] font-medium text-muted-foreground mb-2">{group}</h4>
+                <h4 className="text-xs font-medium text-muted-foreground mb-2">{group}</h4>
                 <div className="space-y-1.5">
                   {previewData.targets!.filter(t => t.group === group && t.type !== 'array_subfield' && t.type !== 'wildcard_object').map((target) => {
                     const cur = mapping[target.key];
@@ -747,7 +747,7 @@ export default function WooCommercePage() {
                                     className="hover:bg-primary/20 rounded p-0.5" title="Quitar esta fuente">x</button>
                                 </span>
                               ))}
-                              <span className="text-[10px] text-muted-foreground italic self-center">se concatenan con doble salto de linea</span>
+                              <span className="text-xs text-muted-foreground italic self-center">se concatenan con doble salto de linea</span>
                             </div>
                           )}
                         <select
@@ -840,7 +840,7 @@ export default function WooCommercePage() {
                           )}
                         </select>
                         {sourcesArr.length > 0 && (
-                          <p className="text-[10px] text-muted-foreground leading-tight">
+                          <p className="text-xs text-muted-foreground leading-tight">
                             {isMulti ? 'Elige otra para anadir y se concatenara al final' : 'Tip: para concatenar varios campos, vuelve a elegir otro y se anadira como segunda fuente.'}
                             {!isMulti && (
                               <button type="button" onClick={() => addMappingSource(target.key, sourcesArr[0])}
@@ -866,7 +866,7 @@ export default function WooCommercePage() {
 
           <details className="text-xs border-t pt-3">
             <summary className="cursor-pointer font-medium">Ver JSON crudo del primer producto</summary>
-            <pre className="mt-2 p-3 bg-muted/40 rounded text-[10px] overflow-x-auto max-h-80">{JSON.stringify(previewData.sample[0], null, 2)}</pre>
+            <pre className="mt-2 p-3 bg-muted/40 rounded text-[11px] overflow-x-auto max-h-80">{JSON.stringify(previewData.sample[0], null, 2)}</pre>
           </details>
         </div>
       )}
@@ -921,7 +921,7 @@ export default function WooCommercePage() {
                     <div><div className="text-muted-foreground">Updated</div><div className="tabular-nums text-info-soft-foreground">{r.total_updated}</div></div>
                     <div><div className="text-muted-foreground">Skipped</div><div className="tabular-nums text-muted-foreground">{r.total_skipped}</div></div>
                   </div>
-                  {r.error_message && <p className="text-[11px] text-destructive break-words">{r.error_message}</p>}
+                  {r.error_message && <p className="text-xs text-destructive break-words">{r.error_message}</p>}
                 </div>
               ))}
             </div>

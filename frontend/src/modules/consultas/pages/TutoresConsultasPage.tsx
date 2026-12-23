@@ -67,7 +67,7 @@ export default function TutoresConsultasPage() {
         </div>
 
         {cargando ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
         ) : tutores.length === 0 ? (
           <EmptyState icon={UsersThree} title="No hay tutores aquí" description="Cambia de empresa o de campus en el selector de arriba." />
         ) : (
@@ -114,7 +114,7 @@ export default function TutoresConsultasPage() {
             </Tabla>
           </div>
         )}
-        <p data-recorrido="consultas-tutores-fichas" className="px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+        <p data-recorrido="consultas-tutores-fichas" className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
           Las fichas de los tutores, sus campus y sus empresas están en <Link to="/tutores" className="underline">Tutores</Link>.
         </p>
       </Pantalla>

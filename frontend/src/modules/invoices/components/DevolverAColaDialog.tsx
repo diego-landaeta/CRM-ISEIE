@@ -91,7 +91,7 @@ export default function DevolverAColaDialog({ invoice, onClose, onDevuelta }: {
         className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border">
           <h3 id="devolver-cola-titulo" className="font-semibold text-base flex items-center gap-2">
-            <ArrowUUpLeft size={18} weight="bold" /> Devolver a la cola de facturación
+            Devolver a la cola de facturación
           </h3>
           <p className="text-xs text-muted-foreground mt-0.5">{invoice.codigo} · {invoice.cliente_nombre} · {fmt(invoice.total)}</p>
         </div>
@@ -118,12 +118,12 @@ export default function DevolverAColaDialog({ invoice, onClose, onDevuelta }: {
               {!valido && motivo.length > 0 && (
                 <p className="text-xs text-destructive">Escribe el motivo (al menos 3 letras).</p>
               )}
-              <p className="text-[11px] text-muted-foreground">Queda en el Registro: quién, cuándo, la factura, el importe, el cobro y el motivo.</p>
+              <p className="text-xs text-muted-foreground">Queda en el Registro: quién, cuándo, la factura, el importe, el cobro y el motivo.</p>
             </>
           )}
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} disabled={working} className="h-9 px-3 rounded-md border border-border bg-card text-sm">
+          <button onClick={onClose} disabled={working} className="h-8 px-3 rounded-md border border-border bg-card text-sm">
             {pega ? 'Cerrar' : 'Cancelar'}
           </button>
           {!pega && (

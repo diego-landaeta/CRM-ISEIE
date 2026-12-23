@@ -63,7 +63,7 @@ function Meta({ f }: { f: FormacionSinTutor }) {
           title={f.anuncio_nombre || ''}>
           {activo ? 'anuncio activo' : 'anuncio pausado'}
         </span>
-        <span className="text-[11px] text-muted-foreground tabular-nums">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {euros(f.anuncio_gasto)}{f.anuncio_leads ? ` · ${f.anuncio_leads} leads` : ''}
         </span>
       </span>
@@ -82,7 +82,7 @@ function Meta({ f }: { f: FormacionSinTutor }) {
         <span className={`${base} bg-info-soft text-info-soft-foreground`}>
           buscando
         </span>
-        <span className="text-[11px] text-muted-foreground">sin anuncio aún</span>
+        <span className="text-xs text-muted-foreground">sin anuncio aún</span>
       </span>
     );
   }
@@ -189,7 +189,7 @@ export default function FormacionesSinTutorPage() {
              bien para el día a día —antes del corte no se paga nada— pero deja
              fuera formaciones que SIGUEN sin tutor. Aquí se puede mirar la
              lista entera sin cambiarle el criterio a nadie. */
-          <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-muted-foreground">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
             <input
               type="checkbox"
               checked={conLasViejas}
@@ -204,12 +204,12 @@ export default function FormacionesSinTutorPage() {
       {/* El titular, antes de la lista: es la cifra que decide si esto urge. */}
       {!cargando && filas.length > 0 && (
         <div className="border-b border-border bg-warning-soft px-4 py-2.5 text-warning-soft-foreground lg:px-6">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold">
+          <p className="flex items-center gap-1.5 text-sm font-semibold">
             <Warning size={16} weight="fill" />
             {euros(total.cobrado)} cobrados en {filas.length}{' '}
             {filas.length === 1 ? 'formación' : 'formaciones'} sin tutor
           </p>
-          <p className="mt-0.5 max-w-4xl text-[12.5px] leading-relaxed">
+          <p className="mt-0.5 max-w-4xl text-xs leading-relaxed">
             {total.pagos} {total.pagos === 1 ? 'cobro' : 'cobros'} de {total.alumnos}{' '}
             {total.alumnos === 1 ? 'alumno' : 'alumnos'}. Nadie cobra comisión por ellos.
             Se arregla asignándole un tutor a cada formación.
@@ -221,7 +221,7 @@ export default function FormacionesSinTutorPage() {
 
       {/* Cuántas salen y el buscador, como la barra de Cobros. */}
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 lg:px-6">
-        <span className="text-[13px] font-medium">
+        <span className="text-sm font-medium">
           {cargando ? 'cargando…' : `${vistas.length} ${vistas.length === 1 ? 'formación' : 'formaciones'}`}
         </span>
         <label className="relative ml-auto w-full sm:w-60">
@@ -230,7 +230,7 @@ export default function FormacionesSinTutorPage() {
             className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
           <input value={busca} onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar formación…"
-            className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-2.5 text-[13px] placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+            className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-2.5 text-sm placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
         </label>
       </div>
 
@@ -301,7 +301,7 @@ export default function FormacionesSinTutorPage() {
                       en la dirección para no tener que buscarla otra vez. */}
                   <button type="button"
                     onClick={() => navigate(`/tutores?formacion=${f.id}`)}
-                    className="inline-flex items-center gap-1 whitespace-nowrap text-[13px] font-medium text-primary hover:underline">
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-medium text-primary hover:underline">
                     Asignar tutor <ArrowRight size={12} weight="bold" />
                   </button>
                 </Td>

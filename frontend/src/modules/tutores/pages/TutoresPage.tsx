@@ -554,7 +554,7 @@ export default function TutoresPage() {
       <div className="min-w-0">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-sm truncate">{t.nombre}</span>
-        <span className={`text-[11px] ${grisDeFila(t)} shrink-0 tabular-nums`}>
+        <span className={`text-xs ${grisDeFila(t)} shrink-0 tabular-nums`}>
           {t.formaciones} {t.formaciones === 1 ? 'curso' : 'cursos'}
         </span>
       </div>
@@ -578,13 +578,13 @@ export default function TutoresPage() {
         </div>
       )}
       {t.marcas && (
-        <div className={`text-[11px] ${grisDeFila(t)} truncate mt-0.5`}>{t.marcas}</div>
+        <div className={`text-xs ${grisDeFila(t)} truncate mt-0.5`}>{t.marcas}</div>
       )}
       {t.active === false && (
-        <div className="text-[11px] text-muted-foreground font-semibold mt-0.5">retirado</div>
+        <div className="text-xs text-muted-foreground font-semibold mt-0.5">retirado</div>
       )}
       {t.pendiente_de_entrar && (
-        <div className="text-[11px] text-warning-soft-foreground font-semibold mt-0.5">
+        <div className="text-xs text-warning-soft-foreground font-semibold mt-0.5">
           aún no ha entrado
         </div>
       )}
@@ -974,7 +974,7 @@ export default function TutoresPage() {
                       solución (#1392, como en el 360). */}
                   {elegido.active !== false && !elegido.iban && (
                     <button type="button" onClick={abrirDatos}
-                      className="mt-1 min-h-8 text-left text-[11px] font-semibold text-destructive hover:underline inline-flex items-center gap-1">
+                      className="mt-1 min-h-8 text-left text-xs font-semibold text-destructive hover:underline inline-flex items-center gap-1">
                       <Bank size={12} weight="bold" />
                       Sin IBAN · poner el suyo para poder pagarle
                     </button>
@@ -1212,7 +1212,7 @@ export default function TutoresPage() {
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="text-xs font-medium text-muted-foreground">Sus cursos</h3>
                   {cursosAlta.length > 0 && (
-                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       {cursosAlta.length} {cursosAlta.length === 1 ? 'curso' : 'cursos'}
                     </span>
                   )}
@@ -1255,7 +1255,7 @@ export default function TutoresPage() {
                       <li key={c.productId} className="flex items-center gap-3 px-3 py-2 text-sm bg-muted/30">
                         <div className="min-w-0 flex-1">
                           <p className="truncate">{formaciones.find((fo) => fo.id === c.productId)?.nombre}</p>
-                          <p className="text-[11px] text-muted-foreground tabular-nums">
+                          <p className="text-xs text-muted-foreground tabular-nums">
                             desde el {enCastellano(c.desde)}
                           </p>
                         </div>
@@ -1277,7 +1277,7 @@ export default function TutoresPage() {
                 )}
 
                 {ajustes && (
-                  <p className="text-[11px] text-muted-foreground flex gap-1.5">
+                  <p className="text-xs text-muted-foreground flex gap-1.5">
                     <Warning size={13} weight="fill" className="text-warning shrink-0 mt-0.5" />
                     <span>
                       Aunque pongas una fecha anterior, no se paga nada cobrado antes del{' '}
@@ -1330,7 +1330,7 @@ export default function TutoresPage() {
             </Field>
             <input type="hidden" name="productId" value={cursoColab ?? ''} />
             {elegido.marcas && (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Está en: {elegido.marcas}. Si eliges una de otro campus, te preguntaremos si añadirlo.
               </p>
             )}
@@ -1430,17 +1430,17 @@ export default function TutoresPage() {
 
             {puedeCambiarCorreo && datos.email.trim().toLowerCase() !== (elegido.email || '').toLowerCase() && (
               <div className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 space-y-2">
-                <p className="text-[11px] text-warning-soft-foreground">
+                <p className="text-xs text-warning-soft-foreground">
                   El correo es con lo que entra al CRM. Al cambiarlo se cierran sus
                   sesiones y con el anterior ya no podra entrar.
                 </p>
                 {sinCorreos ? (
-                  <p className="text-[11px] text-warning-soft-foreground">
+                  <p className="text-xs text-warning-soft-foreground">
                     No se le manda ningún correo: después de cambiarlo, ponle una contraseña
                     nueva desde «Cambiar contraseña» y pásasela tú.
                   </p>
                 ) : (
-                  <label className="flex items-start gap-2 text-[11px] text-warning-soft-foreground">
+                  <label className="flex items-start gap-2 text-xs text-warning-soft-foreground">
                     <input type="checkbox" checked={datos.reenviar} className="mt-0.5"
                       onChange={(e) => setDatos({ ...datos, reenviar: e.target.checked })} />
                     <span>
@@ -1541,13 +1541,13 @@ export default function TutoresPage() {
                 </Field>
               </FilaCampos>
 
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Dejar «hasta» en blanco es <strong>en adelante</strong>. Cambiar el porcentaje no rehace
                 las comisiones ya calculadas: solo manda de aquí en adelante.
               </p>
 
               {!editColab.activa && (
-                <p className="text-[11px] text-warning-soft-foreground">
+                <p className="text-xs text-warning-soft-foreground">
                   Está desactivada, así que no genera comisión aunque cambies las fechas. Reactívala desde su fila.
                 </p>
               )}
@@ -1598,7 +1598,7 @@ export default function TutoresPage() {
                 className={`${inputClass} font-mono`} />
             </Field>
             {problemaDeContrasena(claveNueva, claveRepetida) && (
-              <p className="text-[11px] text-warning">
+              <p className="text-xs text-warning">
                 {problemaDeContrasena(claveNueva, claveRepetida)}
               </p>
             )}

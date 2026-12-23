@@ -60,16 +60,16 @@ export default function CampusPorEmpresa({
             {conCabeceras && (
               <div className="flex items-center gap-1.5 pt-1">
                 <Buildings size={12} className="text-muted-foreground shrink-0" />
-                <span className="flex-1 min-w-0 truncate text-[10px] font-semibold text-muted-foreground" title={g.nombre}>
+                <span className="flex-1 min-w-0 truncate text-xs font-semibold text-muted-foreground" title={g.nombre}>
                   {g.nombre}
                 </span>
-                <span className="text-[10px] text-muted-foreground">{ids.length} campus</span>
+                <span className="text-xs text-muted-foreground">{ids.length} campus</span>
                 {ids.length > 1 && (
                   <button
                     type="button"
                     onClick={() => onSetMany(ids, !todos)}
                     disabled={entera && todos}
-                    className="text-[11px] font-semibold text-primary hover:underline disabled:opacity-40 disabled:no-underline"
+                    className="text-xs font-semibold text-primary hover:underline disabled:opacity-40 disabled:no-underline"
                   >
                     {todos ? 'Quitar todos' : 'Marcar todos'}
                   </button>
@@ -83,14 +83,14 @@ export default function CampusPorEmpresa({
                 {paraColaborador ? (
                 <span>
                   Es del equipo de esta empresa (Tareas y su factura)
-                  <span className="block text-[10px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     Le pueden asignar tareas los encargados de la empresa. No le da ningún campus.
                   </span>
                 </span>
                 ) : (
                 <span>
                   Todos los campus de esta empresa, también los que se creen
-                  <span className="block text-[10px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {entera
                       ? 'Si la quitas, conserva los campus que ya tiene: solo deja de recibir los nuevos.'
                       : 'No es superadmin: no ve otras empresas ni gestiona usuarios.'}
@@ -114,12 +114,12 @@ export default function CampusPorEmpresa({
                   {checked && (
                     // La líder de equipo (CRM-ISEIE#761), como un admin: recibe leads solo donde se le marque.
                     role === 'admin' || role === 'lider_equipo' ? (
-                      <label className="flex items-center gap-1 text-[11px] text-muted-foreground cursor-pointer">
+                      <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
                         <input type="checkbox" checked={!!assigned[p.id]} onChange={(e) => onSetRecibe(p.id, e.target.checked)} />
                         recibe leads
                       </label>
                     ) : role === 'gestor' ? (
-                      <span className="text-[10px] font-semibold text-success-soft-foreground bg-success-soft px-1.5 py-0.5 rounded">recibe leads</span>
+                      <span className="text-[11px] font-semibold text-success-soft-foreground bg-success-soft px-1.5 py-0.5 rounded">recibe leads</span>
                     ) : null
                   )}
                 </div>
@@ -127,7 +127,7 @@ export default function CampusPorEmpresa({
             })}
 
             {g.campus.length === 0 && (
-              <p className="text-[10px] text-muted-foreground px-1">
+              <p className="text-xs text-muted-foreground px-1">
                 Todavía sin campus. Con la casilla, el primero que se cree le llegará solo.
               </p>
             )}
@@ -136,7 +136,7 @@ export default function CampusPorEmpresa({
       })}
 
       {conEmpresas && faltaMigracion && (
-        <p className="text-[10px] text-warning-soft-foreground px-1">
+        <p className="text-xs text-warning-soft-foreground px-1">
           Falta aplicar la migración 203. Hasta entonces la empresa entera no se
           puede guardar: marca sus campus uno a uno o con «Marcar todos».
         </p>

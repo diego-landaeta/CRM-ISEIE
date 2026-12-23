@@ -111,7 +111,7 @@ interface Props {
 
 // Los campos del panel: 32 px, como los botones, con la flecha propia a la derecha
 // (la del navegador cambia en cada sistema). Sin nada elegido, el texto va apagado.
-const CAMPO = 'h-8 w-full appearance-none rounded-[7px] border border-border bg-card pl-2.5 pr-8 text-[13px] outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60';
+const CAMPO = 'h-8 w-full appearance-none rounded-[7px] border border-border bg-card pl-2.5 pr-8 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60';
 
 function Seleccion({ value, children, ...resto }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
@@ -225,7 +225,7 @@ export default function LeadsFiltersBar(props: Props) {
           {filterResponsable ? `Gestor: ${recorta(nombreGestor)}` : 'Gestor'}
         </Chip>
       ) : (
-        <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-[13px] text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
+        <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-sm text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
           <Users size={16} aria-hidden="true" />
           Gestor: yo
         </span>
@@ -274,7 +274,7 @@ export default function LeadsFiltersBar(props: Props) {
         <button
           type="button"
           onClick={onAssignPending}
-          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-[13px] font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
+          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-sm font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
           title="Aplica round-robin a todos los prospectos sin responsable"
         >
           <WarningCircle size={14} weight="fill" />
@@ -299,7 +299,7 @@ export default function LeadsFiltersBar(props: Props) {
       <Chip className={SOLO_PC} onClick={abrir} title="Cambiar el orden">
         Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
       </Chip>
-      <label className="relative flex h-8 w-[210px] flex-shrink-0 items-center gap-2 rounded-[7px] border border-border bg-card px-[9px] text-[13px] text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
+      <label className="relative flex h-8 w-[210px] flex-shrink-0 items-center gap-2 rounded-[7px] border border-border bg-card px-[9px] text-sm text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
         <span className="sr-only">Buscar por nombre, email, teléfono o ID de ficha</span>
         <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
         {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
@@ -329,8 +329,8 @@ export default function LeadsFiltersBar(props: Props) {
             className="fixed inset-y-0 right-0 z-50 flex w-[420px] max-w-full flex-col border-l border-border bg-card shadow-dialog"
           >
             <div className="flex h-[52px] flex-shrink-0 items-center gap-2.5 border-b border-border px-[22px]">
-              <h2 className="text-[15px] font-semibold">Filtros</h2>
-              <span className="text-[13px] text-tenue">
+              <h2 className="text-base font-semibold">Filtros</h2>
+              <span className="text-sm text-tenue">
                 {activos} {activos === 1 ? 'activo' : 'activos'}
                 {typeof total === 'number' && <> · {total} {total === 1 ? 'resultado' : 'resultados'}</>}
               </span>
@@ -517,8 +517,8 @@ function Grupo({ titulo, children, columnas = true }: { titulo: string; children
     <section className="border-b border-border/60 last:border-b-0">
       <h3 className="px-[22px] pb-1.5 pt-3.5 text-xs font-semibold text-tenue">{titulo}</h3>
       <div className={columnas
-        ? 'grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-[22px] pb-3 text-[13px]'
-        : 'space-y-1.5 px-[22px] pb-3 text-[13px]'}
+        ? 'grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-[22px] pb-3 text-sm'
+        : 'space-y-1.5 px-[22px] pb-3 text-sm'}
       >
         {children}
       </div>

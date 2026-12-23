@@ -2523,7 +2523,7 @@ function ChatPageConWhatsapp() {
                   {(conv.etiquetas_wa || []).map((e) => (
                     <span key={e.waId} className="wa-pildora wa-pildora-neutra">{e.nombre}</span>
                   ))}
-                  {!(conv.etiquetas_wa || []).length && <span className="text-[13px] text-tenue">Sin etiquetas</span>}
+                  {!(conv.etiquetas_wa || []).length && <span className="text-sm text-tenue">Sin etiquetas</span>}
                   {/* Poner o quitar: el mismo menu de la cabecera. Sin WhatsApp
                       Business no hay etiquetas y no pinta nada. */}
                   <EtiquetasDelChat

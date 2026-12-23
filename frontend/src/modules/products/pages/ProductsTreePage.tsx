@@ -12,7 +12,7 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 
 // Una línea del árbol: elegida, sobre gris; el resto, solo al pasar por encima.
-const LINEA = 'flex min-h-9 w-full items-center rounded-md text-[13px] transition-colors lg:min-h-8';
+const LINEA = 'flex min-h-9 w-full items-center rounded-md text-sm transition-colors lg:min-h-8';
 const lineaDe = (elegida: boolean) => `${LINEA} ${elegida ? 'bg-muted font-medium text-foreground' : 'hover:bg-muted/50'}`;
 const BOTON_LINEA = 'min-w-0 flex-1 truncate rounded-md py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -29,7 +29,7 @@ function Buscador({ valor, onCambiar, texto, className = '' }: {
         onChange={(e) => onCambiar(e.target.value)}
         placeholder={texto}
         aria-label={texto.replace('…', '')}
-        className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-tenue"
+        className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue"
       />
     </label>
   );
@@ -184,7 +184,7 @@ export default function ProductsTreePage() {
               <button
                 type="button"
                 onClick={() => setSelected(null)}
-                className="ml-auto flex min-h-8 items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
+                className="ml-auto flex min-h-8 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
               >
                 <X size={12} aria-hidden="true" /> Quitar filtro
               </button>
@@ -198,7 +198,7 @@ export default function ProductsTreePage() {
                 Todos los productos
               </button>
             </div>
-            {loadingTree && <p className="px-2.5 py-2 text-[13px] text-muted-foreground">Cargando…</p>}
+            {loadingTree && <p className="px-2.5 py-2 text-sm text-muted-foreground">Cargando…</p>}
             {!loadingTree &&
               tree.map((node) => (
                 <NodeItem
@@ -219,7 +219,7 @@ export default function ProductsTreePage() {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 lg:px-6">
             <div className="min-w-0 flex-1 basis-48">
               <h2 className="truncate text-sm font-semibold">{elegido}</h2>
-              <p className="text-[12.5px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {loadingProducts ? 'Cargando…' : `${totalProducts} producto${totalProducts !== 1 ? 's' : ''}`}
                 {productSearch && filteredProducts.length !== totalProducts &&
                   ` · ${filteredProducts.length} coinciden con "${productSearch}"`}
@@ -229,7 +229,7 @@ export default function ProductsTreePage() {
           </div>
 
           {loadingProducts && (
-            <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando productos…</p>
+            <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando productos…</p>
           )}
 
           {!loadingProducts && filteredProducts.length === 0 && (

@@ -132,7 +132,7 @@ export default function RolesPage() {
         subtitle="Qué puede hacer cada rol. Lo de una persona suelta, en su ficha de Usuarios."
         actions={puedeCambiar ? (
           <button type="button" onClick={() => setCreando({ nombre: '', base: 'gestor' })}
-            className="flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[13px] font-medium text-primary-foreground">
+            className="flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground">
             <Plus size={14} /> <span className="hidden sm:inline">Nuevo rol a medida</span>
           </button>
         ) : null}
@@ -153,7 +153,7 @@ export default function RolesPage() {
               {roles?.fijos.filter((r) => r.editable).map((r) => <option key={r.clave} value={r.clave}>Parte de {r.nombre}</option>)}
             </select>
             <button type="button" onClick={crear} disabled={!creando.nombre.trim()}
-              className="h-9 rounded-lg bg-primary px-4 text-normal font-semibold text-primary-foreground disabled:opacity-50">Crear</button>
+              className="h-8 rounded-lg bg-primary px-4 text-normal font-semibold text-primary-foreground disabled:opacity-50">Crear</button>
             <button type="button" onClick={() => setCreando(null)} className="h-9 rounded-[7px] px-3 text-normal font-medium text-muted-foreground hover:bg-muted">Cancelar</button>
           </div>
         </section>
@@ -197,7 +197,7 @@ export default function RolesPage() {
                   </span>
                 )}
                 {medida && puedeCambiar && (
-                  <button type="button" className="h-8 rounded-[7px] px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                  <button type="button" className="h-8 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                     onClick={async () => { await api.guardarRolAMedida(medida.id, { activo: !medida.activo }); await cargar(); }}>
                     {medida.activo ? 'Desactivar' : 'Activar'}
                   </button>
@@ -211,7 +211,7 @@ export default function RolesPage() {
                   {([['permisos', 'Permisos'], ['cambios', 'Cambios']] as const).map(([id, texto]) => (
                     <button key={id} type="button" onClick={() => setPestana(id)}
                       aria-pressed={pestana === id}
-                      className={cn('-mb-px h-10 border-b-2 px-3 text-[13px] font-medium transition-colors',
+                      className={cn('-mb-px h-10 border-b-2 px-3 text-sm font-medium transition-colors',
                         pestana === id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
                       {texto}
                     </button>
@@ -247,7 +247,7 @@ export default function RolesPage() {
                         </div>
                       )}
                       <button type="button" onClick={guardar} disabled={!sucio || guardando || roturas.length > 0}
-                        className="h-9 rounded-lg bg-primary px-4 text-normal font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
+                        className="h-8 rounded-lg bg-primary px-4 text-normal font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">
                         {guardando ? 'Guardando…' : 'Guardar'}
                       </button>
                       <button type="button" onClick={() => setBorrador(null)} disabled={!sucio || guardando}

@@ -75,7 +75,7 @@ export default function ChangeRequestsPage() {
 
       {/* Crear nueva */}
       <div className="space-y-3 border-b border-border py-4 px-4 lg:px-6">
-        <label className="text-[12px] font-medium text-muted-foreground block">
+        <label className="text-xs font-medium text-muted-foreground block">
           Nueva solicitud de cambio
         </label>
         <div className="flex gap-2 items-stretch flex-wrap sm:flex-nowrap">
@@ -86,7 +86,7 @@ export default function ChangeRequestsPage() {
               value={newProjectId == null ? 'general' : String(newProjectId)}
               onChange={(e) => setNewProjectId(e.target.value === 'general' ? null : parseInt(e.target.value))}
               title="¿A qué proyecto va dirigida esta solicitud?"
-              className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-border min-w-[140px]"
+              className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-border min-w-[140px] max-sm:flex-1"
             >
               <option value="general">General</option>
               {projects.map((p) => (
@@ -99,18 +99,18 @@ export default function ChangeRequestsPage() {
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && newTitle.trim().length >= 3) handleCreate(); }}
             placeholder="Título del cambio (ej. 'Cambiar logo en formulario de contacto')"
-            className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] flex-1 border border-border"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm max-sm:order-first max-sm:basis-full sm:flex-1 border border-border"
             maxLength={300}
           />
           <button
             onClick={handleCreate}
             disabled={creating}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <Plus size={14} weight="bold" /> {creating ? 'Creando…' : 'Crear'}
           </button>
         </div>
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {newProjectId == null
             ? 'Solicitud "General": el cambio aplica a la plataforma o a varios proyectos.'
             : `Esta solicitud quedará vinculada al proyecto seleccionado arriba.`}
@@ -118,20 +118,20 @@ export default function ChangeRequestsPage() {
       </div>
 
       {/* Filtros */}
-      <div className="flex items-center gap-2 flex-wrap border-b border-border/60 px-4 py-2.5 lg:px-6">
+      <div className="fila-desliza flex items-center gap-2 flex-wrap border-b border-border/60 px-4 py-2.5 lg:px-6">
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por código, título o solicitante…"
-            className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] w-full pl-9 pr-3 border border-border"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full pl-9 pr-3 border border-border"
           />
         </div>
         <select
           value={estadoFilter}
           onChange={(e) => setEstadoFilter(e.target.value)}
-          className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-border"
+          className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-border"
         >
           <option value="">Todos los estados</option>
           {Object.entries(ESTADO_LABELS).map(([k, v]) => (
@@ -161,12 +161,12 @@ export default function ChangeRequestsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[12px] font-mono font-semibold text-muted-foreground">{it.codigo_rfc}</span>
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
+                    <span className="text-xs font-mono font-semibold text-muted-foreground">{it.codigo_rfc}</span>
+                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
                       {ESTADO_LABELS[it.estado] || it.estado}
                     </span>
                     {it.n_attachments > 0 && (
-                      <span className="text-[10px] text-muted-foreground">{it.n_attachments} adj.</span>
+                      <span className="text-xs text-muted-foreground">{it.n_attachments} adj.</span>
                     )}
                   </div>
                   <h3 className="text-sm font-semibold truncate">{it.titulo}</h3>

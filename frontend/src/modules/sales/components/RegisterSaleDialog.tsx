@@ -445,7 +445,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
             <EmitirFacturaCobro conversionId={ventaConCobro} />
             <QueEsCadaUna />
             <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
+              <button type="button" onClick={onClose} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
             </div>
           </div>
         </div>
@@ -530,7 +530,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             className="w-full text-left px-3 py-2 hover:bg-muted text-sm border-b last:border-0 border-border"
                           >
                             <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
-                            <p className="text-[11px] text-muted-foreground truncate">{c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}</p>
+                            <p className="text-xs text-muted-foreground truncate">{c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}</p>
                           </button>
                         ))}
                       </div>
@@ -610,7 +610,7 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                             className="w-full text-left px-3 py-2 hover:bg-muted text-sm border-b last:border-0 border-border"
                           >
                             <p className="font-medium truncate">{c.nombre || 'Sin nombre'}</p>
-                            <p className="text-[11px] text-muted-foreground truncate">
+                            <p className="text-xs text-muted-foreground truncate">
                               {c.email || '—'} {c.telefono ? `· ${c.telefono}` : ''}
                               {' · '}{c.responsable_nombre || 'sin gestora'}
                             </p>
@@ -844,11 +844,11 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
 
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             <button onClick={onClose} disabled={saving}
-              className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button onClick={() => handleSave()} disabled={saving}
-              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {saving ? 'Guardando…' : 'Registrar venta'}
             </button>
           </div>

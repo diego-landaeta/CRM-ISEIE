@@ -175,7 +175,7 @@ export default function CommissionsPage() {
             aria-label="Periodo"
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="h-8 px-2.5 rounded-[7px] bg-card border border-border text-[13px] focus:outline-none focus:ring-4 focus:ring-primary/10"
+            className="h-8 px-2.5 rounded-[7px] bg-card border border-border text-sm focus:outline-none focus:ring-4 focus:ring-primary/10"
           >
             {Object.entries(PERIODS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
           </select>
@@ -183,7 +183,7 @@ export default function CommissionsPage() {
             <button
               onClick={() => navigate('/roles')}
               aria-label="Nueva regla"
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
             >
               <Plus size={14} />
               <span className="hidden sm:inline">Nueva regla</span>
@@ -208,7 +208,7 @@ export default function CommissionsPage() {
               <h3 className="text-sm font-semibold">Comisiones del periodo</h3>
               <p className="text-xs text-muted-foreground mt-0.5">Ordenadas por fecha de venta más reciente.</p>
             </div>
-            <div data-recorrido="comisiones-estado" className="flex items-center gap-1.5 text-xs flex-wrap">
+            <div data-recorrido="comisiones-estado" className="fila-desliza flex flex-wrap items-center gap-1.5 text-sm">
               <button
                 onClick={() => setEstadoFilter(null)}
                 className={`h-7 px-2 rounded-[7px] inline-flex items-center gap-1 font-medium transition-colors ${estadoFilter === null ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
@@ -269,7 +269,7 @@ export default function CommissionsPage() {
                         <button
                           onClick={() => handlePay(r)}
                           disabled={paying === r.id}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
                         >
                           {paying === r.id ? 'Pagando…' : <>Pagar <ArrowRight size={10} weight="bold" /></>}
                         </button>
@@ -291,7 +291,7 @@ export default function CommissionsPage() {
             {isAdmin ? (
               <button
                 onClick={() => navigate('/roles')}
-                className="-ml-2.5 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                className="-ml-2.5 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               >
                 <Plus size={13} />
                 Configurar reglas

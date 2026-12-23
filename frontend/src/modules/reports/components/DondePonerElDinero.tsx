@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { CaretDown, CaretRight, Coins, FileCsv, Info, TrendDown, TrendUp } from '@phosphor-icons/react';
+import { CaretDown, CaretRight, FileCsv, Info, TrendDown, TrendUp } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -126,7 +126,7 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
     <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
         <div>
-          <h2 className="text-base font-semibold flex items-center gap-2"><Coins size={18} /> ¿Dónde ponemos el dinero?</h2>
+          <h2 className="text-base font-semibold flex items-center gap-2">¿Dónde ponemos el dinero?</h2>
           <p className="text-xs text-muted-foreground max-w-2xl">
             Por canal y por campaña: lo que cuesta, lo que entra y lo que se cobra de verdad. Los canales sin gasto
             —orgánico, ChatGPT, referidos, WhatsApp— salen igual: suelen ser los que mejor convierten.
@@ -134,7 +134,7 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
         </div>
         <button
           type="button" onClick={descargar} disabled={!datos?.canales.length}
-          className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-40 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+          className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-40 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
         ><FileCsv size={14} weight="bold" /> Descargar CSV</button>
       </div>
 
@@ -146,7 +146,7 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
         <p className="text-sm text-muted-foreground py-3">No hay prospectos ni gasto en este periodo.</p>
       ) : (
         <>
-          <p className="text-[12px] text-muted-foreground mb-2">
+          <p className="text-xs text-muted-foreground mb-2">
             {dia(datos.periodo.from)} – {dia(datos.periodo.to)}, comparado con {dia(datos.anterior.from)} – {dia(datos.anterior.to)}.
             Se cuentan los prospectos que entraron en el periodo y lo que han cobrado hasta hoy: el periodo anterior ha tenido más
             tiempo para cobrar, así que su cobrado puede crecer todavía.
@@ -161,7 +161,7 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
             </p>
           )}
           <div className="-mx-4 overflow-x-auto lg:-mx-6">
-            <table className="w-full border-collapse text-[13.5px]">
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
                   <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Canal</th>
@@ -190,11 +190,11 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
                             {puedeAbrir ? (abierto ? <CaretDown size={11} weight="bold" /> : <CaretRight size={11} weight="bold" />) : <span className="w-[11px]" />}
                             {etiqueta(c.canal)}
                             {c.es_de_pago && !c.tiene_gasto && (
-                              <span className="ml-1 rounded bg-warning-soft px-1 py-px text-[9px] font-semibold text-warning-soft-foreground"
+                              <span className="ml-1 rounded bg-warning-soft px-1 py-px text-[11px] font-semibold text-warning-soft-foreground"
                                 title="Es un canal de pago, pero el CRM aún no tiene su gasto">gasto sin conectar</span>
                             )}
                             {!c.es_de_pago && c.canal !== 'sin_origen' && (
-                              <span className="ml-1 rounded bg-muted px-1 py-px text-[9px] font-semibold text-muted-foreground">sin gasto</span>
+                              <span className="ml-1 rounded bg-muted px-1 py-px text-[11px] font-semibold text-muted-foreground">sin gasto</span>
                             )}
                           </span>
                         </td>

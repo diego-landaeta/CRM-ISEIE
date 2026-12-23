@@ -99,7 +99,7 @@ export default function MenuAcciones({ etiqueta = 'Más acciones', children, cla
 }
 
 /** Las clases de una opción; también para la que tiene que ser un enlace de verdad (abrir en otra pestaña). */
-export const OPCION = 'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:text-tenue';
+export const OPCION = 'flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm text-foreground transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:text-tenue';
 
 /** Una opción del menú: 32 px, icono de 16 en gris y el texto. */
 export function OpcionMenu({ icono, children, onClick, title, ariaLabel, disabled, className }: {

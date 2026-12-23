@@ -94,7 +94,7 @@ export default function VentasPorPais({ projectId = null, from = null, to = null
 
   if (cargando) return <div className="h-[360px] animate-pulse border-b border-border bg-muted/40" />;
   if (error) {
-    return <div className="border-b border-border bg-card px-4 py-4 text-[13px] text-destructive lg:px-6">{error}</div>;
+    return <div className="border-b border-border bg-card px-4 py-4 text-sm text-destructive lg:px-6">{error}</div>;
   }
   if (!conPais.length && !sinTelefono) return null;
 

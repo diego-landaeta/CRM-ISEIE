@@ -171,7 +171,7 @@ export default function InvoicingConfigPage() {
         title="Configuración de facturación"
         subtitle={`Valores por defecto y numeración correlativa — ${activeProject?.nombre || ''}`}
         actions={(
-          <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+          <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
             Diseñador<span className="max-sm:sr-only"> de facturas</span>
           </Link>
         )}
@@ -201,7 +201,7 @@ export default function InvoicingConfigPage() {
           <label htmlFor="cfg-serie" className="block text-xs font-semibold text-muted-foreground">Serie por defecto</label>
           <input id="cfg-serie" value={serieDefault} onChange={(e) => setSerieDefault(e.target.value)} maxLength={10}
             className="w-32 h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
-          <p className="text-[11px] text-muted-foreground mt-1">Ej: A, B, FAC, 2026...</p>
+          <p className="text-xs text-muted-foreground mt-1">Ej: A, B, FAC, 2026...</p>
         </div>
 
         <div>
@@ -225,11 +225,11 @@ export default function InvoicingConfigPage() {
           <textarea id="cfg-pie" value={piePagoDefault} onChange={(e) => setPiePagoDefault(e.target.value)} rows={5}
             placeholder="Ej:&#10;Datos de pago:&#10;Banco Santander&#10;IBAN ES12 3456 7890 1234 5678 9012&#10;Concepto: Factura N.º (codigo)&#10;Vencimiento: 30 días"
             className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm mt-1 font-mono" />
-          <p className="text-[11px] text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>
+          <p className="text-xs text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>
         </div>
 
         <button onClick={saveConfig} disabled={saving}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
           <FloppyDisk size={14} /> {saving ? 'Guardando…' : 'Guardar valores por defecto'}
         </button>
       </div>
@@ -242,7 +242,7 @@ export default function InvoicingConfigPage() {
             <p className="text-xs text-muted-foreground mt-0.5">Empresas desde las que se pueden emitir facturas. Al crear una factura se elige cuál usar.</p>
           </div>
           <button onClick={() => { setLogoFile(null); setEditingIssuer({ pais: 'España', es_default: issuers.length === 0 }); }}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-primary hover:bg-muted">
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-primary hover:bg-muted">
             + Añadir empresa
           </button>
         </div>
@@ -258,7 +258,7 @@ export default function InvoicingConfigPage() {
                     {iss.razon_social}
                     {iss.es_default && <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-success-soft text-success-soft-foreground">Por defecto</span>}
                   </div>
-                  <div className="text-[11px] text-muted-foreground">{iss.nif}{iss.ciudad ? ` · ${iss.ciudad}` : ''}{iss.iban ? ` · ${iss.iban}` : ''}</div>
+                  <div className="text-xs text-muted-foreground">{iss.nif}{iss.ciudad ? ` · ${iss.ciudad}` : ''}{iss.iban ? ` · ${iss.iban}` : ''}</div>
                 </div>
                 <div className="flex gap-1">
                   <button onClick={() => { setLogoFile(null); setEditingIssuer(iss); }} className="h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Editar</button>
@@ -288,12 +288,12 @@ export default function InvoicingConfigPage() {
             </div>
             {/* Numeración propia de esta empresa emisora */}
             <div className="border-t border-border/60 pt-2 mt-1">
-              <p className="text-[11px] font-semibold text-muted-foreground mb-1">Numeración de facturas de esta empresa</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-1">Numeración de facturas de esta empresa</p>
               <div className="grid grid-cols-2 gap-2">
                 <input placeholder="Serie (ej: A, FAC, 2026)" value={editingIssuer.serie || ''} maxLength={10} onChange={e => setEditingIssuer({ ...editingIssuer, serie: e.target.value })} className="h-9 px-2 rounded border border-border bg-background text-sm" />
                 <input placeholder="Nº desde el que arranca (último emitido)" type="number" min={0} value={issuerNumInicial} onChange={e => setIssuerNumInicial(e.target.value)} className="h-9 px-2 rounded border border-border bg-background text-sm" />
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Cada empresa lleva su propia serie/correlativo. Ej: si en tu sistema anterior ibas por la <b>200</b>, pon serie <code className="px-1 bg-muted rounded">A</code> y número <code className="px-1 bg-muted rounded">200</code> → la próxima será <code className="px-1 bg-muted rounded">A 0201</code>. Los abonos usan serie <code className="px-1 bg-muted rounded">R{(editingIssuer.serie || 'A').trim() || 'A'}</code>.
               </p>
             </div>
@@ -319,7 +319,7 @@ export default function InvoicingConfigPage() {
               Empresa por defecto (se preselecciona al facturar)
             </label>
             <div className="flex gap-2">
-              <button onClick={saveIssuer} disabled={uploadingLogo} className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">{uploadingLogo ? 'Subiendo logo…' : 'Guardar'}</button>
+              <button onClick={saveIssuer} disabled={uploadingLogo} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">{uploadingLogo ? 'Subiendo logo…' : 'Guardar'}</button>
               <button onClick={() => { setEditingIssuer(null); setLogoFile(null); }} className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Cancelar</button>
             </div>
           </div>
@@ -341,15 +341,15 @@ export default function InvoicingConfigPage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <input value={r.nombre} onChange={(e) => patchRegimen(r.id, { nombre: e.target.value })} disabled={!canEdit}
                     className="flex-1 min-w-[180px] h-8 px-2 rounded border border-border bg-background text-sm font-medium" />
-                  <label className="flex items-center gap-1 text-[11px]">
+                  <label className="flex items-center gap-1 text-xs">
                     <input type="checkbox" checked={r.aplica_iva} onChange={(e) => patchRegimen(r.id, { aplica_iva: e.target.checked })} disabled={!canEdit} /> Lleva IVA
                   </label>
                   <input type="number" min={0} max={21} value={Number(r.iva_pct)} onChange={(e) => patchRegimen(r.id, { iva_pct: Number(e.target.value) })} disabled={!canEdit}
                     className="w-16 h-8 px-2 rounded border border-border bg-background text-sm" title="% IVA" />
-                  <span className="text-[11px] text-muted-foreground">% IVA</span>
+                  <span className="text-xs text-muted-foreground">% IVA</span>
                   {canEdit && (
                     <button onClick={() => saveRegimen(r)} disabled={savingRegimen === r.id}
-                      className="ml-auto h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-primary hover:bg-muted disabled:opacity-50">
+                      className="ml-auto h-8 px-2.5 rounded-[7px] text-sm font-medium text-primary hover:bg-muted disabled:opacity-50">
                       {savingRegimen === r.id ? '…' : 'Guardar'}
                     </button>
                   )}

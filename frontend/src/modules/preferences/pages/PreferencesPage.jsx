@@ -33,7 +33,7 @@ export default function PreferencesPage() {
         <div className="flex gap-2">
           {['comfortable', 'compact'].map(d => (
             <button key={d} onClick={() => update({ table_density: d })}
-              className={`inline-flex border items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium border-border ${tonoElegido(preferences.table_density === d)}`}>
+              className={`inline-flex border items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium border-border ${tonoElegido(preferences.table_density === d)}`}>
               {d === 'comfortable' ? 'Cómodo' : 'Compacto'}
             </button>
           ))}
@@ -52,7 +52,7 @@ export default function PreferencesPage() {
             { v: 'dark', label: 'Oscuro' },
           ].map(t => (
             <button key={t.label} onClick={() => update({ theme_preference: t.v })}
-              className={`inline-flex border items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium border-border ${tonoElegido(preferences.theme_preference === t.v)}`}>
+              className={`inline-flex border items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium border-border ${tonoElegido(preferences.theme_preference === t.v)}`}>
               {t.label}
             </button>
           ))}

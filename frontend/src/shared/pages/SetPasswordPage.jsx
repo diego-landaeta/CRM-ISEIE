@@ -60,7 +60,7 @@ export default function SetPasswordPage() {
           <img src="/iseie-logo-color.png" alt="ISEIE" className="h-9 w-auto object-contain dark:hidden" />
           <img src="/iseie-logo.png"       alt="ISEIE" className="h-9 w-auto object-contain hidden dark:block" />
           <div className="border-l border-border pl-3">
-            <div className="text-[11px] text-muted-foreground">Plataforma de gestión</div>
+            <div className="text-xs text-muted-foreground">Plataforma de gestión</div>
           </div>
         </div>
 
@@ -89,7 +89,7 @@ export default function SetPasswordPage() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-[13px] font-medium mb-1.5">Nueva contraseña</label>
+                  <label className="block text-sm font-medium mb-1.5">Nueva contraseña</label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
@@ -112,7 +112,7 @@ export default function SetPasswordPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[13px] font-medium mb-1.5">Confirmar contraseña</label>
+                  <label className="block text-sm font-medium mb-1.5">Confirmar contraseña</label>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={confirm}
@@ -126,7 +126,7 @@ export default function SetPasswordPage() {
                 {/* Checklist */}
                 <ul className="space-y-1.5 pt-1">
                   {checks.map((c) => (
-                    <li key={c.id} className="flex items-center gap-2 text-[12px]">
+                    <li key={c.id} className="flex items-center gap-2 text-xs">
                       <span className={`w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0 ${
                         c.ok ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'
                       }`}>
@@ -138,7 +138,7 @@ export default function SetPasswordPage() {
                 </ul>
 
                 {error && (
-                  <div className="flex items-start gap-2 px-3 py-2.5 rounded-md bg-destructive/10 border border-destructive/30 text-destructive text-[13px]">
+                  <div className="flex items-start gap-2 px-3 py-2.5 rounded-md bg-destructive/10 border border-destructive/30 text-destructive text-sm">
                     <WarningCircle size={16} weight="fill" className="flex-shrink-0 mt-0.5" />
                     <span>{error}</span>
                   </div>

@@ -189,7 +189,7 @@ export default function ChangeRequestDetailPage() {
     <Pantalla>
       <PageHeader title="Solicitud de cambio" alVolver={volver} />
       {fallo ? (
-        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">
           <div className="min-w-0">
             <p className="font-semibold">No se ha podido cargar la solicitud</p>
             <p>{fallo}</p>
@@ -197,7 +197,7 @@ export default function ChangeRequestDetailPage() {
           <Button variant="outline" size="sm" className="text-foreground" onClick={load}>Reintentar</Button>
         </div>
       ) : (
-        <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando la solicitud…</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando la solicitud…</p>
       )}
     </Pantalla>
   );
@@ -258,7 +258,7 @@ export default function ChangeRequestDetailPage() {
 
       {/* Solo si soy quien decide y la solicitud espera mi firma: los botones llevan a la firma. */}
       {ceoMustSign ? (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border bg-info-soft px-4 py-3 text-[13px] text-info-soft-foreground lg:px-6">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border bg-info-soft px-4 py-3 text-sm text-info-soft-foreground lg:px-6">
           <div className="min-w-0 flex-[1_1_18rem]">
             <h2 className="text-sm font-semibold">Esta RFC espera tu firma como CEO</h2>
             <p>
@@ -278,7 +278,7 @@ export default function ChangeRequestDetailPage() {
           </div>
         </div>
       ) : isPm && rfc.estado === 'enviado_ceo' && (
-        <p className="border-b border-border bg-info-soft px-4 py-2.5 text-[13px] text-info-soft-foreground lg:px-6">Enviado al CEO — esperando firma</p>
+        <p className="border-b border-border bg-info-soft px-4 py-2.5 text-sm text-info-soft-foreground lg:px-6">Enviado al CEO — esperando firma</p>
       )}
 
       {/* De quién es y de qué proyecto. En el móvil el título de arriba se corta: aquí va entero. */}
@@ -423,7 +423,7 @@ export default function ChangeRequestDetailPage() {
       )}>
         <input ref={fileInputRef} type="file" onChange={handleFileUpload} className="hidden" accept="image/*,application/pdf" aria-label="Elegir la foto o el PDF" />
         {rfc.attachments.length === 0 ? (
-          <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Sin adjuntos.</p>
+          <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Sin adjuntos.</p>
         ) : (
           <ul className="mt-2 divide-y divide-border border-t border-border">
             {rfc.attachments.map((att) => (
@@ -488,13 +488,13 @@ export default function ChangeRequestDetailPage() {
 }
 
 const CUERPO = 'max-w-5xl space-y-4 pt-1';
-const SUBTITULO = 'pt-2 text-[13px] font-semibold';
+const SUBTITULO = 'pt-2 text-sm font-semibold';
 
 /** Un dato: su nombre en gris y el valor debajo. Lo que no se puede editar se lee así, no en un campo apagado. */
 function Dato({ nombre, valor }: { nombre: string; valor?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <p className="text-[12.5px] text-muted-foreground">{nombre}</p>
+      <p className="text-xs text-muted-foreground">{nombre}</p>
       <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{valor || '—'}</p>
     </div>
   );
@@ -541,7 +541,7 @@ function OpcionesConsideradasEditor({ value, onChange, disabled }: { value: any[
   function update(i: number, patch: any) {
     onChange(value.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
   }
-  if (disabled && value.length === 0) return <p className="text-[13px] text-muted-foreground">Sin opciones comparadas.</p>;
+  if (disabled && value.length === 0) return <p className="text-sm text-muted-foreground">Sin opciones comparadas.</p>;
   return (
     <div className="space-y-3">
       {value.length > 0 && (
@@ -659,7 +659,7 @@ function ApprovalRow({ approval, rfcId, canSignAs, onSigned }: {
         <div className="max-w-xl space-y-3 pt-3">
           {isSigned ? (
             <>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Firmado por <strong>{approval.user_nombre}</strong> · {approval.firma_at && new Date(approval.firma_at).toLocaleString('es-ES')}
               </p>
               {approval.comentarios && (
@@ -668,7 +668,7 @@ function ApprovalRow({ approval, rfcId, canSignAs, onSigned }: {
               {savedSignature ? (
                 <img src={savedSignature} alt="Firma" className="max-w-full rounded border border-border bg-white sm:max-w-xs" />
               ) : (
-                <p className="text-[13px] text-muted-foreground">Sin firma gráfica registrada.</p>
+                <p className="text-sm text-muted-foreground">Sin firma gráfica registrada.</p>
               )}
             </>
           ) : (
@@ -676,7 +676,7 @@ function ApprovalRow({ approval, rfcId, canSignAs, onSigned }: {
               <Segmentado etiqueta="Tu decisión" opciones={DECISIONES} valor={decision} onCambiar={(d) => setDecision(d as Decision)} alto="h-8" />
               {pideCuando && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <span className="text-[13px] text-muted-foreground">¿Cuándo se realiza?</span>
+                  <span className="text-sm text-muted-foreground">¿Cuándo se realiza?</span>
                   <Segmentado etiqueta="¿Cuándo se realiza?" opciones={CUANDO} valor={cuando} onCambiar={(c) => setCuando(c as Timing)} alto="h-8" />
                   <span className="basis-full text-xs text-muted-foreground">
                     {cuando === 'inmediato' ? 'Se empieza ahora.' : 'Queda aprobada para hacer después.'}

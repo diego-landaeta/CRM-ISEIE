@@ -42,7 +42,7 @@ function Interruptor({
         {/* Sin la etiqueta «Hacer»/«Saber»: la fila ya está dentro de su
             sección, y en el móvil le quitaba el sitio al nombre. */}
         <span className="block text-sm font-medium text-foreground">{tipo.etiqueta}</span>
-        {tipo.descripcion && <p className="text-[12.5px] text-muted-foreground mt-0.5">{tipo.descripcion}</p>}
+        {tipo.descripcion && <p className="text-xs text-muted-foreground mt-0.5">{tipo.descripcion}</p>}
       </div>
       <button
         type="button"
@@ -88,8 +88,8 @@ function Seccion({
         onClick={() => setAbierta((v) => !v)}
         className="flex h-11 w-full items-center justify-between gap-3 px-4 text-left transition-colors hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6"
       >
-        <span className="text-[13px] font-medium">{titulo}</span>
-        <span className="inline-flex items-center gap-2 text-[12.5px] text-muted-foreground">
+        <span className="text-sm font-medium">{titulo}</span>
+        <span className="inline-flex items-center gap-2 text-xs text-muted-foreground">
           <span className={n > 0 ? 'font-medium text-foreground' : ''}>{resumen}</span>
           <CaretDown size={16} aria-hidden="true" className={`text-tenue transition-transform ${abierta ? 'rotate-180' : ''}`} />
         </span>
@@ -195,7 +195,7 @@ export default function QueAvisosQuiero() {
         // Se dice y se deshabilita. Dejar los interruptores vivos sabiendo que
         // no se van a guardar es exactamente el fallo que tenia la version
         // anterior.
-        <p className="flex items-start gap-2 border-t border-border/60 bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6">
+        <p className="flex items-start gap-2 border-t border-border/60 bg-warning-soft px-4 py-2 text-sm text-warning-soft-foreground lg:px-6">
           <Warning size={16} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
           <span>{prefs.aviso}</span>
         </p>
@@ -215,7 +215,7 @@ export default function QueAvisosQuiero() {
         // quien apaga la última tiene que seguir viendo «Guardar». Abajo y no
         // arriba, porque arriba la taparía la barra superior del CRM.
         <div className="sticky bottom-0 z-10 flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-2.5 max-lg:bottom-[calc(4rem+env(safe-area-inset-bottom))] lg:px-6">
-          <span className="text-[13px] text-muted-foreground">Tienes cambios sin guardar.</span>
+          <span className="text-sm text-muted-foreground">Tienes cambios sin guardar.</span>
           <Button onClick={guardar} disabled={guardando || !prefs.guardable}>
             {guardando ? 'Guardando…' : 'Guardar'}
           </Button>

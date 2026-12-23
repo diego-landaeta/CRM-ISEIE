@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, FloppyDisk, MagnifyingGlass, User, Buildings, Money } from '@phosphor-icons/react';
+import { FloppyDisk, MagnifyingGlass, User, Buildings, Money } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -532,11 +532,7 @@ export default function InvoiceCreatePage() {
   return (
     <Pantalla>
       <PageHeader title={editId ? 'Editar factura' : esRect ? 'Nuevo abono' : esProforma ? 'Nuevo presupuesto' : 'Nueva factura'} subtitle={activeProject?.nombre || ''}
-        actions={(
-          <Link to={`${invBase}/facturas`} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-            <ArrowLeft size={14} /> Volver
-          </Link>
-        )}
+        backTo={`${invBase}/facturas`} backLabel="Facturas"
       />
 
       {editEmitida && (
@@ -552,12 +548,12 @@ export default function InvoiceCreatePage() {
           proforma al editarla); solo se muestra como etiqueta. */}
       <div role="group" aria-label="Tipo de documento" className="flex flex-wrap items-center border-b border-border bg-card px-4 lg:px-6">
         {editId ? (
-          <span className="-mb-px inline-flex h-11 items-center border-b-2 border-primary px-3 text-[13px] font-medium text-foreground">
+          <span className="-mb-px inline-flex h-11 items-center border-b-2 border-primary px-3 text-sm font-medium text-foreground">
             {esProforma ? 'Proforma' : esRect ? 'Abono' : 'Factura'}
           </span>
         ) : ([['factura', 'Factura'], ['proforma', 'Proforma'], ['rectificativa', 'Abono']] as const).map(([k, label]) => (
           <button key={k} type="button" onClick={() => setDocTipo(k)} aria-pressed={docTipo === k}
-            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium transition ${docTipo === k ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+            className={`-mb-px h-11 border-b-2 px-3 text-sm font-medium transition ${docTipo === k ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {label}
           </button>
         ))}
@@ -667,7 +663,7 @@ export default function InvoiceCreatePage() {
             <button key={t.key} onClick={() => setTipo(t.key)}
               aria-pressed={tipo === t.key}
               className={`relative px-4 py-3 text-left transition lg:px-6 before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 ${tipo === t.key ? 'before:bg-foreground' : 'before:bg-transparent hover:bg-muted/50'}`}>
-              <div className="flex items-center gap-2 text-[13px] font-medium max-sm:justify-center"><Icon size={16} className={`max-sm:hidden ${tipo === t.key ? 'text-foreground' : 'text-muted-foreground'}`} />{t.label}</div>
+              <div className="flex items-center gap-2 text-sm font-medium max-sm:justify-center"><Icon size={16} className={`max-sm:hidden ${tipo === t.key ? 'text-foreground' : 'text-muted-foreground'}`} />{t.label}</div>
               <div className="mt-0.5 text-xs text-muted-foreground max-sm:sr-only">{t.desc}</div>
             </button>
           );
@@ -932,11 +928,11 @@ export default function InvoiceCreatePage() {
       <div className="flex justify-end gap-2 px-4 py-4 lg:px-6">
         <Link to={`${invBase}/facturas`} className="h-9 px-3 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground inline-flex items-center">Cancelar</Link>
         {esRect ? (
-          <button onClick={emitirAbono} disabled={saving || !rectOriginalId || !rectMotivo.trim()} className="h-9 px-4 rounded-[7px] bg-destructive text-white text-sm font-medium hover:bg-destructive/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
+          <button onClick={emitirAbono} disabled={saving || !rectOriginalId || !rectMotivo.trim()} className="h-8 px-4 rounded-[7px] bg-destructive text-white text-sm font-medium hover:bg-destructive/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
             <FloppyDisk size={15} /> {saving ? 'Emitiendo abono…' : 'Emitir abono'}
           </button>
         ) : (
-          <button onClick={() => generar()} disabled={saving || editEmitida || (!esProforma && fiscalBlock)} title={editEmitida ? NO_SE_CAMBIA_EMITIDA : !esProforma && fiscalBlock ? 'El CIF/NIF de la sociedad no es válido' : undefined} className="h-9 px-4 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
+          <button onClick={() => generar()} disabled={saving || editEmitida || (!esProforma && fiscalBlock)} title={editEmitida ? NO_SE_CAMBIA_EMITIDA : !esProforma && fiscalBlock ? 'El CIF/NIF de la sociedad no es válido' : undefined} className="h-8 px-4 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
             <FloppyDisk size={15} /> {saving ? 'Guardando…' : editId ? 'Guardar cambios' : (esProforma ? 'Generar presupuesto' : 'Generar factura')}
           </button>
         )}
@@ -958,7 +954,7 @@ export default function InvoiceCreatePage() {
                     <button key={c.id} onClick={() => { setAssocConvId(c.id); setAvisoVenta(false); }}
                       className="w-full text-left p-2.5 rounded-md border border-border hover:bg-muted/50">
                       <div className="text-sm font-medium truncate">{c.producto_contratado || 'Venta'}</div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         {Number(c.importe_total || 0).toFixed(2)} € · cobrado {Number(c.importe_pagado || 0).toFixed(2)} €
                       </div>
                     </button>
@@ -972,9 +968,9 @@ export default function InvoiceCreatePage() {
               </p>
             )}
             <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setAvisoVenta(false)} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+              <button onClick={() => setAvisoVenta(false)} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
               <button onClick={() => { setAvisoVenta(false); generar(true); }}
-                className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
                 Emitir sin asociar
               </button>
             </div>

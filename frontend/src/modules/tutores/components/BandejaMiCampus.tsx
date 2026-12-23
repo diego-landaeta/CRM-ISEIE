@@ -52,7 +52,7 @@ export function alternarCampus(elegidos: number[], id: number, total: number): n
 }
 
 // Rediseño #1441: las medidas de `Chip` (28 px, esquinas de 7, letra de 13).
-const chip = 'inline-flex h-7 items-center rounded-[7px] border px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+const chip = 'inline-flex h-7 items-center rounded-[7px] border px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
 export function SelectorCampus({ todos, elegidos, cambiar, cargando }: {
   todos: Array<{ projectId: number; campus: string }>;
@@ -67,7 +67,7 @@ export function SelectorCampus({ todos, elegidos, cambiar, cargando }: {
   return (
     <div role="group" aria-label="Campus que ves" data-recorrido="mi-campus-selector" aria-busy={cargando || undefined}
       className="flex flex-wrap items-center gap-1.5">
-      <span className="mr-1 text-[12.5px] text-tenue">Campus:</span>
+      <span className="mr-1 text-xs text-tenue">Campus:</span>
       <button type="button" aria-pressed={todosActivos} onClick={() => cambiar([])} className={estilo(todosActivos)}>
         Todos <span className="ml-1 tabular-nums opacity-70">{todos.length}</span>
       </button>
@@ -102,7 +102,7 @@ export function campusSoloDesdeMoodle(datos: MiCampus | null): Map<number, strin
     .map((c) => [c.projectId, c.url ? `${c.url}/message/index.php` : null]));
 }
 
-const enlaceMoodle = 'inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const enlaceMoodle = 'inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Todas las entregas sin nota de lo leído, la más antigua primero (sin fecha, al final). */
 export function entregasPorCorregir(datos: MiCampus | null): EntregaPorCorregir[] {
@@ -152,7 +152,7 @@ const FILA = 'grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 border
 function VerMas({ total, todas, alternar }: { total: number; todas: boolean; alternar: () => void }) {
   if (total <= VISIBLES) return null;
   return (
-    <button type="button" onClick={alternar} className="mx-4 my-2 text-[13px] font-medium text-primary hover:underline lg:mx-6">
+    <button type="button" onClick={alternar} className="mx-4 my-2 text-sm font-medium text-primary hover:underline lg:mx-6">
       {todas ? 'Ver menos' : `Ver las ${total}`}
     </button>
   );
@@ -165,17 +165,17 @@ export function PorCorregir({ entregas }: { entregas: EntregaPorCorregir[] }) {
     <div data-recorrido="mi-campus-corregir" data-testid="por-corregir">
       <Cabecera titulo="Por corregir" n={entregas.length} />
       {entregas.length === 0 ? (
-        <p className="flex items-center gap-1.5 border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">
+        <p className="flex items-center gap-1.5 border-b border-border/60 px-4 pb-3 text-sm text-muted-foreground lg:px-6">
           <CheckCircle size={13} weight="fill" className="text-success" aria-hidden /> Ninguna entrega esperando nota.
         </p>
       ) : (
         <ul>
           {vistas.map((e) => (
             <li key={`${e.projectId}-${e.tareaId}-${e.alumnoId}`} className={FILA}>
-              <Iniciales nombre={e.alumno} neutro className="h-7 w-7 text-[11px]" />
+              <Iniciales nombre={e.alumno} neutro className="h-7 w-7 text-xs" />
               <div className="min-w-0">
                 <p className="truncate font-semibold text-foreground">{e.alumno || 'Alumno'}</p>
-                <p className="truncate text-[13px] text-muted-foreground">{e.tarea || 'Tarea'}</p>
+                <p className="truncate text-sm text-muted-foreground">{e.tarea || 'Tarea'}</p>
                 <p className="mt-0.5 truncate text-xs text-tenue" title={e.campus}>
                   {e.curso || `Curso ${e.cursoId}`}{e.entregadaAt ? ` · entregada ${haceCuanto(e.entregadaAt)}` : ''}
                 </p>
@@ -237,7 +237,7 @@ function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle, destacada =
   return (
     <li className="border-b border-border/60" data-testid="consulta-por-responder">
       <div className={cn(FILA, 'border-b-0')}>
-        <Iniciales nombre={c.alumno_nombre} neutro className="h-7 w-7 text-[11px]" />
+        <Iniciales nombre={c.alumno_nombre} neutro className="h-7 w-7 text-xs" />
         <div className="min-w-0">
           {/* El nombre abre la conversación entera. */}
           <Link to={`/consultas/${c.id}`} title="Abrir la conversación entera"
@@ -245,7 +245,7 @@ function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle, destacada =
             {c.alumno_nombre || 'Alumno'}
           </Link>
           {c.ultimo_mensaje && (
-            <p className="line-clamp-2 text-[13px] text-muted-foreground">«{c.ultimo_mensaje}»</p>
+            <p className="line-clamp-2 text-sm text-muted-foreground">«{c.ultimo_mensaje}»</p>
           )}
           {/* El curso y cuánto espera; el campus, al pasar por encima (o si no hay curso). */}
           <p className="mt-0.5 truncate text-xs text-tenue" title={c.campus || undefined}>
@@ -299,11 +299,11 @@ export function PorResponder({ consultas, plazoHoras, error, respondida, soloMoo
     <div data-recorrido="mi-campus-responder" data-testid="por-responder">
       <Cabecera titulo="Por responder" n={lista.length} />
       {error ? (
-        <p className="border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">{error} <Link to="/consultas" className="font-medium text-primary hover:underline">Ir a Consultas</Link></p>
+        <p className="border-b border-border/60 px-4 pb-3 text-sm text-muted-foreground lg:px-6">{error} <Link to="/consultas" className="font-medium text-primary hover:underline">Ir a Consultas</Link></p>
       ) : consultas === null ? (
         <div className="mx-4 mb-3 h-10 animate-pulse rounded-md bg-muted lg:mx-6" aria-label="Leyendo tus consultas" />
       ) : lista.length === 0 ? (
-        <p className="flex items-center gap-1.5 border-b border-border/60 px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">
+        <p className="flex items-center gap-1.5 border-b border-border/60 px-4 pb-3 text-sm text-muted-foreground lg:px-6">
           <CheckCircle size={13} weight="fill" className="text-success" aria-hidden /> Ninguna consulta esperando respuesta.
         </p>
       ) : (

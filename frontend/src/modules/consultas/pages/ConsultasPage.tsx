@@ -41,7 +41,7 @@ export function Semaforo({ c, plazoHoras }: { c: Pick<ConsultaFila, 'estado' | '
   const s = semaforo(c, plazoHoras);
   if (!s) {
     return (
-      <span className="inline-flex h-[22px] items-center rounded-[6px] bg-muted px-2 text-[12px] font-medium text-muted-foreground">
+      <span className="inline-flex h-[22px] items-center rounded-[6px] bg-muted px-2 text-xs font-medium text-muted-foreground">
         {c.estado === 'respondida' ? 'Respondida' : 'Cerrada'}
       </span>
     );
@@ -53,7 +53,7 @@ export function Semaforo({ c, plazoHoras }: { c: Pick<ConsultaFila, 'estado' | '
   }[s.color];
   const texto = { verde: 'En plazo', ambar: 'Cerca del plazo', rojo: 'Fuera de plazo' }[s.color];
   return (
-    <span className={`inline-flex h-[22px] items-center gap-1.5 rounded-[6px] px-2 text-[12px] font-medium ${clase}`}
+    <span className={`inline-flex h-[22px] items-center gap-1.5 rounded-[6px] px-2 text-xs font-medium ${clase}`}
       title={`Espera respuesta desde ${new Date(c.espera_desde || c.entrada_at).toLocaleString('es-ES')} · plazo ${plazoHoras} h`}>
       <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current" />
       {texto} · {haceCuanto(s.horas)}
@@ -195,7 +195,7 @@ export default function ConsultasPage() {
           <div role="tablist" aria-label="Qué consultas" data-recorrido="consultas-vista" className="inline-flex rounded-[7px] border border-border bg-muted p-0.5">
             {(['mias', 'todas'] as Vista[]).map((v) => (
               <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-                className={`h-7 px-3 rounded-[6px] text-[13px] font-medium ${vista === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
+                className={`h-7 px-3 rounded-[6px] text-sm font-medium ${vista === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
                 {v === 'mias' ? 'Mis consultas' : 'Todas'}
               </button>
             ))}
@@ -203,15 +203,15 @@ export default function ConsultasPage() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2 border-b border-border px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between lg:px-6">
-        <div role="tablist" aria-label="Estado" className="flex flex-wrap items-center gap-1.5" data-recorrido="consultas-estado">
+      <div className="flex flex-col gap-2 border-b border-border px-4 py-2.5 max-sm:flex-col-reverse sm:flex-row sm:items-center sm:justify-between lg:px-6">
+        <div role="tablist" aria-label="Estado" className="sin-barra -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" data-recorrido="consultas-estado">
           {PESTANAS.map((p) => (
             <Chip key={p.clave} role="tab" aria-selected={pestana === p.clave} activo={pestana === p.clave} onClick={() => setPestana(p.clave)}>
               {p.texto}
             </Chip>
           ))}
           {esAdmin && vista === 'todas' && (
-            <label className="ml-2 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            <label className="ml-2 inline-flex flex-none items-center whitespace-nowrap gap-1.5 text-sm text-muted-foreground">
               <input type="checkbox" checked={sinTutor} onChange={(e) => setSinTutor(e.target.checked)} /> Solo sin tutor
             </label>
           )}
@@ -225,14 +225,14 @@ export default function ConsultasPage() {
       </div>
 
       {cargando ? (
-        <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
       ) : lista.length === 0 ? (
         <EmptyState icon={ChatCircleText} title={pestana === 'pendientes' ? 'Nada pendiente' : 'No hay consultas aquí'}
           description={pestana === 'pendientes' ? 'Ningún alumno espera respuesta.' : 'Cambia de pestaña o de filtro.'} />
       ) : (
         <>
         {total > lista.length && (
-          <p className="border-b border-border bg-info-soft px-4 py-2 text-[13px] text-info-soft-foreground lg:px-6" role="status">
+          <p className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6" role="status">
             Se ven {lista.length} de {total}. Para encontrar una que no sale, búscala por el alumno, el correo o el curso.
           </p>
         )}
@@ -246,7 +246,7 @@ export default function ConsultasPage() {
                   <span className="text-sm font-medium">{c.alumno_nombre || 'Alumno sin nombre'}</span>
                   <Semaforo c={c} plazoHoras={plazo} />
                 </div>
-                <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   {c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}
                   {vista === 'todas' ? ` · ${c.tutor ? `Tutor: ${c.tutor}` : 'Sin tutor'}` : ''}
                   {c.sin_enviar > 0 ? ' · respuesta sin llegar al campus' : ''}

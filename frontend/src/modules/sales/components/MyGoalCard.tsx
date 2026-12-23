@@ -106,12 +106,12 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
         <h3 className="text-sm font-semibold">
           Mi meta del mes
         </h3>
-        <span className="text-[11px] text-muted-foreground">{periodo}</span>
+        <span className="text-xs text-muted-foreground">{periodo}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <p className="text-[11px] text-muted-foreground mb-0.5">Ventas hechas</p>
+          <p className="text-xs text-muted-foreground mb-0.5">Ventas hechas</p>
           <p className="text-xl font-bold tabular-nums">{stats.ventas}{stats.meta_ventas != null && <span className="text-sm text-muted-foreground font-normal"> / {stats.meta_ventas}</span>}</p>
           {stats.meta_ventas != null && stats.meta_ventas > 0 && (
             <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -123,7 +123,7 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
           {/* LO COBRADO, no lo vendido (12/11/2026): los cobros del mes por su
               fecha, cuotas de ventas anteriores incluidas. Es la cifra del
               ranking. Antes ponía «Facturado» y era lo vendido en el mes. */}
-          <p className="text-[11px] text-muted-foreground mb-0.5" title="Los cobros del mes por su fecha de cobro, con las cuotas de ventas anteriores. Es la cifra del ranking.">Cobrado</p>
+          <p className="text-xs text-muted-foreground mb-0.5" title="Los cobros del mes por su fecha de cobro, con las cuotas de ventas anteriores. Es la cifra del ranking.">Cobrado</p>
           <p className="text-xl font-bold tabular-nums">{fmt(stats.cobrado)}{stats.meta_facturacion != null && <span className="text-sm text-muted-foreground font-normal"> / {fmt(stats.meta_facturacion)}</span>}</p>
           {stats.meta_facturacion != null && stats.meta_facturacion > 0 && (
             <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
@@ -152,12 +152,12 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
         </div>
       ) : (
         <div className="flex items-center justify-between pt-2 border-t border-border">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {hasMeta
               ? (stats.meta_set_by ? `Meta puesta por ${stats.meta_set_by}` : 'Meta personal')
               : 'Sin meta configurada para este mes'}
           </p>
-          <button onClick={() => setEditing(true)} className="text-[11px] text-primary font-semibold hover:underline flex items-center gap-1">
+          <button onClick={() => setEditing(true)} className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
             <PencilSimple size={11} weight="bold" /> {hasMeta ? 'Editar' : 'Poner meta'}
           </button>
         </div>

@@ -19,6 +19,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { inputClass } from '@/shared/lib/ui';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /**
  * El registro del sistema (#111).
@@ -60,7 +61,7 @@ const VISTAS: { clave: Vista; texto: string }[] = [
 ];
 
 // Los avisos: una tira de borde a borde.
-const AVISO = 'border-b border-border px-4 py-2.5 text-[13px] lg:px-6';
+const AVISO = 'border-b border-border px-4 py-2.5 text-sm lg:px-6';
 const BOTON_FILA = 'inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function RegistroPage() {
@@ -179,31 +180,23 @@ export default function RegistroPage() {
       <FilaFiltros
         etiqueta="Filtros del registro"
         buscador={(
-          <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 sm:h-8 sm:w-60">
+          <label className="flex h-8 w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 sm:h-8 sm:w-60">
             <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
             <input value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar"
               placeholder="Un nombre, un campo, un error…"
-              className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-tenue" />
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue" />
           </label>
         )}
       >
         <Segmentado etiqueta="Qué se ve" opciones={VISTAS} valor={vista} onCambiar={cambiarVista} />
-        <label className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          Desde
-          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className={`${inputClass} w-auto text-foreground`} />
-        </label>
-        <label className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          Hasta
-          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className={`${inputClass} w-auto text-foreground`} />
-        </label>
-        <label className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          Usuario
-          <select value={usuarioId} onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
+        <EntreFechas desde={desde} hasta={hasta}
+          onDesde={setDesde}
+          onHasta={setHasta} />
+        <select value={usuarioId} aria-label="Usuario" onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
             className={`${inputClass} w-auto max-w-44 text-foreground`}>
-            <option value="">Cualquiera</option>
+            <option value="">Cualquier usuario</option>
             {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
           </select>
-        </label>
         {delaVista.map((f) => (
           <Chip key={f.nombre} activo={elegidas.includes(f.nombre)} aria-pressed={elegidas.includes(f.nombre)}
             disabled={!f.disponible}
@@ -247,10 +240,10 @@ export default function RegistroPage() {
       )}
 
       {cargando && !filas.length ? (
-        <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Leyendo el registro…</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Leyendo el registro…</p>
       ) : !filas.length && error ? (
         // #1424: con el aviso de arriba, la lista no dice que esté vacía.
-        <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Sin datos hasta que se pueda leer.</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Sin datos hasta que se pueda leer.</p>
       ) : !filas.length ? (
         <EmptyState
           icon={ClockCounterClockwise}
@@ -322,7 +315,7 @@ export default function RegistroPage() {
       )}
 
       {filas.length > 0 && (
-        <p className="px-4 py-3 text-[12.5px] text-muted-foreground lg:px-6">
+        <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
           {filas.length} sucesos, los más recientes primero.
           {filas.length >= 100 && ' Hay más: afina con los filtros o descarga el CSV.'}
         </p>

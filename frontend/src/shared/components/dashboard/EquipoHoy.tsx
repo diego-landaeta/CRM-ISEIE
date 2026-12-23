@@ -87,13 +87,13 @@ export default function EquipoHoy({ projectId = null, projectIds = null, enColum
           </button>
         )}
       </div>
-      <table className="w-full border-collapse text-[13.5px]">
+      <table className="w-full border-collapse text-sm">
         <thead>
           <tr>
-            <th className={`h-9 whitespace-nowrap border-b border-border bg-background px-3.5 pl-4 text-left text-[12.5px] font-medium text-tenue ${enColumnaAncha ? 'lg:pl-6' : 'lg:pl-[22px]'}`}>Gestora</th>
-            {conCola && <th className="h-9 whitespace-nowrap border-b border-border bg-background px-3.5 text-left text-[12.5px] font-medium text-tenue">Cola</th>}
+            <th className={`h-9 whitespace-nowrap border-b border-border bg-background px-3.5 pl-4 text-left text-xs font-medium text-tenue ${enColumnaAncha ? 'lg:pl-6' : 'lg:pl-[22px]'}`}>Gestora</th>
+            {conCola && <th className="h-9 whitespace-nowrap border-b border-border bg-background px-3.5 text-left text-xs font-medium text-tenue">Cola</th>}
             {/* La última columna, con el margen de la cabecera de arriba («Ver la cola»): pasada 1. */}
-            <th className={`h-9 whitespace-nowrap border-b border-border bg-background px-3.5 pr-4 text-right text-[12.5px] font-medium text-tenue ${enColumnaAncha ? 'lg:pr-6' : 'lg:pr-[22px]'}`}>Hechas</th>
+            <th className={`h-9 whitespace-nowrap border-b border-border bg-background px-3.5 pr-4 text-right text-xs font-medium text-tenue ${enColumnaAncha ? 'lg:pr-6' : 'lg:pr-[22px]'}`}>Hechas</th>
           </tr>
         </thead>
         <tbody>
@@ -104,7 +104,7 @@ export default function EquipoHoy({ projectId = null, projectIds = null, enColum
               <tr key={f.id} className="[&>td]:h-11 [&>td]:border-b [&>td]:border-border/60">
                 <td className={`px-3.5 pl-4 ${enColumnaAncha ? 'lg:pl-6' : 'lg:pl-[22px]'}`}>
                   <span className="flex min-w-0 items-center gap-[9px] font-medium">
-                    <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
+                    <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground">
                       {iniciales(f.nombre)}
                     </span>
                     <span className="truncate">{f.nombre}</span>

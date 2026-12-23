@@ -125,7 +125,7 @@ export default function EnviosBrevo({ nexpediente }: { nexpediente: string }) {
 
   return (
     <section id="envios" aria-labelledby="envios-titulo" className="border-b border-border px-4 py-3 sm:px-6">
-      <h3 id="envios-titulo" className="mb-1.5 text-[13.5px] font-semibold">Envíos</h3>
+      <h3 id="envios-titulo" className="mb-1.5 text-sm font-semibold">Envíos</h3>
       {error ? (
         <p className="text-xs text-muted-foreground">No se pudieron cargar los envíos: {error}</p>
       ) : !datos ? (
@@ -137,7 +137,7 @@ export default function EnviosBrevo({ nexpediente }: { nexpediente: string }) {
           {datos.envios.map((e) => (
             <li key={e.messageId} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
-                <p className={`break-words text-[13px] ${e.problemas.length && !e.entregadoEn ? 'text-destructive' : ''}`}>{lineaDeEnvio(e)}</p>
+                <p className={`break-words text-sm ${e.problemas.length && !e.entregadoEn ? 'text-destructive' : ''}`}>{lineaDeEnvio(e)}</p>
                 <p className="break-words text-xs text-muted-foreground">
                   {e.asunto && <>Asunto: {e.asunto}</>}{e.remitente && <> · Remitente: {e.remitente}</>}
                 </p>

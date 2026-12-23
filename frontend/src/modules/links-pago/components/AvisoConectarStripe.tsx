@@ -114,7 +114,7 @@ export default function AvisoConectarStripe({ campus, onIr, proyectos }: {
         <div className="space-y-3">
           {grupos.map((g) => (
             <section key={g.id ?? 'sin'} aria-label={`Empresa ${g.nombre}`} data-testid="grupo-empresa">
-              <p className="text-[11px] font-bold opacity-80 mb-1">{g.nombre}</p>
+              <p className="text-xs font-bold opacity-80 mb-1">{g.nombre}</p>
               <ul className="space-y-2 pl-2 border-l-2 border-warning/30">{g.campus.map(fila)}</ul>
             </section>
           ))}

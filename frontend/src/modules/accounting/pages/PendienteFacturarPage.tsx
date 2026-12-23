@@ -103,7 +103,7 @@ export default function PendienteFacturarPage() {
         subtitle={`Ventas registradas sin importe — completar para que aparezcan en facturación${activeProject?.nombre ? ` (${activeProject.nombre})` : ''}`}
       />
 
-      <p data-recorrido="pendientes-aviso" className="border-b border-border px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
+      <p data-recorrido="pendientes-aviso" className="border-b border-border px-4 py-3 text-sm text-muted-foreground lg:px-6">
         Se marcaron como convertidas sin poner el importe. Al completarlo, pasan a facturación.
       </p>
 
@@ -119,7 +119,7 @@ export default function PendienteFacturarPage() {
         </div>
       ) : (
         <>
-          <p data-recorrido="pendientes-cuantas" className="px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+          <p data-recorrido="pendientes-cuantas" className="px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
             <strong className="font-medium text-foreground">{total}</strong> {total === 1 ? 'venta' : 'ventas'} sin importe en este proyecto
           </p>
 
@@ -128,7 +128,7 @@ export default function PendienteFacturarPage() {
           {/* Tabla escritorio */}
           <div className="hidden lg:block border-y border-border bg-card overflow-hidden [&_td:first-child]:pl-6 [&_th:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:last-child]:pr-6">
             <table className="tabla-cifras w-full text-sm">
-              <thead className="text-[12px] text-muted-foreground border-b border-border">
+              <thead className="text-xs text-muted-foreground border-b border-border">
                 <tr>
                   <th className="text-left px-4 py-2.5 font-medium">Cliente</th>
                   <th className="text-left px-4 py-2.5 font-medium">Programa</th>
@@ -167,7 +167,7 @@ export default function PendienteFacturarPage() {
           </div>
 
           {/* Cards mobile */}
-          <div className="lg:hidden divide-y divide-border border-y border-border text-[13px]">
+          <div className="lg:hidden divide-y divide-border border-y border-border text-sm">
             {items.map((c) => (
               <div key={c.id} className="flex items-center gap-3 bg-card px-4 py-2.5">
                 <div className="min-w-0 flex-1">
@@ -275,7 +275,7 @@ function EditDialog({ conversion, onClose, onSaved }: { conversion: Conversion; 
                 value={producto}
                 onChange={(e) => setProducto(e.target.value)}
                 placeholder="Nombre del programa..."
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm"
+                className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -284,7 +284,7 @@ function EditDialog({ conversion, onClose, onSaved }: { conversion: Conversion; 
                 <input
                   type="number" min="0" step="0.01" value={importeTotal}
                   onChange={(e) => setImporteTotal(e.target.value)}
-                  className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm tabular-nums"
+                  className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm tabular-nums"
                 />
               </div>
               <div>
@@ -293,14 +293,14 @@ function EditDialog({ conversion, onClose, onSaved }: { conversion: Conversion; 
                   type="number" min="0" step="0.01" value={importePagado}
                   onChange={(e) => setImportePagado(e.target.value)}
                   placeholder={importeTotal || '0'}
-                  className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm tabular-nums"
+                  className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm tabular-nums"
                 />
               </div>
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Método de pago</label>
               <select value={metodo} onChange={(e) => setMetodo(e.target.value)}
-                className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm">
+                className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm">
                 {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
               </select>
             </div>
@@ -313,11 +313,11 @@ function EditDialog({ conversion, onClose, onSaved }: { conversion: Conversion; 
           </div>
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             <button onClick={onClose} disabled={saving}
-              className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button onClick={save} disabled={saving}
-              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+              className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
               <FloppyDisk size={13} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
             </button>
           </div>

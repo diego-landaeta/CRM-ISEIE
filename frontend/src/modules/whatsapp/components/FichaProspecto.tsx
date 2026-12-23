@@ -354,7 +354,7 @@ export default function FichaProspecto({
                                  resize-y focus:outline-none focus:border-primary"
                     />
                     <div className="flex items-center justify-between gap-2 mt-1.5">
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {tipo === 'nota' ? 'La nota no cuenta como contacto' : 'Cuenta como contacto'} · Ctrl + Enter
                       </span>
                       <button

@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { WarningCircle, UserMinus, ClockCountdown } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
@@ -51,7 +50,7 @@ function Tarjeta({ titulo, cifra, detalle, ayuda }: { titulo: string; cifra: str
     // Rediseño (gemela de CRM#1441): una celda de la franja, 14 px arriba y abajo y 24 a los lados
     // (16 en el móvil). Las rayas entre celdas las pone la franja.
     <div className="min-w-0 px-4 py-3.5 lg:px-6" title={ayuda}>
-      <p className="truncate text-[12.5px] text-muted-foreground">{titulo}</p>
+      <p className="truncate text-xs text-muted-foreground">{titulo}</p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums leading-tight tracking-[-0.01em]">{cifra}</p>
       <div className="truncate text-xs text-tenue">{detalle}</div>
     </div>
@@ -59,8 +58,8 @@ function Tarjeta({ titulo, cifra, detalle, ayuda }: { titulo: string; cifra: str
 }
 
 /** Una alerta dentro de «Prospectos nuevos»: la cifra y lo que cuenta, y lleva a la lista filtrada. */
-function Alerta({ icono: Icono, cifra, texto, ayuda, onClick }: {
-  icono: typeof WarningCircle; cifra: number; texto: string; ayuda: string; onClick: () => void;
+function Alerta({ cifra, texto, ayuda, onClick }: {
+  cifra: number; texto: string; ayuda: string; onClick: () => void;
 }) {
   const hay = cifra > 0;
   return (
@@ -73,7 +72,6 @@ function Alerta({ icono: Icono, cifra, texto, ayuda, onClick }: {
         hay ? 'text-warning-soft-foreground' : 'text-tenue',
       )}
     >
-      <Icono size={12} aria-hidden="true" />
       <span className="tabular-nums font-medium">{numero(cifra)}</span>
       <span>{texto}</span>
     </button>
@@ -167,14 +165,12 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
             <span>este mes · {numero(today?.nuevos_hoy || 0)} hoy</span>
             <span data-recorrido="hoy-alertas" className="inline-flex items-center gap-1.5">
               <Alerta
-                icono={UserMinus}
                 cifra={Number(stats?.sin_asignar || 0)}
                 texto="sin gestora"
                 ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
                 onClick={() => navigate('/leads?qf=sin-gestora')}
               />
               <Alerta
-                icono={ClockCountdown}
                 cifra={Number(today?.inactivos || 0)}
                 texto="sin actividad"
                 ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."

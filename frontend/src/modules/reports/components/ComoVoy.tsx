@@ -155,7 +155,7 @@ function CeldasDeCifras({ f, fuerte = false }: { f: Partial<CifrasSeparadas>; fu
       <td className="py-1 pr-2 text-right tabular-nums">
         {euros(f.cobrado_anteriores || 0)}
         {!fuerte && grandes.map((g) => (
-          <span key={g.venta_id} className="block whitespace-nowrap text-[10px] text-muted-foreground">{textoAnterior(g)}</span>
+          <span key={g.venta_id} className="block whitespace-nowrap text-xs text-muted-foreground">{textoAnterior(g)}</span>
         ))}
       </td>
       <td className="py-1 pr-2 text-right tabular-nums">{euros(f.cobrado_en_cuotas || 0)}</td>
@@ -289,7 +289,7 @@ export function mesEnCurso() {
 }
 
 /** La línea pequeña de debajo de una cabecera: por qué fecha cuenta. */
-const SUBCABECERA = 'block text-[9px] font-normal normal-case tracking-normal';
+const SUBCABECERA = 'block text-xs font-normal normal-case tracking-normal';
 
 function anchoTasa(v: number, tope: number) {
   if (!(tope > 0)) return 0;
@@ -516,7 +516,7 @@ export default function ComoVoy({
                   gestora» y el Total suman igual columna a columna. */}
               <table className="w-full text-normal">
                 <thead>
-                  <tr className="text-left text-[11px] text-muted-foreground align-bottom">
+                  <tr className="text-left text-xs text-muted-foreground align-bottom">
                     <th className="py-1 pr-2 font-semibold">#</th>
                     <th className="py-1 pr-2 font-semibold">Gestora</th>
                     <th className="py-1 pr-2 text-right font-semibold" title="Los pagos registrados en el mes, por su fecha de cobro. Es la suma de las tres columnas siguientes, y por esto se ordena el ranking.">
@@ -602,7 +602,7 @@ export default function ComoVoy({
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-normal">
                 <thead>
-                  <tr className="text-left text-[11px] text-muted-foreground">
+                  <tr className="text-left text-xs text-muted-foreground">
                     <th className="py-1 pr-2 font-semibold">#</th>
                     <th className="py-1 pr-2 font-semibold">Gestora</th>
                     <th className="py-1 pr-2 text-right font-semibold" title={filasFacturado ? 'Facturas y abonos emitidos este mes, por su fecha de factura.' : 'Por fecha de cobro.'}>{filasFacturado ? 'Facturado' : 'Cobrado'}</th>
@@ -678,7 +678,7 @@ export default function ComoVoy({
               {d.puesto ? (
                 <>
                   <strong className={`leading-none tabular-nums ${compacto ? 'text-lg' : 'text-2xl'}`}>{d.puesto}</strong>
-                  <span className="text-[9px] font-semibold">de {d.de}</span>
+                  <span className="text-xs font-semibold">de {d.de}</span>
                 </>
               ) : (
                 <Trophy size={compacto ? 18 : 24} weight="duotone" />

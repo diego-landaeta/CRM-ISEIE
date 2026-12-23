@@ -28,7 +28,7 @@ function Contenido({ icono: Icono, titulo, children }: { icono: Icon; titulo: st
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-foreground">{titulo}</span>
-        <span className="block text-[13px] text-muted-foreground">{children}</span>
+        <span className="block text-sm text-muted-foreground">{children}</span>
       </span>
       <ArrowRight size={16} aria-hidden="true" className="flex-shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
     </>

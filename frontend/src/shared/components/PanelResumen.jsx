@@ -48,13 +48,13 @@ function Kpi({ icon: Icon, label, value, trend, spark, accent = 'sky' }) {
           <Icon size={15} weight="duotone" />
         </div>
         {trend != null && (
-          <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
+          <span className={`inline-flex items-center gap-0.5 text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${trendCls}`}>
             <TrendIcon size={9} weight="bold" />
             {Math.abs(trend)}%
           </span>
         )}
       </div>
-      <div className="text-[10px] font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-xs font-bold text-muted-foreground mb-1">{label}</div>
       <div className="text-xl font-semibold tabular-nums tracking-tight">{value}</div>
       {spark?.length > 0 && (
         <div className="mt-2 -mx-1 text-primary">
@@ -71,11 +71,11 @@ function HeroTooltip({ active, payload, label, formatea, color, prevValue }) {
   const delta = prevValue > 0 ? Math.round(((v - prevValue) / prevValue) * 100) : null;
   return (
     <div className="rounded-lg border border-border bg-card/95 backdrop-blur shadow-lg px-3 py-2 min-w-[140px]">
-      <div className="text-[10px] font-bold text-muted-foreground mb-1">{label}</div>
+      <div className="text-xs font-bold text-muted-foreground mb-1">{label}</div>
       <div className="flex items-baseline gap-2">
         <span className="text-base font-semibold tabular-nums tracking-tight" style={{ color }}>{formatea(v)}</span>
         {delta != null && delta !== 0 && (
-          <span className={`text-[10px] font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
+          <span className={`text-xs font-bold tabular-nums ${delta >= 0 ? 'text-success-soft-foreground' : 'text-destructive'}`}>
             {delta >= 0 ? '+' : ''}{delta}%
           </span>
         )}
@@ -209,15 +209,15 @@ export default function PanelResumen({ projectId, projectName, from, to , onDato
                 <div className="flex items-center gap-2">
                   <span className="w-1.5 h-1.5 rounded-full"
                     style={{ background: heroActive.color, boxShadow: `0 0 12px ${heroActive.color}` }} />
-                  <span className="text-[11px] font-bold text-muted-foreground">
+                  <span className="text-xs font-bold text-muted-foreground">
                     {heroActive.label} · {etiquetaRango}
                   </span>
                 </div>
                 {heroActive.nota && (
-                  <p className="text-[11px] text-muted-foreground">{heroActive.nota}</p>
+                  <p className="text-xs text-muted-foreground">{heroActive.nota}</p>
                 )}
                 {heroSerie === 'ingresos' && (deVentas > 0 || deCuotas > 0) && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     <strong className="text-foreground tabular-nums">{fmtMoney(deVentas)}</strong> de ventas
                     <span className="opacity-40"> · </span>
                     <strong className="text-foreground tabular-nums">{fmtMoney(deCuotas)}</strong> de cuotas
@@ -238,7 +238,7 @@ export default function PanelResumen({ projectId, projectName, from, to , onDato
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-3 text-[11px] text-muted-foreground flex-wrap">
+                <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                   <span>Último {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(heroLast)}</strong></span>
                   <span className="opacity-40">·</span>
                   <span>Media por {unidad}: <strong className="text-foreground tabular-nums">{heroActive.fmt(Math.round(heroAvg))}</strong></span>

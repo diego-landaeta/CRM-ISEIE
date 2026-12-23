@@ -132,7 +132,7 @@ export default function DatePickerInput({ value, onChange, className = '', requi
 
           <div className="grid grid-cols-7 gap-0.5 mb-1">
             {DAYS.map(d => (
-              <div key={d} className="text-[10px] text-muted-foreground text-center font-medium py-1">{d}</div>
+              <div key={d} className="text-xs text-muted-foreground text-center font-medium py-1">{d}</div>
             ))}
           </div>
 
@@ -164,14 +164,14 @@ export default function DatePickerInput({ value, onChange, className = '', requi
             <button
               type="button"
               onClick={() => { onChange(todayIso); setCursor(today); setOpen(false); }}
-              className="text-[11px] text-primary hover:underline"
+              className="text-xs text-primary hover:underline"
             >
               Hoy
             </button>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="text-[11px] text-muted-foreground hover:text-foreground"
+              className="text-xs text-muted-foreground hover:text-foreground"
             >
               Cerrar
             </button>

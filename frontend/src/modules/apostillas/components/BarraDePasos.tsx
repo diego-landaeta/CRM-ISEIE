@@ -21,7 +21,7 @@ export default function BarraDePasos({ estado, diasEnEstado = 0, atascada = fals
   const actual = numeroDePaso(estado);
   if (estado === 'cancelada') {
     return (
-      <p className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-destructive" role="status">
+      <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-destructive" role="status">
         <XCircle size={14} weight="bold" /> {CANCELADA.texto}
       </p>
     );

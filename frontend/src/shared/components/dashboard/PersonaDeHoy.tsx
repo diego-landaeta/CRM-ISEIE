@@ -90,8 +90,8 @@ export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHo
           {iniciales(tarea.nombre)}
         </span>
         <div className="min-w-0">
-          <div className="truncate text-[15px] font-semibold">{actual?.nombre || tarea.nombre}</div>
-          {programa && <div className="truncate text-[13px] text-muted-foreground">{programa}</div>}
+          <div className="truncate text-base font-semibold">{actual?.nombre || tarea.nombre}</div>
+          {programa && <div className="truncate text-sm text-muted-foreground">{programa}</div>}
         </div>
         <Button asChild variant="ghost" size="icon" className="ml-auto h-8 w-8 text-muted-foreground">
           <Link to={`/leads/${leadId}`} aria-label="Abrir la ficha completa" title="Abrir la ficha completa">
@@ -130,7 +130,7 @@ export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHo
             const pagada = Boolean(c.fecha_cobro);
             const vencida = cuotaVencida(c);
             return (
-              <div key={c.id} className="flex items-center justify-between gap-3 py-1 text-[13px]">
+              <div key={c.id} className="flex items-center justify-between gap-3 py-1 text-sm">
                 <span className="truncate">Cuota {c.numero} de {resumen.cuotas.length} · {diaYMes(c.fecha_vencimiento)}</span>
                 {pagada ? (
                   <span className={cn(PILDORA, 'bg-success-soft text-success-soft-foreground')}>Pagada</span>
@@ -148,7 +148,7 @@ export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHo
       {movimientos.length > 0 && (
         <div className={BLOQUE}>
           <h3 className={TITULO}>Últimos movimientos</h3>
-          <div className="grid gap-2 text-[13px]">
+          <div className="grid gap-2 text-sm">
             {movimientos.map((m) => (
               <div key={m.id} className="min-w-0">
                 <div className="truncate font-medium">{m.titulo}</div>
@@ -161,7 +161,7 @@ export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHo
 
       <div className={BLOQUE}>
         <h3 className={TITULO}>Datos</h3>
-        <dl className="grid grid-cols-[104px_1fr] gap-y-2 text-[13px]">
+        <dl className="grid grid-cols-[104px_1fr] gap-y-2 text-sm">
           <dt className="text-tenue">Teléfono</dt>
           <dd className="truncate tabular-nums">{actual?.telefono || '—'}</dd>
           <dt className="text-tenue">Correo</dt>

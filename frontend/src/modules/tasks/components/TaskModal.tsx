@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, type FormEvent } from 'react';
 import {
-  CalendarBlank, ChatCircle, CheckSquare, Clock, LinkSimple,
-  PaperPlaneRight, Plus, Tag, Trash, User, X, Check, ArrowUUpLeft, Folder, Globe, Eye,
+  CalendarBlank, CheckSquare, Clock, PaperPlaneRight, Plus, Trash, User, X, Check, ArrowUUpLeft, Folder, Globe, Eye,
 } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { Button } from '@/shared/components/ui/button';
@@ -618,7 +617,7 @@ export function TaskModal({
                       ))}
                     </select>
                     {estadoBloqueado && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5" data-testid="estado-bloqueado">{textoEstadoBloqueado}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5" data-testid="estado-bloqueado">{textoEstadoBloqueado}</p>
                     )}
                   </div>
 
@@ -666,10 +665,10 @@ export function TaskModal({
                       ))}
                     </select>
                     {!puedeDelegarAqui && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Tus tareas son para ti.</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Tus tareas son para ti.</p>
                     )}
                     {puedeDelegarAqui && !canAssign && (
-                      <p className="text-[11px] text-muted-foreground mt-0.5">Puedes dársela a quien tiene un cargo por debajo del tuyo en tu equipo.</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">Puedes dársela a quien tiene un cargo por debajo del tuyo en tu equipo.</p>
                     )}
                   </div>
                 </div>
@@ -723,7 +722,7 @@ export function TaskModal({
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
                     </select>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       La ve, le llega un correo al ponerla y cuando esté «En revisión», y la aprueba o la devuelve.
                     </p>
                   </div>
@@ -862,7 +861,7 @@ export function TaskModal({
                     <fieldset disabled={soloLectura} className="space-y-0 min-w-0">
                     <section className="pt-4 border-t border-border space-y-2">
                       <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        <Tag size={14} /> Etiquetas
+                        Etiquetas
                       </h3>
                       <div className="flex flex-wrap gap-1.5 items-center">
                         {task.tags.map((t) => (
@@ -917,7 +916,7 @@ export function TaskModal({
                     <fieldset disabled={!puedeComentar} className="space-y-0 min-w-0">
                     <section className="pt-4 border-t border-border space-y-2">
                       <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        <LinkSimple size={14} /> Enlaces
+                        Enlaces
                       </h3>
                       <ul className="space-y-1">
                         {task.links.map((l) => (
@@ -971,7 +970,7 @@ export function TaskModal({
                     {/* Comentarios: los puede escribir cualquiera que la vea. */}
                     <section className="pt-4 border-t border-border space-y-2">
                       <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        <ChatCircle size={14} /> Comentarios
+                        Comentarios
                         {task.comments.length > 0 && <span className="tabular-nums normal-case">· {task.comments.length}</span>}
                       </h3>
                       <ul className="space-y-2">

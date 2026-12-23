@@ -69,7 +69,7 @@ export default function LoginPage() {
           <div className="w-full max-w-[340px]">
             <div className="mb-6">
               <h1 className="text-xl font-semibold">Inicia sesión</h1>
-              <p className="text-muted-foreground text-sm mt-1">Introduce tus credenciales para continuar.</p>
+              <p className="text-muted-foreground text-[14px] mt-1">Introduce tus credenciales para continuar.</p>
             </div>
 
             <form onSubmit={handleSubmit} aria-label="Formulario de inicio de sesión" className="space-y-4">
@@ -85,7 +85,7 @@ export default function LoginPage() {
                   placeholder="nombre@empresa.com"
                   autoComplete="email"
                   autoFocus
-                  className="w-full h-11 px-4 rounded-lg border border-border bg-muted/30 text-sm outline-none transition-all focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground"
+                  className="w-full h-11 px-4 rounded-lg border border-border bg-muted/30 text-[14px] outline-none transition-all focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground"
                 />
               </div>
 
@@ -101,7 +101,7 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Tu contraseña"
                     autoComplete="current-password"
-                    className="w-full h-11 px-4 pr-11 rounded-lg border border-border bg-muted/30 text-sm outline-none transition-all focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground"
+                    className="w-full h-11 px-4 pr-11 rounded-lg border border-border bg-muted/30 text-[14px] outline-none transition-all focus:border-primary focus:bg-background focus:ring-2 focus:ring-primary/20 placeholder:text-muted-foreground"
                   />
                   <button
                     type="button"
@@ -115,7 +115,7 @@ export default function LoginPage() {
               </div>
 
               {error && (
-                <div role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-4 py-2.5 font-medium">
+                <div role="alert" className="text-[14px] text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-4 py-2.5 font-medium">
                   {error}
                 </div>
               )}
@@ -123,7 +123,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 bg-primary text-primary-foreground rounded-lg font-semibold text-sm hover:bg-primary/90 transition-colors active:scale-[0.99] disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 focus:ring-offset-background"
+                className="w-full h-11 bg-primary text-primary-foreground rounded-lg font-semibold text-[14px] hover:bg-primary/90 transition-colors active:scale-[0.99] disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus:ring-2 focus:ring-primary/30 focus:ring-offset-2 focus:ring-offset-background"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">

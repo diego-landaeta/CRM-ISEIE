@@ -75,7 +75,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
 
   if (cargando) return <div className="h-[300px] animate-pulse border-b border-border bg-muted/40" />;
   if (error) {
-    return <div className="border-b border-border bg-card px-4 py-4 text-[13px] text-destructive lg:px-6">{error}</div>;
+    return <div className="border-b border-border bg-card px-4 py-4 text-sm text-destructive lg:px-6">{error}</div>;
   }
   if (!filas.length) return null;
 
@@ -94,7 +94,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
             </p>
             {/* Qué es cada columna, escrito. Diego: «en la parte de la lista no
                 se entiende qué significa cada elemento». */}
-            <p className="text-[11px] text-muted-foreground/80 mt-1">
+            <p className="text-xs text-muted-foreground/80 mt-1">
               <strong className="text-foreground">Comprado</strong> es lo que se le vendió;{' '}
               <strong className="text-foreground">cobrado</strong>, lo que ya ha pagado de eso; y{' '}
               <strong className="text-foreground">pendiente</strong>, lo que falta. El triángulo
@@ -108,7 +108,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
               key={v.clave} type="button" onClick={() => { setVista(v.clave); setAbierto(true); }}
               aria-pressed={v.clave === vista}
               className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-colors ${
-                v.clave === vista ? 'bg-primary text-primary-foreground'
+                v.clave === vista ? 'bg-muted text-foreground font-semibold'
                   : 'border border-border text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -155,7 +155,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
                       {/* El aviso es icono + texto, no color a secas. */}
                       {f.vencidas > 0 && (
                         <span title={`${f.vencidas} cuotas vencidas`}
-                          className="inline-flex items-center gap-0.5 text-[10px] font-bold text-warning-soft-foreground shrink-0">
+                          className="inline-flex items-center gap-0.5 text-xs font-bold text-warning-soft-foreground shrink-0">
                           <Warning size={11} weight="fill" />{f.vencidas}
                         </span>
                       )}
@@ -166,13 +166,13 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
                       {f.compartida && (
                         <span
                           title={f.asesoras ? `Compartida con ${f.asesoras}` : 'Venta compartida entre dos gestoras'}
-                          className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold whitespace-nowrap shrink-0 bg-indigo-soft text-indigo-soft-foreground"
+                          className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold whitespace-nowrap shrink-0 bg-indigo-soft text-indigo-soft-foreground"
                         >
                           COMPARTIDO
                         </span>
                       )}
                     </div>
-                    {f.asesoras && <div className="text-[10px] text-muted-foreground/70 truncate">{f.asesoras}</div>}
+                    {f.asesoras && <div className="text-xs text-muted-foreground/70 truncate">{f.asesoras}</div>}
                   </td>
                   <td className="py-1.5 px-2 text-right tabular-nums text-muted-foreground">{num(f.ventas)}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{eur(f.importe)}</td>
@@ -187,7 +187,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
             </tbody>
           </table>
           {lista.length > tope && (
-            <p className="text-[11px] text-muted-foreground/70 mt-2">
+            <p className="text-xs text-muted-foreground/70 mt-2">
               Se ven los {tope} primeros de {num(lista.length)}
               {conDeuda ? ' con saldo' : ''}. El listado completo está en Clientes.
             </p>

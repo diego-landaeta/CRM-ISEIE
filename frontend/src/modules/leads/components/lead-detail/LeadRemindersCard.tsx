@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, Check } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import type { Reminder } from '@/shared/types';
@@ -25,7 +25,7 @@ export default function LeadRemindersCard({ reminders, onOpen, onComplete }: Lea
     <div className="bg-card p-5 rounded-lg border border-border">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold flex items-center gap-2">
-          <CalendarCheck size={16} weight="regular" /> Recordatorios ({reminders.length})
+          Recordatorios ({reminders.length})
         </h3>
         <button onClick={onOpen} className="text-xs font-semibold text-primary hover:underline">
           + Nuevo recordatorio
@@ -45,15 +45,15 @@ export default function LeadRemindersCard({ reminders, onOpen, onComplete }: Lea
               }`}
             >
               <div className="flex items-center justify-between mb-1.5">
-                <span className={`text-[11px] font-medium ${rem.completado ? 'text-success-soft-foreground' : 'text-warning-soft-foreground'}`}>
+                <span className={`text-xs font-medium ${rem.completado ? 'text-success-soft-foreground' : 'text-warning-soft-foreground'}`}>
                   {rem.completado ? 'Completado' : 'Pendiente'}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-semibold">
+                <span className="text-xs text-muted-foreground font-semibold">
                   {rem.fecha_recordatorio ? (soloFecha(rem.fecha_recordatorio)?.toLocaleDateString('es-ES') ?? '') : ''}
                 </span>
               </div>
-              {rem.nota && <p className="text-[13px]">{rem.nota}</p>}
-              {rem.created_by_nombre && <p className="text-[11px] text-muted-foreground mt-1">Por {rem.created_by_nombre}</p>}
+              {rem.nota && <p className="text-sm">{rem.nota}</p>}
+              {rem.created_by_nombre && <p className="text-xs text-muted-foreground mt-1">Por {rem.created_by_nombre}</p>}
               {!rem.completado && (
                 <button
                   onClick={() => handleComplete(rem.id)}

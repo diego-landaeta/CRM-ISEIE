@@ -290,7 +290,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         >
           <div>
             <h3 className="font-semibold text-sm">Datos fijos · ISEIE</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">Modalidad, ciudad y firmantes — se aplican por defecto</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Modalidad, ciudad y firmantes — se aplican por defecto</p>
           </div>
           <CaretDown size={14} className={`text-muted-foreground transition-transform ${fixedDataOpen ? 'rotate-180' : ''}`} />
         </button>
@@ -321,7 +321,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
           type="button"
           onClick={handlePreview}
           disabled={previewing || loading}
-          className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Eye size={16} />
           {previewing ? 'Generando…' : 'Vista previa'}
@@ -329,7 +329,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         <button
           type="submit"
           disabled={loading || previewing}
-          className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="inline-flex items-center justify-center gap-2 h-9 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Download size={16} />
           {loading ? 'Generando PDF…' : 'Generar Certificado PDF'}

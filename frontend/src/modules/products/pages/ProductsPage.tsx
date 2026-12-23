@@ -110,7 +110,7 @@ export default function ProductsPage() {
             type="button"
             onClick={() => setFormOpen(true)}
             aria-label="Nuevo producto"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
           >
             <Plus size={14} />
             <span className="hidden sm:inline">Nuevo producto</span>
@@ -136,7 +136,7 @@ export default function ProductsPage() {
             aria-label="Web del catálogo"
             value={webFiltro}
             onChange={(e) => setWebFiltro(e.target.value)}
-            className="h-8 px-2.5 rounded-[7px] border border-border bg-card text-[13px] self-start"
+            className="h-8 px-2.5 rounded-[7px] border border-border bg-card text-sm self-start"
           >
             <option value="">Todas las webs</option>
             <option value={CATALOGO_GENERAL}>Web principal (sin país)</option>
@@ -178,7 +178,7 @@ export default function ProductsPage() {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-[13px] font-medium hover:bg-muted transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
             >
               <Plus size={14} />
               Crear primer producto
@@ -208,7 +208,7 @@ export default function ProductsPage() {
                 )}
               </div>
               {p.sku && (
-                <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
+                <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
                   <Tag size={11} />
                   {p.sku}
                 </div>

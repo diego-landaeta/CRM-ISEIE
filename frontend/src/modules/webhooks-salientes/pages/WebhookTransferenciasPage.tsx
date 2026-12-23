@@ -53,18 +53,18 @@ function hace(iso: string | null): string {
 /** De quién es: todas las empresas, una empresa entera o un campus. */
 function ParaQuien({ w }: { w: WebhookSaliente }) {
   if (w.ambito === 'todas') {
-    return <span className="whitespace-nowrap rounded bg-info-soft px-1.5 py-0.5 text-[12px] font-semibold text-info-soft-foreground">Todas las empresas</span>;
+    return <span className="whitespace-nowrap rounded bg-info-soft px-1.5 py-0.5 text-xs font-semibold text-info-soft-foreground">Todas las empresas</span>;
   }
   if (w.ambito === 'empresa') {
-    return <span className="whitespace-nowrap rounded bg-success-soft px-1.5 py-0.5 text-[12px] font-semibold text-success-soft-foreground">Toda {w.empresa || 'la empresa'}</span>;
+    return <span className="whitespace-nowrap rounded bg-success-soft px-1.5 py-0.5 text-xs font-semibold text-success-soft-foreground">Toda {w.empresa || 'la empresa'}</span>;
   }
-  return <span className="whitespace-nowrap inline-flex h-[22px] items-center rounded-[6px] bg-info-soft px-2 text-[12px] font-medium text-primary">{w.proyecto || 'Un campus'}</span>;
+  return <span className="whitespace-nowrap inline-flex h-[22px] items-center rounded-[6px] bg-info-soft px-2 text-xs font-medium text-primary">{w.proyecto || 'Un campus'}</span>;
 }
 
 /** El secreto recién creado: se enseña aquí una vez y no vuelve. */
 function SecretoUnaVez({ nombre, secreto, onCerrar }: { nombre: string; secreto: string; onCerrar: () => void }) {
   return (
-    <div role="status" className="space-y-2 border-b border-border bg-warning-soft px-4 py-3 text-[13px] text-warning-soft-foreground lg:px-6">
+    <div role="status" className="space-y-2 border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
       <p className="flex items-center gap-2 font-semibold"><Key size={15} /> Secreto de «{nombre}»: cópialo ahora</p>
       <p className="text-xs">
         No se vuelve a enseñar. Pégalo en el sistema que recibe para comprobar la cabecera <code>X-CRM-Firma</code>.
@@ -74,11 +74,11 @@ function SecretoUnaVez({ nombre, secreto, onCerrar }: { nombre: string; secreto:
         <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1.5 font-mono text-xs text-foreground">{secreto}</code>
         <button type="button"
           onClick={async () => toast({ title: (await copyToClipboard(secreto)) ? 'Secreto copiado' : 'No se pudo copiar' })}
-          className="inline-flex items-center gap-1.5 border border-border bg-card text-foreground hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+          className="inline-flex items-center gap-1.5 border border-border bg-card text-foreground hover:bg-muted justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
           <Copy size={14} /> Copiar
         </button>
         <button type="button" onClick={onCerrar}
-          className="inline-flex items-center border border-border bg-card text-foreground hover:bg-muted justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">
+          className="inline-flex items-center border border-border bg-card text-foreground hover:bg-muted justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium">
           Ya lo he guardado
         </button>
       </div>
@@ -177,7 +177,7 @@ export default function WebhookTransferenciasPage() {
 
   const botonNuevo = (
     <button type="button" onClick={() => setEditando(null)}
-      className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+      className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
       <Plus size={15} weight="bold" /> Nuevo webhook
     </button>
   );
@@ -192,7 +192,7 @@ export default function WebhookTransferenciasPage() {
         actions={
           <div className="flex items-center gap-2">
             <button type="button" onClick={cargar} disabled={cargando}
-              className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+              className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
             </button>
             {botonNuevo}
@@ -242,13 +242,13 @@ export default function WebhookTransferenciasPage() {
       )}
 
       {error && (
-        <div className="flex items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <div className="flex items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">
           <XCircle size={16} weight="fill" className="shrink-0" /> {error}
         </div>
       )}
 
       {cargando && !webhooks.length ? (
-        <p className="px-4 py-10 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
       ) : !webhooks.length ? (
         <EmptyState
           icon={Bank}
@@ -269,20 +269,20 @@ export default function WebhookTransferenciasPage() {
                     <h3 className="truncate font-semibold">{w.nombre}</h3>
                     <ParaQuien w={w} />
                     {!w.activo && (
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[12px] font-semibold text-muted-foreground">Apagado</span>
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">Apagado</span>
                     )}
                   </div>
-                  <p className="mt-0.5 truncate font-mono text-[12px] text-muted-foreground" title={w.url}>{w.url}</p>
+                  <p className="mt-0.5 truncate font-mono text-xs text-muted-foreground" title={w.url}>{w.url}</p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Se envía con: {w.metodos.map(nombreMetodo).join(' y ')}
                   </p>
-                  <p className="mt-0.5 text-[12px] text-muted-foreground/80">
+                  <p className="mt-0.5 text-xs text-muted-foreground/80">
                     Secreto …{w.secreto_cola || '????'}
                     {w.creado_por_nombre ? ` · creado por ${w.creado_por_nombre}` : ''}
                     {` · último envío ${hace(w.ultimo_envio_at)}`}
                   </p>
                   {w.fallidos_30_dias > 0 && (
-                    <p className="mt-1 inline-flex items-center gap-1 text-[12px] font-semibold text-warning-soft-foreground">
+                    <p className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-warning-soft-foreground">
                       <WarningCircle size={12} weight="fill" /> {w.fallidos_30_dias} fallido{w.fallidos_30_dias > 1 ? 's' : ''} en 30 días
                     </p>
                   )}
@@ -300,15 +300,15 @@ export default function WebhookTransferenciasPage() {
               </div>
               <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-border pt-2">
                 <button type="button" onClick={() => encender(w)}
-                  className="inline-flex items-center border border-border bg-card hover:bg-muted justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center border border-border bg-card hover:bg-muted justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium">
                   {w.activo ? 'Apagar' : 'Encender'}
                 </button>
                 <button type="button" onClick={() => setVerEnviosDe(w.id)}
-                  className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1 border border-border bg-card hover:bg-muted justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium">
                   <ListBullets size={12} /> Ver envíos
                 </button>
                 <button type="button" onClick={() => probar(w)} disabled={probando === w.id}
-                  className="inline-flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex items-center gap-1 bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50 justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium">
                   <PaperPlaneTilt size={12} /> {probando === w.id ? 'Enviando…' : 'Enviar prueba'}
                 </button>
               </div>

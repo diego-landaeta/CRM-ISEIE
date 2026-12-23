@@ -120,12 +120,12 @@ export default function DossierPanel({ productId, projectId }) {
       )}
 
       {!puedeSubir && !activeDossier && !loading && (
-        <p className="px-4 py-1 text-[13px] text-muted-foreground lg:px-6">Este producto todavía no tiene dossier.</p>
+        <p className="px-4 py-1 text-sm text-muted-foreground lg:px-6">Este producto todavía no tiene dossier.</p>
       )}
 
       {puedeSubir && <div
         {...getRootProps({ role: 'button', 'aria-label': 'Subir un dossier en PDF (arrástralo aquí o pulsa Intro para elegirlo)' })}
-        className={`mx-4 mt-1 flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center text-[13px] cursor-pointer lg:mx-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+        className={`mx-4 mt-1 flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center text-sm cursor-pointer lg:mx-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
           isDragActive ? 'border-primary bg-info-soft' : 'border-border hover:border-primary hover:bg-muted/40'
         } ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
       >
@@ -153,12 +153,12 @@ export default function DossierPanel({ productId, projectId }) {
       {uploading && (
         <div className="space-y-1.5 px-4 py-3 lg:px-6">
           <Progress className="h-1.5" value={uploadProgress} />
-          <p className="text-[13px] text-muted-foreground">Subiendo… {uploadProgress}%</p>
+          <p className="text-sm text-muted-foreground">Subiendo… {uploadProgress}%</p>
         </div>
       )}
 
       {(error || uploadError) && (
-        <div role="alert" className="mt-3 flex items-center gap-2 bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <div role="alert" className="mt-3 flex items-center gap-2 bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">
           <WarningCircle size={16} aria-hidden="true" className="shrink-0" />
           <span>{error || uploadError}</span>
         </div>
@@ -167,7 +167,7 @@ export default function DossierPanel({ productId, projectId }) {
       {history.length > 1 && (
         <Accordion type="single" collapsible className="px-4 lg:px-6">
           <AccordionItem value="history" className="border-b-0">
-            <AccordionTrigger className="py-3 text-[13px]">Historial de versiones ({history.length})</AccordionTrigger>
+            <AccordionTrigger className="py-3 text-sm">Historial de versiones ({history.length})</AccordionTrigger>
             <AccordionContent>
               <div className="divide-y divide-border">
                 {history.map((dossier) => (
@@ -195,7 +195,7 @@ export default function DossierPanel({ productId, projectId }) {
         </Accordion>
       )}
 
-      {loading && <p className="px-4 py-2 text-[13px] text-muted-foreground lg:px-6">Cargando historial…</p>}
+      {loading && <p className="px-4 py-2 text-sm text-muted-foreground lg:px-6">Cargando historial…</p>}
     </Seccion>
   );
 }

@@ -82,7 +82,7 @@ export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boole
       >
         {open ? <X size={18} weight="bold" /> : <Ticket size={20} weight="regular" />}
         {!open && unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-white text-[9px] font-bold flex items-center justify-center border-2 border-card">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-white text-[10px] font-bold flex items-center justify-center border-2 border-card">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -109,7 +109,7 @@ export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boole
                 )}
                 <div>
                   <h2 className="text-sm font-semibold">{view === 'list' ? 'Tickets de soporte' : 'Nuevo ticket'}</h2>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {view === 'list'
                       ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
                       : 'Cuéntanos lo que pasa: cuanto más detalle, mejor.'}
@@ -161,7 +161,7 @@ function TicketsList({ tickets, onCreate }) {
         </div>
         <button
           onClick={onCreate}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
         >
           <Plus size={14} weight="bold" /> Crear primer ticket
         </button>
@@ -214,9 +214,9 @@ function TicketCard({ ticket }) {
     <article className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors">
       <header className="flex items-center gap-2 mb-1.5 flex-wrap">
         <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
-        <span className="text-[10px] font-bold text-muted-foreground">{kind.label}</span>
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
+        <span className="text-xs font-bold text-muted-foreground">{kind.label}</span>
+        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>
+        <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
         {administra && (
           <div className="ml-auto flex items-center gap-0.5">
             <button onClick={cycleStatus} title="Avanzar estado" aria-label="Cambiar estado" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted">
@@ -242,13 +242,13 @@ function TicketCard({ ticket }) {
             <img key={i} src={a.dataUrl} alt={a.name} width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover border border-border" />
           ))}
           {ticket.attachments.length > 4 && (
-            <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-[10px] font-bold text-muted-foreground">
+            <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-[11px] font-bold text-muted-foreground">
               +{ticket.attachments.length - 4}
             </div>
           )}
         </div>
       )}
-      <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground/70">
+      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70">
         <span>{new Date(ticket.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
         {ticket.projectName && <><span>·</span><span>{ticket.projectName}</span></>}
         {ticket.url && <><span>·</span><span className="truncate max-w-[120px]" title={ticket.url}>{ticket.url}</span></>}

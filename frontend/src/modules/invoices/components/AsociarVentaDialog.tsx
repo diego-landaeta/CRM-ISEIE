@@ -118,7 +118,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
                       <li key={h.id}>
                         <button type="button" onClick={() => elegir(h)} className="block w-full text-left px-3 py-2 hover:bg-muted/40">
                           <span className="font-medium">{h.nombre}</span>
-                          <span className="block text-[11px] text-muted-foreground">
+                          <span className="block text-xs text-muted-foreground">
                             {[h.identificacion_fiscal, h.email, h.telefono].filter(Boolean).join(' · ')}
                           </span>
                         </button>
@@ -141,7 +141,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
                 <input type="radio" name="venta" checked={sel === v.id} onChange={() => setSel(v.id)} className="mt-1" />
                 <span>
                   <span className="font-medium">{v.producto_contratado || v.producto_nombre || 'Venta'}</span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {fmt(v.importe_total)} · {v.fecha_conversion ? String(v.fecha_conversion).slice(0, 10) : 's/f'}
                     {invoice.conversion_id === v.id ? ' · (actual)' : ''}
                   </span>
@@ -150,9 +150,9 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
             )))}
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button onClick={guardar} disabled={working || !sel || sel === invoice.conversion_id}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <LinkSimple size={14} weight="bold" /> {working ? 'Asociando…' : 'Asociar'}
           </button>
         </div>

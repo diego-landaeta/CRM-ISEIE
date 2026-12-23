@@ -134,7 +134,7 @@ export default function CursosPendientesPage() {
             </button>
             {puedeCrear && (
               <button type="button" onClick={() => setCreando(true)} aria-label="Nuevo pendiente"
-                className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90">
+                className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 <Plus size={14} /> <span className="hidden sm:inline">Nuevo pendiente</span>
               </button>
             )}
@@ -166,7 +166,7 @@ export default function CursosPendientesPage() {
         <div className="flex border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Vista">
           {([['cursos', 'Cursos'], ['subidas', 'Control de subidas']] as const).map(([v, etiqueta]) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium ${vista === v ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+              className={`-mb-px h-11 border-b-2 px-3 text-sm font-medium ${vista === v ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
               {etiqueta}
             </button>
           ))}
@@ -176,9 +176,9 @@ export default function CursosPendientesPage() {
       {enSubidas ? (
         <ControlDeSubidas projectId={campus === 'todos' ? null : campus} issuerId={null} onAbrirCurso={setAbierto} />
       ) : (<>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {contadores && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] max-sm:w-full max-sm:gap-x-3 max-sm:text-xs max-sm:text-muted-foreground">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm max-sm:w-full max-sm:gap-x-3 max-sm:text-xs max-sm:text-muted-foreground">
             <span><strong className="tabular-nums">{contadores.abiertos}</strong> {contadores.abiertos === 1 ? 'abierto' : 'abiertos'}</span>
             <span className={contadores.retrasados ? 'text-destructive-soft-foreground font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> {contadores.retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
             <span><strong className="tabular-nums">{contadores.alumnas_esperando}</strong> {contadores.alumnas_esperando === 1 ? 'alumna esperando' : 'alumnas esperando'}</span>
@@ -240,7 +240,7 @@ export default function CursosPendientesPage() {
                     >
                       <td className="px-4 py-2.5">
                         <p className="font-medium">{c.nombre}</p>
-                        <p className="text-[11px] text-muted-foreground">{TIPOS[c.tipo]}</p>
+                        <p className="text-xs text-muted-foreground">{TIPOS[c.tipo]}</p>
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{c.alumnas_esperando}{c.alumnas_total !== c.alumnas_esperando ? <span className="text-muted-foreground"> / {c.alumnas_total}</span> : null}</td>
                       <td className={`px-3 py-2.5 ${c.retrasado ? 'font-semibold text-destructive' : ''}`}>{fecha(c.fecha_comprometida)}</td>
@@ -292,8 +292,8 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
       type="button" role="tab" aria-selected={activa} onClick={onClick}
       className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-left transition-colors ${activa ? 'border-foreground' : 'border-transparent hover:bg-muted/40'}`}
     >
-      <p className={`whitespace-nowrap text-[13px] font-medium ${activa ? 'text-foreground' : 'text-muted-foreground'}`}>{nombre}</p>
-      <p className="mt-0.5 flex gap-2 whitespace-nowrap text-[11px] text-muted-foreground tabular-nums">
+      <p className={`whitespace-nowrap text-sm font-medium ${activa ? 'text-foreground' : 'text-muted-foreground'}`}>{nombre}</p>
+      <p className="mt-0.5 flex gap-2 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
         <span>{abiertos} abiertos</span>
         <span className={retrasados ? 'font-semibold text-destructive' : ''}>{retrasados} retrasados</span>
         <span>{esperando} esperando</span>

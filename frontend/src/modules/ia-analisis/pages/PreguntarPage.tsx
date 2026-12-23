@@ -45,12 +45,12 @@ function BloqueDelDesglose({ d }: { d: Desglose }) {
 
   return (
     <details className="group border-t border-border/60 bg-card">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-[13px] font-medium hover:bg-muted/40 lg:px-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium hover:bg-muted/40 lg:px-6">
         <span>{NOMBRE_DE_LA_CONSULTA[d.consulta] || d.consulta}</span>
         <CaretDown size={14} className="text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
       <div className="space-y-2 border-t border-border/60 px-4 py-2.5 lg:px-6">
-        <p className="text-[12.5px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Con estos parámetros:{' '}
           {usados.length
             ? usados.map(([k, v]) => `${k} = ${Array.isArray(v) ? v.join(', ') : String(v)}`).join(' · ')
@@ -101,14 +101,14 @@ function Respuesta({ r }: { r: RespuestaIA }) {
       )}
 
       {!r.sinDatos && r.verificada && (
-        <p className="flex items-center gap-1.5 px-4 pb-3 text-[12.5px] text-success lg:px-6">
+        <p className="flex items-center gap-1.5 px-4 pb-3 text-xs text-success lg:px-6">
           <CheckCircle size={14} weight="fill" aria-hidden="true" />
           Cada cifra de la respuesta sale de los datos de abajo.
         </p>
       )}
 
       {!r.sinDatos && !r.verificada && r.cifrasSinComprobar.length > 0 && (
-        <div className="flex gap-2.5 border-t border-border/60 bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6" role="alert">
+        <div className="flex gap-2.5 border-t border-border/60 bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6" role="alert">
           <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
             Estas cifras no salen directamente de los datos:{' '}
@@ -119,7 +119,7 @@ function Respuesta({ r }: { r: RespuestaIA }) {
       )}
 
       {r.gasto?.cerca && (
-        <p className="px-4 py-2 text-[12.5px] text-warning lg:px-6">
+        <p className="px-4 py-2 text-xs text-warning lg:px-6">
           Llevas el {r.gasto.porcentaje} % del tope de gasto en IA de este mes
           {r.gasto.queda !== null ? ` (quedan ${r.gasto.queda} USD)` : ''}.
         </p>
@@ -187,7 +187,7 @@ export default function PreguntarPage() {
           maxLength={MAX}
           rows={3}
           placeholder="Por ejemplo: ¿cuánto se cobró en julio?"
-          className="w-full rounded-[7px] border border-border bg-card px-2.5 py-2 text-[13px] outline-none placeholder:text-tenue focus:border-primary focus:ring-2 focus:ring-ring/40"
+          className="w-full rounded-[7px] border border-border bg-card px-2.5 py-2 text-sm outline-none placeholder:text-tenue focus:border-primary focus:ring-2 focus:ring-ring/40"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
@@ -198,7 +198,7 @@ export default function PreguntarPage() {
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-[12px] text-tenue tabular-nums">{pregunta.length}/{MAX}</span>
+            <span className="text-xs text-tenue tabular-nums">{pregunta.length}/{MAX}</span>
             <Button type="submit" disabled={!puede}>
               {estado.tipo === 'cargando'
                 ? <><Sparkle size={14} weight="fill" className="animate-pulse" aria-hidden="true" /> Consultando…</>
@@ -209,7 +209,7 @@ export default function PreguntarPage() {
       </form>
 
       {estado.tipo === 'error' && (
-        <div className="flex gap-2.5 border-b border-border bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground lg:px-6" role="alert">
+        <div className="flex gap-2.5 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6" role="alert">
           <WarningCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>{estado.mensaje}</p>
         </div>

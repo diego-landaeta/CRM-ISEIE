@@ -14,6 +14,7 @@ import RecorridoGuiado from '@/shared/components/ui/RecorridoGuiado';
 import { useRegistrarRecorrido } from '@/shared/lib/lanzadorRecorridos';
 import { CLAVE_RECORRIDO_TABLERO, PASOS_TABLERO } from '../lib/recorridoTablero';
 import Select from '@/shared/components/ui/Select';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { agruparPorEmpresa, campusConEmpresa, empresaCorta } from '../lib/campusPorEmpresa';
 import { pestanasDeEquipos, pestanaValida } from '../lib/pestanasEquipo';
 import { opcionesDeTipo, TIPO_EQUIPO_ES } from '../lib/tiposDeEquipo';
@@ -474,21 +475,21 @@ export default function TasksPage() {
           desplegables de dos en dos y el buscador a lo ancho: el tablero sube media pantalla. */}
       <div className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6" data-recorrido="filtros">
         {/* Los filtros, en una sola fila (se parte en el móvil) y combinables. */}
-        <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2" role="group" aria-label="Filtros del tablero">
-          <div className="relative min-w-44 flex-1 lg:max-w-sm max-sm:col-span-2">
+        <div className="fila-desliza flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del tablero">
+          <div className="relative min-w-44 flex-1 lg:max-w-sm">
             <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar en título o descripción…"
               aria-label="Buscar" className={`${inputClass} pl-9`} />
           </div>
-          <span data-recorrido="vista" className="max-sm:w-full">
-            <Select<VerTablero> value={ver} onChange={setVer} options={[...OPCIONES_VER]} ariaLabel="Ver" size="sm" className="w-36 max-sm:w-full" />
+          <span data-recorrido="vista">
+            <Select<VerTablero> value={ver} onChange={setVer} options={[...OPCIONES_VER]} ariaLabel="Ver" size="sm" className="w-36" />
           </span>
           <Select<number | ''>
             value={soloLoSuyo ? yo : filtros.personaId}
             onChange={(v) => setFiltros((f) => ({ ...f, personaId: v }))}
             options={[{ value: '', label: 'Cualquier persona' }, ...opcionesPersona]}
             disabled={soloLoSuyo}
-            ariaLabel="Persona" size="sm" className="w-44 max-sm:w-full"
+            ariaLabel="Persona" size="sm" className="w-44"
           />
           {/* Pulsado, en gris marcado y no en azul lleno (pasada 1): es un filtro, no la acción. */}
           <Button type="button" variant="outline" size="sm" className={filtros.vencidas ? 'h-8 bg-muted text-foreground font-semibold' : 'h-8'} aria-pressed={filtros.vencidas}
@@ -505,14 +506,14 @@ export default function TasksPage() {
         </div>
 
         {verMas && (
-        <div id="tareas-mas-filtros" className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2" role="group" aria-label="Más filtros">
+        <div id="tareas-mas-filtros" className="fila-desliza flex flex-wrap items-center gap-2" role="group" aria-label="Más filtros">
           {opcionesTipo.length > 0 && (
-            <span data-recorrido="equipos" className="inline-flex max-sm:w-full">
+            <span data-recorrido="equipos" className="inline-flex">
               <Select<'' | TipoEquipo>
                 value={filtros.tipoEquipo}
                 onChange={(v) => setFiltros((f) => ({ ...f, tipoEquipo: v }))}
                 options={opcionesTipo}
-                ariaLabel="Equipo de trabajo" size="sm" className="w-52 max-sm:w-full"
+                ariaLabel="Equipo de trabajo" size="sm" className="w-52"
               />
             </span>
           )}
@@ -525,7 +526,7 @@ export default function TasksPage() {
                 ...equiposActivos.map((e) => ({ value: String(e.id), label: nombreEquipo(e) })),
                 { value: 'sin', label: 'Sin equipo' },
               ]}
-              ariaLabel="Equipo" size="sm" className="w-44 max-sm:w-full"
+              ariaLabel="Equipo" size="sm" className="w-44"
             />
           )}
           {areasActivas.length > 0 && (
@@ -533,33 +534,33 @@ export default function TasksPage() {
               value={filtros.areaId}
               onChange={(v) => setFiltros((f) => ({ ...f, areaId: v }))}
               options={[{ value: '', label: 'Cualquier área' }, ...areasActivas.map((a) => ({ value: a.id as number | '', label: a.name }))]}
-              ariaLabel="Área" size="sm" className="w-44 max-sm:w-full"
+              ariaLabel="Área" size="sm" className="w-44"
             />
           )}
           <Select<string>
             value={filtros.tag}
             onChange={(v) => setFiltros((f) => ({ ...f, tag: v }))}
             options={[{ value: '', label: 'Cualquier etiqueta' }, ...etiquetas.map((t) => ({ value: t.name, label: `${t.name} (${t.total})` }))]}
-            ariaLabel="Etiqueta" size="sm" className="w-40 max-sm:w-full"
+            ariaLabel="Etiqueta" size="sm" className="w-40"
           />
           <Select<TaskPriority | ''>
             value={filtros.priority}
             onChange={(v) => setFiltros((f) => ({ ...f, priority: v }))}
             options={[{ value: '', label: 'Cualquier prioridad' }, ...(['alta', 'media', 'baja'] as const).map((p) => ({ value: p as TaskPriority | '', label: PRIORITY[p].label }))]}
-            ariaLabel="Prioridad" size="sm" className="w-40 max-sm:w-full"
+            ariaLabel="Prioridad" size="sm" className="w-40"
           />
           <Select<number | ''>
             value={filtros.projectId}
             onChange={(v) => setFiltros((f) => ({ ...f, projectId: v }))}
             options={[{ value: '', label: 'Cualquier campus' }, ...opcionesCampus]}
-            ariaLabel="Campus" size="sm" className="w-44 max-sm:w-full"
+            ariaLabel="Campus" size="sm" className="w-44"
           />
           {proyectosActivos.length > 0 && (
             <Select<number | ''>
               value={filtros.externalProjectId}
               onChange={(v) => setFiltros((f) => ({ ...f, externalProjectId: v }))}
               options={[{ value: '', label: 'Cualquier proyecto propio' }, ...proyectosActivos.map((p) => ({ value: p.id as number | '', label: p.name }))]}
-              ariaLabel="Proyecto propio" size="sm" className="w-48 max-sm:w-full"
+              ariaLabel="Proyecto propio" size="sm" className="w-48"
             />
           )}
         </div>
@@ -569,12 +570,12 @@ export default function TasksPage() {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
           {/* El periodo: la «vista por día, semana y mes». En la línea de lo que se ve (pasada 3):
               es el contexto del tablero, y así los filtros caben en una fila. */}
-          <div className="flex flex-wrap items-center gap-1.5" data-recorrido="periodo">
-            <div role="tablist" aria-label="Periodo" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
+          <div className="fila-desliza flex flex-wrap items-center gap-1.5 max-sm:w-full" data-recorrido="periodo">
+            <div role="tablist" aria-label="Periodo" className="inline-flex overflow-hidden rounded-[7px] border border-border">
               {PERIODOS.map((p) => (
                 <button key={p.value} type="button" role="tab" aria-selected={tipoPeriodo === p.value}
                   onClick={() => elegirPeriodo(p.value)}
-                  className={`px-2.5 py-1.5 rounded font-medium whitespace-nowrap ${tipoPeriodo === p.value ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                  className={`h-8 whitespace-nowrap px-2.5 text-sm transition-colors [&+&]:border-l [&+&]:border-border ${tonoElegido(tipoPeriodo === p.value)}`}>
                   {p.label}
                 </button>
               ))}
@@ -606,7 +607,8 @@ export default function TasksPage() {
           <p className="text-muted-foreground" aria-live="polite" data-testid="resumen-periodo">
             {cargando ? 'Cargando…' : textoDelPeriodo(tipoPeriodo, rango, tasks)}
           </p>
-          {activos.map((a) => (
+          {/* El periodo ya se ve marcado a su lado: su chip lo repetía. */}
+          {activos.filter((a) => a.clave !== 'periodo').map((a) => (
             <span key={a.clave} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 pl-2.5 pr-1 py-0.5">
               {a.texto}
               <button type="button" onClick={a.quitar} aria-label={`Quitar ${a.texto}`} className="rounded-full p-0.5 hover:bg-muted">
@@ -614,7 +616,7 @@ export default function TasksPage() {
               </button>
             </span>
           ))}
-          {activos.length > 0 && (
+          {activos.some((a) => a.clave !== 'periodo') && (
             <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={quitarFiltros}>
               <X size={12} className="mr-1" /> Quitar filtros
             </Button>

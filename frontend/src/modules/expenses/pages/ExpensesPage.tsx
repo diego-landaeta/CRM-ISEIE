@@ -270,7 +270,7 @@ export default function ExpensesPage() {
               onClick={handleExport}
               aria-label="Exportar a CSV"
               disabled={!resumen?.num}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <DownloadSimple size={14} weight="bold" /> <span className="hidden sm:inline">CSV</span>
             </button>
@@ -278,7 +278,7 @@ export default function ExpensesPage() {
               data-recorrido="egresos-nuevo"
               onClick={() => { setEditing(null); setDialogOpen(true); }}
               aria-label="Nuevo egreso"
-              className="inline-flex items-center gap-2 h-9 px-3 sm:px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex items-center gap-2 h-8 px-3 sm:px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo egreso</span>
             </button>
@@ -295,7 +295,7 @@ export default function ExpensesPage() {
 
       {/* Reparto por categoría: un clic filtra. */}
       {!!resumen?.por_categoria?.length && (
-        <div data-recorrido="egresos-categorias" className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5 lg:px-6" aria-label="Total por categoría">
+        <div data-recorrido="egresos-categorias" className="fila-desliza flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5 lg:px-6" aria-label="Total por categoría">
           {resumen.por_categoria.map((c) => (
             <button
               key={c.categoria}
@@ -323,11 +323,11 @@ export default function ExpensesPage() {
           />
         </label>
       )}>
-        <select value={filtros.cat} onChange={(e) => setFiltros({ cat: e.target.value })} aria-label="Filtrar por categoría" className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]">
+        <select value={filtros.cat} onChange={(e) => setFiltros({ cat: e.target.value })} aria-label="Filtrar por categoría" className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-sm">
           <option value="">Todas las categorías</option>
           {ALL_CATEGORIAS.map((c) => <option key={c} value={c}>{etiquetaCategoria(c)}</option>)}
         </select>
-        <select value={filtros.origen} onChange={(e) => setFiltros({ origen: e.target.value })} aria-label="Filtrar por origen" className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]">
+        <select value={filtros.origen} onChange={(e) => setFiltros({ origen: e.target.value })} aria-label="Filtrar por origen" className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-sm">
           <option value="">Manuales y automáticos</option>
           <option value="manual">Solo manuales</option>
           <option value="auto">Solo automáticos</option>
@@ -353,7 +353,7 @@ export default function ExpensesPage() {
             action={
               <button
                 onClick={() => { setEditing(null); setDialogOpen(true); }}
-                className="inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="inline-flex items-center gap-2 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 <Plus size={14} weight="bold" /> Nuevo egreso
               </button>
@@ -457,10 +457,10 @@ export default function ExpensesPage() {
                         <Paperclip size={9} weight="bold" /> ver
                       </button>
                     )}
-                    <span className="text-[11px] text-muted-foreground">{formatDate(e.fecha)}</span>
+                    <span className="text-xs text-muted-foreground">{formatDate(e.fecha)}</span>
                   </div>
                   <p className="text-sm font-medium truncate">{e.concepto}</p>
-                  <p className="text-[11px] text-muted-foreground truncate">
+                  <p className="text-xs text-muted-foreground truncate">
                     {deQuien(e)}{e.notas ? ` · ${e.notas}` : ''}
                   </p>
                 </div>
@@ -758,7 +758,7 @@ function ExpenseDialog({ open, onClose, expense, activeProjectId, activeIssuer, 
                 options={opciones}
                 ariaLabel="De quién es el egreso"
               />
-              <p className="mt-1 px-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 px-1 text-xs text-muted-foreground">
                 Un gasto de toda la empresa (alquiler, gestoría…) cuenta en la empresa y en cada uno de sus campus.
               </p>
             </div>
@@ -810,14 +810,14 @@ function ExpenseDialog({ open, onClose, expense, activeProjectId, activeIssuer, 
               <button
                 type="button"
                 onClick={onClose}
-                className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={saving || uploading || !opciones.length}
-                className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+                className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
               >
                 {saving ? 'Guardando...' : (expense ? 'Guardar' : 'Crear egreso')}
               </button>

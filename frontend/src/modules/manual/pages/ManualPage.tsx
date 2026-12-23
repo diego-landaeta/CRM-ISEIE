@@ -47,7 +47,7 @@ function SectionHeader({ id, label, description }: {
 
 function SubHeader({ id, children }: { id?: string; children: React.ReactNode }) {
   return (
-    <h3 id={id} className="mb-2 mt-7 scroll-mt-28 text-[15px] font-semibold text-foreground lg:scroll-mt-20">
+    <h3 id={id} className="mb-2 mt-7 scroll-mt-28 text-base font-semibold text-foreground lg:scroll-mt-20">
       {children}
     </h3>
   );
@@ -68,7 +68,7 @@ function FeatureCard({ title, children }: {
   return (
     <div className="border-t border-border py-3">
       <dt className="text-sm font-medium text-foreground">{title}</dt>
-      <dd className="mt-0.5 text-[13px] leading-relaxed text-muted-foreground">{children}</dd>
+      <dd className="mt-0.5 text-sm leading-relaxed text-muted-foreground">{children}</dd>
     </div>
   );
 }
@@ -80,8 +80,8 @@ function Filas({ children }: { children: React.ReactNode }) {
 function FilaTexto({ titulo, children }: { titulo: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="grid gap-x-6 gap-y-0.5 py-2.5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-      <dt className="min-w-0 break-words text-[13px] font-medium text-foreground">{titulo}</dt>
-      <dd className="min-w-0 break-words text-[13px] leading-relaxed text-muted-foreground">{children}</dd>
+      <dt className="min-w-0 break-words text-sm font-medium text-foreground">{titulo}</dt>
+      <dd className="min-w-0 break-words text-sm leading-relaxed text-muted-foreground">{children}</dd>
     </div>
   );
 }
@@ -98,7 +98,7 @@ function FilaAtajo({ keys, entre, desc }: { keys: string[]; entre: string; desc:
           </span>
         ))}
       </dt>
-      <dd className="min-w-0 text-[13px] text-muted-foreground">{desc}</dd>
+      <dd className="min-w-0 text-sm text-muted-foreground">{desc}</dd>
     </div>
   );
 }
@@ -125,7 +125,7 @@ function Steps({ items }: { items: Step[] }) {
                 : (
                   <>
                     <p className="text-sm font-medium text-foreground">{item.title}</p>
-                    <p className="mt-0.5 break-words text-[13px] leading-relaxed text-muted-foreground">{item.desc}</p>
+                    <p className="mt-0.5 break-words text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
                   </>
                 )}
             </div>
@@ -146,7 +146,7 @@ function Callout({ type = 'info', children }: { type?: keyof typeof AVISOS; chil
   return (
     <aside className={`my-4 flex gap-2.5 rounded-md px-3 py-2.5 ${clase}`}>
       <Icon size={16} className="mt-0.5 flex-none" aria-hidden="true" />
-      <p className="min-w-0 text-[13px] leading-relaxed">{children}</p>
+      <p className="min-w-0 text-sm leading-relaxed">{children}</p>
     </aside>
   );
 }
@@ -228,7 +228,7 @@ export default function ManualPage() {
                       key={id}
                       onClick={() => scrollTo(id)}
                       aria-current={active ? 'true' : undefined}
-                      className={`block w-full truncate rounded-md px-3 py-1.5 text-left text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      className={`block w-full truncate rounded-md px-3 py-1.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                         active
                           ? 'bg-muted font-medium text-foreground'
                           : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
@@ -1001,7 +1001,7 @@ export default function ManualPage() {
           <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
             <div className="min-w-0">
               <p className="text-sm font-medium">¿Falta algo o detectaste un error?</p>
-              <p className="mt-0.5 text-[13px] text-muted-foreground">Comunícalo al equipo de desarrollo.</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">Comunícalo al equipo de desarrollo.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => scrollTo('introduccion')}>Volver al inicio</Button>
           </footer>

@@ -21,7 +21,7 @@ const input = 'h-9 w-full rounded-md border border-border bg-background px-3 tex
 function Campo({ label, hint, children }) {
   return (
     <label className="block space-y-1">
-      <span className="text-[13px] font-medium">{label}</span>
+      <span className="text-sm font-medium">{label}</span>
       {children}
       {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
     </label>

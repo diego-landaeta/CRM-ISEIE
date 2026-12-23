@@ -75,7 +75,7 @@ export default function SpamReportsSection() {
   }
 
   if (loading) {
-    return <div className="border-b border-border px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando reportes…</div>;
+    return <div className="border-b border-border px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando reportes…</div>;
   }
 
   return (
@@ -107,7 +107,7 @@ export default function SpamReportsSection() {
                   </Persona>
                   <Badge variant="secondary">{r.proyecto_nombre}</Badge>
                 </div>
-                {r.motivo && <p className="mt-1.5 text-[13px] sm:pl-[42px]">«{r.motivo}»</p>}
+                {r.motivo && <p className="mt-1.5 text-sm sm:pl-[42px]">«{r.motivo}»</p>}
                 <p className="mt-1 text-xs text-tenue sm:pl-[42px]">
                   Reportado por <span className="font-medium text-foreground">{r.reportado_por_nombre}</span> el {new Date(r.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </p>

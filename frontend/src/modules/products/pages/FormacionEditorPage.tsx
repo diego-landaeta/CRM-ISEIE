@@ -46,7 +46,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 const MONEDAS = ['EUR', 'USD', 'MXN', 'COP', 'CLP', 'PEN', 'ARS'];
 
 // Los avisos de la pantalla: una tira de borde a borde.
-const AVISO = 'border-b border-border px-4 py-2.5 text-[13px] lg:px-6';
+const AVISO = 'border-b border-border px-4 py-2.5 text-sm lg:px-6';
 const BOTON_ICONO = 'inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
 const BOTON_BORRAR = `${BOTON_ICONO} hover:bg-destructive-soft hover:text-destructive-soft-foreground`;
 
@@ -208,7 +208,7 @@ export default function FormacionEditorPage() {
         )}
       />
 
-      {cargando && <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>}
+      {cargando && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
       {error && <p className={`${AVISO} bg-destructive-soft text-destructive-soft-foreground`} role="alert">{error}</p>}
 
       {!cargando && !error && (
@@ -252,7 +252,7 @@ export default function FormacionEditorPage() {
               </Field>
             </div>
             {descuadre && (
-              <p className="rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-foreground">Las horas totales ({horasEscritas}) no coinciden con la suma de los módulos ({suma}).</p>
+              <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">Las horas totales ({horasEscritas}) no coinciden con la suma de los módulos ({suma}).</p>
             )}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Field label="Precio" htmlFor="formacion-precio">
@@ -295,7 +295,7 @@ export default function FormacionEditorPage() {
             sinRelleno
           >
             {conAvisosDeMoodle && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-[13px] text-muted-foreground lg:px-6" data-testid="desbloqueo-comprobado">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-sm text-muted-foreground lg:px-6" data-testid="desbloqueo-comprobado">
                 <span className={distintos ? 'rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground' : undefined}>
                   {distintos === 0 ? 'Los días de «se desbloquea» coinciden con Moodle.'
                     : distintos === 1 ? 'En Moodle, un módulo tiene otros días de «se desbloquea» que aquí.'
@@ -309,7 +309,7 @@ export default function FormacionEditorPage() {
               </div>
             )}
             {form.modulos.length === 0 && (
-              <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">
+              <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">
                 Sin módulos. Son los que imprime el diploma y, en la fase siguiente, las secciones del curso de Moodle.
               </p>
             )}
@@ -322,7 +322,7 @@ export default function FormacionEditorPage() {
                   {/* En el móvil no caben título, horas y flechas en una línea: el título se
                       encogía hasta una cajita de 20 px. Ahora las horas y los botones bajan. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="w-6 shrink-0 text-[13px] tabular-nums text-muted-foreground">{i + 1}.</span>
+                    <span className="w-6 shrink-0 text-sm tabular-nums text-muted-foreground">{i + 1}.</span>
                     <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => { tocado(m.clave); cambiarModulo(i, { titulo: e.target.value }); }}
                       onBlur={() => tocado(m.clave)}
                       placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={`${inputClass} min-w-0 flex-1 basis-40`} autoComplete="off" />
@@ -350,7 +350,7 @@ export default function FormacionEditorPage() {
                     placeholder="Temario o descripción del módulo" aria-label={`Temario del módulo ${i + 1}`} rows={2}
                     className={`${inputClass} !h-auto py-1.5 sm:ml-8 sm:!w-[calc(100%-2rem)]`} />
                   {conDesbloqueo && (
-                    <div data-recorrido={i === 0 ? 'formacion-desbloqueo' : undefined} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground sm:pl-8">
+                    <div data-recorrido={i === 0 ? 'formacion-desbloqueo' : undefined} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground sm:pl-8">
                       <label htmlFor={`modulo-dias-${m.clave}`}>Se desbloquea a los</label>
                       <input id={`modulo-dias-${m.clave}`} type="number" min={1} max={MAX_DIAS_DESBLOQUEO} step={1} inputMode="numeric"
                         value={m.dias} disabled={!puedeEditar} onChange={(e) => cambiarModulo(i, { dias: e.target.value })}
@@ -415,7 +415,7 @@ export default function FormacionEditorPage() {
               <LlevarAMoodle formacion={formacion} campusId={campusId} pendiente={cambiado}
                 alGuardar={(f) => { setFormacion(f); setForm(formDesde(f)); setCambiado(false); }}
                 alLeerDesbloqueo={setDesbloqueo} pedirLlevar={pedirLlevar} />
-              <p className="mt-3 text-[13px] text-muted-foreground">
+              <p className="mt-3 text-sm text-muted-foreground">
                 También se une a mano en <Link to="/products/cursos-moodle" className="font-medium text-primary hover:underline">Cursos de Moodle</Link>.
               </p>
             </Seccion>
@@ -481,11 +481,11 @@ function Tutoras({ formacion, campusId, alCambiar }: { formacion: Formacion; cam
 
   return (
     <Seccion titulo="Tutoras" data-recorrido="formacion-tutoras" sinRelleno>
-      {formacion.tutoras.length === 0 && <p className="px-4 pb-3 text-[13px] text-muted-foreground lg:px-6">Sin tutora.</p>}
+      {formacion.tutoras.length === 0 && <p className="px-4 pb-3 text-sm text-muted-foreground lg:px-6">Sin tutora.</p>}
       {formacion.tutoras.length > 0 && (
         <ul className="divide-y divide-border/60">
           {formacion.tutoras.map((t) => (
-            <li key={t.colaboracion_id} className="flex items-center gap-2 px-4 py-2 text-[13.5px] lg:px-6">
+            <li key={t.colaboracion_id} className="flex items-center gap-2 px-4 py-2 text-sm lg:px-6">
               <Persona nombre={t.nombre} debajo={t.vigente_desde ? `desde ${t.vigente_desde}` : undefined} className="flex-1" />
               {gestiona && (
                 <button type="button" onClick={() => setQuitando({ colaboracion_id: t.colaboracion_id, nombre: t.nombre })}
@@ -510,7 +510,7 @@ function Tutoras({ formacion, campusId, alCambiar }: { formacion: Formacion; cam
           </Button>
         </div>
       )}
-      {!gestiona && <p className="px-4 pb-4 pt-1 text-[13px] text-muted-foreground lg:px-6">Las tutoras se asignan en Tutores (permiso «Gestionar colaboraciones»).</p>}
+      {!gestiona && <p className="px-4 pb-4 pt-1 text-sm text-muted-foreground lg:px-6">Las tutoras se asignan en Tutores (permiso «Gestionar colaboraciones»).</p>}
       <ConfirmDialog
         open={Boolean(otroCampus)} title="La tutora no está en este campus"
         message={`La formación es de ${otroCampus}. ¿La damos de alta en ese campus y le asignamos la formación?`}

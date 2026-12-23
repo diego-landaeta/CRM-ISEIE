@@ -791,7 +791,7 @@ export default function LeadsPage() {
           rediseño #1441 están aquí todos, con su cuenta (antes, cuatro aquí y el
           resto dentro de «Filtros»). Las cuentas son de toda la base (#132). */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 max-sm:hidden lg:px-6">
-        <span className="mr-1 text-[12.5px] text-tenue">
+        <span className="mr-1 text-xs text-tenue">
           Cuándo toca
         </span>
         {([
@@ -1080,18 +1080,18 @@ export default function LeadsPage() {
             <div
               key={lead.id}
               onClick={() => setDrawerLeadId(lead.id)}
-              className="grid cursor-pointer grid-cols-[36px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-[14px] leading-[1.45] transition-colors active:bg-muted/50"
+              className="grid cursor-pointer grid-cols-[36px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-sm leading-[1.45] transition-colors active:bg-muted/50"
             >
-              <Iniciales nombre={lead.nombre} tamano="md" neutro className="text-[11px]" />
+              <Iniciales nombre={lead.nombre} tamano="md" neutro className="text-xs" />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{lead.nombre}</div>
-                <div className="truncate text-[13px] text-muted-foreground">
+                <div className="truncate text-sm text-muted-foreground">
                   {lead.producto_interes || CHANNEL_LABELS[lead.origen] || lead.origen || 'Por definir'}
                 </div>
               </div>
               <div className="text-right">
                 <StatusBadge status={lead.estado} />
-                <div className={'mt-[3px] text-[12px] tabular-nums ' + (toca?.vencido ? 'font-medium text-destructive' : 'text-tenue')}>
+                <div className={'mt-[3px] text-xs tabular-nums ' + (toca?.vencido ? 'font-medium text-destructive' : 'text-tenue')}>
                   {toca ? toca.texto : '—'}
                 </div>
               </div>
@@ -1114,7 +1114,7 @@ export default function LeadsPage() {
             Entre los dos, las páginas de alrededor para saltar sin ir de una en
             una (en el móvil, solo las flechas). */}
         {total > 0 && (
-          <nav aria-label="Paginación" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+          <nav aria-label="Paginación" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
             <span className="tabular-nums">{desde}–{hasta} de {total}</span>
             <span className="flex-1" />
             {totalPages > 1 && (
@@ -1159,7 +1159,7 @@ export default function LeadsPage() {
       {/* En el móvil, lo que en el PC va junto a «Nuevo prospecto» (#1441). */}
       {esMovil && accionesDeLaLista && (
         <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
-          <span className="flex-1 text-[13px] text-tenue">Más acciones</span>
+          <span className="flex-1 text-sm text-tenue">Más acciones</span>
           {accionesDeLaLista}
         </div>
       )}
@@ -1305,7 +1305,7 @@ export default function LeadsPage() {
                   Todos (sin filtros)
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {expScope === 'filtros'
                   ? 'Exporta exactamente lo que ves ahora (estado, fechas, búsqueda…).'
                   : 'Exporta todos los leads del proyecto, ignorando los filtros.'}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarBlank, FileXls, FileZip, PaperPlaneTilt, UsersThree } from '@phosphor-icons/react';
+import { FileXls, FileZip, PaperPlaneTilt } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
@@ -108,7 +108,7 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold text-sm flex flex-wrap items-center gap-2">
-            <CalendarBlank size={16} /> Informe mensual para la gestoría
+            Informe mensual para la gestoría
             {/* El recorrido para probarlo (CRM-ISEIE#522). */}
             <VerComoFunciona id="informe-mensual" compacto />
           </h3>
@@ -123,14 +123,14 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             data-recorrido="informe-mes"
             value={periodo}
             onChange={(e) => setPeriodo(e.target.value)}
-            className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-input"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-input"
           />
           <select
             aria-label="Empresa"
             data-recorrido="informe-empresa"
             value={issuerId ?? ''}
             onChange={(e) => setIssuerId(e.target.value ? Number(e.target.value) : null)}
-            className="h-8 rounded-[7px] bg-card px-2.5 text-[13px] border border-input"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-input"
           >
             <option value="">Todas mis empresas</option>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
@@ -140,7 +140,7 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             onClick={() => bajar('excel')}
             disabled={!!bajando}
             data-recorrido="informe-excel"
-            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <FileXls size={15} /> {bajando === 'excel' ? 'Preparando…' : 'Excel'}
           </button>
@@ -152,7 +152,7 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             disabled={!!bajando || !issuerId}
             data-recorrido="informe-zip"
             title={issuerId ? 'Los PDF de las facturas emitidas del mes, el listado y el informe' : 'Elige una empresa: el ZIP es de una'}
-            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium"
+            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <FileZip size={15} /> {bajando === 'zip' ? 'Preparando…' : 'ZIP de facturas'}
           </button>}
@@ -173,8 +173,8 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
       ) : datos && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" data-recorrido="informe-tablas">
           <div className="-mx-4 overflow-x-auto lg:-mx-6">
-            <h4 className="mb-1 flex items-center gap-1.5 px-4 text-[12.5px] font-medium text-muted-foreground lg:px-6"><UsersThree size={13} /> Por equipo</h4>
-            <table className="w-full border-collapse text-[13.5px]">
+            <h4 className="mb-1 flex items-center gap-1.5 px-4 text-xs font-medium text-muted-foreground lg:px-6">Por equipo</h4>
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Equipo</th>{CABECERA}</tr>
               </thead>
@@ -191,8 +191,8 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             {datos.equipos.length === 0 && <p className="text-sm text-muted-foreground py-2">Sin ventas ni cobros en {datos.mes}.</p>}
           </div>
           <div className="-mx-4 overflow-x-auto lg:-mx-6">
-            <h4 className="mb-1 px-4 text-[12.5px] font-medium text-muted-foreground lg:px-6">Por comercial</h4>
-            <table className="w-full border-collapse text-[13.5px]">
+            <h4 className="mb-1 px-4 text-xs font-medium text-muted-foreground lg:px-6">Por comercial</h4>
+            <table className="w-full border-collapse text-sm">
               <thead>
                 <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Comercial</th>{CABECERA}</tr>
               </thead>

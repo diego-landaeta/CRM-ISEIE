@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle, Wrench } from '@phosphor-icons/react';
+import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle } from '@phosphor-icons/react';
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
@@ -131,7 +131,7 @@ export default function NovedadesPage() {
     return (
       <Pantalla>
         <PageHeader title="Novedades" />
-        <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+        <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
       </Pantalla>
     );
   }
@@ -156,13 +156,13 @@ export default function NovedadesPage() {
         <FilaFiltros etiqueta="Versión y destinatario">
           {datos.versiones.length > 1 && (
             <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
-              className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
+              className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
               {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
             </select>
           )}
           {eligePara && (
             <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
-              data-testid="novedades-para" className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
+              data-testid="novedades-para" className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
               {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
             </select>
           )}
@@ -174,7 +174,7 @@ export default function NovedadesPage() {
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-primary/10 text-primary"><Sparkle size={16} weight="fill" aria-hidden="true" /></span>
           <div>
             <p className="text-sm leading-relaxed">{v.intro}</p>
-            <p className="mt-1 text-[12.5px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {total} novedades en {v.grupos.length} apartados{v.arreglos.length > 0 ? ` y ${v.arreglos.length} arreglos` : ''}. Pulsa 1–{Math.min(v.grupos.length, 9)} para saltar a cada apartado{v.arreglos.length > 0 ? ' y 0 para los arreglos' : ''}.
             </p>
           </div>
@@ -184,7 +184,7 @@ export default function NovedadesPage() {
           <div className="mt-3 flex flex-col gap-3 border-t border-border/60 pt-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-wrap items-end gap-2">
               <label className="block">
-                <span className="text-[12.5px] font-medium text-muted-foreground">Mandármelo a mí (prueba)</span>
+                <span className="text-xs font-medium text-muted-foreground">Mandármelo a mí (prueba)</span>
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
                   className={`${inputClass} mt-1 w-72 max-w-full`} />
               </label>
@@ -194,7 +194,7 @@ export default function NovedadesPage() {
             </div>
             <div className="text-right">
               {alEquipo ? (
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   Mandada al equipo el {cuando(alEquipo.created_at)}: {alEquipo.personas} personas, {alEquipo.correos} correos.
                 </p>
               ) : (
@@ -202,7 +202,7 @@ export default function NovedadesPage() {
                   <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
                 </Button>
               )}
-              <p className="mt-1 text-[12px] text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>
           </div>
         )}
@@ -215,19 +215,19 @@ export default function NovedadesPage() {
             {v.grupos.map((g, i) => (
               <li key={g.titulo}>
                 <a href={`#grupo-${i + 1}`}
-                  className="flex items-center gap-2 whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-[13px] hover:bg-muted lg:whitespace-normal">
+                  className="flex items-center gap-2 whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-sm hover:bg-muted lg:whitespace-normal">
                   <kbd className="rounded-[5px] border border-border px-1.5 text-[11px] text-muted-foreground">{i + 1}</kbd>
                   <span className="flex-1">{g.titulo}</span>
-                  <span className="text-[12px] text-tenue tabular-nums">{g.items.length}</span>
+                  <span className="text-xs text-tenue tabular-nums">{g.items.length}</span>
                 </a>
               </li>
             ))}
             {/* Una versión sin arreglos (la 2.2.0) no enseña el apartado vacío. */}
             {v.arreglos.length > 0 && (<li>
-              <a href="#arreglos" className="flex items-center gap-2 whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-[13px] hover:bg-muted">
+              <a href="#arreglos" className="flex items-center gap-2 whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-sm hover:bg-muted">
                 <kbd className="rounded-[5px] border border-border px-1.5 text-[11px] text-muted-foreground">0</kbd>
                 <span className="flex-1">Arreglos</span>
-                <span className="text-[12px] text-tenue tabular-nums">{v.arreglos.length}</span>
+                <span className="text-xs text-tenue tabular-nums">{v.arreglos.length}</span>
               </a>
             </li>)}
           </ol>
@@ -241,7 +241,7 @@ export default function NovedadesPage() {
                 {g.items.map((it) => (
                   <article key={it.titulo} className="flex flex-col border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6">
                     <h3 className="text-sm font-medium">{it.titulo}</h3>
-                    <p className="mt-1 flex-1 text-[13px] leading-relaxed text-muted-foreground">{it.texto}</p>
+                    <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{it.texto}</p>
                     {it.ruta && leToca(it.roles) && (
                       <div className="mt-2 flex flex-wrap gap-2">
                         <Button asChild variant="outline" size="sm">
@@ -265,10 +265,10 @@ export default function NovedadesPage() {
           ))}
 
           {v.arreglos.length > 0 && (<section id="arreglos" className="scroll-mt-16">
-            <h2 className="flex items-center gap-2 px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6"><Wrench size={15} aria-hidden="true" /> Arreglos</h2>
+            <h2 className="flex items-center gap-2 px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6">Arreglos</h2>
             <ul className="space-y-1.5 px-4 pb-4 lg:px-6">
               {v.arreglos.map((a) => (
-                <li key={a} className="flex gap-2 text-[13px] leading-relaxed">
+                <li key={a} className="flex gap-2 text-sm leading-relaxed">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                   {a}
                 </li>

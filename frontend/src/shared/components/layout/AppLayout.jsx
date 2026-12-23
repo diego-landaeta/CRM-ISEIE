@@ -50,7 +50,7 @@ function PantallaConPermiso({ pathname, children }) {
           <button
             type="button"
             onClick={() => abrirPedirAcceso(falta ? { tipo: 'permiso', permiso: falta } : {})}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
           >
             <Key size={14} weight="bold" /> {falta ? 'Pedir este permiso' : 'Pedir acceso o permiso'}
           </button>

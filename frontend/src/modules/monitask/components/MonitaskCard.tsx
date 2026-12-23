@@ -45,8 +45,8 @@ function fmt(d: string | null): string {
 type Sociedad = { id: number; razon_social: string };
 type Ocupado = null | 'guardar' | 'conectar' | 'sync' | 'quitar' | 'nombre';
 
-const BOTON = 'inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted disabled:opacity-50';
-const ENTRADA = 'w-full h-9 px-3 rounded-[7px] border border-border bg-card text-[13px]';
+const BOTON = 'inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50';
+const ENTRADA = 'w-full h-9 px-3 rounded-[7px] border border-border bg-card text-sm';
 
 /** El nombre de una conexión en pantalla: el suyo, el de su sociedad o «Cuenta principal». */
 function tituloDe(c: ConexionMonitask): string {
@@ -68,7 +68,7 @@ function FormNombre({ inicial, sociedades, usadas, ocupado, textoBoton, onGuarda
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end" data-testid="monitask-form-nombre">
       <div>
-        <label className="mb-1 block text-[13px] font-medium">Sociedad</label>
+        <label className="mb-1 block text-sm font-medium">Sociedad</label>
         <select value={issuer} className={ENTRADA}
           onChange={(e) => {
             setIssuer(e.target.value);
@@ -84,7 +84,7 @@ function FormNombre({ inicial, sociedades, usadas, ocupado, textoBoton, onGuarda
         </select>
       </div>
       <div>
-        <label className="mb-1 block text-[13px] font-medium">Nombre en pantalla *</label>
+        <label className="mb-1 block text-sm font-medium">Nombre en pantalla *</label>
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} className={ENTRADA}
           placeholder="Por ejemplo, el de la sociedad" />
       </div>
@@ -189,9 +189,9 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
       <div className="flex items-start gap-3">
         <Iniciales nombre={titulo} />
         <div className="min-w-0 flex-1">
-          <h4 className="text-[15px] font-semibold">{titulo}</h4>
+          <h4 className="text-base font-semibold">{titulo}</h4>
           {c.issuer_nombre && c.nombre && c.nombre !== c.issuer_nombre && (
-            <p className="text-[13px] text-muted-foreground">Sociedad: {c.issuer_nombre}</p>
+            <p className="text-sm text-muted-foreground">Sociedad: {c.issuer_nombre}</p>
           )}
         </div>
         <Badge variant={c.conectada ? 'exito' : 'secondary'}>{c.conectada ? 'Conectado' : 'Sin conectar'}</Badge>
@@ -212,29 +212,29 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
 
       <div className={`grid grid-cols-1 gap-3 ${c.id === 1 ? 'sm:grid-cols-3' : ''}`}>
         <div className={c.id === 1 ? 'sm:col-span-2' : ''}>
-          <label className="mb-1 block text-[13px] font-medium">Client ID *</label>
+          <label className="mb-1 block text-sm font-medium">Client ID *</label>
           <input value={clientId} onChange={(e) => setClientId(e.target.value)} aria-label={`Client ID de ${titulo}`}
             className={`${ENTRADA} font-mono`} />
         </div>
         {c.id === 1 && (
           <div>
-            <label className="mb-1 block text-[13px] font-medium">Margen del cotejo (%)</label>
+            <label className="mb-1 block text-sm font-medium">Margen del cotejo (%)</label>
             <input value={margen} onChange={(e) => setMargen(e.target.value)} inputMode="decimal" className={ENTRADA}
               title="Vale para el cotejo de todas las cuentas" />
           </div>
         )}
       </div>
       <div>
-        <label className="mb-1 block text-[13px] font-medium">
+        <label className="mb-1 block text-sm font-medium">
           Client Secret {c.tiene_secreto && (
-            <span className="font-normal ml-1">(guardado, termina en <code className="bg-muted px-1 rounded text-[10px]">{c.secreto_cola}</code> — deja vacío para no cambiarlo)</span>
+            <span className="font-normal ml-1">(guardado, termina en <code className="bg-muted px-1 rounded text-[11px]">{c.secreto_cola}</code> — deja vacío para no cambiarlo)</span>
           )}
         </label>
         <div className="relative">
           <input type={verSecreto ? 'text' : 'password'} value={secreto} onChange={(e) => setSecreto(e.target.value)}
             aria-label={`Client Secret de ${titulo}`} autoComplete="off"
             placeholder={c.tiene_secreto ? 'Sin cambios' : 'El secreto de la aplicación (se ve una sola vez en Monitask)'}
-            className="w-full h-9 pl-3 pr-10 rounded-[7px] border border-border bg-card text-[13px] font-mono" />
+            className="w-full h-9 pl-3 pr-10 rounded-[7px] border border-border bg-card text-sm font-mono" />
           <button type="button" onClick={() => setVerSecreto((v) => !v)} aria-label={verSecreto ? 'Ocultar el secreto' : 'Ver el secreto'}
             className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
             {verSecreto ? <EyeSlash size={14} /> : <Eye size={14} />}
@@ -243,11 +243,11 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
       </div>
 
       {c.cuenta_repetida_con && (
-        <p data-testid="monitask-cuenta-repetida" className="rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning-soft-foreground">
+        <p data-testid="monitask-cuenta-repetida" className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
           Es la misma cuenta de Monitask que «{c.cuenta_repetida_con}». Pulsa «Volver a conectar» y entra con la de {titulo}.
         </p>
       )}
-      <div className="space-y-1 text-[13px] text-muted-foreground">
+      <div className="space-y-1 text-sm text-muted-foreground">
         {c.conectada && c.cuenta && <p>Cuenta de Monitask: <strong className="text-foreground">{c.cuenta}</strong></p>}
         {c.conectada && (
           <p>Conectado {c.conectada_at ? `el ${fmt(c.conectada_at)}` : ''}{c.conectada_por ? ` por ${c.conectada_por}` : ''}.
@@ -370,8 +370,8 @@ export default function MonitaskCard() {
     <div>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-semibold">Monitask</h3>
-          <p className="text-[13px] text-muted-foreground">
+          <h3 className="text-base font-semibold">Monitask</h3>
+          <p className="text-sm text-muted-foreground">
             Las horas de cada persona, cada noche. Una cuenta por sociedad. Se ven en{' '}
             <Link to="/equipo/actividad" className="text-primary hover:underline">Equipo › Actividad</Link>.
           </p>
@@ -382,11 +382,11 @@ export default function MonitaskCard() {
       </div>
 
       <div className="space-y-4">
-        <button onClick={() => setAyuda((v) => !v)} className="inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline">
+        <button onClick={() => setAyuda((v) => !v)} className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
           <Question size={12} /> {ayuda ? 'Ocultar los pasos' : 'Cómo se conecta'}
         </button>
         {ayuda && (
-          <ol className="space-y-1.5 text-[13px] list-decimal list-inside text-muted-foreground">
+          <ol className="space-y-1.5 text-sm list-decimal list-inside text-muted-foreground">
             <li>Cada sociedad tiene su cuenta de Monitask. Si falta la suya, pulsa <strong>Conectar otra sociedad</strong> (abajo) y elígela.</li>
             <li>En <strong>app.monitask.com/developer</strong>, entrando con la cuenta de ESA sociedad, en la aplicación de este CRM pon como <strong>Redirect Uri</strong> exactamente la dirección de abajo (es la misma para todas).</li>
             <li>Que tenga marcados, como mínimo, los scopes <strong>ExternalApi</strong> y <strong>offline_access</strong>.</li>
@@ -397,7 +397,7 @@ export default function MonitaskCard() {
         )}
 
         <div>
-          <p className="mb-1 text-[13px] font-medium">Redirect Uri <span className="font-normal text-muted-foreground">(la misma para todas las sociedades)</span></p>
+          <p className="mb-1 text-sm font-medium">Redirect Uri <span className="font-normal text-muted-foreground">(la misma para todas las sociedades)</span></p>
           {estado.redirect_uri ? (
             <div className="flex items-center gap-2">
               <code className="flex-1 rounded-[7px] bg-muted px-2.5 py-2 text-xs break-all">{estado.redirect_uri}</code>

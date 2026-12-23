@@ -73,7 +73,7 @@ export default function BetaDisclaimer({
             </div>
             <div className="p-3 border-t border-border flex justify-end bg-muted/20">
               <button onClick={close}
-                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
                 Entendido
               </button>
             </div>

@@ -224,7 +224,7 @@ export default function PlantillasWhatsappPage() {
     return (
       <Pantalla>
         <PageHeader title="Plantillas de WhatsApp" />
-        <p className="px-4 py-10 text-center text-[13px] text-muted-foreground lg:px-6">
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
           Elige un proyecto concreto para ver sus plantillas.
         </p>
       </Pantalla>
@@ -232,7 +232,7 @@ export default function PlantillasWhatsappPage() {
   }
 
   // Lo de los campos, como el buscador de Cobros (rediseño CRM#1441).
-  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
   const caja = 'w-full rounded-[7px] border border-border bg-card px-3 py-2 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
   // `color-scheme` oscuro en el tema oscuro: la lista del desplegable y las barras de desplazamiento los pinta el
@@ -293,7 +293,7 @@ export default function PlantillasWhatsappPage() {
           {cargando && <div className="h-40 animate-pulse bg-muted/40" aria-busy="true" aria-label="Cargando las plantillas" />}
 
           {!cargando && cuantas === 0 && (
-            <p className="px-4 py-10 text-center text-[13px] text-muted-foreground lg:px-6">
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
               {busca.trim()
                 ? 'No hay ninguna que diga eso.'
                 : 'Este proyecto no tiene plantillas todavía.'}
@@ -351,7 +351,7 @@ export default function PlantillasWhatsappPage() {
               `{telefono}` mal escritos que nunca se rellenaban.
               Se inserta donde tenga el cursor, no al final: si no, hay que
               cortar y pegar para ponerlo en su sitio. */}
-          <div className="border-b border-border px-4 py-2.5 text-[12.5px] text-muted-foreground lg:px-6" data-tour="insertar">
+          <div className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground lg:px-6" data-tour="insertar">
             <span className="mr-1">Insertar dato:</span>
             {VARIABLES.map((v) => (
               <button
@@ -399,7 +399,7 @@ export default function PlantillasWhatsappPage() {
           {cargando && <div className="h-40 animate-pulse bg-muted/40" aria-busy="true" aria-label="Cargando las plantillas" />}
 
           {!cargando && lista.length === 0 && !nueva && (
-            <p className="px-4 py-10 text-center text-[13px] text-muted-foreground lg:px-6">
+            <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
               Este proyecto no tiene plantillas todavía.
             </p>
           )}
@@ -430,7 +430,7 @@ export default function PlantillasWhatsappPage() {
                       {puedo && (
                         <button type="button" onClick={() => borrar(t)}
                           title={t.ambito === 'compartida' ? 'Desaparece para todo el equipo' : 'Solo desaparece para ti'}
-                          className={`grid h-7 place-items-center rounded-[7px] border text-[13px] font-medium transition-colors ${
+                          className={`grid h-7 place-items-center rounded-[7px] border text-sm font-medium transition-colors ${
                             porBorrar === t.id
                               ? 'border-destructive px-2.5 text-destructive-soft-foreground'
                               : 'w-7 border-border text-muted-foreground hover:text-destructive-soft-foreground'

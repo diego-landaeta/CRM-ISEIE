@@ -44,6 +44,13 @@ function frasePendiente({ m, encendido }: Pendiente): string {
   return `${encendido ? 'Se enciende' : 'Se apaga'} «${m.titulo}» en este servidor, al momento y sin reiniciar. ${m.frase}`;
 }
 
+/** La primera frase, a la vista; el resto, dentro de «Detalle». */
+function primeraFrase(t: string): [string, string] {
+  const corte = t.search(/[.:] (?=[\p{Lu}a-z])/u);
+  if (corte < 0 || t.length < 110) return [t, ''];
+  return [t.slice(0, corte) + '.', t.slice(corte + 2).replace(/^./, (c) => c.toUpperCase())];
+}
+
 export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio }: {
   modulos: Modulo[];
   grupos: Record<string, string>;
@@ -82,7 +89,7 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
     <Seccion titulo="Módulos" sinRelleno>
       {claves.map((g) => (
         <div key={g} className="border-t border-border/60 first:border-t-0" data-grupo={g}>
-          <p className="px-4 pt-3 text-[12px] font-medium text-tenue lg:px-6">{grupos[g]}</p>
+          <p className="px-4 pt-3 text-xs font-medium text-tenue lg:px-6">{grupos[g]}</p>
           <ul>
             {modulos.filter((m) => m.grupo === g).map((m) => {
               const falta = m.requiere ? porClave.get(m.requiere.clave) : null;
@@ -90,34 +97,39 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
               return (
                 <li key={m.clave} className="border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6" data-modulo={m.clave}>
                   <div className="flex flex-wrap items-start gap-3">
-                    <div className="min-w-[220px] flex-1">
+                    <div className="min-w-[220px] max-w-3xl flex-1">
                       <p className="text-sm font-medium">{m.titulo}</p>
-                      <p className="text-[12.5px] text-muted-foreground">{m.frase}</p>
-                      <p className="mt-0.5 text-[12px] text-tenue" data-testid={`origen-${m.clave}`}>{deDonde(m)}</p>
+                      <p className="text-xs text-muted-foreground">{primeraFrase(m.frase)[0]}</p>
                       {faltaApagado && m.en_pantalla !== false && (
-                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-warning-soft-foreground">
+                        <p className="mt-0.5 flex items-start gap-1 text-xs text-warning-soft-foreground">
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
                         </p>
                       )}
                       {m.permiso && !can(m.permiso) && (
-                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-muted-foreground" data-testid={`falta-permiso-${m.clave}`}>
+                        <p className="mt-0.5 flex items-start gap-1 text-xs text-muted-foreground" data-testid={`falta-permiso-${m.clave}`}>
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Para cambiarlo hace falta el permiso «{m.permiso_nombre || m.permiso}», de serie solo del super admin.
                         </p>
                       )}
                       {m.solo_apagar && !m.encendido && (
-                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-muted-foreground" data-testid={`solo-apagar-${m.clave}`}>
+                        <p className="mt-0.5 flex items-start gap-1 text-xs text-muted-foreground" data-testid={`solo-apagar-${m.clave}`}>
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
                         </p>
                       )}
-                      {m.pantallas_al_compilar && (
-                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-warning-soft-foreground" data-testid={`al-compilar-${m.clave}`}>
-                          <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Sus pantallas las decide el frontal al compilar (hasta la CRM#1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
-                        </p>
-                      )}
+                      {/* Lo largo, plegado: con todo abierto la lista era una pared de texto. */}
+                      <details className="mt-0.5 text-xs text-muted-foreground">
+                        <summary className="w-fit cursor-pointer text-tenue hover:text-foreground">Detalle</summary>
+                        {primeraFrase(m.frase)[1] && <p className="mt-0.5">{primeraFrase(m.frase)[1]}</p>}
+                        <p className="mt-0.5" data-testid={`origen-${m.clave}`}>{deDonde(m)}</p>
+                        {m.pantallas_al_compilar && (
+                          <p className="mt-0.5 flex items-start gap-1 text-xs text-warning-soft-foreground" data-testid={`al-compilar-${m.clave}`}>
+                            <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Sus pantallas las decide el frontal al compilar (hasta la CRM#1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
+                          </p>
+                        )}
+                      </details>
                     </div>
-                    <label className="inline-flex items-center gap-2 text-[12.5px]">
+                    <label className="inline-flex items-center gap-2 text-xs">
                       <span title={m.origen === 'servidor' ? `${m.variable} en el .env` : undefined}
-                        className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-[12px] font-medium ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-xs font-medium ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                         {ORIGEN[m.origen]}
                       </span>
                       <span className="font-medium">{m.encendido ? 'Encendido' : 'Apagado'}</span>

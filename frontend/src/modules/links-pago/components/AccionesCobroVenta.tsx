@@ -29,8 +29,8 @@ export default function AccionesCobroVenta({ leadId, conversionId, pendiente, co
   if (pendiente != null && Number(pendiente) <= 0) return null;
 
   const clase = compacto
-    ? 'inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[12.5px] font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-    : 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted';
+    ? 'inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+    : 'inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted';
   if (comoOpcion) {
     return (
       <>

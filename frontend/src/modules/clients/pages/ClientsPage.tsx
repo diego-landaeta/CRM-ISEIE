@@ -171,7 +171,7 @@ function InstallmentsCell({ client: item }: { client: Client }) {
 
   return (
     <div className="w-32" title={`${paid} pagadas · ${pending} pendientes · ${textoPagos}`}>
-      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
         <span>{paid} de {total}</span>
         <span className="text-xs text-tenue">{textoPagos}</span>
       </div>
@@ -197,7 +197,7 @@ function ProximoVencimiento({ fecha }: { fecha?: string | null }) {
  * 25/11/2026: «Suspendido en Moodle» lo decía en masculino a todas). El motivo, en su ficha. */
 function SuspendidoEnMoodle() {
   return (
-    <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-destructive-soft px-1.5 py-0.5 text-[10px] font-semibold text-destructive-soft-foreground">
+    <span className="mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-destructive-soft px-1.5 py-0.5 text-[11px] font-semibold text-destructive-soft-foreground">
       <Prohibit size={10} weight="bold" aria-hidden /> Suspensión en Moodle
     </span>
   );
@@ -460,7 +460,7 @@ export default function ClientsPage() {
             )}
             title="Exportar CSV"
             aria-label="Exportar clientes a CSV"
-            className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <DownloadSimple size={16} />
             <span className="hidden sm:inline">CSV</span>
@@ -539,8 +539,8 @@ export default function ClientsPage() {
                     <QuickActions client={item} onDelete={isSuperadmin ? setDeleteClient : undefined} />
                   </div>
                   {item.suspendido_moodle && <SuspendidoEnMoodle />}
-                  <ProgramsCell programs={item.programas} className="max-w-full text-[13px]" />
-                  <div className="flex items-end justify-between gap-3 text-[13px]">
+                  <ProgramsCell programs={item.programas} className="max-w-full text-sm" />
+                  <div className="flex items-end justify-between gap-3 text-sm">
                     <InstallmentsCell client={item} />
                     {item.proximo_vencimiento && <ProximoVencimiento fecha={item.proximo_vencimiento} />}
                   </div>

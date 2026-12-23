@@ -14,13 +14,14 @@ import { Button } from '@/shared/components/ui/button';
 import Iniciales from '@/shared/components/ui/Iniciales';
 
 // Rediseño #1441: los campos de las barras de filtros, de 32 px como los botones.
-const CAMPO = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px]';
-const BARRA = 'flex flex-wrap items-end gap-3 border-b border-border px-4 py-2.5 lg:px-6';
+const CAMPO = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm';
+const BARRA = 'fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6';
 import { CaretDown, CaretRight, WarningCircle, ArrowsClockwise } from '@phosphor-icons/react';
 import {
   monitaskApi, errorDe, horasEscritas,
   type EstadoMonitask, type ActividadPersona, type DiaPersona, type Cotejo, type Personas,
 } from '../api/monitask.api';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /*
   EQUIPO › ACTIVIDAD (#236): qué hace cada colaborador según Monitask.
@@ -94,7 +95,7 @@ function TablaDesplazable({ etiqueta, aviso, recorrido, children }: {
   return (
     <div className="border-b border-border bg-card" data-recorrido={recorrido}>
       {noCabe && !aviso && (
-        <p className="px-4 pt-2 text-[12px] text-tenue lg:px-6" data-testid="aviso-desliza">
+        <p className="px-4 pt-2 text-xs text-tenue lg:px-6" data-testid="aviso-desliza">
           Desliza la tabla a los lados para ver todas las columnas →
         </p>
       )}
@@ -102,7 +103,7 @@ function TablaDesplazable({ etiqueta, aviso, recorrido, children }: {
         tabIndex={0} role="region" aria-label={etiqueta}>
         {children}
       </div>
-      {aviso && <p className="border-t border-border/60 px-4 py-6 text-center text-[13px] text-muted-foreground lg:px-6">{aviso}</p>}
+      {aviso && <p className="border-t border-border/60 px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">{aviso}</p>}
     </div>
   );
 }
@@ -147,16 +148,16 @@ export default function MonitaskActividadPage() {
         )}
       />
 
-      {estado === null && <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>}
+      {estado === null && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
       {estado === 'apagado' && (
-        <div className="border-b border-border bg-card px-4 py-6 text-[13px] text-muted-foreground lg:px-6" data-recorrido="monitask-apagado">
+        <div className="border-b border-border bg-card px-4 py-6 text-sm text-muted-foreground lg:px-6" data-recorrido="monitask-apagado">
           Monitask no está encendido en este servidor (MONITASK_ACTIVO).
         </div>
       )}
       {estado && estado !== 'apagado' && (
         <>
           {!estado.conectada && (
-            <div className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6" data-recorrido="monitask-sin-conectar">
+            <div className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6" data-recorrido="monitask-sin-conectar">
               <WarningCircle size={16} weight="bold" className="mt-0.5 flex-shrink-0" />
               <span>
                 Monitask no está conectado: lo que se ve es lo último que se trajo.
@@ -166,7 +167,7 @@ export default function MonitaskActividadPage() {
           )}
           <div className="flex flex-wrap items-center gap-x-3 border-b border-border bg-card px-4 lg:px-6" data-recorrido="monitask-pestanas">
             <Pestanas pestanas={pestanas} activa={vista} onCambiar={cambiarVista} etiqueta="Vistas de la actividad" className="border-b-0" />
-            <span className="ml-auto py-2 text-[12.5px] text-tenue" data-recorrido="monitask-sincronizacion">
+            <span className="ml-auto py-2 text-xs text-tenue" data-recorrido="monitask-sincronizacion">
               Última sincronización: {estado.ultima_sync_at ? new Date(estado.ultima_sync_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'nunca'}
             </span>
           </div>
@@ -236,25 +237,20 @@ function VistaActividad() {
     <div>
       <div className={BARRA} data-recorrido="monitask-filtros">
         <RangoRapido valor={rango} alElegir={setRango} />
-        <label className="text-[12.5px] text-muted-foreground">Desde
-          <input type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
-            className={`block ${CAMPO}`} />
-        </label>
-        <label className="text-[12.5px] text-muted-foreground">Hasta
-          <input type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
-            className={`block ${CAMPO}`} />
-        </label>
+        <EntreFechas desde={rango.from} hasta={rango.to}
+          onDesde={(d) => setRango({ ...rango, from: d })}
+          onHasta={(d) => setRango({ ...rango, to: d })} />
         {(empresas.length > 1 || empresa) && (
           <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} aria-label="Empresa"
-            className={`${CAMPO} max-w-56`}>
+            className={`${CAMPO} min-w-0 flex-[1_1_7rem] sm:max-w-56`}>
             <option value="">Todas las empresas</option>
             {empresas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
           </select>
         )}
         <input value={persona} onChange={(e) => setPersona(e.target.value)} placeholder="Persona"
-          className={`${CAMPO} w-40`} />
+          className={`${CAMPO} min-w-0 flex-[1_1_6rem] sm:max-w-44`} />
         <input value={proyecto} onChange={(e) => setProyecto(e.target.value)} placeholder="Proyecto o web"
-          className={`${CAMPO} w-44`} />
+          className={`${CAMPO} min-w-0 flex-[1_1_6rem] sm:max-w-44`} />
       </div>
 
       <TablaDesplazable etiqueta="Actividad por persona" recorrido="monitask-tabla"
@@ -278,14 +274,14 @@ function VistaActividad() {
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="flex-shrink-0 text-tenue">{abierta === f.monitask_id ? <CaretDown size={12} /> : <CaretRight size={12} />}</span>
                       <Iniciales nombre={f.nombre} neutro className="max-sm:hidden" />
-                      <span className="min-w-0 whitespace-normal">
-                        <span className="block font-medium">{f.nombre}</span>
-                        <span className="block text-[12px] text-muted-foreground">
+                      <span className="min-w-0 max-sm:max-w-[42vw]">
+                        <span className="block truncate font-medium">{f.nombre}</span>
+                        <span className="block truncate text-xs text-muted-foreground">
                       {f.colaborador_nombre ? `Colaborador: ${f.colaborador_nombre}` : f.usuario_nombre ? `Usuario: ${f.usuario_nombre}` : 'Sin emparejar'}
                       {empresas.length > 1 && f.empresa ? ` · ${f.empresa}` : ''}
                         </span>
                         {/* En el móvil, lo que en el PC va en sus columnas. */}
-                        <span className="block text-[12px] text-muted-foreground sm:hidden" aria-hidden="true">
+                        <span className="block truncate text-xs text-muted-foreground sm:hidden" aria-hidden="true">
                           {f.dias === 1 ? '1 día' : `${f.dias} días`}{f.proyectos.length > 0 && ` · ${f.proyectos.slice(0, 2).map((p) => p.nombre).join(', ')}`}
                         </span>
                       </span>
@@ -295,17 +291,17 @@ function VistaActividad() {
                   <Td numero className="max-sm:hidden">{horasEscritas(f.horas_activas)}</Td>
                   <Td numero><MedidorActividad valor={f.actividad_pct} /></Td>
                   <Td numero className="max-sm:hidden">{f.dias}</Td>
-                  <Td className="max-sm:hidden whitespace-normal text-[12.5px] text-muted-foreground">
+                  <Td className="max-sm:hidden whitespace-normal text-xs text-muted-foreground">
                     {f.proyectos.slice(0, 4).map((p) => `${p.nombre} (${horasEscritas(p.horas)})`).join(' · ') || '—'}
                   </Td>
                 </Fila>
                 {abierta === f.monitask_id && (
                   <tr className="bg-muted/20">
                     <td colSpan={6} className="border-b border-border/60 px-4 py-3 sm:px-6 lg:pl-10">
-                      {dias === null ? <p className="text-[12.5px] text-muted-foreground">Cargando…</p> : dias.length === 0 ? (
-                        <p className="text-[12.5px] text-muted-foreground">Sin días con horas.</p>
+                      {dias === null ? <p className="text-xs text-muted-foreground">Cargando…</p> : dias.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">Sin días con horas.</p>
                       ) : (
-                        <table className="w-full text-[12.5px]">
+                        <table className="w-full text-xs">
                           <tbody>
                             {dias.map((d) => (
                               <Fragment key={d.dia}>
@@ -376,12 +372,12 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
   return (
     <div>
       <div className={BARRA}>
-        <label className="text-[12.5px] text-muted-foreground">Mes de la factura
+        <label className="text-xs text-muted-foreground">Mes de la factura
           <input type="month" value={mes} onChange={(e) => setMes(e.target.value)}
             className={`block ${CAMPO}`} />
         </label>
         {datos && (
-          <p className="pb-1.5 text-[12.5px] text-muted-foreground">
+          <p className="pb-1.5 text-xs text-muted-foreground">
             En rojo, si la diferencia pasa del <strong>{datos.margen_pct.toLocaleString('es-ES')} %</strong> (se cambia en Integraciones).
             La diferencia se cuenta sobre las horas de Monitask.
           </p>
@@ -390,11 +386,11 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
 
       {datos && (deMas.length > 0 || deMenos.length > 0) && (
         <div className="grid grid-cols-1 border-b border-border md:grid-cols-2">
-          <div className="bg-destructive-soft px-4 py-2.5 text-[13px] text-destructive-soft-foreground max-md:border-b max-md:border-border md:border-r md:border-border lg:px-6">
+          <div className="bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground max-md:border-b max-md:border-border md:border-r md:border-border lg:px-6">
             <p className="font-semibold mb-1">Facturan más de lo que registra Monitask</p>
             {deMas.length ? deMas.map((f) => <p key={f.colaborador_id}>{f.nombre}: {f.diferencia_horas! > 0 ? '+' : ''}{horasEscritas(f.diferencia_horas)} ({f.diferencia_pct === null ? 'Monitask sin horas' : pct(f.diferencia_pct)})</p>) : <p>Nadie.</p>}
           </div>
-          <div className="bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+          <div className="bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
             <p className="font-semibold mb-1">Facturan menos de lo que registra Monitask</p>
             {deMenos.length ? deMenos.map((f) => <p key={f.colaborador_id}>{f.nombre}: {horasEscritas(f.diferencia_horas)} ({pct(f.diferencia_pct)})</p>) : <p>Nadie.</p>}
           </div>
@@ -419,26 +415,26 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
               <Fila key={f.colaborador_id} className={f.fuera_de_margen ? 'bg-destructive-soft/60' : ''}>
                 <Td className="h-12 whitespace-normal">
                   <span className="font-medium">{f.nombre}</span>
-                  {!f.con_monitask && <span className="block text-[12px] text-muted-foreground">Sin persona de Monitask emparejada</span>}
-                  {f.sin_cotejo && f.con_monitask && <span className="block text-[12px] text-muted-foreground">No factura por horas: solo actividad</span>}
+                  {!f.con_monitask && <span className="block text-xs text-muted-foreground">Sin persona de Monitask emparejada</span>}
+                  {f.sin_cotejo && f.con_monitask && <span className="block text-xs text-muted-foreground">No factura por horas: solo actividad</span>}
                 </Td>
                 <Td numero>
                   {horasEscritas(f.horas_facturadas)}
-                  {f.horas_otras_empresas > 0 && <span className="block text-[12px] text-muted-foreground">{horasEscritas(f.horas_otras_empresas)} a otras empresas</span>}
+                  {f.horas_otras_empresas > 0 && <span className="block text-xs text-muted-foreground">{horasEscritas(f.horas_otras_empresas)} a otras empresas</span>}
                 </Td>
                 <Td numero>{horasEscritas(f.horas_monitask)}</Td>
                 <Td numero className={`font-medium ${f.fuera_de_margen ? 'text-destructive' : ''}`}>
                   {f.sin_cotejo ? '—' : (
                     <>
                       {(f.diferencia_horas ?? 0) > 0 ? '+' : ''}{horasEscritas(f.diferencia_horas)}
-                      <span className="block text-[12px] font-normal">
+                      <span className="block text-xs font-normal">
                         {f.diferencia_pct === null ? 'Monitask sin horas' : `${f.diferencia_pct > 0 ? '+' : ''}${pct(f.diferencia_pct)}`}
                       </span>
                     </>
                   )}
                 </Td>
                 <Td numero className="max-sm:hidden">{pct(f.actividad_pct)}</Td>
-                <Td className="max-sm:hidden whitespace-normal text-[12.5px] text-muted-foreground">
+                <Td className="max-sm:hidden whitespace-normal text-xs text-muted-foreground">
                   {f.sin_factura ? 'Sin factura subida' : f.facturas.map((x) => (
                     <span key={x.id} className="block">
                       {x.empresa}: {x.horas === null ? (x.modalidad === 'fijo' ? 'fijo' : 'sin horas') : horasEscritas(x.horas)}
@@ -492,14 +488,14 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
     }
   }
 
-  if (!datos) return <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>;
+  if (!datos) return <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>;
   const valorDe = (p: Personas['personas'][number]) => (p.emparejado === 'ninguno' ? 'ninguno'
     : p.colaborador_id ? `c:${p.colaborador_id}` : p.user_id ? `u:${p.user_id}` : '');
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 lg:px-6">
-        <p className="flex-1 text-[12.5px] text-muted-foreground">
+        <p className="flex-1 text-xs text-muted-foreground">
           Cada persona de Monitask se une sola, por el correo, con su ficha de colaborador (o con su usuario del CRM).
           Lo que se cambie aquí a mano no lo vuelve a tocar la sincronización. El cotejo con las facturas necesita la ficha de colaborador.
         </p>
@@ -521,9 +517,9 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
               <Fila key={p.monitask_id}>
                 <Td className="h-12 whitespace-normal py-1.5">
                   <span className="font-medium">{p.nombre}</span>
-                  <span className="block break-all text-[12px] text-muted-foreground">{p.correo || 'sin correo'}</span>
+                  <span className="block break-all text-xs text-muted-foreground">{p.correo || 'sin correo'}</span>
                   {/* Con varias cuentas (una por sociedad), de cuál viene. */}
-                  {p.conexion_nombre && <span className="block text-[12px] text-muted-foreground">Cuenta: {p.conexion_nombre}</span>}
+                  {p.conexion_nombre && <span className="block text-xs text-muted-foreground">Cuenta: {p.conexion_nombre}</span>}
                 </Td>
                 <Td>
                   <select value={valorDe(p)} disabled={guardando === p.monitask_id} onChange={(e) => cambiar(p.monitask_id, e.target.value)}
@@ -542,7 +538,7 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
                     </optgroup>
                   </select>
                 </Td>
-                <Td className="max-sm:hidden text-[12.5px] text-muted-foreground">
+                <Td className="max-sm:hidden text-xs text-muted-foreground">
                   {p.emparejado === 'correo' ? 'Por el correo' : p.emparejado === 'manual' ? `A mano${p.emparejado_por_nombre ? ` (${p.emparejado_por_nombre})` : ''}`
                     : p.emparejado === 'ninguno' ? 'Descartada a mano' : '—'}
                 </Td>

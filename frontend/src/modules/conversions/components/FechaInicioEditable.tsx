@@ -54,15 +54,15 @@ export default function FechaInicioEditable({ conversionId, value, canEdit, onSa
           <input id={`fecha-inicio-${conversionId}`} type="date" value={nueva}
             onChange={(e) => setNueva(e.target.value)} className={`${inputClass} w-auto min-w-0 flex-1`} />
           <button type="button" onClick={guardar} disabled={guardando}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
           <button type="button" onClick={() => { setNueva(actual); setEditando(false); }} disabled={guardando}
-            className="h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50">
+            className="h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
         </div>
-        {nueva && <p className="text-[11px] text-muted-foreground">{ayudaFechaInicio(nueva)}</p>}
+        {nueva && <p className="text-xs text-muted-foreground">{ayudaFechaInicio(nueva)}</p>}
       </div>
     );
   }

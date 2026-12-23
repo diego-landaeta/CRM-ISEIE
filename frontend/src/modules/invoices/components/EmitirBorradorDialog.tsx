@@ -16,12 +16,12 @@ const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', u
 function F({ label, value, onChange, bloqueado = false, error = null }: { label: string; value: string; onChange: (v: string) => void; bloqueado?: boolean; error?: string | null }) {
   return (
     <div>
-      <label className="text-[11px] text-muted-foreground">{label} <span className="text-destructive">*</span></label>
+      <label className="text-xs text-muted-foreground">{label} <span className="text-destructive">*</span></label>
       <input value={value} onChange={(e) => onChange(e.target.value)} readOnly={bloqueado}
         aria-label={label} aria-invalid={error ? true : undefined}
         title={bloqueado ? 'La factura ya está emitida: este dato no se cambia. Si está mal, anúlala con su motivo.' : undefined}
         className={`w-full h-9 px-2 rounded border bg-background text-sm ${error ? 'border-destructive' : !value.trim() ? 'border-warning/50' : 'border-border'} ${bloqueado ? 'opacity-60 cursor-not-allowed' : ''}`} />
-      {error && <p role="alert" className="mt-1 text-[11px] text-destructive">{error}</p>}
+      {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ export default function EmitirBorradorDialog({ invoice, onClose, onEmitted }: { 
           </div>
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button onClick={emitir} disabled={working || !completo}
             className="h-9 px-3 rounded-md bg-warning text-white text-sm font-semibold hover:bg-warning/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <CheckCircle size={14} weight="bold" /> {working ? 'Guardando…' : (esBorrador ? 'Validar y emitir' : 'Guardar y desbloquear')}

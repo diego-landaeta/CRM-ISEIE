@@ -75,7 +75,7 @@ export default function ModulosFueraDeOrden() {
   return (
     <>
       {hecho && (
-        <div role="status" className="flex items-start gap-2 border-b border-border bg-success-soft px-4 py-2.5 text-[13px] text-success-soft-foreground lg:px-6">
+        <div role="status" className="flex items-start gap-2 border-b border-border bg-success-soft px-4 py-2.5 text-sm text-success-soft-foreground lg:px-6">
           <CheckCircle size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
           <p className="min-w-0 flex-1">
             {hecho.formaciones
@@ -90,7 +90,7 @@ export default function ModulosFueraDeOrden() {
       )}
 
       {hay && datos && (
-        <section aria-labelledby="modulos-fuera-de-orden" className="border-b border-border bg-warning-soft px-4 py-2.5 text-[13px] text-warning-soft-foreground lg:px-6">
+        <section aria-labelledby="modulos-fuera-de-orden" className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <ListNumbers size={16} aria-hidden="true" className="shrink-0" />
             <h2 id="modulos-fuera-de-orden" className="min-w-0 flex-1 basis-60 font-medium">

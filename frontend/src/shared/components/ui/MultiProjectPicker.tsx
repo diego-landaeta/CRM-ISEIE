@@ -57,7 +57,7 @@ export default function MultiProjectPicker({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="h-9 inline-flex items-center gap-2 px-3 rounded-md border border-border bg-muted/40 text-sm hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className="h-8 inline-flex items-center gap-2 px-3 rounded-md border border-border bg-muted/40 text-sm hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-primary/20"
         aria-expanded={open}
       >
         <span className="text-foreground">{label}</span>
@@ -107,7 +107,7 @@ export default function MultiProjectPicker({
                     {checked && <Check size={10} weight="bold" />}
                   </span>
                   <span className="truncate flex-1">{p.nombre}</span>
-                  {isActive && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">activo</span>}
+                  {isActive && <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">activo</span>}
                 </button>
               );
             })}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GraduationCap, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
@@ -42,7 +42,7 @@ export default function NuevoPendiente({ campus, campusInicial, onCerrar, onCrea
         <div role="dialog" aria-modal="true" aria-label="Nuevo pendiente"
           className="w-full max-w-md rounded-md border border-border bg-card shadow-sm" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between border-b border-border px-5 py-3">
-            <h2 className="flex items-center gap-2 font-semibold"><GraduationCap size={16} /> Nuevo pendiente</h2>
+            <h2 className="flex items-center gap-2 font-semibold">Nuevo pendiente</h2>
             <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X size={16} /></button>
           </div>
           <div className="space-y-3 p-5">

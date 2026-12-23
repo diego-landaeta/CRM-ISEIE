@@ -4,6 +4,7 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpActividad, type McpFiltrosActividad } from '../api/mcp.api';
 import { nombreDelCliente } from '../lib/cliente';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /**
  * Conexión → MCP → Actividad (#195): quién consultó qué con Claude, cuándo, con
@@ -24,7 +25,7 @@ function queConsulto(p: Record<string, unknown> | null): string {
   return Object.entries(p).map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`).join(' · ');
 }
 
-const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
 export default function ActividadMcp() {
   const [filtros, setFiltros] = useState<McpFiltrosActividad>({ pagina: 1 });
@@ -54,7 +55,7 @@ export default function ActividadMcp() {
         <ClockCounterClockwise size={16} weight="bold" className="mt-0.5 text-primary" />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold">Actividad</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">Cada consulta que se ha hecho al CRM desde Claude: quién, qué, cuándo, desde dónde y con qué resultado.</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">Cada consulta que se ha hecho al CRM desde Claude: quién, qué, cuándo, desde dónde y con qué resultado.</p>
         </div>
         <button onClick={cargar} aria-label="Recargar" className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground">
           <ArrowClockwise size={14} weight="bold" />
@@ -80,12 +81,9 @@ export default function ActividadMcp() {
             <option value="ok">Correctas</option>
             <option value="error">Rechazadas o con error</option>
           </select>
-          <label className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">Desde
-            <input type="date" className={campo} value={filtros.desde || ''} onChange={(e) => poner('desde', e.target.value)} />
-          </label>
-          <label className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">Hasta
-            <input type="date" className={campo} value={filtros.hasta || ''} onChange={(e) => poner('hasta', e.target.value)} />
-          </label>
+          <EntreFechas desde={filtros.desde || ''} hasta={filtros.hasta || ''}
+            onDesde={(d) => poner('desde', d)}
+            onHasta={(d) => poner('hasta', d)} />
         </div>
       </div>
 
@@ -94,9 +92,9 @@ export default function ActividadMcp() {
           description={cargando ? '' : 'No hay consultas con estos filtros.'} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[13.5px]">
+          <table className="w-full border-collapse text-sm">
             <thead>
-              <tr className="text-[12px] text-muted-foreground">
+              <tr className="text-xs text-muted-foreground">
                 <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Cuándo</th>
                 <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Quién</th>
                 <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Conexión</th>
@@ -114,15 +112,15 @@ export default function ActividadMcp() {
                   <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">
                     {f.conexion ? `Conexión: ${f.conexion}` : f.url_nombre ? `${f.url_nombre} (${f.prefijo}…)` : '—'}
                   </td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"><code className="text-[12px]">{f.herramienta}</code></td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-[12.5px] text-muted-foreground max-w-[280px] break-words">{queConsulto(f.parametros)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-[12.5px]">
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"><code className="text-xs">{f.herramienta}</code></td>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs text-muted-foreground max-w-[280px] break-words">{queConsulto(f.parametros)}</td>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs">
                     {f.ok
                       ? <span className="font-medium text-success">Correcta</span>
                       : <span className="text-destructive" title={f.error || ''}>{(f.error || 'Error').slice(0, 70)}</span>}
                     {f.duracion_ms != null && <span className="block text-muted-foreground">{f.duracion_ms} ms</span>}
                   </td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-[12.5px] text-muted-foreground whitespace-nowrap">
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs text-muted-foreground whitespace-nowrap">
                     {nombreDelCliente(f.cliente)}{f.ip && <span className="block">{f.ip}</span>}
                   </td>
                 </tr>
@@ -133,7 +131,7 @@ export default function ActividadMcp() {
       )}
 
       {datos && datos.total > 0 && (
-        <div className="flex items-center justify-between px-4 py-2.5 text-[12.5px] text-muted-foreground lg:px-6">
+        <div className="flex items-center justify-between px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
           <span>{datos.total} consultas</span>
           <div className="flex items-center gap-2">
             <button disabled={datos.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) - 1 }))}

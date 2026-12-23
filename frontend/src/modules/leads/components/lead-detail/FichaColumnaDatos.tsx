@@ -11,7 +11,7 @@ import { diaYMes, euros, haceCuanto } from './fechasDeLaFicha';
 
 // La etiqueta redonda de la propuesta: 12 px, 1 px arriba y abajo, 8 a los lados.
 const PILDORA = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-xs font-medium';
-const ENLACE = 'text-[13px] text-primary hover:underline';
+const ENLACE = 'text-sm text-primary hover:underline';
 
 /**
  * La columna de la izquierda de la ficha: los datos de la persona en secciones que se
@@ -64,12 +64,12 @@ export default function FichaColumnaDatos({
 
       {cuotas.length > 0 && (
         <SeccionPlegable titulo="Cuotas">
-          <div className="grid gap-1.5 text-[13px]">
+          <div className="grid gap-1.5 text-sm">
             {aVer.map((c) => (
               <div key={c.id} className="flex items-center justify-between gap-2">
                 <span className="tabular-nums">{c.numero} de {cuotas.length} · {diaYMes(c.fecha_vencimiento)}</span>
                 {cuotaVencida(c)
-                  ? <span className="text-[12px] font-medium tabular-nums text-destructive">Vencida · {euros(c.importe_previsto)}</span>
+                  ? <span className="text-xs font-medium tabular-nums text-destructive">Vencida · {euros(c.importe_previsto)}</span>
                   : <span className={`${PILDORA} bg-muted text-muted-foreground`}>Próxima</span>}
               </div>
             ))}
@@ -86,7 +86,7 @@ export default function FichaColumnaDatos({
       {venta && (
         <SeccionPlegable titulo="Campus" abierta={false}>
           {cursos.length ? (
-            <div className="grid gap-2 text-[13px]">
+            <div className="grid gap-2 text-sm">
               {cursos.map((k) => (
                 <div key={`${k.campus}-${k.id}`} className="flex items-start justify-between gap-2">
                   <span className="min-w-0">{k.nombre || 'Curso sin nombre'}<span className="block text-xs text-tenue">{k.campus}</span></span>
@@ -98,7 +98,7 @@ export default function FichaColumnaDatos({
               <button type="button" onClick={onVerCampus} className={`${ENLACE} justify-self-end`}>Ver el detalle</button>
             </div>
           ) : (
-            <p className="text-[13px] text-tenue">{resumen.cargando ? 'Leyendo el campus…' : 'No sale en ningún campus todavía.'}</p>
+            <p className="text-sm text-tenue">{resumen.cargando ? 'Leyendo el campus…' : 'No sale en ningún campus todavía.'}</p>
           )}
         </SeccionPlegable>
       )}
@@ -119,9 +119,9 @@ export default function FichaColumnaDatos({
 
 /** Los diplomas de la persona, o cuándo se piden. En la columna del PC y en «Campus» del móvil. */
 export function DiplomasDeLaFicha({ resumen }: { resumen: ResumenDeLaFicha }) {
-  if (!resumen.diplomas.length) return <p className="text-[13px] text-tenue">Se pide cuando termine el curso.</p>;
+  if (!resumen.diplomas.length) return <p className="text-sm text-tenue">Se pide cuando termine el curso.</p>;
   return (
-    <ul className="grid gap-2 text-[13px]">
+    <ul className="grid gap-2 text-sm">
       {resumen.diplomas.map((d) => {
         const l = leerDiplomaDeLaFicha(d);
         return (
@@ -148,7 +148,7 @@ export function SeccionDuplicados({ lead, onFusionar }: { lead: Lead; onFusionar
   const esAdmin = user?.role === 'superadmin' || user?.role === 'admin';
   return (
     <SeccionPlegable titulo="Duplicados y fusión" abierta={Boolean(lead.lead_duplicado_de)}>
-      <div className="grid gap-2 text-[13px]">
+      <div className="grid gap-2 text-sm">
         {lead.lead_duplicado_de ? (
           <p role="alert" className="text-warning-soft-foreground">
             Este correo ya estaba en el CRM.{' '}
@@ -160,13 +160,13 @@ export function SeccionDuplicados({ lead, onFusionar }: { lead: Lead; onFusionar
         <div>
           {!porQueNoFusionar && !esAdmin ? null : porQueNoFusionar ? (
             <AccionNoPermitida porque={porQueNoFusionar} testId="fusionar-no-permitido"
-              className="inline-flex h-7 items-center rounded-[7px] border border-border px-2.5 text-[13px] font-medium opacity-50">
+              className="inline-flex h-7 items-center rounded-[7px] border border-border px-2.5 text-sm font-medium opacity-50">
               Fusionar duplicado
             </AccionNoPermitida>
           ) : (
             <button type="button" onClick={onFusionar}
               title="Fusionar este prospecto con un duplicado (combina interacciones, recordatorios, ventas, etc)"
-              className="inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[13px] font-medium hover:bg-muted">
+              className="inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-sm font-medium hover:bg-muted">
               Fusionar duplicado
             </button>
           )}

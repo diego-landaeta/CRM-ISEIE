@@ -7,5 +7,5 @@
  */
 export const RANGO_EN_GRIS = '[&_[aria-pressed=true]]:border-border [&_[aria-pressed=true]]:bg-muted [&_[aria-pressed=true]]:text-foreground';
 
-/** Un desplegable de filtro con forma de pastilla (28 de alto). Su nombre va en la primera opción y en el `aria-label`. */
-export const SELECT_PASTILLA = 'h-7 rounded-md border border-border bg-card px-2.5 text-[13px] text-secundario';
+/** Un desplegable de filtro con forma de pastilla (32 de alto, como el resto de la fila). Su nombre va en la primera opción y en el `aria-label`. */
+export const SELECT_PASTILLA = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] text-secundario';

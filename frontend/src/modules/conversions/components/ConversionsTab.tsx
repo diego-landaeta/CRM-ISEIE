@@ -258,7 +258,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
         {canManage && (
           <button
             onClick={() => setDialogOpen(true)}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-border bg-card text-[13px] font-medium hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] border border-border bg-card text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <Plus size={14} />
             Nueva conversión
@@ -299,8 +299,9 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                     A la vista, lo de cobrar; lo demás de la venta, en su «⋮». */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
                   <div className="min-w-0 sm:flex-1 sm:min-w-[12rem]">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <h3 className="text-[15px] font-semibold">{c.producto_contratado}</h3>
+                    <h3 className="text-base font-semibold">{c.producto_contratado}</h3>
+                    {/* El estado, delante de la fecha: el título se queda con su línea entera. */}
+                    <div className="mt-1 text-sm text-muted-foreground [&>*]:mr-2">
                       {pagado && <Badge variant="exito">Pagado</Badge>}
                       {vencido && <Badge variant="destructive">Vencido</Badge>}
                       {!pagado && !vencido && <Badge variant="aviso">Pendiente</Badge>}
@@ -309,11 +310,11 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                           {String(c.baja_fecha).slice(0, 10) > hoyEnMadrid() ? 'Baja programada' : 'De baja'}
                         </Badge>
                       )}
-                    </div>
-                    <div className="text-[13px] text-muted-foreground">
-                      {formatDate(c.fecha_conversion)}{c.metodo_pago ? ` · ${c.metodo_pago}` : ''}
-                      {c.fecha_compromiso_pago && ` · Compromiso: ${formatDate(c.fecha_compromiso_pago)}`}
-                      {c.fecha_inicio && ` · Inicio del curso: ${formatDate(c.fecha_inicio)}`}
+                      <span>
+                        {formatDate(c.fecha_conversion)}{c.metodo_pago ? ` · ${c.metodo_pago}` : ''}
+                        {c.fecha_compromiso_pago && ` · Compromiso: ${formatDate(c.fecha_compromiso_pago)}`}
+                        {c.fecha_inicio && ` · Inicio del curso: ${formatDate(c.fecha_inicio)}`}
+                      </span>
                     </div>
                   </div>
                   {canManage && (
@@ -321,9 +322,9 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       {!pagado && (
                         <button
                           onClick={() => setPaymentDialogConv(c)}
-                          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] bg-primary/10 text-primary text-[13px] font-medium hover:bg-primary/15"
+                          className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] bg-primary/10 text-primary text-sm font-medium hover:bg-primary/15"
                         >
-                          <CreditCard size={14} />
+                          <CreditCard size={14} className="max-sm:hidden" />
                           Abonar
                         </button>
                       )}
@@ -343,7 +344,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       )}
                       <button
                         onClick={() => setInstallmentsDialogConv(c)}
-                        className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-[13px] font-medium hover:bg-muted"
+                        className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-sm font-medium hover:bg-muted"
                         title={c.metodo_pago === 'fraccionado' ? 'Ver/editar cuotas' : 'Convertir a fraccionado'}
                       >
                         {c.metodo_pago === 'fraccionado' ? 'Cuotas' : 'Fraccionar'}
@@ -381,7 +382,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   {!canManage && porQueNo && (
                     <div className="flex flex-wrap gap-1.5 sm:justify-end sm:max-w-[65%]" data-testid="venta-acciones-no-permitidas">
                       <AccionNoPermitida porque={porQueNo} testId="editar-venta-no-permitido"
-                        className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-[13px] font-medium">
+                        className="inline-flex h-8 items-center gap-1.5 px-3 rounded-[7px] border border-border bg-card text-foreground text-sm font-medium">
                         <PencilSimple size={14} />
                         Editar
                       </AccionNoPermitida>
@@ -397,7 +398,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                 {c.items && c.items.length > 0 && (
                   <div className="mb-3 divide-y divide-border/60 border-y border-border/60">
                     {c.items.map((it) => (
-                      <div key={it.id} className="flex items-center justify-between gap-3 py-2 text-[13px]">
+                      <div key={it.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                         <span className="min-w-0">
                           <span className="text-muted-foreground tabular-nums">{it.cantidad}×</span>{' '}
                           {it.descripcion}
@@ -412,7 +413,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
 
                 {/* Desglose descuento + IVA */}
                 {(c.descuento_tipo !== 'none' || Number(c.descuento_importe) > 0) && (
-                  <div className="mb-3 space-y-1 text-[13px]">
+                  <div className="mb-3 space-y-1 text-sm">
                     <div className="flex justify-between text-muted-foreground">
                       <span>Subtotal</span><span className="tabular-nums">{formatCurrency(Number(c.subtotal_bruto || c.importe_total))}</span>
                     </div>
@@ -450,7 +451,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   />
                 )}
                 {(Number(c.payments_count) || 0) > 0 && (
-                  <details open={c.metodo_pago === 'fraccionado'} className="mt-4 text-[13px]">
+                  <details open={c.metodo_pago === 'fraccionado'} className="mt-4 text-sm">
                     <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
                       Ver historial de {c.payments_count} pago{Number(c.payments_count) !== 1 ? 's' : ''}
                     </summary>
@@ -467,7 +468,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                 {/* Devoluciones (FASE DE PRUEBA) */}
                 {(refundsByConv[c.id]?.length || 0) > 0 && (
                   <div className="mt-4 border-t border-border/60 pt-3">
-                    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[13px]">
+                    <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
                       <span className="font-medium">Devoluciones (en pruebas)</span>
                       <span className="text-muted-foreground tabular-nums">
                         Neto cobrado: {formatCurrency(Number(c.importe_pagado) - (refundsByConv[c.id] || []).reduce((s, r) => s + Number(r.importe), 0))}
@@ -475,7 +476,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                     </div>
                     <div className="divide-y divide-border/60">
                       {(refundsByConv[c.id] || []).map((r) => (
-                        <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-[13px]">
+                        <div key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2 text-sm">
                           <span className="text-muted-foreground tabular-nums">{formatDate(r.fecha)}</span>
                           <span className="font-medium tabular-nums">−{formatCurrency(r.importe)}</span>
                           <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.motivo || '(sin motivo)'}</span>
@@ -575,11 +576,11 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
             </div>
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setPendingConversion(null)}
-                className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                 Cancelar
               </button>
               <button onClick={doDeleteConversion}
-                className="h-9 px-4 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1">
+                className="h-8 px-4 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1">
                 <Trash size={14} weight="bold" /> Eliminar
               </button>
             </div>
@@ -643,7 +644,7 @@ function PaymentsList({ conversionId, onDelete, canManage, markInitial, refreshK
   return (
     <ul className="mt-2 divide-y divide-border/60 border-y border-border/60">
       {payments.map(p => (
-        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 text-[13px]">
+        <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5 text-sm">
           <div className="min-w-0">
             <span className="font-semibold tabular-nums whitespace-nowrap">{formatCurrency(p.importe)}</span>
             <span className="text-muted-foreground ml-2 whitespace-nowrap">{formatDate(p.fecha)}</span>
@@ -780,10 +781,10 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
 
   return (
     <div className="mt-3">
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
         <span className="font-medium">Plan de cuotas</span>
         <span className="text-muted-foreground tabular-nums">{pagadas}/{cuotas.length} pagadas</span>
-        <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+        <span className="h-1.5 w-24 overflow-hidden rounded-full bg-muted max-sm:hidden" aria-hidden="true">
           <span className="block h-full rounded-full bg-success" style={{ width: `${(pagadas / cuotas.length) * 100}%` }} />
         </span>
         {canManage && (
@@ -796,22 +797,23 @@ function CuotasInline({ conversionId, canManage, refreshKey, onManage }:
           const vence = q.fecha_vencimiento ? new Date(q.fecha_vencimiento) : null;
           const vencida = !pagada && vence !== null && vence < hoy;
           return (
-            // En el móvil la factura baja a otra línea y la fecha no se parte.
-            <li key={q.id} className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5 text-[13px]">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                <span className="w-4 text-right text-muted-foreground tabular-nums">{q.numero}</span>
+            // En el móvil, el importe arriba y la fecha debajo; el botón se queda siempre a la derecha.
+            <li key={q.id} className="flex min-h-10 items-center gap-x-3 py-1.5 text-sm">
+              <span className="w-4 flex-none text-right text-muted-foreground tabular-nums">{q.numero}</span>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
                 <span className="min-w-[4.5rem] font-medium tabular-nums">{formatCurrency(Number(pagada ? (q.importe_cobrado ?? q.importe_previsto) : q.importe_previsto))}</span>
                 {pagada ? (
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-muted-foreground max-sm:order-last max-sm:basis-full">
                     <CheckCircle size={14} weight="fill" className="text-success" /> Pagada {formatDate(q.fecha_cobro!)}
+                    {(q.pagado_por_stripe || q.metodo === 'tarjeta_stripe') && <span className="sm:hidden">· Stripe</span>}
                   </span>
                 ) : (
-                  <span className={`whitespace-nowrap ${vencida ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
+                  <span className={`whitespace-nowrap max-sm:order-last max-sm:basis-full ${vencida ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
                     Vence {formatDate(q.fecha_vencimiento)}{vencida ? ' · vencida' : ''}
                   </span>
                 )}
                 {pagada && (q.pagado_por_stripe || q.metodo === 'tarjeta_stripe') && (
-                  <Badge variant="secondary">Pagado por Stripe</Badge>
+                  <Badge variant="secondary" className="max-sm:hidden">Pagado por Stripe</Badge>
                 )}
               </div>
               <div className="ml-auto flex flex-shrink-0 items-center gap-1.5">

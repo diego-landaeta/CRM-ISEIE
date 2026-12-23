@@ -193,7 +193,7 @@ export default function ProcesoPage() {
           en la tarea: quien la abre no ha leido la tarea. */}
       <div data-recorrido="proceso-dias" className="flex items-start gap-2.5 border-b border-border bg-card px-4 py-3 lg:px-6">
         <Info size={16} weight="regular" aria-hidden="true" className="mt-0.5 shrink-0 text-info" />
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Los días son <strong className="text-foreground">días desde que entra el prospecto</strong>, no días de la
           semana. Quien entra un jueves hace su primer paso el jueves o el viernes; no espera al lunes. El documento
           comercial los cuenta por día de la semana porque describe a alguien que entró un lunes.
@@ -202,7 +202,7 @@ export default function ProcesoPage() {
 
       <div data-recorrido="proceso-ambito" className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5 lg:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {deQuien ? `Proceso de ${deQuien}` : 'Elige un proyecto'}
             {issuerId && campus.length > 1 && (
               <span className="ml-1">
@@ -214,7 +214,7 @@ export default function ProcesoPage() {
             <select
               value={soloCampus ?? ''}
               onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
-              className="h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              className="h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
               aria-label={activeIssuer ? `A qué campus de ${activeIssuer.nombre} afecta lo que edites` : 'De qué campus es el proceso'}
             >
               <option value="">{activeIssuer ? `Toda la empresa · los ${campus.length} campus` : 'Elige un campus…'}</option>
@@ -222,7 +222,7 @@ export default function ProcesoPage() {
             </select>
           )}
         </div>
-        <label className="inline-flex items-center gap-2 text-[13px]">
+        <label className="inline-flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={verInactivos}
@@ -234,7 +234,7 @@ export default function ProcesoPage() {
       </div>
 
       {separados.length > 0 && (
-        <p className="border-b border-border bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6">
+        <p className="border-b border-border bg-warning-soft px-4 py-2 text-sm text-warning-soft-foreground lg:px-6">
           Hay {separados.length} paso{separados.length === 1 ? '' : 's'} que no está
           {separados.length === 1 ? '' : 'n'} en los {campus.length} campus de esta empresa
           ({separados.map((p) => p.nombre).join(', ')}). Lo que cambies aquí se aplica solo
@@ -243,7 +243,7 @@ export default function ProcesoPage() {
       )}
 
       {error && (
-        <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">
           {error}
         </p>
       )}
@@ -298,7 +298,7 @@ export default function ProcesoPage() {
                       className="mt-0.5 shrink-0 text-tenue"
                     />
                   )}
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-muted text-[12.5px] font-semibold tabular-nums text-muted-foreground">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-muted text-xs font-semibold tabular-nums text-muted-foreground">
                     {i + 1}
                   </span>
 
@@ -330,7 +330,7 @@ export default function ProcesoPage() {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       {/* La ventana se DICE a partir de los números, no se escribe
                           aparte. Antes había un campo de texto al lado —«Lunes o
                           martes»— que repetía lo mismo y acabó contradiciéndolo:
@@ -370,7 +370,7 @@ export default function ProcesoPage() {
                       </ol>
                     )}
 
-                    {paso.nota && <p className="text-[12.5px] text-muted-foreground">{paso.nota}</p>}
+                    {paso.nota && <p className="text-xs text-muted-foreground">{paso.nota}</p>}
 
                     <button
                       type="button"
@@ -378,7 +378,7 @@ export default function ProcesoPage() {
                       data-recorrido={i === 0 ? 'proceso-plantillas' : undefined}
                       onClick={() => setConPlantillas((x) => (x === paso.id ? null : paso.id))}
                       aria-expanded={conPlantillas === paso.id}
-                      className="inline-flex items-center gap-1 text-[12.5px] font-medium text-primary hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                     >
                       <ChatText size={13} aria-hidden="true" /> Plantillas de este paso
                       <CaretDown size={11} weight="bold" aria-hidden="true" className={cn('transition-transform', conPlantillas === paso.id && 'rotate-180')} />

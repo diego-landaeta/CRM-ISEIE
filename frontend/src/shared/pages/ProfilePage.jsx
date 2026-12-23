@@ -56,7 +56,7 @@ const passwordSchema = z.object({
   .refine((d) => d.nueva !== d.current, { message: 'Tiene que ser distinta de la actual', path: ['nueva'] });
 
 
-const primaryBtn = 'inline-flex items-center justify-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
+const primaryBtn = 'inline-flex items-center justify-center h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 const ROLE_LABELS = {
   superadmin: 'Super-admin',
@@ -75,7 +75,7 @@ const PESTANAS = [
   { id: 'perfil', label: 'Perfil' },
   { id: 'clave', label: 'Contraseña' },
 ];
-const secundario = 'inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
+const secundario = 'inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
@@ -269,7 +269,7 @@ export default function ProfilePage() {
               document.getElementById(`cuenta-pestana-${PESTANAS[a].id}`)?.focus();
             }}
             onClick={() => setPestana(t.id)}
-            className={`inline-flex -mb-px border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium ${
+            className={`inline-flex -mb-px border-b-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium ${
               pestana === t.id
                 ? 'border-primary text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -295,7 +295,7 @@ export default function ProfilePage() {
               <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarUpload} className="hidden" />
               <h2 className="text-base font-semibold mt-3 max-w-full truncate">{user?.nombre}</h2>
               <p className="text-sm text-muted-foreground max-w-full truncate">{user?.email}</p>
-              <span className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-[12px] font-medium mt-2 bg-primary/10 text-primary gap-1">
+              <span className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium mt-2 bg-primary/10 text-primary gap-1">
                 <ShieldCheck size={12} weight="regular" /> {ROLE_LABELS[user?.role] || user?.role}
               </span>
               <div className="flex flex-wrap justify-center gap-2 mt-4">
@@ -319,7 +319,7 @@ export default function ProfilePage() {
                   </button>
                 )}
               </div>
-              <p className="text-[12px] text-muted-foreground mt-2">PNG, JPG o WebP, hasta 2 MB.</p>
+              <p className="text-xs text-muted-foreground mt-2">PNG, JPG o WebP, hasta 2 MB.</p>
 
               {userProjects.length > 0 && (
                 <div className="w-full mt-4 pt-4 border-t border-border text-left">
@@ -339,7 +339,7 @@ export default function ProfilePage() {
                   {verCampus && (
                     <ul id="cuenta-campus" role="list" aria-label="Tus campus" className="mt-2 max-h-56 overflow-y-auto space-y-1">
                       {userProjects.map((p) => (
-                        <li key={p.id} className="px-2.5 py-1.5 rounded-md bg-muted text-[12px] font-medium truncate">{p.nombre}</li>
+                        <li key={p.id} className="px-2.5 py-1.5 rounded-md bg-muted text-xs font-medium truncate">{p.nombre}</li>
                       ))}
                     </ul>
                   )}
@@ -437,7 +437,7 @@ export default function ProfilePage() {
                   Caduca a los 15 minutos y admite 5 intentos. Al confirmarlo se cierra tu sesión y entras con el correo nuevo.
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <button type="button" className="inline-flex items-center border border-border hover:bg-muted disabled:opacity-50 justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium"
+                  <button type="button" className="inline-flex items-center border border-border hover:bg-muted disabled:opacity-50 justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium"
                     onClick={() => { setCodigoEnviadoA(null); setCodigo(''); }} disabled={cambiandoCorreo}>
                     Pedir otro
                   </button>

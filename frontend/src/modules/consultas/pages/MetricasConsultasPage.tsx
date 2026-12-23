@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
@@ -12,6 +11,7 @@ import { consultasApi, haceCuanto, type Metricas, type MediaMediana, type FilaRa
 import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /*
   Métricas de las consultas (#189, sección 7 de la especificación). La
@@ -35,7 +35,7 @@ function Ranking({ titulo, filas }: { titulo: string; filas: FilaRanking[] }) {
   return (
     <Seccion titulo={titulo} sinRelleno={filas.length > 0}>
       {filas.length === 0 ? (
-        <p className="text-[13px] text-muted-foreground">Sin consultas en estas fechas.</p>
+        <p className="text-sm text-muted-foreground">Sin consultas en estas fechas.</p>
       ) : (
         <Tabla>
           <thead>
@@ -120,7 +120,7 @@ export default function MetricasConsultasPage() {
   const maxDia = Math.max(1, ...(c?.porDia || []).map((d) => d.n));
 
   // Los campos, con las medidas de los filtros (rediseño CRM#1441).
-  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
   return (
     <>
@@ -136,27 +136,23 @@ export default function MetricasConsultasPage() {
           actions={<VerRecorrido id="consultas-metricas" listo={!cargando} />} />
 
         {/* Una barra: de quién y las fechas (y el tutor, en «De todos»). */}
-        <div className="flex flex-wrap items-end gap-3 border-b border-border px-4 py-2.5 lg:px-6">
+        <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
           {esTutor && esAdmin && <div data-recorrido="consultas-metricas-vista"><VistaMiasTodas vista={vista} onChange={(v) => { setVista(v); setTutorId(null); }} textoMias="Las mías" /></div>}
 
-          <div data-recorrido="consultas-metricas-filtros" className="flex flex-wrap items-end gap-3">
-            <Field label="Desde" htmlFor="metricas-desde">
-              <input id="metricas-desde" type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} className={campo} />
-            </Field>
-            <Field label="Hasta" htmlFor="metricas-hasta">
-              <input id="metricas-hasta" type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} className={campo} />
-            </Field>
+          <div data-recorrido="consultas-metricas-filtros" className="flex flex-wrap items-center gap-2">
+            <EntreFechas desde={desde} hasta={hasta} acotar
+              onDesde={setDesde}
+              onHasta={setHasta}
+              idDesde="metricas-desde" idHasta="metricas-hasta" />
             {deTodos && (
-              <Field label="Tutor">
-                <Select<number | null> ariaLabel="Tutor" value={tutorId} onChange={setTutorId} className="w-56"
-                  options={[{ value: null, label: 'Todos los tutores' }, ...tutores.map((t) => ({ value: t.id, label: t.nombre }))]} />
-              </Field>
+              <Select<number | null> ariaLabel="Tutor" value={tutorId} onChange={setTutorId} className="w-56"
+                options={[{ value: null, label: 'Todos los tutores' }, ...tutores.map((t) => ({ value: t.id, label: t.nombre }))]} />
             )}
           </div>
         </div>
 
         {cargando && !m ? (
-          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
         ) : c && a && m ? (
           <>
             <Seccion titulo="Consultas" data-recorrido="consultas-metricas-cifras" sinRelleno>
@@ -174,7 +170,7 @@ export default function MetricasConsultasPage() {
               <h2 className="px-4 pb-2 pt-4 text-sm font-semibold lg:px-6">Volumen: {c.volumen} {c.volumen === 1 ? 'consulta' : 'consultas'}</h2>
               <div className="px-4 pb-4 lg:px-6">
                 {c.porDia.length === 0 ? (
-                  <p className="text-[13px] text-muted-foreground">Sin consultas en estas fechas.</p>
+                  <p className="text-sm text-muted-foreground">Sin consultas en estas fechas.</p>
                 ) : (
                   <ul className="max-w-3xl space-y-1" aria-label="Consultas por día">
                     {c.porDia.map((d) => (
@@ -192,7 +188,7 @@ export default function MetricasConsultasPage() {
             <section aria-label="Fuera de plazo" data-recorrido="consultas-metricas-fuera" className="border-b border-border bg-card">
               <h2 className="px-4 pb-2 pt-4 text-sm font-semibold lg:px-6">Fuera de plazo ({c.fueraDePlazo.length})</h2>
               {c.fueraDePlazo.length === 0 ? (
-                <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Todas respondidas a tiempo.</p>
+                <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Todas respondidas a tiempo.</p>
               ) : (
                 <ul>
                   {c.fueraDePlazo.map((f) => (

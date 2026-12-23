@@ -440,8 +440,8 @@ export default function CommandPalette() {
             placeholder="Buscar personas, ventas, facturas, páginas…"
             className="flex-1 min-w-0 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
           />
-          {buscando && <span className="hidden sm:inline text-[10px] text-muted-foreground font-mono animate-pulse flex-shrink-0">buscando…</span>}
-          <kbd className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border border-border bg-muted text-muted-foreground">
+          {buscando && <span className="hidden sm:inline text-[11px] text-muted-foreground font-mono animate-pulse flex-shrink-0">buscando…</span>}
+          <kbd className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded border border-border bg-muted text-muted-foreground">
             Esc
           </kbd>
         </div>
@@ -454,7 +454,7 @@ export default function CommandPalette() {
           ) : (
             grouped.map(([groupLabel, items]) => (
               <div key={groupLabel} className="py-1">
-                <div className="px-4 pt-2 pb-1 text-[10px] font-bold text-muted-foreground/70">
+                <div className="px-4 pt-2 pb-1 text-xs font-bold text-muted-foreground/70">
                   {groupLabel}
                 </div>
                 {items.map((it) => {
@@ -477,13 +477,13 @@ export default function CommandPalette() {
                         {/* El correo o el teléfono debajo: dos «Maria Garcia» son
                             indistinguibles sin esto. */}
                         {it.sublabel && (
-                          <span className="block truncate text-[11px] font-normal text-muted-foreground">
+                          <span className="block truncate text-xs font-normal text-muted-foreground">
                             {it.sublabel}
                           </span>
                         )}
                       </span>
                       {isActive && (
-                        <kbd className="text-[9px] font-mono font-semibold px-1 py-0.5 rounded border border-primary/30 bg-primary/10">
+                        <kbd className="text-[11px] font-mono font-semibold px-1 py-0.5 rounded border border-primary/30 bg-primary/10">
                           ↵
                         </kbd>
                       )}
@@ -495,7 +495,7 @@ export default function CommandPalette() {
           )}
         </div>
 
-        <div className="border-t border-border px-4 py-2 flex items-center justify-between text-[10px] text-muted-foreground/70 bg-muted/30">
+        <div className="border-t border-border px-4 py-2 flex items-center justify-between text-xs text-muted-foreground/70 bg-muted/30">
           <span className="inline-flex items-center gap-1.5">
             {/* «⌘» solo en Mac; en Windows y Linux es Ctrl (QA, 07/12). */}
             {ES_MAC ? <Command size={10} /> : 'Ctrl'} + K  para abrir/cerrar

@@ -231,7 +231,7 @@ export default function InvoiceTemplateEditorPage() {
       />
 
       {/* La plantilla abierta: su nombre, a quién se aplica y si es la de siempre. */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre de la plantilla" aria-label="Nombre de la plantilla" className={cn(CAMPO, 'w-56 max-sm:w-full')} />
         <select value={condicion} onChange={(e) => setCondicion(e.target.value as 'todos')} title="¿A qué clientes se aplica esta plantilla?" aria-label="¿A qué clientes se aplica esta plantilla?" className={cn(CAMPO, 'max-sm:min-w-0 max-sm:flex-1')}>
           <option value="todos">Todos los clientes</option>

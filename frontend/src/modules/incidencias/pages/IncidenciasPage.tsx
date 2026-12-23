@@ -124,7 +124,7 @@ export default function IncidenciasPage() {
     const m = new Map<number, string>();
     for (const p of personas) m.set(p.id, p.nombre);
     for (const p of cifras?.porPersona || []) if (p.userId) m.set(p.userId, p.nombre || `Usuario ${p.userId}`);
-    return [{ value: null as number | null, label: 'Cualquiera' },
+    return [{ value: null as number | null, label: 'Quién la causó: cualquiera' },
       ...[...m].sort((a, b) => a[1].localeCompare(b[1])).map(([id, nombre]) => ({ value: id as number | null, label: nombre }))];
   }, [personas, cifras]);
 
@@ -162,26 +162,26 @@ export default function IncidenciasPage() {
                 375 px, con el normal, «Nueva incidencia» se partía en dos líneas. */}
             <VerRecorrido id="incidencias" listo={!cargando} compacto />
             <button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar"
-              className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
+              className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-2 sm:px-3 rounded-[7px] text-sm font-medium">
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} />
               {/* En el móvil, solo el icono: con el texto el título se quedaba en «Incide…». */}
               <span className="hidden sm:inline">Actualizar</span>
             </button>
             {puedeApuntar && (
               <button type="button" onClick={() => setAbierta('nueva')} data-recorrido="incidencias-nueva"
-                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
-                <Plus size={14} weight="bold" /> Nueva incidencia
+                className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-sm font-medium">
+                <Plus size={14} weight="bold" /> <span>Nueva<span className="max-sm:hidden"> incidencia</span></span>
               </button>
             )}
           </div>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-2.5 lg:px-6">
+      <div className="fila-desliza flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-2.5 lg:px-6">
         <div className="inline-flex overflow-hidden rounded-md border border-border [&>*+*]:border-l [&>*+*]:border-border" role="tablist" aria-label="Vista" data-recorrido="incidencias-vistas">
           {(['lista', 'cifras'] as Vista[]).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={cn('h-8 px-3 text-[13px] transition-colors', tonoElegido(vista === v))}>
+              className={cn('h-8 px-3 text-sm transition-colors', tonoElegido(vista === v))}>
               {v === 'lista' ? `Lista${total ? ` (${total})` : ''}` : 'Por persona, tipo y mes'}
             </button>
           ))}
@@ -189,26 +189,23 @@ export default function IncidenciasPage() {
       </div>
 
       {vista === 'lista' && (
-        <div className="flex flex-wrap items-end gap-3 border-b border-border/60 py-3 px-4 lg:px-6" data-recorrido="incidencias-filtros">
-          <label className="flex flex-col gap-1 text-secundario text-muted-foreground min-w-[150px]">
-            Estado
+        <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2.5 lg:px-6" data-recorrido="incidencias-filtros">
+          <div className="min-w-0 sm:w-44">
             <Select<EstadoIncidencia | ''> value={estado} onChange={setEstado} size="sm" ariaLabel="Estado"
-              options={[{ value: '', label: 'Todos' },
+              options={[{ value: '', label: 'Todos los estados' },
                 ...(Object.keys(ESTADOS) as EstadoIncidencia[]).map((k) => ({ value: k as EstadoIncidencia | '', label: ESTADOS[k].label }))]} />
-          </label>
-          <label className="flex flex-col gap-1 text-secundario text-muted-foreground min-w-[150px]">
-            Tipo
+          </div>
+          <div className="min-w-0 sm:w-44">
             <Select<TipoIncidencia | ''> value={tipo} onChange={setTipo} size="sm" ariaLabel="Tipo"
-              options={[{ value: '', label: 'Todos' },
+              options={[{ value: '', label: 'Todos los tipos' },
                 ...ORDEN_TIPOS.map((k) => ({ value: k as TipoIncidencia | '', label: TIPOS[k].label }))]} />
-          </label>
-          <label className="flex flex-col gap-1 text-secundario text-muted-foreground min-w-[180px]">
-            Quién la causó
+          </div>
+          <div className="min-w-0 sm:w-52">
             <Select<number | null> value={persona} onChange={setPersona} size="sm" ariaLabel="Quién la causó" options={opcionesPersona} />
-          </label>
+          </div>
           {hayFiltro && (
             <button type="button" onClick={() => { setEstado(''); setTipo(''); setPersona(null); }}
-              className="text-xs text-muted-foreground hover:text-foreground underline py-2">
+              className="h-8 whitespace-nowrap px-2 text-left text-sm text-muted-foreground hover:text-foreground">
               Quitar filtros
             </button>
           )}
@@ -216,7 +213,7 @@ export default function IncidenciasPage() {
       )}
 
       {error && (
-        <div role="alert" className="flex items-center gap-2 bg-destructive-soft text-destructive-soft-foreground border-b border-border px-4 py-2.5 text-[13px] lg:px-6">
+        <div role="alert" className="flex items-center gap-2 bg-destructive-soft text-destructive-soft-foreground border-b border-border px-4 py-2.5 text-sm lg:px-6">
           <XCircle size={16} weight="fill" className="shrink-0" /> {error}
         </div>
       )}
@@ -249,7 +246,7 @@ export default function IncidenciasPage() {
                       <span className={cn('text-[11px] font-semibold px-1.5 py-0.5 rounded', ESTADOS[i.estado].clase)}>{ESTADOS[i.estado].label}</span>
                       <span className={cn('text-[11px] font-semibold px-1.5 py-0.5 rounded', GRAVEDADES[i.gravedad].clase)}>{GRAVEDADES[i.gravedad].label}</span>
                       {i.tipos.map((t) => (
-                        <span key={t} className="text-[12px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{TIPOS[t]?.label || t}</span>
+                        <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{TIPOS[t]?.label || t}</span>
                       ))}
                     </div>
                     <p className="text-sm line-clamp-3">{i.quePaso}</p>
@@ -263,7 +260,7 @@ export default function IncidenciasPage() {
               ))}
             </ul>
             <div className="hidden sm:block overflow-x-auto">
-              <table className="w-full border-collapse text-[13.5px]">
+              <table className="w-full border-collapse text-sm">
                 <thead>
                   <tr>
                     <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Cuándo</th>
@@ -290,7 +287,7 @@ export default function IncidenciasPage() {
                         <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
                           <div className="flex flex-wrap gap-1">
                             {i.tipos.map((t) => (
-                              <span key={t} className="text-[12px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground whitespace-nowrap">{TIPOS[t]?.label || t}</span>
+                              <span key={t} className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground whitespace-nowrap">{TIPOS[t]?.label || t}</span>
                             ))}
                           </div>
                         </td>
@@ -333,7 +330,7 @@ export default function IncidenciasPage() {
             {filas.length < total && (
               <div className="border-t border-border p-3 text-center">
                 <button type="button" onClick={verMas} disabled={cargandoMas}
-                  className="inline-flex border border-border hover:bg-muted disabled:opacity-50 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-[13px] font-medium">
+                  className="inline-flex border border-border hover:bg-muted disabled:opacity-50 items-center justify-center gap-[7px] h-8 px-3 rounded-[7px] text-sm font-medium">
                   {cargandoMas ? 'Cargando…' : `Ver más (${filas.length} de ${total})`}
                 </button>
               </div>

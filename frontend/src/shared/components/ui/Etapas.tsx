@@ -18,7 +18,7 @@ export default function Etapas({ etapas, etiqueta = 'Por dónde va' }: { etapas:
       {etapas.map((e, i) => {
         const esAhora = i === ahora;
         return (
-          <li key={e.nombre} aria-current={esAhora ? 'step' : undefined} className="flex min-w-[150px] flex-1 items-center gap-2.5 text-[13px]">
+          <li key={e.nombre} aria-current={esAhora ? 'step' : undefined} className="flex min-w-[150px] flex-1 items-center gap-2.5 text-sm">
             <span
               className={cn(
                 'grid h-5 w-5 flex-none place-items-center rounded-full border-[1.5px] border-border bg-card',

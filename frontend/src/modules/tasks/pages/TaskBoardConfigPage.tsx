@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   ArrowClockwise, ArrowDown, ArrowUp, Archive, ArrowCounterClockwise, Check, Lock, PencilSimple, Plus, Users, X,
 } from '@phosphor-icons/react';
@@ -35,7 +34,6 @@ function claveDe(nombre: string): string {
  */
 export default function TaskBoardConfigPage() {
   const { can } = usePermission();
-  const navigate = useNavigate();
   const [pestana, setPestana] = useState<Pestana>('columnas');
 
   if (!can('tasks.manage')) {
@@ -58,7 +56,6 @@ export default function TaskBoardConfigPage() {
         subtitle="Columnas, áreas y proyectos propios del Equipo de Desarrollo"
         backTo="/tareas"
         backLabel="Tablero"
-        actions={<Button variant="ghost" onClick={() => navigate('/tareas')}>Volver al tablero</Button>}
       />
       <div role="tablist" aria-label="Qué configurar" className="inline-flex max-w-full overflow-x-auto bg-muted p-0.5 rounded-md text-sm">
         {([['columnas', 'Columnas'], ['areas', 'Áreas'], ['proyectos', 'Proyectos propios'],
@@ -106,14 +103,14 @@ function Estado({ cargando, error, vacio, onRetry, children }: {
 }) {
   if (error) {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">
+      <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">
         <p className="font-semibold">No se pudo cargar</p>
         <p>{error}</p>
         <Button size="sm" variant="outline" onClick={onRetry}><ArrowClockwise size={14} /> Reintentar</Button>
       </div>
     );
   }
-  if (cargando && vacio) return <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>;
+  if (cargando && vacio) return <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>;
   return <>{children}</>;
 }
 
@@ -204,14 +201,14 @@ function Columnas() {
 
   return (
     <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
+      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
         Las 4 fijas no se archivan: «En revisión» es donde el programador deja lo suyo para que lo cierre su supervisor y «Hecha» la que cierra.
         Una columna con tareas tampoco: primero hay que moverlas.
       </p>
       <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} placeholder="Nueva columna, p. ej. «Bloqueada»"
-          aria-label="Nombre de la columna" className={`${inputClass} flex-1 min-w-[12rem]`} />
-        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
+          aria-label="Nombre de la columna" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
+        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
         <Button type="submit" disabled={!claveDe(nombre)}><Plus size={14} /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
@@ -305,16 +302,16 @@ function Areas() {
 
   return (
     <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-[13px] text-muted-foreground lg:px-6">Cada persona puede estar en una o varias áreas. Una tarea va, si se quiere, en un área.</p>
+      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">Cada persona puede estar en una o varias áreas. Una tarea va, si se quiere, en un área.</p>
       <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} placeholder="Nueva área, p. ej. «SEO»"
-          aria-label="Nombre del área" className={`${inputClass} flex-1 min-w-[12rem]`} />
-        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
+          aria-label="Nombre del área" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
+        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
         <Button type="submit" disabled={!nombre.trim()}><Plus size={14} /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-[13px] text-muted-foreground lg:px-6">Todavía no hay áreas.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Todavía no hay áreas.</p>
         ) : (
           <ul>
             {ordenadas.map((a, i) => (
@@ -417,20 +414,20 @@ function Proyectos() {
 
   return (
     <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
+      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
         Lo que no es un campus del CRM: Opynio, una web nueva, un cliente externo. Una tarea lleva un campus o un proyecto propio, nunca los dos.
       </p>
       <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={150} placeholder="Nuevo proyecto, p. ej. «Opynio»"
           aria-label="Nombre del proyecto" className={`${inputClass} flex-1 min-w-[12rem]`} />
         <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} placeholder="https://… (opcional)"
-          aria-label="Dirección web" className={`${inputClass} flex-1 min-w-[12rem]`} />
-        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
+          aria-label="Dirección web" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
+        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
         <Button type="submit" disabled={!nombre.trim()}><Plus size={14} /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-[13px] text-muted-foreground lg:px-6">Todavía no hay proyectos propios.</p>
+          <p className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Todavía no hay proyectos propios.</p>
         ) : (
           <ul>
             {ordenados.map((p, i) => (

@@ -113,7 +113,7 @@ export default function ActivityPage() {
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por usuario, acción o recurso…"
               aria-label="Buscar"
-              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-[13px] text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
+              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/20"
             />
           </div>
         )}
@@ -152,7 +152,7 @@ export default function ActivityPage() {
                   <span className={`grid h-6 w-6 flex-shrink-0 place-items-center rounded-md ${colorForAction(it.action)}`}>
                     <Icon size={14} aria-hidden="true" />
                   </span>
-                  <span className="truncate text-[13px]">{it.action}</span>
+                  <span className="truncate text-sm">{it.action}</span>
                 </span>
               );
               const details = it.details && typeof it.details === 'object'

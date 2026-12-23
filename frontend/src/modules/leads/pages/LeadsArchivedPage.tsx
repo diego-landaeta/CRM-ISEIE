@@ -94,12 +94,12 @@ export default function LeadsArchivedPage() {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Buscar en la papelera"
               placeholder="Buscar por nombre, email, teléfono o ID de ficha…"
-              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-[13px] outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/40"
+              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/40"
             />
           </div>
         )}
       >
-        {leads.length > 0 && <span className="text-[13px] text-tenue">Se borran del todo a los 90 días.</span>}
+        {leads.length > 0 && <span className="text-sm text-tenue">Se borran del todo a los 90 días.</span>}
       </FilaFiltros>
 
       {loading ? (

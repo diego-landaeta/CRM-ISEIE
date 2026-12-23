@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { X, PhoneCall, ArrowRight } from '@phosphor-icons/react';
+import { X, ArrowRight } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import Chip from '@/shared/components/ui/Chip';
 import { ATAJOS } from '@/shared/lib/rangosDeFecha';
@@ -191,10 +191,10 @@ export default function ActividadPorComercial({ ambito }: { ambito: Ambito }) {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
         <div className="min-w-0">
           <h2 id="actividad-comercial-titulo" className="flex items-center gap-2 text-sm font-semibold">
-            <PhoneCall size={16} /> Actividad por comercial
+            Actividad por comercial
             {datos && <span className="font-normal text-muted-foreground">· {rotuloDelPeriodo(clave, datos.desde, datos.hasta)}</span>}
           </h2>
-          <p className="text-[12.5px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Contado por quien hizo el contacto, también en fichas de otra, con el día de Madrid.
           </p>
         </div>
@@ -215,7 +215,7 @@ export default function ActividadPorComercial({ ambito }: { ambito: Ambito }) {
         <p className="text-sm text-muted-foreground">Nadie registró actividad en este periodo.</p>
       ) : (
         <div className={'overflow-x-auto' + (cargando ? ' opacity-60' : '')}>
-          <table className="w-full text-[13.5px]">
+          <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left">
                 <th className="h-9 whitespace-nowrap pr-3">Comercial</th>

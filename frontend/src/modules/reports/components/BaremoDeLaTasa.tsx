@@ -70,7 +70,7 @@ export default function BaremoDeLaTasa({ baremo, projectId, esSuperadmin, onCamb
   return (
     <div className="mt-2">
       <button type="button" onClick={() => setAbierto((a) => !a)} aria-expanded={abierto}
-        className="text-[12px] font-semibold text-primary hover:underline">
+        className="text-xs font-semibold text-primary hover:underline">
         {abierto ? 'Cerrar el baremo' : baremo?.ambito === 'ninguno' || !baremo ? 'Poner un baremo' : 'Cambiar el baremo'}
       </button>
       {abierto && (
@@ -91,16 +91,16 @@ export default function BaremoDeLaTasa({ baremo, projectId, esSuperadmin, onCamb
                 <label className="flex items-center gap-1 text-xs">Desde
                   <input type="number" min={0} max={99.99} step={0.5} value={t.desde_pct} aria-label={`Desde (%) del tramo ${i + 1}`}
                     onChange={(e) => cambia(i, { desde_pct: Number(e.target.value) })}
-                    className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-[13px] tabular-nums" /> %
+                    className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-sm tabular-nums" /> %
                 </label>
                 <input value={t.etiqueta} maxLength={30} aria-label={`Etiqueta del tramo ${i + 1}`}
                   onChange={(e) => cambia(i, { etiqueta: e.target.value })}
-                  className="h-7 w-36 rounded-[7px] border border-border bg-card px-2 text-[13px]" />
+                  className="h-7 w-36 rounded-[7px] border border-border bg-card px-2 text-sm" />
                 <select value={t.tono} aria-label={`Tono del tramo ${i + 1}`} onChange={(e) => cambia(i, { tono: e.target.value as TonoDeTramo })}
-                  className="h-7 rounded-[7px] border border-border bg-card px-1.5 text-[13px]">
+                  className="h-7 rounded-[7px] border border-border bg-card px-1.5 text-sm">
                   {TONOS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
                 </select>
-                <span className={`rounded px-1.5 py-0.5 text-[12px] font-semibold ${CLASE_DEL_TONO[t.tono]}`}>{t.etiqueta || '—'}</span>
+                <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${CLASE_DEL_TONO[t.tono]}`}>{t.etiqueta || '—'}</span>
                 {tramos.length > 1 && (
                   <button type="button" aria-label={`Quitar el tramo ${i + 1}`} onClick={() => setTramos((x) => x.filter((_, j) => j !== i))}
                     className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-destructive"><Trash size={13} /></button>
@@ -111,15 +111,15 @@ export default function BaremoDeLaTasa({ baremo, projectId, esSuperadmin, onCamb
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {tramos.length < 6 && (
               <button type="button" onClick={() => setTramos((t) => [...t, { desde_pct: Math.min(99, (t[t.length - 1]?.desde_pct ?? 0) + 5), etiqueta: '', tono: 'normal' }])}
-                className="inline-flex items-center gap-1 border border-border hover:bg-muted justify-center h-7 px-2.5 rounded-[7px] text-[13px] font-medium"><Plus size={11} weight="bold" /> Añadir tramo</button>
+                className="inline-flex items-center gap-1 border border-border hover:bg-muted justify-center h-7 px-2.5 rounded-[7px] text-sm font-medium"><Plus size={11} weight="bold" /> Añadir tramo</button>
             )}
             <span className="flex-1" />
             {baremo && baremo.ambito !== 'ninguno' && (
               <button type="button" disabled={guardando || !puedeGuardar} onClick={quitar}
-                className="inline-flex items-center border border-border text-destructive hover:bg-muted disabled:opacity-50 justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">Quitar el baremo</button>
+                className="inline-flex items-center border border-border text-destructive hover:bg-muted disabled:opacity-50 justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium">Quitar el baremo</button>
             )}
             <button type="button" disabled={guardando || !puedeGuardar} onClick={guardar}
-              className="inline-flex items-center bg-primary text-primary-foreground disabled:opacity-50 justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium">
+              className="inline-flex items-center bg-primary text-primary-foreground disabled:opacity-50 justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-sm font-medium">
               {guardando ? 'Guardando…' : 'Guardar baremo'}
             </button>
           </div>

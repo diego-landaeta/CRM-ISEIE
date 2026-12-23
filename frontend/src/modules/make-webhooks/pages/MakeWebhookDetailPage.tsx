@@ -167,7 +167,7 @@ export default function MakeWebhookDetailPage() {
     toast({ title: `${what} copiado` });
   }
 
-  if (loading || !hook) return <Pantalla><p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p></Pantalla>;
+  if (loading || !hook) return <Pantalla><p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p></Pantalla>;
 
   const webhookUrl = apiPublicUrl(`/webhooks/make/${hook.slug}`);
   const detectedKeys = hook.sample_payload ? jsonKeys(hook.sample_payload) : [];
@@ -198,12 +198,12 @@ export default function MakeWebhookDetailPage() {
               onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
               placeholder="Nombre del conector"
               title="Clic para editar el nombre"
-              className="text-[17px] font-semibold bg-transparent border-0 border-b-2 border-dashed border-muted-foreground/30 hover:border-primary focus:border-primary focus:border-solid outline-none px-1 py-0.5 -ml-1 min-w-0 flex-1"
+              className="text-base font-semibold bg-transparent border-0 border-b-2 border-dashed border-muted-foreground/30 hover:border-primary focus:border-primary focus:border-solid outline-none px-1 py-0.5 -ml-1 min-w-0 flex-1"
             />
             <PencilSimple size={15} weight="regular" className="text-muted-foreground/60 group-hover:text-primary transition-colors flex-shrink-0" aria-hidden="true" />
-            {savingLabel && <span className="text-[12px] text-muted-foreground">guardando…</span>}
+            {savingLabel && <span className="text-xs text-muted-foreground">guardando…</span>}
           </div>
-          <p className="mt-1 text-[12.5px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Conector Make · {hook.total_received} recibidos · {hook.total_created} leads creados · {hook.total_errors} errores
           </p>
         </div>
@@ -217,18 +217,18 @@ export default function MakeWebhookDetailPage() {
             className={`rounded-[7px] border px-3 py-2.5 text-left ${hook.mode === 'test' ? 'border-warning bg-warning-soft' : 'border-border hover:bg-muted'}`}
             >
             <p className="font-semibold text-sm">TEST</p>
-            <p className="text-[12px] text-muted-foreground mt-0.5">Solo guarda el payload para inspección. NO crea leads.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Solo guarda el payload para inspección. NO crea leads.</p>
           </button>
           <button
             onClick={() => changeMode('active')}
             className={`rounded-[7px] border px-3 py-2.5 text-left ${hook.mode === 'active' ? 'border-success bg-success-soft' : 'border-border hover:bg-muted'}`}
             >
             <p className="font-semibold text-sm">ACTIVO</p>
-            <p className="text-[12px] text-muted-foreground mt-0.5">Aplica el mapeo y crea leads en el CRM.</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Aplica el mapeo y crea leads en el CRM.</p>
           </button>
         </div>
         {hook.mode === 'active' && Object.keys(hook.field_mapping || {}).length === 0 && (
-          <p className="mt-2 rounded-[7px] bg-warning-soft px-2.5 py-2 text-[12.5px] text-warning-soft-foreground"> 
+          <p className="mt-2 rounded-[7px] bg-warning-soft px-2.5 py-2 text-xs text-warning-soft-foreground"> 
            Activo sin mapeo guardado: los prospectos entran con los campos reconocidos por su nombre habitual
             (<code>email</code>, <code>full_name</code>, <code>phone_complete</code>, <code>course</code>…). Guarda el mapeo para no depender de eso.
           </p>
@@ -238,14 +238,14 @@ export default function MakeWebhookDetailPage() {
       {/* URL + Secret */}
       <div className="space-y-3 border-b border-border bg-card px-4 py-4 lg:px-6">
         <div>
-          <p className="mb-1 text-[12.5px] font-medium text-muted-foreground">URL del webhook (configura en Make)</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">URL del webhook (configura en Make)</p>
           <div className="flex gap-1">
             <code className="flex-1 rounded-[7px] bg-muted px-2.5 py-1.5 text-xs break-all">{webhookUrl}</code>
             <Button variant="outline" size="icon" onClick={() => copy(webhookUrl, 'URL')} aria-label="Copiar la URL"><Copy size={14} /></Button>
           </div>
         </div>
         <div>
-          <p className="mb-1 text-[12.5px] font-medium text-muted-foreground">Secret (header <code className="text-[11px]">X-Make-Secret</code>)</p>
+          <p className="mb-1 text-xs font-medium text-muted-foreground">Secret (header <code className="text-xs">X-Make-Secret</code>)</p>
           <div className="flex gap-1">
             <code className="flex-1 rounded-[7px] bg-muted px-2.5 py-1.5 text-xs break-all">
               {showSecret ? hook.secret : '••••••••••••••••••••••••••••••••'}
@@ -266,7 +266,7 @@ export default function MakeWebhookDetailPage() {
               {JSON.stringify(hook.sample_payload, null, 2)}
             </pre>
           ) : (
-            <p className="text-[13px] text-muted-foreground italic">Aún no hemos recibido nada. Lanza un test desde Make.</p>
+            <p className="text-sm text-muted-foreground italic">Aún no hemos recibido nada. Lanza un test desde Make.</p>
           )}
         </Seccion>
 
@@ -275,16 +275,16 @@ export default function MakeWebhookDetailPage() {
             {Object.entries(mapping).map(([crmField, path]) => {
               const known = KNOWN_FIELDS.find(f => f.key === crmField);
               return (
-                <div key={crmField} className="flex items-center gap-1 text-[12.5px]">
+                <div key={crmField} className="flex items-center gap-1 text-xs">
                   <div className="w-44 truncate" title={crmField}>
                     <span className="font-semibold">{known?.label || crmField}</span>
-                    {!known && <span className="ml-1 text-[11px] text-primary">(custom)</span>}
+                    {!known && <span className="ml-1 text-xs text-primary">(custom)</span>}
                   </div>
                   <span className="text-muted-foreground">←</span>
                   <select
                     value={path}
                     onChange={(e) => setMapping({ ...mapping, [crmField]: e.target.value })}
-                    className="h-7 flex-1 rounded-[7px] border border-border bg-card px-2 text-[12.5px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40 font-mono"
+                    className="h-7 flex-1 rounded-[7px] border border-border bg-card px-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-ring/40 font-mono"
                   >
                     <option value="">— elegir —</option>
                     {detectedKeys.map(k => <option key={k} value={k}>{k}</option>)}
@@ -296,12 +296,12 @@ export default function MakeWebhookDetailPage() {
           </div>
 
           <div className="mt-3 border-t border-border/60 pt-3">
-            <p className="mb-1 text-[12.5px] font-medium text-muted-foreground">Añadir campo</p>
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Añadir campo</p>
             <div className="flex gap-1">
               <select
                 value={newField}
                 onChange={(e) => setNewField(e.target.value)}
-                className="h-8 flex-1 rounded-[7px] border border-border bg-card px-2 text-[12.5px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
+                className="h-8 flex-1 rounded-[7px] border border-border bg-card px-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
               >
                 <option value="">— campo del CRM —</option>
                 {KNOWN_FIELDS.filter(f => !(f.key in mapping)).map(f => (
@@ -333,11 +333,11 @@ export default function MakeWebhookDetailPage() {
       {/* Historial de deliveries */}
       <Seccion titulo={<span className="inline-flex items-center gap-2"><PaperPlaneTilt size={14} aria-hidden="true" /> Historial de envíos (últimos 20)</span>} sinRelleno>
         {deliveries.length === 0 ? (
-          <p className="px-4 pb-4 text-[13px] text-muted-foreground italic lg:px-6">Sin envíos aún.</p>
+          <p className="px-4 pb-4 text-sm text-muted-foreground italic lg:px-6">Sin envíos aún.</p>
         ) : (
           <div>
             {deliveries.map(d => (
-              <div key={d.id} className="flex items-center gap-2 border-t border-border/60 px-4 py-2 text-[12.5px] lg:px-6">
+              <div key={d.id} className="flex items-center gap-2 border-t border-border/60 px-4 py-2 text-xs lg:px-6">
                 <span className={`inline-flex h-[20px] w-20 items-center justify-center rounded-[6px] text-[11px] font-medium ${
                   d.result === 'accepted' ? 'bg-success-soft text-success-soft-foreground' :
                   d.result === 'rejected' ? 'bg-destructive-soft text-destructive-soft-foreground' :

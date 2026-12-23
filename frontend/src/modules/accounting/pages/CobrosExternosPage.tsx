@@ -80,7 +80,7 @@ export default function CobrosExternosPage() {
           activa={pestana} onCambiar={setPestana} etiqueta="Cobros externos" className="border-b-0" />
       </div>
       {!estado ? (
-        <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>
       ) : pestana === 'paypal' ? (
         estado.paypal
           ? <PestanaPaypal qs={qs} campus={campus} puedeEditar={puedeEditar} />
@@ -96,7 +96,7 @@ export default function CobrosExternosPage() {
 
 function Apagado({ que, variable }: { que: string; variable: string }) {
   return (
-    <div className="border-b border-border bg-card px-4 py-6 text-[13px] text-muted-foreground lg:px-6">
+    <div className="border-b border-border bg-card px-4 py-6 text-sm text-muted-foreground lg:px-6">
       {que} está apagado en este servidor. Se enciende con <code className="px-1 rounded bg-muted">{variable}</code> en el
       <code className="px-1 rounded bg-muted ml-1">.env</code> del backend.
     </div>
@@ -111,7 +111,7 @@ function EnlazarAVenta({ alEnlazar, recorrido }: { alEnlazar: (conversionId: num
   return (
     <span className="inline-flex items-center gap-1" data-recorrido={recorrido}>
       <input value={venta} onChange={(e) => setVenta(e.target.value.replace(/\D/g, ''))} placeholder="Nº venta"
-        className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-[13px]" aria-label="Número de venta" />
+        className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-sm" aria-label="Número de venta" />
       <Button size="sm" disabled={!id || enviando}
         onClick={async () => { setEnviando(true); try { await alEnlazar(id); setVenta(''); } finally { setEnviando(false); } }}>
         Enlazar
@@ -162,10 +162,10 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <select value={enlazado} onChange={(e) => setEnlazado(e.target.value as '' | 'si' | 'no')}
           data-recorrido="paypal-filtro" aria-label="Qué cobros ver"
-          className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px]">
+          className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm">
           <option value="no">Sin registrar en una venta</option>
           <option value="si">Registrados en su venta</option>
           <option value="">Todos</option>
@@ -190,20 +190,20 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
           </thead>
           <tbody>
             {cargando ? (
-              <tr><td colSpan={5} className="px-4 py-6 text-center text-[13px] text-muted-foreground">Cargando…</td></tr>
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">Cargando…</td></tr>
             ) : !filas.length ? (
-              <tr><td colSpan={5} className="px-4 py-6 text-center text-[13px] text-muted-foreground">No hay cobros con este filtro.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">No hay cobros con este filtro.</td></tr>
             ) : filas.map((f) => (
               <Fila key={f.id}>
                 <Td>{formatDateShort(f.paypal_created_at)}</Td>
                 <Td className="h-12">
                   <div className="font-medium">{f.lead_nombre || f.customer_name || '—'}</div>
-                  <div className="text-[12px] text-muted-foreground">{f.customer_email || 'sin correo'}{f.custom_id ? ` · ${f.custom_id}` : ''}</div>
+                  <div className="text-xs text-muted-foreground">{f.customer_email || 'sin correo'}{f.custom_id ? ` · ${f.custom_id}` : ''}</div>
                 </Td>
                 <Td numero>
                   {f.tipo === 'reembolso' ? '−' : ''}{f.currency === 'EUR' ? formatCurrency(Number(f.amount)) : `${f.amount} ${f.currency}`}
                 </Td>
-                <Td className="text-[12.5px]">{f.tipo === 'reembolso' ? 'Reembolso' : f.status === 'completed' ? 'Cobrado' : f.status}</Td>
+                <Td className="text-xs">{f.tipo === 'reembolso' ? 'Reembolso' : f.status === 'completed' ? 'Cobrado' : f.status}</Td>
                 <Td>
                   {f.conversion_payment_id && f.conversion_id ? (
                     <Link to={`/ventas/${f.conversion_id}`} className="text-primary hover:underline">
@@ -211,7 +211,7 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
                     </Link>
                   ) : f.tipo === 'cobro' && f.status === 'completed' && f.currency === 'EUR' && puedeEditar ? (
                     <EnlazarAVenta recorrido="paypal-enlazar" alEnlazar={(v) => enlazar(f.id, v)} />
-                  ) : <span className="text-[12.5px] text-muted-foreground">—</span>}
+                  ) : <span className="text-xs text-muted-foreground">—</span>}
                 </Td>
               </Fila>
             ))}
@@ -292,19 +292,19 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
     <div>
       {puedeEditar && (
         <Seccion titulo="Subir un extracto" data-recorrido="banco-subir">
-        <div className="space-y-2 text-[13px]">
-          <p className="text-[12.5px] text-muted-foreground">
+        <div className="space-y-2 text-sm">
+          <p className="text-xs text-muted-foreground">
             Norma 43 (AEB43, el fichero «Cuaderno 43» de la banca online) o el CSV de movimientos. Solo se leen los abonos.
             Subir el mismo fichero dos veces no duplica nada, ni un extracto que se solapa con otro.
           </p>
-          <label className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-[13px] font-medium text-primary-foreground ${!campus || subiendo ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
+          <label className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground ${!campus || subiendo ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
             <UploadSimple size={14} weight="bold" /> {subiendo ? 'Subiendo…' : 'Elegir fichero'}
             <input type="file" accept=".n43,.aeb,.aeb43,.q43,.txt,.csv,.dat" className="hidden" disabled={!campus || subiendo}
               onChange={(e) => { subir(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
-          {!campus && <p className="text-[12.5px] text-warning-soft-foreground">Elige un campus arriba: el extracto se sube a un campus.</p>}
+          {!campus && <p className="text-xs text-warning-soft-foreground">Elige un campus arriba: el extracto se sube a un campus.</p>}
           {!!extractos.length && (
-            <ul className="space-y-0.5 pt-2 text-[12.5px] text-muted-foreground">
+            <ul className="space-y-0.5 pt-2 text-xs text-muted-foreground">
               {extractos.slice(0, 5).map((x) => (
                 <li key={x.id}>
                   {formatDateShort(x.created_at)} · {x.nombre_fichero || x.formato.toUpperCase()} {x.cuenta ? `(${x.cuenta})` : ''} ·
@@ -318,7 +318,7 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
         </Seccion>
       )}
 
-      <div className="flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5 lg:px-6" data-recorrido="banco-estados">
+      <div className="fila-desliza flex flex-wrap gap-1.5 border-b border-border px-4 py-2.5 lg:px-6" data-recorrido="banco-estados">
         {ESTADOS.map(([k, label]) => (
           <Chip key={k} onClick={() => setEstado(k)} activo={estado === k} aria-pressed={estado === k}>
             {label} {porEstado[k] ? `(${porEstado[k]})` : ''}
@@ -328,18 +328,18 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
 
       <div className="border-b border-border bg-card">
         {cargando ? (
-          <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+          <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>
         ) : !filas.length ? (
-          <p className="px-4 py-4 text-[13px] text-muted-foreground lg:px-6">No hay abonos en este estado.</p>
+          <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">No hay abonos en este estado.</p>
         ) : filas.map((m) => (
           <div key={m.id} className="border-b border-border/60 px-4 py-3 text-sm transition-colors last:border-b-0 hover:bg-muted/40 lg:px-6">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="font-semibold tabular-nums">{formatCurrency(Number(m.importe))}</span>
-              <span className="text-[12.5px] text-muted-foreground">{formatDateShort(m.fecha_operacion)}{m.cuenta ? ` · ${m.cuenta}` : ''}</span>
+              <span className="text-xs text-muted-foreground">{formatDateShort(m.fecha_operacion)}{m.cuenta ? ` · ${m.cuenta}` : ''}</span>
               <span className="flex-1 min-w-0 break-words">{m.concepto || m.referencia || '(sin concepto)'}</span>
             </div>
             {m.estado === 'enlazado' && m.conversion_id && (
-              <p className="mt-1 inline-flex items-center gap-1 text-[12.5px] text-success-soft-foreground">
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-success-soft-foreground">
                 <CheckCircle size={12} weight="fill" />
                 <Link to={`/ventas/${m.conversion_id}`} className="hover:underline">
                   Venta {m.conversion_id}{m.lead_nombre ? ` · ${m.lead_nombre}` : ''}
@@ -348,7 +348,7 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
               </p>
             )}
             {m.estado === 'descartado' && (
-              <p className="mt-1 inline-flex items-center gap-1 text-[12.5px] text-muted-foreground">
+              <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <XCircle size={12} /> {m.link_method === 'auto_liquidacion' ? 'Liquidación de Stripe o PayPal: cada cobro ya entra por su lado.' : 'Descartado a mano.'}
               </p>
             )}
@@ -357,14 +357,14 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
                 {m.candidatos.map((c) => (
                   <button key={c.conversion_id} onClick={() => confirmar(m.id, c.conversion_id)}
                     title={`Coincide en: ${c.motivos.join(' e ')}`}
-                    className="h-7 rounded-[7px] border border-border bg-card px-2.5 text-[12.5px] hover:bg-muted">
+                    className="h-7 rounded-[7px] border border-border bg-card px-2.5 text-xs hover:bg-muted">
                     Es de {c.nombre} · venta {c.conversion_id}{c.pendiente > 0 ? ` · faltan ${formatCurrency(c.pendiente)}` : ''}
                     {c.motivos.length === 2 ? ' ✓✓' : ''}
                   </button>
                 ))}
                 <EnlazarAVenta alEnlazar={(v) => confirmar(m.id, v)} />
                 <button onClick={() => descartar(m.id)}
-                  className="h-7 rounded-[7px] border border-destructive/30 px-2.5 text-[12.5px] text-destructive hover:bg-destructive-soft">
+                  className="h-7 rounded-[7px] border border-destructive/30 px-2.5 text-xs text-destructive hover:bg-destructive-soft">
                   Descartar
                 </button>
               </div>

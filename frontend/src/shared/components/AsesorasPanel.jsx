@@ -26,7 +26,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
-import { UsersThree, CaretDown, CaretRight } from '@phosphor-icons/react';
+import { CaretDown, CaretRight } from '@phosphor-icons/react';
 import DetalleMetricaDialog from '@/shared/components/DetalleMetricaDialog';
 import RankingGestoras from '@/modules/reports/components/RankingGestoras';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
@@ -189,7 +189,7 @@ export default function AsesorasPanel({ from, to }) {
     return (
       <th className={`${left ? 'text-left' : 'text-right'} px-3 py-2 font-bold align-bottom`} title={title}>
         {children}
-        {fecha && <span className="block text-[9px] font-normal normal-case">{fecha}</span>}
+        {fecha && <span className="block text-xs font-normal normal-case">{fecha}</span>}
       </th>
     );
   }
@@ -214,7 +214,7 @@ export default function AsesorasPanel({ from, to }) {
     <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="mb-3">
         <h2 className="text-base font-semibold flex items-center gap-2">
-          <UsersThree size={18} weight="regular" /> Asesoras, mes a mes
+          Asesoras, mes a mes
         </h2>
         <p className="text-xs text-muted-foreground">
           Leads que le entraron, ventas cerradas y dinero cobrado. Cada columna dice debajo por
@@ -225,7 +225,7 @@ export default function AsesorasPanel({ from, to }) {
         <p className="text-xs text-primary font-medium mt-1">
           Pulsa cualquier número para ver los registros que hay detrás, con buscador.
         </p>
-        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+        <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-success" /> de ventas del mes</span>
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-warning" /> de ventas anteriores</span>
           <span className="inline-flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-info" /> cuotas (plan de pago o mensualidad)</span>
@@ -238,7 +238,7 @@ export default function AsesorasPanel({ from, to }) {
                 type="button"
                 onClick={() => { setAmbito(k); setAbierto(null); }}
                 className={`px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  ambito === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                  ambito === k ? 'bg-muted text-foreground' : 'hover:bg-muted'
                 }`}
               >
                 {etiqueta}
@@ -252,7 +252,7 @@ export default function AsesorasPanel({ from, to }) {
                 type="button"
                 onClick={() => { setBase(k); setAbierto(null); }}
                 className={`px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  base === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'
+                  base === k ? 'bg-muted text-foreground' : 'hover:bg-muted'
                 }`}
               >
                 {etiqueta}
@@ -260,14 +260,14 @@ export default function AsesorasPanel({ from, to }) {
             ))}
           </div>
         </div>
-        <p className="text-[10px] text-muted-foreground mt-1.5">
+        <p className="text-xs text-muted-foreground mt-1.5">
           <strong>Contabilidad</strong> cuenta cada factura en el mes en que queda cobrada —el
           más tardío entre emitirla y cobrarla—: es la que cuadra con las hojas de facturación.
           «Por cobro» cuenta el dinero en el mes en que entró. «Por factura», en el mes en que se
           emitió. Un mismo pago cae en un mes o en otro según cuál mires: julio 2026 son 38.128 €
           en Contabilidad, 36.931 € por cobro y 38.808 € por factura.
         </p>
-        <p className="text-[10px] text-muted-foreground mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Lo cobrado se parte en tres. <strong>De ventas del mes</strong>: cobros de ventas hechas
           ese mismo mes. <strong>De ventas anteriores</strong>: cobros de ventas de antes, sin las
           cuotas; los de 300 € o más salen con su nº de venta y su fecha. <strong>Cuotas</strong>:
@@ -296,16 +296,16 @@ export default function AsesorasPanel({ from, to }) {
               >
                 {open ? <CaretDown size={13} weight="bold" /> : <CaretRight size={13} weight="bold" />}
                 <span className="font-semibold text-sm capitalize flex-1">{nombreMes(m.mes)}</span>
-                <span className="hidden sm:inline text-[11px] text-muted-foreground">
+                <span className="hidden sm:inline text-xs text-muted-foreground">
                   <Num tipo="leads" mes={m.mes}>{m.leads.toLocaleString('es-ES')}</Num> leads
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   <Num tipo="ventas" mes={m.mes}>{m.ventas.toLocaleString('es-ES')}</Num> ventas
                 </span>
-                <span className="text-[11px] text-info-soft-foreground">
+                <span className="text-xs text-info-soft-foreground">
                   <Num tipo="cobros-cuotas" mes={m.mes}>{m.cuotas.toLocaleString('es-ES')}</Num> cuotas
                 </span>
-                <span className="text-[11px] text-muted-foreground tabular-nums">{pct(tasa)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{pct(tasa)}</span>
                 {/* De dónde viene lo cobrado del mes: ventas del mes, ventas
                     anteriores y cuotas. */}
                 {m.cobrado > 0 && (
@@ -334,7 +334,7 @@ export default function AsesorasPanel({ from, to }) {
 
               {open && (
                 <div className="overflow-x-auto border-t border-border">
-                  <table className="w-full text-[11px]">
+                  <table className="w-full text-xs">
                     <thead className="bg-muted/50 text-muted-foreground">
                       <tr>
                         <Th left>Asesora</Th>
@@ -385,7 +385,7 @@ export default function AsesorasPanel({ from, to }) {
                             <td className="px-3 py-2 text-right text-warning-soft-foreground">
                               <Num tipo="cobros-anteriores" mes={m.mes} asesora={a}>{fmtMoney(a.cobrado_anteriores)}</Num>
                               {grandes.map((g) => (
-                                <span key={g.venta_id} className="block whitespace-nowrap text-[10px] text-muted-foreground">
+                                <span key={g.venta_id} className="block whitespace-nowrap text-xs text-muted-foreground">
                                   {fmtMoney(g.importe)} · venta #{g.venta_id} del {diaMes(g.fecha_venta)}
                                 </span>
                               ))}
@@ -445,7 +445,7 @@ export default function AsesorasPanel({ from, to }) {
         })}
       </div>
 
-      <p className="text-[10px] text-muted-foreground mt-3">
+      <p className="text-xs text-muted-foreground mt-3">
         El detalle venta a venta —cliente, contacto, importe y estado del cobro— también se
         descarga entero en «Ventas por asesora (detalle)», justo debajo.
       </p>

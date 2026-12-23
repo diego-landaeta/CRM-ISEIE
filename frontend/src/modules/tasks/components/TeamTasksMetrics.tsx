@@ -11,7 +11,7 @@ interface TeamTasksMetricsProps {
 
 // Rediseño #1441: de borde a borde, sin recuadro; el aviso de carga o de vacío,
 // una línea con el mismo margen que la tabla.
-const AVISO = 'px-4 py-6 text-[13px] text-muted-foreground lg:px-6';
+const AVISO = 'px-4 py-6 text-sm text-muted-foreground lg:px-6';
 
 /**
  * «Todo el equipo» (#210, fase 4): por persona, cuantas tiene abiertas, cuantas
