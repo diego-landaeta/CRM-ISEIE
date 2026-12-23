@@ -1467,12 +1467,16 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
 |---|---|---|---|---|
+| entrar | `POST /api/whatsapp-app/app/entrar` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| salir | `POST /api/whatsapp-app/app/salir` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | yo | `GET /api/whatsapp-app/app/yo` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | latido | `POST /api/whatsapp-app/app/latido` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | lote | `POST /api/whatsapp-app/app/lote` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | adjunto | `PUT /api/whatsapp-app/app/adjunto` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | sinArchivo | `POST /api/whatsapp-app/app/sin-archivo` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | finEnvio | `POST /api/whatsapp-app/app/fin-envio` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| estadoWhatsapp | `GET /api/whatsapp-app/app/whatsapp/estado` | (no existía) | (ruta nueva) | — |
+| conectarWhatsapp | `POST /api/whatsapp-app/app/whatsapp/conectar` | (no existía) | (ruta nueva) | — |
 | mia | `GET /api/whatsapp-app/mia` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | generarClave | `POST /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
 | anularClave | `DELETE /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |

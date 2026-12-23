@@ -169,7 +169,7 @@ export default function StripePaymentsPage() {
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Email, nombre o stripe id…"
+            placeholder="Email, nombre, stripe id o ID de ficha…"
             className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
         <select value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
@@ -538,7 +538,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
         {!sel ? (
           <div className="p-4 space-y-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar cliente o prospecto por nombre, email o teléfono…"
+              placeholder="Buscar cliente o prospecto por nombre, email, teléfono o ID de ficha…"
               className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
             <div className="max-h-72 overflow-y-auto space-y-1">
               {results.length === 0 ? (

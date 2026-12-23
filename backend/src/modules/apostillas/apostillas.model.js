@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { DIAS_AVISO_DE_SERIE } from './apostillas.estados.js';
 
@@ -79,7 +80,7 @@ function filtros({ projectIds = null, estado, sinAsociar, atascadas, ids = null,
   }
   if (q) {
     const n = p(`%${q.replace(/[\\%_]/g, (m) => `\\${m}`)}%`);
-    conds.push(`(l.nombre ILIKE ${n} OR l.email ILIKE ${n} OR a.formacion ILIKE ${n} OR sp.customer_email ILIKE ${n})`);
+    conds.push(`(l.nombre ILIKE ${n} OR l.email ILIKE ${n} OR a.formacion ILIKE ${n} OR sp.customer_email ILIKE ${n}${idDeFicha(q) ? ` OR l.id = ${idDeFicha(q)}` : ''})`);
   }
   if (from) conds.push(`d.fecha >= ${p(from)}::date`);
   if (to) conds.push(`d.fecha <= ${p(to)}::date`);

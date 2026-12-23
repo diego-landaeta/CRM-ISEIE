@@ -55,6 +55,12 @@ export const sinArchivoSchema = z.object({
   motivo: z.enum(['demasiado_grande', 'no_se_pudo_bajar']),
 });
 
+/** Entrar desde la app con el usuario del CRM. La contraseña no se guarda en ningún sitio. */
+export const entrarSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Correo no válido').max(255),
+  password: z.string().min(1, 'Falta la contraseña').max(200),
+});
+
 export const generarClaveSchema = z.object({
   // El aviso de que sus chats de trabajo se guardan y se evalúan, aceptado.
   enterado: z.literal(true),
