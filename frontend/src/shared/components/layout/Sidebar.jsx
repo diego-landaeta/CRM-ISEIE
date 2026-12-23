@@ -352,6 +352,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
     icon: PlugsConnected,
     items: [
       { to: '/conexion/mcp', label: 'MCP', icon: Robot, accesoMcp: true },
+      { to: '/conexion/lectura-mensajes', label: 'Lectura de mensajes con IA', icon: Robot, roles: ['admin', 'superadmin'], permiso: 'connectors.view' },
       // #335, como en MultiCRM: los cursos, alumnos y recursos de los Moodle de cada campus.
       // En el menú, «Moodle › Cursos y alumnos» (apartado Moodle, Diego 25/11: `bloquesDelMenu.js`).
       { to: '/conexion/moodle', label: 'Moodle', icon: GraduationCap, roles: ['admin', 'superadmin'], permiso: 'moodle.view' },
