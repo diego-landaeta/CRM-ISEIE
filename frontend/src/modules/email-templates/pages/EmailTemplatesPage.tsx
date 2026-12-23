@@ -117,7 +117,7 @@ export default function EmailTemplatesPage() {
         <div className="border-b border-border bg-card px-4 py-10 text-center lg:px-6">
           <EnvelopeSimple size={28} className="mx-auto mb-2 text-muted-foreground/60" />
           <p className="text-sm font-medium">No hay plantillas en este proyecto</p>
-          <p className="text-xs text-muted-foreground mt-0.5">Crea una y usala desde la ficha de cada lead.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Crea una y úsala desde la ficha de cada prospecto.</p>
         </div>
       ) : (
         <div className="divide-y divide-border border-b border-border bg-card">

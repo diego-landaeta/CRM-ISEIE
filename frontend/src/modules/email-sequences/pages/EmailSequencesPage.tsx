@@ -114,7 +114,7 @@ export default function EmailSequencesPage() {
 
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={3} /></div> :
         sequences.length === 0 ? (
-          <div className="border-b border-border bg-card"><EmptyState icon={Envelope} title="Sin secuencias" description="Crea una para enviar emails de seguimiento automaticos" /></div>
+          <div className="border-b border-border bg-card"><EmptyState icon={Envelope} title="Sin secuencias" description="Crea una para enviar emails de seguimiento automáticos" /></div>
         ) : (
           <div data-recorrido="email-lista" className="divide-y divide-border border-b border-border bg-card">
             {sequences.map(s => (

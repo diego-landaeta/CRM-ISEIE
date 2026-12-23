@@ -290,7 +290,7 @@ export default function WooCommercePage() {
     setSavingMapping(true);
     try {
       await client.put(`/woocommerce/mapping?projectId=${activeProject.id}`, { field_mapping: mapping });
-      toast({ title: 'Mapeo guardado', description: 'Se aplicara en la proxima importacion' });
+      toast({ title: 'Mapeo guardado', description: 'Se aplicará en la próxima importación' });
       // Refrescar preview para ver mapped_preview con los cambios
       await preview();
     } catch (err: any) {
@@ -364,7 +364,7 @@ export default function WooCommercePage() {
         </label>
         <label className="block text-xs">
           <span className="font-medium text-muted-foreground">Clave secreta de cliente</span>
-          <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios - dejar vacio para mantener)' : 'Consumer secret (cs_...)'} className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
+          <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios - dejar vacío para mantener)' : 'Consumer secret (cs_...)'} className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
         </label>
 
         <label className="block text-xs">
@@ -372,19 +372,19 @@ export default function WooCommercePage() {
           <select
             value={form.default_currency}
             onChange={e => setForm({ ...form, default_currency: e.target.value })}
-            className="mt-1 w-40 h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm"
+            className="mt-1 block w-40 h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm"
           >
             {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
           <p className="text-xs text-muted-foreground mt-1">
-            Se aplicara a TODOS los productos importados de esta tienda. WooCommerce no expone la moneda por producto en su API estandar.
+            Se aplicará a todos los productos importados de esta tienda. WooCommerce no expone la moneda por producto en su API estándar.
           </p>
         </label>
 
         <div className="pt-3 border-t border-border space-y-2">
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={form.auto_sync_enabled} onChange={e => setForm({ ...form, auto_sync_enabled: e.target.checked })} />
-            <strong>Sincronizacion automatica</strong>
+            <strong>Sincronización automática</strong>
           </label>
           {form.auto_sync_enabled && (
             <label className="block text-xs">
@@ -392,7 +392,7 @@ export default function WooCommercePage() {
               <input type="number" min="5" max="1440" value={form.sync_interval_minutes} onChange={e => setForm({ ...form, sync_interval_minutes: Number(e.target.value) })} className="mt-1 w-32 h-9 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
             </label>
           )}
-          <p className="text-xs text-muted-foreground">{form.auto_sync_enabled ? `El servidor revisa cada ${form.sync_interval_minutes} min y solo importa si cambia la cantidad de productos en WC.` : 'Sin auto-sync: deberas pulsar "Importar ahora" manualmente.'}</p>
+          <p className="text-xs text-muted-foreground">{form.auto_sync_enabled ? `El servidor revisa cada ${form.sync_interval_minutes} min y solo importa si cambia la cantidad de productos en WC.` : 'Sin auto-sync: deberás pulsar "Importar ahora" manualmente.'}</p>
         </div>
 
         <div className="pt-3 border-t border-border space-y-2">
@@ -412,7 +412,7 @@ export default function WooCommercePage() {
               value={form.wp_app_password}
               onChange={e => setForm({ ...form, wp_app_password: e.target.value })}
               type="password"
-              placeholder={creds?.wp_user ? '(sin cambios - dejar vacio para mantener)' : 'Application Password de WP'}
+              placeholder={creds?.wp_user ? '(sin cambios - dejar vacío para mantener)' : 'Application Password de WP'}
               className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs"
             />
           </label>
@@ -526,7 +526,7 @@ export default function WooCommercePage() {
               </label>
 
               <details className="text-xs">
-                <summary className="cursor-pointer font-semibold">Keywords por seccion (clic para editar)</summary>
+                <summary className="cursor-pointer font-semibold">Palabras clave por sección (clic para editar)</summary>
                 <div className="mt-2 space-y-2 max-h-80 overflow-auto p-2 bg-muted/30 rounded">
                   {Object.keys(form.section_keywords).map((key) => (
                     <div key={key} className="grid grid-cols-[140px_1fr] gap-2 items-start">
@@ -578,7 +578,7 @@ export default function WooCommercePage() {
                 </div>
                 {scrapePreview && (
                   <div className="mt-2 text-[11px] space-y-1 max-h-96 overflow-auto">
-                    <div><strong>Titulo:</strong> {scrapePreview.titulo || <em>-</em>}</div>
+                    <div><strong>Título:</strong> {scrapePreview.titulo || <em>-</em>}</div>
                     {scrapePreview.meta_box && Object.keys(scrapePreview.meta_box).length > 0 && (
                       <div>
                         <strong>Meta box:</strong>
@@ -766,7 +766,7 @@ export default function WooCommercePage() {
                             ))}
                           </optgroup>
                           {previewData.scraped && (
-                            <optgroup label="Scraper - meta global (URL SEO, titulo, imagen)">
+                            <optgroup label="Scraper - meta global (URL SEO, título, imagen)">
                               {previewData.scraped.url_used && (
                                 <option value="scraper.url_used">
                                   scraper.url_used - {previewData.scraped.url_used.slice(0, 70)}
@@ -834,7 +834,7 @@ export default function WooCommercePage() {
                                   {f.path} {f.sample ? `= ${f.sample.slice(0, 60)}` : `(${f.type})`}
                                 </option>
                               ))}
-                              <option value="cpt.title">cpt.title (titulo del CPT)</option>
+                              <option value="cpt.title">cpt.title (título del CPT)</option>
                               <option value="cpt.link">cpt.link (URL del CPT)</option>
                             </optgroup>
                           )}

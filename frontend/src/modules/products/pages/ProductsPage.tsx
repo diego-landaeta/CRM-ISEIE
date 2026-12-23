@@ -2,14 +2,12 @@ import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Plus, MagnifyingGlass, Package, SquaresFour, List as ListIcon,
-  Tag, CurrencyEur, BookOpen,
+  Tag, CurrencyEur,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-import { rutaPermitida } from '@/shared/components/layout/Sidebar';
-import { RUTA_FORMACIONES } from '../lib/rutasFormacion';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -108,24 +106,14 @@ export default function ProductsPage() {
         actions={(
           <>
           <div className="flex shrink-0 items-center gap-2">
-          {/* Gemela de CRM#1113: la formación entera (datos, módulos y tutoras) en una ficha.
-              La entrada sale con su permiso (`rutaPermitida`, SIN_ENTRADA del Sidebar). */}
-          {rutaPermitida(RUTA_FORMACIONES, can) && (
-            <Link
-              to={RUTA_FORMACIONES}
-              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-            >
-              <BookOpen size={14} />
-              Formaciones
-            </Link>
-          )}
           <button
             type="button"
             onClick={() => setFormOpen(true)}
+            aria-label="Nuevo producto"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 transition-colors"
           >
             <Plus size={14} />
-            Nuevo producto
+            <span className="hidden sm:inline">Nuevo producto</span>
           </button>
         </div>
           </>
@@ -190,7 +178,7 @@ export default function ProductsPage() {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-[13px] font-medium hover:bg-muted transition-colors"
             >
               <Plus size={14} />
               Crear primer producto

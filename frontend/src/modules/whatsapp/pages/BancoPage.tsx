@@ -206,7 +206,7 @@ export default function BancoPage() {
                 type="button"
                 disabled={descargando}
                 onClick={() => descargar('xlsx')}
-                className="h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="h-8 px-3 rounded-[7px] border border-border text-[13px] font-medium hover:bg-muted disabled:opacity-50 inline-flex items-center gap-1.5"
               >
                 <DownloadSimple size={15} />
                 {descargando ? 'Preparando…' : 'Excel'}

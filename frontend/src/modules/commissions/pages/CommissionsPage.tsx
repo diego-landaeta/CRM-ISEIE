@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Plus, CurrencyEur, Check, Clock, X, ArrowRight,
+  Plus, CurrencyEur, ArrowRight,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -181,10 +181,11 @@ export default function CommissionsPage() {
           {isAdmin && (
             <button
               onClick={() => navigate('/roles')}
+              aria-label="Nueva regla"
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 transition-colors"
             >
               <Plus size={14} />
-              Nueva regla
+              <span className="hidden sm:inline">Nueva regla</span>
             </button>
           )}
         </div>
@@ -214,15 +215,15 @@ export default function CommissionsPage() {
               <button
                 onClick={() => setEstadoFilter('pendiente')}
                 className={`h-7 px-2 rounded-[7px] inline-flex items-center gap-1 font-medium transition-colors ${estadoFilter === 'pendiente' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-              ><Clock size={12} /> Pendientes</button>
+              >Pendientes</button>
               <button
                 onClick={() => setEstadoFilter('pagado')}
                 className={`h-7 px-2 rounded-[7px] inline-flex items-center gap-1 font-medium transition-colors ${estadoFilter === 'pagado' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-              ><Check size={12} /> Pagadas</button>
+              >Pagadas</button>
               <button
                 onClick={() => setEstadoFilter('cancelado')}
                 className={`h-7 px-2 rounded-[7px] inline-flex items-center gap-1 font-medium transition-colors ${estadoFilter === 'cancelado' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-              ><X size={12} /> Canceladas</button>
+              >Canceladas</button>
             </div>
           </div>
 

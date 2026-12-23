@@ -198,15 +198,15 @@ export default function InvoicingConfigPage() {
         <h3 className="font-semibold text-sm">Valores por defecto</h3>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground">Serie por defecto</label>
-          <input value={serieDefault} onChange={(e) => setSerieDefault(e.target.value)} maxLength={10}
+          <label htmlFor="cfg-serie" className="block text-xs font-semibold text-muted-foreground">Serie por defecto</label>
+          <input id="cfg-serie" value={serieDefault} onChange={(e) => setSerieDefault(e.target.value)} maxLength={10}
             className="w-32 h-9 px-2 rounded-md border border-border bg-background text-sm mt-1" />
           <p className="text-[11px] text-muted-foreground mt-1">Ej: A, B, FAC, 2026...</p>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground">Método de pago por defecto</label>
-          <select value={metodoDefault} onChange={(e) => setMetodoDefault(e.target.value)}
+          <label htmlFor="cfg-metodo" className="block text-xs font-semibold text-muted-foreground">Método de pago por defecto</label>
+          <select id="cfg-metodo" value={metodoDefault} onChange={(e) => setMetodoDefault(e.target.value)}
             className="w-full max-w-md h-9 px-2 rounded-md border border-border bg-background text-sm mt-1">
             <option value="transferencia">Transferencia bancaria</option>
             <option value="deposito">Depósito bancario</option>
@@ -221,8 +221,8 @@ export default function InvoicingConfigPage() {
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground">Pie de pago por defecto</label>
-          <textarea value={piePagoDefault} onChange={(e) => setPiePagoDefault(e.target.value)} rows={5}
+          <label htmlFor="cfg-pie" className="block text-xs font-semibold text-muted-foreground">Pie de pago por defecto</label>
+          <textarea id="cfg-pie" value={piePagoDefault} onChange={(e) => setPiePagoDefault(e.target.value)} rows={5}
             placeholder="Ej:&#10;Datos de pago:&#10;Banco Santander&#10;IBAN ES12 3456 7890 1234 5678 9012&#10;Concepto: Factura N.º (codigo)&#10;Vencimiento: 30 días"
             className="w-full px-3 py-2 rounded-md border border-border bg-background text-sm mt-1 font-mono" />
           <p className="text-[11px] text-muted-foreground mt-1">Aparece al pie del PDF. Editable por factura.</p>

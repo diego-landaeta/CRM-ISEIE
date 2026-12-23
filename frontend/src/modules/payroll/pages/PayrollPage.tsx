@@ -168,7 +168,7 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
       </div>
 
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={5} /></div> : plans.length === 0 ? (
-        <div className="border-b border-border bg-card"><EmptyState icon={Coins} title="Sin planes" description="Configura cuanto cobra cada usuario" /></div>
+        <div className="border-b border-border bg-card"><EmptyState icon={Coins} title="Sin planes" description="Configura cuánto cobra cada usuario" /></div>
       ) : (
         // Envuelve la tabla (escritorio) y las tarjetas (móvil): el recorrido
         // señala los planes en los dos (#619).
