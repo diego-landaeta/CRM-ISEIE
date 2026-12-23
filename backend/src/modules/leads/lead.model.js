@@ -1,5 +1,7 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query, getClient } from '../../shared/config/db.js';
 import { PASO_CERRADO } from '../../shared/utils/pasoCerrado.js';
+import { pasoQueToca, tacharPaso } from '../../shared/utils/tacharPaso.js';
 import { EN_EL_PROCESO } from '../../shared/utils/enElProceso.js';
 import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
 import { logger } from '../../shared/utils/logger.js';
@@ -822,6 +824,9 @@ export function condicionDeBusqueda(search, { col = '', idx, conNif = false }) {
     params.push(`%${soloDigitos}%`);
     siguiente += 1;
   }
+  // Por el número de la ficha (Diego, 22/12): exacto, «1234» o «#1234».
+  const ficha = idDeFicha(termino);
+  if (ficha) conds.push(`${col}id = ${ficha}`);
   return { sql: `(${conds.join(' OR ')})`, params, siguiente };
 }
 
@@ -1219,7 +1224,7 @@ export async function findAll({ projectId, projectIds, status, pasoProceso, resp
      LEFT JOIN products prod ON prod.id = l.producto_interes_id
      ${clientStatsJoin}
      ${where}
-     ORDER BY ${buildOrderBy(sort, dir)}
+     ORDER BY ${idDeFicha(search) ? `(l.id = ${idDeFicha(search)}) DESC, ` : ''}${buildOrderBy(sort, dir)}
      LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
     [...params, limit, offset]
   );
@@ -1353,13 +1358,21 @@ export async function updateStatus(leadId, statusNuevo, statusAnterior, changedB
   }
 }
 
-export async function createInteraction(leadId, tipo, nota, createdBy, fecha) {
+/**
+ * @param {{ tachar?: boolean }} [opciones] `tachar: false` si quien llama ya marca
+ *   él el paso (el botón de la cola).
+ */
+export async function createInteraction(leadId, tipo, nota, createdBy, fecha, { tachar = true } = {}) {
+  // Antes de apuntarlo: después, la regla ya contaría este contacto (tacharPaso.js).
+  const paso = tachar && tipo !== 'nota' ? await pasoQueToca(leadId) : null;
   const { rows } = await query(
     `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
      VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, NOW()))
      RETURNING id, lead_id, tipo, nota, fecha, created_by`,
     [leadId, tipo, nota, createdBy, fecha || null]
   );
+  // El contacto tacha el paso que tocaba, uno por persona y día (Diego, 22/12).
+  if (paso) await tacharPaso(paso, rows[0]?.id);
   // Un contacto puede cerrar el paso que toca: los que quedan se cuentan desde
   // él, no desde la entrada (Diego, 10/10; ver recolocarPasos.js).
   if (tipo !== 'nota') await recolocarSinRomper(leadId);
