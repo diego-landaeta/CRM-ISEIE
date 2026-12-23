@@ -13,6 +13,31 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.18",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.18",
+    "intro": "Llamar por teléfono desde el CRM con Zadarma.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Llamar con Zadarma desde la ficha y el chat",
+            "texto": "Con Zadarma conectado en el campus y tu extensión puesta, el botón «Llamar» hace sonar primero tu extensión y después al prospecto. La llamada queda apuntada sola en su ficha, con la duración y si se contestó.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Conectar Zadarma y poner las extensiones",
+            "texto": "En Integraciones, la tarjeta de Zadarma guarda las claves de cada campus, enseña la dirección que hay que pegar en Zadarma y deja poner la extensión de cada persona. En Reportes salen las llamadas por asesora.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.17",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.17",
