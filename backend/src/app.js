@@ -165,6 +165,8 @@ import { startMcpVigilanciaScheduler } from './jobs/mcpVigilanciaScheduler.js';
 // Tablero de tareas del equipo (#210, paridad con MultiCRM): solo en pruebas.
 import tasksModule from './modules/tasks/index.js';
 import { refrescar as refrescarTareas, iniciarAjustes as iniciarAjustesTareas } from './jobs/tareas.ajustes.js';
+import { iniciarConexion as iniciarConexionCertifex } from './modules/certifex/certifex.conexion.js';
+import { iniciarAjustesCampus as iniciarDiplomasPorCampus } from './modules/diploma-confirmacion/diploma-confirmacion.campus.js';
 import { iniciarAjustes as iniciarAjustesAvisos } from './modules/avisos-sistema/avisos.ajustes.js';
 import { startTasksDailySummaryScheduler } from './jobs/tasksDailySummaryJob.js';
 import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
@@ -577,6 +579,11 @@ process.on('uncaughtException', (err) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  // CRM#1206: la conexión con Certifex y el bloque «Diplomas» de cada campus, puestos en
+  // Integraciones. También antes de escuchar: si no, el primer aviso de Certifex tras un
+  // reinicio se comprobaría solo con el secreto del `.env`.
+  await iniciarConexionCertifex();
+  await iniciarDiplomasPorCampus();
   // CRM-ISEIE#868: el ritmo de las llamadas a los Moodle puesto en la pantalla, antes de la
   // primera llamada a un campus (y al día cada minuto).
   await iniciarRitmoMoodle();

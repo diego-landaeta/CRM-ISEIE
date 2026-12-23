@@ -1,4 +1,5 @@
 import { conPantalla } from '../../shared/config/modulosPantalla.js';
+import { enPantallaDeCentro, enPantallaDeCampus } from './diploma-confirmacion.campus.js';
 /*
   Confirmación de datos del diploma (#768) · el interruptor.
 
@@ -31,31 +32,64 @@ import { conPantalla } from '../../shared/config/modulosPantalla.js';
 
 const si = (v) => ['1', 'true', 'si', 'sí', 'yes'].includes(String(v || '').trim().toLowerCase());
 
+/** Lo de la pantalla para ese campus de Certifex si hay; si no, `delServidor()`. */
+const deCentro = (centro, columna, delServidor) => {
+  const v = centro ? enPantallaDeCentro(centro, columna) : undefined;
+  return v !== undefined ? v : delServidor();
+};
+
 export const activa = () => conPantalla('DIPLOMA_CONFIRMACION_ACTIVA', () => si(process.env.DIPLOMA_CONFIRMACION_ACTIVA));
 
-/** ¿Se pide sola cuando Moodle avisa de que terminó? Además hace falta `activa()`. */
-export const automatica = () => activa() && si(process.env.DIPLOMA_CONFIRMACION_AUTO);
+/** `DIPLOMA_CONFIRMACION_AUTO` del servidor (el valor de serie de «va sola»). */
+export const automaticaDelServidor = () => si(process.env.DIPLOMA_CONFIRMACION_AUTO);
+
+/**
+ * ¿Se pide sola cuando Moodle avisa de que terminó? Además hace falta `activa()`.
+ * Con `projectId` (el campus del CRM del aviso), lo de su bloque «Diplomas».
+ */
+export const automatica = (projectId = null) => {
+  if (!activa()) return false;
+  const v = projectId ? enPantallaDeCampus(projectId, 'automatica') : undefined;
+  return v !== undefined ? v : automaticaDelServidor();
+};
 
 const compacto = (s) => String(s || '').trim().toUpperCase();
 
-function centrosDeLaLista() {
+/** Los campus de Certifex de DIPLOMA_CONFIRMACION_CENTROS (vacía = en todos). */
+export function centrosDeLaLista() {
   return String(process.env.DIPLOMA_CONFIRMACION_CENTROS || '')
     .split(',').map(compacto).filter(Boolean);
 }
 
-/** ¿Va la confirmación en este campus de Certifex? Con el interruptor apagado, nunca. */
-export function activaEn(centro) {
-  if (!activa()) return false;
+/** Lo que dice el servidor para ese campus de Certifex: en la lista, o en todos si está vacía. */
+function activaEnDelServidor(centro) {
   const lista = centrosDeLaLista();
   if (!lista.length) return true;
   return lista.includes(compacto(centro));
 }
 
-const entero = (v, def, min, max) => {
+/**
+ * ¿Va la confirmación en este campus de Certifex? Con el interruptor apagado,
+ * nunca. Si no, lo de su bloque «Diplomas»; y si no hay, la lista del `.env`.
+ */
+export function activaEn(centro) {
+  if (!activa()) return false;
+  return deCentro(centro, 'confirmacion', () => activaEnDelServidor(centro));
+}
+
+export const entero = (v, def, min, max) => {
   const n = parseInt(v, 10);
   return Number.isInteger(n) && n >= min && n <= max ? n : def;
 };
 
-export const diasDePlazo = () => entero(process.env.DIPLOMA_CONFIRMACION_DIAS, 7, 1, 60);
-export const intentosMaximos = () => entero(process.env.DIPLOMA_CONFIRMACION_INTENTOS, 5, 1, 50);
-export const enviarCorreo = () => si(process.env.DIPLOMA_CONFIRMACION_ENVIAR_CORREO);
+/** Los de siempre y sus límites (los mismos que comprueba la pantalla). */
+export const POR_DEFECTO = Object.freeze({ dias: 7, intentos: 5 });
+export const LIMITES = Object.freeze({ dias: [1, 60], intentos: [1, 50] });
+
+export const diasDelServidor = () => entero(process.env.DIPLOMA_CONFIRMACION_DIAS, null, ...LIMITES.dias);
+export const intentosDelServidor = () => entero(process.env.DIPLOMA_CONFIRMACION_INTENTOS, null, ...LIMITES.intentos);
+export const enviarCorreoDelServidor = () => si(process.env.DIPLOMA_CONFIRMACION_ENVIAR_CORREO);
+
+export const diasDePlazo = (centro = null) => deCentro(centro, 'dias', () => diasDelServidor() ?? POR_DEFECTO.dias);
+export const intentosMaximos = (centro = null) => deCentro(centro, 'intentos', () => intentosDelServidor() ?? POR_DEFECTO.intentos);
+export const enviarCorreo = (centro = null) => deCentro(centro, 'enviar_correo', enviarCorreoDelServidor);

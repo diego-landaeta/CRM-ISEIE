@@ -4,6 +4,7 @@ import { recibirSchema, listarSchema, actualizarSchema, solicitudSchema, complet
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import { notifyAdmins, notifyUsers } from '../notifications/notifications.service.js';
+import { secretoEnUso, apuntarAviso } from './certifex.conexion.js';
 
 function parsear(schema, datos) {
   const r = schema.safeParse(datos);
@@ -15,11 +16,12 @@ function parsear(schema, datos) {
  * ¿La peticion trae el secreto que compartimos con Certifex?
  *
  * Comparacion en tiempo constante, sobre el sha256 de los dos para que la longitud
- * no se filtre. Sin `CERTIFEX_WEBHOOK_SECRETO` en el .env la entrada esta CERRADA:
- * un 404, como si no existiera. Mejor que aceptar cualquier cosa por olvido.
+ * no se filtre. El secreto es el de Integraciones › Certifex (CRM#1206) o, de reserva,
+ * `CERTIFEX_WEBHOOK_SECRETO`. Sin ninguno la entrada esta CERRADA: un 404, como si no
+ * existiera. Mejor que aceptar cualquier cosa por olvido.
  */
 export function secretoValido(presentado) {
-  const esperado = (process.env.CERTIFEX_WEBHOOK_SECRETO || '').trim();
+  const esperado = secretoEnUso().secreto;
   if (!esperado || typeof presentado !== 'string' || !presentado) return false;
   const a = crypto.createHash('sha256').update(presentado).digest();
   const b = crypto.createHash('sha256').update(esperado).digest();
@@ -27,16 +29,18 @@ export function secretoValido(presentado) {
 }
 
 /**
- * La puerta de lo que entrega el servidor de Certifex: sin `CERTIFEX_WEBHOOK_SECRETO`
- * configurado, 404 (como si no existiera); con otro secreto, 401.
+ * La puerta de lo que entrega el servidor de Certifex: sin secreto (ni en la pantalla
+ * ni en el .env), 404 (como si no existiera); con otro secreto, 401. Lo que pasa se
+ * apunta como «último aviso» para la tarjeta de Integraciones (CRM#1206).
  */
-function puertaDeCertifex(req) {
-  if (!(process.env.CERTIFEX_WEBHOOK_SECRETO || '').trim()) {
+function puertaDeCertifex(req, tipo) {
+  if (!secretoEnUso().secreto) {
     throw new AppError('No encontrado', 404, 'NOT_FOUND');
   }
   if (!secretoValido(req.get('X-Certifex-Secreto'))) {
     throw new AppError('No autorizado', 401, 'UNAUTHORIZED');
   }
+  apuntarAviso(tipo);
 }
 
 /**
@@ -51,7 +55,7 @@ function puertaDeCertifex(req) {
  */
 export async function recibir(req, res, next) {
   try {
-    puertaDeCertifex(req);
+    puertaDeCertifex(req, 'consulta');
     const d = parsear(recibirSchema, req.body);
     const { consulta, nueva } = await model.recibir(d);
 
@@ -105,7 +109,7 @@ export async function actualizar(req, res, next) {
  */
 export async function recibirSolicitud(req, res, next) {
   try {
-    puertaDeCertifex(req);
+    puertaDeCertifex(req, 'solicitud');
     const d = parsear(solicitudSchema, req.body);
     const { solicitud: s, estado } = await model.recibirSolicitud(d);
 
@@ -147,7 +151,7 @@ export async function recibirSolicitud(req, res, next) {
  */
 export async function recibirCompletado(req, res, next) {
   try {
-    puertaDeCertifex(req);
+    puertaDeCertifex(req, 'terminado');
     const d = parsear(completadoSchema, req.body);
     const { completado: c, estado } = await model.recibirCompletado(d);
 

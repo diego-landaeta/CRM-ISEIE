@@ -3,7 +3,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { veTodoElCrm } from '../../shared/utils/ambito.js';
 import { listarEmisionesSchema, decisionesSchema, emitirSchema, cursosSchema, mensajeDeValidacion } from './certifex.validation.js';
-import { config, urlPublica, direccionPublica, certifex, recorrer } from './certifex.cliente.js';
+import { config, urlPublica, direccionPublica, certifex, recorrer, SIN_CONEXION, CLAVE_RECHAZADA } from './certifex.cliente.js';
 import { alcanceDe, centrosPermitidos, acotar, exigirCentro, exigirMatriculas, exigirExpedientes } from './certifex.alcance.js';
 import { datosPara, emitirMatriculas } from './certifex.emision.js';
 import { tienePermiso } from '../../shared/middleware/permissions.js';
@@ -25,7 +25,7 @@ export { certifex };
  * derecho»; emitir gasta un numero de expediente en un registro que no se borra.
  *
  * Se habla con Certifex SIEMPRE desde este servidor (certifex.cliente.js). La clave
- * (`CERTIFEX_CRM_CLAVE`) vive solo en el .env del servidor: el navegador no la ve.
+ * se pone en Integraciones › Certifex, cifrada (CRM#1206): el navegador no la ve.
  * Contrato: docs/integracion-crm.md en el repo de Certifex.
  *
  * Cada admin ve y toca solo los campus de sus proyectos (certifex.alcance.js); super
@@ -230,7 +230,7 @@ export async function diploma(req, res, next) {
     const nexp = String(req.params.nexp || '').trim().toUpperCase();
     if (!NEXP.test(nexp)) throw new AppError('Numero de expediente no valido', 400, 'VALIDATION_ERROR');
     const base = urlPublica();
-    if (!base) throw new AppError('Certifex no esta conectado: falta CERTIFEX_API_URL en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
+    if (!base) throw new AppError(SIN_CONEXION, 503, 'CERTIFEX_SIN_CONFIGURAR');
     // El PDF es publico, pero desde aqui solo se ensena el de los campus de cada uno.
     await exigirExpedientes(await alcanceDe(req.user), [nexp]);
     // El A3 de imprenta (#95 de Certifex) NO es publico: se pide con la clave del CRM.
@@ -273,7 +273,7 @@ export async function diploma(req, res, next) {
  */
 async function enviarImprenta(res, nexp) {
   const c = config();
-  if (!c) throw new AppError('Certifex no esta conectado: faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
+  if (!c) throw new AppError(SIN_CONEXION, 503, 'CERTIFEX_SIN_CONFIGURAR');
   let r;
   try {
     // Generar el A3 lleva unos segundos (Chromium, A3): mas margen que el resto.
@@ -287,7 +287,7 @@ async function enviarImprenta(res, nexp) {
   }
   if (!r.ok || !(r.headers.get('content-type') || '').includes('pdf')) {
     const d = await r.json().catch(() => null);
-    if (r.status === 401) throw new AppError('Certifex no acepta la clave de este CRM (CERTIFEX_CRM_CLAVE).', 502, 'CERTIFEX_CLAVE');
+    if (r.status === 401) throw new AppError(CLAVE_RECHAZADA, 502, 'CERTIFEX_CLAVE');
     // 404 (no es de este CRM o no existe), 409 (revocado, o su campus no tiene A3) y 503
     // (Certifex sin navegador o con la cola llena): el mensaje de Certifex se ensena tal cual.
     const estado = [400, 404, 409].includes(r.status) ? r.status : 502;
