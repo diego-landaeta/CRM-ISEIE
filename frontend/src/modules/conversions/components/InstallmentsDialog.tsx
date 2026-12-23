@@ -297,7 +297,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
       }
       return;
     }
-    if (!(await confirm({ title: 'Deshacer pago', message: `¿Deshacer el pago de la cuota #${inst.numero}? Se borra el cobro y la cuota vuelve a pendiente.` }))) return;
+    if (!(await confirm({ title: 'Deshacer pago', message: `¿Deshacer el pago de la cuota #${inst.numero}? Se borra el cobro y la cuota vuelve a pendiente.`, tone: 'destructive' }))) return;
     try {
       const res = await conversionsApi.unpayInstallment(inst.id);
       toast({ title: 'Pago deshecho', description: `Cuota #${inst.numero} vuelve a pendiente` });
