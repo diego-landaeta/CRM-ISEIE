@@ -9,6 +9,9 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import { euros } from '@/modules/leads/components/lead-detail/fechasDeLaFicha';
+import { Badge } from '@/shared/components/ui/badge';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { CurrencyEur, Plus, FunnelSimple, CaretRight } from '@phosphor-icons/react';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619): sustituye a «Tutoriales».
@@ -73,6 +76,13 @@ function estadoDe(total: unknown, pagado: unknown): 'pagado' | 'parcial' | 'pend
   return 'pendiente';
 }
 
+/* La situación de una fila, con lo que falta por cobrar cuando se ha pagado una parte. */
+function Situacion({ r }: { r: { estado: string; total: unknown; pagado: unknown } }) {
+  if (r.estado === 'pagado') return <Badge variant="exito">Pagado</Badge>;
+  if (r.estado === 'parcial') return <Badge variant="aviso">Faltan {euros(Number(r.total || 0) - Number(r.pagado || 0))}</Badge>;
+  return <Badge variant="destructive">Sin cobrar</Badge>;
+}
+
 /* La etiqueta de cada fila de la lista: lo que es, no solo lo que vale. */
 function Tipo({ tipo, compartida }: { tipo: string; compartida?: boolean }) {
   // Pastilla de la propuesta, sin mayúsculas ni 9 px (pasada 2); solo la cuota lleva color.
@@ -81,7 +91,7 @@ function Tipo({ tipo, compartida }: { tipo: string; compartida?: boolean }) {
     ? <span className={`${base} bg-info-soft text-info-soft-foreground`}>Cuota</span>
     : tipo === 'parte'
       ? <span className={`${base} bg-muted text-muted-foreground`}>Misma venta</span>
-      : <span className={`${base} bg-muted text-foreground`}>Venta</span>;
+      : <span className="text-[13px] text-muted-foreground">Venta</span>;
   if (!compartida) return etiqueta;
   // Atendida entre dos gestoras: cada una cuenta su parte. Se dice aqui para
   // que un 2,5 en el equipo no parezca un error de la pantalla.
@@ -668,12 +678,11 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             <Tabla envolver={false} className="tabla-cifras">
               <thead>
                 <tr>
+                  <Th>Cliente y programa</Th>
                   <Th>Fecha</Th>
                   {/* Que es cada fila. Diego: «ahi abajo debe de decirme cual
                       es cuota y cual es venta». */}
                   <Th>Tipo</Th>
-                  <Th>Cliente</Th>
-                  <Th>Producto</Th>
                   <Th numero>Total</Th>
                   <Th numero>Pagado</Th>
                   <Th>Factura</Th>
@@ -688,6 +697,15 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                 {visibleItems.map((r: any) => (
                   <Fila key={r.clave} className="cursor-pointer" title={r.venta_id ? 'Abrir la venta' : 'Abrir la ficha del prospecto'}
                     onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)}>
+                    <Td className="py-2">
+                      <div className="flex items-center gap-2.5">
+                        <Iniciales nombre={r.cliente} neutro />
+                        <div className="min-w-0 max-w-44 xl:max-w-48 2xl:max-w-96">
+                          <div className="truncate font-medium">{r.cliente || 'Sin nombre'}</div>
+                          <div className="truncate text-xs text-tenue" title={decodificarEntidades(r.producto) || undefined}>{decodificarEntidades(r.producto) || 'Sin programa'}</div>
+                        </div>
+                      </div>
+                    </Td>
                     <Td className="text-muted-foreground">{formatDate(r.fecha)}</Td>
                     <Td>
                       <Tipo tipo={r.tipo} compartida={r.compartida} />
@@ -695,23 +713,17 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                         <div className="text-xs text-tenue whitespace-nowrap">venta del {formatDate(r.fecha_de_la_venta)}</div>
                       )}
                     </Td>
-                    <Td className="font-medium">{r.cliente || 'Sin nombre'}</Td>
-                    <Td className="max-w-36 truncate xl:max-w-40 text-muted-foreground 2xl:max-w-80" title={decodificarEntidades(r.producto) || undefined}>{decodificarEntidades(r.producto) || '—'}</Td>
                     <Td numero className="font-medium">{fmt(r.total)}</Td>
                     <Td numero>{fmt(r.pagado)}</Td>
                     <Td className="text-xs">
                       {r.factura
-                        ? <span className="font-mono">{r.factura}</span>
+                        ? <span className="text-muted-foreground">{r.factura}</span>
                         : r.factura_no_requerida
-                          ? <span className="text-muted-foreground">no requiere</span>
-                          : <span className="text-warning-soft-foreground font-semibold">sin factura</span>}
+                          ? <span className="text-tenue">No requiere</span>
+                          : <span className="text-warning-soft-foreground">Sin factura</span>}
                     </Td>
                     <Td>
-                      <span className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
-                        r.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' :
-                        r.estado === 'parcial' ? 'bg-warning-soft text-warning-soft-foreground' :
-                        'bg-warning-soft text-warning-soft-foreground'
-                      }`}>{r.estado}</span>
+                      <Situacion r={r} />
                     </Td>
                     <Td className="text-right">
                       {/* «Crear link de pago» y «Generar plan de pago» en cada venta por cobrar (Diego, 19/11). */}
@@ -728,14 +740,15 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Mobile cards */}
           <div className="md:hidden divide-y divide-border">
             {visibleItems.map((r: any) => (
-              <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-                  <span className="min-w-0 text-[13px] font-medium break-words">{r.cliente || 'Sin nombre'}</span>
+              <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  <Iniciales nombre={r.cliente} neutro className="row-span-3 self-start" />
+                  <span className="min-w-0 text-sm font-medium break-words">{r.cliente || 'Sin nombre'}</span>
                   <span className="text-right text-[13px] font-semibold tabular-nums">{fmt(r.total)}</span>
                   <span className="truncate text-xs text-muted-foreground">{decodificarEntidades(r.producto) || '—'}</span>
                   <span className={`text-right text-xs ${r.estado === 'pagado' ? 'text-muted-foreground' : 'font-medium text-warning-soft-foreground'}`}>
-                    {r.estado === 'pagado' ? 'Pagado' : r.estado === 'parcial' ? `Pagado ${fmt(r.pagado)}` : 'Pendiente'}
+                    {r.estado === 'pagado' ? 'Pagado' : r.estado === 'parcial' ? `Faltan ${euros(Number(r.total || 0) - Number(r.pagado || 0))}` : 'Sin cobrar'}
                   </span>
-                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-tenue">
                     {formatDate(r.fecha)}{r.factura ? ` · ${r.factura}` : ''}
                     {/* Una venta es lo normal y no se dice; la cuota, la misma venta y la compartida, sí. */}
                     {(r.tipo !== 'venta' || r.compartida) && <Tipo tipo={r.tipo} compartida={r.compartida} />}

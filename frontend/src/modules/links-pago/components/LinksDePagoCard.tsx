@@ -135,7 +135,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
       <div data-recorrido="links-lista">
       {cargando && <p className="text-xs text-muted-foreground">Cargando…</p>}
       {!cargando && links.length === 0 && (
-        <p className="text-sm text-muted-foreground">Todavía no se le ha mandado ningún link de pago.</p>
+        <p className="text-[13px] text-muted-foreground">Todavía no se le ha mandado ningún link de pago.</p>
       )}
       {!cargando && links.length > 0 && (
         <ul className="divide-y divide-border">
@@ -144,7 +144,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
             const est = ESTADOS[l.estado] || ESTADOS.creado;
             return (
               <li key={l.id} className="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${est.tono}`}>{est.texto}</span>
+                <span className={`whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${est.tono}`}>{est.texto}</span>
                 <span className="font-semibold tabular-nums">{dinero(l.importe, l.moneda)}</span>
                 {Number(l.descuento_pct) > 0 && (
                   <span className="text-xs text-muted-foreground">−{Number(l.descuento_pct)} %</span>

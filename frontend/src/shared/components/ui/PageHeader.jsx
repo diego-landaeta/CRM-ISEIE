@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { CaretLeft } from '@phosphor-icons/react';
 import { useCabecera } from '@/shared/components/layout/CabeceraContext';
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { cn } from '@/shared/lib/utils';
 
 /**
@@ -28,6 +29,9 @@ import { cn } from '@/shared/lib/utils';
  *    pequeno, que es donde se busca el camino de vuelta.
  *  - detalle: un dato corto que SÍ se ve al lado del título, en gris (el día en
  *    «Hoy»). El subtítulo no se ve en la barra; este sí, y solo lo pone quien lo pide.
+ *  - alVolver, persona, estado: la cabecera de una FICHA (una venta, un cliente),
+ *    con la misma forma que la del prospecto: la flecha, sus iniciales, el nombre
+ *    y su estado en una píldora.
  */
 export default function PageHeader({
   title,
@@ -37,6 +41,9 @@ export default function PageHeader({
   breadcrumbs = null,
   backTo = null,
   backLabel = 'Volver',
+  alVolver = null,
+  persona = null,
+  estado = null,
   className = '',
 }) {
   const ctx = useCabecera();
@@ -60,6 +67,18 @@ export default function PageHeader({
     </Link>
   );
 
+  const flecha = alVolver && (
+    <button
+      type="button"
+      onClick={alVolver}
+      aria-label="Volver a la página anterior"
+      title="Volver a la página anterior"
+      className="-ml-2 grid h-8 w-8 flex-none place-items-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <CaretLeft size={16} aria-hidden="true" />
+    </button>
+  );
+
   if (ctx) {
     // El hueco llega en el render siguiente al de la barra. Un fotograma sin
     // titulo se nota menos que el titulo saltando de sitio.
@@ -80,9 +99,12 @@ export default function PageHeader({
           {/* Rediseño #1441: en la barra, solo el título; el subtítulo, al pasar
               el ratón y para lectores de pantalla (la barra no se parte en dos). */}
           {/* Con detalle, título y dato en una línea, a 10 px (letra de 13, gris tenue). */}
-          <div className="flex min-w-0 items-baseline gap-2.5">
+          <div className={cn('flex min-w-0 gap-2.5', flecha || persona || estado ? 'items-center' : 'items-baseline')}>
+            {flecha}
+            {persona && <Iniciales nombre={persona} neutro className="max-sm:hidden" />}
             <h1 className="truncate text-[15px] font-semibold leading-tight max-lg:text-[17px]" title={typeof subtitle === 'string' ? subtitle : undefined}>{title}</h1>
-            {detalle && <span className="min-w-0 truncate text-[13px] text-tenue">{detalle}</span>}
+            {estado && <span className="flex-none max-sm:hidden">{estado}</span>}
+            {detalle && <span className={cn('min-w-0 truncate text-[13px] text-tenue', persona && 'max-md:hidden')}>{detalle}</span>}
           </div>
           {subtitle && <p className="sr-only">{subtitle}</p>}
         </div>
@@ -108,7 +130,13 @@ export default function PageHeader({
       <div className="min-w-0">
         {volver && <div className="mb-1">{volver}</div>}
         {breadcrumbs && <div className="mb-1">{breadcrumbs}</div>}
-        <h1 className="text-titulo truncate">{title}</h1>
+        {flecha || estado ? (
+          <div className="flex min-w-0 items-center gap-2.5">
+            {flecha}
+            <h1 className="text-titulo truncate">{title}</h1>
+            {estado}
+          </div>
+        ) : <h1 className="text-titulo truncate">{title}</h1>}
         {detalle && <p className="text-[13px] text-tenue">{detalle}</p>}
         {subtitle && (
           <p className="text-muted-foreground text-secundario mt-0.5 truncate">{subtitle}</p>

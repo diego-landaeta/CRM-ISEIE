@@ -29,7 +29,7 @@ export default function AccionesCobroVenta({ leadId, conversionId, pendiente, co
   if (pendiente != null && Number(pendiente) <= 0) return null;
 
   const clase = compacto
-    ? 'inline-flex items-center gap-1 h-7 px-1.5 rounded-md text-[12px] text-muted-foreground hover:bg-muted hover:text-foreground'
+    ? 'inline-flex h-7 items-center rounded-[7px] border border-border bg-card px-2.5 text-[12.5px] font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
     : 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted';
   if (comoOpcion) {
     return (
@@ -46,7 +46,7 @@ export default function AccionesCobroVenta({ leadId, conversionId, pendiente, co
 
   const parar = (e: React.MouseEvent) => e.stopPropagation();
   return (
-    <span className={compacto ? "inline-flex gap-0.5 whitespace-nowrap" : "inline-flex gap-1.5"} onClick={parar}>
+    <span className={compacto ? "inline-flex gap-1.5 whitespace-nowrap" : "inline-flex gap-1.5"} onClick={parar}>
       <button type="button" className={clase} data-recorrido="ventas-crear-link" title="Crear un link de pago para esta venta"
         onClick={(e) => { e.stopPropagation(); setAbierto('link'); }}>
         {!compacto && <LinkSimple size={15} weight="bold" aria-hidden="true" />} {compacto ? 'Link' : 'Crear link de pago'}
