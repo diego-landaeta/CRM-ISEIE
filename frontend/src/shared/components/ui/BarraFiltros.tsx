@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { MagnifyingGlass, Broom, ArrowClockwise } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { TIRA_FILTROS } from './FilaFiltros';
 
 /**
  * La barra de filtros de una pantalla: una fila, a la vista.
@@ -93,8 +94,10 @@ export default function BarraFiltros({
     <div className={cn('space-y-2', className)}>
       <div>
         {/* items-start: si los botones bajan de línea, la lupa no se descuelga del buscador. */}
-        <div className={cn('grid items-start gap-2', REJILLA)}>
-          <label className="relative min-w-0">
+        {/* En el móvil, el buscador a lo ancho y lo demás en una tira que se desliza:
+            uno por línea se comían media pantalla. */}
+        <div className={cn('flex flex-wrap items-start gap-2 xl:grid', REJILLA)}>
+          <label className="relative min-w-48 flex-1 max-sm:basis-full xl:min-w-0">
             <span className="sr-only">{placeholder}</span>
             <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
             {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
@@ -108,13 +111,14 @@ export default function BarraFiltros({
             />
           </label>
 
+          <div className={cn('empty:hidden sm:contents', TIRA_FILTROS)}>
           {desplegables.map((d) => (
             <select
               key={d.nombre}
               aria-label={d.nombre}
               value={d.valor}
               onChange={(e) => d.onChange(e.target.value)}
-              className={CAMPO}
+              className={cn(CAMPO, 'min-w-0')}
             >
               {d.opciones.map((o) => (
                 <option key={o.value || o.label} value={o.value}>{o.label}</option>
@@ -124,7 +128,7 @@ export default function BarraFiltros({
 
           {/* flex-wrap: con tres desplegables y un `extra` (Soporte, como admin) la fila
               no cabía a 1280 px con el menú abierto y la página se salía 82 px (QA, 07/12). */}
-          <div className="flex flex-wrap items-center justify-end gap-1.5">
+          <div className={cn('flex items-center gap-1.5 empty:hidden max-sm:gap-2 sm:flex-wrap sm:justify-end', extra && !enUnaFila && 'xl:col-span-full')}>
             {extra}
             {onLimpiar && hayFiltros && (
               <button
@@ -154,6 +158,7 @@ export default function BarraFiltros({
                 )}
               </button>
             )}
+          </div>
           </div>
         </div>
       </div>

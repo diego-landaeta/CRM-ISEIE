@@ -319,8 +319,8 @@ export default function WebhookDetailPage() {
                 <p className="font-medium text-foreground">A) Cloudflare Email Routing (gratis)</p>
                 <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
                   <li>En Cloudflare → tu dominio → Email Routing → Routes</li>
-                  <li>Crea una dirección: <code className="bg-muted/40 px-1 rounded">leads-{webhook.embed_id?.slice(4, 12)}@tudominio.com</code></li>
-                  <li>Acción: <strong>Send to a Worker</strong>. Worker hace <code className="bg-muted/40 px-1 rounded">fetch(POST a este URL con el email parseado como JSON)</code></li>
+                  <li>Crea una dirección: <code className="bg-muted/40 px-1 rounded break-all">leads-{webhook.embed_id?.slice(4, 12)}@tudominio.com</code></li>
+                  <li>Acción: <strong>Send to a Worker</strong>. Worker hace <code className="bg-muted/40 px-1 rounded break-all">fetch(POST a este URL con el email parseado como JSON)</code></li>
                   <li>En Elementor configuras el form para enviar al email creado arriba</li>
                 </ol>
               </div>
@@ -336,7 +336,7 @@ export default function WebhookDetailPage() {
                 <p className="font-medium text-foreground">C) Mailgun Routes</p>
                 <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
                   <li>Mailgun → Routes → Create Route</li>
-                  <li>Action: <code className="bg-muted/40 px-1 rounded">forward("{mailhookUrl}")</code></li>
+                  <li>Action: <code className="bg-muted/40 px-1 rounded break-all">forward("{mailhookUrl}")</code></li>
                   <li>Apunta tu MX al subdominio Mailgun</li>
                 </ol>
               </div>

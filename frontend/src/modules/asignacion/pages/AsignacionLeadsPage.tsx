@@ -1,7 +1,7 @@
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, ListBullets, GlobeHemisphereWest,
+  Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -477,7 +477,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
   return (
     <section className="space-y-3 pt-4" aria-labelledby="asig-registro">
       <div className="flex flex-wrap items-center gap-2 px-4 lg:px-6">
-        <h2 id="asig-registro" className="mr-auto flex items-center gap-2 font-semibold"><ListBullets size={16} /> Registro de decisiones
+        <h2 id="asig-registro" className="mr-auto flex items-center gap-2 font-semibold">Registro de decisiones
           {vista.tipo !== 'todo' && <span className="text-xs font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
         </h2>
         {campusAElegir.length > 1 && (
@@ -494,7 +494,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
       </div>
       <div className="overflow-x-auto border-y border-border bg-card">
         <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
-          <thead className="text-left text-[12px] text-muted-foreground">
+          <thead className={cn('text-left text-[12px] text-muted-foreground', !filas.length && 'max-sm:hidden')}>
             <tr><th className="px-3 py-2">Cuándo</th><th className="px-3 py-2">Campus · formulario</th><th className="px-3 py-2">Escenario</th><th className="px-3 py-2">Gestora · por qué</th><th className="px-3 py-2">Envío</th></tr>
           </thead>
           <tbody>

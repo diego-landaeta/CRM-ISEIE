@@ -65,7 +65,7 @@ import { RECORRIDOS_DIPLOMAS, type IdRecorridoDiplomas } from '@/shared/lib/reco
 const EN_ESTE_CRM = {
   pagosDeTodos: '',
   sincronizarConCampus: '',
-  ventasFiltros: 'Elige el curso y, si llevas equipo, de quién ver las ventas. El campus se elige arriba, en el menú. Abre con este mes: cambia las fechas o usa «Rápido». «Quitar filtros» lo deja como al entrar.',
+  ventasFiltros: 'Elige el curso y, si llevas equipo, de quién ver las ventas, dentro de «Filtros». El campus se elige arriba, en el menú. Abre con este mes: cambia el periodo o pulsa «Elegir fechas». «Quitar filtros» lo deja como al entrar.',
   ventasNueva: 'Para registrar una venta a mano: buscas al cliente, eliges el producto y pones el importe, cómo paga y, si es a plazos, sus cuotas. Al guardarla sale en la lista.',
 };
 
@@ -271,23 +271,23 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('factura-editar'),
         titulo: 'Editar',
-        texto: '«Editar» abre la factura para corregir los datos del cliente, el concepto, el IVA o las fechas de emisión y de pago. El número se queda igual.',
+        texto: 'En el «⋮» de cada factura, «Editar» abre la factura para corregir los datos del cliente, el concepto, el IVA o las fechas de emisión y de pago. El número se queda igual.',
       },
       {
         donde: anclaje('factura-eliminar'),
         titulo: 'Borrar, solo si se emitió por error',
-        texto: 'La papelera borra una factura emitida por error (duplicada, a quien no era), con su motivo, que queda en el Registro. Solo si no se ha enviado, no tiene cobro y es la última de su serie, y con el permiso «Eliminar una emitida por error». Si no, o si la factura era buena, anúlala: así queda su abono.',
+        texto: '«⋮ › Eliminar» borra una factura emitida por error (duplicada, a quien no era), con su motivo, que queda en el Registro. Solo si no se ha enviado, no tiene cobro y es la última de su serie, y con el permiso «Eliminar una emitida por error». Si no, o si la factura era buena, anúlala: así queda su abono.',
       },
       {
         donde: anclaje('factura-devolver-cola'),
         permiso: 'facturas.devolver_a_cola',
         titulo: 'Mal emitida y sin enviar',
-        texto: '«Devolver a la cola» borra tu factura mal emitida que aún no se ha enviado y es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número.',
+        texto: '«⋮ › Devolver a la cola» borra tu factura mal emitida que aún no se ha enviado y es la última de su serie: su cobro vuelve a «Pendientes de facturar» y la buena sale con el mismo número.',
       },
       {
         donde: anclaje('factura-anular'),
         titulo: 'Anular con su motivo',
-        texto: 'Pulsa «Anular» y escribe el motivo: cliente equivocado, cobro devuelto, emitida dos veces… Queda apuntado quién la anuló, cuándo y por qué.',
+        texto: 'Pulsa «⋮ › Anular» y escribe el motivo: cliente equivocado, cobro devuelto, emitida dos veces… Queda apuntado quién la anuló, cuándo y por qué.',
       },
       {
         donde: anclaje('facturas-pestanas'),
@@ -337,17 +337,17 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
         donde: anclaje('stripe-asociar'),
         permiso: 'stripe.edit',
         titulo: 'Asociar un pago',
-        texto: '«Sin asociar» en rojo es un pago que no está unido a ningún alumno. Pulsa «Asociar», elige su venta y sale su factura.',
+        texto: '«Sin asociar» es un pago que no está unido a ningún alumno. Pulsa «Asociar», elige su venta y sale su factura.',
       },
       {
         donde: anclaje('stripe-sin-asociar'),
         titulo: 'Un pago sin alumno',
-        texto: '«Sin asociar» en rojo es un pago que no está unido a ningún alumno. Pon el correo del pago en la ficha del alumno y pulsa «Sincronizar»: se une solo.',
+        texto: '«Sin asociar» es un pago que no está unido a ningún alumno. Pon el correo del pago en la ficha del alumno y pulsa «Sincronizar»: se une solo.',
       },
       {
         donde: anclaje('stripe-disputa'),
         titulo: 'Un pago en disputa',
-        texto: 'El alumno ha reclamado este pago a su banco. Púlsalo para ver el detalle. Todas las disputas, con su plazo, están en «Disputas de Stripe».',
+        texto: 'El alumno ha reclamado este pago a su banco. Púlsalo para ver el detalle. Todas las disputas, con su plazo, están en «Disputas».',
       },
       {
         titulo: 'Y listo',
@@ -514,7 +514,7 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
       {
         donde: anclaje('ventas-lista'),
         titulo: 'La lista',
-        texto: 'Ventas y cuotas de estas fechas, cada una con su etiqueta: VENTA es nueva; CUOTA, un cobro de una venta anterior; COMPARTIDO, atendida entre dos gestoras. Pulsa una fila para abrir la ficha del prospecto.',
+        texto: 'Ventas y cuotas de estas fechas, cada una con su etiqueta: «Venta» es nueva; «Cuota», un cobro de una venta anterior; «Compartida», atendida entre dos gestoras. Pulsa una fila para abrir la ficha del prospecto.',
       },
       {
         donde: anclaje('ventas-crear-link'),

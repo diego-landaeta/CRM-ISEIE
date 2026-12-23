@@ -67,6 +67,9 @@ function calcular(clave: string): Rango {
     return { from: iso(lunesPasado), to: iso(domingoPasado) };
   }
 
+  // Del 1 de enero a hoy. Solo sale donde se pide con `esteAno` (`SelectorPeriodo`).
+  if (clave === 'ano') return { from: iso(new Date(hoy.getFullYear(), 0, 1)), to: iso(hoy) };
+
   if (clave === 'mes') {
     return { from: iso(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), to: iso(hoy) };
   }
@@ -78,7 +81,7 @@ function calcular(clave: string): Rango {
   return { from: iso(primeroDelPasado), to: iso(ultimoDelPasado) };
 }
 
-const ATAJOS: { clave: string; texto: string }[] = [
+export const ATAJOS: { clave: string; texto: string }[] = [
   { clave: 'hoy', texto: 'Hoy' },
   { clave: 'ayer', texto: 'Ayer' },
   { clave: 'semana', texto: 'Esta semana' },
@@ -86,6 +89,8 @@ const ATAJOS: { clave: string; texto: string }[] = [
   { clave: 'mes', texto: 'Este mes' },
   { clave: 'pasado', texto: 'Mes pasado' },
 ];
+
+export const ESTE_ANO = { clave: 'ano', texto: 'Este año' };
 
 export default function RangoRapido({
   valor,

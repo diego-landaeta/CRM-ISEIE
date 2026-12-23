@@ -8,7 +8,8 @@ import { Question, ArrowSquareOut } from '@phosphor-icons/react';
  *
  * Plegado con un botón «Cómo se rellena, paso a paso». Sale abierto la primera
  * vez si la tarjeta aún no está configurada (`abiertoAlEmpezar`), que es
- * cuando hace falta.
+ * cuando hace falta. En el móvil sale siempre plegado: abierto llenaba la pantalla
+ * entera y los campos quedaban debajo, sin verse.
  */
 export default function PasoAPaso({
   que, pasos, alGuardar, comprobar, abiertoAlEmpezar = false, etiqueta = 'Cómo se rellena, paso a paso', id,
@@ -27,7 +28,8 @@ export default function PasoAPaso({
   id?: string;
 }) {
   const [abierto, setAbierto] = useState<boolean | null>(null);
-  const visible = abierto ?? abiertoAlEmpezar;
+  const [enMovil] = useState(() => window.innerWidth < 640);
+  const visible = abierto ?? (abiertoAlEmpezar && !enMovil);
   return (
     <div data-paso-a-paso={id}>
       <button type="button" onClick={() => setAbierto(!visible)} aria-expanded={visible}

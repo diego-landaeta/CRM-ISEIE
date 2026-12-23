@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { LinkSimple, CalendarCheck } from '@phosphor-icons/react';
+import { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 import usePermission from '@/shared/hooks/usePermission';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 
@@ -12,14 +13,14 @@ const PlanDePagoDialog = lazy(() => import('./PlanDePagoDialog'));
   la lista de Ventas y en la cabecera de la ficha de la venta. Solo con los links
   encendidos y el permiso de crearlos; una venta ya cobrada entera no los enseña.
 */
-export default function AccionesCobroVenta({ leadId, conversionId, pendiente, compacto = false, soloPlan = false }: {
+export default function AccionesCobroVenta({ leadId, conversionId, pendiente, compacto = false, comoOpcion = false }: {
   leadId?: number | null;
   conversionId: number;
   /** Lo que queda por cobrar; 0 = cobrada entera (no se enseñan). Sin dato, se enseñan. */
   pendiente?: number | null;
   compacto?: boolean;
-  /** Solo «Generar plan de pago» (donde «Crear link de pago» ya está al lado). */
-  soloPlan?: boolean;
+  /** Solo «Generar plan de pago», como opción de un «⋮» («Crear link de pago» ya está al lado). */
+  comoOpcion?: boolean;
 }) {
   const { can } = usePermission();
   const encendidos = useLinksPagoEncendidos();
@@ -30,13 +31,26 @@ export default function AccionesCobroVenta({ leadId, conversionId, pendiente, co
   const clase = compacto
     ? 'inline-flex items-center gap-1 h-7 px-1.5 rounded-md text-[12px] text-muted-foreground hover:bg-muted hover:text-foreground'
     : 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted';
+  if (comoOpcion) {
+    return (
+      <>
+        <OpcionMenu icono={<CalendarCheck size={16} />} title="Un link de pago por cada cuota pendiente" onClick={() => setAbierto('plan')}>
+          Generar plan de pago
+        </OpcionMenu>
+        <Suspense fallback={null}>
+          {abierto === 'plan' && <PlanDePagoDialog conversionId={conversionId} onClose={() => setAbierto(null)} />}
+        </Suspense>
+      </>
+    );
+  }
+
   const parar = (e: React.MouseEvent) => e.stopPropagation();
   return (
     <span className={compacto ? "inline-flex gap-0.5 whitespace-nowrap" : "inline-flex gap-1.5"} onClick={parar}>
-      {!soloPlan && <button type="button" className={clase} data-recorrido="ventas-crear-link" title="Crear un link de pago para esta venta"
+      <button type="button" className={clase} data-recorrido="ventas-crear-link" title="Crear un link de pago para esta venta"
         onClick={(e) => { e.stopPropagation(); setAbierto('link'); }}>
         {!compacto && <LinkSimple size={15} weight="bold" aria-hidden="true" />} {compacto ? 'Link' : 'Crear link de pago'}
-      </button>}
+      </button>
       <button type="button" className={clase} data-recorrido="ventas-plan-pago" title="Un link de pago por cada cuota pendiente"
         onClick={(e) => { e.stopPropagation(); setAbierto('plan'); }}>
         {!compacto && <CalendarCheck size={15} weight="bold" aria-hidden="true" />} {compacto ? 'Plan' : 'Generar plan de pago'}

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle, WarningCircle, PlugsConnected, Power, CircleDashed } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 /**
@@ -94,13 +93,12 @@ const AYUDA: Record<Estado, string> = {
 };
 
 export function Pastilla({ estado, compacta = false, texto }: { estado: Estado; compacta?: boolean; texto?: string }) {
-  const base = `inline-flex items-center gap-1 font-bold rounded-full whitespace-nowrap ${compacta ? 'text-[10px] px-2 py-0.5' : 'text-[11px] px-2.5 py-1'}`;
-  const icono = { size: compacta ? 10 : 12, weight: 'fill' as const };
-  if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle {...icono} /> {texto ?? TEXTO.ok}</span>;
-  if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle {...icono} /> {texto ?? TEXTO.error}</span>;
-  if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}><CircleDashed {...icono} /> {texto ?? TEXTO.sin_probar}</span>;
-  if (estado === 'apagado') return <span className={`${base} bg-muted text-muted-foreground`}><Power {...icono} /> {texto ?? TEXTO.apagado}</span>;
-  return <span className={`${base} bg-warning-soft text-warning-soft-foreground`}><PlugsConnected {...icono} /> {texto ?? TEXTO.sin}</span>;
+  const base = `inline-flex items-center gap-1 font-medium rounded-full whitespace-nowrap ${compacta ? 'text-[11.5px] px-2 py-px' : 'text-xs px-2.5 py-0.5'}`;
+  if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}>{texto ?? TEXTO.ok}</span>;
+  if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}>{texto ?? TEXTO.error}</span>;
+  if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>{texto ?? TEXTO.sin_probar}</span>;
+  if (estado === 'apagado') return <span className={`${base} bg-muted text-muted-foreground`}>{texto ?? TEXTO.apagado}</span>;
+  return <span className={`${base} bg-warning-soft text-warning-soft-foreground`}>{texto ?? TEXTO.sin}</span>;
 }
 
 /** El resumen de una conexión: con un campus, su estado; con varios, «Conectado en 3 de 5». */
@@ -173,14 +171,15 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
   // Rediseño #1441 (pasada 3), como «Conexiones» en la propuesta (mocks/v2/ajustes.png): una fila
   // por servicio —nombre, para qué sirve, su estado y el botón— agrupadas, sin tarjetas en rejilla.
   const BOTON = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-  const FILA = 'flex items-center gap-4 py-3';
+  // En el móvil el estado va debajo del nombre: al lado dejaba la frase en cuatro líneas de tres palabras.
+  const FILA = 'flex items-center gap-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1.5';
+  const ESTADO = 'shrink-0 max-sm:col-start-1 max-sm:row-start-2';
   return (
     <section aria-labelledby="panel-conexiones-titulo" className="space-y-6" data-testid="panel-conexiones">
       <div>
         <h2 id="panel-conexiones-titulo" className="text-[15px] font-semibold">Tus conexiones</h2>
         <p className="mt-0.5 text-[13px] text-muted-foreground">
-          Aquí el CRM se conecta con las herramientas que ya usáis. Cada una dice si funciona y, si falta algo,
-          {varios ? ' pulsa su estado en la tabla de abajo para conectarla en ese campus.' : ' pulsa «Conectar» y te lleva al paso a paso.'}
+          {varios ? 'Pulsa un estado en la tabla de abajo para conectarlo en ese campus.' : '«Conectar» te lleva al paso a paso de cada una.'}
         </p>
         <p className="mt-1 text-[13px] font-medium" data-testid="panel-conexiones-faltan">
           {faltan === 0 ? 'Todo lo que se puede conectar está conectado.' : faltan === 1 ? 'Falta 1 conexión por hacer.' : `Faltan ${faltan} conexiones por hacer.`}
@@ -197,7 +196,7 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
                   <p className="text-sm font-semibold">{def.nombre}</p>
                   <p className="text-[13px] text-muted-foreground">{def.frase}</p>
                 </div>
-                <span className="shrink-0" title={AYUDA[estado]}>
+                <span className={ESTADO} title={AYUDA[estado]}>
                   <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
                 </span>
                 {!varios && uno && estado !== 'apagado' && (
@@ -221,7 +220,7 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
                   <p className="text-sm font-semibold">{e.nombre}</p>
                   <p className="text-[13px] text-muted-foreground">{e.frase}</p>
                 </div>
-                <span className="shrink-0" title={AYUDA[e.estado]}><Pastilla estado={e.estado} compacta /></span>
+                <span className={ESTADO} title={AYUDA[e.estado]}><Pastilla estado={e.estado} compacta /></span>
                 {e.estado !== 'apagado' && (
                   <button type="button" onClick={() => alElegir(null, 'monitask')} className={BOTON}
                     aria-label={`${e.estado === 'ok' ? 'Revisar' : 'Conectar'} ${e.nombre}`}>

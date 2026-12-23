@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import client from '@/shared/api/client';
+import { Seccion } from '@/shared/components/ui/Seccion';
 
 /**
  * Quién ha pedido la lectura de los chats de una empresa (Diego, 23/12/2026):
@@ -70,36 +71,50 @@ export default function QuienLoHaPedido({ empresaId, nombre, recargar }: {
   }, [empresaId, recargar]);
 
   return (
-    <section aria-label="Quién lo ha pedido" className="bg-card border border-border rounded-md p-4 space-y-3">
-      <h2 className="font-semibold">Quién lo ha pedido</h2>
-      <p className="text-sm text-muted-foreground">Quién ha conectado un Claude a {nombre} y cada día que se han leído sus chats.</p>
-      {fallo ? <p role="alert" className="text-sm text-destructive">No se pudo cargar: {fallo}</p>
-        : !filas ? <p className="text-sm text-muted-foreground">Cargando…</p>
-        : !filas.length ? <p className="text-sm text-muted-foreground">Nadie lo ha pedido todavía.</p>
+    <Seccion aria-label="Quién lo ha pedido" titulo="Quién lo ha pedido" sinRelleno
+      detalle={<>Quién ha conectado un Claude a {nombre} y cada día que se han leído sus chats.</>}>
+      {fallo ? <p role="alert" className="px-4 pb-4 text-[13px] text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>
+        : !filas ? <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+        : !filas.length ? <p className="px-4 pb-4 text-[13px] text-muted-foreground lg:px-6">Nadie lo ha pedido todavía.</p>
         : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th className="py-1.5 pr-3 font-semibold">Cuándo</th>
-                  <th className="py-1.5 px-3 font-semibold">Quién</th>
-                  <th className="py-1.5 px-3 font-semibold">Qué</th>
-                  <th className="py-1.5 pl-3 font-semibold">Resultado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((f, i) => (
-                  <tr key={`${f.cuando}-${f.que}-${i}`} className="border-b border-border/60 last:border-0 align-top">
-                    <td className="py-1.5 pr-3 whitespace-nowrap text-muted-foreground tabular-nums">{cuando(f.cuando)}</td>
-                    <td className="py-1.5 px-3 font-medium">{f.persona ?? 'Usuario borrado'}</td>
-                    <td className="py-1.5 px-3">{quePaso(f)}</td>
-                    <td className={`py-1.5 pl-3 ${f.fallos ? 'text-destructive' : 'text-muted-foreground'}`}>{resultado(f)}</td>
+          <>
+            {/* En el móvil, cada paso en dos líneas: quién y cuándo, y debajo qué hizo. */}
+            <ul className="divide-y divide-border border-t border-border sm:hidden">
+              {filas.map((f, i) => (
+                <li key={`${f.cuando}-${f.que}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 py-3">
+                  <span className="min-w-0 break-words text-[13px] font-medium">{f.persona ?? 'Usuario borrado'}</span>
+                  <span className="text-xs tabular-nums text-muted-foreground">{cuando(f.cuando)}</span>
+                  <span className="col-span-2 text-xs text-muted-foreground">
+                    {quePaso(f)}
+                    {resultado(f) && <span className={f.fallos ? 'text-destructive-soft-foreground' : undefined}> · {resultado(f)}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="border-y border-border bg-muted/40 text-left text-xs text-muted-foreground">
+                    <th className="py-2 pl-4 pr-3 font-medium lg:pl-6">Cuándo</th>
+                    <th className="px-3 py-2 font-medium">Quién</th>
+                    <th className="px-3 py-2 font-medium">Qué</th>
+                    <th className="py-2 pl-3 pr-4 font-medium lg:pr-6">Resultado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filas.map((f, i) => (
+                    <tr key={`${f.cuando}-${f.que}-${i}`} className="border-b border-border align-top last:border-0">
+                      <td className="whitespace-nowrap py-2.5 pl-4 pr-3 tabular-nums text-muted-foreground lg:pl-6">{cuando(f.cuando)}</td>
+                      <td className="px-3 py-2.5 font-medium">{f.persona ?? 'Usuario borrado'}</td>
+                      <td className="px-3 py-2.5">{quePaso(f)}</td>
+                      <td className={`py-2.5 pl-3 pr-4 lg:pr-6 ${f.fallos ? 'text-destructive-soft-foreground' : 'text-muted-foreground'}`}>{resultado(f)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-    </section>
+    </Seccion>
   );
 }

@@ -102,11 +102,11 @@ export default function FacturacionAutomaticaPage() {
             : 'Apagada en este servidor: las facturas se emiten desde la cola, como siempre.')
           : 'Cargando…'}
         actions={(
-          <span className="flex flex-wrap gap-2">
+          <span className="flex sm:gap-2">
             <VerRecorrido id="facturacion-automatica" listo={!cargando} />
-            <button type="button" onClick={cargar}
+            <button type="button" onClick={cargar} aria-label="Actualizar" title="Actualizar"
               className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
-              <ArrowClockwise size={14} /> Actualizar
+              <ArrowClockwise size={14} /> <span className="max-sm:hidden">Actualizar</span>
             </button>
           </span>
         )}
@@ -178,7 +178,7 @@ export default function FacturacionAutomaticaPage() {
       <section className="border-b border-border bg-card" data-recorrido="fa-formularios">
         <div className="px-4 pt-5 pb-2 flex flex-wrap items-center justify-between gap-2 lg:px-6">
           <h2 className="font-semibold text-sm">Formularios de datos fiscales</h2>
-          <div className="inline-flex flex-wrap gap-1 text-xs font-medium">
+          <div className="-mx-2.5 flex max-w-[calc(100%+1.25rem)] gap-1 overflow-x-auto whitespace-nowrap text-xs font-medium sin-barra">
             {FILTROS.map(([k, t]) => (
               <button key={k} type="button" onClick={() => setFiltro(k)} aria-pressed={filtro === k}
                 className={`h-7 px-2.5 rounded-[7px] ${filtro === k ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'}`}>{t}</button>

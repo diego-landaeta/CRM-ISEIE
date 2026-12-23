@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowSquareOut, ArrowsClockwise, Buildings, GraduationCap, EnvelopeSimple, CheckCircle, NotePencil } from '@phosphor-icons/react';
+import { ArrowSquareOut, ArrowsClockwise, EnvelopeSimple, CheckCircle, NotePencil } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import MenuAcciones, { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
@@ -13,6 +16,8 @@ import { MOTIVOS_DISPUTA, ESTADOS_DISPUTA } from '@/shared/lib/disputasStripe';
 import usePermission from '@/shared/hooks/usePermission';
 import DisputaGestionDialog from '../components/DisputaGestionDialog';
 import DisputasAvisosDialog from '../components/DisputasAvisosDialog';
+
+const FILTRO = 'h-8 min-w-0 max-w-[14rem] rounded-md border border-border bg-card px-2 text-[13px]';
 
 /*
   DISPUTAS DE STRIPE (#396).
@@ -220,23 +225,24 @@ export default function DisputasStripePage() {
   return (
     <Pantalla>
       <PageHeader
-        title="Disputas de Stripe"
+        title="Disputas"
         subtitle="Las abiertas de cada cuenta de Stripe, por empresa y por campus. Se responden en Stripe."
         actions={(
           <div className="flex flex-wrap gap-2">
           {/* El recorrido de la pantalla (18/11). */}
           <VerRecorrido id="disputas-stripe" listo={!cargando} />
-          <button type="button" onClick={() => setVerAvisos(true)} data-recorrido="disputas-avisos"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <EnvelopeSimple size={14} weight="bold" /> A quién avisa
-          </button>
           {unCampus && (
           <button type="button" onClick={traerAhora} disabled={trayendo} data-recorrido="disputas-traer"
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <ArrowsClockwise size={14} weight="bold" className={trayendo ? 'animate-spin' : ''} />
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <ArrowsClockwise size={14} className={trayendo ? 'animate-spin' : ''} />
             {trayendo ? 'Trayendo…' : 'Traer ahora'}
           </button>
           )}
+          <span data-recorrido="disputas-avisos" className="inline-flex">
+            <MenuAcciones>
+              <OpcionMenu icono={<EnvelopeSimple size={16} />} onClick={() => setVerAvisos(true)}>A quién avisa</OpcionMenu>
+            </MenuAcciones>
+          </span>
           </div>
         )}
       />
@@ -272,67 +278,38 @@ export default function DisputasStripePage() {
       )}
 
       {/* Controles: la vista (empresa / campus), el estado y el plazo. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-2.5 lg:px-6" data-recorrido="disputas-controles">
-        <div role="group" aria-label="Agrupar por" className="inline-flex gap-1">
-          {([['empresa', 'Por empresa', Buildings], ['proyecto', 'Por campus', GraduationCap]] as const).map(([v, t, I]) => (
-            <button key={v} type="button" onClick={() => setVista(v)} aria-pressed={vista === v}
-              className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${vista === v ? 'bg-muted font-semibold text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'}`}>
-              <I size={14} /> {t}
-            </button>
-          ))}
-        </div>
-        <label className="text-[13px] inline-flex items-center gap-1.5">
-          <span className="text-muted-foreground">Ver</span>
-          <select value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)}
-            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]">
-            <option value="abiertas">Abiertas</option>
-            <option value="cerradas">Cerradas</option>
-            <option value="todas">Todas</option>
-          </select>
-        </label>
-        <label className="text-[13px] inline-flex items-center gap-1.5">
-          <span className="text-muted-foreground">Vencen en</span>
-          <select value={dias} onChange={(e) => setDias(Number(e.target.value))}
-            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]">
-            {[3, 7, 14, 30].map((n) => <option key={n} value={n}>{n} días</option>)}
-          </select>
-        </label>
+      <FilaFiltros recorrido="disputas-controles">
+        <select value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)} aria-label="Ver" className={FILTRO}>
+          <option value="abiertas">Abiertas</option>
+          <option value="cerradas">Cerradas</option>
+          <option value="todas">Todas las disputas</option>
+        </select>
+        <select value={dias} onChange={(e) => setDias(Number(e.target.value))} aria-label="Vencen en" className={FILTRO}>
+          {[3, 7, 14, 30].map((n) => <option key={n} value={n}>Vencen en {n} días</option>)}
+        </select>
         {empresas.length > 1 && (
-          <label className="text-[13px] inline-flex items-center gap-1.5">
-            <span className="text-muted-foreground">Empresa</span>
-            <select value={empresa} onChange={(e) => { setEmpresa(e.target.value); setCampus(''); }} aria-label="Empresa"
-              className="h-8 rounded-md border border-border bg-card px-2 text-[13px] max-w-[12rem]">
-              <option value="">Todas</option>
-              {empresas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-            </select>
-          </label>
+          <select value={empresa} onChange={(e) => { setEmpresa(e.target.value); setCampus(''); }} aria-label="Empresa" className={FILTRO}>
+            <option value="">Todas las empresas</option>
+            {empresas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
         )}
         {campusOpciones.length > 1 && (
-          <label className="text-[13px] inline-flex items-center gap-1.5">
-            <span className="text-muted-foreground">Campus</span>
-            <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus"
-              className="h-8 rounded-md border border-border bg-card px-2 text-[13px] max-w-[12rem]">
-              <option value="">Todos</option>
-              {campusOpciones.map((c) => <option key={c.project_id} value={c.project_id}>{c.proyecto}</option>)}
-            </select>
-          </label>
+          <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus" className={FILTRO}>
+            <option value="">Todos los campus</option>
+            {campusOpciones.map((c) => <option key={c.project_id} value={c.project_id}>{c.proyecto}</option>)}
+          </select>
         )}
-        <label className="text-[13px] inline-flex items-center gap-1.5">
-          <span className="text-muted-foreground" title="Las disputas que entraron desde esta fecha">Desde</span>
-          <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} aria-label="Entraron desde"
-            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
-        </label>
-        <label className="text-[13px] inline-flex items-center gap-1.5">
-          <span className="text-muted-foreground">hasta</span>
-          <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)}
-            aria-invalid={fechasAlReves || undefined}
-            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
-        </label>
+        {/* La fecha en que entró la disputa. */}
+        <SelectorPeriodo id="disputas" valor={{ from: desde, to: hasta }} alElegir={(r) => { setDesde(r.from); setHasta(r.to); }} />
+        <select value={vista} onChange={(e) => setVista(e.target.value as typeof vista)} aria-label="Agrupar por" className={`${FILTRO} sm:ml-auto`}>
+          <option value="empresa">Por empresa</option>
+          <option value="proyecto">Por campus</option>
+        </select>
         {hayFiltro && (
           <button type="button" onClick={() => { setEmpresa(''); setCampus(''); setDesde(''); setHasta(''); }}
             className="h-8 px-1 text-[13px] text-primary hover:underline">Quitar filtros</button>
         )}
-      </div>
+      </FilaFiltros>
       {fechasAlReves && <p role="alert" className="px-4 py-2 text-xs text-destructive font-medium lg:px-6">La fecha «desde» va después de «hasta»: no puede haber ninguna.</p>}
 
       {/* El resumen del grupo elegido: abiertas e importe de cada empresa o campus. */}

@@ -11,7 +11,7 @@ import { soloFecha } from '@/shared/lib/fechas';
 import { useEffect, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
-import { CreditCard, User, Receipt, CheckCircle } from '@phosphor-icons/react';
+import { CreditCard, User } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, textoDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '../lib/datosFiscalesCola';
@@ -268,46 +268,42 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
   const cola = estado.cola || [];
   if (ocultarSiVacia && (estado.pagos_sin_factura || 0) === 0 && (estado.proformas_pendientes?.length || 0) === 0) return null;
 
+  const colaVacia = estado.pagos_sin_factura === 0 && (estado.proformas_pendientes?.length || 0) === 0;
+
   return (
     <>
     {envioDe && (
       <EnvioFacturaDialog conversionId={envioDe.conversion_id} cliente={envioDe.cliente}
         onClose={() => setEnvioDe(null)} onGuardado={() => { cargar(); }} />
     )}
-    <div className="border-b border-border px-4 py-4 lg:px-6" data-recorrido="cola-facturacion">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+    <div className={`border-b border-border px-4 lg:px-6 ${colaVacia ? 'py-3' : 'py-4'}`} data-recorrido="cola-facturacion">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Receipt size={16} /> Cola de facturación{titulo ? ` · ${titulo}` : ''}
-          </h3>
-          <p className="mt-0.5 max-w-[62ch] text-xs text-muted-foreground">
-            Todo cobro sin factura sale aquí por orden de fecha y, dentro del día,
-            por la hora del cargo en Stripe, venga de Stripe o lo registre una
-            gestora. Se emiten en orden para que la numeración no se descoloque.
-          </p>
+          <h3 className="text-sm font-semibold">Cola de facturación{titulo ? ` · ${titulo}` : ''}</h3>
+          {!colaVacia && (
+            <p className="mt-0.5 text-[13px] text-muted-foreground">En orden de fecha, para que la numeración no se descoloque.</p>
+          )}
         </div>
-        <dl className="flex shrink-0 items-baseline gap-6 text-sm">
-          <div>
-            <dt className="text-xs text-muted-foreground">Por generar factura</dt>
-            <dd className="font-semibold tabular-nums">{estado.pagos_sin_factura}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Importe en cola</dt>
-            <dd className="font-semibold tabular-nums">{fmt(estado.importe_sin_factura)}</dd>
-          </div>
-        </dl>
+        {/* Sin nada que facturar, una línea: los dos ceros no dicen nada más. */}
+        {colaVacia ? (
+          <p className="text-[13px] text-muted-foreground">Todo facturado</p>
+        ) : (
+          <dl className="flex shrink-0 items-baseline gap-6 text-sm">
+            <div>
+              <dt className="text-xs text-muted-foreground">Por generar factura</dt>
+              <dd className="font-semibold tabular-nums">{estado.pagos_sin_factura}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Importe en cola</dt>
+              <dd className="font-semibold tabular-nums">{fmt(estado.importe_sin_factura)}</dd>
+            </div>
+          </dl>
+        )}
       </div>
-
-      {estado.pagos_sin_factura === 0 && (estado.proformas_pendientes?.length || 0) === 0 && (
-        <p className="mt-2 flex items-center gap-2 text-xs text-success">
-          <CheckCircle size={14} weight="fill" />
-          Todo facturado: no queda ningún cobro por generar.
-        </p>
-      )}
 
       {(estado.por_dia?.length || 0) > 0 && (
         <div className="mt-4">
-          <h4 className="mb-2 text-xs font-medium text-muted-foreground">Por día</h4>
+          <h4 className="mb-2 text-xs font-medium text-muted-foreground">Por día, desde el más antiguo</h4>
           <div className="flex gap-1.5 flex-wrap">
             {estado.por_dia!.map((d, i) => (
               <span
@@ -323,10 +319,6 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
               </span>
             ))}
           </div>
-          <p className="text-[10px] text-muted-foreground mt-1.5">
-            En verde el día más antiguo, que es por donde toca seguir. Dentro de cada día,
-            por la hora del cargo en Stripe.
-          </p>
         </div>
       )}
 

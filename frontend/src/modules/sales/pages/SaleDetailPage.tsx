@@ -6,6 +6,7 @@ import { incidenciaDe } from '@/modules/conversions/lib/incidenciaCuota';
 import { useNavigate, useParams } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { formatDate } from '@/shared/lib/format';
+import MenuAcciones, { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla, Seccion, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
@@ -90,6 +91,13 @@ function Chip({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'mute'; childr
   return <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${tones[tone]}`}>{children}</span>;
 }
 
+/** «tarjeta_stripe» → «Tarjeta Stripe»: se guarda la clave, se lee el nombre. */
+function metodoLegible(m: string | null): string {
+  if (!m) return '—';
+  const t = m.replace(/_/g, ' ').replace('stripe', 'Stripe').replace('paypal', 'PayPal');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
 export default function SaleDetailPage() {
   const { id } = useParams();
   const { can } = usePermission();
@@ -166,21 +174,18 @@ export default function SaleDetailPage() {
         title={venta.lead_nombre || `Venta #${venta.id}`}
         subtitle={`${venta.producto_contratado || 'Sin programa'} · ${venta.proyecto_nombre || ''}`}
         actions={
-          <span className="flex flex-wrap items-center gap-2">
-            {/* El recorrido de las cuotas y los cobros (#611): solo con el botón (#681). */}
-            <VerRecorrido id="venta-cuotas" />
+          <>
             {/* «Crear link de pago» arriba (Diego, 19/11), con esta venta ya elegida. */}
             <BotonCrearLink leadId={venta.lead_id} conversionId={venta.id} />
-            {/* «Generar plan de pago» (19/11): un link por cuota pendiente. */}
-            <AccionesCobroVenta leadId={venta.lead_id} conversionId={venta.id} pendiente={pendiente} soloPlan />
-            <button
-              type="button"
-              onClick={() => navigate(`/leads/${venta.lead_id}`)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold hover:bg-muted"
-            >
-              <User size={14} weight="bold" /> Ficha del cliente
-            </button>
-          </span>
+            {/* «Generar plan de pago» (un link por cuota pendiente), la ficha y el recorrido de las cuotas. */}
+            <span data-recorrido={pendiente > 0 ? 'ventas-plan-pago' : undefined} className="inline-flex">
+              <MenuAcciones>
+                <AccionesCobroVenta leadId={venta.lead_id} conversionId={venta.id} pendiente={pendiente} comoOpcion />
+                <OpcionMenu icono={<User size={16} />} onClick={() => navigate(`/leads/${venta.lead_id}`)}>Ficha del cliente</OpcionMenu>
+                <VerRecorrido id="venta-cuotas" comoOpcion />
+              </MenuAcciones>
+            </span>
+          </>
         }
       />
 
@@ -198,8 +203,7 @@ export default function SaleDetailPage() {
           guardaba la venta dice otra cosa, se avisa: se corrige venta a venta. */}
       {noCuadra && (
         <p role="alert" className="border-b border-border bg-warning-soft px-4 py-2.5 text-xs text-warning-soft-foreground lg:px-6">
-          El cobrado que tenía apuntado la venta ({fmt(guardado)}) no coincide con sus pagos registrados
-          ({fmt(venta.importe_pagado)}). Aquí se cuenta lo de los pagos. Hay que revisarla: o falta apuntar un pago o sobra el importe.
+          Lo cobrado que tenía apuntado ({fmt(guardado)}) no coincide con sus pagos registrados ({fmt(venta.importe_pagado)}). Revisa si falta un pago o sobra importe.
         </p>
       )}
       {cobradoDeMas > 0.005 && (
@@ -226,7 +230,7 @@ export default function SaleDetailPage() {
           </div>
           <div className="flex justify-between gap-3">
             <span className="text-muted-foreground">Método</span>
-            <span className="font-medium">{venta.metodo_pago || '—'}</span>
+            <span className="font-medium">{metodoLegible(venta.metodo_pago)}</span>
           </div>
           {venta.fecha_compromiso_pago && (
             <div className="flex justify-between gap-3">

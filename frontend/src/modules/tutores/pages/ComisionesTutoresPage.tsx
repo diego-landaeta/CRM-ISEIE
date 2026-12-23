@@ -251,7 +251,7 @@ export default function ComisionesTutoresPage() {
           </select>
         )}
         <label className="inline-flex items-center gap-2 text-[13px]">
-          <span className="text-muted-foreground">Mes</span>
+          <span className="text-muted-foreground max-sm:sr-only">Mes</span>
           <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
             aria-label="Mes"
             className="h-8 px-2 rounded-[7px] border border-border bg-card text-[13px]" />
@@ -266,10 +266,8 @@ export default function ComisionesTutoresPage() {
 
       {ajustes && (
         <p className="border-b border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
-          Se paga un porcentaje de lo <strong className="font-medium text-foreground">cobrado de verdad</strong>, nunca
-          de lo vendido. No se genera nada anterior al{' '}
-          <strong className="font-medium text-foreground tabular-nums">{fechaLegible(String(ajustes.aplica_desde))}</strong>,
-          ni anterior a la fecha de inicio de cada tutor.
+          Un porcentaje de lo cobrado, no de lo vendido, desde el{' '}
+          <span className="tabular-nums" title="Y nunca antes de la fecha de inicio de cada tutor">{fechaLegible(String(ajustes.aplica_desde))}</span>.
         </p>
       )}
 
@@ -300,7 +298,7 @@ export default function ComisionesTutoresPage() {
 
         {!cargando && resumen.length === 0 ? (
           <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
-            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo.`}
+            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa «Calcular» para crearlas a partir de los cobros. Si sigue vacío, revisa las formaciones y fechas de inicio de los tutores.`}
             action={ultimoConComisiones ? (
               <Button type="button" variant="outline" size="sm" onClick={() => setPeriodo(ultimoConComisiones)}>
                 Ver {mesLegible(ultimoConComisiones)}

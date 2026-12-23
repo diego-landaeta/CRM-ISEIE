@@ -67,10 +67,10 @@ export default function PageHeader({
 
     return createPortal(
       <>
-        {/* En el móvil el título no baja de 160px: si con los botones al lado
-            quedaría más estrecho, son los botones los que bajan (Ingresos se
-            quedaba en «Ingr…»). */}
-        <div className="min-w-0 flex-1 max-sm:min-w-40 sm:min-w-32">
+        {/* En el móvil el título no baja de 112px («Ingresos», «Facturas» caben enteros):
+            si con los botones al lado quedaría más estrecho, bajan los botones. Con 160
+            bajaban casi siempre y la cabecera ocupaba dos filas (23/12). */}
+        <div className="min-w-0 flex-1 max-sm:min-w-28 sm:min-w-32">
           {(volver || breadcrumbs) && (
             <div className="flex items-center gap-2 leading-none">
               {volver}

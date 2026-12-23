@@ -178,14 +178,14 @@ export default function CursosPendientesPage() {
       ) : (<>
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {contadores && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            <span><strong className="tabular-nums">{contadores.abiertos}</strong> abiertos</span>
-            <span className={contadores.retrasados ? 'text-destructive font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> retrasados</span>
-            <span><strong className="tabular-nums">{contadores.alumnas_esperando}</strong> alumnas esperando</span>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] max-sm:w-full max-sm:gap-x-3 max-sm:text-xs max-sm:text-muted-foreground">
+            <span><strong className="tabular-nums">{contadores.abiertos}</strong> {contadores.abiertos === 1 ? 'abierto' : 'abiertos'}</span>
+            <span className={contadores.retrasados ? 'text-destructive-soft-foreground font-semibold' : ''}><strong className="tabular-nums">{contadores.retrasados}</strong> {contadores.retrasados === 1 ? 'retrasado' : 'retrasados'}</span>
+            <span><strong className="tabular-nums">{contadores.alumnas_esperando}</strong> {contadores.alumnas_esperando === 1 ? 'alumna esperando' : 'alumnas esperando'}</span>
             {supervisa && <span><strong className="tabular-nums">{contadores.sin_tutora}</strong> sin tutora</span>}
           </div>
         )}
-        <span className="flex-1" />
+        <span className="flex-1 max-sm:hidden" />
         <label className="inline-flex items-center gap-1.5 text-xs">
           <input type="checkbox" checked={soloRetrasados} onChange={(e) => setSoloRetrasados(e.target.checked)} /> Solo retrasados
         </label>

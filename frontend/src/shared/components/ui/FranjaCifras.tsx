@@ -12,7 +12,8 @@ import { cn } from '@/shared/lib/utils';
  *     <CifraFranja titulo="Vencen hoy" cifra="240 €" detalle="2 personas" />
  *   </FranjaCifras>
  *
- * En el móvil, de dos en dos; la última sola ocupa la fila entera.
+ * Por debajo de `lg`, una sola tira baja que se desliza: en rejilla de dos en dos se
+ * comía media pantalla del móvil antes de llegar a la lista.
  */
 export function FranjaCifras({ etiqueta, recorrido, className, children }: {
   etiqueta: string;
@@ -25,9 +26,9 @@ export function FranjaCifras({ etiqueta, recorrido, className, children }: {
       aria-label={etiqueta}
       data-recorrido={recorrido}
       className={cn(
-        'grid grid-cols-2 border-b border-border bg-card [&>*]:border-border/60',
-        'max-lg:[&>*]:border-b max-lg:[&>*:nth-child(odd)]:border-r max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 max-lg:[&>*:last-child:nth-child(odd)]:border-r-0',
-        'lg:flex lg:[&>*+*]:border-l lg:[&>*]:flex-1',
+        'flex border-b border-border bg-card [&>*+*]:border-l [&>*]:border-border/60',
+        'max-lg:overflow-x-auto max-lg:overscroll-x-contain max-lg:sin-barra max-lg:[&>*]:min-w-[6.5rem] max-lg:[&>*]:flex-[1_0_auto]',
+        'lg:[&>*]:flex-1',
         className,
       )}
     >
@@ -72,15 +73,16 @@ export function CifraFranja({ titulo, cifra, detalle, ayuda, tono = 'neutro', on
       {...(onClick ? { type: 'button' as const, onClick } : {})}
       {...(onClick && activo !== undefined ? { 'aria-pressed': activo } : {})}
       className={cn(
-        'block min-w-0 px-4 py-3.5 text-left lg:px-6',
-        onClick && 'transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        'block min-w-0 px-4 py-2.5 text-left lg:px-6 lg:py-3.5',
+        // Un botón centra su contenido en vertical; la cifra va arriba, como las demás.
+        onClick && 'flex flex-col justify-start transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         activo && 'bg-muted/60',
         className,
       )}
       title={ayuda}
     >
       <span className="block truncate text-[12.5px] text-muted-foreground">{titulo}</span>
-      <span className={cn('mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em] [overflow-wrap:anywhere]', TONOS[tono])}>{cifra}</span>
+      <span className={cn('block text-[17px] font-semibold tabular-nums leading-[1.45] lg:mt-0.5 lg:text-xl tracking-[-0.01em] [overflow-wrap:anywhere]', TONOS[tono])}>{cifra}</span>
       {detalle != null && <span className="block truncate text-xs text-tenue">{detalle}</span>}
     </Elemento>
   );

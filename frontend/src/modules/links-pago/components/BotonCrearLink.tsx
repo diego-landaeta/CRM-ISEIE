@@ -33,7 +33,9 @@ export default function BotonCrearLink({ leadId, conversionId, onCreado, classNa
       ) : (
       <button type="button" onClick={() => setAbierto(true)} data-recorrido="links-crear-cabecera" aria-label="Crear link de pago"
         className={`inline-flex items-center gap-[7px] h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 ${className}`}>
-        <LinkSimple size={16} aria-hidden="true" /> {texto}
+        <LinkSimple size={16} aria-hidden="true" />
+        {/* En el móvil, corto: le quitaba el sitio al nombre del cliente. */}
+        <span>{texto.replace(/ de pago$/, '')}{texto.endsWith(' de pago') && <span className="max-sm:sr-only"> de pago</span>}</span>
       </button>
       )}
       {abierto && (
