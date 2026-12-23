@@ -3021,6 +3021,51 @@
   ]
  },
  {
+  "id": "GET /api/consultas/avisos-campus",
+  "tipo": "ruta",
+  "modulo": "consultas",
+  "metodo": "GET",
+  "ruta": "/api/consultas/avisos-campus",
+  "relativa": "GET /avisos-campus",
+  "controlador": "avisosDelCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "consultas.atender",
+     "consultas.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/consultas/avisos-campus/leidas",
+  "tipo": "ruta",
+  "modulo": "consultas",
+  "metodo": "POST",
+  "ruta": "/api/consultas/avisos-campus/leidas",
+  "relativa": "POST /avisos-campus/leidas",
+  "controlador": "marcarAvisosLeidos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "consultas.atender"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/consultas/campus/:projectId/plugin",
   "tipo": "ruta",
   "modulo": "consultas",

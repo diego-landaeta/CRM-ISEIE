@@ -15,8 +15,9 @@ import { contextoDeLaConsulta } from './consultas.contexto.js';
 import * as equipo from './consultas.equipo.js';
 import {
   responderSchema, reasignarSchema, tokenTutorSchema, listarSchema,
-  escribirSchema, cargaSchema, metricasSchema,
+  escribirSchema, cargaSchema, metricasSchema, avisosCampusSchema, avisosLeidosSchema,
 } from './consultas.validation.js';
+import * as avisosCampus from './consultas.notificacionesCampus.js';
 
 /*
   Quién ve qué (#188):
@@ -417,6 +418,30 @@ export async function verMetricas(req, res, next) {
     res.json({ success: true, data: await metricas.metricas(q.todas
       ? { projectIds: q.projectIds, tutorId: f.tutorId || null, desde: f.desde, hasta: f.hasta, ranking: true }
       : { tutorId: q.tutorId, desde: f.desde, hasta: f.hasta }) });
+  } catch (err) { next(err); }
+}
+
+// ─── Avisos del campus (CRM-ISEIE#1057): entregas, foros y cuestionarios de Moodle ──
+
+// GET /api/consultas/avisos-campus?estado=nuevas|todas[&todas=1&sinAsignar=1]
+//   La tutora, las suyas; administración (?todas=1), las de sus campus, con las sin asignar.
+export async function avisosDelCampus(req, res, next) {
+  try {
+    const f = valida(avisosCampusSchema, req.query);
+    const q = await quienYAmbito(req);
+    if (!q.todas) await avisosCampus.asignarLasSuyas(q.tutorId);
+    res.json({ success: true, data: await avisosCampus.listar(q.todas
+      ? { projectIds: q.projectIds, estado: f.estado, sinAsignar: Boolean(f.sinAsignar) }
+      : { userId: q.tutorId, estado: f.estado }) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/consultas/avisos-campus/leidas  { ids?: number[], todas?: boolean } — solo las suyas
+export async function marcarAvisosLeidos(req, res, next) {
+  try {
+    const f = valida(avisosLeidosSchema, req.body || {});
+    const n = await avisosCampus.marcarLeidas(req.user.userId, { ids: f.ids, todas: Boolean(f.todas) });
+    res.json({ success: true, data: { marcadas: n } });
   } catch (err) { next(err); }
 }
 
