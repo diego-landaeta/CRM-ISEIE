@@ -5,6 +5,8 @@ import {
   ArrowSquareOut, Info, CheckCircle, XCircle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda K).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { toast } from '@/shared/hooks/useToast';
 import client from '@/shared/api/client';
 import { lista } from '@/shared/lib/lista';
@@ -132,12 +134,16 @@ export default function RegistroPage() {
   const delaVista = fuentes.filter((f) => (vista === 'todos' ? true : !f.sistema));
 
   return (
-    <div className="space-y-4">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda K). */
+    <div className="space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Registro"
         subtitle="Qué ha pasado en el sistema, y quién lo hizo."
         actions={
-          <div className="flex items-center gap-2">
+          // flex-wrap: con «Ver recorrido», los tres no caben a 375 px.
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="registro" listo={!cargando} />
+            <div className="flex items-center gap-2" data-recorrido="registro-descargar">
             <button type="button" onClick={cargar} disabled={cargando}
               className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
@@ -146,12 +152,13 @@ export default function RegistroPage() {
               className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
               <DownloadSimple size={15} /> {bajando ? 'Preparando…' : 'Descargar CSV'}
             </button>
+            </div>
           </div>
         }
       />
 
       {/* Las dos vistas */}
-      <div className="inline-flex rounded-lg border border-border overflow-hidden">
+      <div className="inline-flex rounded-lg border border-border overflow-hidden" data-recorrido="registro-vistas">
         {(['general', 'todos'] as Vista[]).map((v) => (
           <button key={v} type="button" onClick={() => cambiarVista(v)}
             className={`px-4 py-1.5 text-sm font-medium transition-colors ${
@@ -168,7 +175,7 @@ export default function RegistroPage() {
 
       {/* Los filtros */}
       <div className="rounded-xl border border-border bg-card p-3 space-y-3">
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-3" data-recorrido="registro-filtros">
           <label className="flex flex-col gap-1 text-xs text-muted-foreground">
             Desde
             <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)}
@@ -205,7 +212,7 @@ export default function RegistroPage() {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" data-recorrido="registro-fuentes">
           {delaVista.map((f) => (
             <button key={f.nombre} type="button" disabled={!f.disponible}
               onClick={() => alternarFuente(f.nombre)}
@@ -255,7 +262,7 @@ export default function RegistroPage() {
       )}
 
       {/* La lista */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
+      <div className="rounded-xl border border-border bg-card overflow-hidden" data-recorrido="registro-lista">
         {cargando && !filas.length ? (
           <p className="p-8 text-center text-sm text-muted-foreground">Leyendo el registro…</p>
         ) : !filas.length ? (

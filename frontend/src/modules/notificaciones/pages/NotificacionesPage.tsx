@@ -6,6 +6,8 @@ import NotificationsList from '../components/NotificationsList';
 import QueAvisosQuiero from '../components/QueAvisosQuiero';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
+// El recorrido guiado de la pantalla (#619, tanda K).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import {
   Bell, BellRinging, BellSlash, EnvelopeSimple, DeviceMobile, ChatCircle,
   CheckCircle, WarningCircle, MoonStars, Lightning, ShieldCheck,
@@ -104,19 +106,24 @@ export default function NotificacionesPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda K). */
+    <div className="space-y-6 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Centro de notificaciones"
         subtitle="Tus avisos, y cuáles quieres recibir."
         actions={
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={permission !== 'granted'}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 transition-colors"
-          >
-            <Lightning size={14} weight="bold" /> Probar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="notificaciones" />
+            <button
+              type="button"
+              onClick={handleTest}
+              disabled={permission !== 'granted'}
+              data-recorrido="notificaciones-probar"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 transition-colors"
+            >
+              <Lightning size={14} weight="bold" /> Probar
+            </button>
+          </div>
         }
       />
 
@@ -128,6 +135,7 @@ export default function NotificacionesPage() {
 
       {/* Estado del permiso */}
       <section
+        data-recorrido="notificaciones-navegador"
         className={`border rounded-2xl p-5 flex items-start gap-4 ${
           permission === 'granted'
           ? 'bg-success-soft border-success/30'
@@ -215,7 +223,9 @@ export default function NotificacionesPage() {
           apagaban nada: guardaban en `localStorage` y encima con nombres de
           tipo que el backend no emite. Y solo se veían con el permiso de push
           concedido, que no tiene nada que ver con la campana de dentro. */}
-      <QueAvisosQuiero />
+      <div data-recorrido="notificaciones-tipos">
+        <QueAvisosQuiero />
+      </div>
 
       {/* Estado backend */}
       <section className="bg-muted/40 border border-border rounded-xl p-5">

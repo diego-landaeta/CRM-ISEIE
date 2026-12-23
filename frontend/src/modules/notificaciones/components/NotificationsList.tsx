@@ -135,7 +135,7 @@ export default function NotificationsList() {
   const sinLeer = lista.reduce((a, n) => a + n.sin_leer, 0);
 
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden">
+    <div className="bg-card border border-border rounded-xl overflow-hidden" data-recorrido="notificaciones-lista">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 min-h-12 border-b border-border">
         <div className="flex items-center gap-2 min-w-0">
           <Bell size={16} weight="duotone" className="text-primary flex-shrink-0" />
@@ -149,6 +149,7 @@ export default function NotificationsList() {
         {sinLeer > 0 && (
           <button
             onClick={marcarTodas} disabled={marcando}
+            data-recorrido="notificaciones-marcar"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50 flex-shrink-0"
           >
             <Checks size={13} weight="bold" /> {marcando ? 'Marcando…' : 'Marcar todas como leídas'}
