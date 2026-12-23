@@ -9,7 +9,7 @@ import { instanciaDe } from '../whatsapp/evolution.client.js';
 import * as model from './whatsapp-app.model.js';
 import * as servicio from './whatsapp-app.service.js';
 import {
-  adjuntoQuerySchema, finEnvioSchema, generarClaveSchema, latidoSchema, loteSchema, sinArchivoSchema,
+  adjuntoQuerySchema, entrarSchema, finEnvioSchema, generarClaveSchema, latidoSchema, loteSchema, sinArchivoSchema,
 } from './whatsapp-app.validation.js';
 
 /**
@@ -85,6 +85,22 @@ export async function descargar(req, res, next) {
 
 // ── La app ──────────────────────────────────────────────────────────────────
 
+/** Entrar con el correo y la contraseña del CRM: devuelve la clave de esta app. */
+export async function entrar(req, res, next) {
+  try {
+    const d = entrarSchema.safeParse(req.body || {});
+    if (!d.success) throw new AppError(d.error.issues[0]?.message || 'Faltan datos', 400, 'VALIDATION_ERROR');
+    ok(res, await servicio.entrar({ ...d.data, ip: req.ip }), 201);
+  } catch (err) { next(err); }
+}
+
+/** Cerrar la sesión de la app. El WhatsApp sigue conectado en el servidor. */
+export async function salir(req, res, next) {
+  try {
+    ok(res, { cerrada: await model.revocarClave(req.appWhatsapp.usuario.id) });
+  } catch (err) { next(err); }
+}
+
 export function yo(req, res) {
   const u = req.appWhatsapp.usuario;
   ok(res, { id: u.id, nombre: u.nombre, instancia: instanciaDe(u.id), ahora: new Date().toISOString() });
@@ -127,5 +143,21 @@ export async function finEnvio(req, res, next) {
     const d = finEnvioSchema.parse(req.body || {});
     await model.apuntarEnvio(req.appWhatsapp.usuario.id, d);
     ok(res, { apuntado: true });
+  } catch (err) { next(err); }
+}
+
+// ── Conexión del WhatsApp de la gestora por QR, desde la app (Carlos 21/12) ──
+export async function estadoWhatsapp(req, res, next) {
+  try { ok(res, await servicio.estadoWhatsapp(req.appWhatsapp.usuario)); }
+  catch (err) { next(err); }
+}
+
+export async function conectarWhatsapp(req, res, next) {
+  try {
+    const r = await servicio.conectarWhatsapp(req.appWhatsapp.usuario, {
+      modo: req.body?.modo, acepto: req.body?.acepto === true,
+      ip: req.ip, navegador: req.get('user-agent'),
+    });
+    ok(res, r);
   } catch (err) { next(err); }
 }

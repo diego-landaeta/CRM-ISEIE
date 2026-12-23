@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
 import { seAceptanGrupos } from './politica.js';
 // Las plazas se cuentan en UN solo sitio, el mismo que el catalogo y la cola
@@ -7,6 +8,7 @@ import { PLAZAS_JOIN, PLAZAS_COLS } from '../products/plazas.sql.js';
 import { normalizePhone, phoneCanonical } from '../../shared/utils/normalizePhone.js';
 import { logger } from '../../shared/utils/logger.js';
 import { recolocarPasos } from '../../shared/utils/recolocarPasos.js';
+import { pasoQueToca, tacharPaso } from '../../shared/utils/tacharPaso.js';
 
 // Las conversaciones de WhatsApp. Antes esto no existia: se veian en el
 // navegador remoto y se perdian. Ahora viven aqui, y por eso se pueden buscar,
@@ -316,6 +318,9 @@ export async function listar({ instancia, projectId = null, limite = 50, busca =
       `l.nombre    ILIKE ${like}`,
       `l.email     ILIKE ${like}`,
     ];
+    // Por el número de la ficha del prospecto o cliente (Diego, 22/12).
+    const ficha = idDeFicha(texto);
+    if (ficha) condiciones.push(`l.id = ${ficha}`);
 
     // El telefono se compara SOLO con cifras. Buscar «+34 612 34 56 78» contra
     // un «34612345678» guardado no casaba por culpa del mas y los espacios: es
@@ -1092,13 +1097,16 @@ export async function apuntarMirada({ quienMira, aQuien, ip }) {
  */
 export async function apuntarInteraccion({ leadId, nota, userId, fecha }) {
   if (!leadId || !userId) return null;
+  const paso = await pasoQueToca(leadId);
   const { rows } = await query(
     `INSERT INTO lead_interactions (lead_id, tipo, nota, created_by, fecha)
      VALUES ($1, 'llamada', $2, $3, COALESCE($4::timestamptz, NOW()))
      RETURNING id`,
     [leadId, nota, userId, fecha || null]
   );
-  // Como cualquier contacto: los pasos que quedan, desde él (ver recolocarPasos.js).
+  // Como cualquier contacto: tacha el paso que tocaba (tacharPaso.js).
+  if (paso) await tacharPaso(paso, rows[0]?.id);
+  // Y los pasos que quedan, desde él (ver recolocarPasos.js).
   try {
     await recolocarPasos([leadId]);
   } catch (err) {
