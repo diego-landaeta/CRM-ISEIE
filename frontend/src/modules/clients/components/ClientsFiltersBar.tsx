@@ -165,7 +165,7 @@ export default function ClientsFiltersBar(props: Props) {
                     type="text"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Nombre, email o teléfono…"
+                    placeholder="Nombre, email, teléfono o ID de ficha…"
                     className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                   />
                 </div>
