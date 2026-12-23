@@ -8,6 +8,7 @@ const get = vi.hoisted(() => vi.fn());
 const put = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/api/client', () => ({ default: { get, put, post: vi.fn(), delete: vi.fn() }, getAccessToken: () => null }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 const { default: ZadarmaCard } = await import('./ZadarmaCard');
 
 const base = { secret_preview: null, zadarma_secret_preview: null, zona_horaria: 'Europe/Madrid', last_test_status: null, last_test_message: null, last_test_at: null };
@@ -30,6 +31,24 @@ describe('ZadarmaCard por empresa', () => {
     rerender(<ZadarmaCard projectId={4} />);
     expect(screen.queryByTestId('zadarma-empresa-8')).toBeNull();
     expect(screen.getByTestId('zadarma-empresa-9')).toBeTruthy();
+  });
+
+  it('la extensión se elige de las que hay en Zadarma, y la de otra persona no se puede coger', async () => {
+    get.mockImplementation(async (url: string) => ({
+      success: true,
+      data: url === '/zadarma/empresas' ? [UNO]
+        : url.endsWith('/centralita') ? [{ extension: '100', nombre: 'Ana', conectada: true }, { extension: '101', nombre: 'Extension 101', conectada: false }]
+          : [{ user_id: 1, nombre: 'Ana', role: 'gestor', extension: '100' }, { user_id: 2, nombre: 'Eva', role: 'gestor', extension: null }],
+    }));
+    put.mockImplementation(async () => ({ success: true, data: [] }));
+    render(<ZadarmaCard issuerId={8} />);
+    const lista = await screen.findByTestId('zadarma-centralita');
+    expect(lista.textContent).toContain('sin asignar · sin conectar');
+    const deEva = screen.getByLabelText('Extensión de Eva') as HTMLSelectElement;
+    expect([...deEva.options].find((o) => o.value === '100')?.disabled).toBe(true);
+    fireEvent.change(deEva, { target: { value: '101' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar extensiones/ }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/zadarma/empresas/8/extensiones', { extensiones: [{ user_id: 2, extension: '101' }] }));
   });
 
   it('avisa de los campus que faltan y «Guardar» los completa sin mandar claves', async () => {

@@ -5,6 +5,7 @@ import { veTodoElCrm, campusDeLaPersona } from '../../shared/utils/ambito.js';
 import { probarZadarma, zonaHorariaValida } from '../integrations/integrations.controller.js';
 import { extensionesDelCampus } from './zadarma.service.js';
 import * as model from './zadarma.model.js';
+import { extensionesDeLaCentralita } from './zadarma.client.js';
 
 /*
   ZADARMA POR EMPRESA (Diego, 23/12/2026: «tiene que ser por empresa»).
@@ -170,6 +171,19 @@ export async function probar(user, issuerId) {
     [suyas.filter((f) => f.conectado).map((f) => f.project_id), r.ok ? 'success' : 'error', String(r.message || '').slice(0, 1000)]
   );
   return r;
+}
+
+/** Las extensiones que hay en Zadarma, para elegirlas en vez de escribir el número. */
+export async function centralita(user, issuerId) {
+  const ref = deReferencia(await deLaEmpresa(user, issuerId));
+  if (!ref) return [];
+  const credenciales = await model.credencialesDelCampus(ref.project_id);
+  if (!credenciales) return [];
+  try {
+    return await extensionesDeLaCentralita(credenciales);
+  } catch (err) {
+    throw new AppError(`Zadarma no ha dado sus extensiones: ${String(err.message).replace(/^Zadarma:\s*/, '')}`, 502, 'ZADARMA_FALLO');
+  }
 }
 
 /** Quita la cuenta de todos los campus de la empresa. Las llamadas ya apuntadas se quedan. */

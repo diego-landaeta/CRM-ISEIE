@@ -102,6 +102,23 @@ describe('Zadarma, una cuenta por empresa', () => {
     expect(st).toEqual([{ s: 'success' }]);
   });
 
+  it('enseña las extensiones que hay en Zadarma, con su nombre y si están conectadas; las de otra empresa, 404', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      const ruta = new URL(String(url)).pathname;
+      const r = ruta.endsWith('/internal/') ? { numbers: [100, 101] }
+        : ruta.endsWith('/100/info/') ? { name: 'Leo' }
+          : ruta.endsWith('/100/status/') ? { is_online: 'true' }
+            : ruta.endsWith('/101/status/') ? { is_online: 'false' } : null;
+      return new Response(JSON.stringify(r ? { status: 'success', ...r } : { status: 'error', message: 'no' }), { status: r ? 200 : 400 });
+    }));
+    const r = await request.get(`/api/zadarma/empresas/${E1}/centralita`).set(como(ADMIN));
+    expect(r.body.data).toEqual([
+      { extension: '100', nombre: 'Leo', conectada: true },
+      { extension: '101', nombre: null, conectada: false },
+    ]);
+    expect((await request.get(`/api/zadarma/empresas/${E2}/centralita`).set(como(ADMIN))).status).toBe(404);
+  });
+
   it('cada persona sale una vez; su extensión va a sus campus y no se repite en la empresa', async () => {
     const lista = (await request.get(`/api/zadarma/empresas/${E1}/extensiones`).set(como(ADMIN))).body.data;
     expect(lista.filter((p) => p.user_id === ANA.id)).toEqual([expect.objectContaining({ extension: '101', incompleta: false })]);

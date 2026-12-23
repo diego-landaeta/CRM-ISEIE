@@ -139,7 +139,7 @@ describe('#236 · direcciones del OAuth', () => {
     expect(`${u.origin}${u.pathname}`).toBe(URL_AUTORIZAR);
     expect(Object.fromEntries(u.searchParams)).toEqual({
       response_type: 'code', client_id: 'cid', redirect_uri: 'https://r/cb', scope: 'ExternalApi offline_access',
-      state: 'st', code_challenge: 'ch', code_challenge_method: 'S256',
+      state: 'st', code_challenge: 'ch', code_challenge_method: 'S256', prompt: 'login',
     });
   });
 

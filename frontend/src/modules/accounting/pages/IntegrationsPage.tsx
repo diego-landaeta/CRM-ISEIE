@@ -132,7 +132,7 @@ export default function IntegrationsPage() {
   const [marcada, setMarcada] = useState<Seccion | null>(null);
   const irA = (_campusId: number | null, seccion: Seccion) => setMarcada(seccion);
   useEffect(() => {
-    if (!marcada || (marcada !== 'monitask' && !pid)) return undefined;
+    if (!marcada || (!['monitask', 'zadarma'].includes(marcada) && !pid)) return undefined;
     const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
     return () => clearTimeout(t);
   }, [marcada, pid]);
@@ -190,7 +190,7 @@ export default function IntegrationsPage() {
         <MonitaskCard />
       </div>
       {/* Zadarma (la centralita): por empresa, como Monitask (Diego, 23/12). Aquí hay una sola. */}
-      {zadarma && <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard projectId={pid} /></div>}
+      {zadarma && <div id="integracion-zadarma" className={anillo('zadarma')}><ZadarmaCard projectId={pid} /></div>}
 
       {!pid ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">

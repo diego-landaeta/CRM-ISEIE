@@ -132,6 +132,14 @@ export async function quitarCuenta(issuerId: number): Promise<EmpresaZadarma> {
   return r.data as EmpresaZadarma;
 }
 
+/** Una extensión que existe en la centralita de Zadarma. */
+export interface ExtensionReal { extension: string; nombre: string | null; conectada: boolean | null }
+
+export async function getCentralita(issuerId: number): Promise<ExtensionReal[]> {
+  const r = await client.get<ExtensionReal[]>(`${deEmpresa(issuerId)}/centralita`);
+  return r.data ?? [];
+}
+
 export async function getExtensiones(issuerId: number): Promise<ExtensionDePersona[]> {
   const r = await client.get<ExtensionDePersona[]>(`${deEmpresa(issuerId)}/extensiones`);
   return r.data ?? [];

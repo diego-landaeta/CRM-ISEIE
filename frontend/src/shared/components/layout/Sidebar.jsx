@@ -156,7 +156,7 @@ export const SECCIONES_DE_ANTES = [
       // Sale cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
       // `funciones.monitask`), también en producción (gemela de CRM#236). Antes iba
       // detrás de SOLO_EN_PRUEBAS y en producción no salía nunca, aunque se encendiera.
-      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'monitask.view', funcion: 'monitask' },
+      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], permiso: 'monitask.view', funcion: 'monitask' },
     ],
   },
   {

@@ -3,11 +3,12 @@ import {
   Headset, CheckCircle, WarningCircle, Eye, EyeSlash, FloppyDisk, PlugsConnected, Trash, Copy, Check, Question,
 } from '@phosphor-icons/react';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
+import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import {
-  getEmpresas, guardarCuenta, probarCuenta, quitarCuenta, getExtensiones, guardarExtensiones,
-  type EmpresaZadarma, type ExtensionDePersona,
+  getEmpresas, guardarCuenta, probarCuenta, quitarCuenta, getCentralita, getExtensiones, guardarExtensiones,
+  type EmpresaZadarma, type ExtensionDePersona, type ExtensionReal,
 } from '../api/zadarma.api';
 
 /**
@@ -90,6 +91,9 @@ function Extensiones({ issuerId }: { issuerId: number }) {
   const [editadas, setEditadas] = useState<Record<number, string>>({});
   const [fallo, setFallo] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  // Las que hay de verdad en Zadarma. Si no contesta, el número se escribe a mano.
+  const [reales, setReales] = useState<ExtensionReal[]>([]);
+  useEffect(() => { getCentralita(issuerId).then(setReales).catch(() => setReales([])); }, [issuerId]);
 
   const cargar = useCallback(async () => {
     setFallo(false);
@@ -102,6 +106,9 @@ function Extensiones({ issuerId }: { issuerId: number }) {
   useEffect(() => { cargar(); }, [cargar]);
 
   const cambiadas = (personas || []).filter((p) => p.incompleta || (editadas[p.user_id] ?? '') !== (p.extension || ''));
+
+  const duena = (ext: string) => (personas || []).find((p) => (editadas[p.user_id] || '') === ext);
+  const textoDe = (r: ExtensionReal) => `${r.extension}${r.nombre && !/^Extension \d+$/i.test(r.nombre) ? ` · ${r.nombre}` : ''}`;
 
   async function guardar() {
     setGuardando(true);
@@ -119,7 +126,7 @@ function Extensiones({ issuerId }: { issuerId: number }) {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" data-recorrido="zadarma-extensiones">
       <div>
         <h4 className="text-sm font-semibold">Extensión de cada persona</h4>
         <p className="text-xs text-muted-foreground">
@@ -127,6 +134,17 @@ function Extensiones({ issuerId }: { issuerId: number }) {
           Zadarma la llama primero y, al descolgar, llama al prospecto.
         </p>
       </div>
+      {reales.length > 0 && personas && (
+        <ul data-testid="zadarma-centralita" className="flex flex-wrap gap-1.5 text-xs" aria-label="Extensiones que hay en Zadarma">
+          {reales.map((r) => (
+            <li key={r.extension} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5">
+              <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${r.conectada ? 'bg-success' : 'bg-muted-foreground/40'}`} />
+              <strong className="font-semibold">{textoDe(r)}</strong>
+              <span className="text-muted-foreground">{duena(r.extension)?.nombre || 'sin asignar'} · {r.conectada ? 'conectada' : r.conectada === false ? 'sin conectar' : 'estado desconocido'}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {fallo ? (
         <p className="text-xs text-destructive">
           No se pudieron cargar. <button type="button" onClick={cargar} className="underline">Reintentar</button>
@@ -152,10 +170,26 @@ function Extensiones({ issuerId }: { issuerId: number }) {
                     <span className="block text-xs text-muted-foreground">{ROL[p.role] || p.role}{p.incompleta ? ' · falta en algún campus: guarda para completarla' : ''}</span>
                   </td>
                   <td className="px-3 py-1.5">
+                    {reales.length > 0 ? (
+                      <select value={editadas[p.user_id] ?? ''} aria-label={`Extensión de ${p.nombre}`}
+                        onChange={(e) => setEditadas((x) => ({ ...x, [p.user_id]: e.target.value }))}
+                        className="w-44 h-9 px-2 rounded-md border border-border bg-card text-sm">
+                        <option value="">Sin extensión</option>
+                        {editadas[p.user_id] && !reales.some((r) => r.extension === editadas[p.user_id]) && (
+                          <option value={editadas[p.user_id]}>{editadas[p.user_id]} (no está en Zadarma)</option>
+                        )}
+                        {reales.map((r) => {
+                          const d = duena(r.extension);
+                          const deOtra = !!d && d.user_id !== p.user_id;
+                          return <option key={r.extension} value={r.extension} disabled={deOtra}>{textoDe(r)}{deOtra ? ` (la tiene ${d.nombre})` : ''}</option>;
+                        })}
+                      </select>
+                    ) : (
                     <input inputMode="numeric" value={editadas[p.user_id] ?? ''} aria-label={`Extensión de ${p.nombre}`}
                       onChange={(e) => setEditadas((x) => ({ ...x, [p.user_id]: e.target.value.replace(/\D/g, '').slice(0, 8) }))}
                       placeholder="—"
                       className="w-24 h-9 px-2 rounded-md border border-border bg-card text-sm font-mono tabular-nums" />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -283,7 +317,7 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
           La clave y el secreto están en el panel de Zadarma, en <strong className="text-foreground">Ajustes › Integraciones y API</strong>.
           Se guardan cifrados; aquí solo se ve el principio y el final.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-recorrido="zadarma-claves">
           <CampoSecreto id={`zadarma-clave-${issuerId}`} etiqueta="Clave (Key)" valor={clave} setValor={setClave}
             actual={data.has_secret ? data.secret_preview : null} placeholder="La «Key» de la API" />
           <CampoSecreto id={`zadarma-secreto-${issuerId}`} etiqueta="Secreto (Secret)" valor={secreto} setValor={setSecreto}
@@ -323,7 +357,7 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
 
         {data.has_secret && (
           <>
-            <div className="rounded-md border border-border bg-muted/30 p-3 space-y-1.5">
+            <div className="rounded-md border border-border bg-muted/30 p-3 space-y-1.5" data-recorrido="zadarma-avisos">
               <p className="text-xs font-semibold">Avisos de llamada (en el panel de Zadarma)</p>
               <p className="text-xs text-muted-foreground">
                 En <strong className="text-foreground">Ajustes › Integraciones y API › Notificaciones</strong>, pega esta
@@ -380,6 +414,7 @@ export default function ZadarmaCard({ issuerId, projectId }: { issuerId?: number
   const lista = empresas.filter((e) => (projectId ? e.campus.some((c) => c.id === projectId) : !issuerId || e.issuer_id === issuerId));
   return (
     <div className="space-y-5">
+      <div className="flex justify-end"><VerComoFunciona id="zadarma" compacto /></div>
       {lista.map((e) => <TarjetaDeEmpresa key={e.issuer_id} inicial={e} />)}
     </div>
   );
