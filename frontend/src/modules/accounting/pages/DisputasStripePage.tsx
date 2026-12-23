@@ -90,7 +90,7 @@ const MOTIVOS = MOTIVOS_DISPUTA;
 const ESTADOS = ESTADOS_DISPUTA;
 
 const dinero = (n: number | string, moneda: string) => {
-  try { return Number(n).toLocaleString('es-ES', { style: 'currency', currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
+  try { return Number(n).toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
 };
 const importes = (m: Record<string, number>) => Object.entries(m).map(([c, v]) => dinero(v, c)).join(' · ') || '—';
 const fecha = (f: string | null) => (f ? new Date(f).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : '—');

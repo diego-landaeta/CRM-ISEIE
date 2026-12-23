@@ -631,7 +631,7 @@ export default function InvoiceCreatePage() {
                   { value: null, label: 'Elige la factura…' },
                   ...rectList.map((i) => ({
                     value: i.id,
-                    label: `${i.codigo} · ${i.cliente_nombre} · ${new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(i.total))}`,
+                    label: `${i.codigo} · ${i.cliente_nombre} · ${new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(i.total))}`,
                   })),
                 ]}
               />
@@ -640,7 +640,7 @@ export default function InvoiceCreatePage() {
           </div>
           {rectOrig && (
             <div className="text-xs text-muted-foreground">
-              Rectificando <strong>{rectOrig.codigo}</strong> — {rectOrig.cliente_nombre} · total {new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(rectOrig.total))}
+              Rectificando <strong>{rectOrig.codigo}</strong> — {rectOrig.cliente_nombre} · total {new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(rectOrig.total))}
             </div>
           )}
           <FilaCampos>

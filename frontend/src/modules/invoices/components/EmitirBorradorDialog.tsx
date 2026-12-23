@@ -8,7 +8,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { paisDelCliente } from '../lib/paisDelCliente';
 import { errorNifEscrito, limpiarNif, motivoNifNoValido, nifEstrictoPara } from '@/shared/lib/nifCliente';
 
-const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 // Campo (fuera del componente para no perder el foco al re-render).
 // `bloqueado`: en una factura ya emitida, lo que ya tiene no se cambia (CRM#793).

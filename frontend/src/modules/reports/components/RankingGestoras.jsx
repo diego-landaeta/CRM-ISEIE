@@ -38,7 +38,7 @@ function usaTemaOscuro() {
 }
 
 const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0,
 }).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0);
 const pct = (n) => `${new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n) || 0)} %`;

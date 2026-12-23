@@ -38,7 +38,7 @@ export interface Reparto {
 interface Fila { user_id: number | ''; porcentaje: string }
 
 export function eur(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
 }
 
 export default function DialogoRepartoVenta({

@@ -41,7 +41,7 @@ const CANALES: Record<string, string> = {
 const etiqueta = (c: string) => CANALES[c] || c;
 
 const eur = (n: number | null | undefined) => (n == null ? '—' : new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0,
 }).format(n));
 const num = (n: number) => new Intl.NumberFormat('es-ES').format(n);
 const dia = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });

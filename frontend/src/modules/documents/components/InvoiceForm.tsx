@@ -65,7 +65,7 @@ interface InvoiceFormProps {
 const todayLocal = (): string => hoyEnMadrid();
 
 const fmtMoney = (n: number): string =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 }).format(n);
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2 }).format(n);
 
 export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormProps) {
   const { activeProject } = useProjectContext();

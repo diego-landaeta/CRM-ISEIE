@@ -5,7 +5,7 @@ import { invoicesApi } from '../api/invoices.api';
 import type { Invoice, LeadConversion } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
 
-const fmt = (n: number | string | null) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const fmt = (n: number | string | null) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 interface ClienteHit { id: number; nombre: string; email?: string | null; telefono?: string | null; identificacion_fiscal?: string | null }
 

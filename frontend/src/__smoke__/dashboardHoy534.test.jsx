@@ -109,7 +109,7 @@ describe('las cifras de hoy', () => {
     respuestas.puesto = { tabla: null, ventas: 5, vendido: 900, cobrado: 1200, cobros: 6 };
     const { container } = pintar();
     await waitFor(() => expect(texto(container)).toMatch(/Cobrado/));
-    expect(texto(container)).toMatch(/1200\s*€\s*6 cobros/);
+    expect(texto(container)).toMatch(/1\.200\s*€\s*6 cobros/);
     expect(texto(container)).not.toMatch(/Facturado/);
   });
 });

@@ -97,7 +97,7 @@ function fmt(n) {
   return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 function fmtMoney(n) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 
 function Sparkline({ data, color = 'hsl(var(--primary))', height = 32 }) {

@@ -73,7 +73,7 @@ const PERMISO_SIN_TOPE = 'links_pago.configurar';
 
 function dinero(n: unknown, moneda = 'EUR') {
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: moneda || 'EUR' }).format(Number(n || 0));
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }).format(Number(n || 0));
   } catch {
     return `${Number(n || 0).toFixed(2)} ${moneda}`;
   }

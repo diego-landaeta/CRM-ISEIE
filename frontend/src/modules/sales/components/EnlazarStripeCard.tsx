@@ -25,7 +25,7 @@ type Cobro = {
   factura_id: number | null; factura_codigo: string | null; cuota_numero: string | null;
 };
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 function textoCobro(c: Cobro) {
   const partes = [`${eur(c.importe)} del ${formatDate(c.fecha)}`];

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UsersThree } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import DialogoRepartoVenta, { eur, type Reparto } from './DialogoRepartoVenta';
@@ -63,10 +62,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
     <>
       <div className="bg-card border border-border rounded-lg p-4 text-sm">
         <div className="flex items-start justify-between gap-3 mb-3">
-          <h3 className="font-semibold flex items-center gap-2">
-            <UsersThree size={16} weight="duotone" className="text-violet-600" />
-            Vendedoras
-          </h3>
+          <h3 className="text-sm font-semibold">Vendedoras</h3>
           {puedeRepartir && (
             <button
               type="button"
@@ -105,7 +101,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
                     <NombreGestora id={p.user_id} nombre={p.nombre} />
                   </span>
                   <span className="flex items-center gap-2 tabular-nums whitespace-nowrap">
-                    <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+                    <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-foreground">
                       {p.porcentaje}%
                     </span>
                     <span className="text-muted-foreground">{eur(p.importe)}</span>
@@ -127,7 +123,7 @@ export default function RepartoVentaCard({ conversionId }: { conversionId: numbe
               <button
                 type="button"
                 onClick={deshacer}
-                className="mt-2 text-[11px] font-medium text-red-600 hover:underline dark:text-red-400"
+                className="mt-2 text-[11px] font-medium text-destructive hover:underline"
               >
                 Deshacer el reparto
               </button>

@@ -23,7 +23,7 @@ function usaTemaOscuro() {
 }
 
 const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0,
 }).format(Number(n) || 0);
 
 function Aviso({ activo, payload, total }) {

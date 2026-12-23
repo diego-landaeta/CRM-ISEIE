@@ -32,7 +32,7 @@ import PorEnviar from '../components/PorEnviar';
       incidencias, las pausas y la pasada en seco.
 */
 
-const euros = (n: unknown) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const euros = (n: unknown) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 const cuando = (t: string | null | undefined) => (t
   ? new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
   : '—');

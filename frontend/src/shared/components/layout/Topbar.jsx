@@ -35,7 +35,7 @@ export default function Topbar({ className }) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 border-b border-border bg-lienzo/95 backdrop-blur',
+        'sticky top-0 z-30 border-b border-border bg-lienzo/95 backdrop-blur lg:rounded-t-xl',
         'supports-[backdrop-filter]:bg-lienzo/80',
         // En el móvil, blanca y opaca, como la barra de abajo (#1441).
         'max-lg:bg-card max-lg:backdrop-blur-none max-lg:supports-[backdrop-filter]:bg-card',

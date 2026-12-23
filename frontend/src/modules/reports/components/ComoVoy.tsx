@@ -125,7 +125,7 @@ const numero = (n: number) =>
   new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n || 0));
 
 const euros = (n: number) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 })
     .format(Number(n || 0));
 
 /** «82 cobros», «1 cobro». */

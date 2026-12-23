@@ -119,7 +119,7 @@ function downloadBlob(content: string, filename: string, mime = 'text/csv;charse
 }
 
 function fmt(n: number | string) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 }
 
 function abrirComprobante(url: string) {

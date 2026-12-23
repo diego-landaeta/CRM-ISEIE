@@ -9,7 +9,7 @@ import client from '@/shared/api/client';
 import { X, MagnifyingGlass, FileCsv } from '@phosphor-icons/react';
 
 const fmtEur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(Number(n || 0));
 
 function fecha(d) {

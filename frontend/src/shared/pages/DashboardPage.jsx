@@ -63,7 +63,7 @@ function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
 const COMO_VOY_EN_COLUMNA = 'empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:border-border/60 [&>section]:px-4 [&>section]:py-4 lg:[&>section]:px-[22px]';
 
 function fmtMoney(n) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 function fmtNum(n) { return new Intl.NumberFormat('es-ES').format(Number(n || 0)); }
 function fmtPct(n) { return `${(Number(n) || 0).toFixed(2)}%`; }
@@ -489,7 +489,7 @@ export default function DashboardPage() {
                 <button onClick={() => navigate('/accounting/income')}
                   className="bg-card rounded-md p-3 border border-border text-left hover:border-emerald-300 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10 transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Ingresos hoy</p>
-                  <p className="text-2xl font-semibold tabular-nums text-emerald-600">{new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
+                  <p className="text-2xl font-semibold tabular-nums text-emerald-600">{new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
                   <p className="text-[10px] text-muted-foreground">cobrado hoy</p>
                 </button>
               </div>

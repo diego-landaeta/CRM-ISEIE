@@ -118,7 +118,7 @@ type Estado = {
 };
 
 function fmt(n: unknown) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 }
 // Con `soloFecha` (CRM#1450): `new Date('2026-12-05')` es medianoche UTC, y en
 // Latinoamérica (UTC−4/−5) la cola enseñaba cada cobro con el día anterior.

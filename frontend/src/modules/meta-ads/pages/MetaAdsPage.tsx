@@ -27,7 +27,7 @@ const MetaSettingsPanel = lazy(() => import('../components/MetaSettingsPanel'));
 const MetaManual = lazy(() => import('../components/MetaManual'));
 
 function fmtMoney(n: number, currency = 'EUR') {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n || 0);
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency, maximumFractionDigits: 0 }).format(n || 0);
 }
 function fmtNum(n: number) {
   return new Intl.NumberFormat('es-ES').format(n || 0);

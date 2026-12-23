@@ -134,7 +134,7 @@ export default function AppLayout() {
         las suyas avisa, y la barra de arriba del contenido se aparta. */}
     <ProveedorPestanasDelMenu>
     {/* En el móvil el fondo es blanco, como las barras de arriba y de abajo. */}
-    <div className="min-h-screen bg-lienzo max-lg:bg-card">
+    <div className="min-h-screen bg-lienzo max-lg:bg-card lg:bg-lateral">
       <OfflineBanner />
       <CommandPalette />
       <PwaInstallPrompt />
@@ -164,7 +164,11 @@ export default function AppLayout() {
           móvil; «Recorrido» y la campana van ahora en el menú lateral (gemela de CRM#1441).
           El `p-4` del móvil lo anulan a mano el chat de WhatsApp (chat.css,
           `margin: -16px`) y Mensajes (`-m-4`): si cambia, cambiarlos también. */}
-      <div className={cn('transition-[margin] duration-200', collapsed ? 'lg:ml-16' : 'lg:ml-[248px]')}>
+      {/* El contenido, en su propio panel, separado del menú y con las esquinas de arriba
+          redondeadas, como en el 360 (CRM#1441, pasada 3). El scroll sigue siendo el de la
+          ventana: los menús flotantes y los recorridos se colocan con él. */}
+      <div className={cn('transition-[margin] duration-200 lg:px-3 lg:pt-3', collapsed ? 'lg:ml-16' : 'lg:ml-[248px]')}>
+      <div className="min-h-screen bg-lienzo lg:min-h-[calc(100vh-0.75rem)] lg:rounded-t-xl lg:border lg:border-b-0 lg:border-border lg:shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <Topbar />
       <main
         id="main-content"
@@ -192,6 +196,7 @@ export default function AppLayout() {
           </div>
         </Suspense>
       </main>
+      </div>
       </div>
       {/* El recorrido que se pide con «Recorrido» (#681). */}
       <PresentadorRecorrido />

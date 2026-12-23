@@ -15,7 +15,7 @@ import { informeMensualApi, type InformeMensual as Datos, type CifrasDelMes } fr
  * una empresa, aunque el envío automático esté apagado.
  */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(n || 0);
 
 function mesAnterior(): string {

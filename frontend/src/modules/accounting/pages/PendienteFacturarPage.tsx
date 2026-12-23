@@ -45,7 +45,7 @@ const PAYMENT_METHODS = [
 function fmt(n: number | string): string {
   // Con centimos: es el importe exacto que va a ir en una factura.
   return new Intl.NumberFormat('es-ES', {
-    style: 'currency', currency: 'EUR',
+    style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR',
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(Number(n || 0));
 }

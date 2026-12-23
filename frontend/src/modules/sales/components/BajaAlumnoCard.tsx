@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserMinus, WarningCircle, ClockCounterClockwise, ShieldWarning } from '@phosphor-icons/react';
+import { WarningCircle, ClockCounterClockwise, ShieldWarning } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { formatDate } from '@/shared/lib/format';
@@ -29,7 +29,7 @@ import { bajaAlumnoApi, type BajaDeLaVenta, type MotivoBaja, type DisputaAbierta
   Sin la migración en el servidor (`disponible: false`), no se pinta.
 */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
 const cuando = (t: string | null | undefined) => (t
   ? new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   : '');
@@ -42,7 +42,7 @@ const DECISION: Record<string, string> = {
   pending: 'Sin decidir', accept_refund: 'Aceptar el reembolso', contest: 'Disputarla', won: 'Ganada', lost: 'Perdida',
 };
 const dinero = (n: number, moneda: string) => {
-  try { return n.toLocaleString('es-ES', { style: 'currency', currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
+  try { return n.toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
 };
 
 /** «Apaga el cobro automático de las cuotas y cancela la suscripción en Stripe.» */
@@ -166,8 +166,8 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
 
   return (
     <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-labelledby={`${idBase}-titulo`}>
-      <h3 id={`${idBase}-titulo`} className="font-semibold flex items-center gap-1.5">
-        <UserMinus size={15} weight="bold" /> Baja del alumno
+      <h3 id={`${idBase}-titulo`} className="text-sm font-semibold">
+        Baja del alumno
       </h3>
       {producto && <p className="-mt-2 text-[12px] text-muted-foreground">{producto}</p>}
 

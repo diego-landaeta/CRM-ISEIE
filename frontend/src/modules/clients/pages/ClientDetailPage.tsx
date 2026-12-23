@@ -62,7 +62,7 @@ const INTERACTION_COLORS = {
 // 1.793 y una cuota de 896,68 como 897, que no es lo que dice la factura.
 function fmt(n) {
   return new Intl.NumberFormat('es-ES', {
-    style: 'currency', currency: 'EUR',
+    style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR',
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(Number(n || 0));
 }

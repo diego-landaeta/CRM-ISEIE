@@ -10,7 +10,7 @@ import {
 import { monitaskApi, errorDe, type EstadoMonitask, type ConexionMonitask } from '../api/monitask.api';
 
 // La etiqueta «PRUEBAS» (en ISEIE no hay componente compartido para esto).
-const EtiquetaEnPruebas = () => <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-soft text-warning-soft-foreground">PRUEBAS</span>;
+import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 
 /*
   MONITASK EN INTEGRACIONES (#236).

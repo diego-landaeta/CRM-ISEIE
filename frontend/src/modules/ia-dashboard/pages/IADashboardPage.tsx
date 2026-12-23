@@ -17,10 +17,10 @@ import {
 type Numeric = number | null | undefined;
 
 function fmtMoney(n: Numeric): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 function fmtMoney2(n: Numeric): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 function fmtNum(n: Numeric): string {
   return new Intl.NumberFormat('es-ES').format(Number(n || 0));

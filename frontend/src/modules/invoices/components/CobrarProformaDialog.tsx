@@ -6,7 +6,7 @@ import { formatDateNumeric } from '@/shared/lib/format';
 import { toast } from '@/shared/hooks/useToast';
 
 const fmt = (n: number | string | null | undefined) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 // Hoy en la hora de quien lo usa, no en UTC: a las 21:00 en Caracas ya es mañana en UTC.
 function hoy() {

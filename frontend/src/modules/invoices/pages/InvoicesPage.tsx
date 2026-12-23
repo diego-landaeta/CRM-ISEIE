@@ -47,7 +47,7 @@ function sinDatosParaSalir(inv: Invoice) {
     && (faltaNifCliente(inv) || (nifEstrictoPara(inv) && invoiceFaltantes(inv).length > 0));
 }
 
-const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 const FILTRO = 'h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]';
 

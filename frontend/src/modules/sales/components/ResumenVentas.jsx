@@ -8,7 +8,7 @@ import client from '@/shared/api/client';
 // la gestora que pregunta: si entra una gestora ve lo suyo, no lo del equipo.
 
 const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0,
 }).format(Number(n) || 0);
 
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);

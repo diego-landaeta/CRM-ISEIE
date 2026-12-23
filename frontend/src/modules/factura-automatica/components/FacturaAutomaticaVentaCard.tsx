@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Receipt } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { facturaAutomaticaApi, type EnvioDeLaVenta } from '../api/facturaAutomatica.api';
@@ -112,7 +111,7 @@ export default function FacturaAutomaticaVentaCard({ conversionId }: { conversio
   const devuelta = p?.estado === 'revision' && esDevuelta(p.motivo_revision);
   return (
     <div className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" data-recorrido="venta-factura-automatica">
-      <h3 className="font-semibold flex items-center gap-1.5"><Receipt size={15} weight="bold" /> Factura automática</h3>
+      <h3 className="text-sm font-semibold">Factura automática</h3>
       {p ? (
         <div className="text-[12px] space-y-0.5">
           <p className="font-medium">{devuelta ? 'En pausa: corrige los datos y emítela' : (ESTADO[p.estado] || p.estado)}</p>

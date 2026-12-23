@@ -20,7 +20,7 @@ const ACCENT = {
 
 const fmt = (n) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 }).format(Number(n || 0));
 const fmtMoney = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0,
 }).format(Number(n || 0));
 
 function Sparkline({ data, color = 'currentColor', height = 28 }) {

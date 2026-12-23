@@ -15,7 +15,7 @@ import { GlobeHemisphereWest, ListChecks, FileCsv, Signpost } from '@phosphor-ic
 import DetalleMetricaDialog from '@/shared/components/DetalleMetricaDialog';
 
 const fmtMoney = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+  style: 'currency', useGrouping: 'always', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
 }).format(Number(n || 0));
 const fmtNum = (n) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 

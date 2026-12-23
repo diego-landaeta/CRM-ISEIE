@@ -41,7 +41,7 @@ export interface CifrasDeHoyProps {
 interface Cifras { cobrado: number; cobros: number; ventas: number; vendido: number }
 
 const euros = (n: number) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 })
     .format(Number(n || 0));
 const numero = (n: number) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 const cuantos = (n: number, uno: string, varios: string) => `${numero(n)} ${Number(n) === 1 ? uno : varios}`;

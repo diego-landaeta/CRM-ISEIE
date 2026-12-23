@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PlusCircle, Stamp } from '@phosphor-icons/react';
+import { PlusCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
@@ -21,7 +21,7 @@ import { adicionalesApi, type AdicionalesDeLaVenta, type Adicional } from '../ap
   Sin adicional en el catálogo del campus y sin ninguno en la venta, no se pinta.
 */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
 
 const METODOS: Array<{ v: string; t: string }> = [
   { v: 'transferencia', t: 'Transferencia' },
@@ -116,8 +116,8 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
   return (
     <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-labelledby={`${idBase}-titulo`}
       data-recorrido="venta-adicionales-ficha">
-      <h3 id={`${idBase}-titulo`} className="font-semibold flex items-center gap-1.5">
-        <Stamp size={15} weight="bold" /> Adicionales
+      <h3 id={`${idBase}-titulo`} className="text-sm font-semibold">
+        Adicionales
       </h3>
 
       {adicionales.length === 0 && !anadiendo && (

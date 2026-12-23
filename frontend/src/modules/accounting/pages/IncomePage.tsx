@@ -44,7 +44,7 @@ const MyGoalCard = lazy(() => import('@/modules/sales/components/MyGoalCard'));
 const GestoresStatsTable = lazy(() => import('@/modules/sales/components/GestoresStatsTable'));
 
 function fmt(n) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 const PER_PAGE = 50;
 
@@ -654,30 +654,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
 
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 px-4 py-6 lg:px-6">
-        <Suspense fallback={null}>
-          <MyGoalCard projectId={activeProject?.id} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <TopProductsCard projectId={activeProject?.id}
-            from={rango.from || null} to={rango.to || null}
-            responsableId={effectiveResponsableId} compartidas={filterCompartidas === 'todas' ? null : filterCompartidas} days={null} limit={5} title={effectiveResponsableId ? `Programas vendidos por ${gestores.find(g => g.user_id === effectiveResponsableId)?.nombre || 'gestor'}` : 'Programas más vendidos'} />
-        </Suspense>
-      </div>
-
-      {isAdmin && (
-        <div className="px-4 pb-6 lg:px-6">
-        <Suspense fallback={null}>
-          {/* El mes ES el del filtro de arriba. Sin pasarlo, la tabla cogia
-              siempre el mes en curso: con el filtro en agosto decia
-              «Equipo de ventas — 2026-09» y todos a cero (#100 · 4). */}
-          <GestoresStatsTable projectId={activeProject?.id}
-            periodo={mesDe(rango.from, rango.to)}
-            from={rango.from || null} to={rango.to || null} canEdit={true} />
-        </Suspense>
-        </div>
-      )}
-
       {/* La lista, sin caja: de borde a borde, con la primera columna a 24 del borde. */}
       {loading ? (
         <div className="px-4 lg:px-6"><SkeletonTable rows={5} columns={6} /></div>
@@ -782,6 +758,31 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* La meta, los programas y el equipo, detrás de la lista: aquí se viene a ver las ventas. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 px-4 py-6 lg:px-6">
+        <Suspense fallback={null}>
+          <MyGoalCard projectId={activeProject?.id} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <TopProductsCard projectId={activeProject?.id}
+            from={rango.from || null} to={rango.to || null}
+            responsableId={effectiveResponsableId} compartidas={filterCompartidas === 'todas' ? null : filterCompartidas} days={null} limit={5} title={effectiveResponsableId ? `Programas vendidos por ${gestores.find(g => g.user_id === effectiveResponsableId)?.nombre || 'gestor'}` : 'Programas más vendidos'} />
+        </Suspense>
+      </div>
+
+      {isAdmin && (
+        <div className="px-4 pb-6 lg:px-6">
+        <Suspense fallback={null}>
+          {/* El mes ES el del filtro de arriba. Sin pasarlo, la tabla cogia
+              siempre el mes en curso: con el filtro en agosto decia
+              «Equipo de ventas — 2026-09» y todos a cero (#100 · 4). */}
+          <GestoresStatsTable projectId={activeProject?.id}
+            periodo={mesDe(rango.from, rango.to)}
+            from={rango.from || null} to={rango.to || null} canEdit={true} />
+        </Suspense>
         </div>
       )}
     </Pantalla>

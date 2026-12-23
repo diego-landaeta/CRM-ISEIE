@@ -45,7 +45,7 @@ interface Props {
 type Period = 'hoy' | 'semana' | 'mes' | 'custom';
 
 function fmt(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
 }
 
 // Fecha local en YYYY-MM-DD (sin usar toISOString para no desfasar por zona horaria).

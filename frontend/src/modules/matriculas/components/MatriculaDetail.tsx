@@ -96,7 +96,7 @@ function importeFactura(f: Factura) {
   const enDivisa = f.moneda && f.moneda !== 'EUR' && f.total_divisa != null;
   const valor = Number(enDivisa ? f.total_divisa : f.total);
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: enDivisa ? String(f.moneda) : 'EUR' }).format(valor);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: enDivisa ? String(f.moneda) : 'EUR' }).format(valor);
   } catch {
     return `${valor.toFixed(2)} ${enDivisa ? f.moneda : 'EUR'}`;
   }

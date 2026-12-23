@@ -33,7 +33,7 @@ interface Fila {
   cobrado: number;
 }
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 }).format(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES').format(n || 0);
 
 const TEXTO: Record<Vista, { titulo: string; columna: string; explica: string; sin: string; porQue: string }> = {

@@ -21,7 +21,7 @@ function formatMoney(n: any, currency = 'EUR') {
   const value = Number(n || 0);
   try {
     // Con centimos: el precio del catalogo es el que se pone en la venta.
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
   } catch { return `${value.toFixed(2)} ${currency}`; }
 }
 

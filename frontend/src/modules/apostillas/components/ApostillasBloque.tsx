@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Stamp, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { apostillasApi, type Apostilla } from '../api/apostillas.api';
 import { textoDelEstado, estaAtascada, diasTexto, eur, RUTA_APOSTILLAS } from '../lib/apostillas';
@@ -36,8 +36,8 @@ export default function ApostillasBloque({ leadId = null, conversionId = null }:
 
   return (
     <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-label="Apostilla de La Haya">
-      <h3 className="font-semibold flex items-center gap-1.5">
-        <Stamp size={15} weight="bold" /> Apostilla de La Haya
+      <h3 className="text-sm font-semibold">
+        Apostilla de La Haya
       </h3>
       <ul className="space-y-2">
         {filas.map((a) => {

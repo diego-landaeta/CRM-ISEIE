@@ -49,7 +49,7 @@ interface Datos {
   cobrado: number;
 }
 
-const eur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const eur = (n: number) => n.toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' });
 
 export default function VentasSinFormacionPage() {
   const { activeProject } = useProjectContext() as { activeProject: { id?: number | null; nombre?: string } | null };

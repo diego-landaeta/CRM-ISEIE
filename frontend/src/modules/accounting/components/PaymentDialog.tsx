@@ -7,7 +7,7 @@ import { X } from '@phosphor-icons/react';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmt(n: number | string | null | undefined): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 
 interface Payable {

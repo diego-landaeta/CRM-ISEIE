@@ -5,7 +5,7 @@ import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
 
 const fmt = (n: number | string | null | undefined) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 /** La frase de ayuda del botón (CRM#1301). */
 export const AYUDA_DEVOLVER_A_COLA =

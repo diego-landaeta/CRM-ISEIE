@@ -164,7 +164,7 @@ export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warni
   return <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', c)}>{children}</span>;
 }
 
-export const euros = (n: number) => n.toLocaleString('es', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+export const euros = (n: number) => n.toLocaleString('es', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 2 });
 
 /**
  * Lo que dice el CRM de este alumno: si compró y si lo tiene pagado. Es lo que

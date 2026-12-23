@@ -21,7 +21,7 @@ import {
 
 function fmt(n: unknown) {
   return new Intl.NumberFormat('es-ES', {
-    style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+    style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(Number(n || 0));
 }
 function fecha(d: unknown) {
