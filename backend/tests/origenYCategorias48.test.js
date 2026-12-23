@@ -182,15 +182,22 @@ describe('el formulario incrustado (widget) guarda el origen y deduce el canal',
   });
 });
 
-describe('el botón de WhatsApp: las UTM y el gclid de la página, sin tocar el canal', () => {
-  it('rellena solo lo vacío y no cambia canal_detectado', async () => {
+describe('el botón de WhatsApp: las UTM y el gclid de la página; el canal, solo si viene de un anuncio de Meta', () => {
+  it('rellena solo lo vacío y, sin anuncio de Meta, deja el canal como está', async () => {
     db.query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
     const hecho = await guardarOrigenDeLaPagina(7, 'https://web.test/curso/?utm_source=fb&gclid=G9');
     expect(hecho).toBe(true);
     const [sql, params] = db.query.mock.calls.at(-1);
-    expect(sql).not.toMatch(/canal_detectado/);
+    // El canal solo pasa de «whatsapp» a «meta_whatsapp», y solo con $11 a verdadero.
+    expect(sql).toMatch(/CASE WHEN canal_detectado = 'whatsapp' AND \$11::boolean/);
     expect(sql).toMatch(/COALESCE\(NULLIF\(utm_source, ''\), \$2\)/);
-    expect(params).toEqual([7, 'fb', null, null, null, null, 'G9', 'https://web.test/curso/?utm_source=fb&gclid=G9', null, null]);
+    expect(params).toEqual([7, 'fb', null, null, null, null, 'G9', 'https://web.test/curso/?utm_source=fb&gclid=G9', null, null, false]);
+  });
+
+  it('con UTM de anuncio de Meta, avisa a la consulta de que cambie el canal', async () => {
+    db.query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
+    await guardarOrigenDeLaPagina(7, 'https://web.test/curso/?utm_source=fb&utm_medium=paid');
+    expect(db.query.mock.calls.at(-1)[1].at(-1)).toBe(true);
   });
 
   it('una página sin UTM ni gclid no escribe nada', async () => {
