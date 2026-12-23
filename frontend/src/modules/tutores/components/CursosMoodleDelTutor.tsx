@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowSquareOut, ArrowsClockwise, CheckCircle, GraduationCap, MinusCircle, Warning } from '@phosphor-icons/react';
+import { ArrowSquareOut, ArrowsClockwise, CheckCircle, GraduationCap, MinusCircle, Plus, UserMinus, Warning } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import { formatDateTime } from '@/shared/lib/format';
 import {
   cursosMoodleApi, type CampusConCursos, type CursoMoodleDelTutor, type CursosMoodleDelCampus,
 } from '../api/cursosMoodle.api';
+import MatricularEnCursos from './MatricularEnCursos';
+import QuitarCursosMoodle from './QuitarCursosMoodle';
 
 /*
   «Cursos en Moodle», en la ficha del tutor (CRM#1426 / CRM-ISEIE#1018): campus a campus, los
@@ -17,6 +19,10 @@ import {
   cada curso es una llamada al campus, así que van de 20 en 20 («Ver más») y el servidor
   guarda lo leído diez minutos; «Actualizar» lo vuelve a pedir. Si la persona no es tutora
   o no tiene campus, la sección no sale.
+
+  Con `tutores.matricular_moodle` (CRM-ISEIE#1003 y #1017): en cada campus, «Matricular en
+  cursos» (solo si está activo y tiene la cuenta vinculada) y, si está retirado, «Quitarle los
+  cursos en Moodle». Las dos con vista previa antes de escribir nada en Moodle.
 */
 
 const VERDE = 'bg-success-soft text-success-soft-foreground';
@@ -101,8 +107,10 @@ function Curso({ c }: { c: CursoMoodleDelTutor }) {
 
 type Lectura = { datos: CursosMoodleDelCampus | null; cargando: boolean; error: string | null };
 
-function Campus({ tutorId, campus, vuelta, onLeyendo }: {
-  tutorId: number; campus: CampusConCursos; vuelta: number; onLeyendo: (id: number, leyendo: boolean) => void;
+function Campus({ tutorId, campus, vuelta, refresco = 0, onLeyendo, onMatricular }: {
+  tutorId: number; campus: CampusConCursos; vuelta: number; refresco?: number; onLeyendo: (id: number, leyendo: boolean) => void;
+  /** Solo si se le puede matricular en este campus (#1003). */
+  onMatricular?: () => void;
 }) {
   const [l, setL] = useState<Lectura>({ datos: null, cargando: true, error: null });
   const [masCargando, setMasCargando] = useState(false);
@@ -118,7 +126,8 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
   }, [tutorId, campus.project_id]);
 
   // La primera vez, lo que tenga guardado el servidor; con «Actualizar» (vuelta > 0), de nuevo.
-  useEffect(() => { void leer(vuelta > 0); }, [leer, vuelta]);
+  // Tras matricularle (#1003), `refresco` sube y se vuelve a leer solo este campus.
+  useEffect(() => { void leer(vuelta > 0 || refresco > 0); }, [leer, vuelta, refresco]);
 
   // «Actualizar» se queda quieto mientras algún campus lee (QA de #1426: no se veía que hacía algo).
   const ocupado = l.cargando || masCargando;
@@ -157,13 +166,20 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
   const titulo = `cursos-moodle-${tutorId}-${campus.project_id}`;
   return (
     <section className="rounded-md border border-border p-3" aria-labelledby={titulo} data-testid={`cursos-campus-${campus.project_id}`}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h4 id={titulo} className="min-w-0 break-words text-sm font-semibold">{campus.campus}</h4>
-        {d && !d.aviso && !d.error && (
-          <span className="text-xs text-muted-foreground">
-            {d.total === 1 ? '1 curso' : `${d.total} cursos`}
-            {d.total > 0 && ` · ${cuentan} de ${d.cursos.length}${quedan > 0 ? ' vistos' : ''} cuentan como tutora`}
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h4 id={titulo} className="min-w-0 break-words text-sm font-semibold">{campus.campus}</h4>
+          {d && !d.aviso && !d.error && (
+            <span className="text-xs text-muted-foreground">
+              {d.total === 1 ? '1 curso' : `${d.total} cursos`}
+              {d.total > 0 && ` · ${cuentan} de ${d.cursos.length}${quedan > 0 ? ' vistos' : ''} cuentan como tutora`}
+            </span>
+          )}
+        </div>
+        {onMatricular && (
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={onMatricular}>
+            <Plus size={14} weight="bold" aria-hidden /> Matricular en cursos
+          </Button>
         )}
       </div>
 
@@ -185,7 +201,7 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
       )}
       {d && !d.aviso && !d.error && d.total === 0 && (
         <p className="mt-2 text-xs text-warning-soft-foreground">
-          No está matriculada en ningún curso de este campus: no verá alumnos, dudas ni entregas. Matricúlala en Moodle con un rol que cuente como tutora.
+          No está matriculada en ningún curso de este campus: no verá alumnos, dudas ni entregas. Matricúlala con un rol que cuente como tutora{onMatricular ? ' (botón «Matricular en cursos»)' : ' en Moodle'}.
         </p>
       )}
       {d && d.cursos.length > 0 && (
@@ -210,8 +226,17 @@ function Campus({ tutorId, campus, vuelta, onLeyendo }: {
   );
 }
 
-export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border-t border-border pt-4' }: { tutorId: number; className?: string }) {
+export default function CursosMoodleDelTutor({ tutorId, tutorNombre = 'el tutor', puedeMatricular = false, className = 'mt-6 border-t border-border pt-4' }: {
+  tutorId: number; tutorNombre?: string;
+  /** `tutores.matricular_moodle` (#1003, #1017): lo dice quien la pone, que ya tiene los permisos. */
+  puedeMatricular?: boolean;
+  className?: string;
+}) {
   const [campus, setCampus] = useState<CampusConCursos[] | null>(null);
+  const [activo, setActivo] = useState(true);
+  const [matricularEn, setMatricularEn] = useState<CampusConCursos | null>(null);
+  const [quitando, setQuitando] = useState(false);
+  const [refrescos, setRefrescos] = useState<Record<number, number>>({});
   const [vuelta, setVuelta] = useState(0);
   const [leyendo, setLeyendo] = useState<number[]>([]);
   const onLeyendo = useCallback((id: number, si: boolean) => {
@@ -221,7 +246,11 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
   useEffect(() => {
     let vivo = true;
     cursosMoodleApi.campus(tutorId)
-      .then((r) => { if (vivo) setCampus(r.success && Array.isArray(r.data?.campus) ? r.data.campus : []); })
+      .then((r) => {
+        if (!vivo) return;
+        setCampus(r.success && Array.isArray(r.data?.campus) ? r.data.campus : []);
+        setActivo(r.data?.activo !== false);
+      })
       // Sin permiso, no es tutora o el servidor no tiene la ruta: la sección no sale.
       .catch(() => { if (vivo) setCampus([]); });
     return () => { vivo = false; };
@@ -246,7 +275,26 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
           {leyendo.length > 0 ? 'Leyendo…' : 'Actualizar'}
         </Button>
       </div>
-      {campus.map((c) => <Campus key={c.project_id} tutorId={tutorId} campus={c} vuelta={vuelta} onLeyendo={onLeyendo} />)}
+      {puedeMatricular && !activo && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/30 bg-warning-soft p-3 text-xs text-warning-soft-foreground" data-testid="aviso-retirado-moodle">
+          <span>Está retirado: si sigue de profesor en sus cursos, sigue viendo a los alumnos.</span>
+          <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => setQuitando(true)}>
+            <UserMinus size={14} weight="bold" aria-hidden /> Quitarle los cursos en Moodle
+          </Button>
+        </div>
+      )}
+      {campus.map((c) => (
+        <Campus key={c.project_id} tutorId={tutorId} campus={c} vuelta={vuelta} refresco={refrescos[c.project_id] || 0} onLeyendo={onLeyendo}
+          onMatricular={puedeMatricular && activo && c.campus_conectado && c.con_cuenta ? () => setMatricularEn(c) : undefined} />
+      ))}
+      {matricularEn && (
+        <MatricularEnCursos tutorId={tutorId} tutorNombre={tutorNombre} projectId={matricularEn.project_id} campus={matricularEn.campus}
+          onClose={() => setMatricularEn(null)}
+          onHecho={() => setRefrescos((x) => ({ ...x, [matricularEn.project_id]: (x[matricularEn.project_id] || 0) + 1 }))} />
+      )}
+      {quitando && (
+        <QuitarCursosMoodle tutorId={tutorId} tutorNombre={tutorNombre} onClose={() => setQuitando(false)} onHecho={() => setVuelta((v) => v + 1)} />
+      )}
     </section>
   );
 }

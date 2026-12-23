@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1088 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1092 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1329,6 +1329,10 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | vincularCuentaMoodle | `POST /api/tutores/:id/campus/:projectId/vincular` | (no existía) | (ruta nueva) | `tutores.gestionar` |
 | campusConCursos | `GET /api/tutores/:id/cursos-moodle` | (no existía) | (ruta nueva) | `tutores.cursos_moodle` |
 | cursosDelCampus | `GET /api/tutores/:id/campus/:projectId/cursos-moodle` | (no existía) | (ruta nueva) | `tutores.cursos_moodle` |
+| verMatricula | `GET /api/tutores/:id/campus/:projectId/matricular-moodle` | (no existía) | (ruta nueva) | `tutores.matricular_moodle` |
+| hacerMatricula | `POST /api/tutores/:id/campus/:projectId/matricular-moodle` | (no existía) | (ruta nueva) | `tutores.matricular_moodle` |
+| verQuitar | `GET /api/tutores/:id/campus/:projectId/quitar-moodle` | (no existía) | (ruta nueva) | `tutores.matricular_moodle` |
+| hacerQuitar | `POST /api/tutores/:id/campus/:projectId/quitar-moodle` | (no existía) | (ruta nueva) | `tutores.matricular_moodle` |
 | redaccionMoodle | `GET /api/tutores/:id/redaccion-moodle` | (no existía) | (ruta nueva) | `tutores.gestionar` |
 | asignarEmpresa | `POST /api/tutores/:id/empresas` | (no existía) | (ruta nueva) | `tutores.gestionar` |
 | quitarEmpresa | `DELETE /api/tutores/:id/empresas/:issuerId` | (no existía) | (ruta nueva) | `tutores.gestionar` |
@@ -1745,6 +1749,7 @@ lo que pide para tener sentido (editar pide ver).
 | Contraseña de un tutor | `tutores.contrasena` | Ponerle contraseña nueva a un tutor de sus campus. | Admin | `tutores.gestionar` |
 | Correo de un tutor | `tutores.cambiar_correo` | Cambiar el correo de un tutor (es el de su factura). | solo superadmin | `tutores.gestionar` |
 | Cursos de Moodle de un tutor | `tutores.cursos_moodle` | Ver en su ficha, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora. Solo lee. | Admin | `tutores.gestionar` |
+| Matricular tutores en Moodle | `tutores.matricular_moodle` | Matricular a un tutor como profesor en los cursos de Moodle de sus campus y, al retirarlo, quitarle el rol de profesor en los cursos donde lo puso el CRM o que son de sus formaciones. Nunca borra su cuenta de Moodle ni toca matrículas de alumno. | Admin | `tutores.gestionar`, `tutores.cursos_moodle` |
 
 ### Consultas de alumnos
 

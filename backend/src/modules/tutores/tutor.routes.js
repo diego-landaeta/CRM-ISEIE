@@ -5,6 +5,7 @@ import { pluginMoodleActivo, redactorasMoodleActivo } from '../../shared/config/
 import * as ctrl from './tutor.controller.js';
 import { soloConModulo } from '../../shared/middleware/soloConModulo.js';
 import * as cursosMoodle from './tutor.cursosMoodle.controller.js';
+import * as matriculaMoodle from './tutor.matriculaMoodle.controller.js';
 
 const router = Router();
 router.use(verifyToken);
@@ -110,6 +111,12 @@ router.post('/:id/campus/:projectId/vincular', puede('tutores.gestionar'), ctrl.
 // Sus cursos de Moodle, campus a campus, con su rol y si cuenta como tutora (#1018). Solo LEE.
 router.get('/:id/cursos-moodle', puede('tutores.cursos_moodle'), cursosMoodle.campusConCursos);
 router.get('/:id/campus/:projectId/cursos-moodle', puede('tutores.cursos_moodle'), cursosMoodle.cursosDelCampus);
+// Matricularle como profesor (#1003) y, retirado, quitarle esas matrículas (#1017). ESCRIBE en
+// Moodle por el plugin del campus: detrás del interruptor del plugin, como calificar.
+router.get('/:id/campus/:projectId/matricular-moodle', soloConModulo(pluginMoodleActivo), puede('tutores.matricular_moodle'), matriculaMoodle.verMatricula);
+router.post('/:id/campus/:projectId/matricular-moodle', soloConModulo(pluginMoodleActivo), puede('tutores.matricular_moodle'), matriculaMoodle.hacerMatricula);
+router.get('/:id/campus/:projectId/quitar-moodle', soloConModulo(pluginMoodleActivo), puede('tutores.matricular_moodle'), matriculaMoodle.verQuitar);
+router.post('/:id/campus/:projectId/quitar-moodle', soloConModulo(pluginMoodleActivo), puede('tutores.matricular_moodle'), matriculaMoodle.hacerQuitar);
 // La redactora en Moodle (CRM#1026): su cuenta y su rol en los cursos que redacta. Solo LEE,
 // pero aún sin aprobar: en producción, 404 salvo REDACTORAS_MOODLE_EN_PRODUCCION=1.
 // Siempre montadas; con redactorasMoodleActivo() apagado, 404 en cada petición (CRM#1276).

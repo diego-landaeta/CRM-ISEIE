@@ -20507,6 +20507,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tutores/:id/campus/:projectId/matricular-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/:id/campus/:projectId/matricular-moodle",
+  "relativa": "GET /:id/campus/:projectId/matricular-moodle",
+  "controlador": "verMatricula",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.matricular_moodle"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/tutores/:id/campus/:projectId/matricular-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "POST",
+  "ruta": "/api/tutores/:id/campus/:projectId/matricular-moodle",
+  "relativa": "POST /:id/campus/:projectId/matricular-moodle",
+  "controlador": "hacerMatricula",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.matricular_moodle"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/tutores/:id/campus/:projectId/quitar-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/:id/campus/:projectId/quitar-moodle",
+  "relativa": "GET /:id/campus/:projectId/quitar-moodle",
+  "controlador": "verQuitar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.matricular_moodle"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/tutores/:id/campus/:projectId/quitar-moodle",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "POST",
+  "ruta": "/api/tutores/:id/campus/:projectId/quitar-moodle",
+  "relativa": "POST /:id/campus/:projectId/quitar-moodle",
+  "controlador": "hacerQuitar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.matricular_moodle"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/:id/redaccion-moodle",
   "tipo": "ruta",
   "modulo": "tutores",
