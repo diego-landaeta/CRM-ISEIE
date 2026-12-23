@@ -62,7 +62,15 @@ function DosOpciones({ id, valor, si, no, alCambiar, deshabilitado }: {
   return <div role="radiogroup" aria-labelledby={id} className="inline-flex">{boton(true, si)}{boton(false, no)}</div>;
 }
 
+/**
+ * Con `key`, cambiar de campus monta la tarjeta de cero: la respuesta tardía del campus anterior
+ * no puede pisar la del nuevo.
+ */
 export default function DiplomasDelCampusCard({ projectId }: { projectId: number }) {
+  return <DiplomasDeUnCampus key={projectId} projectId={projectId} />;
+}
+
+function DiplomasDeUnCampus({ projectId }: { projectId: number }) {
   const { can } = usePermission();
   const panel = useCertifexPanel();
   const ver = panel && can('integrations.view');
@@ -110,6 +118,15 @@ export default function DiplomasDelCampusCard({ projectId }: { projectId: number
     try {
       const r = await certifexApi.guardarDiplomas(projectId, c);
       aplicar(r.data);
+      // Lo cambiado en otros campos y aún sin guardar se queda como estaba.
+      if (b) {
+        const sinGuardar = Object.fromEntries(
+          (Object.keys(b) as Clave[])
+            .filter((k) => !(k in c) && String(b[k]) !== String(data?.ajustes[k].valor))
+            .map((k) => [k, b[k]]),
+        ) as Partial<Borrador>;
+        setB((nuevo) => (nuevo ? { ...nuevo, ...sinGuardar } : nuevo));
+      }
       toast({ title: aviso });
     } catch (e) {
       toast({ title: 'No se han podido guardar los ajustes', description: errorDe(e), variant: 'destructive' });
