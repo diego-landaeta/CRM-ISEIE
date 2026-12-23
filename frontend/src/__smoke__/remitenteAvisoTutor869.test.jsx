@@ -50,7 +50,7 @@ describe('#869 · el remitente del aviso, en Comisiones', () => {
     fireEvent.click(screen.getByRole('button', { name: /Remitente del aviso al tutor/ }));
     const fila = await screen.findByText(/Sale hoy de/);
     expect(fila.textContent).toMatch(/admin@cedia\.test \(el correo de la empresa\) como CEDIA · Facturación \(el de la marca\)/);
-    expect(screen.getByText(/conteste con su factura/)).toBeTruthy();
+    expect(screen.getByText(/contesta a este buzón con su factura/)).toBeTruthy();
   });
 
   it('guarda el buzón y el nombre de la empresa', async () => {
