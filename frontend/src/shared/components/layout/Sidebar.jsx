@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import {
   SquaresFour, Users, UserCheck, Stamp, Package, ChartLineUp, Gear, SignOut,
   Moon, Sun, CaretLeft, CaretRight, UserCircle,
@@ -33,6 +33,8 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
+
+const BotonTelefono = lazy(() => import('@/modules/zadarma/components/BotonTelefono'));
 
 
 const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
@@ -1106,6 +1108,11 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
           {conRecorrido && <VerRecorrido id="menu-bloques" compacto />}
         </div>
       )}
+
+      {/* Llamar desde el CRM (Zadarma): solo lo ve quien tiene extensión. */}
+      <Suspense fallback={null}>
+        <BotonTelefono enMenu plegado={collapsed} onAbrir={onNavigate} />
+      </Suspense>
 
       {/* Nav — secciones colapsables. El estado se persiste en localStorage por
           sección. Por defecto se abre la sección que contiene la ruta activa
