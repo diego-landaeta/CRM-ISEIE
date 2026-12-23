@@ -10,6 +10,9 @@ import * as evolution from '../whatsapp/evolution.client.js';
 import * as politica from '../whatsapp/politica.js';
 import { apuntarConsentimiento } from '../whatsapp/chat.model.js';
 import { enUtf8, extensionDe } from '../whatsapp/media.service.js';
+import { porQueNoUsa } from '../whatsapp/roles.js';
+import { comprobarCredenciales } from '../auth/auth.service.js';
+import { logActivity } from '../auth/auth.model.js';
 import * as model from './whatsapp-app.model.js';
 
 /**
@@ -86,6 +89,20 @@ export async function sinArchivo(usuario, { waId, jid }) {
   if (!m) throw new AppError('Ese mensaje no está en el CRM', 404, 'MENSAJE_NO_ENCONTRADO');
   await model.marcarSinArchivo(m.id);
   return { mensajeId: m.id };
+}
+
+/**
+ * La persona entra en la app con SU usuario del CRM y la app queda unida a su
+ * perfil: se le da una clave propia (la de antes deja de valer) y con ella pide
+ * todo lo demás. Ni la contraseña ni una sesión de la web se quedan en el equipo.
+ */
+export async function entrar({ email, password, ip }) {
+  const u = await comprobarCredenciales(email, password);
+  const noPuede = await porQueNoUsa(u);
+  if (noPuede) throw new AppError(noPuede, 403, 'SIN_WHATSAPP');
+  const c = await model.crearClave(u.id, u.id);
+  await logActivity(u.id, 'login_app_whatsapp', null, ip || null);
+  return { clave: c.clave, id: u.id, nombre: u.nombre, instancia: instanciaDe(u.id) };
 }
 
 // ── Conectar el WhatsApp de la gestora por QR (Evolution) ────────────────────
