@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowsClockwise, GearSix, GraduationCap, MagnifyingGlass, PlugsConnected, WarningCircle, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { cn } from '@/shared/lib/utils';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
@@ -207,7 +209,13 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
     <PageHeader
       title={campus?.nombre ?? 'Moodle'}
       subtitle="Cursos de su Moodle · solo lectura"
-      actions={conectado && acciones('hidden sm:inline-flex')}
+      // «Ver recorrido», solo con su Moodle conectado: sin él no hay nada que enseñar.
+      actions={conectado && (
+        <div className="flex flex-wrap items-center gap-2">
+          <VerRecorrido id="moodle" listo={!!lista} />
+          {acciones('hidden sm:inline-flex')}
+        </div>
+      )}
     />
   );
 
@@ -260,7 +268,8 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
   }
 
   return (
-    <div className="space-y-6">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda L). */
+    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {cabecera}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -269,12 +278,16 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
         {lista && <p className="text-xs text-muted-foreground">{hace(lista.resumen.de_cache ? lista.resumen.actualizado_hace_s : 0)}</p>}
       </div>
 
-      <EstadoDeCursos valor={estado} cursos={campus.cursos} onChange={(e) => cambiar({ estado: e, pagina: null })} />
+      <div data-recorrido="moodle-estado">
+        <EstadoDeCursos valor={estado} cursos={campus.cursos} onChange={(e) => cambiar({ estado: e, pagina: null })} />
+      </div>
 
-      <ParaRevisar proyectoId={id} version={version} onVer={setCurso} />
+      <div data-recorrido="moodle-revisar">
+        <ParaRevisar proyectoId={id} version={version} onVer={setCurso} />
+      </div>
 
       <Card padding="none" overflowHidden>
-        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5">
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5" data-recorrido="moodle-buscar">
           <div className="relative min-w-[16rem] flex-1">
             <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -316,7 +329,7 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
             action={hayFiltros ? <button type="button" onClick={limpiar} className="text-sm font-semibold text-primary hover:underline">Limpiar los filtros</button> : null}
           />
         ) : lista ? (
-          <div className={cargando ? 'opacity-60 transition-opacity' : undefined}>
+          <div className={cargando ? 'opacity-60 transition-opacity' : undefined} data-recorrido="moodle-cursos">
             <TablaCursos cursos={lista.cursos} elegido={curso?.curso_id ?? null} onElegir={setCurso} orden={orden} sentido={sentido} onOrden={ordenarPor} />
             <Paginacion
               className="border-t border-border bg-muted/20"

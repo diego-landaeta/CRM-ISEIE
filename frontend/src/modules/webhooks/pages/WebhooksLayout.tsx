@@ -18,7 +18,7 @@ export default function WebhooksLayout() {
   };
   return (
     <div className="flex flex-col h-full">
-      <SubNav tabs={pestanasDe(activeProject?.modules)} sectionLabel="Webhooks" sectionIcon={WebhooksLogo} />
+      <SubNav tabs={pestanasDe(activeProject?.modules)} sectionLabel="Webhooks" sectionIcon={WebhooksLogo} data-recorrido="webhooks-pestanas" />
       <div className="flex-1 overflow-y-auto">
         <Outlet />
       </div>

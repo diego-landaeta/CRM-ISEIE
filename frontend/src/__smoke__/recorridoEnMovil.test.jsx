@@ -18,6 +18,7 @@ import { RECORRIDOS_GESTORA_F } from '@/shared/lib/recorridosGestoraF';
 import { RECORRIDOS_GESTORA_G } from '@/shared/lib/recorridosGestoraG';
 import { RECORRIDOS_GESTORA_H } from '@/shared/lib/recorridosGestoraH';
 import { RECORRIDOS_GESTORA_I } from '@/shared/lib/recorridosGestoraI';
+import { RECORRIDOS_GESTORA_J } from '@/shared/lib/recorridosGestoraJ';
 
 /*
   El cartel del recorrido en el móvil (testeo del 18/11, CRM#908): a 375 px, en
@@ -266,6 +267,15 @@ describe('a 375 px, todos los recorridos, paso a paso', () => {
   it('entre ellos, las del menú que seguían sin recorrido (#619, tanda K), con todos sus pasos', () => {
     expect(Object.keys(RECORRIDOS_GESTORA_I)).toEqual(['feedback', 'mensajes', 'solicitudes-cambio', 'notificaciones', 'registro', 'status']);
     for (const r of Object.values(RECORRIDOS_GESTORA_I)) {
+      const fila = TODOS.find(([id]) => id === r.id);
+      expect(fila, r.id).toBeTruthy();
+      expect(fila[1]).toHaveLength(r.pasos.length);
+    }
+  });
+
+  it('entre ellos, Conexión y Mis preferencias (#619, tanda L), con todos sus pasos', () => {
+    expect(Object.keys(RECORRIDOS_GESTORA_J)).toEqual(['mcp', 'moodle', 'conectores', 'webhooks', 'asignacion-leads', 'preferencias']);
+    for (const r of Object.values(RECORRIDOS_GESTORA_J)) {
       const fila = TODOS.find(([id]) => id === r.id);
       expect(fila, r.id).toBeTruthy();
       expect(fila[1]).toHaveLength(r.pasos.length);

@@ -25,6 +25,8 @@ import { RECORRIDOS_GESTORA_G, type IdRecorridoGestoraG } from '@/shared/lib/rec
 import { RECORRIDOS_GESTORA_H, type IdRecorridoGestoraH } from '@/shared/lib/recorridosGestoraH';
 // Las del menú que seguían sin recorrido (#619, tanda K: Feedback, Mensajes, Solicitudes de cambio, Notificaciones, Registro y Status), en su propio fichero.
 import { RECORRIDOS_GESTORA_I, type IdRecorridoGestoraI } from '@/shared/lib/recorridosGestoraI';
+// Las del menú que seguían sin recorrido, tercera parte (#619, tanda L: Conexión y Mis preferencias), en su propio fichero.
+import { RECORRIDOS_GESTORA_J, type IdRecorridoGestoraJ } from '@/shared/lib/recorridosGestoraJ';
 // Links de pago y cuotas, los principales (CRM#1012), en su propio fichero.
 import { RECORRIDOS_LINKS, type IdRecorridoLinks } from '@/shared/lib/recorridosLinksYCuotas';
 import { RECORRIDOS_CUENTA_MOODLE, type IdRecorridoCuentaMoodle } from '@/shared/lib/recorridosCuentaMoodle';
@@ -103,6 +105,7 @@ export type IdRecorridoCobros =
   | IdRecorridoGestoraG
   | IdRecorridoGestoraH
   | IdRecorridoGestoraI
+  | IdRecorridoGestoraJ
   | IdRecorridoLinks
   | IdRecorridoApostillas
   | IdRecorridoAcademico
@@ -570,6 +573,8 @@ export const RECORRIDOS_COBROS: Record<IdRecorridoCobros, RecorridoCobros> = {
   ...RECORRIDOS_GESTORA_H,
   // ─── 9 · Las del menú que seguían sin recorrido (#619, tanda K): `recorridosGestoraI.ts` ───
   ...RECORRIDOS_GESTORA_I,
+  // ─── 9 · Conexión y Mis preferencias (#619, tanda L): `recorridosGestoraJ.ts` ───
+  ...RECORRIDOS_GESTORA_J,
 
   // ─── Links de pago y cuotas (CRM#1012): `recorridosLinksYCuotas.ts` ───
   ...RECORRIDOS_LINKS,

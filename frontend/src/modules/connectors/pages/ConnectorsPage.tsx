@@ -6,6 +6,8 @@ import {
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -276,7 +278,8 @@ export default function ConnectorsPage() {
   }
 
   return (
-    <div className="space-y-4">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda L). */
+    <div className="space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Conectores"
         // «Traer datos de fuera» era la misma frase que dice Webhooks («entradas
@@ -285,13 +288,14 @@ export default function ConnectorsPage() {
           ? `${activeIssuer?.nombre || 'Empresa'} · ${campus.length} campus`
           : projectId ? activeProject?.nombre || '' : 'Todos los proyectos'}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="conectores" listo={!cargando} />
             <button type="button" onClick={cargar} disabled={cargando}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-bold hover:bg-muted disabled:opacity-50">
               <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
             </button>
             <button type="button" onClick={() => setEditando(null)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90" data-recorrido="conectores-nuevo">
               <Plus size={15} weight="bold" /> Nuevo conector
             </button>
           </div>
@@ -319,12 +323,13 @@ export default function ConnectorsPage() {
               </button>
             }
           />
-          <QueNoEsEsto />
+          <div data-recorrido="conectores-otra-cosa"><QueNoEsEsto /></div>
         </>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {conectores.map((c) => (
-            <div key={c.id} className="rounded-md border border-border bg-card shadow-sm p-4 space-y-3">
+          {conectores.map((c, i) => (
+            // Los anclajes del recorrido, en la primera tarjeta.
+            <div key={c.id} className="rounded-md border border-border bg-card shadow-sm p-4 space-y-3" data-recorrido={i === 0 ? 'conectores-lista' : undefined}>
               <div className="flex items-start gap-3">
                 <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center shrink-0">
                   <PlugsConnected size={18} weight="duotone" className="text-muted-foreground" />
@@ -365,13 +370,13 @@ export default function ConnectorsPage() {
                 )}
               </div>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
-                <Estado c={c} />
+                <span data-recorrido={i === 0 ? 'conectores-estado' : undefined}><Estado c={c} /></span>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onClick={() => setMapeando(c)}
+                  <button type="button" onClick={() => setMapeando(c)} data-recorrido={i === 0 ? 'conectores-mapear' : undefined}
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-bold hover:bg-muted">
                     <MagicWand size={12} /> Probar y mapear
                   </button>
-                  <button type="button" onClick={() => importar(c)} disabled={importando === c.id}
+                  <button type="button" onClick={() => importar(c)} disabled={importando === c.id} data-recorrido={i === 0 ? 'conectores-importar' : undefined}
                     className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                     <DownloadSimple size={12} /> {importando === c.id ? 'Importando…' : 'Importar'}
                   </button>

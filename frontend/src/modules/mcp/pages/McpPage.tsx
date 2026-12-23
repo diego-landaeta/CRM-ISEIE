@@ -3,6 +3,8 @@ import {
   Robot, Key, Plus, Copy, Trash, ShieldCheck, Buildings, UsersThree, WarningCircle, CheckCircle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, urlDelMcp, type McpEstado, type McpPersona, type McpToken } from '../api/mcp.api';
@@ -176,10 +178,12 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda L). */
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Conexión MCP"
         subtitle="Conecta Claude al CRM para consultar prospectos, ventas y facturas · solo consulta"
+        actions={<VerRecorrido id="mcp" listo={!cargando} />}
       />
 
       {/* Interruptor de emergencia (#196): aviso para todos si está apagado; botón para super admin. */}
@@ -189,11 +193,13 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
 
       {/* Las conexiones por campus, empresa o todo el sistema: quien administra. */}
       {estado?.tieneAcceso && estado.puedeAdministrar && (
+        <div data-recorrido="mcp-conexiones">
         <ConexionesClaude
           onCambio={cargar}
           todasSusUrls={estado.codigo?.obligatorio ? estado.codigo.urls : undefined}
           urlsSueltas={estado.tokens.filter((t) => t.vivo).map((t) => t.id)}
         />
+        </div>
       )}
 
       {!estado?.tieneAcceso ? (
@@ -207,7 +213,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
       ) : (
         <>
           {/* Alcance: lo primero que tiene que quedar claro es QUE va a ver Claude. */}
-          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+          <div className="bg-card border border-border rounded-lg p-4 space-y-3" data-recorrido="mcp-alcance">
             <div className="flex items-center gap-2">
               <ShieldCheck size={18} weight="bold" className="text-success" />
               <h2 className="font-semibold text-sm">Lo que Claude podrá consultar{estado.puedeAdministrar ? '' : ' con tu URL personal'}</h2>
@@ -283,7 +289,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
           {/* Mis URLs: las gestoras con acceso. Quien administra usa las conexiones de arriba y
               solo ve aquí las URLs sueltas que le queden vivas, para revocarlas. */}
           {(!estado.puedeAdministrar || estado.tokens.some((t) => t.vivo)) && (
-          <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="mcp-urls">
             <div className="p-4 border-b border-border flex flex-wrap items-center gap-2">
               <Key size={18} weight="bold" className="text-primary" />
               <div className="flex-1 min-w-[200px]">
@@ -372,7 +378,7 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
           )}
 
           {/* Como conectar */}
-          <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+          <div className="bg-card border border-border rounded-lg p-4 space-y-3" data-recorrido="mcp-como-conectar">
             <h2 className="font-semibold text-sm">Cómo conectar Claude</h2>
             <ol className="text-sm text-muted-foreground list-decimal pl-5 space-y-1">
               <li>
@@ -421,11 +427,11 @@ Su URL no se borra: si le devuelves el acceso, volverá a funcionar sin que teng
       )}
 
       {/* Actividad (#195): qué ha consultado cada uno. Solo super admin y admin. */}
-      {estado?.puedeAdministrar && <ActividadMcp />}
+      {estado?.puedeAdministrar && <div data-recorrido="mcp-actividad"><ActividadMcp /></div>}
 
       {/* Quien tiene acceso: solo super admin y admin. */}
       {estado?.puedeAdministrar && (
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="mcp-acceso">
           <div className="p-4 border-b border-border flex items-center gap-2">
             <UsersThree size={18} weight="bold" className="text-primary" />
             <h2 className="font-semibold text-sm">Quién tiene acceso</h2>

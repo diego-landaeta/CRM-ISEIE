@@ -16,9 +16,11 @@ interface Props {
   tabs: Tab[];
   sectionLabel?: string;
   sectionIcon?: any;
+  /** El anclaje de un recorrido guiado (#619, tanda L: las pestañas de Webhooks). */
+  'data-recorrido'?: string;
 }
 
-export default function SubNav({ tabs, sectionLabel, sectionIcon: Icon }: Props) {
+export default function SubNav({ tabs, sectionLabel, sectionIcon: Icon, 'data-recorrido': recorrido }: Props) {
   // Una pestaña que lleva a una pantalla sin permiso no se enseña (#631): con la
   // misma regla que el menú y la ruta. Antes Finanzas enseñaba a todos Nóminas,
   // Integraciones o Por cobrar, y al pulsar llegaba el 403. Sin el mapa de
@@ -28,6 +30,7 @@ export default function SubNav({ tabs, sectionLabel, sectionIcon: Icon }: Props)
   const visibles = permissions ? tabs.filter((t) => rutaPermitida(t.to, can)) : tabs;
   return (
     <nav
+      data-recorrido={recorrido}
       className={cn(
         // Los margenes negativos deshacen el relleno del contenido (AppLayout:
         // p-3 sm:p-4 lg:p-6 xl:p-8). Sin esto la barra sale metida hacia dentro y su

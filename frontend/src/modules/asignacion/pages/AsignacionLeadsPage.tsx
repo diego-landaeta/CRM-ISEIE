@@ -3,6 +3,8 @@ import {
   Plus, ArrowClockwise, Trash, PencilSimple, PaperPlaneTilt, Key, Copy, X, Shuffle, ListBullets, GlobeHemisphereWest,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda L).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
@@ -474,7 +476,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
   }
 
   return (
-    <section className="space-y-3" aria-labelledby="asig-registro">
+    <section className="space-y-3" aria-labelledby="asig-registro" data-recorrido="asignacion-registro">
       <div className="flex flex-wrap items-center gap-2">
         <h2 id="asig-registro" className="mr-auto flex items-center gap-2 font-semibold"><ListBullets size={16} /> Registro de decisiones
           {vista.tipo !== 'todo' && <span className="text-xs font-normal text-muted-foreground">· {vista.tipo === 'empresa' ? `${vista.nombre} (${vista.campus.length} campus)` : vista.campus.nombre}</span>}
@@ -574,15 +576,21 @@ export default function AsignacionLeadsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda L). */
+    <div className="space-y-5 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader title="Asignación de leads" subtitle="A quién va cada formulario: a la gestora que está trabajando ahora o, si no hay nadie, al escenario de siempre."
-        actions={puedeEditar ? (
-          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
-            <Plus size={15} /> Nueva
-          </button>
-        ) : undefined} />
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <VerRecorrido id="asignacion-leads" listo={!cargando} />
+            {puedeEditar && (
+              <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90" data-recorrido="asignacion-nueva">
+                <Plus size={15} /> Nueva
+              </button>
+            )}
+          </div>
+        )} />
 
-      <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-sm">
+      <div className="space-y-1.5 rounded-md border border-border bg-muted/40 p-3 text-sm" data-recorrido="asignacion-como">
         <p><b>Cómo funciona.</b> La entrada de Make recibe el formulario y lo pasa al CRM. Si alguna gestora que recibe leads en ese campus ha trabajado en el CRM en los últimos minutos, el CRM crea el lead con ella (la que menos lleva hoy en ese campus; si empatan, la que menos en total allí) y lo manda al <b>escenario 2</b>. Si no hay ninguna, lo manda al <b>escenario 1</b>, que lo crea como siempre. Si el CRM no contesta, la entrada de Make lo manda al escenario 1 por su cuenta. Si entra por la web de un país con <b>destino propio</b> (más abajo, en cada configuración), va a ese destino en vez de al 1 o al 2, siempre con la gestora ya elegida (la activa o, si no hay ninguna, la del turno).</p>
         <p className="text-xs text-muted-foreground">Dirección de la entrada (POST con <code>Authorization: Bearer &lt;clave&gt;</code>): <code className="break-all">{URL_ENTRADA}</code></p>
         <details className="text-xs">
@@ -617,8 +625,9 @@ export default function AsignacionLeadsPage() {
           description="Crea una para un campus o una empresa con los destinos de sus escenarios 1 y 2 de Make." />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {enVista.map((c) => (
-            <article key={c.id} className="space-y-2 rounded-md border border-border bg-card p-4">
+          {enVista.map((c, i) => (
+            // Los anclajes del recorrido, en la primera tarjeta.
+            <article key={c.id} className="space-y-2 rounded-md border border-border bg-card p-4" data-recorrido={i === 0 ? 'asignacion-config' : undefined}>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="mr-auto font-semibold">{c.nombre}</h3>
                 <ParaQuien c={c} />
@@ -631,10 +640,12 @@ export default function AsignacionLeadsPage() {
                 <dt className="text-muted-foreground">Clave</dt><dd>…{c.clave_cola}</dd>
                 <dt className="text-muted-foreground">Último formulario</dt><dd>{hace(c.ultima_decision_at)}{c.fallidos_30_dias ? <span className="ml-2 text-destructive">{c.fallidos_30_dias} envíos fallidos en 30 días</span> : null}</dd>
               </dl>
-              <DestinosPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} onProbado={() => setVersionRegistro((v) => v + 1)} />
-              {c.ambito === 'campus' && <SedesPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} />}
+              <div className="space-y-2" data-recorrido={i === 0 ? 'asignacion-paises' : undefined}>
+                <DestinosPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} onProbado={() => setVersionRegistro((v) => v + 1)} />
+                {c.ambito === 'campus' && <SedesPorPais c={c} puedeEditar={puedeEditar} onCambiado={cargar} />}
+              </div>
               {puedeEditar && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="flex flex-wrap gap-1.5 pt-1" data-recorrido={i === 0 ? 'asignacion-probar' : undefined}>
                   <button type="button" onClick={() => setDialogo(c)} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted"><PencilSimple size={13} /> Editar</button>
                   {([1, 2] as const).map((n) => (
                     <button key={n} type="button" onClick={() => probar(c, n)} disabled={probando === `${c.id}-${n}`} className="inline-flex h-8 items-center gap-1 rounded-md border border-border px-2.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
