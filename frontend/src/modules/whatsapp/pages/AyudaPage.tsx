@@ -5,6 +5,9 @@ import {
   Microphone, Paperclip, ArrowBendUpLeft, DownloadSimple, PlugsConnected,
   CheckCircle, Clock, Users, PhoneX, PhoneCall, BellRinging,
 } from '@phosphor-icons/react';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 
 // La guia de WhatsApp, dentro del CRM.
 //
@@ -18,7 +21,7 @@ import {
 function Paso({ n, titulo, children }: { n: number; titulo: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="shrink-0 w-6 h-6 rounded-full bg-success text-success-foreground text-xs font-bold grid place-items-center mt-0.5">
+      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
         {n}
       </span>
       <div className="min-w-0">
@@ -75,37 +78,38 @@ function CaminoEnElMovil() {
   );
 }
 
-function Bloque({ icono, titulo, children }: { icono: React.ReactNode; titulo: string; children: React.ReactNode }) {
+// Rediseño CRM#1441: cada bloque es una sección de borde a borde; el texto, a lo
+// ancho que se lee bien.
+function Bloque({ icono, titulo, children, className }: { icono: React.ReactNode; titulo: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className="border-b border-border py-6">
-      <h2 className="font-bold flex items-center gap-2 mb-3">
-        <span className="text-success">{icono}</span> {titulo}
-      </h2>
-      {children}
-    </section>
+    <Seccion className={className} titulo={(
+      <span className="flex items-center gap-2">
+        <span className="text-tenue" aria-hidden="true">{icono}</span> {titulo}
+      </span>
+    )}>
+      <div className="max-w-3xl">{children}</div>
+    </Seccion>
   );
 }
 
 export default function AyudaPage() {
   const navigate = useNavigate();
   return (
-    <div className="max-w-3xl space-y-4 pb-8">
-      <div className="border-b border-border py-6">
-        <h1 className="text-lg font-bold">Cómo se usa el WhatsApp del CRM</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Enlazar tu número, escribir a un prospecto, y que no te bloqueen la línea.
-          Se lee en cinco minutos.
-        </p>
-        {/* El chat abre el recorrido porque se le pide aquí (`abrirTour`): ya no
-            se abre solo al entrar (CRM#1012).
-            navigate() y no window.location: lo segundo recarga la aplicacion
-            entera y ademas depende de la ruta relativa, asi que se rompe segun
-            de donde cuelgue el CRM (/crm, /testeo). */}
-        <button type="button" onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}
-          className="mt-3 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
-          Ver el recorrido por el chat
-        </button>
-      </div>
+    <Pantalla>
+      <PageHeader
+        title="Cómo se usa el WhatsApp del CRM"
+        subtitle="Enlazar tu número, escribir a un prospecto, y que no te bloqueen la línea. Se lee en cinco minutos."
+        actions={(
+          /* El chat abre el recorrido porque se le pide aquí (`abrirTour`): ya no
+             se abre solo al entrar (CRM#1012).
+             navigate() y no window.location: lo segundo recarga la aplicacion
+             entera y ademas depende de la ruta relativa, asi que se rompe segun
+             de donde cuelgue el CRM (/crm, /testeo). */
+          <Button onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}>
+            Ver el recorrido por el chat
+          </Button>
+        )}
+      />
 
       {/* ── Enlazar ─────────────────────────────────────────────────────── */}
       <Bloque icono={<QrCode size={20} weight="duotone" />} titulo="1 · Enlazar tu número">
@@ -337,10 +341,15 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Lo que no hay que hacer ─────────────────────────────────────── */}
-      <section className="border border-warning/30 bg-warning-soft rounded-lg p-5">
-        <h2 className="font-bold flex items-center gap-2 mb-1 text-warning-soft-foreground">
-          <Prohibit size={20} weight="duotone" /> 6 · Lo que hace que bloqueen un número
-        </h2>
+      <Seccion
+        className="bg-warning-soft text-warning-soft-foreground"
+        titulo={(
+          <span className="flex items-center gap-2">
+            <Prohibit size={20} weight="duotone" aria-hidden="true" /> 6 · Lo que hace que bloqueen un número
+          </span>
+        )}
+      >
+        <div className="max-w-3xl">
         <p className="text-sm text-warning-soft-foreground mb-3 leading-relaxed">
           No es que WhatsApp descubra que usas el CRM. Es que <strong>la gente te reporte</strong>. Todo
           lo de abajo lleva a eso.
@@ -362,7 +371,8 @@ export default function AyudaPage() {
           una pausa entre uno y otro. Son por número — lo que mande un companero no te frena a ti.
           Si te sale «vas muy rápido», espera: te esta protegiendo.
         </p>
-      </section>
+        </div>
+      </Seccion>
 
       {/* ── Privacidad ──────────────────────────────────────────────────── */}
       <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones">
@@ -380,10 +390,10 @@ export default function AyudaPage() {
         </ul>
       </Bloque>
 
-      <p className="text-xs text-muted-foreground text-center">
+      <p className="px-4 py-6 text-center text-xs text-muted-foreground lg:px-6">
         ¿Algo no encaja con lo que ves en pantalla? Dilo — esta guía se queda vieja antes que el
         código.
       </p>
-    </div>
+    </Pantalla>
   );
 }

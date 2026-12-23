@@ -4,12 +4,16 @@ import { ArrowRight, Compass, DownloadSimple, PaperPlaneTilt, Sparkle, Wrench } 
 import { RECORRIDOS_DE_PANTALLA, rutaConRecorrido } from '@/shared/components/layout/RecorridoDeLaDireccion';
 import { RECORRIDOS_COBROS, tienePermiso, type RecorridoCobros } from '@/shared/lib/recorridosCobros';
 import usePermission from '@/shared/hooks/usePermission';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /** La pantalla del recorrido (la suya, sin «:id»); si no tiene, la de la novedad. */
 const recorridoDe = (id: string) => (RECORRIDOS_COBROS as Record<string, RecorridoCobros | undefined>)[id];
 const pantallaDelRecorrido = (id: string, ruta: string) =>
   recorridoDe(id)?.rutas.find((r) => !r.includes(':')) || RECORRIDOS_DE_PANTALLA[id] || ruta;
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { inputClass } from '@/shared/lib/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { rolesDe } from '@/shared/lib/roles';
 import { toast } from '@/shared/hooks/useToast';
@@ -124,126 +128,127 @@ export default function NovedadesPage() {
 
   if (!datos || !v) {
     return (
-      <div className="space-y-5">
+      <Pantalla>
         <PageHeader title="Novedades" />
-        <p className="text-sm text-muted-foreground">Cargando…</p>
-      </div>
+        <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+      </Pantalla>
     );
   }
 
+  // Rediseño #1441: de borde a borde, sin tarjetas. La entrada como franja, el índice
+  // en una columna con su línea y cada novedad en una fila.
   return (
-    <div className="space-y-6">
+    <Pantalla>
       <PageHeader
         title="Novedades"
         subtitle={`${datos.crm.nombre} · ${v.titulo} · ${fechaLarga(v.fecha)}`}
         actions={(
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <>
             {datos.versiones.length > 1 && (
               <select value={v.version} onChange={(e) => setVersion(e.target.value)} aria-label="Versión"
-                className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm">
+                className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
                 {datos.versiones.map((x) => <option key={x.version} value={x.version}>Versión {x.version}</option>)}
               </select>
             )}
             {eligePara && (
               <select value={para} onChange={(e) => setPara(e.target.value)} aria-label="Para quién es el PDF y la prueba"
-                data-testid="novedades-para" className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm">
+                data-testid="novedades-para" className="h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40">
                 {PARA_OPCIONES.map((o) => <option key={o.valor} value={o.valor}>{o.valor ? `Para: ${o.texto}` : 'Para: mi rol'}</option>)}
               </select>
             )}
-            <button type="button" onClick={pdf} disabled={yendo === 'pdf'}
-              className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
-              <DownloadSimple size={15} weight="bold" /> {yendo === 'pdf' ? 'Preparando…' : 'PDF'}
-            </button>
-          </div>
+            <Button variant="outline" onClick={pdf} disabled={yendo === 'pdf'}>
+              <DownloadSimple size={14} weight="bold" aria-hidden="true" /> {yendo === 'pdf' ? 'Preparando…' : 'PDF'}
+            </Button>
+          </>
         )}
       />
 
-      <section className="rounded-xl border border-border bg-card p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6">
         <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkle size={20} weight="fill" /></span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-primary/10 text-primary"><Sparkle size={16} weight="fill" aria-hidden="true" /></span>
           <div>
-            <p className="text-base leading-relaxed">{v.intro}</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="text-sm leading-relaxed">{v.intro}</p>
+            <p className="mt-1 text-[12.5px] text-muted-foreground">
               {total} novedades en {v.grupos.length} apartados{v.arreglos.length > 0 ? ` y ${v.arreglos.length} arreglos` : ''}. Pulsa 1–{Math.min(v.grupos.length, 9)} para saltar a cada apartado{v.arreglos.length > 0 ? ' y 0 para los arreglos' : ''}.
             </p>
           </div>
         </div>
 
         {dirige && (
-          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mt-3 flex flex-col gap-3 border-t border-border/60 pt-3 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-wrap items-end gap-2">
               <label className="block">
-                <span className="text-xs font-semibold text-muted-foreground">Mandármelo a mí (prueba)</span>
+                <span className="text-[12.5px] font-medium text-muted-foreground">Mandármelo a mí (prueba)</span>
                 <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-label="Correo para la prueba"
-                  className="mt-1 h-9 w-72 max-w-full rounded-md border border-border bg-background px-3 text-sm" />
+                  className={`${inputClass} mt-1 w-72 max-w-full`} />
               </label>
-              <button type="button" onClick={() => mandar('prueba')} disabled={!!yendo || !correo.trim()}
-                className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-semibold hover:bg-muted disabled:opacity-50">
-                <PaperPlaneTilt size={15} /> {yendo === 'prueba' ? 'Mandando…' : 'Mandar prueba'}
-              </button>
+              <Button variant="outline" onClick={() => mandar('prueba')} disabled={!!yendo || !correo.trim()}>
+                <PaperPlaneTilt size={14} aria-hidden="true" /> {yendo === 'prueba' ? 'Mandando…' : 'Mandar prueba'}
+              </Button>
             </div>
             <div className="text-right">
               {alEquipo ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   Mandada al equipo el {cuando(alEquipo.created_at)}: {alEquipo.personas} personas, {alEquipo.correos} correos.
                 </p>
               ) : (
-                <button type="button" onClick={() => mandar('equipo')} disabled={!!yendo}
-                  className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-                  <PaperPlaneTilt size={15} weight="bold" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
-                </button>
+                <Button onClick={() => mandar('equipo')} disabled={!!yendo}>
+                  <PaperPlaneTilt size={14} weight="bold" aria-hidden="true" /> {yendo === 'equipo' ? 'Mandando…' : 'Enviar a todo el equipo'}
+                </Button>
               )}
-              <p className="mt-1 text-xs text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
+              <p className="mt-1 text-[12px] text-muted-foreground">Cada persona recibe solo lo de su rol, con las capturas. Una vez por versión.</p>
             </div>
           </div>
         )}
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[230px_1fr]">
+      <div className="grid grid-cols-1 border-b border-border lg:grid-cols-[230px_1fr]">
         {/* Índice: los atajos a cada apartado. */}
-        <nav aria-label="Apartados" className="lg:sticky lg:top-4 lg:self-start">
-          <ol className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-2 lg:flex-col">
+        <nav aria-label="Apartados" className="border-b border-border bg-card lg:sticky lg:top-14 lg:self-start lg:border-b-0 lg:border-r">
+          <ol className="flex gap-1 overflow-x-auto px-4 py-2 lg:flex-col lg:px-3 lg:py-3">
             {v.grupos.map((g, i) => (
               <li key={g.titulo}>
                 <a href={`#grupo-${i + 1}`}
-                  className="flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-2 text-sm hover:bg-muted lg:whitespace-normal">
-                  <kbd className="rounded border border-border px-1.5 text-[11px] text-muted-foreground">{i + 1}</kbd>
+                  className="flex items-center gap-2 whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-[13px] hover:bg-muted lg:whitespace-normal">
+                  <kbd className="rounded-[5px] border border-border px-1.5 text-[11px] text-muted-foreground">{i + 1}</kbd>
                   <span className="flex-1">{g.titulo}</span>
-                  <span className="text-xs text-muted-foreground">{g.items.length}</span>
+                  <span className="text-[12px] text-tenue tabular-nums">{g.items.length}</span>
                 </a>
               </li>
             ))}
             {/* Una versión sin arreglos (la 2.2.0) no enseña el apartado vacío. */}
             {v.arreglos.length > 0 && (<li>
-              <a href="#arreglos" className="flex items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-2 text-sm hover:bg-muted">
-                <kbd className="rounded border border-border px-1.5 text-[11px] text-muted-foreground">0</kbd>
+              <a href="#arreglos" className="flex items-center gap-2 whitespace-nowrap rounded-[7px] px-2.5 py-1.5 text-[13px] hover:bg-muted">
+                <kbd className="rounded-[5px] border border-border px-1.5 text-[11px] text-muted-foreground">0</kbd>
                 <span className="flex-1">Arreglos</span>
-                <span className="text-xs text-muted-foreground">{v.arreglos.length}</span>
+                <span className="text-[12px] text-tenue tabular-nums">{v.arreglos.length}</span>
               </a>
             </li>)}
           </ol>
         </nav>
 
-        <div className="min-w-0 space-y-8">
+        <div className="min-w-0 bg-card">
           {v.grupos.map((g, i) => (
-            <section key={g.titulo} id={`grupo-${i + 1}`} className="scroll-mt-4">
-              <h2 className="mb-3 text-lg font-bold"><span className="mr-2 text-muted-foreground">{i + 1}.</span>{g.titulo}</h2>
-              <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+            <section key={g.titulo} id={`grupo-${i + 1}`} className="scroll-mt-16 border-b border-border last:border-b-0">
+              <h2 className="px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6"><span className="mr-2 text-tenue">{i + 1}.</span>{g.titulo}</h2>
+              <div>
                 {g.items.map((it) => (
-                  <article key={it.titulo} className="flex flex-col rounded-xl border border-border bg-card p-4">
-                    <h3 className="text-sm font-semibold">{it.titulo}</h3>
-                    <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">{it.texto}</p>
+                  <article key={it.titulo} className="flex flex-col border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6">
+                    <h3 className="text-sm font-medium">{it.titulo}</h3>
+                    <p className="mt-1 flex-1 text-[13px] leading-relaxed text-muted-foreground">{it.texto}</p>
                     {it.ruta && leToca(it.roles) && (
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <Link to={it.ruta}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/5">
-                          {it.boton || 'Ir'} <ArrowRight size={12} weight="bold" />
-                        </Link>
-                        {it.recorrido && puedeVerRecorrido(it.recorrido) && (
-                          <Link to={rutaConRecorrido(pantallaDelRecorrido(it.recorrido, it.ruta), it.recorrido)}
-                            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
-                            <Compass size={12} weight="bold" /> Ver recorrido
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button asChild variant="outline" size="sm">
+                          <Link to={it.ruta}>
+                            {it.boton || 'Ir'} <ArrowRight size={12} weight="bold" aria-hidden="true" />
                           </Link>
+                        </Button>
+                        {it.recorrido && puedeVerRecorrido(it.recorrido) && (
+                          <Button asChild size="sm">
+                            <Link to={rutaConRecorrido(pantallaDelRecorrido(it.recorrido, it.ruta), it.recorrido)}>
+                              <Compass size={12} weight="bold" aria-hidden="true" /> Ver recorrido
+                            </Link>
+                          </Button>
                         )}
                       </div>
                     )}
@@ -253,11 +258,11 @@ export default function NovedadesPage() {
             </section>
           ))}
 
-          {v.arreglos.length > 0 && (<section id="arreglos" className="scroll-mt-4">
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><Wrench size={18} /> Arreglos</h2>
-            <ul className="space-y-2 rounded-xl border border-border bg-card p-4">
+          {v.arreglos.length > 0 && (<section id="arreglos" className="scroll-mt-16">
+            <h2 className="flex items-center gap-2 px-4 pb-1.5 pt-4 text-sm font-semibold lg:px-6"><Wrench size={15} aria-hidden="true" /> Arreglos</h2>
+            <ul className="space-y-1.5 px-4 pb-4 lg:px-6">
               {v.arreglos.map((a) => (
-                <li key={a} className="flex gap-2 text-sm leading-relaxed">
+                <li key={a} className="flex gap-2 text-[13px] leading-relaxed">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                   {a}
                 </li>
@@ -266,6 +271,6 @@ export default function NovedadesPage() {
           </section>)}
         </div>
       </div>
-    </div>
+    </Pantalla>
   );
 }

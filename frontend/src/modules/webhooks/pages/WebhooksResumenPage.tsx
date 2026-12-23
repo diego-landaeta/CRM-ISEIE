@@ -5,7 +5,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import { formatDateTime } from '@/shared/lib/format';
-import Card from '@/shared/components/ui/Card';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import StatusDot from '@/shared/components/ui/StatusDot';
@@ -136,7 +136,7 @@ export default function WebhooksResumenPage() {
   const sinLeer = Object.values(estados).reduce((n, e) => n + (e.error ? 1 : 0) + e.filas.filter((f) => f.sinLeer && !f.fallo).length, 0);
 
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       {/* El subtítulo de la cabecera se recorta (`truncate`) y con un ámbito de
           nombre largo («CEDIA Investigación y Desarrollo SL») el «1 con fallos»
           del final no se veía. Los contadores van en las acciones, que no se
@@ -161,12 +161,8 @@ export default function WebhooksResumenPage() {
         const suyos = tipos.filter((t) => t.grupo === g.id && seVe(t));
         if (!suyos.length) return null;
         return (
-          <section key={g.id} aria-labelledby={`grupo-${g.id}`} className="space-y-3">
-            <div>
-              <h2 id={`grupo-${g.id}`} className="text-base font-bold">{g.titulo}</h2>
-              <p className="text-xs text-muted-foreground">{g.detalle}</p>
-            </div>
-            <div className="grid gap-3 lg:grid-cols-2">
+          <Seccion key={g.id} titulo={g.titulo} detalle={g.detalle} sinRelleno>
+            <div className="mt-2 grid border-t border-border/60 lg:grid-cols-2 [&>*]:border-border/60 [&>*+*]:border-t lg:[&>*:nth-child(2)]:border-t-0 lg:[&>*:nth-child(odd):not(:last-child)]:border-r">
               {/* La `key` lleva el ámbito: al cambiarlo, cada tarjeta empieza de
                   cero (plegada), no con el «Ver los N» del ámbito anterior. */}
               {suyos.map((t) => (
@@ -177,7 +173,7 @@ export default function WebhooksResumenPage() {
                 />
               ))}
             </div>
-          </section>
+          </Seccion>
         );
       })}
 
@@ -185,7 +181,7 @@ export default function WebhooksResumenPage() {
           soporte se le enseñaba «Asignación de leads (sus avisos están arriba)»
           sin poder abrirla ni ver su tarjeta (prueba por perfiles, 11/11). */}
       {relacionados.length > 0 && (
-        <p className="text-xs text-muted-foreground">
+        <p className="px-4 py-4 text-xs text-muted-foreground lg:px-6">
           Relacionado:{' '}
           {relacionados.map((r, i) => (
             <span key={r.to}>
@@ -195,7 +191,7 @@ export default function WebhooksResumenPage() {
           ))}.
         </p>
       )}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -210,13 +206,13 @@ function TarjetaTipo({ tipo, estado }: { tipo: TipoWebhook; estado?: Estado }) {
   const Flecha = tipo.direccion === 'entra' ? ArrowDownLeft : tipo.direccion === 'sale' ? ArrowUpRight : ArrowsLeftRight;
   const direccion = { entra: 'Entra al CRM', sale: 'Sale del CRM', ambos: 'Entra y sale' }[tipo.direccion];
   return (
-    <Card className="flex flex-col gap-3" data-testid={`tipo-${tipo.id}`}>
+    <div className="flex min-w-0 flex-col gap-2.5 px-4 py-4 lg:px-6" data-testid={`tipo-${tipo.id}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-bold leading-tight">{tipo.titulo}</h3>
-          <p className="text-sm text-muted-foreground">{tipo.queHace}</p>
+          <h3 className="text-sm font-semibold leading-tight">{tipo.titulo}</h3>
+          <p className="mt-0.5 text-[12.5px] text-muted-foreground">{tipo.queHace}</p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs font-semibold">
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs text-tenue">
           <Flecha size={12} weight="bold" aria-hidden />
           {direccion}
         </span>
@@ -260,7 +256,7 @@ function TarjetaTipo({ tipo, estado }: { tipo: TipoWebhook; estado?: Estado }) {
           </Link>
         )}
       </div>
-    </Card>
+    </div>
   );
 }
 

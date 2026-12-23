@@ -27,7 +27,7 @@ export default function UrlParaClaude({ token, nombre, onCerrar }: { token: stri
             <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 p-2">
               <code className="min-w-0 flex-1 break-all text-xs">{url}</code>
               <button type="button" onClick={copiar}
-                className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+                className="inline-flex shrink-0 items-center gap-1.5 bg-primary text-primary-foreground hover:opacity-90 justify-center h-8 px-3 rounded-[7px] text-[13px] font-medium">
                 <Copy size={14} /> Copiar
               </button>
             </div>

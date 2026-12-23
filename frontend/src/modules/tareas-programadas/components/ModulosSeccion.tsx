@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowCounterClockwise, WarningCircle } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import { Seccion } from '@/shared/components/ui/Seccion';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { tareasProgramadasApi, type Modulo, type OrigenModulo } from '../api/tareasProgramadas.api';
@@ -76,47 +77,47 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
 
   const claves = Object.keys(grupos).filter((g) => modulos.some((m) => m.grupo === g));
 
+  // Rediseño CRM#1441: una sección de borde a borde; cada grupo, su rótulo y sus filas.
   return (
-    <section aria-labelledby="titulo-modulos" className="space-y-3">
-      <h2 id="titulo-modulos" className="text-sm font-semibold">Módulos</h2>
+    <Seccion titulo="Módulos" sinRelleno>
       {claves.map((g) => (
-        <div key={g} className="bg-card border border-border rounded-lg px-4" data-grupo={g}>
-          <p className="pt-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{grupos[g]}</p>
+        <div key={g} className="border-t border-border/60 first:border-t-0" data-grupo={g}>
+          <p className="px-4 pt-3 text-[12px] font-medium text-tenue lg:px-6">{grupos[g]}</p>
           <ul>
             {modulos.filter((m) => m.grupo === g).map((m) => {
               const falta = m.requiere ? porClave.get(m.requiere.clave) : null;
               const faltaApagado = !!falta && !falta.encendido;
               return (
-                <li key={m.clave} className="py-3 border-t border-border first:border-t-0" data-modulo={m.clave}>
+                <li key={m.clave} className="border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6" data-modulo={m.clave}>
                   <div className="flex flex-wrap items-start gap-3">
-                    <div className="flex-1 min-w-[220px]">
-                      <p className="text-sm font-semibold">{m.titulo}</p>
-                      <p className="text-xs text-muted-foreground">{m.frase}</p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5" data-testid={`origen-${m.clave}`}>{deDonde(m)}</p>
+                    <div className="min-w-[220px] flex-1">
+                      <p className="text-sm font-medium">{m.titulo}</p>
+                      <p className="text-[12.5px] text-muted-foreground">{m.frase}</p>
+                      <p className="mt-0.5 text-[12px] text-tenue" data-testid={`origen-${m.clave}`}>{deDonde(m)}</p>
                       {faltaApagado && m.en_pantalla !== false && (
-                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 flex items-start gap-1">
+                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-warning-soft-foreground">
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Necesita «{falta.titulo}», que está apagado: mientras tanto no hace nada.
                         </p>
                       )}
                       {m.permiso && !can(m.permiso) && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`falta-permiso-${m.clave}`}>
+                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-muted-foreground" data-testid={`falta-permiso-${m.clave}`}>
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Para cambiarlo hace falta el permiso «{m.permiso_nombre || m.permiso}», de serie solo del super admin.
                         </p>
                       )}
                       {m.solo_apagar && !m.encendido && (
-                        <p className="text-[11px] text-muted-foreground mt-0.5 flex items-start gap-1" data-testid={`solo-apagar-${m.clave}`}>
+                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-muted-foreground" data-testid={`solo-apagar-${m.clave}`}>
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> En producción se enciende desplegando {m.variable}=1, cuando Diego lo apruebe. Desde aquí solo se apaga.
                         </p>
                       )}
                       {m.pantallas_al_compilar && (
-                        <p className="text-[11px] text-warning-soft-foreground mt-0.5 flex items-start gap-1" data-testid={`al-compilar-${m.clave}`}>
+                        <p className="mt-0.5 flex items-start gap-1 text-[12px] text-warning-soft-foreground" data-testid={`al-compilar-${m.clave}`}>
                           <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Sus pantallas las decide el frontal al compilar (hasta la CRM#1278): encenderlo aquí no las hace aparecer, y apagarlo las deja en «no encontrado».
                         </p>
                       )}
                     </div>
-                    <label className="inline-flex items-center gap-2 text-xs">
+                    <label className="inline-flex items-center gap-2 text-[12.5px]">
                       <span title={m.origen === 'servidor' ? `${m.variable} en el .env` : undefined}
-                        className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-[12px] font-medium ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                         {ORIGEN[m.origen]}
                       </span>
                       <span className="font-medium">{m.encendido ? 'Encendido' : 'Apagado'}</span>
@@ -126,7 +127,7 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                       {m.origen === 'pantalla' && puedeEste(m) && (
                         <button type="button" onClick={() => setPendiente({ m, encendido: null })}
                           title="Que vuelva a mandar el servidor" aria-label={`${m.titulo}: que vuelva a mandar el servidor`}
-                          className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>
+                          className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
                       )}
                     </label>
                   </div>
@@ -147,6 +148,6 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
         onConfirm={confirmar}
         onCancel={() => setPendiente(null)}
       />
-    </section>
+    </Seccion>
   );
 }

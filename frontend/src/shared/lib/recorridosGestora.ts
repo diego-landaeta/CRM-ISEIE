@@ -77,7 +77,7 @@ export const RECORRIDOS_GESTORA: Record<IdRecorridoGestora, RecorridoGestora> = 
       {
         donde: anclaje('clientes-lista'),
         titulo: 'La lista',
-        texto: 'Cada cliente con su programa, su gestora, sus cuotas y el próximo vencimiento. Pulsa uno para abrir su ficha. A la derecha: WhatsApp y correo.',
+        texto: 'Cada cliente con su programa, su gestora, sus cuotas y el próximo vencimiento. Pulsa uno para abrir su ficha. Al pasar el ratón por la fila, a la derecha: WhatsApp y correo.',
       },
       {
         titulo: 'Y listo',

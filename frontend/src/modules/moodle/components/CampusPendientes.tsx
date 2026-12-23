@@ -8,7 +8,7 @@ import type { CampusMoodle } from '../api/moodle.api';
  */
 export default function CampusPendientes({ campus, puedeConectar }: { campus: CampusMoodle[]; puedeConectar: boolean }) {
   return (
-    <ul className="divide-y divide-border" data-testid="campus-pendientes">
+    <ul className="divide-y divide-border/60" data-testid="campus-pendientes">
       {campus.map((c) => (
         <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-3 lg:px-6">
           <span className="min-w-0 truncate text-sm font-medium">{c.nombre}</span>
@@ -21,7 +21,7 @@ export default function CampusPendientes({ campus, puedeConectar }: { campus: Ca
               <Plugs size={15} weight="bold" /> Conectar
             </Link>
           ) : (
-            <span className="shrink-0 text-xs text-muted-foreground">Lo conecta un super admin</span>
+            <span className="shrink-0 text-[12.5px] text-muted-foreground">Lo conecta un super admin</span>
           )}
         </li>
       ))}

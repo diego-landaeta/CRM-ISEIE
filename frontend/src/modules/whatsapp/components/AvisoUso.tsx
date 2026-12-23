@@ -59,7 +59,7 @@ export default function AvisoUso() {
       {abierto && (
         <div className="px-3 pb-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-success mb-1">
+            <p className="text-[11px] font-medium text-success mb-1">
               Sí
             </p>
             <ul className="space-y-1">
@@ -72,7 +72,7 @@ export default function AvisoUso() {
             </ul>
           </div>
           <div className="mt-2 md:mt-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-destructive-soft-foreground mb-1">
+            <p className="text-[11px] font-medium text-destructive-soft-foreground mb-1">
               No
             </p>
             <ul className="space-y-1">

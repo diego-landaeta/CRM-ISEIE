@@ -20,6 +20,10 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda G).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 const RUTA_FICHA = '/leads';
 
@@ -150,27 +154,28 @@ export default function DuplicatesPage() {
 
   // El título con «Ver recorrido», y el campus con su anclaje solo cuando se
   // pinta (con un campus arriba no sale, y el recorrido se salta ese paso).
+  // Rediseño #1441: la cabecera sube a la barra, con «Ver recorrido» a la derecha.
   const cabecera = (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Duplicados</h1>
-      <VerRecorrido id="buscar-duplicados" listo={!loading || !projectId} />
-    </div>
+    <PageHeader
+      title="Duplicados"
+      actions={<VerRecorrido id="buscar-duplicados" listo={!loading || !projectId} />}
+    />
   );
   const elegirCampus = !campus.fijo && campus.opciones.length > 0 && (
-    <div data-recorrido="duplicados-campus">
+    <div data-recorrido="duplicados-campus" className="border-b border-border px-4 py-2.5 lg:px-6">
       <ElegirCampus campus={campus} que="sus duplicados" />
     </div>
   );
 
   if (!projectId) {
     return (
-      <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
         {cabecera}
         {elegirCampus}
-        <div className="bg-warning-soft border border-warning/30 rounded-lg p-6 text-center text-sm text-warning-soft-foreground">
+        <div className="border-b border-border bg-warning-soft px-4 py-6 text-center text-[13px] text-warning-soft-foreground lg:px-6">
           Elige el campus para repasar sus duplicados.
         </div>
-      </div>
+      </Pantalla>
     );
   }
 
@@ -178,12 +183,13 @@ export default function DuplicatesPage() {
   const deTresOMas = grupos.filter((g) => g.total > 2).length;
 
   return (
-    /* El margen de scroll de lo que señala el recorrido (#619, tanda G): que la
-       barra fija de arriba no tape el principio de lo señalado. */
-    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <div>
-        {cabecera}
-        <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
+    /* Rediseño #1441: de borde a borde. Las cifras en franja, el buscador en una
+       barra y cada grupo de fichas en su bloque, separado por una línea.
+       El margen de scroll del recorrido (#941, tanda G) lo pone Pantalla; en el móvil, más. */
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      {cabecera}
+      <div className="border-b border-border px-4 py-3 lg:px-6">
+        <p className="max-w-3xl text-[13px] text-muted-foreground">
           Fichas de <strong>{campus.nombre}</strong> que comparten correo, teléfono o usuario de
           WhatsApp con otra. Elige cuál se queda y fusiona: el historial completo —interacciones,
           recordatorios, ventas, matrículas, correos y el chat de WhatsApp— se mueve a la que se queda,
@@ -193,54 +199,52 @@ export default function DuplicatesPage() {
 
       {elegirCampus}
 
-      <div data-recorrido="duplicados-cifras" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {[
-          { n: grupos.length, t: 'grupos', d: 'personas con más de una ficha' },
-          { n: grupos.reduce((s, g) => s + g.total, 0), t: 'fichas', d: 'implicadas en total' },
-          { n: sinMarcar, t: 'sin revisar', d: 'nadie las ha marcado aún' },
-          { n: deTresOMas, t: 'de tres o más', d: 'no se podían fusionar antes' },
-        ].map((k) => (
-          <div key={k.t} className="bg-card border border-border rounded-lg p-3">
-            <div className="text-2xl font-bold tabular-nums">{k.n}</div>
-            <div className="text-xs font-semibold text-foreground">{k.t}</div>
-            <div className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{k.d}</div>
-          </div>
-        ))}
+      <div data-recorrido="duplicados-cifras">
+        <FranjaCifras etiqueta="Los duplicados">
+          {[
+            { n: grupos.length, t: 'Grupos', d: 'personas con más de una ficha' },
+            { n: grupos.reduce((s, g) => s + g.total, 0), t: 'Fichas', d: 'implicadas en total' },
+            { n: sinMarcar, t: 'Sin revisar', d: 'nadie las ha marcado aún' },
+            { n: deTresOMas, t: 'De tres o más', d: 'no se podían fusionar antes' },
+          ].map((k) => (
+            <CifraFranja key={k.t} titulo={k.t} cifra={k.n} detalle={k.d} />
+          ))}
+        </FranjaCifras>
       </div>
 
-      <div data-recorrido="duplicados-filtros" className="bg-card border border-border rounded-lg p-3 flex items-center gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-[220px]">
-          <MagnifyingGlass size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <div data-recorrido="duplicados-filtros" className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+        <div className="relative min-w-[220px] flex-1 sm:max-w-md">
+          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por nombre, correo, teléfono o número de ficha"
-            className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm"
+            className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-3 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
           />
         </div>
-        <label className="h-9 px-3 rounded-md border border-border bg-background text-sm flex items-center gap-2 cursor-pointer select-none">
+        <label className="flex h-8 cursor-pointer select-none items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-[13px]">
           <input type="checkbox" checked={soloSinMarcar} onChange={(e) => setSoloSinMarcar(e.target.checked)} />
           Solo los que nadie ha revisado
         </label>
-        <button onClick={load} className="h-9 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted flex items-center gap-1.5">
+        <Button variant="outline" onClick={load} className="sm:ml-auto">
           <ArrowsClockwise size={14} /> Refrescar
-        </button>
+        </Button>
       </div>
 
       {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-40 bg-muted/40 rounded animate-pulse" />)}
+        <div aria-busy="true">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-40 animate-pulse border-b border-border/60 bg-muted/40" />)}
         </div>
       ) : visibles.length === 0 ? (
-        <div className="bg-card border border-border rounded-lg p-10 text-center text-muted-foreground">
-          <CheckCircle size={40} weight="duotone" className="mx-auto mb-2 text-success" />
-          <p className="text-sm font-semibold">
+        <div className="border-b border-border bg-card px-4 py-10 text-center text-muted-foreground lg:px-6">
+          <CheckCircle size={32} className="mx-auto mb-2 text-success" aria-hidden="true" />
+          <p className="text-sm font-semibold text-foreground">
             {grupos.length === 0 ? 'Ninguna ficha repetida en este proyecto' : 'Nada que encaje con el filtro'}
           </p>
-          <p className="text-xs mt-1">Se comprueba correo, teléfono normalizado y usuario de WhatsApp.</p>
+          <p className="mt-1 text-[12.5px]">Se comprueba correo, teléfono normalizado y usuario de WhatsApp.</p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div>
           {visibles.map((g) => {
             const gana = sequeda[g.key];
             const cierran = aFusionar(g);
@@ -248,38 +252,38 @@ export default function DuplicatesPage() {
             const ventasQueSeCierran = g.leads.filter((l) => cierran.includes(l.id) && Number(l.n_conversiones) > 0);
 
             return (
-              <div key={g.key} data-recorrido="duplicados-grupo" className="bg-card border border-border rounded-lg overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-border bg-muted/30 flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-bold">{g.total} fichas</span>
+              <div key={g.key} data-recorrido="duplicados-grupo" className="border-b border-border bg-card">
+                <div className="flex flex-wrap items-center gap-2 border-b border-border/60 bg-muted/30 px-4 py-2.5 lg:px-6">
+                  <span className="text-sm font-semibold">{g.total} fichas</span>
                   {g.motivos.map((m) => {
                     const e = ETIQUETA_MOTIVO[m];
                     if (!e) return null;
                     return (
-                      <span key={m} className="text-[11px] px-2 py-0.5 rounded-full bg-background border border-border flex items-center gap-1">
+                      <span key={m} className="inline-flex h-[20px] items-center gap-1 rounded-[6px] border border-border bg-card px-1.5 text-[12px]">
                         <e.Icono size={12} /> {e.texto}
                       </span>
                     );
                   })}
                   {g.ya_marcado && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-info-soft text-info-soft-foreground border border-info/30">
+                    <span className="inline-flex h-[20px] items-center rounded-[6px] bg-info-soft px-1.5 text-[12px] text-info-soft-foreground">
                       ya marcado como duplicado
                     </span>
                   )}
                   {g.con_conversion > 0 && (
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-success-soft text-success-soft-foreground border border-success/30">
+                    <span className="inline-flex h-[20px] items-center rounded-[6px] bg-success-soft px-1.5 text-[12px] text-success-soft-foreground">
                       {g.con_conversion} con venta
                     </span>
                   )}
                 </div>
 
-                <div className="divide-y divide-border">
+                <div className="divide-y divide-border/60">
                   {g.leads.map((l) => {
                     const esLaQueSeQueda = l.id === gana;
                     const seCierra = cierran.includes(l.id);
                     return (
                       <div
                         key={l.id}
-                        className={`px-4 py-3 flex items-start gap-3 ${
+                        className={`flex items-start gap-3 px-4 py-3 lg:px-6 ${
                           esLaQueSeQueda ? 'bg-success-soft/60' : seCierra ? '' : 'opacity-50'
                         }`}
                       >
@@ -302,20 +306,20 @@ export default function DuplicatesPage() {
                             >
                               {l.nombre || '(sin nombre)'} <ArrowSquareOut size={12} />
                             </Link>
-                            <span className="text-[11px] text-muted-foreground tabular-nums">#{l.id}</span>
-                            <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{l.status || '—'}</span>
+                            <span className="text-[12px] text-muted-foreground tabular-nums">#{l.id}</span>
+                            <span className="inline-flex h-[20px] items-center rounded-[6px] bg-muted px-1.5 text-[12px] text-muted-foreground">{l.status || '—'}</span>
                             {Number(l.n_conversiones) > 0 && (
-                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground font-semibold">
+                              <span className="inline-flex h-[20px] items-center rounded-[6px] bg-success-soft px-1.5 text-[12px] font-medium text-success-soft-foreground">
                                 {l.n_conversiones} venta{Number(l.n_conversiones) > 1 ? 's' : ''}
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-muted-foreground mt-1 flex flex-wrap gap-x-4 gap-y-0.5">
+                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[12.5px] text-muted-foreground">
                             <span>{l.email || 'sin correo'}</span>
                             <span>{l.telefono || 'sin teléfono'}</span>
                             {l.whatsapp_usuario && <span>@{l.whatsapp_usuario}</span>}
                           </div>
-                          <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-4">
+                          <div className="mt-0.5 flex flex-wrap gap-x-4 text-[12px] text-tenue">
                             <span>alta {fecha(l.created_at)}</span>
                             <span>{l.responsable_nombre || 'sin gestora'}</span>
                             <span>{l.producto_nombre || 'sin producto'}</span>
@@ -324,7 +328,7 @@ export default function DuplicatesPage() {
                         </div>
 
                         {!esLaQueSeQueda && (
-                          <label className="text-[11px] flex items-center gap-1.5 cursor-pointer select-none whitespace-nowrap pt-0.5">
+                          <label className="flex cursor-pointer select-none items-center gap-1.5 whitespace-nowrap pt-0.5 text-[12.5px]">
                             <input
                               type="checkbox"
                               checked={seCierra}
@@ -344,7 +348,7 @@ export default function DuplicatesPage() {
                 </div>
 
                 {ventasQueSeCierran.length > 0 && (
-                  <div className="px-4 py-2 bg-warning-soft border-t border-warning/30 text-xs text-warning-soft-foreground flex items-start gap-2">
+                  <div className="flex items-start gap-2 border-t border-border/60 bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6">
                     <Warning size={15} className="flex-none mt-0.5" />
                     <span>
                       {ventasQueSeCierran.length === 1 ? 'Una de las fichas que vas a cerrar tiene venta' : `${ventasQueSeCierran.length} de las fichas que vas a cerrar tienen ventas`}.
@@ -353,25 +357,24 @@ export default function DuplicatesPage() {
                   </div>
                 )}
 
-                <div data-recorrido="duplicados-fusionar" className="px-4 py-3 border-t border-border bg-muted/20 flex items-center gap-2 flex-wrap">
+                <div data-recorrido="duplicados-fusionar" className="flex flex-wrap items-center gap-2 border-t border-border/60 bg-muted/20 px-4 py-2.5 lg:px-6">
                   <input
                     value={comentario[g.key] || ''}
                     onChange={(e) => setComentario((p) => ({ ...p, [g.key]: e.target.value }))}
                     placeholder="Por qué son la misma persona (queda en el historial de todas)"
-                    className="flex-1 min-w-[240px] h-9 px-3 rounded-md border border-border bg-background text-sm"
+                    className="h-8 min-w-[240px] flex-1 rounded-[7px] border border-border bg-card px-2.5 text-[13px] outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
                   />
-                  <button
+                  <Button
                     onClick={() => fusionar(g)}
                     disabled={fusionando === g.key || !cierran.length}
-                    className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-40 flex items-center gap-1.5"
                   >
                     <GitMerge size={15} />
                     {fusionando === g.key
                       ? 'Fusionando…'
                       : `Fusionar ${cierran.length} en #${gana}`}
-                  </button>
+                  </Button>
                   {excluidos.length > 0 && (
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[12px] text-muted-foreground">
                       {excluidos.length} se queda{excluidos.length > 1 ? 'n' : ''} aparte
                     </span>
                   )}
@@ -381,6 +384,6 @@ export default function DuplicatesPage() {
           })}
         </div>
       )}
-    </div>
+    </Pantalla>
   );
 }

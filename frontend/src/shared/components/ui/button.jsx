@@ -52,4 +52,5 @@ const Button = React.forwardRef(({ className, variant, size, asChild = false, ..
 });
 Button.displayName = 'Button';
 
-export { Button };
+// `buttonVariants` da la forma de botón a lo que no puede ser un <Button> (un <Link>, un <a>).
+export { Button, buttonVariants };

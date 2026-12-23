@@ -38,6 +38,7 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
 
   if (!estado.apagado && !puedeApagar) return null;
 
+  // Rediseño CRM#1441: una franja de borde a borde; en rojo suave si está apagado.
   return (
     <div className={`rounded-lg p-4 flex flex-wrap items-center gap-3 border ${estado.apagado
       ? 'border-destructive/30 !bg-destructive-soft'
@@ -49,7 +50,7 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
         <p className="font-semibold text-sm">
           {estado.apagado ? 'El MCP está apagado: Claude no puede consultar el CRM' : 'Interruptor de emergencia · el MCP está encendido'}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[12.5px] text-muted-foreground">
           {estado.porEnv
             ? 'Apagado desde el servidor (MCP_DISABLED=1). Para encenderlo hay que quitarlo del .env y reiniciar.'
             : estado.apagado

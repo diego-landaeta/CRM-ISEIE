@@ -29,21 +29,21 @@ function haceCuanto(iso: string | null) {
 function Estado({ curso }: { curso: CursoDelAlumno }) {
   if (curso.estado === 'terminado') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-semibold text-success-soft-foreground">
+      <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-[11px] font-medium text-success-soft-foreground">
         <CheckCircle size={11} weight="fill" aria-hidden /> Terminado
       </span>
     );
   }
   if (curso.estado === 'sin_acceso') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-semibold text-warning-soft-foreground">
+      <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2 py-0.5 text-[11px] font-medium text-warning-soft-foreground">
         <Clock size={11} weight="bold" aria-hidden />
         {curso.diasSinAcceso === null ? 'Nunca ha entrado' : `Sin acceso desde hace ${curso.diasSinAcceso} días`}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-semibold text-info-soft-foreground">
+    <span className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-[11px] font-medium text-info-soft-foreground">
       Activo
     </span>
   );

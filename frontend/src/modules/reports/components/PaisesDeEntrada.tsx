@@ -125,8 +125,8 @@ export default function PaisesDeEntrada({ from, to, issuerId = null, project = n
       ) : !filas.some(clave) ? (
         <p className="text-sm text-muted-foreground">Ningún campus de este ámbito separa por país en estas fechas.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="-mx-4 overflow-x-auto lg:-mx-6">
+          <table className="w-full border-collapse text-[13.5px]">
             <thead>
               <tr className="text-left text-xs text-muted-foreground border-b border-border">
                 <th className="py-2 pr-3 font-medium">{t.columna}</th>

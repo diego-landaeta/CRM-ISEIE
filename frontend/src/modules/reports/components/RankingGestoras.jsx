@@ -111,7 +111,7 @@ export default function RankingGestoras({ asesoras = [], mes }) {
               type="button"
               onClick={() => setMedida(x.clave)}
               aria-pressed={medida === x.clave}
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
+              className={`inline-flex transition-colors items-center justify-center gap-[7px] h-7 px-2.5 rounded-[7px] text-[13px] font-medium ${
                 medida === x.clave
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:text-foreground'
@@ -182,7 +182,7 @@ export default function RankingGestoras({ asesoras = [], mes }) {
         </ResponsiveContainer>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[12px] text-muted-foreground">
         {datos[0].completo} va en cabeza con {m.fmt(tope)}
         {mes ? ` en ${mes}` : ''}. El detalle de cada una, en la tabla de abajo.
       </p>

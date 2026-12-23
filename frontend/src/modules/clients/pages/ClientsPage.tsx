@@ -1,5 +1,4 @@
 import Persona from '@/shared/components/ui/Persona';
-import Iniciales from '@/shared/components/ui/Iniciales';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
@@ -18,6 +17,9 @@ import usePermission from '@/shared/hooks/usePermission';
 import { ROLES_DE_GESTORA } from '@/shared/lib/roles';
 import useUrlFilters from '@/shared/hooks/useUrlFilters';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Badge } from '@/shared/components/ui/badge';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 // El recorrido guiado de la pantalla (#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
@@ -27,7 +29,7 @@ import { toast } from '@/shared/hooks/useToast';
 import type { Client } from '@/shared/types';
 import ClientsFiltersBar from '../components/ClientsFiltersBar';
 import { useSuspensionesMoodleEncendidas } from '@/shared/lib/suspensionesMoodle';
-import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { diasHasta, hoyEnMadrid } from '@/shared/lib/fechas';
 
 const SoftDeleteDialog = lazy(() => import('@/modules/leads/components/SoftDeleteDialog'));
 
@@ -117,7 +119,7 @@ function QuickActions({ client: item, onDelete }: QuickActionsProps) {
           onClick={abrirAqui}
           title="Abrir el chat en el CRM"
           aria-label="Abrir el chat en el CRM"
-          className="p-1.5 rounded hover:bg-green-100 dark:hover:bg-green-950/40 text-muted-foreground hover:text-green-700 dark:hover:text-green-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="p-1.5 rounded hover:bg-success-soft text-muted-foreground hover:text-success-soft-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <WhatsappLogo size={14} />
         </button>
@@ -127,7 +129,7 @@ function QuickActions({ client: item, onDelete }: QuickActionsProps) {
           href={`mailto:${item.email}`}
           title="Email"
           aria-label="Enviar email"
-          className="p-1.5 rounded hover:bg-amber-100 dark:hover:bg-amber-950/40 text-muted-foreground hover:text-amber-700 dark:hover:text-amber-400 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="p-1.5 rounded hover:bg-warning-soft text-muted-foreground hover:text-warning-soft-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <EnvelopeSimple size={14} />
         </a>
@@ -138,7 +140,7 @@ function QuickActions({ client: item, onDelete }: QuickActionsProps) {
           onClick={() => onDelete(item)}
           title="Eliminar cliente"
           aria-label="Eliminar cliente"
-          className="p-1.5 rounded hover:bg-red-100 dark:hover:bg-red-950/40 text-muted-foreground hover:text-red-600 dark:hover:text-red-400 transition-colors focus:outline-none focus:ring-2 focus:ring-red-400/40"
+          className="p-1.5 rounded hover:bg-destructive-soft text-muted-foreground hover:text-destructive transition-colors focus:outline-none focus:ring-2 focus:ring-destructive/40"
         >
           <Trash size={14} />
         </button>
@@ -147,45 +149,48 @@ function QuickActions({ client: item, onDelete }: QuickActionsProps) {
   );
 }
 
-function ProgramsCell({ programs }: { programs?: string[] }) {
-  if (!programs?.length) {
-    return <span className="text-xs text-muted-foreground/60">Sin programa</span>;
-  }
+function ProgramsCell({ programs, className = 'max-w-[13rem] 2xl:max-w-[20rem]' }: { programs?: string[]; className?: string }) {
+  if (!programs?.length) return <span className="text-tenue">Sin programa</span>;
   return (
-    <div className="flex flex-col gap-0.5 max-w-[260px]">
-      <span className="text-xs font-medium truncate" title={programs.join(' · ')}>
-        {programs[0]}
-      </span>
-      {programs.length > 1 && (
-        <span className="text-[10px] text-muted-foreground">+{programs.length - 1} programas</span>
-      )}
-    </div>
+    <span className={`flex items-center gap-1.5 ${className}`} title={programs.join(' · ')}>
+      <span className="truncate">{programs[0]}</span>
+      {programs.length > 1 && <span className="shrink-0 text-tenue">+{programs.length - 1}</span>}
+    </span>
   );
 }
 
+/** Por dónde va con sus cuotas: cuántas ha pagado, con su barra, y los pagos registrados. */
 function InstallmentsCell({ client: item }: { client: Client }) {
   const total = Number(item.total_cuotas) || 0;
   const paid = Number(item.cuotas_pagadas) || 0;
   const pending = Number(item.cuotas_pendientes) || 0;
+  const pagos = Number(item.total_pagos) || 0;
+  const textoPagos = `${pagos} ${pagos === 1 ? 'pago' : 'pagos'}`;
 
-  if (total === 0) {
-    return <span className="text-xs text-muted-foreground/60">Sin plan</span>;
-  }
+  if (total === 0) return <span className="text-tenue">Sin plan · {textoPagos}</span>;
 
   return (
-    <div className="min-w-[145px]">
-      <span className="inline-flex px-2 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold">
-        {total} {total === 1 ? 'cuota' : 'cuotas'}
-      </span>
-      <div className="mt-1 text-[10px] text-muted-foreground whitespace-nowrap">
-        <span className="text-green-700 dark:text-green-400">{paid} pagadas</span>
-        <span> · </span>
-        <span className={pending > 0 ? 'text-orange-700 dark:text-orange-400' : ''}>
-          {pending} pendientes
-        </span>
+    <div className="w-32" title={`${paid} pagadas · ${pending} pendientes · ${textoPagos}`}>
+      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+        <span>{paid} de {total}</span>
+        <span className="text-xs text-tenue">{textoPagos}</span>
+      </div>
+      <div aria-hidden="true" className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-success" style={{ width: `${Math.min(100, (paid / total) * 100)}%` }} />
       </div>
     </div>
   );
+}
+
+/** La primera cuota sin cobrar. Si ya pasó, en rojo y diciéndolo; si es esta semana, en ámbar. */
+function ProximoVencimiento({ fecha }: { fecha?: string | null }) {
+  if (!fecha) return <span className="text-tenue">—</span>;
+  const dias = diasHasta(fecha);
+  if (dias !== null && dias < 0) {
+    return <Badge variant="destructive" title="Esta cuota ya ha vencido y no consta cobrada">Vencida · {formatDate(fecha)}</Badge>;
+  }
+  if (dias !== null && dias <= 7) return <Badge variant="aviso">{formatDate(fecha)}</Badge>;
+  return <span className="text-muted-foreground">{formatDate(fecha)}</span>;
 }
 
 /** En la fila: sigue con una suspensión en Moodle (gemela de CRM#531), sin género (QA del
@@ -409,7 +414,7 @@ export default function ClientsPage() {
   return (
     /* El margen de scroll de lo que señala el recorrido (#619): que la barra
        fija de arriba no tape el principio de lo señalado. */
-    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Clientes"
         subtitle={`Lista de clientes en ${activeProject?.nombre || 'el proyecto'} — ${
@@ -422,10 +427,12 @@ export default function ClientsPage() {
           conversion del mes. */}
       {/* El ranking de gestoras no es el proceso comercial: sin PROCESO_EN_PRUEBAS
           (Diego, 22/10/2026; ver DashboardPage). */}
-      <ComoVoy compacto />
+      <div className="border-b border-border px-4 py-3 empty:hidden lg:px-6 [&>*]:!rounded-none [&>*]:!border-0 [&>*]:!bg-transparent [&>*]:!p-0">
+        <ComoVoy compacto />
+      </div>
 
       {/* El buscador, los filtros y el CSV: un solo paso del recorrido (#619). */}
-      <div data-recorrido="clientes-filtros" className="flex items-center justify-between gap-2 flex-wrap">
+      <div data-recorrido="clientes-filtros" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         <ClientsFiltersBar
           user={user}
           search={search}
@@ -453,17 +460,17 @@ export default function ClientsPage() {
             )}
             title="Exportar CSV"
             aria-label="Exportar clientes a CSV"
-            className="h-9 px-3 rounded-md border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium flex-shrink-0"
+            className="flex h-8 flex-shrink-0 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <DownloadSimple size={14} weight="bold" />
+            <DownloadSimple size={16} />
             <span className="hidden sm:inline">CSV</span>
           </button>
         )}
       </div>
 
-      <div data-recorrido="clientes-lista" className="bg-card border border-border rounded-lg overflow-hidden">
+      <div data-recorrido="clientes-lista" className="overflow-hidden border-b border-border bg-card">
         {loading ? (
-          <SkeletonTable rows={8} columns={8} className="border-0 rounded-none" />
+          <SkeletonTable rows={8} columns={6} className="border-0 rounded-none" />
         ) : sortedClients.length === 0 ? (
           <EmptyState
             icon={UserCheck}
@@ -472,142 +479,85 @@ export default function ClientsPage() {
           />
         ) : (
           <>
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-[11px] text-muted-foreground">
+            {/* Como en Cobros: la persona con su correo y su teléfono, una barra para las cuotas y
+                una etiqueta solo en lo que vence. Las acciones salen en el sitio de «Último
+                contacto» al pasar el ratón o al llegar con el teclado. */}
+            <div className="hidden md:block">
+              <Tabla>
+                <thead>
                   <tr>
-                    <th className="text-left px-4 py-2.5 font-bold">Cliente</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Email</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Teléfono</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Programa</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Gestora</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Cuotas</th>
-                    <th className="text-center px-4 py-2.5 font-bold">Pagos</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Próximo vencimiento</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Último contacto</th>
-                    <th className="text-right px-4 py-2.5 font-bold pr-3">Acciones</th>
+                    <Th>Cliente</Th>
+                    <Th>Programa</Th>
+                    <Th>Gestora</Th>
+                    <Th>Cuotas</Th>
+                    <Th>Próximo vencimiento</Th>
+                    <Th numero className="pr-6">Último contacto</Th>
                   </tr>
                 </thead>
                 <tbody>
                   {sortedClients.map((item) => (
-                    <tr
+                    <Fila
                       key={item.id}
-                      className="border-b last:border-0 hover:bg-muted/30 cursor-pointer"
+                      className="group cursor-pointer focus-within:bg-muted/40"
                       onClick={() => navigate(`/clients/${item.id}`)}
                     >
-                      <td className="px-4 py-3 font-semibold whitespace-nowrap">
-                        <Persona nombre={item.nombre} />
-                        {item.suspendido_moodle && <SuspendidoEnMoodle />}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">{item.email || '—'}</td>
-                      <td className="px-4 py-3 text-muted-foreground tabular-nums whitespace-nowrap">
-                        {item.telefono || '—'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <ProgramsCell programs={item.programas} />
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                        {item.responsable_nombre || 'Sin gestora'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <InstallmentsCell client={item} />
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className="tabular-nums">
-                          {Number(item.total_pagos) || 0}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                        {formatDate(item.proximo_vencimiento)}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap">
-                        {item.last_interaction_at
-                          ? formatDate(item.last_interaction_at)
-                          : 'Sin contacto'}
-                      </td>
-                      <td className="px-4 py-3 text-right pr-3">
-                        <QuickActions
-                          client={item}
-                          onDelete={isSuperadmin ? setDeleteClient : undefined}
+                      <Td className="py-2">
+                        <Persona
+                          nombre={item.nombre}
+                          debajo={[item.email, item.telefono].filter(Boolean).join(' · ') || undefined}
+                          anchoClassName="max-w-[15rem] 2xl:max-w-[22rem]"
                         />
-                      </td>
-                    </tr>
+                        {item.suspendido_moodle && <div className="pl-[42px]"><SuspendidoEnMoodle /></div>}
+                      </Td>
+                      <Td><ProgramsCell programs={item.programas} /></Td>
+                      <Td className="text-muted-foreground">{item.responsable_nombre || 'Sin gestora'}</Td>
+                      <Td><InstallmentsCell client={item} /></Td>
+                      <Td><ProximoVencimiento fecha={item.proximo_vencimiento} /></Td>
+                      <Td className="min-w-32 pr-6 text-right">
+                        <span className="text-muted-foreground group-hover:hidden group-focus-within:hidden">
+                          {item.last_interaction_at ? formatDate(item.last_interaction_at) : 'Sin contacto'}
+                        </span>
+                        <span className="hidden justify-end group-hover:flex group-focus-within:flex">
+                          <QuickActions client={item} onDelete={isSuperadmin ? setDeleteClient : undefined} />
+                        </span>
+                      </Td>
+                    </Fila>
                   ))}
                 </tbody>
-              </table>
+              </Tabla>
             </div>
 
             <div className="md:hidden divide-y divide-border">
-              {sortedClients.map((item) => {
-                const totalInstallments = Number(item.total_cuotas) || 0;
-                const paidInstallments = Number(item.cuotas_pagadas) || 0;
-                const pendingInstallments = Number(item.cuotas_pendientes) || 0;
-                return (
-                  <div
-                    key={item.id}
-                    onClick={() => navigate(`/clients/${item.id}`)}
-                    className="p-4 space-y-3 cursor-pointer active:bg-muted/40 transition-colors"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <Iniciales nombre={item.nombre} neutro />
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold truncate">{item.nombre}</div>
-                        {item.suspendido_moodle && <SuspendidoEnMoodle />}
-                        <div className="text-xs text-muted-foreground truncate">{item.email}</div>
-                        <div className="text-[11px] text-muted-foreground mt-0.5">
-                          {item.responsable_nombre || 'Sin gestora'}
-                        </div>
-                      </div>
-                      <QuickActions
-                        client={item}
-                        onDelete={isSuperadmin ? setDeleteClient : undefined}
-                      />
-                    </div>
-
-                    <div className="text-xs">
-                      <span className="text-muted-foreground">Programa: </span>
-                      {item.programas?.length
-                        ? `${item.programas[0]}${item.programas.length > 1 ? ` +${item.programas.length - 1}` : ''}`
-                        : 'Sin programa'}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-md bg-muted/50 p-2.5">
-                        <div className="text-muted-foreground">Cuotas</div>
-                        <div className="font-semibold mt-0.5">
-                          {totalInstallments > 0 ? `${totalInstallments} en total` : 'Sin plan'}
-                        </div>
-                        {totalInstallments > 0 && (
-                          <div className="text-[10px] text-muted-foreground mt-0.5">
-                            {paidInstallments} pagadas · {pendingInstallments} pendientes
-                          </div>
-                        )}
-                      </div>
-                      <div className="rounded-md bg-muted/50 p-2.5">
-                        <div className="text-muted-foreground">Pagos registrados</div>
-                        <div className="font-semibold mt-0.5 tabular-nums">
-                          {Number(item.total_pagos) || 0}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between gap-3 text-[11px] text-muted-foreground pt-1 border-t border-border/60">
-                      <span>Próxima cuota: {formatDate(item.proximo_vencimiento)}</span>
-                      <span>
-                        Contacto: {item.last_interaction_at
-                          ? formatDate(item.last_interaction_at)
-                          : 'Sin contacto'}
-                      </span>
-                    </div>
+              {sortedClients.map((item) => (
+                <div
+                  key={item.id}
+                  onClick={() => navigate(`/clients/${item.id}`)}
+                  className="cursor-pointer space-y-2.5 px-4 py-3.5 transition-colors active:bg-muted/40"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <Persona nombre={item.nombre} debajo={item.email} className="flex-1" />
+                    <QuickActions client={item} onDelete={isSuperadmin ? setDeleteClient : undefined} />
                   </div>
-                );
-              })}
+                  {item.suspendido_moodle && <SuspendidoEnMoodle />}
+                  <ProgramsCell programs={item.programas} className="max-w-full text-[13px]" />
+                  <div className="flex items-end justify-between gap-3 text-[13px]">
+                    <InstallmentsCell client={item} />
+                    {item.proximo_vencimiento && <ProximoVencimiento fecha={item.proximo_vencimiento} />}
+                  </div>
+                  <div className="flex items-center justify-between gap-3 text-xs text-tenue">
+                    <span className="truncate">{item.responsable_nombre || 'Sin gestora'}</span>
+                    <span className="shrink-0">
+                      {item.last_interaction_at ? `Contacto: ${formatDate(item.last_interaction_at)}` : 'Sin contacto'}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
           </>
         )}
 
         {totalBackend > PAGE_SIZE && (
-          <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-border text-xs">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-border text-xs lg:px-6">
             <span className="text-muted-foreground">
               Página <strong className="text-foreground">{page}</strong> de{' '}
               <strong className="text-foreground">{totalPages}</strong> · {totalBackend} clientes
@@ -647,6 +597,6 @@ export default function ClientsPage() {
           }}
         />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }

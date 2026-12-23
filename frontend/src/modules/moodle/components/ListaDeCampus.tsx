@@ -19,7 +19,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
   return (
     <>
       {/* En el móvil no cabe una tabla de cuatro columnas: una fila por campus, con las cifras debajo. */}
-      <ul className="divide-y divide-border sm:hidden" data-testid="lista-campus-movil">
+      <ul className="divide-y divide-border/60 sm:hidden" data-testid="lista-campus-movil">
         {campus.map((c) => (
           <li key={c.id}>
             <Link
@@ -28,7 +28,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
             >
               <span className="min-w-0 space-y-1">
                 <span className={cn('block truncate text-sm font-medium', c.configurado ? 'text-foreground' : 'text-muted-foreground')}>{c.nombre}</span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted-foreground">
                   <Estado c={c} />
                   {c.cursos && <span className="tabular-nums">{c.cursos.activos} activos · {c.cursos.total} en total</span>}
                 </span>
@@ -50,7 +50,7 @@ export default function ListaDeCampus({ campus }: { campus: CampusMoodle[] }) {
             <th scope="col" className="w-12 px-4 py-3 lg:px-6"><span className="sr-only">Abrir</span></th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody className="[&>tr:last-child>td]:border-b-0">
           {campus.map((c) => (
             <tr key={c.id} className="transition-colors hover:bg-muted/40">
               <td className={cn('px-4 py-3 lg:px-6', !c.configurado && 'text-muted-foreground')}>

@@ -62,7 +62,7 @@ export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar
 
   return (
     <div className="fixed inset-0 !m-0 z-[80] flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onCerrar} />
+      <div className="fixed inset-0 !m-0 bg-black/40" onClick={onCerrar} />
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-testid="correo-alumno"
         className="relative bg-card sm:rounded-lg border border-border w-full max-w-2xl max-h-[92vh] flex flex-col">
         <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">

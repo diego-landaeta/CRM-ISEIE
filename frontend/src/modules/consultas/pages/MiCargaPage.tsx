@@ -4,6 +4,8 @@ import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import Field from '@/shared/components/ui/Field';
 import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { inputClass } from '@/shared/lib/ui';
 import { consultasApi, type MiCarga, type NivelCarga, type DatosReales } from '../api/consultas.api';
 import ConsultasNav, { mensajeDeError } from '../components/ConsultasNav';
@@ -35,15 +37,13 @@ export function DatosRealesTutor({ d }: { d: DatosReales | undefined }) {
     ['Consultas abiertas', d?.consultas_abiertas ?? 0],
     ['Alumnos sin mensajes', d?.alumnos_sin_mensajes ?? 0],
   ];
+  // Rediseño CRM#1441: una franja de cifras, sin tarjetas.
   return (
-    <dl className="grid grid-cols-3 gap-2">
+    <FranjaCifras etiqueta="Tus datos reales" className="border-b-0 border-t border-t-border/60">
       {filas.map(([t, n]) => (
-        <div key={t} className="rounded-md border border-border bg-card px-3 py-2">
-          <dt className="text-xs text-muted-foreground">{t}</dt>
-          <dd className="text-lg font-semibold tabular-nums">{n}</dd>
-        </div>
+        <CifraFranja key={t} titulo={t} cifra={n} />
       ))}
-    </dl>
+    </FranjaCifras>
   );
 }
 
@@ -87,23 +87,26 @@ export default function MiCargaPage() {
   }
 
   return (
-    // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
-    // arriba no le tapa el principio.
-    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <>
       <ConsultasNav />
-      <PageHeader title="Mi carga de trabajo"
-        subtitle="Cuéntale a administración en qué estás y cuánta carga tienes. Actualízala al menos una vez por semana."
-        actions={<VerRecorrido id="consultas-carga" listo={!!datos} />} />
+      {/* Rediseño CRM#1441: de borde a borde, sin tarjetas. `Pantalla` deshace el
+          relleno del contenido y el margen de debajo de las pestañas, y pone el
+          margen de scroll de lo que señala el recorrido (#941); en el móvil, más. */}
+      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+        <PageHeader title="Mi carga de trabajo"
+          subtitle="Cuéntale a administración en qué estás y cuánta carga tienes. Actualízala al menos una vez por semana."
+          actions={<VerRecorrido id="consultas-carga" listo={!!datos} />} />
 
-      {error && !datos ? (
-        <p role="alert" className="text-sm text-destructive">No se ha podido cargar tu carga de trabajo: {error}</p>
-      ) : !datos ? (
-        <p className="text-sm text-muted-foreground">Cargando…</p>
-      ) : (
-        <div className="max-w-4xl mx-auto grid gap-4 lg:grid-cols-[1fr_18rem]">
-          <section className="space-y-4">
+        {error && !datos ? (
+          <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-[13px] text-destructive-soft-foreground lg:px-6">
+            No se ha podido cargar tu carga de trabajo: {error}
+          </p>
+        ) : !datos ? (
+          <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
+        ) : (
+          <>
             {datos.desactualizada && (
-              <div role="status" className="flex items-start gap-2 rounded-md border border-warning bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
+              <div role="status" className="flex items-start gap-2 border-b border-border bg-warning-soft px-4 py-2 text-[13px] text-warning-soft-foreground lg:px-6">
                 <Warning size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
                 <span>
                   {datos.actual
@@ -113,59 +116,65 @@ export default function MiCargaPage() {
               </div>
             )}
 
-            <div className="rounded-lg border border-border bg-card p-4 space-y-3">
-              <Field label="Nivel de carga" required
-                error={faltaNivel ? 'Falta el nivel: elige baja, media, alta o completa en «Nivel de carga».' : undefined}
-                hint="Con «Completa» no te llegan consultas nuevas si hay otro tutor en el campus.">
-                <div role="radiogroup" aria-label="Nivel de carga" data-recorrido="consultas-carga-nivel" className="flex flex-wrap gap-1">
-                  {NIVELES.map((n) => (
-                    <button key={n.valor} type="button" role="radio" aria-checked={nivel === n.valor}
-                      onClick={() => { setNivel(n.valor); setFaltaNivel(false); }}
-                      className={`h-8 px-3 rounded-md text-sm font-semibold border ${nivel === n.valor ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
-                      {n.texto}
-                    </button>
-                  ))}
+            {/* Sigue siendo un `aside`: lo que cuenta el CRM, al lado de lo que indica el tutor. */}
+            <aside data-recorrido="consultas-carga-datos">
+              <Seccion
+                titulo="Tus datos reales"
+                detalle="Los cuenta el CRM, al lado de lo que tú indicas."
+                sinRelleno
+              >
+                <DatosRealesTutor d={datos.datosReales} />
+              </Seccion>
+            </aside>
+
+            <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
+              <div className="max-w-2xl space-y-3">
+                <Field label="Nivel de carga" required
+                  error={faltaNivel ? 'Falta el nivel: elige baja, media, alta o completa en «Nivel de carga».' : undefined}
+                  hint="Con «Completa» no te llegan consultas nuevas si hay otro tutor en el campus.">
+                  <div role="radiogroup" aria-label="Nivel de carga" data-recorrido="consultas-carga-nivel" className="flex flex-wrap gap-2">
+                    {NIVELES.map((n) => (
+                      <button key={n.valor} type="button" role="radio" aria-checked={nivel === n.valor}
+                        onClick={() => { setNivel(n.valor); setFaltaNivel(false); }}
+                        className={`h-8 rounded-[7px] border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 ${nivel === n.valor ? 'border-primary bg-info-soft text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'}`}>
+                        {n.texto}
+                      </button>
+                    ))}
+                  </div>
+                </Field>
+                <Field label="En qué estás trabajando" htmlFor="carga-texto" hint="Opcional. Lo ve administración en el panel de tutores.">
+                  <textarea id="carga-texto" rows={4} value={texto} maxLength={2000} onChange={(e) => setTexto(e.target.value)}
+                    className={`${inputClass} h-auto py-2`} />
+                </Field>
+                <div data-recorrido="consultas-carga-guardar" className="flex items-center justify-between gap-2">
+                  <span className="text-[12.5px] text-muted-foreground">
+                    {datos.actual ? `Última actualización: ${fechaHora(datos.actual.created_at)}` : 'Sin actualizar todavía'}
+                  </span>
+                  <Button onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</Button>
                 </div>
-              </Field>
-              <Field label="En qué estás trabajando" htmlFor="carga-texto" hint="Opcional. Lo ve administración en el panel de tutores.">
-                <textarea id="carga-texto" rows={4} value={texto} maxLength={2000} onChange={(e) => setTexto(e.target.value)}
-                  className={`${inputClass} h-auto py-2`} />
-              </Field>
-              <div data-recorrido="consultas-carga-guardar" className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {datos.actual ? `Última actualización: ${fechaHora(datos.actual.created_at)}` : 'Sin actualizar todavía'}
-                </span>
-                <Button size="sm" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</Button>
               </div>
             </div>
 
-            <div data-recorrido="consultas-carga-historial" className="rounded-lg border border-border bg-card">
-              <h2 className="px-4 py-2 text-sm font-semibold border-b border-border">Historial</h2>
+            <Seccion titulo="Historial" data-recorrido="consultas-carga-historial" sinRelleno={datos.historial.length > 0}>
               {datos.historial.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-muted-foreground">Sin cambios todavía.</p>
+                <p className="text-[13px] text-muted-foreground">Sin cambios todavía.</p>
               ) : (
-                <ul className="divide-y divide-border" aria-label="Historial de la carga">
+                <ul aria-label="Historial de la carga">
                   {datos.historial.map((h) => (
-                    <li key={h.id} className="px-4 py-2 text-sm">
-                      <div className="flex items-center justify-between gap-2">
+                    <li key={h.id} className="border-t border-border/60 px-4 py-2.5 text-sm lg:px-6">
+                      <div className="flex max-w-2xl items-center justify-between gap-2">
                         <NivelCargaChip nivel={h.nivel} />
-                        <span className="text-xs text-muted-foreground">{fechaHora(h.created_at)}</span>
+                        <span className="text-xs text-tenue">{fechaHora(h.created_at)}</span>
                       </div>
-                      {h.texto && <p className="mt-1 whitespace-pre-line">{h.texto}</p>}
+                      {h.texto && <p className="mt-1 max-w-2xl whitespace-pre-line">{h.texto}</p>}
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
-          </section>
-
-          <aside data-recorrido="consultas-carga-datos" className="space-y-2">
-            <h2 className="text-sm font-semibold">Tus datos reales</h2>
-            <p className="text-xs text-muted-foreground">Los cuenta el CRM, al lado de lo que tú indicas.</p>
-            <DatosRealesTutor d={datos.datosReales} />
-          </aside>
-        </div>
-      )}
-    </div>
+            </Seccion>
+          </>
+        )}
+      </Pantalla>
+    </>
   );
 }

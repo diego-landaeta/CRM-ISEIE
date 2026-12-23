@@ -10,6 +10,8 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import { inputClass } from '@/shared/lib/ui';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import Chip from '@/shared/components/ui/Chip';
 import { tieneRol, ROLES_DE_TUTOR } from '@/shared/lib/roles';
 import usePermission from '@/shared/hooks/usePermission';
 import {
@@ -39,7 +41,7 @@ export function Semaforo({ c, plazoHoras }: { c: Pick<ConsultaFila, 'estado' | '
   const s = semaforo(c, plazoHoras);
   if (!s) {
     return (
-      <span className="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold bg-muted text-muted-foreground">
+      <span className="inline-flex h-[22px] items-center rounded-[6px] bg-muted px-2 text-[12px] font-medium text-muted-foreground">
         {c.estado === 'respondida' ? 'Respondida' : 'Cerrada'}
       </span>
     );
@@ -51,9 +53,9 @@ export function Semaforo({ c, plazoHoras }: { c: Pick<ConsultaFila, 'estado' | '
   }[s.color];
   const texto = { verde: 'En plazo', ambar: 'Cerca del plazo', rojo: 'Fuera de plazo' }[s.color];
   return (
-    <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold ${clase}`}
+    <span className={`inline-flex h-[22px] items-center gap-1.5 rounded-[6px] px-2 text-[12px] font-medium ${clase}`}
       title={`Espera respuesta desde ${new Date(c.espera_desde || c.entrada_at).toLocaleString('es-ES')} · plazo ${plazoHoras} h`}>
-      <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-current" />
+      <span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full bg-current" />
       {texto} · {haceCuanto(s.horas)}
     </span>
   );
@@ -148,67 +150,73 @@ export default function ConsultasPage() {
   // enseñar «Nada pendiente», como si no hubiera consultas.
   if (sinAcceso) {
     return (
-      <div className="space-y-4 pb-8">
+      <Pantalla>
         <PageHeader title="Consultas de alumnos" subtitle="Las dudas que escriben los alumnos en el campus" />
-        <div className="bg-card border border-border rounded-lg">
+        <div className="border-b border-border bg-card">
           <EmptyState icon={LockKey} title="No tienes acceso a las consultas de alumnos"
             description="Las atienden los tutores y las ve administración. Si crees que deberías verlas, pídelo a un administrador." />
         </div>
-      </div>
+      </Pantalla>
     );
   }
 
   return (
-    // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
-    // arriba no le tapa el principio.
-    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <div data-recorrido="consultas-pestanas"><ConsultasNav /></div>
+    <>
+      {/* Fuera de `Pantalla`: su margen de scroll del recorrido (#941) va aquí. */}
+      <div data-recorrido="consultas-pestanas" className="scroll-mt-40 max-sm:scroll-mt-64"><ConsultasNav /></div>
+      {/* Rediseño #1441: de borde a borde, sin tarjetas. `Pantalla` deshace el
+          relleno del contenido y pone el margen de scroll de lo que señala el
+          recorrido (#941); en el móvil, más. Estados con Chip y la lista en filas. */}
+      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Consultas de alumnos"
         subtitle={vista === 'mias'
           ? 'Las dudas que te escriben tus alumnos en el campus. Responde desde aquí: les llega al campus.'
           : `Todas las consultas de ${activeIssuerId ? 'la empresa elegida' : activeProject?.id && activeProject.id > 0 ? activeProject.nombre : 'tus campus'}.`}
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
+          <>
             <VerRecorrido id="consultas-chat" listo={!cargando} />
             {puedeLeerElCampus && vista === 'todas' && (
-              <Button variant="outline" size="sm" onClick={leerAhora} disabled={leyendo} data-recorrido="consultas-leer">
-                <ArrowsClockwise size={14} weight="bold" className="mr-1.5" /> {leyendo ? 'Leyendo…' : 'Leer el campus ahora'}
+              <Button variant="outline" onClick={leerAhora} disabled={leyendo} data-recorrido="consultas-leer">
+                <ArrowsClockwise size={14} weight="bold" aria-hidden="true" /> {leyendo ? 'Leyendo…' : 'Leer el campus ahora'}
               </Button>
             )}
-          </div>
+          </>
         )}
       />
 
-      <CampusSinTutorAviso campus={sinTutorCampus} />
+      <div className="border-b border-border px-4 py-2.5 empty:hidden lg:px-6">
+        <CampusSinTutorAviso campus={sinTutorCampus} />
+      </div>
 
       {esTutor && esAdmin && (
-        <div role="tablist" aria-label="Qué consultas" data-recorrido="consultas-vista" className="inline-flex rounded-md border border-border bg-muted p-0.5">
-          {(['mias', 'todas'] as Vista[]).map((v) => (
-            <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={`h-8 px-3 rounded text-sm font-semibold ${vista === v ? 'bg-card shadow-sm' : 'text-muted-foreground'}`}>
-              {v === 'mias' ? 'Mis consultas' : 'Todas'}
-            </button>
-          ))}
+        <div className="border-b border-border px-4 py-2.5 lg:px-6">
+          <div role="tablist" aria-label="Qué consultas" data-recorrido="consultas-vista" className="inline-flex rounded-[7px] border border-border bg-muted p-0.5">
+            {(['mias', 'todas'] as Vista[]).map((v) => (
+              <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
+                className={`h-7 px-3 rounded-[6px] text-[13px] font-medium ${vista === v ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'}`}>
+                {v === 'mias' ? 'Mis consultas' : 'Todas'}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" aria-label="Estado" className="flex flex-wrap gap-1" data-recorrido="consultas-estado">
+      <div className="flex flex-col gap-2 border-b border-border px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between lg:px-6">
+        <div role="tablist" aria-label="Estado" className="flex flex-wrap items-center gap-1.5" data-recorrido="consultas-estado">
           {PESTANAS.map((p) => (
-            <button key={p.clave} type="button" role="tab" aria-selected={pestana === p.clave} onClick={() => setPestana(p.clave)}
-              className={`h-8 px-3 rounded-md text-sm font-semibold border ${pestana === p.clave ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted'}`}>
+            <Chip key={p.clave} role="tab" aria-selected={pestana === p.clave} activo={pestana === p.clave} onClick={() => setPestana(p.clave)}>
               {p.texto}
-            </button>
+            </Chip>
           ))}
           {esAdmin && vista === 'todas' && (
-            <label className="ml-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            <label className="ml-2 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
               <input type="checkbox" checked={sinTutor} onChange={(e) => setSinTutor(e.target.checked)} /> Solo sin tutor
             </label>
           )}
         </div>
         <div className="relative sm:w-72" data-recorrido="consultas-buscar">
-          <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input value={buscar} onChange={(e) => setBuscar(e.target.value)} autoComplete="off"
             placeholder="Buscar alumno, correo o curso" aria-label="Buscar alumno, correo o curso"
             className={`${inputClass} pl-8`} />
@@ -216,28 +224,28 @@ export default function ConsultasPage() {
       </div>
 
       {cargando ? (
-        <p className="text-sm text-muted-foreground">Cargando…</p>
+        <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>
       ) : lista.length === 0 ? (
         <EmptyState icon={ChatCircleText} title={pestana === 'pendientes' ? 'Nada pendiente' : 'No hay consultas aquí'}
           description={pestana === 'pendientes' ? 'Ningún alumno espera respuesta.' : 'Cambia de pestaña o de filtro.'} />
       ) : (
         <>
         {total > lista.length && (
-          <p className="text-xs text-muted-foreground" role="status">
+          <p className="border-b border-border bg-info-soft px-4 py-2 text-[13px] text-info-soft-foreground lg:px-6" role="status">
             Se ven {lista.length} de {total}. Para encontrar una que no sale, búscala por el alumno, el correo o el curso.
           </p>
         )}
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card" aria-label="Consultas" data-recorrido="consultas-lista">
+        <ul className="border-b border-border bg-card" aria-label="Consultas" data-recorrido="consultas-lista">
           {lista.map((c) => (
             <li key={c.id}>
               <Link to={`/consultas/${c.id}`} className="grid grid-cols-[32px_minmax(0,1fr)] gap-x-3 px-4 py-3 hover:bg-muted/50">
                 <Iniciales nombre={c.alumno_nombre} neutro />
                 <div className="min-w-0">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-sm">{c.alumno_nombre || 'Alumno sin nombre'}</span>
+                  <span className="text-sm font-medium">{c.alumno_nombre || 'Alumno sin nombre'}</span>
                   <Semaforo c={c} plazoHoras={plazo} />
                 </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+                <p className="mt-0.5 text-[12.5px] text-muted-foreground">
                   {c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}
                   {vista === 'todas' ? ` · ${c.tutor ? `Tutor: ${c.tutor}` : 'Sin tutor'}` : ''}
                   {c.sin_enviar > 0 ? ' · respuesta sin llegar al campus' : ''}
@@ -250,6 +258,7 @@ export default function ConsultasPage() {
         </ul>
         </>
       )}
-    </div>
+      </Pantalla>
+    </>
   );
 }

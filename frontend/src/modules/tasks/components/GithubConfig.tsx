@@ -16,6 +16,7 @@ import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
   comprobar todo (`tasks.github`).
 */
 
+// Rediseño (gemela de CRM#1441): los campos, con la casilla común (`inputClass`), ya con la medida nueva.
 const errorDe = (err: unknown) => (err instanceof Error && err.message) ? err.message : 'Inténtalo de nuevo.';
 const fallo = (titulo: string, err: unknown) => toast({ title: titulo, description: errorDe(err), variant: 'destructive' });
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '—');
@@ -81,22 +82,22 @@ export function GithubConfig() {
 
   if (error) {
     return (
-      <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3">
-        <p className="font-semibold text-sm">No se pudo cargar la conexión con GitHub</p>
-        <p className="text-xs">{error}</p>
-        <Button size="sm" variant="outline" onClick={recargar}><ArrowClockwise size={14} className="mr-1.5" /> Reintentar</Button>
+      <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-[13px] text-destructive-soft-foreground lg:px-6">
+        <p className="font-semibold">No se pudo cargar la conexión con GitHub</p>
+        <p>{error}</p>
+        <Button size="sm" variant="outline" onClick={recargar}><ArrowClockwise size={14} /> Reintentar</Button>
       </div>
     );
   }
-  if (!e) return <p className="py-8 text-center text-sm text-muted-foreground">Cargando…</p>;
+  if (!e) return <p className="px-4 py-8 text-center text-[13px] text-muted-foreground lg:px-6">Cargando…</p>;
 
   const personas = e.personas.map((p) => ({ value: p.id, label: p.nombre }));
   const equipos = e.equipos.map((t) => ({ value: t.id, label: t.empresa ? `${t.name} · ${t.empresa}` : t.name }));
   const listo = e.activo && e.falta.length === 0 && e.secretos.webhook_secret;
 
   return (
-    <section className="space-y-4" data-testid="github-config">
-      <p className="text-sm text-muted-foreground">
+    <section className="bg-card" data-testid="github-config">
+      <p className="border-b border-border/60 px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
         Cada issue de <strong>{e.config?.repo || 'el repositorio'}</strong> es una tarea del equipo. GitHub manda y el
         tablero lo refleja: abierta → «Por hacer», PR a <code>staging</code> → «En revisión», cerrada → «Hecha»,
         reabierta → «En curso». Nada del CRM sube a GitHub.
@@ -130,7 +131,7 @@ export function GithubConfig() {
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+      <div className="space-y-3 border-b border-border px-4 py-4 lg:px-6">
         <h3 className="text-sm font-semibold">Equipo y supervisor</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
@@ -151,11 +152,11 @@ export function GithubConfig() {
             <span className="text-xs font-medium text-muted-foreground">Copia privada de la empresa (dueño/repositorio), para el enlace en cada tarea</span>
             <input className={inputClass} value={copia} onChange={(ev) => setCopia(ev.target.value)} placeholder="dueño/repositorio" />
           </label>
-          <Button type="submit" size="sm" variant="outline" className="h-9">Guardar</Button>
+          <Button type="submit" variant="outline">Guardar</Button>
         </form>
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+      <div className="space-y-3 border-b border-border px-4 py-4 lg:px-6">
         <h3 className="text-sm font-semibold flex items-center gap-1.5"><GithubLogo size={16} aria-hidden /> El webhook en GitHub</h3>
         <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="text-muted-foreground">Dirección</dt>
@@ -180,18 +181,18 @@ export function GithubConfig() {
             <span className="text-xs font-medium text-muted-foreground">Token de solo lectura (para importar)</span>
             <input className={inputClass} type="password" autoComplete="off" value={token} onChange={(ev) => setToken(ev.target.value)} />
           </label>
-          <Button type="submit" size="sm" className="h-9" disabled={!secreto.trim() && !token.trim()}>Guardar cifrado</Button>
+          <Button type="submit" disabled={!secreto.trim() && !token.trim()}>Guardar cifrado</Button>
         </form>
       </div>
 
-      <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+      <div className="space-y-3 border-b border-border px-4 py-4 lg:px-6">
         <h3 className="text-sm font-semibold">Quién es quién en GitHub</h3>
         <p className="text-xs text-muted-foreground">
           El asignado de la issue es el responsable de la tarea. Si no tiene a nadie aquí, la tarea es de quien supervisa
           y lleva la etiqueta «Por definir quién lo hará».
         </p>
         {e.usuarios.length > 0 && (
-          <ul className="divide-y divide-border border border-border rounded-md" data-testid="github-usuarios">
+          <ul className="divide-y divide-border/60 rounded-[7px] border border-border" data-testid="github-usuarios">
             {e.usuarios.map((u) => (
               <li key={u.login} className="flex items-center gap-3 px-3 py-2 text-sm">
                 <code className="w-40 truncate">{u.login}</code>
@@ -219,12 +220,12 @@ export function GithubConfig() {
             <Select<number> value={nuevo.user_id} ariaLabel="Persona del CRM" placeholder="Elige a quién"
               options={personas} onChange={(v) => setNuevo((n) => ({ ...n, user_id: v }))} />
           </div>
-          <Button type="submit" size="sm" className="h-9" disabled={!nuevo.login.trim() || !nuevo.user_id}>Añadir</Button>
+          <Button type="submit" disabled={!nuevo.login.trim() || !nuevo.user_id}>Añadir</Button>
         </form>
       </div>
 
       {e.entregas.length > 0 && (
-        <div className="bg-card border border-border rounded-lg p-4 space-y-2">
+        <div className="space-y-2 border-b border-border px-4 py-4 lg:px-6">
           <h3 className="text-sm font-semibold">Últimos avisos de GitHub</h3>
           <ul className="text-xs space-y-1">
             {e.entregas.map((x, i) => (

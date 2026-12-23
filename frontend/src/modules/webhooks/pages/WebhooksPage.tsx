@@ -6,10 +6,13 @@ import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import WebhookCard from '../components/WebhookCard';
 import type { Webhook } from '../lib/types';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -113,7 +116,8 @@ export default function WebhooksPage() {
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    // Rediseño #1441: de borde a borde, sin tarjetas; cada webhook es una fila.
+    <Pantalla>
       <PageHeader
         title="Webhooks"
         subtitle={`${webhooks.length} en ${activeProject?.nombre || 'este proyecto'}`}
@@ -122,7 +126,7 @@ export default function WebhooksPage() {
             onClick={createNew}
             disabled={creating}
             aria-label="Nuevo webhook"
-            className="flex items-center gap-1 h-9 px-3 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50"
+            className={buttonVariants()}
           >
             <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo webhook</span>
           </button>
@@ -130,7 +134,7 @@ export default function WebhooksPage() {
       />
 
       {loading ? (
-        <SkeletonTable rows={3} columns={3} />
+        <SkeletonTable rows={3} columns={3} className="rounded-none border-x-0 border-t-0" />
       ) : webhooks.length === 0 ? (
         <EmptyState
           icon={PlugsConnected}
@@ -140,14 +144,14 @@ export default function WebhooksPage() {
             <button
               onClick={createNew}
               disabled={creating}
-              className="flex items-center gap-1 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50"
+              className={buttonVariants()}
             >
               <Plus size={14} weight="bold" /> Nuevo webhook
             </button>
           ) : undefined}
         />
       ) : (
-        <div className="grid gap-3">
+        <div className="border-b border-border bg-card">
           {webhooks.map((w) => (
             <WebhookCard
               key={w.id}
@@ -173,6 +177,6 @@ export default function WebhooksPage() {
           onCancel={() => setDeleteTarget(null)}
         />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }

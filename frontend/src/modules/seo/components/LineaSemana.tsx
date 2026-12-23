@@ -32,13 +32,13 @@ export function LineaSemana({ semana }: { semana: Semana | null }) {
 
   if (!semana.completa) {
     return (
-      <p className="text-xs text-muted-foreground" data-testid="linea-semana">
+      <p className="text-[12.5px] text-muted-foreground" data-testid="linea-semana">
         {periodo}: {semana.reciente ? 'faltan días en Search Console' : 'Search Console no tiene datos de esta semana'}, no se compara con la anterior.
       </p>
     );
   }
   return (
-    <p className="flex flex-wrap items-center gap-x-1 text-xs" data-testid="linea-semana">
+    <p className="flex flex-wrap items-center gap-x-1 text-[12.5px]" data-testid="linea-semana">
       {caidas.length > 0 && <TrendDown size={14} weight="bold" className="text-destructive" aria-label="Ha caído" />}
       <span className="text-muted-foreground">{periodo} contra la anterior:</span>
       <span>
