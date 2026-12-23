@@ -10,6 +10,7 @@ import { proyectosDeLaPersona } from '../mcp/mcp.model.js';
 import { puedeEvaluarIA } from '../mcp/mcp.seguimiento.js';
 import { SALE_HOY } from '../whatsapp/seguimiento.calculo.js';
 import { diaDeMadrid } from '../whatsapp/seguimiento.model.js';
+import { AppError } from '../../shared/utils/AppError.js';
 
 /** Las empresas de esta persona, con su conexión y lo que hizo Claude hoy. */
 export async function estado(user, { fecha = diaDeMadrid() } = {}) {
@@ -42,4 +43,48 @@ export async function estado(user, { fecha = diaDeMadrid() } = {}) {
     lista.push({ ...e, conector: c || null, hoy: { chats: n.chats, evaluados: n.evaluados }, ultima: n.ultima });
   }
   return { fecha, puede_evaluar, empresas: lista };
+}
+
+const LECTURAS = ['seguimiento_por_evaluar', 'guardar_evaluacion_seguimiento'];
+
+/**
+ * Quién lo ha pedido (Diego, 23/12/2026: «llevar un control de quién ha pedido eso»):
+ * quién creó cada URL, quién autorizó a Claude y con la cuenta de quién se leyó cada
+ * día. Sale de lo que el MCP ya guarda; aquí no se escribe nada.
+ *
+ * Una conexión de todo el sistema o una URL personal no dicen de qué empresa son: sus
+ * lecturas salen en las empresas de esa persona, para que ninguna quede sin ver.
+ */
+export async function control(user, empresaId, { limite = 100 } = {}) {
+  const campusIds = (await proyectosDeLaPersona(user)).filter((p) => Number(p.sociedad_id) === Number(empresaId)).map((p) => Number(p.id));
+  if (!campusIds.length) throw new AppError('Esa empresa no es de las tuyas.', 403, 'EMPRESA_AJENA');
+  const { rows } = await query(
+    `WITH urls AS (
+       SELECT t.id, t.user_id, t.created_at, t.revoked_at, t.revocado_motivo,
+              (c.id IS NOT NULL AND c.alcance <> 'sistema') AS de_la_empresa
+         FROM mcp_tokens t
+         LEFT JOIN project_connectors c ON c.id = t.connector_id
+        WHERE (c.alcance = 'empresa' AND c.issuer_id = $1)
+           OR (c.alcance = 'campus' AND c.project_id = ANY($2::int[]))
+           OR ((c.id IS NULL OR c.alcance = 'sistema') AND EXISTS (
+                SELECT 1 FROM user_projects up WHERE up.user_id = t.user_id AND up.active AND up.project_id = ANY($2::int[])))
+     ), pasos AS (
+       SELECT created_at AS cuando, user_id, 'url' AS que, 1 AS veces, 0 AS fallos, NULL::text AS detalle FROM urls WHERE de_la_empresa
+       UNION ALL
+       SELECT revoked_at, user_id, 'anulada', 1, 0, revocado_motivo FROM urls WHERE de_la_empresa AND revoked_at IS NOT NULL
+       UNION ALL
+       SELECT x.decidida_at, COALESCE(x.decidida_por, x.user_id), x.estado, 1, 0, NULL
+         FROM mcp_conexiones x JOIN urls u ON u.id = x.token_id
+        WHERE u.de_la_empresa AND x.decidida_at IS NOT NULL AND x.estado <> 'pendiente'
+       UNION ALL
+       SELECT MAX(a.created_at), a.user_id, CASE a.herramienta WHEN $4 THEN 'lectura' ELSE 'guardado' END,
+              COUNT(*)::int, (COUNT(*) FILTER (WHERE NOT a.ok))::int,
+              (ARRAY_AGG(a.error ORDER BY a.created_at DESC) FILTER (WHERE NOT a.ok))[1]
+         FROM mcp_auditoria a JOIN urls u ON u.id = a.token_id
+        WHERE a.herramienta = ANY($3::text[])
+        GROUP BY a.user_id, a.herramienta, (a.created_at AT TIME ZONE 'Europe/Madrid')::date
+     )
+     SELECT p.*, us.nombre AS persona FROM pasos p LEFT JOIN users us ON us.id = p.user_id
+      ORDER BY p.cuando DESC LIMIT $5`, [Number(empresaId), campusIds, LECTURAS, LECTURAS[0], limite]);
+  return rows;
 }

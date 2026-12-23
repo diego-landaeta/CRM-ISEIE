@@ -9,6 +9,7 @@ import { EnlaceFuera } from '@/shared/components/ui/PasoAPaso';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import { conectoresApi, urlParaClaude, type Campus } from '@/modules/connectors/api/connectors.api';
+import QuienLoHaPedido from '../components/QuienLoHaPedido';
 import { CRON, instrucciones, nombreDelArchivo } from '../lib/instrucciones';
 
 /**
@@ -189,6 +190,8 @@ export default function LecturaMensajesPage() {
               <Link to="/leads/cola?seguimiento=1" className={SECUNDARIO}>Ver mi Cola del día</Link>
             </div>
           </Paso>
+
+          <QuienLoHaPedido empresaId={empresa.id} nombre={empresa.nombre} recargar={estado} />
         </>
       )}
     </div>
