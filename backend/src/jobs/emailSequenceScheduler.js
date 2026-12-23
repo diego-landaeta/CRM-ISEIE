@@ -28,11 +28,13 @@ async function resolveStepContent(step, run) {
   if (step.template_id) {
     const { rows } = await query(
       `SELECT t.subject, t.body_html, l.nombre AS lead_nombre, l.email AS lead_email,
-              l.telefono AS lead_telefono, l.producto_interes AS lead_producto,
+              l.telefono AS lead_telefono, pr.nombre AS lead_producto,
               p.nombre AS project_nombre
        FROM email_templates t
        JOIN leads l ON l.id = $2
        JOIN projects p ON p.id = $3
+       -- Por id: la columna de texto producto_interes ya no existe (16/12/2026).
+       LEFT JOIN products pr ON pr.id = l.producto_interes_id
        WHERE t.id = $1`,
       [step.template_id, run.lead_id, run.project_id]
     );
