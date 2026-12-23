@@ -13,6 +13,29 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.24",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.24",
+    "intro": "El teléfono, a la vista en el menú.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "«Teléfono» en el menú lateral",
+            "texto": "Debajo del buscador del menú tienes el botón «Teléfono»: púlsalo, escribe el número con su prefijo (+34…) y llama. Lo ve quien tiene extensión de Zadarma.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.23",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.23",
