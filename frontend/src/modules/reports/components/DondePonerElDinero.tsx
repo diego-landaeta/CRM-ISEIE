@@ -36,6 +36,7 @@ interface Respuesta {
 
 const CANALES: Record<string, string> = {
   meta_ads: 'Meta Ads', google_ads: 'Google Ads', tiktok_ads: 'TikTok Ads', organico: 'Orgánico',
+  meta_whatsapp: 'Meta · WhatsApp',
   chatgpt_ia: 'ChatGPT / IA', directo: 'Directo', referido: 'Referido', whatsapp: 'WhatsApp', sin_origen: 'Sin origen',
 };
 const etiqueta = (c: string) => CANALES[c] || c;

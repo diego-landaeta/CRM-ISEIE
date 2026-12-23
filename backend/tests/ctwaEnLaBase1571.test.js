@@ -57,12 +57,12 @@ describe('el anuncio en la conversación', () => {
 });
 
 describe('del chat al origen del prospecto', () => {
-  it('sin fila de origen: nace con el canal whatsapp, el clic y el anuncio', async () => {
+  it('sin fila de origen: nace como Meta · WhatsApp, con el clic y el anuncio', async () => {
     const lead = await nuevoLead(false);
     const id = await nuevaConv(lead);
     await apuntarAnuncio(id, ANUNCIO);
     expect(await anuncioAlProspecto(id)).toBe(true);
-    expect(await origen(lead)).toMatchObject({ canal_detectado: 'whatsapp', ctwa_clid: 'CLIC-NUEVO', meta_ad_id: '1202' });
+    expect(await origen(lead)).toMatchObject({ canal_detectado: 'meta_whatsapp', ctwa_clid: 'CLIC-NUEVO', meta_ad_id: '1202' });
     // Ya llevado: la segunda vez no hace nada.
     expect(await anuncioAlProspecto(id)).toBe(false);
   });

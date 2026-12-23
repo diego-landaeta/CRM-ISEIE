@@ -1603,7 +1603,7 @@ export async function apuntarAnuncio(conversacionId, anuncio, cuando = null) {
  * Lleva el anuncio de la conversación al origen de su prospecto: el `ctwa_clid`
  * y, si no tenía, el anuncio de Meta (`meta_ad_id`), que es lo que cruzan los
  * informes por anuncio. Nunca pisa lo que ya había. Si el prospecto no tenía
- * fila de origen, nace con el canal «whatsapp». Se anota a qué prospecto se
+ * fila de origen, nace como «Meta · WhatsApp»; si era «whatsapp», pasa a serlo. Se anota a qué prospecto se
  * llevó para no repetirlo en cada mensaje.
  */
 export async function anuncioAlProspecto(conversacionId) {
@@ -1615,8 +1615,10 @@ export async function anuncioAlProspecto(conversacionId) {
   if (!c) return false;
   await query(
     `INSERT INTO lead_utms (lead_id, canal_detectado, ctwa_clid, meta_ad_id)
-     VALUES ($1, 'whatsapp', $2, $3)
+     VALUES ($1, 'meta_whatsapp', $2, $3)
      ON CONFLICT (lead_id) DO UPDATE SET
+       canal_detectado = CASE WHEN lead_utms.canal_detectado IS NULL OR lead_utms.canal_detectado = 'whatsapp'
+                              THEN EXCLUDED.canal_detectado ELSE lead_utms.canal_detectado END,
        ctwa_clid  = COALESCE(NULLIF(lead_utms.ctwa_clid, ''), EXCLUDED.ctwa_clid),
        meta_ad_id = COALESCE(NULLIF(lead_utms.meta_ad_id, ''), EXCLUDED.meta_ad_id)`,
     [c.lead_id, c.anuncio_ctwa_clid, c.anuncio_id]);

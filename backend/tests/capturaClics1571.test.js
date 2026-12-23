@@ -85,14 +85,21 @@ describe('el webhook guarda la IP, el navegador y el _fbp', () => {
 });
 
 describe('el botón de WhatsApp guarda el fbclid de la página como fbc', () => {
-  it('con la hora de la pulsación y sin tocar el canal', async () => {
+  it('con la hora de la pulsación, y de un anuncio pagado pasa a «Meta · WhatsApp»', async () => {
     const correo = email();
     await alta({ email: correo, telefono: '+34600157101', canal: 'whatsapp' });
     const { lead_id: id } = await origen(correo);
     const cuando = new Date('2026-12-15T10:00:00Z');
     const pagina = `https://web.test/curso/?utm_source=fb&utm_medium=paid&fbclid=${FBCLID}`;
     expect(await guardarOrigenDeLaPagina(id, pagina, { cuando })).toBe(true);
-    expect(await origen(correo)).toMatchObject({ fbc: `fb.1.${cuando.getTime()}.${FBCLID}`, canal_detectado: 'whatsapp', utm_source: 'fb' });
+    expect(await origen(correo)).toMatchObject({ fbc: `fb.1.${cuando.getTime()}.${FBCLID}`, canal_detectado: 'meta_whatsapp', utm_source: 'fb' });
+  });
+  it('un enlace de Instagram sin pagar sigue siendo WhatsApp', async () => {
+    const correo = email();
+    await alta({ email: correo, telefono: '+34600157109', canal: 'whatsapp' });
+    const { lead_id: id } = await origen(correo);
+    await guardarOrigenDeLaPagina(id, `https://web.test/curso/?utm_source=ig&utm_medium=social&fbclid=${FBCLID}`);
+    expect(await origen(correo)).toMatchObject({ canal_detectado: 'whatsapp', utm_source: 'ig' });
   });
   it('no pisa un fbc que ya estaba', async () => {
     const correo = email();

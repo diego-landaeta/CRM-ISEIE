@@ -25,6 +25,7 @@ interface LeadInfoCardProps {
 const CANAL_OPTIONS = [
   { value: 'directo', label: 'Directo' },
   { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'meta_whatsapp', label: 'Meta · WhatsApp' },
   { value: 'meta_ads', label: 'Meta Ads' },
   { value: 'google_ads', label: 'Google Ads' },
   { value: 'tiktok_ads', label: 'TikTok Ads' },

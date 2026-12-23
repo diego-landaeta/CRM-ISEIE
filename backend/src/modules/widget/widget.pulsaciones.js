@@ -2,7 +2,7 @@ import { query } from '../../shared/config/db.js';
 import { ALTA_POR_WHATSAPP } from '../../shared/utils/origenDelLead.js';
 import { SIN_PRUEBAS } from '../../shared/utils/ambito.js';
 import { paisDeEntrada } from '../leads/pais.js';
-import { utmsDeLaDireccion, extraerGclid, extraerTtclid, extraerFbclid, fbclidAFbc } from '../leads/canal.js';
+import { afinarWhatsappDeMeta, CANAL_META_WHATSAPP, utmsDeLaDireccion, extraerGclid, extraerTtclid, extraerFbclid, fbclidAFbc } from '../leads/canal.js';
 
 /*
   LAS PULSACIONES DEL BOTÓN DE WHATSAPP DE LAS WEBS (Diego, 29/10).
@@ -110,8 +110,9 @@ export async function cruzarConPulsacion({ leadId, projectId, userId }) {
 
 /**
  * Las UTM, el gclid y el ttclid (#1246) que traía la página del botón, en el origen del lead (#48),
- * sin pisar nada escrito. El canal NO se toca: es «whatsapp», lo eligió la
- * gestora al darlo de alta, y la regla de recálculo lo respeta.
+ * sin pisar nada escrito. El canal «whatsapp», que eligió la gestora al darlo de
+ * alta, solo cambia si la página dice que vino de un anuncio pagado de Meta: pasa
+ * a «Meta · WhatsApp» (Diego, 23/12/2026). Cualquier otro canal se respeta.
  *
  * Y el `fbclid` como `fbc` (CRM#1571), con la hora de la pulsación: casi todos
  * los que entraban por el botón desde un anuncio de Meta lo traían en la página
@@ -127,8 +128,11 @@ export async function guardarOrigenDeLaPagina(leadId, pagina, { cuando = null } 
   const ms = cuando ? new Date(cuando).getTime() : NaN;
   const fbc = fbclidAFbc(extraerFbclid(pagina), Number.isFinite(ms) ? ms : Date.now());
   if (!gclid && !ttclid && !fbc && !Object.values(u).some(Boolean)) return false;
+  const deAnuncioDeMeta = afinarWhatsappDeMeta('whatsapp', u) === CANAL_META_WHATSAPP;
   const { rowCount } = await query(
     `UPDATE lead_utms SET
+        canal_detectado = CASE WHEN canal_detectado = 'whatsapp' AND $11::boolean
+                               THEN 'meta_whatsapp' ELSE canal_detectado END,
         utm_source   = COALESCE(NULLIF(utm_source, ''), $2),
         utm_medium   = COALESCE(NULLIF(utm_medium, ''), $3),
         utm_campaign = COALESCE(NULLIF(utm_campaign, ''), $4),
@@ -139,7 +143,7 @@ export async function guardarOrigenDeLaPagina(leadId, pagina, { cuando = null } 
         ttclid       = COALESCE(NULLIF(ttclid, ''), $9),
         fbc          = COALESCE(NULLIF(fbc, ''), $10)
       WHERE lead_id = $1`,
-    [leadId, u.utm_source, u.utm_medium, u.utm_campaign, u.utm_content, u.utm_term, gclid, pagina, ttclid, fbc]
+    [leadId, u.utm_source, u.utm_medium, u.utm_campaign, u.utm_content, u.utm_term, gclid, pagina, ttclid, fbc, deAnuncioDeMeta]
   );
   return rowCount > 0;
 }

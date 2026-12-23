@@ -52,14 +52,17 @@ export function periodoAnterior(desde, hasta) {
 const dinero = (n) => Number(Number(n || 0).toFixed(2));
 const razon = (a, b) => (b > 0 ? Number((a / b).toFixed(2)) : null);
 
-/** Prospectos, ventas y cobrado por canal y por campaña de UN periodo. */
+/**
+ * Prospectos, ventas y cobrado por canal y por campaña de UN periodo. «Meta ·
+ * WhatsApp» va con Meta Ads: el gasto es el mismo y separarlos falsearía el coste.
+ */
 async function dePeriodo(lista, desde, hasta) {
   const params = [desde, hasta];
   let proyecto;
   if (lista) { params.push(lista); proyecto = `l.project_id = ANY($3::int[])`; } else proyecto = SIN_PRUEBAS('l.project_id');
   const { rows } = await query(
     `WITH base AS (
-       SELECT l.id AS lead_id, ${CANAL_DE_ORIGEN} AS canal, NULLIF(lu.utm_campaign, '') AS campana
+       SELECT l.id AS lead_id, CASE (${CANAL_DE_ORIGEN}) WHEN 'meta_whatsapp' THEN 'meta_ads' ELSE (${CANAL_DE_ORIGEN}) END AS canal, NULLIF(lu.utm_campaign, '') AS campana
          FROM leads l LEFT JOIN lead_utms lu ON lu.lead_id = l.id
         WHERE l.deleted_at IS NULL AND ${proyecto}
           AND ${ENTRADA} >= $1::date AND ${ENTRADA} <= $2::date
