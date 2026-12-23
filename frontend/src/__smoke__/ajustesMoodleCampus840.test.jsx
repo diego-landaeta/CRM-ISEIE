@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 
 /**
  * CRM-ISEIE#840 (gemela de CRM#1207) · Integraciones › Moodle › «Ajustes del campus».
@@ -109,6 +109,33 @@ describe('#840 · Ajustes del campus en Integraciones › Moodle', () => {
     await waitFor(() => expect(put).toHaveBeenCalledWith('/integrations/moodle/ajustes', {
       projectId: 7, cambios: { CURSOS_PENDIENTES_PLAZO_DIAS: null },
     }));
+  });
+
+  it('«Volver al de serie» no borra lo escrito sin guardar en otro campo', async () => {
+    get.mockResolvedValue({ success: true, data: estado() });
+    put.mockResolvedValue({ success: true, data: estado() });
+    render(<AjustesDelCampusMoodle projectId={7} />);
+    fireEvent.change(await screen.findByLabelText('Plazo para responder una consulta'), { target: { value: '48' } });
+    fireEvent.click(screen.getByRole('button', { name: /Volver al de serie/ }));
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(screen.getByLabelText('Plazo para responder una consulta')).toHaveValue(48);
+    expect(screen.getByTestId('moodle-ajustes-sin-guardar')).toBeInTheDocument();
+  });
+
+  it('al cambiar de campus, la respuesta tardía del anterior no pisa la del nuevo', async () => {
+    const conHora = (valor) => ({
+      success: true,
+      data: estado({ ajustes: estado().ajustes.map((a) => (a.clave === 'MATRICULA_MOODLE_HORA' ? { ...a, valor } : a)) }),
+    });
+    let llegaElSiete;
+    get.mockImplementation((url) => (url.endsWith('projectId=7')
+      ? new Promise((r) => { llegaElSiete = () => r(conHora(5)); })
+      : Promise.resolve(conHora(12))));
+    const { rerender } = render(<AjustesDelCampusMoodle projectId={7} />);
+    rerender(<AjustesDelCampusMoodle projectId={8} />);
+    expect(await screen.findByLabelText('Hora de la matrícula')).toHaveValue(12);
+    await act(async () => { llegaElSiete(); });
+    expect(screen.getByLabelText('Hora de la matrícula')).toHaveValue(12);
   });
 
   it('sin el permiso, nada se puede cambiar', async () => {

@@ -125,7 +125,15 @@ function EstadoDeLaMatricula({ m }: { m: EstadoMatricula | null }) {
   );
 }
 
+/**
+ * Con `key`, cambiar de campus monta los ajustes de cero: la respuesta tardía del campus anterior
+ * no puede pisar la del nuevo, ni «Guardar» llevarle los valores de otro.
+ */
 export default function AjustesDelCampusMoodle({ projectId }: { projectId: number }) {
+  return <AjustesDeUnCampus key={projectId} projectId={projectId} />;
+}
+
+function AjustesDeUnCampus({ projectId }: { projectId: number }) {
   const { can } = usePermission();
   const puedeEditar = can('integrations.moodle_ajustes');
   const [datos, setDatos] = useState<AjustesMoodleDelCampus | null>(null);
@@ -172,6 +180,10 @@ export default function AjustesDelCampusMoodle({ projectId }: { projectId: numbe
     try {
       const r = await ajustesMoodleApi.guardar(projectId, lo);
       aplicar(r.data);
+      // Lo escrito en otros campos y aún sin guardar se queda como estaba.
+      const sinGuardar = Object.entries(borrador)
+        .filter(([clave]) => !(clave in lo) && (clave in cambios || clave in errores));
+      if (sinGuardar.length) setBorrador((b) => ({ ...b, ...Object.fromEntries(sinGuardar) }));
       toast(mensaje);
     } catch (e) {
       toast({ title: 'No se han podido guardar los ajustes', description: mensajeDe(e), variant: 'destructive' });
