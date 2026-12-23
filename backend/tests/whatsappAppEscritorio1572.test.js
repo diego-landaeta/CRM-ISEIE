@@ -5,6 +5,7 @@ import path from 'node:path';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
 
 /**
  * La app de escritorio de WhatsApp (CRM#1572), contra la base de verdad.
@@ -128,6 +129,55 @@ describe('la clave de la app', () => {
   it('un tutor no tiene WhatsApp: no hay clave para él', async () => {
     const r = await request.post('/api/whatsapp-app/clave').set(conSesion(TUTOR)).send({ enterado: true });
     expect(r.status).toBe(403);
+  });
+});
+
+describe('entrar con el usuario del CRM', () => {
+  const PASE = `pase-${MARCA}`;
+  const correo = (n) => `${n}@${MARCA.toLowerCase()}.test`;
+  const entrar = (email, password) => request.post('/api/whatsapp-app/app/entrar').send({ email, password });
+
+  beforeAll(async () => {
+    const hash = await bcrypt.hash(PASE, 4);
+    await q('UPDATE users SET password_hash = $1 WHERE id = ANY($2::int[])', [hash, [OTRA.id, TUTOR.id]]);
+  });
+
+  it('con su correo y su contraseña, la app queda unida a su perfil', async () => {
+    const r = await entrar(correo('Otra').toUpperCase(), PASE);
+    expect(r.status).toBe(201);
+    expect(r.body.data).toMatchObject({ id: OTRA.id, instancia: `crm-u${OTRA.id}` });
+    expect(r.body.data).not.toHaveProperty('password_hash');
+    const yo = await request.get('/api/whatsapp-app/app/yo').set(conClave(r.body.data.clave));
+    expect(yo.body.data.id).toBe(OTRA.id);
+  });
+
+  it('contraseña mala o correo que no existe: el mismo 401 y ninguna clave', async () => {
+    const [{ n: antes }] = await q('SELECT count(*)::int n FROM wa_app_claves WHERE user_id = $1', [OTRA.id]);
+    const mala = await entrar(correo('otra'), 'no-es');
+    const nadie = await entrar(correo('nadie'), PASE);
+    expect([mala.status, nadie.status]).toEqual([401, 401]);
+    expect(mala.body.error).toBe(nadie.body.error);
+    const [{ n: despues }] = await q('SELECT count(*)::int n FROM wa_app_claves WHERE user_id = $1', [OTRA.id]);
+    expect(despues).toBe(antes);
+  });
+
+  it('faltan datos: 400', async () => {
+    expect((await entrar('esto-no-es-un-correo', PASE)).status).toBe(400);
+    expect((await entrar(correo('otra'), '')).status).toBe(400);
+  });
+
+  it('quien no usa WhatsApp o está de baja no entra: 403', async () => {
+    expect((await entrar(correo('tutor'), PASE)).status).toBe(403);
+    await q('UPDATE users SET active = false WHERE id = $1', [OTRA.id]);
+    const r = await entrar(correo('otra'), PASE);
+    await q('UPDATE users SET active = true WHERE id = $1', [OTRA.id]);
+    expect(r.status).toBe(403);
+  });
+
+  it('cerrar la sesión anula su clave', async () => {
+    const { body } = await entrar(correo('otra'), PASE);
+    expect((await request.post('/api/whatsapp-app/app/salir').set(conClave(body.data.clave))).status).toBe(200);
+    expect((await request.get('/api/whatsapp-app/app/yo').set(conClave(body.data.clave))).status).toBe(401);
   });
 });
 
