@@ -152,7 +152,9 @@ export default function SeguimientoWhatsapp({
       >
         <span className="flex items-center gap-2">
           <WhatsappLogo size={20} weight="duotone" className="text-success" aria-hidden="true" />
-          <span className="text-normal font-semibold">Seguimiento de WhatsApp de hoy</span>
+          <span className="text-normal font-semibold">
+            {filas.some((f) => f.ia_punto || f.ia_mensaje) ? 'Qué hacer hoy: pendientes de la IA desde tus conversaciones' : 'Seguimiento de WhatsApp de hoy'}
+          </span>
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-secundario text-muted-foreground tabular-nums">
           {filas.length === 0

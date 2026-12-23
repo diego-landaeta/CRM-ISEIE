@@ -2559,6 +2559,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/connectors/claude-diario",
+  "tipo": "ruta",
+  "modulo": "connectors",
+  "metodo": "GET",
+  "ruta": "/api/connectors/claude-diario",
+  "relativa": "GET /claude-diario",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "connectors.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/connectors/:id/mcp-url",
   "tipo": "ruta",
   "modulo": "connectors",

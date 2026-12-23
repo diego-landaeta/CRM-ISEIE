@@ -40,6 +40,7 @@ export const ROUTE_TITLES = {
   '/payroll':                         'Nóminas',
   '/matriculas':                      'Solicitud de admisión',
   '/conexion/mcp':                    'MCP',
+  '/conexion/claude-diario':          'Claude diario',
   '/conexion/moodle':                 'Cursos y alumnos',
   '/mis-cursos/campus':               'Mi campus',
   '/consultas':                       'Consultas',
