@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, ArrowClockwise, ArrowSquareOut, XCircle } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import Select from '@/shared/components/ui/Select';
 import { lista } from '@/shared/lib/lista';
 import { cn } from '@/shared/lib/utils';
@@ -177,11 +178,10 @@ export default function IncidenciasPage() {
       />
 
       <div className="flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-2.5 lg:px-6">
-        <div className="inline-flex rounded-md border border-border overflow-hidden" role="tablist" aria-label="Vista" data-recorrido="incidencias-vistas">
+        <div className="inline-flex overflow-hidden rounded-md border border-border [&>*+*]:border-l [&>*+*]:border-border" role="tablist" aria-label="Vista" data-recorrido="incidencias-vistas">
           {(['lista', 'cifras'] as Vista[]).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={cn('px-4 py-1.5 text-sm font-medium transition-colors',
-                vista === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+              className={cn('h-8 px-3 text-[13px] transition-colors', tonoElegido(vista === v))}>
               {v === 'lista' ? `Lista${total ? ` (${total})` : ''}` : 'Por persona, tipo y mes'}
             </button>
           ))}

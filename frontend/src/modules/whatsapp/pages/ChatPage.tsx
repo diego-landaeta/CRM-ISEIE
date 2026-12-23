@@ -1552,8 +1552,8 @@ function ChatPageConWhatsapp() {
 
   if (conexion && !conexion.configurado) {
     return (
-      <div className="bg-card border border-border rounded-lg p-8 text-center">
-        <p className="font-semibold mb-1">WhatsApp no esta conectado</p>
+      <div className="px-4 py-16 text-center lg:px-6">
+        <p className="mb-1 font-semibold">WhatsApp no está conectado</p>
         <p className="text-sm text-muted-foreground max-w-md mx-auto">{conexion.motivo}</p>
         <Link to="/whatsapp/conexion" className="text-sm text-primary hover:underline mt-3 inline-block">
           Ir a conectar el número

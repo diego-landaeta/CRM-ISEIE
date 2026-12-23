@@ -142,12 +142,12 @@ export default function ApostillasPage() {
             <VerRecorrido id="apostillas" listo={!cargando} />
             {puedeConfigurar && (
               <Button variant="outline" onClick={verAjustes} data-recorrido="apostillas-aviso">
-                <GearSix size={14} aria-hidden="true" /> Aviso de atascadas
+                <GearSix size={16} aria-hidden="true" /> <span className="max-sm:sr-only">Aviso de atascadas</span>
               </Button>
             )}
             {puedeAsociar && (
               <Button data-recorrido="apostillas-nueva" onClick={() => setNueva(nueva ? null : { projectId: '', leadId: '', formacion: '' })}>
-                <Plus size={14} weight="bold" aria-hidden="true" /> Nueva apostilla
+                <Plus size={14} weight="bold" aria-hidden="true" /> Nueva<span className="max-sm:sr-only"> apostilla</span>
               </Button>
             )}
           </>

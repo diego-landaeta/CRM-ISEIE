@@ -155,7 +155,7 @@ export default function WebhooksResumenPage() {
           </span>
         ) : null}
       />
-      <p className="text-xs text-muted-foreground">Cada uno se configura en su pantalla: el enlace de su tarjeta.</p>
+      <p className="px-4 pt-4 text-xs text-muted-foreground lg:px-6">Cada uno se configura en su pantalla: el enlace de su tarjeta.</p>
 
       {GRUPOS.map((g) => {
         const suyos = tipos.filter((t) => t.grupo === g.id && seVe(t));

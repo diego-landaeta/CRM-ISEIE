@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { EnvelopeSimple, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 
@@ -52,10 +52,9 @@ export default function AvisosPorCorreo() {
   };
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+    <div className="space-y-3 border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-center gap-2">
-        <EnvelopeSimple size={18} weight="duotone" className="text-primary" />
-        <h3 className="font-bold">Avisos por correo</h3>
+        <h3 className="text-sm font-semibold">Avisos por correo</h3>
       </div>
       <p className="text-sm text-muted-foreground -mt-2">
         Llegan a tu correo. Los apagas aquí y dejas de recibirlos, sin que afecte a nadie más.

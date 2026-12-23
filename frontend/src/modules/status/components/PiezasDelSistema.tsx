@@ -250,7 +250,7 @@ export default function PiezasDelSistema() {
             })}
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
             Comprobado {hace(datos.comprobado) ?? 'ahora'}, y se repite solo cada minuto.
             {' '}El servidor lleva {hace(new Date(Date.now() - datos.arribaDesdeMs).toISOString())?.replace('hace ', '') ?? 'poco'} en marcha
             {' '}— tras un reinicio, las tareas tardan en tener algo que contar.

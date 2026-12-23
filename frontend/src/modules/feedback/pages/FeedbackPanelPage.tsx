@@ -8,6 +8,7 @@ import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { FranjaCifras } from '@/shared/components/ui/FranjaCifras';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import RangoRapido from '@/shared/components/ui/RangoRapido';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
@@ -131,22 +132,25 @@ export default function FeedbackPanelPage() {
         title="Feedback"
         subtitle={`${nombreAmbito} · por qué no compran: lo que contestan al correo de «¿por qué has desistido?»`}
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
-            {socDelProyecto && !activeIssuerId && (
-              <Button type="button" variant="outline" onClick={() => setSoloCampus((v) => !v)}>
-                {soloCampus ? 'Ver toda la empresa' : `Solo ${activeProject?.nombre || 'este campus'}`}
-              </Button>
-            )}
-            <RangoRapido valor={rango} alElegir={(r) => setRango(r)} desdeSiempre />
+          <>
             {puedeExportar && (
               <Button type="button" variant="ghost" onClick={exportarCsv} disabled={exportando || cargando || !t?.respondidos}
                 title={t && !t.respondidos ? 'No hay respuestas con estos filtros' : 'Fecha, campus, gestora, motivo, puntuación y comentario'}>
-                <DownloadSimple size={14} weight="bold" /> {exportando ? 'Preparando…' : 'Exportar CSV'}
+                <DownloadSimple size={16} aria-hidden="true" /> <span className="max-sm:sr-only">{exportando ? 'Preparando…' : 'Exportar CSV'}</span>
               </Button>
             )}
-          </div>
+          </>
         )}
       />
+
+      <FilaFiltros etiqueta="Filtros del feedback">
+        {socDelProyecto && !activeIssuerId && (
+          <Button type="button" variant="outline" onClick={() => setSoloCampus((v) => !v)}>
+            {soloCampus ? 'Ver toda la empresa' : `Solo ${activeProject?.nombre || 'este campus'}`}
+          </Button>
+        )}
+        <RangoRapido valor={rango} alElegir={(r) => setRango(r)} desdeSiempre />
+      </FilaFiltros>
 
       {error && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-[13px] lg:px-6">

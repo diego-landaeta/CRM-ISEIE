@@ -34,10 +34,10 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
   if (n === 0) {
     return (
       <section className="border-b border-border" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined} title={ayuda}>
-        <div className="flex items-center gap-2 px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2.5">
           <h2 id={id} className="flex shrink-0 items-center gap-2 text-sm font-semibold">{icono} {titulo}</h2>
           <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">0</span>
-          <p className="min-w-0 truncate text-sm text-muted-foreground">{vacio}</p>
+          <p className="min-w-0 text-[13px] text-muted-foreground max-sm:basis-full max-sm:pl-6">{vacio}</p>
           <span className="sr-only">{ayuda}</span>
         </div>
       </section>
@@ -158,7 +158,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
   const sinCorreo = modo === 'suspender' && !correo.trim() && !a.correo_sociedad;
   const botonCorreo = (
     <button type="button" onClick={() => setViendoCorreo(true)} data-testid="ver-correo-alumno"
-      className="h-9 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted inline-flex items-center gap-1.5">
+      className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium hover:bg-muted">
       <EnvelopeSimple size={14} /> Ver el correo
     </button>
   );

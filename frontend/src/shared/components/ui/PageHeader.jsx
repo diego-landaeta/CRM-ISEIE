@@ -102,9 +102,9 @@ export default function PageHeader({
           <div className={cn('flex min-w-0 gap-2.5', flecha || persona || estado ? 'items-center' : 'items-baseline')}>
             {flecha}
             {persona && <Iniciales nombre={persona} neutro className="max-sm:hidden" />}
-            <h1 className="truncate text-[15px] font-semibold leading-tight max-lg:text-[17px]" title={typeof subtitle === 'string' ? subtitle : undefined}>{title}</h1>
+            <h1 className="max-w-full shrink-0 truncate text-[15px] font-semibold leading-tight max-lg:text-[17px]" title={typeof subtitle === 'string' ? subtitle : undefined}>{title}</h1>
             {estado && <span className="flex-none max-sm:hidden">{estado}</span>}
-            {detalle && <span className={cn('min-w-0 truncate text-[13px] text-tenue', persona && 'max-md:hidden')}>{detalle}</span>}
+            {detalle && <span className={cn('min-w-0 truncate text-[13px] text-tenue max-[420px]:text-xs', persona && 'max-md:hidden')}>{detalle}</span>}
           </div>
           {subtitle && <p className="sr-only">{subtitle}</p>}
         </div>
