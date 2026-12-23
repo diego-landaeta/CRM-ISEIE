@@ -2,6 +2,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { logger } from '../../shared/utils/logger.js';
 import { HERRAMIENTAS } from './mcp.tools.js';
+import { HERRAMIENTAS_IA, INSTRUCCIONES_IA, puedeEvaluarIA } from './mcp.seguimiento.js';
+import { HERRAMIENTAS_ESCRITURA, INSTRUCCIONES_ESCRITURA, puedeEscribirProspectos } from './mcp.escritura.js';
 import * as model from './mcp.model.js';
 import { z } from 'zod';
 import * as desbloqueo from './mcp.desbloqueo.js';
@@ -43,29 +45,44 @@ const RESPUESTA_APAGADO = {
   content: [{ type: 'text', text: `${MENSAJE_APAGADO}. ${ACLARACION_APAGADO}` }],
 };
 
-export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false }) {
+export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, apagado = false, seguimientoIA = false, escrituraProspectos = false }) {
+  // CRM#1572: las del seguimiento con IA, solo con su permiso y nunca con el MCP apagado.
+  const conIA = seguimientoIA === true && !apagado;
+  // CRM#1622: las que cambian prospectos, igual: solo con su permiso y nunca apagado.
+  const conEscritura = escrituraProspectos === true && !apagado;
   const server = new McpServer(
     { name: 'crm-iseih', version: VERSION_ACTUAL.version },
     {
       instructions: apagado ? `${MENSAJE_APAGADO}. ${ACLARACION_APAGADO}` :
-        'CRM del ecosistema ISEIE/ISEIH. Solo consulta: no se puede crear, cambiar ni borrar nada. '
+        'CRM del ecosistema ISEIE/ISEIH. '
+        + (conEscritura ? 'Casi todo es consulta; los cambios posibles son solo los de prospectos que se explican abajo. ' : 'Solo consulta: no se puede crear, cambiar ni borrar nada. ')
         + 'Empieza por «mis_proyectos» para saber a qué campus y empresas tienes acceso. '
         + 'Importes en euros salvo que se indique moneda. Fechas en formato AAAA-MM-DD. '
         + 'Las herramientas «moodle_*» consultan el Moodle de cada campus: si un campus sale en «campus_con_error» (sin Moodle, token no válido o sin respuesta), '
         + 'díselo a la persona; nunca lo cuentes como cero cursos o cero alumnos. '
         + 'Los correos y teléfonos salen enmascarados y, en los listados, los clientes con nombre abreviado: '
-        + 'pide datos_completos: true solo si la persona necesita contactar a alguien (queda registrado).',
+        + 'pide datos_completos: true solo si la persona necesita contactar a alguien (queda registrado).'
+        + (conIA ? ` ${INSTRUCCIONES_IA}` : '')
+        + (conEscritura ? ` ${INSTRUCCIONES_ESCRITURA}` : ''),
     }
   );
 
-  for (const h of HERRAMIENTAS) {
+  // Todas son consultas salvo la que guarda la evaluación del seguimiento
+  // (`soloLectura: false`), que solo existe con su permiso.
+  const registrar = (h) => {
     server.registerTool(
       h.nombre,
       {
         title: h.titulo,
         description: h.descripcion,
         inputSchema: h.entrada,
-        annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+        annotations: {
+          readOnlyHint: h.soloLectura !== false,
+          // Unir duplicados no se deshace desde Claude: que el cliente lo trate con cuidado.
+          destructiveHint: h.destructiva === true,
+          idempotentHint: h.soloLectura !== false,
+          openWorldHint: false,
+        },
       },
       async (args) => {
         const inicio = Date.now();
@@ -119,7 +136,10 @@ export function crearServidor({ ambito, tokenId, conexion = null, origen = {}, a
         }
       }
     );
-  }
+  };
+  for (const h of HERRAMIENTAS) registrar(h);
+  if (conIA) for (const h of HERRAMIENTAS_IA) registrar(h);
+  if (conEscritura) for (const h of HERRAMIENTAS_ESCRITURA) registrar(h);
 
   // Solo con el código obligatorio: si no, Claude ve las mismas herramientas
   // que antes y no se le ofrece una que no sirve. Y nunca con el MCP apagado
@@ -245,7 +265,20 @@ function registrarDesbloquear(server, { ambito, tokenId, conexion, origen }) {
 
 /** POST /api/mcp — una peticion MCP (JSON-RPC) de Claude. */
 export async function atenderPeticion(req, res) {
-  const server = crearServidor({ ...req.mcp, apagado: req.mcpApagado === true });
+  const apagado = req.mcpApagado === true;
+  // El permiso se lee en cada petición: quitarlo cierra la puerta en la siguiente.
+  let seguimientoIA = false;
+  if (!apagado && req.mcp?.ambito?.userId) {
+    seguimientoIA = await puedeEvaluarIA(req.mcp.ambito.userId)
+      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso del seguimiento con IA'); return false; });
+  }
+  // CRM#1622: igual que el de arriba, en cada petición.
+  let escrituraProspectos = false;
+  if (!apagado && req.mcp?.ambito?.userId) {
+    escrituraProspectos = await puedeEscribirProspectos(req.mcp.ambito.userId)
+      .catch((err) => { logger.warn({ err: err.message }, 'MCP: no se pudo mirar el permiso de cambiar prospectos'); return false; });
+  }
+  const server = crearServidor({ ...req.mcp, apagado, seguimientoIA, escrituraProspectos });
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

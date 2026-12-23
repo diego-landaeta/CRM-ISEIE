@@ -1,4 +1,5 @@
 import client, { API_BASE_URL, getAccessToken } from '@/shared/api/client';
+import type { ConfirmacionDeDatos } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 
 /** Una consulta que llega desde la web de Certifex (migración 173). */
 export type EstadoConsulta = 'nueva' | 'en_curso' | 'resuelta' | 'spam';
@@ -75,7 +76,7 @@ export interface Candidato {
   matriculaId: number;
   centro: string;
   /** `dni`: el DNI / NIE / pasaporte que se imprime. Obligatorio para emitir (Diego, 20/10). */
-  titular: { nombre: string | null; email: string | null; dni: string | null };
+  titular: { nombre: string | null; email: string | null; dni: string | null; tipoDocumento?: string | null };
   curso: { ref: number; nombre: string };
   notaFinal: number | null;
   umbral: number | null;
@@ -330,6 +331,8 @@ export interface CambiosSolicitud {
   nombre?: string;
   /** El DNI / NIE / pasaporte que se imprime en el diploma (vive en Certifex). null = quitarlo. */
   dni?: string | null;
+  /** El tipo de documento que se imprime delante (CURP, Pasaporte…, 14/12). null = «DNI». */
+  tipoDocumento?: string | null;
   emailCrm?: string | null;
   productoId?: number | null;
   programa?: ProgramaOficial | null;
@@ -357,6 +360,11 @@ export interface FirmaDelAlumno {
 
 /** Una solicitud de diploma: un candidato de Certifex que lo pidió desde Moodle. */
 export interface Solicitud extends Candidato {
+  /**
+   * Solo en Pendientes (#791): la confirmación de datos del diploma, si ya se le pidió al
+   * alumno (en qué está). null = no se le ha pedido o la confirmación está apagada.
+   */
+  confirmacion?: ConfirmacionDeDatos | null;
   /** Solo sin diploma: el programa que se mandará al emitir. */
   programaCrm?: ProgramaDelCrm | null;
   /** Solo sin diploma: lo revisado a mano antes de aprobar. */
@@ -604,7 +612,7 @@ export const diplomasApi = {
    * Queda en «Por decidir» para aprobarla y emitirla como las que llegan de Moodle. El DNI es
    * obligatorio (20/10); si Certifex no lo acepta, se crea igual y `avisoDni` dice por qué.
    */
-  nuevo: (d: { centro: string; leadId: number; productoId: number; nombre?: string; dni: string }) =>
+  nuevo: (d: { centro: string; leadId: number; productoId: number; nombre?: string; dni: string; tipoDocumento?: string | null }) =>
     client.post('/certifex/diplomas/nuevo', d) as R<{
       matriculaId: number; yaExistia: boolean; centro: string; curso: string; nombre: string; vinculadaMoodle?: boolean;
       dni?: string | null; avisoDni?: string | null;

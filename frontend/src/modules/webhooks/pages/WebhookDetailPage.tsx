@@ -9,6 +9,7 @@ import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { toast } from '@/shared/hooks/useToast';
+import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import ListenModePanel from '../components/ListenModePanel';
 import PayloadMapper from '../components/PayloadMapper';
 import EventsHistory from '../components/EventsHistory';
@@ -216,6 +217,20 @@ export default function WebhookDetailPage() {
             </button>
           </div>
         }
+      />
+
+      <PasoAPaso
+        id="webhook-prospectos"
+        abiertoAlEmpezar={!webhook.submissions_count}
+        que={<>Una dirección propia a la que un sistema externo (Elementor, Make, Zapier, una web a medida…) manda un POST con los datos de un prospecto o de una solicitud de admisión. No pide cabecera ni clave aparte: la propia dirección, con su <code>{webhook.embed_id}</code>, es lo que la hace difícil de adivinar.</>}
+        pasos={[
+          <>Ponle un <Ruta>Nombre interno</Ruta> para reconocerlo y elige en <Ruta>¿Dónde van los datos?</Ruta> si crea un <Ruta>Lead / Prospecto</Ruta> o una <Ruta>Solicitud de admisión</Ruta>.</>,
+          <>Copia el <Ruta>Endpoint del webhook</Ruta> de abajo y pégalo en el formulario externo (en Elementor, <Ruta>Form › Acciones › Webhook</Ruta>; en Make, un módulo <Ruta>HTTP › Make a request</Ruta> con <code>POST</code> y <code>Content-Type: application/json</code>).</>,
+          <>Pulsa <Ruta>Esperar payload</Ruta> y manda un envío de prueba desde el formulario externo: en unos segundos aparece el JSON recibido.</>,
+          <>En <Ruta>Mapeo del payload</Ruta>, haz clic en cada campo del JSON para decir a qué dato del CRM corresponde (nombre, email, teléfono…) y pulsa <Ruta>Guardar</Ruta>.</>,
+        ]}
+        alGuardar={<>El mapeo se aplica a partir de ese momento a los envíos que lleguen; los que ya habían entrado no se vuelven a procesar. El botón <Ruta>ON/OFF</Ruta> apaga el webhook sin borrarlo.</>}
+        comprobar={<>Manda otro envío de prueba: debe salir en el historial de abajo con el prospecto o la solicitud creada, y el contador de «procesados con éxito» sube. Si no sube, revisa el mapeo o si el formulario externo está mandando el <code>Content-Type</code> correcto.</>}
       />
 
       <section className="bg-card border border-border rounded-2xl p-4 space-y-3">

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
+import { hoyEnMadrid } from '../src/shared/utils/diaDeMadrid.js';
 import crypto from 'node:crypto';
 
 /**
@@ -36,7 +37,7 @@ const invService = await import('../src/modules/invoices/invoices.service.js');
 const MARCA = `F764_${Date.now().toString(36)}`;
 const SERIE = `T${crypto.randomBytes(3).toString('hex').toUpperCase()}`.slice(0, 7);
 const q = (sql, params) => pool.query(sql, params).then((r) => r.rows);
-const hoy = new Date().toISOString().slice(0, 10);
+const hoy = hoyEnMadrid();
 let proyecto;
 let emisor;
 

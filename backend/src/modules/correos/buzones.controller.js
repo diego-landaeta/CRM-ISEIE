@@ -10,6 +10,7 @@ import {
   cifrarConexion, descifrarConexion, probarConexion,
 } from '../../shared/services/correo-entrante.service.js';
 import { destinoSeguro } from '../../shared/services/correo-destino.js';
+import * as lectura from './buzones.lectura.js';
 
 /**
  * Los buzones de correo de la Bandeja (CRM#1032).
@@ -194,6 +195,9 @@ export async function quitar(req, res, next) {
     const b = await buzonVisible(req, req.params.id);
     await exigirTocable(req, b);
     await model.quitar(b.id, req.user?.userId);
+    // Un buzón quitado ya no se lee: su aviso de «no se puede leer» sobra (CRM-ISEIE#879).
+    await lectura.retirarAvisos(b.id, 'buzon_quitado')
+      .catch((err) => logger.warn({ err: err.message, buzon: b.id }, 'No se pudo retirar el aviso del buzón quitado'));
     logger.info({ buzon: b.id, por: req.user?.userId }, 'Buzón de correo quitado');
     res.json({ success: true });
   } catch (e) { next(e); }
@@ -210,10 +214,11 @@ export async function probar(req, res, next) {
   try {
     const d = validar(probarBuzonSchema, req.body);
     let base = { host: 'imap.hostinger.com', puerto: 993, usuario: '', clave: '' };
+    let guardado = null;
     if (req.params.id) {
-      const b = await buzonVisible(req, req.params.id);
-      await exigirTocable(req, b);
-      base = descifrarConexion(await model.conexionCifrada(b.id));
+      guardado = await buzonVisible(req, req.params.id);
+      await exigirTocable(req, guardado);
+      base = descifrarConexion(await model.conexionCifrada(guardado.id));
       exigirClaveSiCambiaServidor(d, base);
     }
     const conexion = {
@@ -226,7 +231,12 @@ export async function probar(req, res, next) {
       throw new AppError('Faltan el usuario o la contraseña del buzón', 400, 'VALIDATION_ERROR');
     }
     await exigirDestino(conexion);
-    res.json({ success: true, data: await probarConexion(conexion) });
+    const r = await probarConexion(conexion);
+    // Un buzón que fallaba y ahora entra con LO GUARDADO (nada escrito encima): la
+    // lectura programada deja de esperar y lo lee en el siguiente pase (CRM-ISEIE#879).
+    const conLoGuardado = !d.clave && !d.host && !d.puerto && !d.usuario && !d.direccion;
+    if (guardado && r.ok && conLoGuardado) await lectura.quitarEspera(guardado.id);
+    res.json({ success: true, data: r });
   } catch (e) { next(e); }
 }
 

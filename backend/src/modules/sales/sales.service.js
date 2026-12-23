@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import * as leadService from '../leads/lead.service.js';
 import { condicionDeCompartidas } from '../conversions/compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
@@ -61,7 +62,20 @@ export async function createSale(data, requestUser, { comprobarRepetida: mirarRe
     }
     leadId = existing.rows[0].id;
     leadNombre = existing.rows[0].nombre;
+    // «Asignármela y registrar la venta» (CRM-ISEIE#951, gemela de CRM#1337):
+    // el prospecto es de otra gestora (o de una que ya no está) y quien
+    // registra se lo queda. Si la venta es repetida, tiene que salir 409
+    // ANTES de tocar nada — igual que con cliente nuevo — porque si no, el
+    // prospecto quedaría reasignado aunque la venta nunca se cree. Por eso
+    // comprobarRepetida va primero, y reassign() justo antes de crear la
+    // conversion — con el destino siempre quien registra, no hace falta el
+    // permiso de reasignar prospectos de cualquiera. Si falla (la gestora que
+    // registra está desactivada, caso que no debería darse), que suba: mejor
+    // un 400 claro que una venta a medias.
     await comprobarRepetida({ leadId });
+    if (data.tomar_prospecto && requestUser?.userId) {
+      await leadService.reassign(leadId, requestUser.userId, requestUser.userId);
+    }
   } else {
     await comprobarRepetida({ email: data.email || null, nombre: data.nombre || null });
     // Modo "cliente nuevo": crear lead manual con canal=directo.
@@ -639,7 +653,8 @@ function filtrosVentas({ projectId, projectIds = null, from, to, responsableId, 
     // que esta en un CRM pero no en el otro.
     cond.push(`(${SIN_TILDES('l.nombre')} ILIKE ${SIN_TILDES('$' + idx)}
                 OR l.email ILIKE $${idx}
-                OR ${SIN_TILDES('cv.producto_contratado')} ILIKE ${SIN_TILDES('$' + idx)})`);
+                OR ${SIN_TILDES('cv.producto_contratado')} ILIKE ${SIN_TILDES('$' + idx)}
+                ${idDeFicha(termino) ? `OR cv.lead_id = ${idDeFicha(termino)}` : ''})`);
     params.push(`%${termino}%`); idx++;
   }
   // Solo compartidas o solo enteras (#163). La parte de cada gestora la sigue
