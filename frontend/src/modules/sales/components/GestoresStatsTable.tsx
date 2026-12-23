@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Users, PencilSimple, X, Check } from '@phosphor-icons/react';
+import { PencilSimple, X, Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { formatDate } from '@/shared/lib/format';
@@ -120,8 +120,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
   return (
     <div className={`py-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Users size={16} weight="duotone" className="text-blue-600" />
+        <h3 className="text-sm font-semibold">
           {/* El titulo dice lo que de verdad se esta contando. */}
           Equipo de ventas — {from && to
             ? (from === to ? formatDate(from) : `${formatDate(from)} a ${formatDate(to)}`)
@@ -186,7 +185,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                           <span className="text-muted-foreground"> / {r.meta_ventas ?? '—'}</span>
                           {r.meta_ventas != null && r.meta_ventas > 0 && (
                             <div className="mt-1 h-1 rounded-full bg-muted overflow-hidden ml-auto" style={{ maxWidth: 100 }}>
-                              <div className={`h-full ${pctV >= 100 ? 'bg-emerald-500' : pctV >= 50 ? 'bg-amber-500' : 'bg-red-400'}`} style={{ width: `${pctV}%` }} />
+                              <div className={`h-full ${pctV >= 100 ? 'bg-success' : pctV >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctV}%` }} />
                             </div>
                           )}
                         </>
@@ -202,7 +201,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                           <span className="text-muted-foreground text-xs block">{r.meta_facturacion != null ? `meta ${fmt(r.meta_facturacion)}` : 'sin meta'}</span>
                           {r.meta_facturacion != null && r.meta_facturacion > 0 && (
                             <div className="mt-1 h-1 rounded-full bg-muted overflow-hidden ml-auto" style={{ maxWidth: 100 }}>
-                              <div className={`h-full ${pctF >= 100 ? 'bg-emerald-500' : pctF >= 50 ? 'bg-amber-500' : 'bg-red-400'}`} style={{ width: `${pctF}%` }} />
+                              <div className={`h-full ${pctF >= 100 ? 'bg-success' : pctF >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctF}%` }} />
                             </div>
                           )}
                         </>

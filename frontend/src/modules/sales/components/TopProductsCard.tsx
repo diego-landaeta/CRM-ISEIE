@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Trophy } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { nombreDelRango } from '@/shared/lib/rangosDeFecha';
 
@@ -106,8 +105,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
     // `data-recorrido`: el paso «Programas más vendidos» del recorrido de Ventas (#619, gemela de CRM#941).
     <div data-recorrido="programas-mas-vendidos" className={`py-4 ${className}`}>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Trophy size={16} weight="duotone" className="text-amber-500" />
+        <h3 className="text-sm font-semibold">
           {title}
         </h3>
         <span className="text-[11px] text-muted-foreground">{periodo}</span>
@@ -124,12 +122,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
         <ul className="divide-y divide-border">
           {rows.map((r, i) => (
             <li key={`${r.product_id ?? 'np'}-${i}`} className="py-2 flex items-center gap-3">
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${
-                i === 0 ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
-                : i === 1 ? 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                : i === 2 ? 'bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
-                : 'bg-muted text-muted-foreground'
-              }`}>{i + 1}</span>
+              <span className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-medium flex-shrink-0 bg-muted text-muted-foreground">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate" title={r.producto}>{r.producto}</p>
                 <p className="text-[11px] text-muted-foreground">
@@ -145,7 +138,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
       )}
 
       {sinAsignar && (
-        <p className="mt-3 pt-2.5 border-t border-border text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed">
+        <p className="mt-3 pt-2.5 border-t border-border text-[11px] text-muted-foreground leading-relaxed">
           <strong>{sinAsignar.ventas}</strong>{' '}
           {sinAsignar.ventas === 1 ? 'venta no dice qué programa se vendió' : 'ventas no dicen qué programa se vendió'}
           {' '}({fmt(sinAsignar.facturado)}). No entran en este ranking porque «pendiente

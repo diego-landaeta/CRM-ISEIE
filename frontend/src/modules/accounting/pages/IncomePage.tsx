@@ -696,7 +696,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                       )}
                     </Td>
                     <Td className="font-medium">{r.cliente || 'Sin nombre'}</Td>
-                    <Td className="max-w-52 truncate text-muted-foreground 2xl:max-w-80" title={decodificarEntidades(r.producto) || undefined}>{decodificarEntidades(r.producto) || '—'}</Td>
+                    <Td className="max-w-36 truncate xl:max-w-40 text-muted-foreground 2xl:max-w-80" title={decodificarEntidades(r.producto) || undefined}>{decodificarEntidades(r.producto) || '—'}</Td>
                     <Td numero className="font-medium">{fmt(r.total)}</Td>
                     <Td numero>{fmt(r.pagado)}</Td>
                     <Td className="text-xs">
