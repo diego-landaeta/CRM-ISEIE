@@ -22961,6 +22961,138 @@
   "puertas": []
  },
  {
+  "id": "GET /api/zadarma/empresas",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas",
+  "relativa": "GET /empresas",
+  "controlador": "empresas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/empresas/:issuerId",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/empresas/:issuerId",
+  "relativa": "PUT /empresas/:issuerId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/empresas/:issuerId/probar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/empresas/:issuerId/probar",
+  "relativa": "POST /empresas/:issuerId/probar",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/zadarma/empresas/:issuerId",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "DELETE",
+  "ruta": "/api/zadarma/empresas/:issuerId",
+  "relativa": "DELETE /empresas/:issuerId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas/:issuerId/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas/:issuerId/extensiones",
+  "relativa": "GET /empresas/:issuerId/extensiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/empresas/:issuerId/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/empresas/:issuerId/extensiones",
+  "relativa": "PUT /empresas/:issuerId/extensiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/invoices/ · invoices.rectificativa",
   "tipo": "condicion",
   "modulo": "invoices",

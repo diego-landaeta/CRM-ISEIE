@@ -23,6 +23,24 @@ export interface ExtensionDePersona {
   nombre: string;
   role: string;
   extension: string | null;
+  /** La tiene en unos campus de la empresa y en otros no: al guardar se completa. */
+  incompleta?: boolean;
+}
+
+/** La cuenta de Zadarma de una empresa: vale para todos sus campus. */
+export interface EmpresaZadarma {
+  issuer_id: number;
+  empresa: string;
+  campus: { id: number; nombre: string; conectado: boolean }[];
+  /** Campus que aún no la tienen (nuevos, o solo se puso en uno). */
+  faltan: string[];
+  has_secret: boolean;
+  secret_preview: string | null;
+  zadarma_secret_preview: string | null;
+  zona_horaria: string;
+  last_test_status: 'success' | 'error' | null;
+  last_test_message: string | null;
+  last_test_at: string | null;
 }
 
 export interface FilaLlamadas {
@@ -88,16 +106,42 @@ export async function llamar(leadId: number): Promise<ResultadoLlamada> {
   return r.data as ResultadoLlamada;
 }
 
-export async function getExtensiones(projectId: number): Promise<ExtensionDePersona[]> {
-  const r = await client.get<ExtensionDePersona[]>(`/zadarma/extensiones?projectId=${projectId}`);
+const deEmpresa = (issuerId: number) => `/zadarma/empresas/${issuerId}`;
+
+export async function getEmpresas(): Promise<EmpresaZadarma[]> {
+  const r = await client.get<EmpresaZadarma[]>('/zadarma/empresas');
+  return r.data ?? [];
+}
+
+export async function guardarCuenta(
+  issuerId: number, cuenta: { api_key?: string; api_secret?: string; zona_horaria?: string },
+): Promise<EmpresaZadarma> {
+  const r = await client.put<EmpresaZadarma>(deEmpresa(issuerId), cuenta);
+  getEstado({ refrescar: true });
+  return r.data as EmpresaZadarma;
+}
+
+export async function probarCuenta(issuerId: number): Promise<{ ok: boolean; message: string }> {
+  const r = await client.post<{ ok: boolean; message: string }>(`${deEmpresa(issuerId)}/probar`);
+  return r.data as { ok: boolean; message: string };
+}
+
+export async function quitarCuenta(issuerId: number): Promise<EmpresaZadarma> {
+  const r = await client.delete<EmpresaZadarma>(deEmpresa(issuerId));
+  getEstado({ refrescar: true });
+  return r.data as EmpresaZadarma;
+}
+
+export async function getExtensiones(issuerId: number): Promise<ExtensionDePersona[]> {
+  const r = await client.get<ExtensionDePersona[]>(`${deEmpresa(issuerId)}/extensiones`);
   return r.data ?? [];
 }
 
 export async function guardarExtensiones(
-  projectId: number,
+  issuerId: number,
   extensiones: { user_id: number; extension: string | null }[],
 ): Promise<ExtensionDePersona[]> {
-  const r = await client.put<ExtensionDePersona[]>('/zadarma/extensiones', { projectId, extensiones });
+  const r = await client.put<ExtensionDePersona[]>(`${deEmpresa(issuerId)}/extensiones`, { extensiones });
   getEstado({ refrescar: true });
   return r.data ?? [];
 }

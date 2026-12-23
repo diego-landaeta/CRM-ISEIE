@@ -13,6 +13,25 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.19",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.19",
+    "intro": "Zadarma se conecta una vez por empresa.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Zadarma, por empresa",
+            "texto": "Las claves y la extensión de cada persona se ponen una sola vez y valen en todos los campus de la empresa. La tarjeta sale en Integraciones con la empresa elegida, con un campus o con «Todos».",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.18",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.18",
