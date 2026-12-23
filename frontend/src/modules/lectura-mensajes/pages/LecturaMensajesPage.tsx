@@ -12,7 +12,7 @@ import { conectoresApi, urlParaClaude, type Campus } from '@/modules/connectors/
 import { CRON, instrucciones, nombreDelArchivo } from '../lib/instrucciones';
 
 /**
- * Conexión → Claude diario (Diego, 23/12/2026): conectar el Claude Code que cada
+ * Conexión → Lectura de mensajes con IA (Diego, 23/12/2026): conectar el Claude Code que cada
  * mañana lee los chats de WhatsApp de UNA empresa y deja los pendientes en la Cola
  * del día. Los pasos van en el orden en que se hacen y en el que se comprueban.
  */
@@ -51,7 +51,7 @@ function Paso({ n, titulo, hecho, children }: { n: number; titulo: string; hecho
   );
 }
 
-export default function ClaudeDiarioPage() {
+export default function LecturaMensajesPage() {
   const { projects } = useProjectContext() as { projects: Campus[] };
   const [estado, setEstado] = useState<Estado | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function ClaudeDiarioPage() {
 
   const cargar = useCallback(async () => {
     try {
-      const r = await client.get('/connectors/claude-diario') as unknown as { data: Estado };
+      const r = await client.get('/connectors/lectura-mensajes') as unknown as { data: Estado };
       setEstado(r.data);
       setFallo(null);
       if (r.data.empresas.length === 1) setEmpresaId(String(r.data.empresas[0].id));
@@ -86,7 +86,7 @@ export default function ClaudeDiarioPage() {
         if (!campus) throw new Error('No tienes ningún campus de esta empresa.');
         const r = await conectoresApi.crear({
           project_id: campus.id, alcance: 'empresa', issuer_id: empresa.id, type: 'mcp',
-          label: `Claude diario · ${empresa.nombre}`.slice(0, 150), destination: 'product',
+          label: `Lectura de mensajes con IA · ${empresa.nombre}`.slice(0, 150), destination: 'product',
         }) as unknown as { data: { mcp?: { token: string } } };
         token = r.data?.mcp?.token;
       }
@@ -109,7 +109,7 @@ export default function ClaudeDiarioPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Claude diario" subtitle="Cada mañana, Claude lee los chats de WhatsApp de una empresa y deja los pendientes en la Cola del día." />
+      <PageHeader title="Lectura de mensajes con IA" subtitle="Cada mañana, Claude lee los chats de WhatsApp de una empresa y deja los pendientes en la Cola del día." />
 
       {fallo && <p role="alert" className="text-sm text-destructive">No se pudo cargar: {fallo}</p>}
       {estado && !estado.puede_evaluar && (

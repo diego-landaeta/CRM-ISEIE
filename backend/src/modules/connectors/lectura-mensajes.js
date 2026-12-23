@@ -1,5 +1,5 @@
 /**
- * Conexión → Claude diario: el Claude que cada mañana lee los chats de WhatsApp
+ * Conexión → Lectura de mensajes con IA: el Claude que cada mañana lee los chats de WhatsApp
  * de UNA empresa y deja los pendientes en la Cola del día (Diego, 23/12/2026).
  *
  * Aquí solo se cuenta cómo va cada empresa. La conexión es un conector «Servidor
