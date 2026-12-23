@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1088 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1090 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -237,6 +237,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | guardarMiCarga | `POST /api/consultas/carga` | (no existía) | (ruta nueva) | `consultas.atender` |
 | panelDeTutores | `GET /api/consultas/tutores-panel` | (no existía) | (ruta nueva) | `consultas.view` |
 | campusSinTutor | `GET /api/consultas/campus-sin-tutor` | (no existía) | (ruta nueva) | `consultas.view` |
+| avisoInactivos | `GET /api/consultas/aviso-inactivos` | (no existía) | (ruta nueva) | `consultas.aviso_inactivos` |
+| guardarAvisoInactivos | `PUT /api/consultas/aviso-inactivos` | (no existía) | (ruta nueva) | `consultas.aviso_inactivos_ajustes` |
 | sincronizarAlumnosAhora | `POST /api/consultas/sincronizar-alumnos` | (no existía) | (ruta nueva) | `consultas.gestionar` |
 | verMetricas | `GET /api/consultas/metricas` | (no existía) | (ruta nueva) | `consultas.atender` |
 | estadoDelPlugin | `GET /api/consultas/campus/:projectId/plugin` | (no existía) | (ruta nueva) | `consultas.gestionar` |
@@ -1753,6 +1755,8 @@ lo que pide para tener sentido (editar pide ver).
 | Ver el panel de consultas | `consultas.view` | Las consultas de los alumnos de sus campus, la carga de cada tutor y las métricas de todos. | Admin, Soporte, Project manager |  |
 | Gestionar consultas | `consultas.gestionar` | Reasignar una consulta a otro tutor, leer los campus ahora, sincronizar alumnos y el token de cada tutor. | Admin, Soporte | `consultas.view` |
 | Atender sus consultas | `consultas.atender` | Su bandeja: responder y cerrar sus consultas, escribir a sus alumnos, su carga de trabajo y sus métricas. | Tutor, Tutor redactor |  |
+| Avisos de tutores inactivos | `consultas.aviso_inactivos` | Recibir en la campana (y por correo si está encendido) el aviso de los tutores de sus campus que llevan días sin entrar en Moodle o tienen consultas fuera de plazo, y ver en Consultas › Tutores a quién se avisa. Quien supervisa tutores lo recibe también. | Admin | `consultas.view` |
+| Ajustes del aviso de tutores inactivos | `consultas.aviso_inactivos_ajustes` | Encender o apagar el aviso de tutores inactivos, los días sin entrar en Moodle que lo disparan, cada cuántos días puede repetirse y si sale también por correo. Vale para todos los campus: de serie, solo el super admin. | solo superadmin | `consultas.aviso_inactivos`, `consultas.view` |
 
 ## Finanzas
 

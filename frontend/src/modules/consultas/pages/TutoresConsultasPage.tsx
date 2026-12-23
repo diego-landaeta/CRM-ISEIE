@@ -9,6 +9,8 @@ import { consultasApi, type TutorPanel, type CampusSinTutor } from '../api/consu
 import ConsultasNav, { mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 import { NivelCargaChip } from './MiCargaPage';
 import CampusSinTutorAviso from '../components/CampusSinTutorAviso';
+import AvisoTutoresInactivos from '../components/AvisoTutoresInactivos';
+import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
@@ -16,7 +18,13 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
   Panel de tutores para administración (#189): el nivel de carga y el texto de
   cada tutor, cuándo lo actualizó y sus datos reales. Lo filtra el selector de
   arriba (empresa, campus o todos).
+
+  #1019: su última entrada a Moodle y sus consultas fuera de plazo, marcadas cuando
+  pasan lo del aviso de tutores inactivos, y la tarjeta de ese aviso.
 */
+
+const DIA = 86_400_000;
+const diasDesde = (iso: string | null | undefined) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / DIA) : null);
 
 export default function TutoresConsultasPage() {
   const { activeProject, activeIssuerId } = useProjectContext() as unknown as {
@@ -25,7 +33,11 @@ export default function TutoresConsultasPage() {
   const [tutores, setTutores] = useState<TutorPanel[]>([]);
   const [sinTutor, setSinTutor] = useState<CampusSinTutor[]>([]);
   const [plazo, setPlazo] = useState(7);
+  // Los días del aviso de tutores inactivos (#1019): marca a quien los pasa.
+  const [diasSinEntrar, setDiasSinEntrar] = useState<number | null>(null);
   const [cargando, setCargando] = useState(true);
+  const { can } = usePermission();
+  const veAviso = can('consultas.aviso_inactivos');
 
   const ambito = useMemo(() => ({ projectId: activeIssuerId ? null : activeProject?.id ?? null, issuerId: activeIssuerId }),
     [activeProject?.id, activeIssuerId]);
@@ -37,7 +49,10 @@ export default function TutoresConsultasPage() {
     try {
       const r = await consultasApi.panelDeTutores(ambito);
       if (!vale()) return;
-      if (r.success && r.data) { setTutores(r.data.tutores); setSinTutor(r.data.campusSinTutor); setPlazo(r.data.diasPlazoCarga); }
+      if (r.success && r.data) {
+        setTutores(r.data.tutores); setSinTutor(r.data.campusSinTutor); setPlazo(r.data.diasPlazoCarga);
+        setDiasSinEntrar(r.data.avisoInactivos?.dias_sin_entrar ?? null);
+      }
     } catch (e) {
       if (!vale()) return;
       setTutores([]); setSinTutor([]);
@@ -58,6 +73,8 @@ export default function TutoresConsultasPage() {
 
       <CampusSinTutorAviso campus={sinTutor} data-recorrido="consultas-tutores-sin-tutor" />
 
+      {veAviso && <AvisoTutoresInactivos ambito={ambito} alCambiar={(a) => setDiasSinEntrar(a.dias_sin_entrar)} />}
+
       {cargando ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : tutores.length === 0 ? (
@@ -74,6 +91,8 @@ export default function TutoresConsultasPage() {
                 <th scope="col" className="px-3 py-2 font-semibold text-right">Alumnos activos</th>
                 <th scope="col" className="px-3 py-2 font-semibold text-right">Consultas abiertas</th>
                 <th scope="col" className="px-3 py-2 font-semibold text-right">Sin mensajes</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Última entrada a Moodle</th>
+                <th scope="col" className="px-3 py-2 font-semibold text-right">Fuera de plazo</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -100,6 +119,17 @@ export default function TutoresConsultasPage() {
                   <td className="px-3 py-2 text-right tabular-nums">{t.alumnos_activos}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{t.consultas_abiertas}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{t.alumnos_sin_mensajes}</td>
+                  <td className="px-3 py-2 whitespace-nowrap">
+                    {t.ultimo_acceso_moodle ? fechaCorta(t.ultimo_acceso_moodle) : <span className="text-muted-foreground">Sin dato</span>}
+                    {diasSinEntrar != null && (diasDesde(t.ultimo_acceso_moodle) ?? -1) >= diasSinEntrar && (
+                      <span className="block mt-0.5 w-fit rounded px-1.5 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground">
+                        {diasDesde(t.ultimo_acceso_moodle)} días sin entrar
+                      </span>
+                    )}
+                  </td>
+                  <td className={`px-3 py-2 text-right tabular-nums${t.consultas_fuera_de_plazo ? ' font-semibold text-destructive' : ''}`}>
+                    {t.consultas_fuera_de_plazo ?? 0}
+                  </td>
                 </tr>
               ))}
             </tbody>

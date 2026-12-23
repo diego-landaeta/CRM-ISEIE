@@ -4,6 +4,7 @@ import { misCampus } from './tutor.acceso.js';
 import * as campusDeLaTutora from './tutor.micampus.js';
 import { redaccionEnMoodle } from './tutor.redaccion.js';
 import { panelDeTutores } from '../consultas/consultas.carga.js';
+import { conActividad, leerAjustes } from '../consultas/consultas.tutorInactivo.js';
 import { existeEquipos, existeTipos, ES_REDACTORA } from '../tasks/tasks.equipos.model.js';
 
 /*
@@ -103,6 +104,7 @@ export async function lista(req) {
        FROM users u WHERE u.id = ANY($1::int[])`,
     [ids, campus]);
   const extra = new Map(rows.map((r) => [Number(r.id), r]));
+  const actividad = new Map((await conActividad(tutores, campus)).map((t) => [t.id, t]));
   return {
     tutores: tutores.map((t) => ({
       id: t.id,
@@ -119,7 +121,11 @@ export async function lista(req) {
       es_redactora: extra.get(t.id)?.es_redactora === true,
       tareas_abiertas: extra.get(t.id)?.tareas_abiertas || 0,
       por_desarrollar: extra.get(t.id)?.por_desarrollar || 0,
+      // #1019: su última entrada a Moodle en esos campus y sus consultas fuera de plazo.
+      ultimo_acceso_moodle: actividad.get(t.id)?.ultimo_acceso_moodle || null,
+      consultas_fuera_de_plazo: actividad.get(t.id)?.consultas_fuera_de_plazo || 0,
     })),
+    dias_sin_entrar: (await leerAjustes()).dias_sin_entrar,
   };
 }
 

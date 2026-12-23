@@ -423,6 +423,16 @@ export default function SupervisionTutores() {
                   ) : <span>no la ha dicho todavía</span>}
                   {!elegido.disponible && <span>· No disponible{elegido.motivo_no_disponible ? `: ${elegido.motivo_no_disponible}` : ''}</span>}
                 </div>
+                {/* #1019: lo mismo que mira el aviso de tutores inactivos. */}
+                <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground" data-testid="supervision-ultima-entrada">
+                  <span>Última entrada a Moodle:</span>
+                  <span className="text-foreground">{elegido.ultimo_acceso_moodle ? fecha(elegido.ultimo_acceso_moodle) : 'sin dato'}</span>
+                  {(elegido.consultas_fuera_de_plazo || 0) > 0 && (
+                    <span className={cn(chip, 'bg-warning-soft text-warning-soft-foreground dark:bg-warning/15')}>
+                      {plural(elegido.consultas_fuera_de_plazo || 0, 'consulta fuera de plazo', 'consultas fuera de plazo')}
+                    </span>
+                  )}
+                </p>
 
                 <div role="tablist" aria-label={`Lo que hace ${elegido.nombre}`} data-recorrido="supervision-secciones" className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5">
                   {secciones.map((s) => (
