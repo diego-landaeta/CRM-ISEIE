@@ -174,7 +174,7 @@ export default function StripePaymentsPage() {
         <BarraFiltros
           busqueda={filters.search}
           onBusqueda={(v) => setFilters(f => ({ ...f, search: v }))}
-          placeholder="Buscar por correo, nombre o id de Stripe…"
+          placeholder="Buscar por correo, nombre, id de Stripe o ID de ficha…"
           desplegables={[
             { nombre: 'Estado del pago', valor: filters.status, onChange: (v) => setFilters(f => ({ ...f, status: v })),
               opciones: [{ value: '', label: 'Todos los estados' }, { value: 'succeeded', label: 'Cobrados' }, { value: 'failed', label: 'Fallidos' }, { value: 'pending', label: 'Pendientes' }] },
@@ -531,7 +531,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
         {!sel ? (
           <div className="p-4 space-y-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar cliente o prospecto por nombre, email o teléfono…"
+              placeholder="Buscar cliente o prospecto por nombre, email, teléfono o ID de ficha…"
               className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
             <div className="max-h-72 overflow-y-auto space-y-1">
               {results.length === 0 ? (

@@ -300,7 +300,7 @@ export default function LeadsFiltersBar(props: Props) {
         Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
       </Chip>
       <label className="relative flex h-8 w-[210px] flex-shrink-0 items-center gap-2 rounded-[7px] border border-border bg-card px-[9px] text-[13px] text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
-        <span className="sr-only">Buscar por nombre, email o teléfono</span>
+        <span className="sr-only">Buscar por nombre, email, teléfono o ID de ficha</span>
         <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
         {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
             de quien está usando el CRM. */}

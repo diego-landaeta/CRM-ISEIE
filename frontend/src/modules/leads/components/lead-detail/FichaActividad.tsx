@@ -203,7 +203,7 @@ export default function FichaActividad({
     <div className="min-w-0">
       <Pestanas<PestanaFicha>
         etiqueta="Actividad de la ficha"
-        className="px-7"
+        className="justify-center px-7"
         activa={pestana}
         onCambiar={onPestana}
         pestanas={[

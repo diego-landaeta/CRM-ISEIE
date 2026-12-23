@@ -22,7 +22,9 @@ describe('Hoy: los atajos no tapan nada al final', () => {
     const hoy = leer('shared/pages/DashboardPage.jsx');
     // Desde la pasada 3 (gemela de CRM#1441) el bloque es plano (BLOQUES_PLANOS): cada
     // hijo lleva su propio relleno y el contenedor no reserva nada abajo.
-    const ultimo = /<div className=\{`([^`]*)`\}>\s*<div data-recorrido="hoy-plegados">/.exec(hoy)[1];
+    // Entre el contenedor y el primer bloque puede ir un comentario y la condición del
+    // permiso de «Productos vendidos» (QA ronda 7).
+    const ultimo = /<div className=\{`([^`]*)`\}>(?:\s|\{\/\*[\s\S]*?\*\/\}|\{can\('ventas\.view'\) && \()*<div data-recorrido="hoy-plegados">/.exec(hoy)[1];
     expect(ultimo).toContain('${BLOQUES_PLANOS}');
     expect(ultimo).not.toMatch(/(?:^|\s)(?:lg:)?pb-\d+(?:\s|$)/);
   });

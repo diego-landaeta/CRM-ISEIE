@@ -329,6 +329,10 @@ export default function DashboardPage() {
           una raya fina debajo (BLOQUES_PLANOS); las tarjetas de dentro pierden el recuadro. */}
       <div className={`border-t border-border bg-card ${BLOQUES_PLANOS}`}>
 
+      {/* Solo con `ventas.view`, el permiso de `/ventas/facturado`: sin él, las dos
+          tarjetas pedían sus cifras, recibían un 403 y se quedaban vacías (QA ronda 7).
+          El recorrido salta el paso si el ancla no está, como «Lo que toca». */}
+      {can('ventas.view') && (
       <div data-recorrido="hoy-plegados">
         <BloquePlegable clave="dashboard-productos" titulo="Productos vendidos" resumen="Top 10 del mes">
           <div className="space-y-6">
@@ -347,91 +351,95 @@ export default function DashboardPage() {
           </div>
         </BloquePlegable>
       </div>
+      )}
 
-      <BloquePlegable clave="dashboard-embudo" titulo="Embudo y orígenes" resumen="Prospectos por estado y por canal">
-        <div className="space-y-6">
-          {/* Las cuatro cifras del embudo en una franja, sin cajas ni iconos de
-              colores: la tasa ya tiene su sitio y no se repite junto a «Convertidos». */}
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-4 lg:grid-cols-4">
-            {[
-              ['Total prospectos', Number(total) || 0],
-              ['Nuevos', Number(nuevos) || 0],
-              ['Convertidos', Number(convertidos) || 0],
-              ['Tasa conversión', `${Math.round(Number(tasa) || 0)}%`],
-            ].map(([etiqueta, valor]) => (
-              <div key={etiqueta} className="min-w-0">
-                <dt className="truncate text-xs text-muted-foreground">{etiqueta}</dt>
-                <dd className="text-xl font-semibold tabular-nums">{valor}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {/* Charts row */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div className="bg-card p-5 rounded-lg border border-border">
-              <div className="mb-4">
-                <h3 className="font-semibold">Prospectos por estado</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Distribución actual del pipeline</p>
-              </div>
-              {total === 0 ? (
-                <div className="h-[220px] flex items-center justify-center">
-                  <p className="text-xs text-muted-foreground">Sin datos aun</p>
+      {/* Sin «Productos vendidos», el recorrido señala desde aquí lo plegado. */}
+      <div data-recorrido={can('ventas.view') ? undefined : 'hoy-plegados'}>
+        <BloquePlegable clave="dashboard-embudo" titulo="Embudo y orígenes" resumen="Prospectos por estado y por canal">
+          <div className="space-y-6">
+            {/* Las cuatro cifras del embudo en una franja, sin cajas ni iconos de
+                colores: la tasa ya tiene su sitio y no se repite junto a «Convertidos». */}
+            <dl className="grid grid-cols-2 gap-x-8 gap-y-4 lg:grid-cols-4">
+              {[
+                ['Total prospectos', Number(total) || 0],
+                ['Nuevos', Number(nuevos) || 0],
+                ['Convertidos', Number(convertidos) || 0],
+                ['Tasa conversión', `${Math.round(Number(tasa) || 0)}%`],
+              ].map(([etiqueta, valor]) => (
+                <div key={etiqueta} className="min-w-0">
+                  <dt className="truncate text-xs text-muted-foreground">{etiqueta}</dt>
+                  <dd className="text-xl font-semibold tabular-nums">{valor}</dd>
                 </div>
-              ) : (
-                <ResponsiveContainer width="100%" height={200} minHeight={180}>
-                  <BarChart data={statusBarData} barSize={36}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" vertical={false} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#a1a1aa', fontWeight: 600 }} />
-                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#a1a1aa' }} allowDecimals={false} />
-                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
-                    <Bar dataKey="value" radius={[8, 8, 0, 0]}>
-                      {statusBarData.map((entry) => (
-                        <Cell key={entry.key} fill="hsl(var(--primary))" />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
+              ))}
+            </dl>
+
+            {/* Charts row */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div className="bg-card p-5 rounded-lg border border-border">
+                <div className="mb-4">
+                  <h3 className="font-semibold">Prospectos por estado</h3>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">Distribución actual del pipeline</p>
+                </div>
+                {total === 0 ? (
+                  <div className="h-[220px] flex items-center justify-center">
+                    <p className="text-xs text-muted-foreground">Sin datos aun</p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={200} minHeight={180}>
+                    <BarChart data={statusBarData} barSize={36}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" vertical={false} />
+                      <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#a1a1aa', fontWeight: 600 }} />
+                      <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#a1a1aa' }} allowDecimals={false} />
+                      <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
+                      <Bar dataKey="value" radius={[8, 8, 0, 0]}>
+                        {statusBarData.map((entry) => (
+                          <Cell key={entry.key} fill="hsl(var(--primary))" />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+
+              <div className="bg-card p-5 rounded-lg border border-border">
+                <div className="mb-4">
+                  <h3 className="font-semibold">Prospectos por canal</h3>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">Orígenes de los prospectos recientes</p>
+                </div>
+                {channelBarData.length === 0 ? (
+                  <div className="h-[220px] flex items-center justify-center">
+                    <p className="text-xs text-muted-foreground">Sin datos aun</p>
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height={200} minHeight={180}>
+                    <BarChart data={channelBarData} layout="vertical" barSize={18}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" horizontal={false} />
+                      <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#a1a1aa' }} allowDecimals={false} />
+                      <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} width={90} tick={{ fontSize: 11, fill: '#71717a', fontWeight: 600 }} />
+                      <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
+                      <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                        {channelBarData.map((entry) => (
+                          <Cell key={entry.key} fill="hsl(var(--primary))" fillOpacity={0.7} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
             </div>
 
-            <div className="bg-card p-5 rounded-lg border border-border">
-              <div className="mb-4">
-                <h3 className="font-semibold">Prospectos por canal</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Orígenes de los prospectos recientes</p>
+            {/* Embudo + Insights — content que acompana las graficas */}
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
+              <div className="lg:col-span-3">
+                <ConversionFunnel stats={stats} total={total} />
               </div>
-              {channelBarData.length === 0 ? (
-                <div className="h-[220px] flex items-center justify-center">
-                  <p className="text-xs text-muted-foreground">Sin datos aun</p>
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height={200} minHeight={180}>
-                  <BarChart data={channelBarData} layout="vertical" barSize={18}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f4f4f5" horizontal={false} />
-                    <XAxis type="number" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: '#a1a1aa' }} allowDecimals={false} />
-                    <YAxis type="category" dataKey="name" axisLine={false} tickLine={false} width={90} tick={{ fontSize: 11, fill: '#71717a', fontWeight: 600 }} />
-                    <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)' }} />
-                    <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                      {channelBarData.map((entry) => (
-                        <Cell key={entry.key} fill="hsl(var(--primary))" fillOpacity={0.7} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
+              <div className="lg:col-span-2">
+                <PerformanceInsights stats={stats} today={today} recentLeads={leadsRecientes} />
+              </div>
             </div>
           </div>
-
-          {/* Embudo + Insights — content que acompana las graficas */}
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-3">
-            <div className="lg:col-span-3">
-              <ConversionFunnel stats={stats} total={total} />
-            </div>
-            <div className="lg:col-span-2">
-              <PerformanceInsights stats={stats} today={today} recentLeads={leadsRecientes} />
-            </div>
-          </div>
-        </div>
-      </BloquePlegable>
+        </BloquePlegable>
+      </div>
 
       <BloquePlegable clave="dashboard-ayer-hoy" titulo="Ayer y hoy" resumen="Actividad y seguimientos">
         <div className="space-y-6">
