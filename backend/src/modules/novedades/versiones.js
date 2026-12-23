@@ -13,6 +13,42 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.16",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.16",
+    "intro": "Llamar por teléfono desde el CRM con Zadarma y la app de escritorio de WhatsApp.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Llamar con Zadarma desde la ficha y el chat",
+            "texto": "Con Zadarma conectado en el campus y tu extensión puesta, el botón «Llamar» hace sonar primero tu extensión y después al prospecto. La llamada queda apuntada sola en su ficha, con la duración y si se contestó.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Conectar Zadarma y poner las extensiones",
+            "texto": "En Integraciones, la tarjeta de Zadarma guarda las claves de cada campus, enseña la dirección que hay que pegar en Zadarma y deja poner la extensión de cada persona. En Reportes salen las llamadas por asesora.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      },
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "App de escritorio para Windows",
+            "texto": "Se descarga desde WhatsApp › App de escritorio, se conecta con un código y enseña el QR para vincular tu WhatsApp de trabajo. Los chats quedan guardados en el CRM.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/whatsapp/app-escritorio"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.15",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.15",

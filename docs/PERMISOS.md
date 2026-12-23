@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1047 rutas en 74 módulos, y 31 acciones con condición dentro de una ruta.
+1067 rutas en 76 módulos, y 31 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -1426,6 +1426,24 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | updateTemplate · plantillas compartidas o de otra persona | `PATCH /api/whatsapp/templates/:id` | cuando plantillas compartidas o de otra persona: a mano, whatsapp.controller.js · createTemplate/permitida | superadmin, admin, soporte | `whatsapp.plantillas_compartidas` |
 | deleteTemplate · plantillas compartidas o de otra persona | `DELETE /api/whatsapp/templates/:id` | cuando plantillas compartidas o de otra persona: a mano, whatsapp.controller.js · createTemplate/permitida | superadmin, admin, soporte | `whatsapp.plantillas_compartidas` |
 
+## whatsapp-app
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| yo | `GET /api/whatsapp-app/app/yo` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| latido | `POST /api/whatsapp-app/app/latido` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| lote | `POST /api/whatsapp-app/app/lote` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| adjunto | `PUT /api/whatsapp-app/app/adjunto` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| sinArchivo | `POST /api/whatsapp-app/app/sin-archivo` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| finEnvio | `POST /api/whatsapp-app/app/fin-envio` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| estadoWhatsapp | `GET /api/whatsapp-app/app/whatsapp/estado` | (no existía) | (ruta nueva) | — |
+| conectarWhatsapp | `POST /api/whatsapp-app/app/whatsapp/conectar` | (no existía) | (ruta nueva) | — |
+| mia | `GET /api/whatsapp-app/mia` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| generarClave | `POST /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| anularClave | `DELETE /api/whatsapp-app/clave` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| descargar | `GET /api/whatsapp-app/descarga` | (no existía) | (ruta nueva) | `whatsapp.usar` |
+| equipo | `GET /api/whatsapp-app/equipo` | (no existía) | (ruta nueva) | `whatsapp.supervisar` |
+
 ## widget
 
 | Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
@@ -1464,6 +1482,18 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | sincronizar | `POST /api/woocommerce/sync/orders` | (no existía) | (ruta nueva) | `woocommerce.pedidos` |
 | configurar | `PUT /api/woocommerce/orders-config` | (no existía) | (ruta nueva) | `woocommerce.pedidos` |
 | secretoDelAviso | `POST /api/woocommerce/webhook-secret` | (no existía) | (ruta nueva) | `woocommerce.pedidos` |
+
+## zadarma
+
+| Acción | Método y ruta | Qué la protegía | Quién podía | Permiso |
+|---|---|---|---|---|
+| eco | `GET /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
+| aviso | `POST /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
+| llamar | `POST /api/zadarma/llamar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| estado | `GET /api/zadarma/estado` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| reporte | `GET /api/zadarma/reporte` | (no existía) | (ruta nueva) | `reports.mis_informes` |
+| extensiones | `GET /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
+| guardarExtensiones | `PUT /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.edit` |
 
 # Catálogo de permisos
 
@@ -1521,6 +1551,12 @@ lo que pide para tener sentido (editar pide ver).
 | Sus plantillas | `whatsapp.plantillas` | Crear y usar sus propias plantillas de mensaje. | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 | Plantillas compartidas | `whatsapp.plantillas_compartidas` | Crear y cambiar las plantillas de todo el equipo, y las de otras personas. | Admin, Soporte | `whatsapp.plantillas` |
 | Forma de los avisos | `whatsapp.forma_avisos` | Ver y reiniciar cómo llegan los avisos de WhatsApp (diagnóstico). | Soporte |  |
+
+### Llamadas (Zadarma)
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Llamar con Zadarma | `zadarma.llamar` | Llamar a sus prospectos por la centralita, con su extensión; la llamada se apunta sola al colgar. · nunca: Tutor, Colaborador, Tutor redactor | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 
 ### Ventas
 
