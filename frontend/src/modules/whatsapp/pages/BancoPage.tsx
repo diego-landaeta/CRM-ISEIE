@@ -7,6 +7,8 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { runExport, type ExportFormat } from '@/shared/lib/export';
@@ -177,7 +179,7 @@ export default function BancoPage() {
     [enCurso],
   );
 
-  const campo = 'h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  const campo = 'h-8 px-2.5 rounded-md border border-border bg-card text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   // `color-scheme` oscuro en el tema oscuro: el icono del calendario de las
   // fechas y la lista del desplegable los pinta el navegador y no siguen los
@@ -187,7 +189,7 @@ export default function BancoPage() {
     // arriba no le tapa el principio.
     <Pantalla className="dark:[color-scheme:dark] max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title="Banco de mensajes"
+        title={<>Banco<span className="max-sm:sr-only"> de mensajes</span></>}
         subtitle="Todo lo que ha pasado por WhatsApp, para buscarlo y guardarlo. No depende de que la sesión siga enlazada."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -224,7 +226,7 @@ export default function BancoPage() {
               onClick={() => setVista(id)}
               aria-pressed={vista === id}
               className={`-mb-px h-11 px-3 border-b-2 text-[13px] font-medium transition-colors ${
-                vista === id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+                vista === id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
               {texto}
@@ -233,8 +235,8 @@ export default function BancoPage() {
         )}
       </div>
 
-      <div data-recorrido="wa-banco-filtros" className="border-b border-border bg-card px-4 py-2.5 flex flex-wrap items-center gap-2 lg:px-6">
-        <div className="relative flex-1 min-w-[200px]">
+      <FilaFiltros recorrido="wa-banco-filtros" buscador={(
+        <div className="relative min-w-48 flex-1 max-sm:basis-full">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={filtros.texto || ''}
@@ -244,36 +246,25 @@ export default function BancoPage() {
             className={`${campo} w-full pl-8`}
           />
         </div>
+      )}>
         <input
           value={filtros.telefono || ''}
           onChange={(e) => setFiltros((f) => ({ ...f, telefono: e.target.value }))}
           placeholder="Número"
           aria-label="Filtrar por número"
-          className={`${campo} w-40`}
+          className={`${campo} w-32`}
         />
         {vista === 'mensajes' && (
           <>
-            <input
-              type="date"
-              value={filtros.desde || ''}
-              onChange={(e) => setFiltros((f) => ({ ...f, desde: e.target.value }))}
-              aria-label="Desde"
-              className={campo}
-            />
-            <input
-              type="date"
-              value={filtros.hasta || ''}
-              onChange={(e) => setFiltros((f) => ({ ...f, hasta: e.target.value }))}
-              aria-label="Hasta"
-              className={campo}
-            />
+            <SelectorPeriodo id="banco" valor={{ from: filtros.desde || '', to: filtros.hasta || '' }}
+              alElegir={(r) => setFiltros((f) => ({ ...f, desde: r.from, hasta: r.to }))} />
             <select
               value={filtros.direccion || ''}
               onChange={(e) => setFiltros((f) => ({ ...f, direccion: e.target.value as FiltrosBanco['direccion'] }))}
               aria-label="Sentido"
               className={campo}
             >
-              <option value="">Todo</option>
+              <option value="">Recibidos y enviados</option>
               <option value="entrante">Recibidos</option>
               <option value="saliente">Enviados</option>
             </select>
@@ -288,7 +279,7 @@ export default function BancoPage() {
             Quitar filtros
           </button>
         )}
-      </div>
+      </FilaFiltros>
 
       {error && (
         <div className="flex items-start gap-2.5 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">

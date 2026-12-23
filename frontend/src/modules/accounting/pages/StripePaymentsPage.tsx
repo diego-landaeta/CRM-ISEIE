@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -11,7 +12,7 @@ import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { toast } from '@/shared/hooks/useToast';
 import {
   CreditCard, ArrowsClockwise, WarningCircle, ArrowSquareOut,
-  Link as LinkIcon, ArrowCounterClockwise,
+  Link as LinkIcon,
 } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 
@@ -133,14 +134,15 @@ export default function StripePaymentsPage() {
           <div className="flex flex-wrap gap-2">
             {/* El recorrido de la pantalla (18/11). */}
             <VerRecorrido id="pagos-stripe" listo={!loading} />
-            <button onClick={() => syncNow(false)} disabled={syncing} data-recorrido="stripe-sincronizar"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-              <ArrowsClockwise size={14} weight="bold" className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Sincronizando…' : 'Sincronizar'}
+            <button onClick={() => syncNow(false)} disabled={syncing} data-recorrido="stripe-sincronizar" aria-label={syncing ? 'Sincronizando…' : 'Sincronizar'}
+              title="Trae los últimos 30 días"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-[13px] font-medium hover:bg-muted disabled:opacity-50 max-sm:border-transparent max-sm:bg-transparent max-sm:text-muted-foreground sm:px-3">
+              <ArrowsClockwise size={14} className={syncing ? 'animate-spin' : ''} /> <span className="max-sm:hidden">{syncing ? 'Sincronizando…' : 'Sincronizar'}</span>
             </button>
-            <button onClick={() => syncNow(true)} disabled={syncing}
+            <button onClick={() => syncNow(true)} disabled={syncing} aria-label="Importar histórico completo"
               title="Trae TODO el histórico desde Stripe (puede tardar varios minutos)"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-              <ArrowCounterClockwise size={14} weight="bold" /> Importar histórico completo
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+              Importar<span className="max-sm:hidden">&nbsp;histórico completo</span>
             </button>
           </div>
         )}
@@ -152,13 +154,13 @@ export default function StripePaymentsPage() {
           {/* El importe global de la pasarela es informacion de direccion:
               la gestora ve sus cobros en la ficha de cada cliente, no el total. */}
           {puedeAsociar && (
-            <CifraFranja titulo="Cobrado" cifra={fmt(Number(stats.total_cobrado))} detalle="Lo que ha entrado por Stripe" tono="bien" />
+            <CifraFranja titulo="Cobrado" cifra={fmt(Number(stats.total_cobrado))} ayuda="Lo que ha entrado por Stripe" />
           )}
-          <CifraFranja titulo="Fallidos" cifra={stats.failed} detalle="Cobros que no pasaron"
+          <CifraFranja titulo="Fallidos" cifra={stats.failed} ayuda="Cobros que no pasaron"
             tono={stats.failed > 0 ? 'peligro' : 'neutro'} onClick={() => setFilters(f => ({ ...f, status: 'failed' }))} activo={filters.status === 'failed'} />
-          <CifraFranja titulo="Disputas activas" cifra={stats.disputed} detalle={stats.disputed > 0 ? 'Pulsa «Disputa» en la fila' : 'Ninguna abierta'}
+          <CifraFranja titulo="Disputas activas" cifra={stats.disputed} ayuda={stats.disputed > 0 ? 'Pulsa «Disputa» en su fila para ver el detalle' : 'Ninguna abierta'}
             tono={stats.disputed > 0 ? 'aviso' : 'neutro'} />
-          <CifraFranja titulo="Sin asociar" cifra={stats.unlinked} detalle={stats.unlinked > 0 ? 'Sin su venta: no se facturan' : 'Todo asociado'}
+          <CifraFranja titulo="Sin asociar" cifra={stats.unlinked} ayuda={stats.unlinked > 0 ? 'Sin su venta no se facturan' : 'Todo asociado'}
             tono={stats.unlinked > 0 ? 'aviso' : 'neutro'} onClick={() => setFilters(f => ({ ...f, linked: 'no' }))} activo={filters.linked === 'no'} />
         </FranjaCifras>
       )}
@@ -175,7 +177,7 @@ export default function StripePaymentsPage() {
           enUnaFila
           busqueda={filters.search}
           onBusqueda={(v) => setFilters(f => ({ ...f, search: v }))}
-          placeholder="Buscar por correo, nombre, id de Stripe o ID de ficha…"
+          placeholder="Correo, nombre, id de Stripe o de ficha"
           desplegables={[
             { nombre: 'Estado del pago', valor: filters.status, onChange: (v) => setFilters(f => ({ ...f, status: v })),
               opciones: [{ value: '', label: 'Todos los estados' }, { value: 'succeeded', label: 'Cobrados' }, { value: 'failed', label: 'Fallidos' }, { value: 'pending', label: 'Pendientes' }] },
@@ -183,14 +185,8 @@ export default function StripePaymentsPage() {
               opciones: [{ value: '', label: 'Con y sin venta' }, { value: 'yes', label: 'Asociados' }, { value: 'no', label: 'Sin asociar' }] },
           ]}
           extra={(
-            <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-              <label className="text-muted-foreground" htmlFor="stripe-desde">Desde</label>
-              <input id="stripe-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
-                className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
-              <label className="text-muted-foreground" htmlFor="stripe-hasta">hasta</label>
-              <input id="stripe-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
-                className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
-            </div>
+            <SelectorPeriodo id="stripe" valor={{ from: filters.from, to: filters.to }}
+              alElegir={(r) => setFilters((f) => ({ ...f, from: r.from, to: r.to }))} />
           )}
           hayFiltros={hayFiltro}
           onLimpiar={() => setFilters(f => ({ ...f, search: '', status: '', linked: '', from: '', to: '' }))}
@@ -212,7 +208,7 @@ export default function StripePaymentsPage() {
           </div>
         ) : (
           <Tabla className="tabla-cifras">
-            <thead>
+            <thead className="max-sm:hidden">
               <tr>
                 <Th>Fecha</Th>
                 <Th>Cliente</Th>
@@ -224,20 +220,22 @@ export default function StripePaymentsPage() {
             </thead>
             <tbody>
               {payments.map((p) => (
-                <Fila key={p.id}>
-                  <Td className="py-2">{fmtDate(p.stripe_created_at)}</Td>
-                  <Td className="py-2">
-                    <div className="font-medium">{p.customer_name || '—'}</div>
-                    <div className="text-xs text-muted-foreground">{p.customer_email || '—'}</div>
+                <Fila key={p.id} className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto_1.25rem] max-sm:items-baseline max-sm:gap-x-3 max-sm:gap-y-0.5 max-sm:border-b max-sm:border-border max-sm:px-4 max-sm:py-3 max-sm:[&>td]:!h-auto max-sm:[&>td]:!border-0 max-sm:[&>td]:!p-0">
+                  <Td className="py-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:text-xs max-sm:text-muted-foreground">
+                    {fmtDate(p.stripe_created_at)}
                   </Td>
-                  <Td numero className="py-2 font-semibold">
+                  <Td className="py-2 max-sm:contents">
+                    <div className="truncate font-medium max-sm:col-start-1 max-sm:row-start-1">{p.customer_name || '—'}</div>
+                    <div className="truncate text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">{p.customer_email || '—'}</div>
+                  </Td>
+                  <Td numero className="py-2 font-semibold max-sm:col-start-2 max-sm:row-start-1">
                     {fmt(p.amount)}
                     {p.refunded && <div className="text-[11.5px] font-normal text-destructive">Reembolsado {p.refunded_amount ? fmt(p.refunded_amount) : ''}</div>}
                   </Td>
-                  <Td className="py-2">
+                  <Td className="py-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:text-right">
                     {p.disputed ? (
                       <button onClick={() => setDisputeDialog(p)} data-recorrido="stripe-disputa"
-                        className="text-xs font-medium px-2 py-px rounded-full bg-warning-soft text-warning-soft-foreground hover:bg-warning-soft/70"
+                        className="rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground hover:bg-warning-soft/70 max-sm:bg-transparent max-sm:p-0 max-sm:underline max-sm:underline-offset-2"
                         title="Ver detalle de disputa">
                         Disputa
                       </button>
@@ -245,10 +243,10 @@ export default function StripePaymentsPage() {
                       <StatusBadge status={p.status} disputed={false} refunded={p.refunded} />
                     )}
                   </Td>
-                  <Td className="py-2 whitespace-normal">
+                  <Td className={`py-2 whitespace-normal ${p.conversion_id ? 'max-sm:col-span-3 max-sm:row-start-4' : 'max-sm:col-start-2 max-sm:row-start-3 max-sm:text-right'}`}>
                     {p.conversion_id ? (
                       <div className="text-[12.5px] leading-tight">
-                        <span className="inline-flex items-center gap-1 text-success-soft-foreground font-medium">
+                        <span className="inline-flex items-center gap-1 font-medium">
                           <LinkIcon size={11} weight="bold" /> {p.lead_nombre || `Conv #${p.conversion_id}`}
                           <span className="text-muted-foreground">({p.link_method?.startsWith('auto') ? 'auto' : 'manual'})</span>
                         </span>
@@ -266,24 +264,23 @@ export default function StripePaymentsPage() {
                       puedeAsociar ? (
                       <button onClick={() => setLinkDialog(p)} data-recorrido="stripe-asociar"
                         title="Este cobro no está asociado a ningún cliente: asócialo para que genere su factura"
-                        className={`text-xs font-medium px-2 py-px rounded-full inline-flex items-center gap-1 text-left ${p.status === 'succeeded' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-muted text-muted-foreground'} hover:underline`}>
-                        <LinkIcon size={11} weight="bold" />
-                        Sin asociar · Asociar
+                        className="text-xs hover:underline">
+                        <span className={`max-sm:sr-only ${p.status === 'succeeded' ? 'text-destructive' : 'text-muted-foreground'}`}>Sin asociar · </span>
+                        <span className="font-medium text-primary">Asociar</span>
                       </button>
                       ) : (
                       <span data-recorrido="stripe-sin-asociar"
                         title={`Pon el correo ${p.customer_email || 'del cobro'} en la ficha del cliente y pulsa Sincronizar: se asocia solo`}
-                        className={`text-xs font-medium px-2 py-px rounded-full inline-flex items-center gap-1 text-left ${p.status === 'succeeded' ? 'bg-destructive-soft text-destructive-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
-                        <LinkIcon size={11} weight="bold" />
-                        Sin asociar · pon el correo en la ficha y sincroniza
+                        className="text-xs text-muted-foreground">
+                        <span className={p.status === 'succeeded' ? 'text-destructive' : ''}>Sin asociar</span><span className="max-sm:hidden"> · pon el correo en la ficha y sincroniza</span>
                       </span>
                       )
                     )}
                   </Td>
-                  <Td className="py-2">
-                    <a href={`https://dashboard.stripe.com/payments/${p.stripe_id}`} target="_blank" rel="noopener noreferrer"
+                  <Td className="py-2 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end">
+                    <a href={`https://dashboard.stripe.com/payments/${p.stripe_id}`} target="_blank" rel="noopener noreferrer" aria-label={`Abrir en Stripe el cobro ${p.stripe_id}`} title="Abrir en Stripe"
                       className="text-[12.5px] text-muted-foreground hover:text-primary inline-flex items-center gap-1">
-                      {p.stripe_id.slice(0, 12)}… <ArrowSquareOut size={10} />
+                      <span className="max-sm:hidden">{p.stripe_id.slice(0, 12)}…</span> <ArrowSquareOut className="h-3 w-3 max-sm:h-4 max-sm:w-4" />
                     </a>
                   </Td>
                 </Fila>
@@ -451,15 +448,26 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
   );
 }
 
+const ESTADOS_PAGO: Record<string, string> = {
+  succeeded: 'Cobrado',
+  failed: 'Fallido',
+  pending: 'Pendiente',
+  canceled: 'Cancelado',
+};
+
 function StatusBadge({ status, disputed, refunded }: { status: string; disputed: boolean; refunded: boolean }) {
-  if (disputed) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">DISPUTA</span>;
-  if (refunded) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">REEMBOLSO</span>;
+  if (disputed) return <span className="text-xs font-medium px-2 py-px rounded-full bg-warning-soft text-warning-soft-foreground">Disputa</span>;
+  if (refunded) return <span className="text-xs font-medium px-2 py-px rounded-full bg-primary/10 text-primary">Reembolso</span>;
   const map: Record<string, string> = {
-    succeeded: 'bg-emerald-100 text-emerald-800',
-    failed: 'bg-red-100 text-red-800',
-    pending: 'bg-blue-100 text-blue-800',
+    succeeded: 'bg-success-soft text-success-soft-foreground',
+    failed: 'bg-destructive-soft text-destructive-soft-foreground',
+    pending: 'bg-info-soft text-info-soft-foreground',
   };
-  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${map[status] || 'bg-muted text-muted-foreground'}`}>{status.toUpperCase()}</span>;
+  return (
+    <span className={`max-sm:bg-transparent max-sm:p-0 text-xs font-medium px-2 py-px rounded-full ${status === 'succeeded' ? 'max-sm:text-muted-foreground' : ''} ${map[status] || 'bg-muted text-muted-foreground'}`}>
+      {ESTADOS_PAGO[status] || status}
+    </span>
+  );
 }
 
 interface LinkLead { id: number; nombre: string; email: string; status: string }

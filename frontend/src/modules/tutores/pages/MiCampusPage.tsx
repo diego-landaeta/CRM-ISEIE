@@ -613,9 +613,9 @@ export default function MiCampusPage() {
               ? <VerRecorrido id="supervision-tutores" compacto />
               : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
             {vista === 'campus' && (
-            <Button data-recorrido="mi-campus-actualizar" variant="ghost" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario">
-              <ArrowsClockwise size={14} className={cn('mr-1.5', cargando && 'animate-spin')} aria-hidden />
-              {cargando ? 'Leyendo…' : 'Actualizar'}
+            <Button data-recorrido="mi-campus-actualizar" variant="ghost" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario max-sm:px-2">
+              <ArrowsClockwise size={14} className={cn('sm:mr-1.5', cargando && 'animate-spin')} aria-hidden />
+              <span className="max-sm:sr-only">{cargando ? 'Leyendo…' : 'Actualizar'}</span>
             </Button>
             )}
           </>

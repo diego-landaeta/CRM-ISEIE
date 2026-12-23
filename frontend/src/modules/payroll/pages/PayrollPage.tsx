@@ -81,13 +81,13 @@ export default function PayrollPage() {
   return (
     <Pantalla>
       <PageHeader
-        title="Nominas"
+        title="Nóminas"
         subtitle={`Plantilla y pagos en ${activeProject?.nombre || 'este proyecto'}`}
         actions={<VerRecorrido id="nominas" />}
       />
       <div data-recorrido="nominas-pestanas" className="flex border-b border-border bg-card overflow-x-auto px-4 lg:px-6">
         {TABS.map(t => (
-          <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`-mb-px h-11 px-3 text-[13px] font-medium border-b-2 whitespace-nowrap ${tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`-mb-px h-11 px-3 text-[13px] font-medium border-b-2 whitespace-nowrap ${tab === t.id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {t.label}
           </button>
         ))}

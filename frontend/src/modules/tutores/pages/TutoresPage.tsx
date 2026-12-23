@@ -954,7 +954,7 @@ export default function TutoresPage() {
           </div>
         </div>
 
-        <div data-recorrido="tutor-ficha" className="min-w-0 px-4 py-4 lg:px-6">
+        <div data-recorrido="tutor-ficha" className={`min-w-0 px-4 py-4 lg:px-6 ${elegido ? "" : "max-lg:hidden"}`}>
           {!elegido ? (
             <EmptyState icon={GraduationCap} title="Elige un tutor"
               description="Verás sus formaciones, con el porcentaje y desde cuándo cobra cada una." />

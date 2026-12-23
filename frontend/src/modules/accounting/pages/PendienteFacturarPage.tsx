@@ -102,13 +102,9 @@ export default function PendienteFacturarPage() {
         subtitle={`Ventas registradas sin importe — completar para que aparezcan en facturación${activeProject?.nombre ? ` (${activeProject.nombre})` : ''}`}
       />
 
-      <div data-recorrido="pendientes-aviso" className="border-b border-border bg-warning-soft px-4 py-2.5 text-sm lg:px-6">
-        <p className="text-warning-soft-foreground">
-          <strong>¿Por qué aparecen aquí?</strong> Estas ventas existen porque el lead se marcó como "convertido" sin
-          que se registrara el importe. Edita cada una para añadir el precio real y se reflejará en el dashboard
-          financiero.
-        </p>
-      </div>
+      <p data-recorrido="pendientes-aviso" className="border-b border-border px-4 py-3 text-[13px] text-muted-foreground lg:px-6">
+        Se marcaron como convertidas sin poner el importe. Al completarlo, pasan a facturación.
+      </p>
 
       {loading ? (
         <SkeletonTable rows={5} columns={6} />
@@ -122,8 +118,8 @@ export default function PendienteFacturarPage() {
         </div>
       ) : (
         <>
-          <p data-recorrido="pendientes-cuantas" className="px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
-            <strong className="text-foreground">{total}</strong> ventas sin importe en este proyecto.
+          <p data-recorrido="pendientes-cuantas" className="px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+            <strong className="font-medium text-foreground">{total}</strong> {total === 1 ? 'venta' : 'ventas'} sin importe en este proyecto
           </p>
 
           {/* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido (#619). */}
@@ -169,20 +165,20 @@ export default function PendienteFacturarPage() {
           </div>
 
           {/* Cards mobile */}
-          <div className="lg:hidden divide-y divide-border border-y border-border">
+          <div className="lg:hidden divide-y divide-border border-y border-border text-[13px]">
             {items.map((c) => (
-              <div key={c.id} className="bg-card px-4 py-3 space-y-2">
-                <div>
-                  <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="font-semibold text-primary hover:underline">
+              <div key={c.id} className="flex items-center gap-3 bg-card px-4 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="block max-w-full truncate text-left font-medium hover:underline">
                     {c.lead_nombre || `Lead #${c.lead_id}`}
                   </button>
-                  {c.lead_email && <p className="text-xs text-muted-foreground">{c.lead_email}</p>}
+                  {c.lead_email && <p className="truncate text-xs text-muted-foreground">{c.lead_email}</p>}
+                  <p className="text-xs text-muted-foreground">{c.producto_contratado || 'Sin programa'} · {fmtDate(c.fecha_conversion)}</p>
                 </div>
-                <p className="text-xs text-muted-foreground">{c.producto_contratado || 'Sin programa'} · {fmtDate(c.fecha_conversion)}</p>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-bold tabular-nums text-warning-soft-foreground">{fmt(c.importe_total)}</span>
-                  <button onClick={() => setEditing(c)} className="inline-flex items-center gap-1 h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted">
-                    <PencilSimple size={13} weight="bold" /> Completar
+                <div className="flex shrink-0 flex-col items-end">
+                  <span className="font-semibold tabular-nums">{fmt(c.importe_total)}</span>
+                  <button onClick={() => setEditing(c)} className="-mr-2 inline-flex h-8 items-center rounded-md px-2 font-medium text-primary hover:bg-muted">
+                    Completar
                   </button>
                 </div>
               </div>

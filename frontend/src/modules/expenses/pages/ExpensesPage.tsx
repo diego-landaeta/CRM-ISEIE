@@ -24,7 +24,8 @@ import { toast } from '@/shared/hooks/useToast';
 import { formatDate } from '@/shared/lib/format';
 import { lista } from '@/shared/lib/lista';
 import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
-import { ATAJOS, atajoDe } from '@/shared/lib/rangosDeFecha';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import { inputClass, EXPENSE_CATEGORY_COLORS } from '@/shared/lib/ui';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
@@ -244,7 +245,6 @@ export default function ExpensesPage() {
     } finally { setPendingDelete(null); }
   }
 
-  const atajo = atajoDe({ from: filtros.desde, to: filtros.hasta });
   const hayFiltros = !!(filtros.cat || filtros.q || filtros.desde || filtros.hasta || filtros.origen);
   const totalPaginas = Math.max(1, Math.ceil(totalFilas / PER_PAGE));
   const mayor = resumen?.por_categoria?.[0];
@@ -311,68 +311,36 @@ export default function ExpensesPage() {
       )}
 
       {/* Filtros */}
-      <div data-recorrido="egresos-filtros" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
-        <label className="relative">
+      <FilaFiltros recorrido="egresos-filtros" buscador={(
+        <label className="relative min-w-48 flex-1 max-sm:basis-full">
           <span className="sr-only">Buscar en concepto y notas</span>
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar concepto o nota…"
-            className={inputClass + ' pl-8 w-56'}
+            className={inputClass + ' pl-8'}
           />
         </label>
-        <Select<string>
-          value={filtros.cat}
-          onChange={(v) => setFiltros({ cat: v })}
-          options={[
-            { value: '', label: 'Todas las categorías' },
-            ...ALL_CATEGORIAS.map((c) => ({ value: c, label: etiquetaCategoria(c) })),
-          ]}
-          ariaLabel="Filtrar por categoría"
-          className="w-52"
-        />
-        <Select<string>
-          value={filtros.origen}
-          onChange={(v) => setFiltros({ origen: v })}
-          options={[
-            { value: '', label: 'Manuales y automáticos' },
-            { value: 'manual', label: 'Solo manuales' },
-            { value: 'auto', label: 'Solo automáticos' },
-          ]}
-          ariaLabel="Filtrar por origen"
-          className="w-48"
-        />
-        <input type="date" value={filtros.desde} onChange={(e) => setFiltros({ desde: e.target.value })}
-          aria-label="Desde" className={inputClass.replace(/\bw-full\b/, '') + ' w-40'} />
-        <input type="date" value={filtros.hasta} onChange={(e) => setFiltros({ hasta: e.target.value })}
-          aria-label="Hasta" className={inputClass.replace(/\bw-full\b/, '') + ' w-40'} />
+      )}>
+        <select value={filtros.cat} onChange={(e) => setFiltros({ cat: e.target.value })} aria-label="Filtrar por categoría" className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]">
+          <option value="">Todas las categorías</option>
+          {ALL_CATEGORIAS.map((c) => <option key={c} value={c}>{etiquetaCategoria(c)}</option>)}
+        </select>
+        <select value={filtros.origen} onChange={(e) => setFiltros({ origen: e.target.value })} aria-label="Filtrar por origen" className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]">
+          <option value="">Manuales y automáticos</option>
+          <option value="manual">Solo manuales</option>
+          <option value="auto">Solo automáticos</option>
+        </select>
+        <SelectorPeriodo id="egresos" esteAno valor={{ from: filtros.desde, to: filtros.hasta }}
+          alElegir={(r) => setFiltros({ desde: r.from, hasta: r.to })} />
         {hayFiltros && (
           <button type="button" onClick={() => { setBusqueda(''); setFiltros.reset(); }}
             className="h-8 px-2.5 rounded-[7px] text-xs font-medium text-primary hover:underline">
             Quitar filtros
           </button>
         )}
-        <div className="flex flex-wrap gap-1" aria-label="Atajos de fecha">
-        {ATAJOS.filter((a) => ['este_mes', 'mes_pasado', 'este_ano'].includes(a.clave)).map((a) => (
-          <button
-            key={a.clave}
-            type="button"
-            onClick={() => { const r = a.calcular(new Date()); setFiltros({ desde: r.from, hasta: r.to }); }}
-            aria-pressed={atajo === a.clave}
-            className={`h-7 px-2.5 rounded-md text-xs ${atajo === a.clave ? 'bg-muted text-foreground font-semibold' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
-          >
-            {a.etiqueta}
-          </button>
-        ))}
-        {(filtros.desde || filtros.hasta) && (
-          <button type="button" onClick={() => setFiltros({ desde: '', hasta: '' })}
-            className="h-7 px-2.5 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
-            Todas las fechas
-          </button>
-        )}
-        </div>
-      </div>
+      </FilaFiltros>
 
       {loading ? (
         <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={5} columns={6} /></div>

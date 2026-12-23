@@ -556,12 +556,12 @@ export default function InvoiceCreatePage() {
             {esProforma ? 'Proforma' : esRect ? 'Abono' : 'Factura'}
           </span>
         ) : ([['factura', 'Factura'], ['proforma', 'Proforma'], ['rectificativa', 'Abono']] as const).map(([k, label]) => (
-          <button key={k} type="button" onClick={() => setDocTipo(k)}
-            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium transition ${docTipo === k ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+          <button key={k} type="button" onClick={() => setDocTipo(k)} aria-pressed={docTipo === k}
+            className={`-mb-px h-11 border-b-2 px-3 text-[13px] font-medium transition ${docTipo === k ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
             {label}
           </button>
         ))}
-        <span className="basis-full pb-2.5 text-xs text-muted-foreground sm:basis-auto sm:pb-0 sm:pl-3">
+        <span className="text-xs text-muted-foreground max-sm:sr-only sm:pl-3">
           {editId ? 'El tipo no se cambia al editar una factura ya emitida'
             : esRect ? 'Factura rectificativa (abono) · importe negativo · serie R'
             : esProforma ? 'Proforma sin validez fiscal · serie propia (PRO)'
@@ -573,7 +573,7 @@ export default function InvoiceCreatePage() {
       {projectOptions.length > 0 && (
         <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
           <Field label="Proyecto" htmlFor="factura-proyecto"
-            hint="Los clientes, cursos y empresas emisoras se filtran por este proyecto. Solo se listan proyectos de la misma sociedad (no se factura cruzado entre sociedades).">
+            hint="Solo salen los de la misma sociedad: no se factura cruzado.">
             <Select<number | null>
               id="factura-proyecto"
               value={projectId ?? null}
@@ -660,16 +660,15 @@ export default function InvoiceCreatePage() {
 
       {/* Tipo */}
       {!esRect && (<>
-      <div role="group" aria-label="Tipo de cliente" className="grid grid-cols-1 divide-y divide-border border-b border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div role="group" aria-label="Tipo de cliente" className="grid grid-cols-3 divide-x divide-border border-b border-border bg-card">
         {TIPOS.map((t) => {
           const Icon = t.icon;
           return (
             <button key={t.key} onClick={() => setTipo(t.key)}
               aria-pressed={tipo === t.key}
-              className={`relative px-4 py-3 text-left transition lg:px-6 before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 ${tipo === t.key ? 'before:bg-primary' : 'before:bg-transparent hover:bg-muted/50'}`}>
-              <Icon size={16} className={tipo === t.key ? 'text-primary' : 'text-muted-foreground'} />
-              <div className="font-semibold text-sm mt-1">{t.label}</div>
-              <div className="text-xs text-muted-foreground">{t.desc}</div>
+              className={`relative px-4 py-3 text-left transition lg:px-6 before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 ${tipo === t.key ? 'before:bg-foreground' : 'before:bg-transparent hover:bg-muted/50'}`}>
+              <div className="flex items-center gap-2 text-[13px] font-medium max-sm:justify-center"><Icon size={16} className={`max-sm:hidden ${tipo === t.key ? 'text-foreground' : 'text-muted-foreground'}`} />{t.label}</div>
+              <div className="mt-0.5 text-xs text-muted-foreground max-sm:sr-only">{t.desc}</div>
             </button>
           );
         })}
@@ -678,11 +677,11 @@ export default function InvoiceCreatePage() {
       {/* Cliente */}
       {tipo !== 'contado' && (
         <div className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
-          <Field label="Cliente" htmlFor="factura-buscar-cliente" hint="Busca por nombre o email para traer sus datos; lo que falte lo completas abajo.">
+          <Field label="Cliente" htmlFor="factura-buscar-cliente" hint="Al elegirlo se traen sus datos; lo que falte lo completas abajo.">
             <div className="relative">
               <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input autoComplete="off" id="factura-buscar-cliente" value={search} onChange={(e) => { setSearch(e.target.value); setLeadId(null); }} onFocus={() => hits.length && setOpenHits(true)}
-                placeholder="Buscar cliente o escribir nombre nuevo…" className={`${inputClass} pl-8`} />
+                placeholder="Nombre o email" className={`${inputClass} pl-8`} />
               {openHits && hits.length > 0 && (
                 <div className="absolute z-10 mt-1 w-full bg-card border border-border rounded-md shadow-lg max-h-56 overflow-auto">
                   {hits.map((h) => (

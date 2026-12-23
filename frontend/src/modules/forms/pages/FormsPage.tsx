@@ -115,7 +115,7 @@ export default function FormsPage() {
        barra fija de arriba no tape el principio de lo señalado. */
     <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title="Forms"
+        title="Formularios"
         subtitle={`${forms.length} en ${activeProject?.nombre || 'este proyecto'}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -134,7 +134,7 @@ export default function FormsPage() {
 
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={3} /></div> :
         forms.length === 0 ? (
-          <div className="border-b border-border bg-card"><EmptyState icon={Globe} title="Sin forms" description="Crea uno y embebelo en tu landing." /></div>
+          <div className="border-b border-border bg-card"><EmptyState icon={Globe} title="Sin formularios" description="Crea uno e insértalo en tu web." /></div>
         ) : (
           <div data-recorrido="forms-lista" className="divide-y divide-border border-b border-border bg-card">
             {forms.map(f => (

@@ -47,7 +47,7 @@ export default function Field({
       <label
         htmlFor={htmlFor}
         className={cn(
-          'mb-1.5 block px-1 text-secundario',
+          'mb-1.5 block text-secundario',
           disabled ? 'text-muted-foreground/60' : 'text-muted-foreground',
         )}
       >
@@ -60,9 +60,9 @@ export default function Field({
       </label>
       {children}
       {error ? (
-        <p role="alert" className="mt-1 px-1 text-secundario text-destructive">{error}</p>
+        <p role="alert" className="mt-1 text-secundario text-destructive">{error}</p>
       ) : hint ? (
-        <p className="mt-1 px-1 text-secundario text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-secundario text-muted-foreground">{hint}</p>
       ) : null}
     </div>
   );

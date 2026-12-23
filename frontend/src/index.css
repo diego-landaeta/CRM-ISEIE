@@ -368,6 +368,41 @@
   }
 }
 
+@layer utilities {
+  /* Desliza, pero sin enseñar la barra (pasada 2): las filas de pestañas en el
+     móvil dejaban debajo una raya gris. Gana a la barra fina de `*` de arriba.
+     Con variante: `max-sm:sin-barra`. */
+  .sin-barra { scrollbar-width: none; }
+  .sin-barra::-webkit-scrollbar { display: none; }
+
+  /* El aviso de «hay más» al final de una fila que desliza: un hueco de 24 px
+     pegado al borde derecho que pasa del fondo transparente al de la página.
+     Va como último hijo de la fila; al llegar al final, ya no tapa nada. */
+  .hay-mas-a-la-derecha {
+    position: sticky;
+    right: 0;
+    flex: none;
+    align-self: stretch;
+    width: 1.5rem;
+    margin-left: auto;
+    pointer-events: none;
+    background: linear-gradient(to right, hsl(var(--background) / 0), hsl(var(--background)));
+  }
+}
+
+/* Desplegables: la flecha del navegador salía pegada al borde y encima del texto en
+   los estrechos. Una sola flecha, fina, con su hueco. `!important`: gana al `px-*`. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238b8b94' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  padding-right: 1.6rem !important;
+  text-overflow: ellipsis;
+}
+/* En oscuro, también lo que pinta el navegador: calendario, lista del desplegable. */
+.dark { color-scheme: dark; }
+
 /* ─── RFC PrintTemplate ─────────────────────────────────────────── */
 .rfc-print-doc { display: none; }
 

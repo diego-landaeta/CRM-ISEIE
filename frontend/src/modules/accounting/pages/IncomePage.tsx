@@ -1,6 +1,6 @@
 import { useEffect, useState, lazy, Suspense } from 'react';
-import RangoRapido, { rangoDe } from '@/shared/components/ui/RangoRapido';
-import { useNavigate } from 'react-router-dom';
+import { rangoDe } from '@/shared/components/ui/RangoRapido';
+import { Link, useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
@@ -10,9 +10,12 @@ import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { CurrencyEur, Plus } from '@phosphor-icons/react';
+import { CurrencyEur, Plus, FunnelSimple, CaretRight } from '@phosphor-icons/react';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619): sustituye a «Tutoriales».
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import Chip from '@/shared/components/ui/Chip';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
+import MenuAcciones, { OPCION } from '@/shared/components/ui/MenuAcciones';
 import { formatDate } from '@/shared/lib/format';
 // Los nombres de curso guardados antes del #234 llevan «&amp;»: se enseñan con la letra.
 import { decodificarEntidades } from '@/shared/lib/entidadesHtml';
@@ -48,10 +51,10 @@ const PER_PAGE = 50;
 /*
   Los atajos de fecha.
 
-  Los pinta y los calcula `RangoRapido`, el componente compartido. Esta pantalla
+  Los calcula `RangoRapido` y los pinta `SelectorPeriodo`, compartidos. Esta pantalla
   tenía su propia copia de los seis —con las mismas cuentas escritas otra vez—
   Y ADEMÁS el componente, así que salían dos filas de «Hoy · Ayer · …» (#234,
-  igual que Ventas en el #223). Queda una, la del componente.
+  igual que Ventas en el #223). Queda un solo desplegable de periodo.
 */
 
 
@@ -89,7 +92,7 @@ function Tipo({ tipo, compartida }: { tipo: string; compartida?: boolean }) {
         className={`${base} bg-primary/10 text-primary`}
         title="Venta repartida entre dos gestoras. Cada una suma su parte."
       >
-        COMPARTIDO
+        Compartida
       </span>
     </span>
   );
@@ -118,6 +121,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [verFiltros, setVerFiltros] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   // Un valor de la dirección que no se entiende se ignora (`filtrosEnUrl`).
   const [filtros, setFiltros] = useUrlFilters(FILTROS);
@@ -298,21 +302,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             cifras que cuentan cosas distintas: el recorrido las señala una a
             una, encima de la propia pantalla (#619; antes, «Tutoriales»). */}
         <VerRecorrido id="ventas" listo={!loading} />
-        <button
-          type="button"
-          onClick={() => navigate('/ventas/analisis')}
-          className="inline-flex items-center justify-center h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          Análisis
-        </button>
-        {/* «Sin formación» (#41): las ventas que no dicen de qué formación son. */}
-        <button
-          type="button"
-          onClick={() => navigate('/ventas/sin-formacion')}
-          className="inline-flex items-center justify-center h-8 px-2.5 rounded-[7px] text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-        >
-          Sin formación
-        </button>
         {activeProject?.id && (
           <button
             type="button"
@@ -320,10 +309,15 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             data-recorrido="ventas-nueva"
             className="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90"
           >
-            <Plus size={14} weight="bold" />
+            <Plus size={14} />
             Nueva venta
           </button>
         )}
+        {/* Las otras vistas de las ventas (#41): a la vista solo queda «Nueva venta». */}
+        <MenuAcciones etiqueta="Otras vistas de las ventas">
+          <Link role="menuitem" to="/ventas/analisis" className={OPCION}>Análisis de ventas</Link>
+          <Link role="menuitem" to="/ventas/sin-formacion" className={OPCION}>Ventas sin formación</Link>
+        </MenuAcciones>
         </>
           )}
         />
@@ -338,16 +332,40 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
       </Suspense>
 
       {(
-        <div data-recorrido="ventas-filtros" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+        <div data-recorrido="ventas-filtros" className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+          {/* Una sola fila: el periodo en un desplegable, «Filtros» con lo demás dentro
+              y, por cada filtro puesto, su pastilla con «×». */}
+          <SelectorPeriodo id="ingresos" valor={rango} alElegir={setRango} />
+          <div className="relative">
+            <Chip
+              activo={verFiltros}
+              className="max-sm:rounded-full"
+              icono={<FunnelSimple size={14} aria-hidden="true" />}
+              aria-haspopup="dialog"
+              aria-expanded={verFiltros}
+              onClick={() => setVerFiltros((v) => !v)}
+            >
+              Filtros
+            </Chip>
+            {/* El panel queda montado y oculto: los filtros siguen en la página (y en sus pruebas) aunque esté cerrado. */}
+            <>
+            {/* Pulsar fuera lo cierra. */}
+            {verFiltros && <div className="fixed inset-0 z-10" aria-hidden="true" onClick={() => setVerFiltros(false)} />}
+            <div hidden={!verFiltros}
+              role="dialog"
+              aria-label="Filtros de las ventas"
+              className={`absolute left-0 z-20 mt-1 ${verFiltros ? 'flex' : 'hidden'} w-[min(22rem,calc(100vw-2rem))] flex-col gap-3 rounded-[10px] border border-border bg-card p-3 shadow-popover [&>span]:flex [&>span]:flex-col [&>span]:items-stretch [&>span]:gap-1 [&_label]:text-[12px] [&_label]:text-muted-foreground [&_select]:h-8 [&_select]:w-full [&_select]:max-w-none [&_input]:h-8 [&_input]:w-full`}
+            >
           {isAdmin && gestores.length > 0 && (
-            <span className="inline-flex flex-wrap items-center gap-2">
-              <label className="text-xs font-semibold text-muted-foreground">Ver ventas de:</label>
+            <span className="inline-flex items-center">
+              <label htmlFor="ingresos-gestora">Ver ventas de:</label>
               <select
+                id="ingresos-gestora"
                 value={viewUserId}
                 onChange={(e) => setViewUserId(e.target.value)}
-                className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium min-w-[200px]"
+                className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
               >
-                <option value="all">— Todas (vista general) —</option>
+                <option value="all">Todas las gestoras</option>
                 {gestores.map((g) => (
                   <option key={g.user_id} value={g.user_id}>
                     {g.nombre} · {g.role} ({g.ventas} venta{g.ventas === 1 ? '' : 's'})
@@ -357,62 +375,57 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             </span>
           )}
           {cursos.length > 1 && (
-            <span className="inline-flex flex-wrap items-center gap-2">
-              <label className="text-xs font-semibold text-muted-foreground">Curso:</label>
+            <span className="inline-flex items-center">
+              <label htmlFor="ingresos-curso">Curso:</label>
               <select
+                id="ingresos-curso"
                 value={filterCurso}
                 onChange={(e) => setFilterCurso(e.target.value)}
-                className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium min-w-[200px] max-w-[320px]"
+                className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
               >
-                <option value="all">— Todos los cursos —</option>
+                <option value="all">Todos los cursos</option>
                 {cursos.map((c) => <option key={c} value={c}>{decodificarEntidades(c)}</option>)}
               </select>
             </span>
           )}
-          {/* Etiqueta y desplegable juntos (UX 28/11, #886): sueltos, al
-              partirse la fila «Reparto:» se quedaba al final de una y el
-              desplegable saltaba a la siguiente. */}
-          <span className="inline-flex items-center gap-2">
-            <label className="text-xs font-semibold text-muted-foreground" htmlFor="filtro-compartidas">Reparto:</label>
+          <span className="inline-flex items-center">
+            <label htmlFor="filtro-compartidas">Reparto:</label>
             <select
               id="filtro-compartidas"
               value={filterCompartidas}
               onChange={(e) => setFiltros({ reparto: e.target.value })}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium"
+              className="h-8 rounded-md border border-border bg-card px-2 text-[13px]"
             >
               <option value="todas">Todas</option>
               <option value="solo">Solo compartidas</option>
               <option value="enteras">Solo de una gestora</option>
             </select>
           </span>
-          {/* Igual que «Reparto:» (#886): cada etiqueta con su control. Sueltas, en
-              el móvil «Ver ventas de:» y «Desde:» se quedaban al final de una fila
-              y su desplegable o su fecha saltaban a la siguiente (QA de CRM#1240). */}
-          <span className="inline-flex items-center gap-2">
-            <label className="text-xs font-semibold text-muted-foreground">Desde:</label>
-            <input type="date" value={rango.from} onChange={(e) => setRango({ ...rango, from: e.target.value })}
-              className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <label className="text-xs font-semibold text-muted-foreground">Hasta:</label>
-            <input type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
-              className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          </span>
+            </div>
+            </>
+          </div>
+          {/* Lo puesto, a la vista: un filtro escondido se olvida puesto. */}
+          {viewUserId !== 'all' && (
+            <Chip activo onQuitar={() => setViewUserId('all')} quitarEtiqueta="Quitar el filtro de gestora" onClick={() => setVerFiltros(true)}>
+              {gestores.find((g) => String(g.user_id) === String(viewUserId))?.nombre || 'Gestora'}
+            </Chip>
+          )}
+          {filterCurso !== 'all' && (
+            <Chip activo onQuitar={() => setFilterCurso('all')} quitarEtiqueta="Quitar el filtro de curso" onClick={() => setVerFiltros(true)}>
+              {decodificarEntidades(filterCurso).length > 28 ? `${decodificarEntidades(filterCurso).slice(0, 27)}…` : decodificarEntidades(filterCurso)}
+            </Chip>
+          )}
+          {filterCompartidas !== 'todas' && (
+            <Chip activo onQuitar={() => setFiltros({ reparto: 'todas' })} quitarEtiqueta="Quitar el filtro de reparto" onClick={() => setVerFiltros(true)}>
+              {filterCompartidas === 'solo' ? 'Solo compartidas' : 'Solo de una gestora'}
+            </Chip>
+          )}
           {(viewUserId !== 'all' || filterCurso !== 'all' || filterCompartidas !== 'todas' || rango.from !== esteMes.from || rango.to !== esteMes.to) && (
             // Limpia también la dirección.
-            <button type="button" onClick={() => setFiltros.reset()} className="text-[11px] text-primary hover:underline">
+            <button type="button" onClick={() => setFiltros.reset()} className="text-[13px] text-primary hover:underline">
               Quitar filtros
             </button>
           )}
-
-          {/* Atajos. Van en su propia fila y ocupando el ancho para que no
-              queden escondidos al final de una fila larga de filtros. */}
-          <div className="basis-full flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-xs font-semibold text-muted-foreground mr-0.5">Rápido:</span>
-            {/* Una sola fila de atajos: la del componente compartido, que ya dice
-                al pasar por encima el periodo exacto que coge. */}
-            <RangoRapido valor={rango} alElegir={setRango} />
-          </div>
         </div>
       )}
 
@@ -526,15 +539,13 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
       {/* Lo unico que hay que HACER: las ventas que esperan factura. */}
       {totales.pendientesDeFacturar > 0 && (
         <div data-recorrido="ventas-esperan-factura" className="border-b border-border bg-warning-soft px-4 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 lg:px-6">
-          <p className="text-sm text-warning-soft-foreground">
+          <p className="text-[13px] text-warning-soft-foreground"
+            title={totales.noRequiereFactura > 0 ? `Otras ${totales.noRequiereFactura} sin factura están marcadas «no requiere factura»` : 'Las demás están facturadas'}>
             <strong>{totales.pendientesDeFacturar}</strong>{' '}
             {totales.pendientesDeFacturar === 1 ? 'venta de estas fechas espera factura' : 'ventas de estas fechas esperan factura'}.
           </p>
-          <p className="text-xs text-warning-soft-foreground">
-            Las {totales.noRequiereFactura > 0 ? `otras ${totales.noRequiereFactura} sin factura están marcadas «no requiere factura»` : 'demás están facturadas'}.
-          </p>
           <button type="button" onClick={() => navigate('/accounting/facturas')}
-            className="ml-auto text-xs font-semibold text-warning-soft-foreground underline hover:no-underline">
+            className="ml-auto text-[13px] font-medium text-warning-soft-foreground underline underline-offset-2 hover:no-underline">
             Ir a facturarlas
           </button>
         </div>
@@ -552,22 +563,22 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
         Solo sale cuando de verdad hay descuadre que explicar.
       */}
       {totales.facturasDeAntes?.n > 0 && (
-        <div data-recorrido="ventas-facturas-de-antes" className="border-b border-border px-4 py-3 lg:px-6">
-          <p className="text-sm">
-            <strong>{totales.facturasDeAntes.n}</strong>{' '}
-            {totales.facturasDeAntes.n === 1 ? 'factura de este periodo no es de una venta de este periodo' : 'facturas de este periodo no son de ventas de este periodo'}
-            {' '}({fmt(totales.facturasDeAntes.importe)}).
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed max-w-[90ch]">
-            Son cuotas de ventas anteriores: una venta a plazos emite una factura por
-            cada cobro, y esa factura cae en el mes en que se cobra. Por eso Facturación
-            enseña más filas que Ventas en las mismas fechas — aquí se cuentan
-            <strong> ventas</strong>, allí <strong>facturas</strong>. Las dos cifras son correctas.
+        <details data-recorrido="ventas-facturas-de-antes" className="group border-b border-border px-4 lg:px-6">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 py-2 text-[13px] [&::-webkit-details-marker]:hidden">
+            <CaretRight size={14} aria-hidden="true" className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+            <span className="font-medium">Facturas que no son de estas ventas</span>
+            <span className="tabular-nums text-muted-foreground">{totales.facturasDeAntes.n}</span>
+            <span className="ml-auto whitespace-nowrap font-medium tabular-nums">{fmt(totales.facturasDeAntes.importe)}</span>
+          </summary>
+          <div className="pb-3">
+          <p className="max-w-[70ch] text-[13px] text-muted-foreground">
+            Una venta a plazos emite una factura por cada cobro, en el mes en que se cobra. Por eso
+            Facturación enseña más filas que Ventas en las mismas fechas.
           </p>
           {/* El reparto de Facturacion, TAL CUAL: los mismos numeros que se ven
               alli con este filtro. Si no coinciden, es un fallo. */}
           {totales.facturadoEnPeriodo?.n > 0 && (
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="mt-1 max-w-[70ch] text-[13px] text-muted-foreground">
               En estas fechas se emitieron <strong>{totales.facturadoEnPeriodo.n}</strong>{' '}
               {totales.facturadoEnPeriodo.n === 1 ? 'factura' : 'facturas'} por{' '}
               <strong>{fmt(totales.facturadoEnPeriodo.importe)}</strong>:{' '}
@@ -637,7 +648,8 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               )}
             </div>
           )}
-        </div>
+          </div>
+        </details>
       )}
 
       </div>
@@ -740,26 +752,18 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Mobile cards */}
           <div className="md:hidden divide-y divide-border">
             {visibleItems.map((r: any) => (
-              <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="w-full text-left p-4 space-y-2 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2"><Tipo tipo={r.tipo} compartida={r.compartida} /><span className="min-w-0 font-semibold break-words">{r.cliente || 'Sin nombre'}</span></div>
-                    <div className="text-xs text-muted-foreground line-clamp-2 break-words">{decodificarEntidades(r.producto) || '—'}</div>
-                  </div>
-                  <span className={`flex-shrink-0 whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
-                    r.estado === 'pagado' ? 'bg-success-soft text-success-soft-foreground' :
-                    r.estado === 'parcial' ? 'bg-warning-soft text-warning-soft-foreground' :
-                    'bg-warning-soft text-warning-soft-foreground'
-                  }`}>{r.estado}</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <div className="text-xs text-muted-foreground">{formatDate(r.fecha)}{r.factura ? ` · ${r.factura}` : ''}</div>
-                  <div className="flex items-center gap-3">
-                    <span className="tabular-nums">{fmt(r.pagado)}</span>
-                    <span className="text-muted-foreground">/</span>
-                    <span className="tabular-nums">{fmt(r.total)}</span>
-                  </div>
-                </div>
+              <button key={r.clave} type="button" onClick={() => navigate(r.venta_id ? `/ventas/${r.venta_id}` : `/leads/${r.lead_id}`)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 px-4 py-3 text-left hover:bg-muted/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+                  <span className="min-w-0 text-[13px] font-medium break-words">{r.cliente || 'Sin nombre'}</span>
+                  <span className="text-right text-[13px] font-semibold tabular-nums">{fmt(r.total)}</span>
+                  <span className="truncate text-xs text-muted-foreground">{decodificarEntidades(r.producto) || '—'}</span>
+                  <span className={`text-right text-xs ${r.estado === 'pagado' ? 'text-muted-foreground' : 'font-medium text-warning-soft-foreground'}`}>
+                    {r.estado === 'pagado' ? 'Pagado' : r.estado === 'parcial' ? `Pagado ${fmt(r.pagado)}` : 'Pendiente'}
+                  </span>
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+                    {formatDate(r.fecha)}{r.factura ? ` · ${r.factura}` : ''}
+                    {/* Una venta es lo normal y no se dice; la cuota, la misma venta y la compartida, sí. */}
+                    {(r.tipo !== 'venta' || r.compartida) && <Tipo tipo={r.tipo} compartida={r.compartida} />}
+                  </span>
               </button>
             ))}
           </div>

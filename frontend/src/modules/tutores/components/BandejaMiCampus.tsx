@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowSquareOut, ChatCircleText, CheckCircle, ClipboardText, PaperPlaneRight } from '@phosphor-icons/react';
+import { ArrowSquareOut, CheckCircle, PaperPlaneRight } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import { cn } from '@/shared/lib/utils';
@@ -135,15 +135,11 @@ function haceCuanto(iso: string | null) {
 
 const VISIBLES = 6;
 
-function Cabecera({ icono, titulo, n, tono }: { icono: React.ReactNode; titulo: string; n: number; tono: 'duda' | 'corregir' }) {
+function Cabecera({ titulo, n }: { titulo: string; n: number }) {
   return (
-    <h3 className="flex items-center gap-2 py-2 text-normal font-semibold text-foreground">
-      <span aria-hidden className={cn('grid h-7 w-7 place-items-center rounded-md',
-        tono === 'corregir' ? 'bg-warning-soft dark:bg-warning/15 text-warning-soft-foreground' : 'bg-info-soft dark:bg-info/15 text-info-soft-foreground')}>
-        {icono}
-      </span>
+    <h3 className="flex items-baseline gap-2 py-2 text-sm font-semibold text-foreground">
       {titulo}
-      <span className="rounded-full bg-muted px-2 py-0.5 text-secundario font-medium tabular-nums text-muted-foreground">{n}</span>
+      <span className="font-medium tabular-nums text-muted-foreground">{n}</span>
     </h3>
   );
 }
@@ -162,7 +158,7 @@ export function PorCorregir({ entregas }: { entregas: EntregaPorCorregir[] }) {
   const vistas = todas ? entregas : entregas.slice(0, VISIBLES);
   return (
     <div data-recorrido="mi-campus-corregir" data-testid="por-corregir">
-      <Cabecera tono="corregir" icono={<ClipboardText size={14} weight="bold" />} titulo="Por corregir" n={entregas.length} />
+      <Cabecera titulo="Por corregir" n={entregas.length} />
       {entregas.length === 0 ? (
         <p className="flex items-center gap-1.5 pb-2 text-secundario text-muted-foreground">
           <CheckCircle size={13} weight="fill" className="text-success" aria-hidden /> Ninguna entrega esperando nota.
@@ -290,7 +286,7 @@ export function PorResponder({ consultas, plazoHoras, error, respondida, soloMoo
   const vistas = todas ? lista : lista.slice(0, VISIBLES);
   return (
     <div data-recorrido="mi-campus-responder" data-testid="por-responder">
-      <Cabecera tono="duda" icono={<ChatCircleText size={14} weight="bold" />} titulo="Por responder" n={lista.length} />
+      <Cabecera titulo="Por responder" n={lista.length} />
       {error ? (
         <p className="pb-2 text-secundario text-muted-foreground">{error} <Link to="/consultas" className="font-medium text-primary hover:underline">Ir a Consultas</Link></p>
       ) : consultas === null ? (

@@ -5,6 +5,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { formatCurrency } from '@/shared/lib/format';
@@ -194,27 +195,21 @@ export default function ConciliacionFacturasPage() {
         )}
       />
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-card px-4 py-2.5 lg:px-6" data-recorrido="conciliacion-filtros">
-        <label className="flex items-center gap-2 text-[13px]">
-          <span className="text-muted-foreground">Campus</span>
-          <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus"
-            className="h-8 rounded-md border border-border bg-card px-2 text-[13px] max-w-full">
-            <option value="">Los de arriba</option>
-            {misCampus.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-[13px]">
-          <span className="text-muted-foreground">Mes</span>
-          <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mes"
-            className="h-8 rounded-md border border-border bg-card px-2 text-[13px]" />
-        </label>
+      <FilaFiltros recorrido="conciliacion-filtros">
+        <select value={campus} onChange={(e) => setCampus(e.target.value)} aria-label="Campus"
+          className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]">
+          <option value="">Los campus de arriba</option>
+          {misCampus.map((p) => <option key={p.id} value={String(p.id)}>{p.nombre}</option>)}
+        </select>
+        <input type="month" value={mes} onChange={(e) => setMes(e.target.value)} aria-label="Mes"
+          className="h-8 min-w-0 rounded-md border border-border bg-card px-2 text-[13px]" />
         {mes && (
           <button type="button" onClick={() => setMes('')}
             className="h-8 px-2 rounded-md text-[13px] text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
             Todos los meses
           </button>
         )}
-      </div>
+      </FilaFiltros>
 
       {r && (
         <FranjaCifras etiqueta="Lo que falta por casar">
@@ -254,19 +249,19 @@ export default function ConciliacionFacturasPage() {
                   </thead>
                   <tbody className="block sm:table-row-group">
                     {datos.facturas.map((f) => (
-                      <tr key={f.id} className="block sm:table-row border-t border-border align-top py-2 sm:py-0">
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 whitespace-nowrap">
-                          <span className="font-semibold">{f.codigo}</span>
-                          <span className="block text-[11px] text-muted-foreground">{fecha(f.fecha)} · {f.campus}</span>
+                      <tr key={f.id} className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3 max-sm:[&>td]:!p-0">
+                        <td className="px-3 py-2 whitespace-nowrap max-sm:col-span-2 max-sm:row-start-2 max-sm:text-xs">
+                          <span className="font-medium max-sm:mr-1.5">{f.codigo}</span>
+                          <span className="sm:block text-xs text-muted-foreground">{fecha(f.fecha)} · {f.campus}</span>
                         </td>
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 sm:min-w-[10rem]">
+                        <td className="px-3 py-2 sm:min-w-[10rem] max-sm:col-start-1 max-sm:row-start-1">
                           <span className="font-medium">{f.cliente_nombre}</span>
                           {f.cliente_email && <span className="block text-[11px] text-muted-foreground break-all">{f.cliente_email}</span>}
                         </td>
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 sm:text-right tabular-nums whitespace-nowrap font-semibold sm:font-normal">{euros(f.total)}</td>
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 sm:min-w-[16rem]">
+                        <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold max-sm:col-start-2 max-sm:row-start-1">{euros(f.total)}</td>
+                        <td className="px-3 py-2 sm:min-w-[16rem] max-sm:col-span-2 max-sm:row-start-3">
                           {f.candidatos.length === 0 ? (
-                            <span className="text-[11px] text-muted-foreground">Sin cobro que case (mismo importe, cliente y fecha a {datos.dias} días)</span>
+                            <span className="text-[11px] text-muted-foreground"><span title={`Mismo importe, cliente y fecha a ${datos.dias} días`}>Sin cobro que case</span></span>
                           ) : (
                             <ul className="space-y-2">
                               {f.candidatos.map((c) => (
@@ -315,19 +310,19 @@ export default function ConciliacionFacturasPage() {
                   </thead>
                   <tbody className="block sm:table-row-group">
                     {datos.cobros.map((c) => (
-                      <tr key={c.id} className="block sm:table-row border-t border-border align-top py-2 sm:py-0">
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 whitespace-nowrap">
+                      <tr key={c.id} className="border-t border-border align-top max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-3 max-sm:[&>td]:!p-0">
+                        <td className="px-3 py-2 whitespace-nowrap max-sm:col-start-1 max-sm:row-start-2">
                           <span className="font-semibold">{fecha(c.fecha)}</span>
                           <span className="block text-[11px] text-muted-foreground">{c.campus}{c.de_stripe ? ' · Stripe' : c.metodo ? ` · ${c.metodo}` : ''}</span>
                         </td>
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 sm:min-w-[10rem]">
+                        <td className="px-3 py-2 sm:min-w-[10rem] max-sm:col-start-1 max-sm:row-start-1">
                           <span className="font-medium">{c.cliente || 'Sin nombre'}</span>
                           <Link to={`/ventas/${c.conversion_id}`} className="block text-[11px] text-primary hover:underline">
                             Venta {c.conversion_id}{c.producto ? ` · ${c.producto}` : ''}
                           </Link>
                         </td>
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 sm:text-right tabular-nums whitespace-nowrap font-semibold sm:font-normal">{euros(c.importe)}</td>
-                        <td className="block sm:table-cell px-3 py-1 sm:py-2 sm:min-w-[16rem]">
+                        <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold max-sm:col-start-2 max-sm:row-start-1">{euros(c.importe)}</td>
+                        <td className="px-3 py-2 sm:min-w-[16rem] max-sm:col-span-2 max-sm:row-start-3">
                           {c.candidatas.length > 0 ? (
                             <ul className="space-y-2">
                               {c.candidatas.map((f) => (

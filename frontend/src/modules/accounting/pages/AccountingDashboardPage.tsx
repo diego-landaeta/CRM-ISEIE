@@ -22,6 +22,7 @@ import {
 } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line, CartesianGrid, Legend } from 'recharts';
 import { formatDate } from '@/shared/lib/format';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
@@ -128,27 +129,10 @@ export default function AccountingDashboardPage() {
         actions={
           <>
             <VerRecorrido id="finanzas-dashboard" listo={!loading} />
-            <div data-recorrido="dashboard-fechas" className="flex flex-wrap items-center gap-2">
-            <input
-              type="date"
-              value={range.from}
-              onChange={e => setRange({ ...range, from: e.target.value })}
-              aria-label="Fecha desde"
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-            />
-            <span className="text-xs text-muted-foreground hidden sm:inline">hasta</span>
-            <input
-              type="date"
-              value={range.to}
-              onChange={e => setRange({ ...range, to: e.target.value })}
-              aria-label="Fecha hasta"
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
-            />
-            </div>
             {!sinEgresos && <button
               onClick={() => navigate('/expenses')}
               aria-label="Nuevo egreso"
-              className="inline-flex items-center gap-2 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex items-center gap-2 h-8 px-3 rounded-md bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Egreso</span>
             </button>}
@@ -161,6 +145,11 @@ export default function AccountingDashboardPage() {
           Cifras de tu equipo comercial. Egresos y balance: solo para administración sin equipo.
         </p>
       )}
+
+      {/* Las fechas, debajo: en la cabecera, en el móvil, ocupaban tres filas. */}
+      <div data-recorrido="dashboard-fechas" className="flex flex-wrap items-center gap-2">
+        <SelectorPeriodo id="contabilidad" esteAno obligatorio valor={range} alElegir={(r) => setRange({ ...range, ...r })} />
+      </div>
 
       {/* KPI Grid */}
       <div data-recorrido="dashboard-tarjetas" className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3">
