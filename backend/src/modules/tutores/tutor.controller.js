@@ -21,6 +21,7 @@ import * as correccion from './tutor.correccion.js';
 import * as administracion from './tutor.campusAdministracion.js';
 // Supervisión de tutores (la dirección, 26/11/2026): ver a los tutores de sus campus, sin tocar nada.
 import * as supervision from './tutor.supervision.js';
+import { vistaPrevia as vistaPreviaDelResumen } from './tutor.supervisionResumen.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { avisarDisponibilidad } from '../consultas/consultas.plugin.js';
@@ -1071,6 +1072,13 @@ export async function miRedaccionMoodle(req, res, next) {
 export async function supervisionLista(req, res, next) {
   try {
     res.json({ success: true, data: await supervision.lista(req) });
+  } catch (err) { next(err); }
+}
+
+// GET /api/tutores/supervision/resumen-semanal — la vista previa del correo de los lunes (#877).
+export async function supervisionResumenSemanal(req, res, next) {
+  try {
+    res.json({ success: true, data: await vistaPreviaDelResumen(req) });
   } catch (err) { next(err); }
 }
 

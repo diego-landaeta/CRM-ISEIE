@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowSquareOut, GraduationCap, Warning } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { toast } from '@/shared/hooks/useToast';
 import { inputClass } from '@/shared/lib/ui';
-import { formacionesApi, type Formacion, type VistaPreviaMoodle } from '../api/formaciones.api';
+import { formacionesApi, type DesbloqueoMoodle, type Formacion, type VistaPreviaMoodle } from '../api/formaciones.api';
 import { nombreDeCategoria, opcionesDeCategoria, problemaDelNombreCorto, textoDelDesbloqueoDistinto, textoDelOrigen } from '../lib/moodleFormacion';
 
 /**
@@ -15,8 +15,12 @@ import { nombreDeCategoria, opcionesDeCategoria, problemaDelNombreCorto, textoDe
  * enlace al curso. Solo sale con el interruptor encendido, el permiso
  * `moodle.crear_cursos` y el Moodle del campus conectado.
  */
-export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuardar }: {
+export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuardar, alLeerDesbloqueo, pedirLlevar = 0 }: {
   formacion: Formacion; campusId: number; pendiente: boolean; alGuardar: (f: Formacion) => void;
+  /** CRM#873: lo leído en Moodle al abrir la vista previa, para los avisos de cada módulo de la ficha. */
+  alLeerDesbloqueo?: (d: DesbloqueoMoodle) => void;
+  /** CRM#873: cada vez que cambia (1, 2, 3…), se pregunta si actualizar en Moodle, como al pulsar el botón. */
+  pedirLlevar?: number;
 }) {
   const disponible = Boolean(formacion.moodle?.disponible && formacion.moodle.conectado);
   const [vista, setVista] = useState<VistaPreviaMoodle | null>(null);
@@ -26,6 +30,9 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
   const [nombreCorto, setNombreCorto] = useState('');
   const [preguntando, setPreguntando] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  // En una referencia: si quien lo usa pasa una función nueva en cada pintada, no se vuelve a leer Moodle.
+  const alLeer = useRef(alLeerDesbloqueo);
+  useEffect(() => { alLeer.current = alLeerDesbloqueo; });
 
   const cargar = useCallback(async () => {
     if (!disponible) return;
@@ -37,6 +44,7 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
       setVista(v);
       setCategoria(v?.categoria?.id ?? 0);
       setNombreCorto(v?.nombre_corto?.valor ?? '');
+      if (v?.desbloqueo_moodle) alLeer.current?.(v.desbloqueo_moodle);
     } catch (e) {
       setVista(null);
       setError((e as Error).message);
@@ -44,6 +52,15 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
     // La formación guardada cambia de objeto al guardar: se vuelve a mirar.
   }, [disponible, formacion, campusId]);
   useEffect(() => { cargar(); }, [cargar]);
+
+  // «Llevar a Moodle» desde el aviso de un módulo (CRM#873): el mismo «Actualizar en Moodle», con
+  // su pregunta. Si la vista previa aún se está leyendo, se pregunta en cuanto llega.
+  const pedidoAtendido = useRef(0);
+  useEffect(() => {
+    if (!pedirLlevar || pedirLlevar === pedidoAtendido.current || cargando || !vista) return;
+    pedidoAtendido.current = pedirLlevar;
+    if (vista.accion === 'actualizar' && !pendiente && formacion.modulos.length > 0) setPreguntando(true);
+  }, [pedirLlevar, cargando, vista, pendiente, formacion.modulos.length]);
 
   if (!formacion.moodle?.disponible) return null;
   if (!formacion.moodle.conectado) {
