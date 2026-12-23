@@ -133,6 +133,18 @@ export async function seguirLinea(projectId: number, sigue: boolean): Promise<vo
   await client.post('/zadarma/linea', { project_id: projectId, sigue }).catch(() => undefined);
 }
 
+/** Una llamada terminada, como la contó Zadarma al colgar. */
+export interface LlamadaDelHistorial {
+  id: number; lead_id: number | null; lead_nombre: string | null; numero: string;
+  direccion: 'saliente' | 'entrante'; inicio: string; duracion_seg: number;
+  contestada: boolean; estado: string | null; persona: string | null;
+}
+export async function getHistorial(q: { projectId: number; issuerId: number | null; mias: boolean }): Promise<{ ve_mas: boolean; llamadas: LlamadaDelHistorial[] }> {
+  const de = q.issuerId ? `issuerId=${q.issuerId}` : `projectId=${q.projectId}`;
+  const r = await client.get<{ ve_mas: boolean; llamadas: LlamadaDelHistorial[] }>(`/zadarma/historial?${de}&mias=${q.mias ? 1 : 0}`);
+  return r.data ?? { ve_mas: false, llamadas: [] };
+}
+
 const deEmpresa = (issuerId: number) => `/zadarma/empresas/${issuerId}`;
 
 export async function getEmpresas(): Promise<EmpresaZadarma[]> {

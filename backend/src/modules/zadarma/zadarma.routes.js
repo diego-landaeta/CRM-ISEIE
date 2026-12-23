@@ -36,6 +36,8 @@ router.post('/marcar', puede('zadarma.llamar'), ctrl.marcar);
 // Una llamada a la vez por extensión: quién llama ahora, y «sigo» / «he colgado».
 router.get('/linea/:campus', puede('zadarma.llamar'), ctrl.linea);
 router.post('/linea', puede('zadarma.llamar'), ctrl.seguirLinea);
+// Las últimas llamadas, en el propio teléfono: cada una, las suyas; un admin, las de sus campus.
+router.get('/historial', puede('zadarma.llamar'), ctrl.historial);
 // Dónde puede llamar quien pregunta y con qué extensión (para enseñar o no el botón).
 router.get('/estado', puede('zadarma.llamar'), ctrl.estado);
 // Llamadas por gestora y periodo, con el ámbito de «Actividad por comercial» (#203).

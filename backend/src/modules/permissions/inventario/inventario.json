@@ -23227,6 +23227,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/zadarma/historial",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/historial",
+  "relativa": "GET /historial",
+  "controlador": "historial",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/zadarma/estado",
   "tipo": "ruta",
   "modulo": "zadarma",

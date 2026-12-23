@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 /** El teléfono del CRM (Diego, 23/12/2026). El marco de Zadarma, simulado: se le habla y contesta por postMessage. */
-const api = vi.hoisted(() => ({ getEstado: vi.fn(), pedirTelefono: vi.fn(), marcar: vi.fn(), getLinea: vi.fn(), seguirLinea: vi.fn() }));
+const api = vi.hoisted(() => ({ getEstado: vi.fn(), pedirTelefono: vi.fn(), marcar: vi.fn(), getLinea: vi.fn(), seguirLinea: vi.fn(), getHistorial: vi.fn() }));
 vi.mock('../api/zadarma.api', () => api);
 import TelefonoZadarma, { empresasDe } from './TelefonoZadarma';
 import { abrirTelefono } from '../lib/telefono';
@@ -137,4 +137,19 @@ describe('una llamada a la vez (la extensión es de todo el equipo)', () => {
     await dice({ telefono: 'estado', que: 'fin' });
     expect(api.seguirLinea).toHaveBeenLastCalledWith(4, false);
   });
+});
+
+it('el historial se mira en el propio teléfono y desde él se vuelve a llamar', async () => {
+  api.getHistorial.mockResolvedValue({ ve_mas: false, llamadas: [{ id: 1, lead_id: null, lead_nombre: null, numero: '34600112233', direccion: 'saliente', inicio: new Date().toISOString(), duracion_seg: 5, contestada: true, estado: 'answered', persona: 'Yo' }] });
+  render(<TelefonoZadarma />);
+  await act(async () => abrirTelefono());
+  await conectar();
+  fireEvent.click(screen.getByRole('tab', { name: 'Historial' }));
+  expect(screen.queryByLabelText('Tecla 5')).toBeNull();
+  const otraVez = await screen.findByLabelText('Volver a llamar a +34600112233');
+  await act(async () => { fireEvent.click(otraVez); });
+  expect(api.getHistorial).toHaveBeenCalledWith({ projectId: 1, issuerId: 8, mias: true });
+  expect(api.marcar).toHaveBeenLastCalledWith({ project_id: 1, numero: '+34600112233' });
+  expect(ordenes.at(-1)).toMatchObject({ orden: 'marcar' });
+  expect(screen.getByLabelText('Colgar')).toBeTruthy();
 });

@@ -13,6 +13,29 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.26",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.26",
+    "intro": "El historial de llamadas, en el propio teléfono.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Historial de llamadas",
+            "texto": "En «Teléfono», pestaña «Historial»: a quién llamaste, cuándo, cuánto duró y si contestó, con un botón para volver a llamar. Cada persona ve las suyas; admin, las de sus campus.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.25",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.25",

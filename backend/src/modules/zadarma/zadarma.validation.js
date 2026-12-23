@@ -9,6 +9,9 @@ export const llamarSchema = z.object({
 // POST /api/zadarma/telefono y /marcar: hablar desde el navegador (23/12/2026).
 const campus = z.coerce.number().int().positive().max(2147483647);
 export const telefonoSchema = z.object({ project_id: campus });
+// GET /api/zadarma/historial: de una empresa, o de un campus sin empresa.
+export const historialSchema = z.object({ issuerId: campus.optional(), projectId: campus.optional(), mias: z.enum(['0', '1']).default('1') })
+  .refine((q) => q.issuerId || q.projectId, 'Falta la empresa o el campus');
 export const lineaSchema = z.object({ project_id: campus, sigue: z.boolean() });
 export const marcarSchema = z.union([
   z.object({ lead_id: campus }),
