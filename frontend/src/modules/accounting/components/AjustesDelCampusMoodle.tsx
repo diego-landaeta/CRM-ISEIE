@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowCounterClockwise, ArrowsClockwise, FloppyDisk } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import Casilla from '@/shared/components/ui/Casilla';
 import { toast } from '@/shared/hooks/useToast';
@@ -25,7 +24,7 @@ const SIN_PERMISO = 'Hace falta «Cambiar los ajustes de Moodle del campus»';
 const TIPOS_CURSO: { clave: keyof PlazosPorTipo; nombre: string }[] = [
   { clave: 'curso', nombre: 'Curso' }, { clave: 'diplomado', nombre: 'Diplomado' }, { clave: 'master', nombre: 'Máster' },
 ];
-const campo = 'h-8 rounded-[7px] border border-border bg-card px-2 text-[13px] tabular-nums disabled:opacity-60 disabled:cursor-not-allowed';
+const campo = 'h-9 rounded-md border border-border bg-card px-2 text-[13px] tabular-nums disabled:opacity-60 disabled:cursor-not-allowed';
 
 /** Sin respuesta del servidor, el navegador dice «Failed to fetch»: se dice en español. */
 const SIN_CONEXION = /failed to fetch|networkerror|load failed|fetch failed/i;
@@ -111,14 +110,14 @@ const ESTADOS: Record<string, string> = { hecha: 'hecha en Moodle', lista: 'list
 function EstadoDeLaMatricula({ m }: { m: EstadoMatricula | null }) {
   if (!m) return <p className="text-xs text-muted-foreground">El estado de la matrícula automática no está disponible (falta su migración).</p>;
   return (
-    <div className="rounded-[7px] border border-border bg-muted/40 px-3 py-2 text-xs space-y-0.5" data-testid="moodle-ajustes-matricula-estado">
+    <div className="text-xs text-muted-foreground space-y-0.5" data-testid="moodle-ajustes-matricula-estado">
       <p>
-        <span className="font-semibold">Última matrícula automática: </span>
+        Última matrícula automática:{' '}
         {m.ultima
           ? <>{ESTADOS[m.ultima.estado] || m.ultima.estado}{m.ultima.cuando ? ` el ${fecha(m.ultima.cuando)}` : ''}{m.ultima.motivo ? ` · ${m.ultima.motivo}` : ''}</>
           : 'ninguna todavía en este campus.'}
       </p>
-      <p className="text-muted-foreground">
+      <p>
         Esperan su momento: {m.programadas}.{m.con_fallo ? ` Con fallo, para revisar: ${m.con_fallo}.` : ''}
       </p>
     </div>
@@ -205,8 +204,8 @@ function AjustesDeUnCampus({ projectId }: { projectId: number }) {
         {a.origen === 'pantalla' && (
           <button type="button" disabled={bloqueado} onClick={() => guardar({ [a.clave]: null }, { title: 'Vuelve el valor de serie', description: `«${a.titulo}»: vale lo del servidor o el de siempre.` })}
             title={puedeEditar ? 'Borra lo puesto aquí' : SIN_PERMISO}
-            className="ml-1 inline-flex items-center gap-1 font-semibold text-foreground underline-offset-2 hover:underline disabled:opacity-50">
-            <ArrowCounterClockwise size={11} weight="bold" aria-hidden="true" /> Volver al de serie
+            className="ml-1 font-medium text-primary underline-offset-2 hover:underline disabled:opacity-50">
+            Volver al de serie
           </button>
         )}
       </p>
@@ -246,10 +245,14 @@ function AjustesDeUnCampus({ projectId }: { projectId: number }) {
     }
     const vacioCalcula = a.de_serie === null;
     return (
-      <div className="space-y-1">
-        <label htmlFor={id} className="block text-[13px] font-medium">{a.titulo}</label>
-        <p className="text-xs text-muted-foreground">{a.frase}</p>
-        <div className="flex items-center gap-1.5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0 space-y-1">
+          <label htmlFor={id} className="block text-[13px] font-medium">{a.titulo}</label>
+          <p className="text-xs text-muted-foreground">{a.frase}</p>
+          {pie}
+          {err && <p id={`${id}-error`} className="text-xs text-destructive" role="alert">{err}</p>}
+        </div>
+        <div className="flex shrink-0 items-center gap-2 sm:w-40">
           <input id={id} type="number" inputMode="numeric" min={a.min ?? undefined} max={a.max ?? undefined}
             value={typeof b === 'string' ? b : ''} disabled={bloqueado}
             placeholder={vacioCalcula ? 'calculado' : undefined}
@@ -258,8 +261,6 @@ function AjustesDeUnCampus({ projectId }: { projectId: number }) {
             className={`${campo} w-24`} />
           {a.unidad && <span className="text-xs text-muted-foreground">{a.unidad === 'h' && a.tipo === 'entero' ? 'h (0-23)' : a.unidad}</span>}
         </div>
-        {err && <p id={`${id}-error`} className="text-xs text-destructive" role="alert">{err}</p>}
-        {pie}
       </div>
     );
   }
@@ -270,15 +271,13 @@ function AjustesDeUnCampus({ projectId }: { projectId: number }) {
   const avisoAntes = recordatorio > 0 && administracion > 0 && administracion < recordatorio;
 
   return (
-    <section className="rounded-md border border-border p-3 space-y-3" data-testid="moodle-ajustes-campus"
+    <section className="border-t border-border pt-4 space-y-4" data-testid="moodle-ajustes-campus"
       aria-labelledby={`moodle-ajustes-titulo-${projectId}`}>
       <div className="space-y-1">
         <h4 id={`moodle-ajustes-titulo-${projectId}`} className="text-sm font-semibold">Ajustes del campus</h4>
-        <ol className="list-decimal pl-4 text-xs text-muted-foreground space-y-0.5">
-          <li>Lo que pongas aquí vale <strong>solo en este campus</strong> y manda sobre lo del servidor.</li>
-          <li>Cada campo dice de dónde sale lo que se usa hoy: de aquí, del servidor o el de siempre.</li>
-          <li>Pulsa «Guardar ajustes». Vale en la siguiente vuelta de cada tarea, sin reiniciar nada, y queda en el Registro.</li>
-        </ol>
+        <p className="text-xs text-muted-foreground">
+          Valen solo en este campus y mandan sobre lo del servidor, desde la siguiente vuelta de cada tarea.
+        </p>
       </div>
 
       {cargando && !datos && <p className="text-xs text-muted-foreground">Cargando los ajustes…</p>}
@@ -287,21 +286,23 @@ function AjustesDeUnCampus({ projectId }: { projectId: number }) {
           <p className="text-xs text-destructive" role="alert">No se han podido leer los ajustes: {error}</p>
           <Button type="button" variant="outline" onClick={cargar} disabled={cargando}
             className="h-8 gap-1.5 rounded-[7px] px-3 text-[13px]">
-            <ArrowsClockwise size={12} weight="bold" aria-hidden="true" /> Reintentar
+            Reintentar
           </Button>
         </div>
       )}
 
       {datos && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {datos.grupos.map((g) => {
             const del = datos.ajustes.filter((a) => a.grupo === g.clave);
             if (!del.length) return null;
             return (
-              <div key={g.clave} className="space-y-2.5" data-testid={`moodle-ajustes-grupo-${g.clave}`}>
-                <h5 className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{g.titulo}</h5>
+              <div key={g.clave} data-testid={`moodle-ajustes-grupo-${g.clave}`}>
+                <h5 className="text-[13px] font-semibold pb-2">{g.titulo}</h5>
                 {g.clave === 'matricula' && <EstadoDeLaMatricula m={datos.matricula} />}
-                {del.map((a) => <div key={a.clave}>{campoDe(a)}</div>)}
+                <div className="divide-y divide-border border-t border-border">
+                  {del.map((a) => <div key={a.clave} className="py-3">{campoDe(a)}</div>)}
+                </div>
                 {g.clave === 'consultas' && avisoAntes && (
                   <p className="text-xs text-warning-soft-foreground" aria-live="polite">
                     El aviso a administración no sale antes que el recordatorio: saldrá a la vez, a las {recordatorio} h.
@@ -321,7 +322,7 @@ function AjustesDeUnCampus({ projectId }: { projectId: number }) {
               disabled={bloqueado || !hayCambios || hayErrores}
               title={puedeEditar ? (hayErrores ? 'Corrige los campos en rojo' : (hayCambios ? undefined : 'No hay cambios que guardar')) : SIN_PERMISO}
               className="h-8 gap-1.5 rounded-[7px] px-3 text-[13px]">
-              <FloppyDisk size={12} weight="bold" aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar ajustes'}
+              {guardando ? 'Guardando…' : 'Guardar ajustes'}
             </Button>
           </div>
           {!puedeEditar && <p className="text-xs text-muted-foreground">Solo lo cambia quien tiene «Cambiar los ajustes de Moodle del campus».</p>}
