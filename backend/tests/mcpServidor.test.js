@@ -127,6 +127,30 @@ describe('el protocolo', () => {
     }
   });
 
+  // CRM#1572 (fase 2): las del seguimiento con IA solo existen con su permiso.
+  it('sin «Evaluar los chats con IA» no salen las herramientas del seguimiento', async () => {
+    const r = await rpc(TOKEN_ANA, 'tools/list');
+    const nombres = r.body.result.tools.map((t) => t.name);
+    expect(nombres).not.toContain('seguimiento_por_evaluar');
+    expect(nombres).not.toContain('guardar_evaluacion_seguimiento');
+  });
+
+  it('con el permiso salen las dos, y solo la que guarda deja de ser de solo lectura', async () => {
+    modelo.findUserById.mockImplementation(async (id) => {
+      const u = conPermisos(PERSONAS[id] || null);
+      if (id === 1) registrar({ userId: 1, role: 'admin', nombre: 'Ana', excepciones: { 'whatsapp.evaluar_ia': true } });
+      return u;
+    });
+    const r = await rpc(TOKEN_ANA, 'tools/list');
+    const porNombre = Object.fromEntries(r.body.result.tools.map((t) => [t.name, t]));
+    expect(porNombre.seguimiento_por_evaluar.annotations.readOnlyHint).toBe(true);
+    expect(porNombre.guardar_evaluacion_seguimiento.annotations.readOnlyHint).toBe(false);
+    expect(porNombre.guardar_evaluacion_seguimiento.annotations.destructiveHint).toBe(false);
+    expect(porNombre.buscar_prospectos.annotations.readOnlyHint).toBe(true);
+    const ini = await rpc(TOKEN_ANA, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'prueba', version: '1' } });
+    expect(ini.body.result.instructions).toMatch(/El CRM no envía nada/);
+  });
+
   it('mis_proyectos devuelve SUS campus', async () => {
     const r = await llamar(TOKEN_ANA, 'mis_proyectos');
     const datos = JSON.parse(r.body.result.content[0].text);

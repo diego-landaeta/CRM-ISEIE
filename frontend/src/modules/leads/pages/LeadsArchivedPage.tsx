@@ -87,7 +87,7 @@ export default function LeadsArchivedPage() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nombre, email, teléfono…"
+          placeholder="Buscar por nombre, email, teléfono o ID de ficha…"
           className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-sm placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
         />
       </div>

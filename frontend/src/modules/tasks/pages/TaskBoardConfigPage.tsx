@@ -76,7 +76,7 @@ export default function TaskBoardConfigPage() {
           // CRM-ISEIE#435: el tablero, al día con GitHub. Solo el superadmin (tasks.github).
           ...(can('tasks.github') ? [['github', 'GitHub'] as const] : [])] as const).map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
-            className={`px-3 py-1.5 rounded font-medium ${pestana === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+            className={`shrink-0 whitespace-nowrap px-3 py-1.5 rounded font-medium ${pestana === k ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
             {l}
           </button>
         ))}
