@@ -110,7 +110,7 @@ const ESTADOS: Record<string, string> = { hecha: 'hecha en Moodle', lista: 'list
 function EstadoDeLaMatricula({ m }: { m: EstadoMatricula | null }) {
   if (!m) return <p className="text-xs text-muted-foreground">El estado de la matrícula automática no está disponible (falta su migración).</p>;
   return (
-    <div className="text-xs text-muted-foreground space-y-0.5" data-testid="moodle-ajustes-matricula-estado">
+    <div className="pb-3 text-xs text-muted-foreground space-y-0.5" data-testid="moodle-ajustes-matricula-estado">
       <p>
         Última matrícula automática:{' '}
         {m.ultima
