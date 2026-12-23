@@ -55,6 +55,8 @@ import { publicarCuenta, useCuentaDelMenu } from '@/shared/lib/cuentasDelMenu';
 
 const NotificationsBell = lazy(() => import('./NotificationsBell'));
 
+const BotonTelefono = lazy(() => import('@/modules/zadarma/components/BotonTelefono'));
+
 
 const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
 
@@ -133,7 +135,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
           // Sin recorte por rol: cada gestora enlaza SU numero, y el servidor solo
           // la deja tocar el suyo.
           { to: '/whatsapp/conexion', label: 'Conexión', icon: QrCode, permiso: 'whatsapp.usar' },
-          // La app de Windows que manda los chats cada noche (gemela de CRM#1572): bajarla, su código y cómo va.
+          // La app de Windows para conectar el WhatsApp (CRM#1572): bajarla y ver cómo va.
           { to: '/whatsapp/app-escritorio', label: 'App de escritorio', icon: Desktop, permiso: 'whatsapp.usar' },
           { to: '/whatsapp/plantillas', label: 'Plantillas', icon: ChatText, permiso: 'whatsapp.plantillas' },
           // El servidor pide usarlo, supervisarlo o verlo (#631; `whatsapp.banco`, el project
@@ -183,7 +185,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // Sale cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
       // `funciones.monitask`), también en producción (gemela de CRM#236). Antes iba
       // detrás de SOLO_EN_PRUEBAS y en producción no salía nunca, aunque se encendiera.
-      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'monitask.view', funcion: 'monitask' },
+      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], permiso: 'monitask.view', funcion: 'monitask' },
     ],
   },
   {
@@ -1501,6 +1503,11 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
           )}
         </div>
       )}
+
+      {/* Llamar desde el CRM (Zadarma): solo lo ve quien tiene extensión. */}
+      <Suspense fallback={null}>
+        <BotonTelefono enMenu plegado={collapsed} onAbrir={onNavigate} />
+      </Suspense>
 
       {/* Los bloques. Su estado (abierto o plegado) se guarda por bloque; el de la ruta
           activa se abre solo. */}

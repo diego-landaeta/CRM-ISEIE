@@ -231,7 +231,7 @@ export default function FichaMovil({
     // Por la centralita (gemela de CRM#137): solo si el campus tiene Zadarma,
     // para no dejar una columna vacía entre los botones.
     contactar.puedeLlamar && zadarma && (
-      <LlamarConZadarma key="zadarma" leadId={lead.id} projectId={lead.project_id} variante="redondo" />
+      <LlamarConZadarma key="zadarma" leadId={lead.id} projectId={lead.project_id} nombre={lead.nombre} variante="redondo" />
     ),
     contactar.puedeWhatsapp && (
       <Redondo key="whatsapp" icono={<ChatCircle size={16} aria-hidden="true" />} texto="WhatsApp" onClick={contactar.abrirWhatsapp} disabled={contactar.abriendoWa}

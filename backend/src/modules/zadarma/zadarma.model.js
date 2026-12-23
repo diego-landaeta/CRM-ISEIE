@@ -80,8 +80,11 @@ export async function credencialesDeTodos() {
  */
 export async function estadoParaLaPersona(userId, campus) {
   const { rows } = await query(
-    `SELECT pi.project_id, up.zadarma_extension AS extension
+    `SELECT pi.project_id, up.zadarma_extension AS extension,
+            p.sociedad_emisora_id AS issuer_id, COALESCE(i.razon_social, p.nombre) AS empresa
        FROM project_integrations pi
+       JOIN projects p ON p.id = pi.project_id
+       LEFT JOIN invoice_issuers i ON i.id = p.sociedad_emisora_id
        LEFT JOIN user_projects up
               ON up.project_id = pi.project_id AND up.user_id = $1 AND up.active
       WHERE pi.provider = 'zadarma' AND pi.active
@@ -91,7 +94,13 @@ export async function estadoParaLaPersona(userId, campus) {
       ORDER BY pi.project_id`,
     [userId, campus]
   );
-  return rows.map((r) => ({ project_id: Number(r.project_id), extension: r.extension || null }));
+  return rows.map((r) => ({
+    project_id: Number(r.project_id),
+    extension: r.extension || null,
+    // La cuenta es de la empresa: el teléfono deja elegir desde cuál se llama.
+    issuer_id: r.issuer_id == null ? null : Number(r.issuer_id),
+    empresa: r.empresa || null,
+  }));
 }
 
 /** ¿Alguno de estos campus tiene Zadarma conectado? */
@@ -122,6 +131,12 @@ export async function extensionDe(userId, projectId) {
     [userId, projectId]
   );
   return rows[0]?.zadarma_extension || null;
+}
+
+/** El nombre de una persona, para decir quién está llamando. */
+export async function nombreDe(userId) {
+  const { rows } = await query('SELECT nombre FROM users WHERE id = $1', [userId]);
+  return rows[0]?.nombre || 'Otra persona';
 }
 
 export async function apuntarPedida({ projectId, leadId, userId, extension, numero }) {
@@ -158,12 +173,10 @@ export async function personasDelCampus(projectId) {
  * campus: devuelve los ids que no lo están, para decirlo.
  */
 export async function ponerExtensiones(client, projectId, lista) {
-  // Primero se vacían las que cambian: así dos personas pueden intercambiarse
-  // la extensión en un mismo guardado sin chocar con el índice único.
   const ids = lista.map((x) => x.user_id);
   // Las extensiones que se van a dar y que aún guarda quien ya no cuenta: una
   // fila apagada del campus o una persona desactivada. Se le quitan, para que
-  // no bloqueen el índice único ni se le atribuyan llamadas de otra.
+  // no se le atribuyan llamadas de otra.
   const nuevas = lista.map((x) => x.extension).filter(Boolean);
   if (nuevas.length) {
     await client.query(
@@ -194,21 +207,41 @@ export async function ponerExtensiones(client, projectId, lista) {
 
 // ─── Avisos de Zadarma ──────────────────────────────────────────────────────
 
-/** Quién tiene esta extensión en alguno de estos campus. */
-export async function gestoraDeLaExtension(extension, projectIds) {
+/**
+ * De quién es una llamada. La extensión puede ser de varias personas (Diego,
+ * 23/12), así que manda quien pulsó el botón para ese número con esa extensión en
+ * las dos horas anteriores. Si nadie lo pulsó, la dueña de la extensión solo si es
+ * UNA: compartida, queda «Sin asignar» en vez de apuntársela a quien no fue.
+ */
+export async function gestoraDeLaExtension({ extension, projectIds, cola9, inicio, zonaHoraria }) {
   if (!extension) return null;
+  if (cola9?.length === 9) {
+    const { rows: [p] } = await query(
+      `SELECT p.user_id, p.project_id
+         FROM llamadas_pedidas p
+         JOIN users u ON u.id = p.user_id AND u.active
+        WHERE p.extension = $1 AND p.project_id = ANY($2::int[])
+          AND right(regexp_replace(p.numero, '[^0-9]', '', 'g'), 9) = $3
+          AND p.pedida_at BETWEEN ($4::timestamp AT TIME ZONE $5) - interval '2 hours'
+                              AND ($4::timestamp AT TIME ZONE $5) + interval '10 minutes'
+        ORDER BY p.pedida_at DESC
+        LIMIT 1`,
+      [String(extension), projectIds, cola9, inicio, zonaHoraria]
+    );
+    if (p) return { userId: Number(p.user_id), projectId: Number(p.project_id) };
+  }
   const { rows } = await query(
     // Solo quien sigue activa: una llamada no se atribuye a quien se fue aunque
     // su fila conserve la extensión (queda «Sin asignar» hasta que se reasigne).
-    `SELECT up.user_id, up.project_id
+    `SELECT up.user_id, min(up.project_id) AS project_id
        FROM user_projects up
        JOIN users u ON u.id = up.user_id AND u.active
       WHERE up.zadarma_extension = $1 AND up.project_id = ANY($2::int[]) AND up.active
-      ORDER BY up.project_id
-      LIMIT 1`,
+      GROUP BY up.user_id
+      LIMIT 2`,
     [String(extension), projectIds]
   );
-  return rows[0] ? { userId: Number(rows[0].user_id), projectId: Number(rows[0].project_id) } : null;
+  return rows.length === 1 ? { userId: Number(rows[0].user_id), projectId: Number(rows[0].project_id) } : null;
 }
 
 /**
@@ -303,6 +336,31 @@ export async function llamadasPorGestora({ projectIds, responsableId, desde, has
         AND (ll.inicio AT TIME ZONE 'Europe/Madrid')::date <= $3::date
         ${porPersona}
       GROUP BY ll.user_id, u.nombre`,
+    params
+  );
+  return rows;
+}
+
+/**
+ * Las últimas llamadas, para el historial del teléfono. `responsableId`: el alcance de quien
+ * pide; null, todas (también las que no tienen dueña).
+ */
+export async function ultimasLlamadas({ projectIds, responsableId, limite = 50 }) {
+  const params = [projectIds];
+  let deQuien = '';
+  if (responsableId != null) {
+    params.push(comoIds(responsableId));
+    deQuien = 'AND ll.user_id = ANY($2::int[])';
+  }
+  const { rows } = await query(
+    `SELECT ll.id, ll.lead_id, l.nombre AS lead_nombre, ll.numero, ll.direccion, ll.inicio,
+            ll.duracion_seg, ll.contestada, ll.estado, u.nombre AS persona
+       FROM llamadas ll
+       LEFT JOIN leads l ON l.id = ll.lead_id AND l.deleted_at IS NULL
+       LEFT JOIN users u ON u.id = ll.user_id
+      WHERE ll.project_id = ANY($1::int[]) ${deQuien}
+      ORDER BY ll.inicio DESC, ll.id DESC
+      LIMIT ${Number(limite)}`,
     params
   );
   return rows;

@@ -179,7 +179,7 @@ export default function FichaCabecera({
         )}
         {/* Por la centralita (gemela de CRM#137): solo si el campus tiene
             Zadarma. La llamada se apunta sola al colgar, con su duración. */}
-        {contacto.puedeLlamar && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} variante="cabecera" />}
+        {contacto.puedeLlamar && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} nombre={lead.nombre} variante="cabecera" />}
         {menu}
       </div>
     </div>

@@ -62,6 +62,7 @@ function PantallaConPermiso({ pathname, children }) {
 // Avisa de un mensaje entrante desde cualquier pantalla. Antes de esto el CRM
 // no avisaba de nada cuando entraba un WhatsApp.
 const AvisoDeMensaje = lazy(() => import('./AvisoDeMensaje'));
+const TelefonoZadarma = lazy(() => import('@/modules/zadarma/components/TelefonoZadarma'));
 // Los tickets de soporte (#38): en Soporte y en el Manual, como el icono del 360 (#611).
 const TicketsLauncher = lazy(() => import('@/modules/soporte/components/TicketsLauncher'));
 // «Pedir acceso o permiso» (gemela de CRM#820): desde el menú de usuario y desde «No tienes acceso».
@@ -221,6 +222,12 @@ export default function AppLayout() {
         <PedirAcceso />
       </Suspense>
       <Toaster />
+      {/* El teléfono (Zadarma). Fuera de la ruta: al cambiar de pantalla la llamada sigue. */}
+      {permissions?.['zadarma.llamar'] && (
+        <Suspense fallback={null}>
+          <TelefonoZadarma />
+        </Suspense>
+      )}
     </div>
     </ProveedorPestanasDelMenu>
     </CabeceraProvider>

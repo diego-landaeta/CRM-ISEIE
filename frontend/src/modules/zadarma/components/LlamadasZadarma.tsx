@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Headset } from '@phosphor-icons/react';
+import Chip from '@/shared/components/ui/Chip';
 import { ATAJOS } from '@/shared/lib/rangosDeFecha';
 import { getReporte, type ReporteLlamadas, type FilaLlamadas } from '../api/zadarma.api';
 
@@ -79,27 +79,19 @@ export default function LlamadasZadarma({ ambito }: { ambito: Ambito }) {
   if (!datos && !fallo) return null;
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4" aria-labelledby="llamadas-zadarma-titulo">
+    <section className="bg-card px-4 py-5 lg:px-6" aria-labelledby="llamadas-zadarma-titulo">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 mb-3">
         <div className="min-w-0">
-          <h2 id="llamadas-zadarma-titulo" className="font-semibold text-base flex items-center gap-2">
-            <Headset size={16} aria-hidden="true" /> Llamadas por Zadarma
+          <h2 id="llamadas-zadarma-titulo" className="text-[15px] font-semibold">
+            Llamadas por Zadarma
           </h2>
-          <p className="text-xs text-muted-foreground">
-            Las que pasan por la centralita, apuntadas solas al colgar. Contado por la extensión que llamó o cogió, con el día de Madrid.
+          <p className="text-[13px] text-muted-foreground">
+            Se apuntan solas al colgar, para la extensión que llamó o cogió.
           </p>
         </div>
         <div className="inline-flex items-center gap-1 flex-wrap" role="group" aria-label="Periodo de las llamadas">
           {ATAJOS_LLAMADAS.map((a) => (
-            <button key={a.clave} type="button" onClick={() => setClave(a.clave)} aria-pressed={clave === a.clave}
-              className={
-                'h-8 px-2.5 rounded-md border text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 '
-                + (clave === a.clave
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground')
-              }>
-              {a.etiqueta}
-            </button>
+            <Chip key={a.clave} activo={clave === a.clave} onClick={() => setClave(a.clave)}>{a.etiqueta}</Chip>
           ))}
         </div>
       </div>

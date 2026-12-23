@@ -5,11 +5,13 @@ import RangoRapido, { rangoDe } from '@/shared/components/ui/RangoRapido';
 import usePermission from '@/shared/hooks/usePermission';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { toast } from '@/shared/hooks/useToast';
+import DetalleDelDia from '../components/DetalleDelDia';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import Pestanas from '@/shared/components/ui/Pestanas';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
+import Iniciales from '@/shared/components/ui/Iniciales';
 
 // Rediseño #1441: los campos de las barras de filtros, de 32 px como los botones.
 const CAMPO = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-[13px]';
@@ -19,9 +21,6 @@ import {
   monitaskApi, errorDe, horasEscritas,
   type EstadoMonitask, type ActividadPersona, type DiaPersona, type Cotejo, type Personas,
 } from '../api/monitask.api';
-
-// La etiqueta «PRUEBAS» (en ISEIE no hay componente compartido para esto).
-import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 
 /*
   EQUIPO › ACTIVIDAD (#236): qué hace cada colaborador según Monitask.
@@ -35,13 +34,27 @@ import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
                 mano). Solo quien puede configurar Monitask.
 
   Solo admin y superadmin (el servidor recorta a las empresas de cada uno).
-  Sin capturas de pantalla: el CRM no las trae.
+  Al abrir un día, sus tramos (inicio, fin y duración) y sus capturas: se piden a
+  Monitask en ese momento y el CRM no las guarda (DetalleDelDia).
 */
 
 type Vista = 'actividad' | 'cotejo' | 'personas';
 
 const mesPasado = () => rangoDe('pasado').from.slice(0, 7);
 const pct = (v: number | null) => (v === null || v === undefined ? '—' : `${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })} %`);
+
+/** El % de actividad con su barra: se compara a la gente sin leer cada número. */
+function MedidorActividad({ valor }: { valor: number | null }) {
+  if (valor === null || valor === undefined) return <>—</>;
+  return (
+    <span className="inline-flex items-center justify-end gap-2">
+      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-muted max-sm:hidden" aria-hidden="true">
+        <span className="block h-full rounded-full bg-primary/60" style={{ width: `${Math.min(100, Math.max(0, valor))}%` }} />
+      </span>
+      {pct(valor)}
+    </span>
+  );
+}
 const fechaCorta = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('es-ES', { weekday: 'short', day: '2-digit', month: 'short' });
 
 /*
@@ -126,8 +139,8 @@ export default function MonitaskActividadPage() {
     // barra y cada tabla de borde a borde.
     <Pantalla>
       <PageHeader
-        title={(<span className="flex items-center gap-2">Actividad del equipo <EtiquetaEnPruebas /></span>) as unknown as string}
-        subtitle="Lo que registra Monitask de cada persona —horas, % de actividad, proyectos y tareas— y el cotejo con las horas de sus facturas. Sin capturas de pantalla."
+        title={"Actividad del equipo"}
+        subtitle="Lo que registra Monitask de cada persona —horas, % de actividad, proyectos y tareas— y el cotejo con las horas de sus facturas."
         actions={estado !== null && (
           // El recorrido para probarla (CRM-ISEIE#522). Empieza en «Actividad».
           <VerComoFunciona id="monitask" apagada={estado === 'apagado'} alAbrir={() => cambiarVista('actividad')} />
@@ -173,6 +186,7 @@ function VistaActividad() {
   const [proyecto, setProyecto] = useState('');
   const [persona, setPersona] = useState('');
   const [filas, setFilas] = useState<ActividadPersona[] | null>(null);
+  const [empresa, setEmpresa] = useState('');
   const [abierta, setAbierta] = useState<number | null>(null);
   const [dias, setDias] = useState<DiaPersona[] | null>(null);
 
@@ -192,9 +206,10 @@ function VistaActividad() {
 
   useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t); }, [cargar]);
 
+  const [diaAbierto, setDiaAbierto] = useState<string | null>(null);
   async function abrir(id: number) {
     if (abierta === id) { setAbierta(null); return; }
-    setAbierta(id); setDias(null);
+    setAbierta(id); setDias(null); setDiaAbierto(null);
     try {
       const r = await monitaskApi.dias(id, new URLSearchParams({ desde: rango.from, hasta: rango.to }));
       setDias(r.data?.dias || []);
@@ -206,9 +221,15 @@ function VistaActividad() {
 
   const visibles = useMemo(() => {
     const q = persona.trim().toLowerCase();
-    return (filas || []).filter((f) => !q || [f.nombre, f.correo, f.colaborador_nombre, f.usuario_nombre]
-      .some((v) => (v || '').toLowerCase().includes(q)));
-  }, [filas, persona]);
+    return (filas || []).filter((f) => (!empresa || String(f.conexion_id) === empresa) && (!q || [f.nombre, f.correo, f.colaborador_nombre, f.usuario_nombre]
+      .some((v) => (v || '').toLowerCase().includes(q))));
+  }, [filas, persona, empresa]);
+  // Una cuenta de Monitask por sociedad: con más de una, se elige y se dice de cuál es cada persona.
+  const empresas = useMemo(() => {
+    const m = new Map<string, string>();
+    (filas || []).forEach((f) => { if (f.conexion_id != null) m.set(String(f.conexion_id), f.empresa || `Cuenta ${f.conexion_id}`); });
+    return [...m.entries()];
+  }, [filas]);
   const total = visibles.reduce((s, f) => s + f.horas, 0);
 
   return (
@@ -223,6 +244,13 @@ function VistaActividad() {
           <input type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
             className={`block ${CAMPO}`} />
         </label>
+        {(empresas.length > 1 || empresa) && (
+          <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} aria-label="Empresa"
+            className={`${CAMPO} max-w-56`}>
+            <option value="">Todas las empresas</option>
+            {empresas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+        )}
         <input value={persona} onChange={(e) => setPersona(e.target.value)} placeholder="Persona"
           className={`${CAMPO} w-40`} />
         <input value={proyecto} onChange={(e) => setProyecto(e.target.value)} placeholder="Proyecto o web"
@@ -231,15 +259,15 @@ function VistaActividad() {
 
       <TablaDesplazable etiqueta="Actividad por persona" recorrido="monitask-tabla"
         aviso={filas === null ? 'Cargando…' : visibles.length === 0 ? 'Nadie con horas en Monitask en estas fechas.' : null}>
-        <Tabla envolver={false} className="min-w-[720px]">
+        <Tabla envolver={false} className="sm:min-w-[720px]">
           <thead>
             <tr>
               <Th>Persona</Th>
               <Th numero>Horas</Th>
-              <Th numero>Activas</Th>
+              <Th numero className="max-sm:hidden">Activas</Th>
               <Th numero>Actividad</Th>
-              <Th numero>Días</Th>
-              <Th>Proyectos</Th>
+              <Th numero className="max-sm:hidden">Días</Th>
+              <Th className="max-sm:hidden">Proyectos</Th>
             </tr>
           </thead>
           <tbody>
@@ -247,32 +275,48 @@ function VistaActividad() {
               <Fragment key={f.monitask_id}>
                 <Fila className="cursor-pointer" onClick={() => abrir(f.monitask_id)}>
                   <Td className="h-12">
-                    <span className="inline-flex items-center gap-1 font-medium">
-                      {abierta === f.monitask_id ? <CaretDown size={12} /> : <CaretRight size={12} />} {f.nombre}
-                    </span>
-                    <span className="block text-[12px] text-muted-foreground pl-4">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex-shrink-0 text-tenue">{abierta === f.monitask_id ? <CaretDown size={12} /> : <CaretRight size={12} />}</span>
+                      <Iniciales nombre={f.nombre} neutro className="max-sm:hidden" />
+                      <span className="min-w-0 whitespace-normal">
+                        <span className="block font-medium">{f.nombre}</span>
+                        <span className="block text-[12px] text-muted-foreground">
                       {f.colaborador_nombre ? `Colaborador: ${f.colaborador_nombre}` : f.usuario_nombre ? `Usuario: ${f.usuario_nombre}` : 'Sin emparejar'}
+                      {empresas.length > 1 && f.empresa ? ` · ${f.empresa}` : ''}
+                        </span>
+                        {/* En el móvil, lo que en el PC va en sus columnas. */}
+                        <span className="block text-[12px] text-muted-foreground sm:hidden" aria-hidden="true">
+                          {f.dias === 1 ? '1 día' : `${f.dias} días`}{f.proyectos.length > 0 && ` · ${f.proyectos.slice(0, 2).map((p) => p.nombre).join(', ')}`}
+                        </span>
+                      </span>
                     </span>
                   </Td>
                   <Td numero className="font-medium">{horasEscritas(f.horas)}</Td>
-                  <Td numero>{horasEscritas(f.horas_activas)}</Td>
-                  <Td numero>{pct(f.actividad_pct)}</Td>
-                  <Td numero>{f.dias}</Td>
-                  <Td className="whitespace-normal text-[12.5px] text-muted-foreground">
+                  <Td numero className="max-sm:hidden">{horasEscritas(f.horas_activas)}</Td>
+                  <Td numero><MedidorActividad valor={f.actividad_pct} /></Td>
+                  <Td numero className="max-sm:hidden">{f.dias}</Td>
+                  <Td className="max-sm:hidden whitespace-normal text-[12.5px] text-muted-foreground">
                     {f.proyectos.slice(0, 4).map((p) => `${p.nombre} (${horasEscritas(p.horas)})`).join(' · ') || '—'}
                   </Td>
                 </Fila>
                 {abierta === f.monitask_id && (
                   <tr className="bg-muted/20">
-                    <td colSpan={6} className="border-b border-border/60 px-6 py-3 lg:pl-10">
+                    <td colSpan={6} className="border-b border-border/60 px-4 py-3 sm:px-6 lg:pl-10">
                       {dias === null ? <p className="text-[12.5px] text-muted-foreground">Cargando…</p> : dias.length === 0 ? (
                         <p className="text-[12.5px] text-muted-foreground">Sin días con horas.</p>
                       ) : (
                         <table className="w-full text-[12.5px]">
                           <tbody>
                             {dias.map((d) => (
-                              <tr key={d.dia} className="border-t border-border/60 align-top">
-                                <td className="py-1.5 pr-3 whitespace-nowrap capitalize">{fechaCorta(d.dia)}</td>
+                              <Fragment key={d.dia}>
+                              <tr className="border-t border-border/60 align-top">
+                                <td className="py-1.5 pr-3 whitespace-nowrap">
+                                  <button type="button" onClick={() => setDiaAbierto(diaAbierto === d.dia ? null : d.dia)}
+                                    aria-expanded={diaAbierto === d.dia} title="Ver sus tramos y capturas"
+                                    className="inline-flex items-center gap-1 capitalize text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+                                    {diaAbierto === d.dia ? <CaretDown size={11} /> : <CaretRight size={11} />} {fechaCorta(d.dia)}
+                                  </button>
+                                </td>
                                 <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap font-semibold">{horasEscritas(d.horas)}</td>
                                 <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap">{pct(d.actividad_pct)}</td>
                                 <td className="py-1.5 text-muted-foreground">
@@ -282,6 +326,10 @@ function VistaActividad() {
                                   )}
                                 </td>
                               </tr>
+                              {diaAbierto === d.dia && (
+                                <tr><td colSpan={4}><DetalleDelDia persona={f.monitask_id} nombre={f.nombre} dia={d.dia} /></td></tr>
+                              )}
+                              </Fragment>
                             ))}
                           </tbody>
                         </table>
@@ -355,21 +403,21 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
 
       <TablaDesplazable etiqueta="Cotejo con facturas"
         aviso={!datos ? 'Cargando…' : filas.length === 0 ? 'Ningún colaborador con factura o con Monitask ese mes.' : null}>
-        <Tabla envolver={false} className="min-w-[760px]">
+        <Tabla envolver={false} className="sm:min-w-[760px]">
           <thead>
             <tr>
               <Th>Colaborador</Th>
               <Th numero>Facturadas</Th>
               <Th numero>Monitask</Th>
               <Th numero>Diferencia</Th>
-              <Th numero>Actividad</Th>
-              <Th>Facturas</Th>
+              <Th numero className="max-sm:hidden">Actividad</Th>
+              <Th className="max-sm:hidden">Facturas</Th>
             </tr>
           </thead>
           <tbody>
             {filas.map((f) => (
               <Fila key={f.colaborador_id} className={f.fuera_de_margen ? 'bg-destructive-soft/60' : ''}>
-                <Td className="h-12">
+                <Td className="h-12 whitespace-normal">
                   <span className="font-medium">{f.nombre}</span>
                   {!f.con_monitask && <span className="block text-[12px] text-muted-foreground">Sin persona de Monitask emparejada</span>}
                   {f.sin_cotejo && f.con_monitask && <span className="block text-[12px] text-muted-foreground">No factura por horas: solo actividad</span>}
@@ -389,8 +437,8 @@ function VistaCotejo({ mesInicial }: { mesInicial: string }) {
                     </>
                   )}
                 </Td>
-                <Td numero>{pct(f.actividad_pct)}</Td>
-                <Td className="whitespace-normal text-[12.5px] text-muted-foreground">
+                <Td numero className="max-sm:hidden">{pct(f.actividad_pct)}</Td>
+                <Td className="max-sm:hidden whitespace-normal text-[12.5px] text-muted-foreground">
                   {f.sin_factura ? 'Sin factura subida' : f.facturas.map((x) => (
                     <span key={x.id} className="block">
                       {x.empresa}: {x.horas === null ? (x.modalidad === 'fijo' ? 'fijo' : 'sin horas') : horasEscritas(x.horas)}
@@ -460,20 +508,20 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
         </Button>
       </div>
       <TablaDesplazable etiqueta="Personas de Monitask" aviso={datos.personas.length === 0 ? 'Todavía no se ha traído a nadie de Monitask.' : null}>
-        <Tabla envolver={false} className="min-w-[600px]">
+        <Tabla envolver={false} className="sm:min-w-[600px]">
           <thead>
             <tr>
               <Th>En Monitask</Th>
               <Th>En el CRM</Th>
-              <Th>Cómo</Th>
+              <Th className="max-sm:hidden">Cómo</Th>
             </tr>
           </thead>
           <tbody>
             {datos.personas.map((p) => (
               <Fila key={p.monitask_id}>
-                <Td className="h-12 py-1.5">
+                <Td className="h-12 whitespace-normal py-1.5">
                   <span className="font-medium">{p.nombre}</span>
-                  <span className="block text-[12px] text-muted-foreground">{p.correo || 'sin correo'}</span>
+                  <span className="block break-all text-[12px] text-muted-foreground">{p.correo || 'sin correo'}</span>
                   {/* Con varias cuentas (una por sociedad), de cuál viene. */}
                   {p.conexion_nombre && <span className="block text-[12px] text-muted-foreground">Cuenta: {p.conexion_nombre}</span>}
                 </Td>
@@ -494,7 +542,7 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
                     </optgroup>
                   </select>
                 </Td>
-                <Td className="text-[12.5px] text-muted-foreground">
+                <Td className="max-sm:hidden text-[12.5px] text-muted-foreground">
                   {p.emparejado === 'correo' ? 'Por el correo' : p.emparejado === 'manual' ? `A mano${p.emparejado_por_nombre ? ` (${p.emparejado_por_nombre})` : ''}`
                     : p.emparejado === 'ninguno' ? 'Descartada a mano' : '—'}
                 </Td>
