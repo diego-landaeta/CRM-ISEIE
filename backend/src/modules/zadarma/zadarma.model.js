@@ -340,3 +340,28 @@ export async function llamadasPorGestora({ projectIds, responsableId, desde, has
   );
   return rows;
 }
+
+/**
+ * Las últimas llamadas, para el historial del teléfono. `responsableId`: el alcance de quien
+ * pide; null, todas (también las que no tienen dueña).
+ */
+export async function ultimasLlamadas({ projectIds, responsableId, limite = 50 }) {
+  const params = [projectIds];
+  let deQuien = '';
+  if (responsableId != null) {
+    params.push(comoIds(responsableId));
+    deQuien = 'AND ll.user_id = ANY($2::int[])';
+  }
+  const { rows } = await query(
+    `SELECT ll.id, ll.lead_id, l.nombre AS lead_nombre, ll.numero, ll.direccion, ll.inicio,
+            ll.duracion_seg, ll.contestada, ll.estado, u.nombre AS persona
+       FROM llamadas ll
+       LEFT JOIN leads l ON l.id = ll.lead_id AND l.deleted_at IS NULL
+       LEFT JOIN users u ON u.id = ll.user_id
+      WHERE ll.project_id = ANY($1::int[]) ${deQuien}
+      ORDER BY ll.inicio DESC, ll.id DESC
+      LIMIT ${Number(limite)}`,
+    params
+  );
+  return rows;
+}

@@ -3,6 +3,7 @@ import {
   Phone, PhoneCall, PhoneSlash, PhoneIncoming, Microphone, MicrophoneSlash, X, WarningCircle,
 } from '@phosphor-icons/react';
 import { getEstado, pedirTelefono, marcar, getLinea, seguirLinea, type CampusZadarma } from '../api/zadarma.api';
+import HistorialDeLlamadas from './HistorialDeLlamadas';
 import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
 
 /*
@@ -21,7 +22,7 @@ import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
 */
 
 type Fase = 'conectando' | 'listo' | 'marcando' | 'entrante' | 'hablando';
-type Empresa = { clave: string; nombre: string; projectId: number; extension: string };
+type Empresa = { clave: string; nombre: string; projectId: number; issuerId: number | null; extension: string };
 
 const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
 const ESPERA_AL_CONECTAR_MS = 30_000;
@@ -42,7 +43,7 @@ export function empresasDe(lista: CampusZadarma[]): Empresa[] {
   for (const c of lista) {
     if (!c.extension) continue;
     const clave = `${c.issuer_id ?? `c${c.project_id}`}|${c.extension}`;
-    if (!m.has(clave)) m.set(clave, { clave, nombre: c.empresa || 'Zadarma', projectId: c.project_id, extension: c.extension });
+    if (!m.has(clave)) m.set(clave, { clave, nombre: c.empresa || 'Zadarma', projectId: c.project_id, issuerId: c.issuer_id ?? null, extension: c.extension });
   }
   return [...m.values()];
 }
@@ -69,6 +70,7 @@ export default function TelefonoZadarma() {
   const [segundos, setSegundos] = useState(0);
   // Otra persona llamando por la misma extensión, y desde cuándo; `enEspera`, la ficha que se quiso llamar.
   const [ocupada, setOcupada] = useState<{ nombre: string; desde: number } | null>(null);
+  const [historial, setHistorial] = useState(false);
   const [enEspera, setEnEspera] = useState<PeticionDeLlamada | null>(null);
   const iframe = useRef<HTMLIFrameElement>(null);
   const pendiente = useRef<PeticionDeLlamada | null>(null);
@@ -243,9 +245,11 @@ export default function TelefonoZadarma() {
     else if (!enLlamada) { setEnEspera(null); setNumero((n) => n + t); }
   };
   // Cerrar el panel desconecta el teléfono; en llamada no se puede cerrar sin colgar.
-  const cerrar = () => { setAbierto(false); setMarco(null); setFase('conectando'); setError(null); setAviso(null); setCon(null); setNumero(''); setOcupada(null); setEnEspera(null); pendiente.current = null; };
+  const cerrar = () => { setAbierto(false); setMarco(null); setFase('conectando'); setError(null); setAviso(null); setCon(null); setNumero(''); setOcupada(null); setEnEspera(null); setHistorial(false); pendiente.current = null; };
 
   if (!abierto) return null;
+  // En llamada mandan los botones de la llamada, aunque se estuviera mirando el historial.
+  const enHistorial = historial && !enLlamada && !!actual;
   const estado = {
     conectando: 'Conectando…', listo: 'Listo para llamar', marcando: 'Llamando…', entrante: 'Te están llamando', hablando: `Hablando · ${reloj(segundos)}`,
   }[fase];
@@ -280,11 +284,22 @@ export default function TelefonoZadarma() {
           </label>
         )}
 
+        {actual && !enLlamada && (
+          <div role="tablist" aria-label="Teléfono" className="flex gap-1 rounded-md bg-muted p-0.5">
+            {[false, true].map((h) => (
+              <button key={String(h)} type="button" role="tab" aria-selected={historial === h} onClick={() => setHistorial(h)}
+                className={`h-7 flex-1 rounded text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${historial === h ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                {h ? 'Historial' : 'Llamar'}
+              </button>
+            ))}
+          </div>
+        )}
+
         {con && enLlamada && <p className="truncate text-center text-sm font-medium">{con}</p>}
-        <input type="tel" value={numero} readOnly={enLlamada} onChange={(e) => { setEnEspera(null); setNumero(e.target.value); }}
+        {!enHistorial && <input type="tel" value={numero} readOnly={enLlamada} onChange={(e) => { setEnEspera(null); setNumero(e.target.value); }}
           onKeyDown={(e) => { if (e.key === 'Enter') llamarAlEscrito(); }}
           aria-label="Número al que llamar" placeholder="+34 600 000 000"
-          className="h-10 w-full rounded-md border border-border bg-card px-3 text-center text-lg tabular-nums" />
+          className="h-10 w-full rounded-md border border-border bg-card px-3 text-center text-lg tabular-nums" />}
 
         {error && (
           <div role="alert" className="flex gap-1.5 rounded-md bg-destructive-soft p-2 text-xs text-destructive-soft-foreground">
@@ -306,16 +321,20 @@ export default function TelefonoZadarma() {
         )}
         {aviso && !error && <p className="text-center text-xs text-muted-foreground">{aviso}</p>}
 
-        <div className="grid grid-cols-3 gap-1.5">
+        {enHistorial && (
+          <HistorialDeLlamadas cuenta={actual} bloqueado={fase !== 'listo' || !!ocupada} onLlamar={(p) => { setHistorial(false); setNumero(''); hacerLlamada(p); }} />
+        )}
+
+        {!enHistorial && <div className="grid grid-cols-3 gap-1.5">
           {TECLAS.map((t) => (
             <button key={t} type="button" onClick={() => pulsarTecla(t)} aria-label={`Tecla ${t}`}
               className="h-9 rounded-md border border-border bg-card text-base font-medium hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {t}
             </button>
           ))}
-        </div>
+        </div>}
 
-        <div className="flex items-center justify-center gap-4">
+        {!enHistorial && <div className="flex items-center justify-center gap-4">
           {fase === 'entrante' && (
             <button type="button" onClick={() => ordenar('contestar')} aria-label="Contestar" title="Contestar"
               className={`${redondo} bg-success text-success-foreground animate-pulse`}><PhoneIncoming size={22} weight="fill" /></button>
@@ -334,7 +353,7 @@ export default function TelefonoZadarma() {
             <button type="button" onClick={llamarAlEscrito} disabled={fase !== 'listo' || !!ocupada || (!enEspera && !numero.trim())} aria-label="Llamar" title="Llamar"
               className={`${redondo} bg-success text-success-foreground`}><PhoneCall size={22} weight="fill" /></button>
           )}
-        </div>
+        </div>}
       </div>
     </section>
   );

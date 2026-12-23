@@ -1,7 +1,7 @@
 import * as service from './zadarma.service.js';
 import * as model from './zadarma.model.js';
 import * as empresa from './zadarma.empresa.js';
-import { llamarSchema, telefonoSchema, marcarSchema, lineaSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
+import { llamarSchema, telefonoSchema, marcarSchema, lineaSchema, historialSchema, extensionesSchema, avisoSchema, issuerSchema, cuentaSchema, extensionesEmpresaSchema } from './zadarma.validation.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { logger } from '../../shared/utils/logger.js';
 import pool from '../../shared/config/db.js';
@@ -70,6 +70,18 @@ export async function reporte(req, res, next) {
     const { projectIds, responsableId } = await ambitoDeActividad(req);
     const periodo = periodoDeActividad(req);
     res.json({ success: true, data: await service.reporte({ projectIds, responsableId, ...periodo }) });
+  } catch (err) { next(err); }
+}
+
+// GET /api/zadarma/historial?issuerId|projectId&mias=1|0
+// El mismo ámbito que el reporte: una gestora recibe solo lo suyo, pida lo que pida.
+export async function historial(req, res, next) {
+  try {
+    const { mias } = validar(historialSchema, req.query);
+    const { projectIds, responsableId } = await ambitoDeActividad(req);
+    const llamadas = await model.ultimasLlamadas({ projectIds, responsableId: mias === '1' ? req.user.userId : responsableId });
+    const suyas = responsableId == null ? null : [responsableId].flat();
+    res.json({ success: true, data: { ve_mas: !suyas || suyas.length > 1, llamadas } });
   } catch (err) { next(err); }
 }
 
