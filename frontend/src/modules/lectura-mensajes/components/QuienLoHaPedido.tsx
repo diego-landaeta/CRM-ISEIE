@@ -31,6 +31,15 @@ const MOTIVO: Record<string, string> = {
   conector: 'Se creó otra o se quitó la conexión',
 };
 
+/** Qué pasó. Si se le negó siempre, ni leyó ni guardó: lo intentó. */
+export function quePaso(p: PasoControl): string {
+  if (p.fallos && p.fallos === p.veces) {
+    if (p.que === 'lectura') return 'Claude intentó leer los chats con su cuenta';
+    if (p.que === 'guardado') return 'Claude intentó guardar pendientes con su cuenta';
+  }
+  return QUE[p.que] ?? p.que;
+}
+
 /** Cómo acabó: vacío cuando no hay nada que contar. */
 export function resultado(p: PasoControl): string {
   if (p.que === 'anulada') return MOTIVO[p.detalle ?? ''] ?? '';
@@ -83,7 +92,7 @@ export default function QuienLoHaPedido({ empresaId, nombre, recargar }: {
                   <tr key={`${f.cuando}-${f.que}-${i}`} className="border-b border-border/60 last:border-0 align-top">
                     <td className="py-1.5 pr-3 whitespace-nowrap text-muted-foreground tabular-nums">{cuando(f.cuando)}</td>
                     <td className="py-1.5 px-3 font-medium">{f.persona ?? 'Usuario borrado'}</td>
-                    <td className="py-1.5 px-3">{QUE[f.que] ?? f.que}</td>
+                    <td className="py-1.5 px-3">{quePaso(f)}</td>
                     <td className={`py-1.5 pl-3 ${f.fallos ? 'text-destructive' : 'text-muted-foreground'}`}>{resultado(f)}</td>
                   </tr>
                 ))}
