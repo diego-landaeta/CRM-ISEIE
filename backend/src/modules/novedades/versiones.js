@@ -13,6 +13,29 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.21",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.21",
+    "intro": "La app de escritorio de WhatsApp.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "Conecta tu WhatsApp desde tu ordenador",
+            "texto": "En WhatsApp › App de escritorio se descarga la app de Windows. Entras con tu correo y contraseña del CRM, escaneas el QR con el móvil y tus conversaciones del trabajo se guardan en el CRM.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.20",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.20",

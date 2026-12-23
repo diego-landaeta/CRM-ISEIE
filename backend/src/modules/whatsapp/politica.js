@@ -114,3 +114,12 @@ export const _olvidarModos = () => modoPorInstancia.clear();
 if (!seAceptanGrupos()) {
   logger.info('WhatsApp: los grupos NO entran (WHATSAPP_GRUPOS=no)');
 }
+
+/**
+ * ¿Es la cuenta de un usuario de OTRO entorno (`testeo-u443` visto desde `crm`)?
+ * Solo se mira la forma `<prefijo>-u<id>`: cualquier otro nombre pasa.
+ */
+export const esDeOtroEntorno = (nombre) => {
+  const m = /^(.+)-u\d+$/.exec(String(nombre || ''));
+  return Boolean(m) && m[1] !== (process.env.EVOLUTION_INSTANCIA || 'crm');
+};
