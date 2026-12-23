@@ -573,7 +573,7 @@ async function testSupabase(accessToken, projectRef) {
 }
 
 /** ¿Es una zona horaria IANA que existe? (`Europe/Madrid` sí; `Europe/Madird`, no). */
-function zonaHorariaValida(zona) {
+export function zonaHorariaValida(zona) {
   if (!/^[A-Za-z_]+(?:\/[A-Za-z0-9_+-]+){0,2}$/.test(zona)) return false;
   try {
     new Intl.DateTimeFormat('en', { timeZone: zona });
@@ -604,7 +604,7 @@ async function testZadarma(clave, config) {
     return { ok: false, message: err.status === 401 ? 'Clave o secreto no válidos (401).' : err.message };
   }
 }
-export { testZadarma as testZadarmaParaPruebas };
+export { testZadarma as testZadarmaParaPruebas, testZadarma as probarZadarma };
 
 async function testBrevo(apiKey) {
   // /v3/account es read-only. Devuelve 401 si la key es mala.

@@ -146,6 +146,15 @@ export const SECCIONES = [
         ],
       },
       {
+        // Zadarma (gemela de CRM#137): la centralita. Llamar es sobre lo suyo (el servicio recorta a
+        // sus prospectos con la sesión, como la ficha); la extensión de cada una la pone un admin en
+        // Integraciones (`integrations.edit`) y el reporte va con Reportes (`reports.mis_informes`).
+        clave: 'zadarma', nombre: 'Llamadas (Zadarma)', acciones: [
+          a('llamar', 'Llamar con Zadarma', 'Llamar a sus prospectos por la centralita, con su extensión; la llamada se apunta sola al colgar.', TODOS,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'] }),
+        ],
+      },
+      {
         clave: 'ventas', nombre: 'Ventas', acciones: [
           a('view', 'Ver sus ventas', 'Sus cifras: por cliente, por producto, facturado y su evolución.', TODOS),
           a('registrar', 'Registrar una venta', 'Apuntar una venta nueva desde Ventas.', COMERCIAL),
@@ -477,6 +486,7 @@ export const SECCIONES = [
         // facturas. Solo admin y superadmin (Manuel, 05/10): es actividad de personas.
         clave: 'monitask', nombre: 'Monitask', acciones: [
           a('view', 'Ver la actividad de Monitask', 'Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas).', ADMIN),
+          a('capturas', 'Ver las capturas de Monitask', 'Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda.', ADMIN, { requiere: ['monitask.view'] }),
           a('configurar', 'Configurar Monitask', 'Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM.', ADMIN, { independiente: true }),
         ],
       },

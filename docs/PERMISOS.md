@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1090 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1104 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -887,6 +887,8 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | emparejar | `PATCH /api/monitask/personas/:id` | (no existía) | (ruta nueva) | `monitask.configurar` |
 | actividad | `GET /api/monitask/actividad` | (no existía) | (ruta nueva) | `monitask.view` |
 | dias | `GET /api/monitask/actividad/:id/dias` | (no existía) | (ruta nueva) | `monitask.view` |
+| detalleDelDia | `GET /api/monitask/actividad/:id/dias/:dia` | (no existía) | (ruta nueva) | `monitask.view` |
+| captura | `GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms` | (no existía) | (ruta nueva) | `monitask.capturas` |
 | cotejo | `GET /api/monitask/cotejo` | (no existía) | (ruta nueva) | `monitask.view` |
 | vueltaOAuth | `GET /api/monitask/oauth/callback` | (no existía) | (ruta nueva) | — |
 
@@ -1527,10 +1529,22 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | eco | `GET /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
 | aviso | `POST /api/zadarma/webhook` | (no existía) | (ruta nueva) | — |
 | llamar | `POST /api/zadarma/llamar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| telefono | `POST /api/zadarma/telefono` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| marcar | `POST /api/zadarma/marcar` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| linea | `GET /api/zadarma/linea/:campus` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| seguirLinea | `POST /api/zadarma/linea` | (no existía) | (ruta nueva) | `zadarma.llamar` |
+| historial | `GET /api/zadarma/historial` | (no existía) | (ruta nueva) | `zadarma.llamar` |
 | estado | `GET /api/zadarma/estado` | (no existía) | (ruta nueva) | `zadarma.llamar` |
 | reporte | `GET /api/zadarma/reporte` | (no existía) | (ruta nueva) | `reports.mis_informes` |
 | extensiones | `GET /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
 | guardarExtensiones | `PUT /api/zadarma/extensiones` | (no existía) | (ruta nueva) | `integrations.edit` |
+| empresas | `GET /api/zadarma/empresas` | (no existía) | (ruta nueva) | `integrations.view` |
+| (anónima) | `PUT /api/zadarma/empresas/:issuerId` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `POST /api/zadarma/empresas/:issuerId/probar` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `DELETE /api/zadarma/empresas/:issuerId` | (no existía) | (ruta nueva) | `integrations.edit` |
+| (anónima) | `GET /api/zadarma/empresas/:issuerId/centralita` | (no existía) | (ruta nueva) | `integrations.view` |
+| (anónima) | `GET /api/zadarma/empresas/:issuerId/extensiones` | (no existía) | (ruta nueva) | `integrations.view` |
+| (anónima) | `PUT /api/zadarma/empresas/:issuerId/extensiones` | (no existía) | (ruta nueva) | `integrations.edit` |
 
 # Catálogo de permisos
 
@@ -1589,6 +1603,12 @@ lo que pide para tener sentido (editar pide ver).
 | Plantillas compartidas | `whatsapp.plantillas_compartidas` | Crear y cambiar las plantillas de todo el equipo, y las de otras personas. | Admin, Soporte | `whatsapp.plantillas` |
 | Forma de los avisos | `whatsapp.forma_avisos` | Ver y reiniciar cómo llegan los avisos de WhatsApp (diagnóstico). | Soporte |  |
 | Evaluar los chats con IA | `whatsapp.evaluar_ia` | Desde Claude conectado por MCP: leer los chats de la lista de seguimiento de WhatsApp de sus campus y guardar en qué punto se quedó cada uno, la objeción pendiente y un mensaje propuesto. No envía nada. · nunca: Tutor, Colaborador, Tutor redactor | solo superadmin | `mcp.usar` |
+
+### Llamadas (Zadarma)
+
+| Permiso | Clave | Qué deja hacer | De serie | Necesita |
+|---|---|---|---|---|
+| Llamar con Zadarma | `zadarma.llamar` | Llamar a sus prospectos por la centralita, con su extensión; la llamada se apunta sola al colgar. · nunca: Tutor, Colaborador, Tutor redactor | Admin, Gestora, Soporte, Project manager, Líder de equipo |  |
 
 ### Llamadas (Zadarma)
 
@@ -1889,6 +1909,7 @@ lo que pide para tener sentido (editar pide ver).
 | Permiso | Clave | Qué deja hacer | De serie | Necesita |
 |---|---|---|---|---|
 | Ver la actividad de Monitask | `monitask.view` | Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas). | Admin |  |
+| Ver las capturas de Monitask | `monitask.capturas` | Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda. | Admin | `monitask.view` |
 | Configurar Monitask | `monitask.configurar` | Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM. | Admin |  |
 
 ### Integraciones

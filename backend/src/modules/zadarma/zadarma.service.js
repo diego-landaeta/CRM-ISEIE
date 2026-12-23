@@ -1,5 +1,6 @@
 import * as model from './zadarma.model.js';
-import { pedirCallback, firmaDelAvisoValida, huellaDelAviso } from './zadarma.client.js';
+import { pedirCallback, claveDelTelefono, firmaDelAvisoValida, huellaDelAviso } from './zadarma.client.js';
+import { cogerLinea, quienLlama, soltarLinea } from './zadarma.linea.js';
 import { explicarPermisosRecordados } from '../permissions/permissions.service.js';
 import { addInteraction } from '../leads/lead.service.js';
 import { AppError } from '../../shared/utils/AppError.js';
@@ -48,20 +49,101 @@ async function exigirQueSeaSuyo(user, lead) {
   }
 }
 
+/** La cuenta del campus y la extensión de esta persona en él. Sin una de las dos, 409. */
+async function cuentaYExtension(user, projectId) {
+  const credenciales = await model.credencialesDelCampus(projectId);
+  if (!credenciales) {
+    throw new AppError('Zadarma no está conectado en este campus. Lo conecta un admin en Integraciones.', 409, 'ZADARMA_NO_CONECTADO');
+  }
+  const extension = await model.extensionDe(user.userId, projectId);
+  if (!extension) {
+    throw new AppError('No tienes extensión de Zadarma en este campus. Pídesela a un admin (Integraciones › Zadarma).', 409, 'SIN_EXTENSION');
+  }
+  return { credenciales, extension };
+}
+
+/** El dominio de este CRM, que es el que hay que autorizar en Zadarma. */
+export function dominioDelCrm(env = process.env) {
+  try { return new URL(env.CRM_BASE_URL).hostname; } catch { return null; }
+}
+
+/** POST /api/zadarma/telefono: la clave temporal para hablar desde el navegador. */
+export async function telefono(user, projectId) {
+  const { credenciales, extension } = await cuentaYExtension(user, projectId);
+  const dominio = dominioDelCrm();
+  if (!dominio) throw new AppError('Falta CRM_BASE_URL en el servidor.', 503, 'SIN_DOMINIO');
+  try {
+    return { extension, ...await claveDelTelefono(credenciales, { extension, dominio }) };
+  } catch (err) {
+    logger.warn({ projectId, err: err.message }, 'zadarma: no dio la clave del teléfono');
+    throw new AppError(`Zadarma no ha abierto el teléfono: ${err.message.replace(/^Zadarma:\s*/, '')}`, 502, 'ZADARMA_FALLO');
+  }
+}
+
+/**
+ * POST /api/zadarma/marcar: justo antes de marcar en el navegador. Dice a qué número
+ * y deja apuntado quién llama: la extensión puede ser de varias personas, y es lo que
+ * usa el aviso de fin para saber de quién es la llamada. De una ficha, el teléfono de
+ * la ficha (y solo si es suya); escrito a mano, con el prefijo del país.
+ */
+export async function marcar(user, { leadId = null, projectId = null, numero: escrito = null }) {
+  let campus = projectId;
+  let telefonoCrudo = escrito;
+  if (leadId) {
+    const lead = await model.leadParaLlamar(leadId);
+    if (!lead) throw new AppError('Contacto no encontrado', 404, 'NOT_FOUND');
+    await exigirQueSeaSuyo(user, lead);
+    campus = lead.project_id;
+    telefonoCrudo = lead.telefono;
+  }
+  const { credenciales, extension } = await cuentaYExtension(user, campus);
+  const numero = numeroParaZadarma(telefonoCrudo);
+  if (!numero) {
+    throw new AppError(leadId ? 'Este contacto no tiene un teléfono al que se pueda llamar.' : 'Ese número no es válido.', 400, 'SIN_TELEFONO');
+  }
+  // Sin «+» ni «00» y con diez cifras o menos falta el país: se llamaría a otro sitio.
+  if (!leadId && !/^\s*(\+|00)/.test(escrito) && numero.length <= 10) {
+    throw new AppError('Pon el prefijo del país delante, por ejemplo +34 para España.', 400, 'FALTA_PREFIJO');
+  }
+  // La extensión puede ser de todo el equipo: una llamada a la vez.
+  const clave = claveDeLinea(credenciales, extension);
+  const nombre = await model.nombreDe(user.userId);
+  const otra = cogerLinea(clave, { userId: user.userId, nombre, nueva: true });
+  if (otra) throw new AppError(`Hay una llamada en proceso: ${otra.nombre} está llamando. Espera a que termine.`, 409, 'LINEA_OCUPADA');
+  try {
+    await model.apuntarPedida({ projectId: campus, leadId, userId: user.userId, extension, numero });
+  } catch (err) {
+    soltarLinea(clave, user.userId);
+    throw err;
+  }
+  return { extension, numero: `+${numero}`, lead_id: leadId };
+}
+
+/** La línea es la extensión DENTRO de su cuenta: la 100 de otra empresa es otra línea. */
+const claveDeLinea = (credenciales, extension) => `${credenciales.clave}|${extension}`;
+
+/** GET /api/zadarma/linea/:projectId: quién está llamando ahora por la extensión de esta persona, o null. */
+export async function linea(user, projectId) {
+  const { credenciales, extension } = await cuentaYExtension(user, projectId);
+  return quienLlama(claveDeLinea(credenciales, extension), user.userId);
+}
+
+/** POST /api/zadarma/linea: «sigo hablando» (cada 20 s) o «he colgado». */
+export async function seguirLinea(user, projectId, sigue) {
+  const { credenciales, extension } = await cuentaYExtension(user, projectId);
+  const clave = claveDeLinea(credenciales, extension);
+  if (sigue) return cogerLinea(clave, { userId: user.userId, nombre: await model.nombreDe(user.userId) });
+  soltarLinea(clave, user.userId);
+  return null;
+}
+
 /** POST /api/zadarma/llamar */
 export async function llamar(user, leadId) {
   const lead = await model.leadParaLlamar(leadId);
   if (!lead) throw new AppError('Contacto no encontrado', 404, 'NOT_FOUND');
   await exigirQueSeaSuyo(user, lead);
 
-  const credenciales = await model.credencialesDelCampus(lead.project_id);
-  if (!credenciales) {
-    throw new AppError('Zadarma no está conectado en este campus. Lo conecta un admin en Integraciones.', 409, 'ZADARMA_NO_CONECTADO');
-  }
-  const extension = await model.extensionDe(user.userId, lead.project_id);
-  if (!extension) {
-    throw new AppError('No tienes extensión de Zadarma en este campus. Pídesela a un admin (Integraciones › Zadarma).', 409, 'SIN_EXTENSION');
-  }
+  const { credenciales, extension } = await cuentaYExtension(user, lead.project_id);
   const numero = numeroParaZadarma(lead.telefono);
   if (!numero) throw new AppError('Este contacto no tiene un teléfono al que se pueda llamar.', 400, 'SIN_TELEFONO');
 
@@ -141,8 +223,8 @@ export async function registrarAviso(cuerpo, firma) {
 
   const projectIds = candidatos.map((c) => c.projectId);
   const zonaHoraria = candidatos[0].zonaHoraria;
-  const gestora = await model.gestoraDeLaExtension(extension, projectIds);
   const cola9 = numeroCrudo.replace(/\D/g, '').slice(-9);
+  const gestora = await model.gestoraDeLaExtension({ extension, projectIds, cola9, inicio, zonaHoraria });
   const lead = cola9.length === 9
     ? await model.leadDeLaLlamada({ cola9, userId: gestora?.userId, projectIds, inicio, zonaHoraria })
     : null;
