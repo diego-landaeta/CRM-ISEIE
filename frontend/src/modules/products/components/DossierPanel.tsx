@@ -86,7 +86,7 @@ export default function DossierPanel({ productId, projectId }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div data-recorrido="producto-dossier" className="space-y-4">
       <h3 className="text-lg font-semibold">Dossier PDF</h3>
 
       {activeDossier && (
@@ -125,6 +125,7 @@ export default function DossierPanel({ productId, projectId }) {
       )}
 
       {puedeSubir && <div
+        data-recorrido="producto-subir"
         {...getRootProps()}
         className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
           isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50'

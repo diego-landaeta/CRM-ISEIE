@@ -20,6 +20,7 @@ import { RECORRIDOS_GESTORA_H } from '@/shared/lib/recorridosGestoraH';
 import { RECORRIDOS_GESTORA_I } from '@/shared/lib/recorridosGestoraI';
 import { RECORRIDOS_GESTORA_J } from '@/shared/lib/recorridosGestoraJ';
 import { RECORRIDOS_GESTORA_K } from '@/shared/lib/recorridosGestoraK';
+import { RECORRIDOS_GESTORA_L } from '@/shared/lib/recorridosGestoraL';
 
 /*
   El cartel del recorrido en el móvil (testeo del 18/11, CRM#908): a 375 px, en
@@ -286,6 +287,15 @@ describe('a 375 px, todos los recorridos, paso a paso', () => {
   it('entre ellos, el Manual, «Cómo se usa» de WhatsApp, Pregunta a tus datos, el Árbol de productos y Actividad (#619, tanda M), con todos sus pasos', () => {
     expect(Object.keys(RECORRIDOS_GESTORA_K)).toEqual(['manual', 'whatsapp-ayuda', 'preguntar', 'productos-arbol', 'actividad']);
     for (const r of Object.values(RECORRIDOS_GESTORA_K)) {
+      const fila = TODOS.find(([id]) => id === r.id);
+      expect(fila, r.id).toBeTruthy();
+      expect(fila[1]).toHaveLength(r.pasos.length);
+    }
+  });
+
+  it('entre ellos, Certificaciones, los de las tutoras, Formaciones y la ficha de producto (#619, tanda O), con todos sus pasos', () => {
+    expect(Object.keys(RECORRIDOS_GESTORA_L)).toEqual(['certificaciones', 'corregir-tarea', 'curso-completo', 'formaciones', 'ficha-producto']);
+    for (const r of Object.values(RECORRIDOS_GESTORA_L)) {
       const fila = TODOS.find(([id]) => id === r.id);
       expect(fila, r.id).toBeTruthy();
       expect(fila[1]).toHaveLength(r.pasos.length);

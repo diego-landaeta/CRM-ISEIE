@@ -517,7 +517,8 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       <AvisoDireccionPublica conexion={conexion} />
 
       {/* Resumen de todos los campus de este CRM. */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {/* Lo que señala el recorrido de Certificaciones (#619, tanda O), en `data-recorrido`; su botón va en la cabecera de Matrículas. */}
+      <div data-recorrido="certificaciones-cifras" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard icon={HourglassMedium} iconBg="bg-info-soft text-info-soft-foreground" label="Por decidir" value={campus ? totales.porDecidir.toLocaleString('es') : '…'} />
         <KpiCard icon={SealCheck} iconBg="bg-success-soft text-success-soft-foreground" label="Listas para emitir" value={campus ? totales.aprobadasSinEmitir.toLocaleString('es') : '…'} />
         <KpiCard icon={XCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground" label="Rechazadas" value={campus ? totales.rechazadas.toLocaleString('es') : '…'} />
@@ -530,7 +531,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
       </div>
 
       {/* Los campus. */}
-      <section className="space-y-3">
+      <section data-recorrido="certificaciones-campus" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-semibold">Campus <span className="font-normal text-muted-foreground">· {campus?.length ?? '…'}</span></h2>
           <span className="text-xs text-muted-foreground">Elige un campus para ver sus cursos y sus alumnos</span>
@@ -611,7 +612,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
           )}
 
           <Card padding="none">
-            <CardSection className="flex flex-wrap items-center gap-3">
+            <CardSection data-recorrido="certificaciones-curso" className="flex flex-wrap items-center gap-3">
               <LogoCampus c={elegido} size={36} />
               <div className="min-w-0">
                 <div className="text-xs text-muted-foreground">Alumnos de</div>
@@ -627,7 +628,7 @@ export default function CertifexEmisionesPage({ embebida = false, puedeEditar = 
                 </Button>
               )}
             </CardSection>
-            <CardSection className="flex flex-wrap items-center gap-2">
+            <CardSection data-recorrido="certificaciones-alumnos" className="flex flex-wrap items-center gap-2">
               {ESTADOS.map((e) => (
                 <Pestana key={e.clave} activa={estado === e.clave} cuenta={ambito ? e.cuenta(ambito) : undefined}
                   onClick={() => { setEstado(e.clave); setPagina(1); }}>
