@@ -73,6 +73,12 @@ export interface DiaPersona {
   tareas: Array<{ nombre: string; proyecto: string; horas: number }>;
 }
 
+/** Un día al abrirlo. `capturas`: la hora (ms) de cada una; null, sin permiso para verlas. */
+export interface DetalleDia {
+  tramos: Array<{ inicio: string; fin: string; segundos: number; proyecto: string | null; tarea: string | null; manual: boolean }>;
+  capturas: number[] | null;
+}
+
 export interface FilaCotejo {
   colaborador_id: number;
   nombre: string;
@@ -148,6 +154,10 @@ export const monitaskApi = {
     client.get(`/monitask/actividad?${qs}`) as Promise<ApiResponse<ActividadPersona[]>>,
   dias: (id: number, qs: URLSearchParams) =>
     client.get(`/monitask/actividad/${id}/dias?${qs}`) as Promise<ApiResponse<{ persona: { monitask_id: number; nombre: string }; dias: DiaPersona[] }>>,
+  detalleDelDia: (id: number, dia: string) =>
+    client.get(`/monitask/actividad/${id}/dias/${dia}`) as Promise<ApiResponse<DetalleDia>>,
+  captura: (id: number, dia: string, ms: number) =>
+    client.get(`/monitask/actividad/${id}/dias/${dia}/capturas/${ms}`, { responseType: 'blob' }) as unknown as Promise<Blob>,
   cotejo: (mes: string) => client.get(`/monitask/cotejo?mes=${mes}`) as Promise<ApiResponse<Cotejo>>,
   personas: () => client.get('/monitask/personas') as Promise<ApiResponse<Personas>>,
   emparejar: (id: number, body: { colaborador_id?: number | null; user_id?: number | null; ninguno?: boolean }) =>

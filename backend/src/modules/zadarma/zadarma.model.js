@@ -80,8 +80,11 @@ export async function credencialesDeTodos() {
  */
 export async function estadoParaLaPersona(userId, campus) {
   const { rows } = await query(
-    `SELECT pi.project_id, up.zadarma_extension AS extension
+    `SELECT pi.project_id, up.zadarma_extension AS extension,
+            p.sociedad_emisora_id AS issuer_id, COALESCE(i.razon_social, p.nombre) AS empresa
        FROM project_integrations pi
+       JOIN projects p ON p.id = pi.project_id
+       LEFT JOIN invoice_issuers i ON i.id = p.sociedad_emisora_id
        LEFT JOIN user_projects up
               ON up.project_id = pi.project_id AND up.user_id = $1 AND up.active
       WHERE pi.provider = 'zadarma' AND pi.active
@@ -91,7 +94,13 @@ export async function estadoParaLaPersona(userId, campus) {
       ORDER BY pi.project_id`,
     [userId, campus]
   );
-  return rows.map((r) => ({ project_id: Number(r.project_id), extension: r.extension || null }));
+  return rows.map((r) => ({
+    project_id: Number(r.project_id),
+    extension: r.extension || null,
+    // La cuenta es de la empresa: el teléfono deja elegir desde cuál se llama.
+    issuer_id: r.issuer_id == null ? null : Number(r.issuer_id),
+    empresa: r.empresa || null,
+  }));
 }
 
 /** ¿Alguno de estos campus tiene Zadarma conectado? */

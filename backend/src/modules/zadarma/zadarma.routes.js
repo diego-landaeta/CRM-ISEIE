@@ -30,6 +30,9 @@ router.use(function projectIdConFormato(req, _res, next) {
 
 // Llamar a un prospecto suyo. Qué prospecto es suyo lo decide el servicio con la sesión.
 router.post('/llamar', puede('zadarma.llamar'), ctrl.llamar);
+// Hablar desde el propio CRM, con el micrófono del navegador (Diego, 23/12/2026).
+router.post('/telefono', puede('zadarma.llamar'), ctrl.telefono);
+router.post('/marcar', puede('zadarma.llamar'), ctrl.marcar);
 // Dónde puede llamar quien pregunta y con qué extensión (para enseñar o no el botón).
 router.get('/estado', puede('zadarma.llamar'), ctrl.estado);
 // Llamadas por gestora y periodo, con el ámbito de «Actividad por comercial» (#203).

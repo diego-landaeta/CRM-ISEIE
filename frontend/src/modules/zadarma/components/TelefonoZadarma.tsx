@@ -1,0 +1,279 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Phone, PhoneCall, PhoneSlash, PhoneIncoming, Microphone, MicrophoneSlash, X, WarningCircle,
+} from '@phosphor-icons/react';
+import { getEstado, pedirTelefono, marcar, type CampusZadarma } from '../api/zadarma.api';
+import { EVENTO_TELEFONO, type PeticionDeLlamada } from '../lib/telefono';
+
+/*
+  EL TELÉFONO DEL CRM (Diego, 23/12/2026: «tenemos que llamar desde el CRM»).
+
+  Se habla desde el navegador, con el micrófono, sin instalar nada: el número de una
+  ficha con su botón «Zadarma», o uno escrito aquí. Por dentro es el teléfono web de
+  Zadarma, metido en un marco que no se ve (public/telefono-zadarma.html); aquí están
+  los botones. Al colgar, la llamada se apunta sola, como antes, con el aviso de Zadarma.
+
+  El teléfono se conecta al abrirlo, no al entrar en el CRM: la extensión puede ser de
+  varias personas y, conectado, también le entran las llamadas.
+*/
+
+type Fase = 'conectando' | 'listo' | 'marcando' | 'entrante' | 'hablando';
+type Empresa = { clave: string; nombre: string; projectId: number; extension: string };
+
+const TECLAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+const ESPERA_AL_CONECTAR_MS = 30_000;
+const FIN: Record<string, string> = {
+  busy: 'Comunica.', rejected: 'No ha cogido la llamada.', canceled: 'Llamada terminada.', fin: 'Llamada terminada.',
+};
+const reloj = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+const motivo = (e: unknown) => {
+  const err = e as { data?: { error?: string }; message?: string };
+  return err?.data?.error || err?.message || 'Error de red';
+};
+
+/** Las cuentas desde las que puede llamar esta persona: una por empresa, no por campus. */
+export function empresasDe(lista: CampusZadarma[]): Empresa[] {
+  const m = new Map<string, Empresa>();
+  for (const c of lista) {
+    if (!c.extension) continue;
+    const clave = `${c.issuer_id ?? `c${c.project_id}`}|${c.extension}`;
+    if (!m.has(clave)) m.set(clave, { clave, nombre: c.empresa || 'Zadarma', projectId: c.project_id, extension: c.extension });
+  }
+  return [...m.values()];
+}
+
+export default function TelefonoZadarma() {
+  const [abierto, setAbierto] = useState(false);
+  const [lista, setLista] = useState<CampusZadarma[]>([]);
+  const [elegida, setElegida] = useState('');
+  // La cuenta conectada en el marco; null, sin conectar. `vuelta` lo recarga entero.
+  const [marco, setMarco] = useState<{ clave: string; vuelta: number } | null>(null);
+  const [fase, setFase] = useState<Fase>('conectando');
+  const [numero, setNumero] = useState('');
+  const [con, setCon] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mudo, setMudo] = useState(false);
+  const [desde, setDesde] = useState<number | null>(null);
+  const [segundos, setSegundos] = useState(0);
+  const iframe = useRef<HTMLIFrameElement>(null);
+  const pendiente = useRef<PeticionDeLlamada | null>(null);
+  const faseRef = useRef<Fase>('conectando');
+  faseRef.current = fase;
+  const marcoRef = useRef(marco);
+  marcoRef.current = marco;
+  const empresas = useMemo(() => empresasDe(lista), [lista]);
+  const actual = empresas.find((e) => e.clave === elegida) || empresas[0] || null;
+  const enLlamada = fase === 'marcando' || fase === 'hablando' || fase === 'entrante';
+
+  const ordenar = useCallback((orden: string, datos: Record<string, unknown> = {}) => {
+    iframe.current?.contentWindow?.postMessage({ orden, ...datos }, window.location.origin);
+  }, []);
+
+  const conectar = useCallback((clave: string) => {
+    setError(null); setAviso(null); setFase('conectando'); setMudo(false); setDesde(null);
+    setMarco((m) => ({ clave, vuelta: (m?.vuelta ?? 0) + 1 }));
+  }, []);
+
+  const hacerLlamada = useCallback(async (p: PeticionDeLlamada) => {
+    setError(null); setAviso(null); setMudo(false); setDesde(null); setSegundos(0);
+    setCon(p.nombre || null); setFase('marcando');
+    try {
+      // Primero se apunta quién llama y a qué número; después se marca.
+      const r = await marcar(p.leadId ? { lead_id: p.leadId } : { project_id: p.projectId, numero: p.numero || '' });
+      setNumero(r.numero);
+      ordenar('marcar', { numero: r.numero });
+    } catch (e) {
+      setFase('listo'); setCon(null); setError(motivo(e));
+    }
+  }, [ordenar]);
+
+  // Alguien pide el teléfono: el botón de la cabecera (sin número) o el de una ficha.
+  useEffect(() => {
+    const alPedir = async (ev: Event) => {
+      const p = ((ev as CustomEvent).detail || null) as PeticionDeLlamada | null;
+      setAbierto(true);
+      if (['marcando', 'hablando', 'entrante'].includes(faseRef.current)) {
+        if (p) setAviso('Ya hay una llamada en curso. Cuelga antes de hacer otra.');
+        return;
+      }
+      const l = await getEstado();
+      setLista(l);
+      const es = empresasDe(l);
+      const suya = p && l.find((c) => c.project_id === Number(p.projectId));
+      const destino = p
+        ? es.find((e) => suya && e.clave === `${suya.issuer_id ?? `c${suya.project_id}`}|${suya.extension}`)
+        : null;
+      if (p && !destino) { setError('No tienes extensión de Zadarma en este campus. Pídesela a un admin (Integraciones › Zadarma).'); return; }
+      const clave = destino?.clave;
+      if (clave) setElegida(clave);
+      if (!p) return;
+      setCon(p.nombre || null);
+      if (marcoRef.current?.clave === clave && faseRef.current === 'listo') { hacerLlamada(p); return; }
+      // Sin conectar, o con la cuenta de otra empresa: se conecta con la suya y, al estar lista, llama.
+      pendiente.current = p;
+      conectar(clave!);
+    };
+    window.addEventListener(EVENTO_TELEFONO, alPedir);
+    return () => window.removeEventListener(EVENTO_TELEFONO, alPedir);
+  }, [hacerLlamada, conectar]);
+
+  // Abierto sin pedir ninguna llamada: se conecta con la cuenta elegida.
+  useEffect(() => {
+    if (abierto && actual && !marco && !pendiente.current) conectar(actual.clave);
+  }, [abierto, actual, marco, conectar]);
+
+  // Lo que cuenta el teléfono de Zadarma desde su marco.
+  useEffect(() => {
+    if (!marco) return undefined;
+    let vivo = true;
+    const cuenta = empresas.find((e) => e.clave === marco.clave);
+    const tope = setTimeout(() => {
+      if (vivo && faseRef.current === 'conectando') setError('Zadarma no contesta. Vuelve a intentarlo.');
+    }, ESPERA_AL_CONECTAR_MS);
+    const terminar = (que: string) => {
+      if (['marcando', 'hablando', 'entrante'].includes(faseRef.current)) setAviso(FIN[que] || 'Llamada terminada.');
+      setFase('listo'); setDesde(null); setMudo(false); setCon(null);
+    };
+    const alRecibir = async (e: MessageEvent) => {
+      if (e.origin !== window.location.origin || e.source !== iframe.current?.contentWindow || !e.data?.telefono) return;
+      const { telefono: tipo, que, numero: quien, nombre, mensaje } = e.data;
+      if (tipo === 'cargado' && cuenta) {
+        try {
+          const t = await pedirTelefono(cuenta.projectId);
+          if (vivo) ordenar('empezar', { clave: t.clave, sip: t.sip });
+        } catch (err) { if (vivo) setError(motivo(err)); }
+      } else if (tipo === 'error') {
+        setError(String(mensaje));
+      } else if (tipo === 'listo') {
+        setFase('listo'); setError(null);
+        const p = pendiente.current; pendiente.current = null;
+        if (p) hacerLlamada(p);
+      } else if (tipo === 'estado') {
+        if (que === 'incoming') {
+          setAbierto(true); setAviso(null); setFase('entrante'); setNumero(quien ? String(quien) : 'Número oculto'); setCon(nombre || null);
+        } else if (que === 'confirmed') {
+          setFase('hablando'); setDesde(Date.now()); setSegundos(0);
+        } else if (que === 'noMicrophone') {
+          terminar('fin'); setAviso(null);
+          setError('El navegador no deja usar el micrófono. Pulsa el candado junto a la dirección, permite el micrófono y vuelve a llamar.');
+        } else if (que === 'BROWSER_NOT_SUPPORTED') {
+          setError('Este navegador no sirve para llamar. Usa Chrome, Edge o Firefox.');
+        } else if (FIN[que]) terminar(que);
+      }
+    };
+    window.addEventListener('message', alRecibir);
+    return () => { vivo = false; clearTimeout(tope); window.removeEventListener('message', alRecibir); };
+  }, [marco, empresas, ordenar, hacerLlamada]);
+
+  useEffect(() => {
+    if (!desde) return undefined;
+    const t = setInterval(() => setSegundos(Math.floor((Date.now() - desde) / 1000)), 1000);
+    return () => clearInterval(t);
+  }, [desde]);
+
+  // Salir de la página a mitad de una llamada la corta: que el navegador lo pregunte.
+  useEffect(() => {
+    if (!enLlamada) return undefined;
+    const alSalir = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener('beforeunload', alSalir);
+    return () => window.removeEventListener('beforeunload', alSalir);
+  }, [enLlamada]);
+
+  const llamarAlEscrito = () => {
+    if (!actual || !numero.trim() || fase !== 'listo') return;
+    hacerLlamada({ projectId: actual.projectId, numero });
+  };
+  const pulsarTecla = (t: string) => {
+    if (fase === 'hablando') ordenar('tono', { tecla: t });
+    else if (!enLlamada) setNumero((n) => n + t);
+  };
+  // Cerrar el panel desconecta el teléfono; en llamada no se puede cerrar sin colgar.
+  const cerrar = () => { setAbierto(false); setMarco(null); setFase('conectando'); setError(null); setAviso(null); setCon(null); setNumero(''); pendiente.current = null; };
+
+  if (!abierto) return null;
+  const estado = {
+    conectando: 'Conectando…', listo: 'Listo para llamar', marcando: 'Llamando…', entrante: 'Te están llamando', hablando: `Hablando · ${reloj(segundos)}`,
+  }[fase];
+  const redondo = 'h-12 w-12 rounded-full inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
+
+  return (
+    <section role="dialog" aria-label="Teléfono"
+      className="fixed z-[68] bottom-4 right-4 left-4 sm:left-auto sm:w-[300px] rounded-lg border border-border bg-background shadow-xl">
+      {marco && (
+        <iframe key={marco.vuelta} ref={iframe} title="Teléfono de Zadarma" aria-hidden="true" tabIndex={-1}
+          src={`${import.meta.env.BASE_URL}telefono-zadarma.html`} allow="microphone; autoplay"
+          className="absolute h-px w-px opacity-0 pointer-events-none" />
+      )}
+      <header className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold inline-flex items-center gap-1.5"><Phone size={15} weight="fill" aria-hidden="true" /> Teléfono</h2>
+          <p role="status" className="text-xs text-muted-foreground tabular-nums">{!actual && lista.length === 0 && !error ? 'Cargando…' : error && fase === 'conectando' ? 'Sin conectar' : estado}</p>
+        </div>
+        <button type="button" onClick={cerrar} disabled={enLlamada} aria-label="Cerrar el teléfono"
+          title={enLlamada ? 'Cuelga antes de cerrar' : 'Cerrar'} className="p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-40">
+          <X size={16} />
+        </button>
+      </header>
+
+      <div className="space-y-3 p-3">
+        {empresas.length > 1 && (
+          <label className="block text-xs text-muted-foreground">Llamar desde
+            <select value={actual?.clave || ''} disabled={enLlamada} onChange={(e) => { setElegida(e.target.value); conectar(e.target.value); }}
+              className="mt-0.5 block h-8 w-full rounded-md border border-border bg-card px-2 text-sm text-foreground">
+              {empresas.map((e) => <option key={e.clave} value={e.clave}>{e.nombre} · ext. {e.extension}</option>)}
+            </select>
+          </label>
+        )}
+
+        {con && enLlamada && <p className="truncate text-center text-sm font-medium">{con}</p>}
+        <input type="tel" value={numero} readOnly={enLlamada} onChange={(e) => setNumero(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') llamarAlEscrito(); }}
+          aria-label="Número al que llamar" placeholder="+34 600 000 000"
+          className="h-10 w-full rounded-md border border-border bg-card px-3 text-center text-lg tabular-nums" />
+
+        {error && (
+          <div role="alert" className="flex gap-1.5 rounded-md bg-destructive-soft p-2 text-xs text-destructive-soft-foreground">
+            <WarningCircle size={14} className="mt-px flex-shrink-0" aria-hidden="true" />
+            <div>{error}
+              {fase === 'conectando' && actual && (
+                <button type="button" onClick={() => conectar(actual.clave)} className="ml-1 font-semibold underline">Reintentar</button>
+              )}
+            </div>
+          </div>
+        )}
+        {aviso && !error && <p className="text-center text-xs text-muted-foreground">{aviso}</p>}
+
+        <div className="grid grid-cols-3 gap-1.5">
+          {TECLAS.map((t) => (
+            <button key={t} type="button" onClick={() => pulsarTecla(t)} aria-label={`Tecla ${t}`}
+              className="h-9 rounded-md border border-border bg-card text-base font-medium hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center justify-center gap-4">
+          {fase === 'entrante' && (
+            <button type="button" onClick={() => ordenar('contestar')} aria-label="Contestar" title="Contestar"
+              className={`${redondo} bg-success text-success-foreground animate-pulse`}><PhoneIncoming size={22} weight="fill" /></button>
+          )}
+          {fase === 'hablando' && (
+            <button type="button" aria-pressed={mudo} aria-label={mudo ? 'Activar el micrófono' : 'Silenciar el micrófono'} title={mudo ? 'Activar el micrófono' : 'Silenciar'}
+              onClick={() => { ordenar('silenciar', { si: !mudo }); setMudo(!mudo); }}
+              className={`${redondo} border border-border ${mudo ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-card hover:bg-muted'}`}>
+              {mudo ? <MicrophoneSlash size={20} /> : <Microphone size={20} />}
+            </button>
+          )}
+          {enLlamada ? (
+            <button type="button" onClick={() => ordenar('colgar')} aria-label="Colgar" title="Colgar"
+              className={`${redondo} bg-destructive text-destructive-foreground`}><PhoneSlash size={22} weight="fill" /></button>
+          ) : (
+            <button type="button" onClick={llamarAlEscrito} disabled={fase !== 'listo' || !numero.trim()} aria-label="Llamar" title="Llamar"
+              className={`${redondo} bg-success text-success-foreground`}><PhoneCall size={22} weight="fill" /></button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

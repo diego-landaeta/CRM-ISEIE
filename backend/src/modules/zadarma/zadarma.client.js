@@ -156,6 +156,37 @@ export async function extensionesDeLaCentralita(credenciales) {
   return out;
 }
 
+/** Lo mismo que `pedirAZadarma`, pero POST: los parámetros van en el cuerpo y se firman igual. */
+export async function enviarAZadarma({ clave, secreto }, metodo, params = {}) {
+  const { cadena, firma } = firmarPeticion(metodo, { ...params, format: 'json' }, secreto);
+  const r = await fetch(urlDeZadarma(metodo), {
+    method: 'POST',
+    headers: { Authorization: `${clave}:${firma}`, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: cadena,
+    signal: AbortSignal.timeout(10_000),
+  });
+  const datos = await r.json().catch(() => null);
+  if (!r.ok || datos?.status !== 'success') throw new Error(`Zadarma: ${datos?.message || `HTTP ${r.status}`}`);
+  return datos;
+}
+
+/**
+ * Lo que necesita el teléfono del navegador (WebRTC): una clave temporal (Zadarma la
+ * da por 72 h) y el nombre entero de la extensión, «<centralita>-<extensión>». La
+ * clave y el secreto de la cuenta no salen del servidor.
+ * El teléfono solo funciona en los dominios autorizados en la cuenta: si el del CRM
+ * no está, se añade aquí, y así nadie tiene que tocar el panel de Zadarma.
+ */
+export async function claveDelTelefono(credenciales, { extension, dominio }) {
+  const w = await pedirAZadarma(credenciales, '/v1/webrtc/');
+  if (!w.is_exists) await enviarAZadarma(credenciales, '/v1/webrtc/create/', { domain: dominio });
+  else if (!(w.domains || []).includes(dominio)) await enviarAZadarma(credenciales, '/v1/webrtc/domain/', { domain: dominio });
+  const { pbx_id: pbx } = await pedirAZadarma(credenciales, '/v1/pbx/internal/');
+  const sip = `${pbx}-${extension}`;
+  const { key } = await pedirAZadarma(credenciales, '/v1/webrtc/get_key/', { sip });
+  return { sip, clave: key };
+}
+
 /** Lo más inocuo que hay para probar la clave: el saldo. /v1/info/balance/ */
 export function saldo(credenciales) {
   return pedirAZadarma(credenciales, '/v1/info/balance/');

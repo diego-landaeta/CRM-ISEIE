@@ -469,6 +469,7 @@ export const SECCIONES = [
         // facturas. Solo admin y superadmin (Manuel, 05/10): es actividad de personas.
         clave: 'monitask', nombre: 'Monitask', acciones: [
           a('view', 'Ver la actividad de Monitask', 'Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas).', ADMIN),
+          a('capturas', 'Ver las capturas de Monitask', 'Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda.', ADMIN, { requiere: ['monitask.view'] }),
           a('configurar', 'Configurar Monitask', 'Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM.', ADMIN, { independiente: true }),
         ],
       },

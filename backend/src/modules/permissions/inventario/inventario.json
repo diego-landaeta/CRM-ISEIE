@@ -12742,6 +12742,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/monitask/actividad/:id/dias/:dia",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "GET",
+  "ruta": "/api/monitask/actividad/:id/dias/:dia",
+  "relativa": "GET /actividad/:id/dias/:dia",
+  "controlador": "detalleDelDia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "GET",
+  "ruta": "/api/monitask/actividad/:id/dias/:dia/capturas/:ms",
+  "relativa": "GET /actividad/:id/dias/:dia/capturas/:ms",
+  "controlador": "captura",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.capturas"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/monitask/cotejo",
   "tipo": "ruta",
   "modulo": "monitask",
@@ -23080,6 +23124,50 @@
   "ruta": "/api/zadarma/llamar",
   "relativa": "POST /llamar",
   "controlador": "llamar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/telefono",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/telefono",
+  "relativa": "POST /telefono",
+  "controlador": "telefono",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/marcar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/marcar",
+  "relativa": "POST /marcar",
+  "controlador": "marcar",
   "publica": false,
   "guardias": [
    {

@@ -10,7 +10,13 @@ import client, { getAccessToken } from '@/shared/api/client';
 export interface CampusZadarma {
   project_id: number;
   extension: string | null;
+  /** La cuenta es de la empresa: el teléfono deja elegir desde cuál se llama. */
+  issuer_id?: number | null;
+  empresa?: string | null;
 }
+
+/** La clave temporal para hablar desde el navegador con esa extensión. */
+export interface ClaveDelTelefono { extension: string; sip: string; clave: string }
 
 export interface ResultadoLlamada {
   extension: string;
@@ -103,6 +109,16 @@ export function getEstado({ refrescar = false } = {}): Promise<CampusZadarma[]> 
 
 export async function llamar(leadId: number): Promise<ResultadoLlamada> {
   const r = await client.post<ResultadoLlamada>('/zadarma/llamar', { lead_id: leadId });
+  return r.data as ResultadoLlamada;
+}
+
+/** Hablar desde el navegador: la clave del teléfono y, justo antes de marcar, a qué número. */
+export async function pedirTelefono(projectId: number): Promise<ClaveDelTelefono> {
+  const r = await client.post<ClaveDelTelefono>('/zadarma/telefono', { project_id: projectId });
+  return r.data as ClaveDelTelefono;
+}
+export async function marcar(a: { lead_id: number } | { project_id: number; numero: string }): Promise<ResultadoLlamada> {
+  const r = await client.post<ResultadoLlamada>('/zadarma/marcar', a);
   return r.data as ResultadoLlamada;
 }
 

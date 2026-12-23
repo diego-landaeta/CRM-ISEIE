@@ -10,7 +10,11 @@
  *                 GET /timeEntry/getByDateRange?userId&start&end   las entradas de tiempo
  *                 GET /activity/getByDateRange?userId&start&end    la actividad (%)
  *
- * Las capturas de pantalla (/screenshots) NO se piden nunca: la issue lo prohíbe.
+ *                 GET /screenshots/getByDateRange?userId&start&end  las capturas (fecha y dirección)
+ *
+ * Las capturas solo se piden cuando alguien con permiso abre el día de una persona
+ * (Diego, 23/12/2026); no se guardan. OJO: la dirección que da Monitask abre TODA la
+ * carpeta de capturas de la cuenta durante horas. No puede salir del servidor.
  *
  * Las direcciones son las de Monitask. `MONITASK_API_URL` solo puede cambiar la de la
  * API y solo a otra de monitask.com: el token de la cuenta no puede salir hacia otro sitio
@@ -149,6 +153,8 @@ export async function pedir(token, ruta, params = {}, env = process.env) {
 export const usuarios = (token, env) => pedir(token, '/users', {}, env);
 export const proyectos = (token, env) => pedir(token, '/projects', {}, env);
 export const entradas = (token, { userId, desdeMs, hastaMs }, env) => pedir(token, '/timeEntry/getByDateRange',
+  { userId, start: fechaApi(desdeMs), end: fechaApi(hastaMs) }, env);
+export const capturas = (token, { userId, desdeMs, hastaMs }, env) => pedir(token, '/screenshots/getByDateRange',
   { userId, start: fechaApi(desdeMs), end: fechaApi(hastaMs) }, env);
 export const actividad = (token, { userId, desdeMs, hastaMs }, env) => pedir(token, '/activity/getByDateRange',
   { userId, start: fechaApi(desdeMs), end: fechaApi(hastaMs) }, env);

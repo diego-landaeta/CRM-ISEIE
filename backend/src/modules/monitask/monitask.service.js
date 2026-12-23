@@ -24,7 +24,7 @@ import * as datos from './monitask.datos.js';
      de la cuenta, se emparejan por correo con las fichas de colaborador y los
      usuarios del CRM, y por cada una sus entradas de tiempo y su actividad, que se
      resumen por día (de Madrid): horas, horas activas, % de actividad, proyectos y
-     tareas. Nunca las capturas de pantalla.
+     tareas. Las capturas no se guardan: se piden al abrir el día de una persona.
 
   3. COTEJAR. Para cada colaborador y mes: las horas de sus facturas (#202) frente
      a las de Monitask, con la diferencia en horas y en %. Si se pasa del margen
@@ -579,6 +579,92 @@ export async function diasDePersona({ monitaskId, desde, hasta, ambito }) {
       tareas: (d.tareas || []).slice(0, 10).map((t) => ({ nombre: t.nombre, proyecto: t.proyecto, horas: horas(t.segundos) })),
     })),
   };
+}
+
+// ─── Un día de una persona: sus tramos y sus capturas ─────────────────────
+
+/*
+  Se pide a Monitask en el momento y no se guarda en la base. Las direcciones de las
+  imágenes se quedan aquí, unos minutos y en memoria: cada una abre toda la carpeta de
+  la cuenta, así que al navegador solo le llega la hora, y la imagen se la da el CRM
+  (con sesión, permiso y ámbito) por `captura`.
+*/
+const VIDA_DE_LAS_CAPTURAS_MS = 15 * 60 * 1000;
+const MAX_DIAS_EN_MEMORIA = 200;
+const capturasEnMemoria = new Map();
+
+const rangoDelDia = (persona, dia, tz) => ({
+  userId: Number(persona.monitask_id),
+  desdeMs: datos.inicioDelDia(dia, tz),
+  hastaMs: datos.inicioDelDia(datos.sumarDias(dia, 1), tz),
+});
+
+/** Las capturas de ese día, por su hora (ms) → dirección. Dos a la vez no preguntan dos veces. */
+function capturasDelDia(persona, dia, env) {
+  const clave = `${persona.monitask_id}|${dia}`;
+  const guardada = capturasEnMemoria.get(clave);
+  if (guardada && guardada.hasta > Date.now()) return guardada.promesa;
+  const promesa = conToken((t) => cliente.capturas(t, rangoDelDia(persona, dia, datos.zona(env)), env), persona.conexion_id || 1)
+    .then((r) => new Map(datos.lista(r)
+      .map((c) => [datos.aMs(c?.date), c?.fileUrl])
+      .filter(([ms, url]) => ms !== null && /^https:\/\/[a-z0-9-]+\.blob\.core\.windows\.net\//.test(String(url)))
+      .sort((x, y) => x[0] - y[0])));
+  promesa.catch(() => capturasEnMemoria.delete(clave));
+  capturasEnMemoria.delete(clave);
+  capturasEnMemoria.set(clave, { promesa, hasta: Date.now() + VIDA_DE_LAS_CAPTURAS_MS });
+  if (capturasEnMemoria.size > MAX_DIAS_EN_MEMORIA) capturasEnMemoria.delete(capturasEnMemoria.keys().next().value);
+  return promesa;
+}
+
+async function personaDelAmbito(monitaskId, ambito) {
+  const persona = await model.personaEnAmbito(monitaskId, ambito);
+  if (!persona) throw new AppError('Persona no encontrada', 404, 'NOT_FOUND');
+  return persona;
+}
+
+const falloDeMonitask = (err) => (err instanceof AppError ? err
+  : new AppError('Monitask no ha contestado. Prueba otra vez en un momento.', 502, 'MONITASK_FALLO'));
+
+/** Un día: cada tramo de trabajo (inicio, fin, duración, proyecto y tarea) y, con permiso, la hora de sus capturas. */
+export async function detalleDelDia({ monitaskId, dia, ambito, conCapturas }, env = process.env) {
+  const persona = await personaDelAmbito(monitaskId, ambito);
+  const rango = rangoDelDia(persona, dia, datos.zona(env));
+  try {
+    const [crudas, imagenes] = await Promise.all([
+      conToken((t) => cliente.entradas(t, rango, env), persona.conexion_id || 1),
+      conCapturas ? capturasDelDia(persona, dia, env) : null,
+    ]);
+    return {
+      tramos: datos.lista(crudas).filter((e) => !e?.isDeleted).map((e) => ({ ...datos.normalizarEntrada(e), manual: !!e?.isManual }))
+        .filter((e) => e.inicio).map((e) => {
+          // Lo que cruza la medianoche, recortado a este día: así suma lo mismo que la tabla.
+          const inicio = Math.max(e.inicio, rango.desdeMs);
+          const fin = Math.min(e.fin, rango.hastaMs);
+          return {
+            inicio: new Date(inicio).toISOString(), fin: new Date(fin).toISOString(), segundos: Math.round((fin - inicio) / 1000),
+            proyecto: e.proyectoNombre || null, tarea: e.tareaNombre || null, manual: e.manual,
+          };
+        }).filter((e) => e.segundos > 0).sort((x, y) => x.inicio.localeCompare(y.inicio)),
+      capturas: imagenes ? [...imagenes.keys()] : null,
+    };
+  } catch (err) {
+    logger.warn({ monitaskId, dia, err: err.message }, 'monitask: no se pudo leer el día');
+    throw falloDeMonitask(err);
+  }
+}
+
+/** La imagen de una captura, traída por el servidor. `ms`: su hora, la que dio `detalleDelDia`. */
+export async function captura({ monitaskId, dia, ms, ambito }, env = process.env) {
+  const persona = await personaDelAmbito(monitaskId, ambito);
+  let r;
+  try {
+    const url = (await capturasDelDia(persona, dia, env)).get(ms);
+    if (!url) throw new AppError('Captura no encontrada', 404, 'NOT_FOUND');
+    r = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
+  } catch (err) { throw falloDeMonitask(err); }
+  const tipo = { 'image/jpg': 'image/jpeg', 'image/jpeg': 'image/jpeg', 'image/png': 'image/png', 'image/webp': 'image/webp' }[r.headers.get('content-type')];
+  if (!r.ok || !tipo) throw new AppError('Monitask ya no tiene esa captura', 404, 'NOT_FOUND');
+  return { tipo, imagen: Buffer.from(await r.arrayBuffer()) };
 }
 
 // ─── Emparejar ──────────────────────────────────────────────────────────────

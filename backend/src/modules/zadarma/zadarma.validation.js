@@ -6,6 +6,14 @@ export const llamarSchema = z.object({
   lead_id: z.coerce.number().int().positive(),
 });
 
+// POST /api/zadarma/telefono y /marcar: hablar desde el navegador (23/12/2026).
+const campus = z.coerce.number().int().positive().max(2147483647);
+export const telefonoSchema = z.object({ project_id: campus });
+export const marcarSchema = z.union([
+  z.object({ lead_id: campus }),
+  z.object({ project_id: campus, numero: z.string().trim().min(3, 'Escribe el número').max(40, 'Ese número es demasiado largo') }),
+]);
+
 // Una extensión interna de la centralita: solo cifras (100, 101…).
 const extension = z.string().trim().regex(/^\d{2,8}$/, 'La extensión son de 2 a 8 cifras (por ejemplo, 100).');
 

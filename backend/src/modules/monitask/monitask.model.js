@@ -381,7 +381,7 @@ export async function diasDe({ monitaskId, desde, hasta }) {
 /** ¿Esta persona está en el ámbito de quien pide? */
 export async function personaEnAmbito(monitaskId, ambito) {
   const { rows } = await query(
-    `SELECT mp.monitask_id, mp.nombre FROM monitask_personas mp
+    `SELECT mp.monitask_id, mp.nombre, mp.conexion_id FROM monitask_personas mp
       WHERE mp.monitask_id = $1 AND ${EN_AMBITO('$2')}`,
     [monitaskId, ambito]
   );

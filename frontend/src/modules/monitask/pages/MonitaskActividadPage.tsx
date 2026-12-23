@@ -5,6 +5,7 @@ import RangoRapido, { rangoDe } from '@/shared/components/ui/RangoRapido';
 import usePermission from '@/shared/hooks/usePermission';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { toast } from '@/shared/hooks/useToast';
+import DetalleDelDia from '../components/DetalleDelDia';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { CaretDown, CaretRight, WarningCircle, ArrowsClockwise } from '@phosphor-icons/react';
 import {
@@ -24,7 +25,8 @@ import {
                 mano). Solo quien puede configurar Monitask.
 
   Solo admin y superadmin (el servidor recorta a las empresas de cada uno).
-  Sin capturas de pantalla: el CRM no las trae.
+  Al abrir un día, sus tramos (inicio, fin y duración) y sus capturas: se piden a
+  Monitask en ese momento y el CRM no las guarda (DetalleDelDia).
 */
 
 type Vista = 'actividad' | 'cotejo' | 'personas';
@@ -185,9 +187,10 @@ function VistaActividad() {
 
   useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t); }, [cargar]);
 
+  const [diaAbierto, setDiaAbierto] = useState<string | null>(null);
   async function abrir(id: number) {
     if (abierta === id) { setAbierta(null); return; }
-    setAbierta(id); setDias(null);
+    setAbierta(id); setDias(null); setDiaAbierto(null);
     try {
       const r = await monitaskApi.dias(id, new URLSearchParams({ desde: rango.from, hasta: rango.to }));
       setDias(r.data?.dias || []);
@@ -278,8 +281,15 @@ function VistaActividad() {
                         <table className="w-full text-xs">
                           <tbody>
                             {dias.map((d) => (
-                              <tr key={d.dia} className="border-t border-border/60 align-top">
-                                <td className="py-1.5 pr-3 whitespace-nowrap capitalize">{fechaCorta(d.dia)}</td>
+                              <Fragment key={d.dia}>
+                              <tr className="border-t border-border/60 align-top">
+                                <td className="py-1.5 pr-3 whitespace-nowrap">
+                                  <button type="button" onClick={() => setDiaAbierto(diaAbierto === d.dia ? null : d.dia)}
+                                    aria-expanded={diaAbierto === d.dia} title="Ver sus tramos y capturas"
+                                    className="inline-flex items-center gap-1 capitalize text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+                                    {diaAbierto === d.dia ? <CaretDown size={11} /> : <CaretRight size={11} />} {fechaCorta(d.dia)}
+                                  </button>
+                                </td>
                                 <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap font-semibold">{horasEscritas(d.horas)}</td>
                                 <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap">{pct(d.actividad_pct)}</td>
                                 <td className="py-1.5 text-muted-foreground">
@@ -289,6 +299,10 @@ function VistaActividad() {
                                   )}
                                 </td>
                               </tr>
+                              {diaAbierto === d.dia && (
+                                <tr><td colSpan={4}><DetalleDelDia persona={f.monitask_id} nombre={f.nombre} dia={d.dia} /></td></tr>
+                              )}
+                              </Fragment>
                             ))}
                           </tbody>
                         </table>
