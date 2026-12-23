@@ -22568,6 +22568,30 @@
   ]
  },
  {
+  "id": "POST /api/whatsapp-app/app/entrar",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/entrar",
+  "relativa": "POST /app/entrar",
+  "controlador": "entrar",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/salir",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/salir",
+  "relativa": "POST /app/salir",
+  "controlador": "salir",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp-app/app/yo",
   "tipo": "ruta",
   "modulo": "whatsapp-app",
