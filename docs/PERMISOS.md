@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1089 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1090 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -211,6 +211,7 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 |---|---|---|---|---|
 | list | `GET /api/connectors/` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.view` |
 | (anónima) | `GET /api/connectors/lectura-mensajes` | (no existía) | (ruta nueva) | `connectors.view` |
+| (anónima) | `GET /api/connectors/lectura-mensajes/:empresaId/control` | (no existía) | (ruta nueva) | `mcp.administrar` |
 | mcpUrl | `POST /api/connectors/:id/mcp-url` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.edit` |
 | getById | `GET /api/connectors/:id` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.view` |
 | create | `POST /api/connectors/` | sesión · soloRoles(admin, superadmin) | superadmin, admin | `connectors.create` |
