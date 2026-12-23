@@ -1,29 +1,33 @@
 import { TrendUp, TrendDown } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
+import { CifraFranja } from './FranjaCifras';
 
 /**
- * KpiCard - Tarjeta de KPI reutilizable.
+ * KpiCard - la cifra de las pantallas de antes del rediseño.
+ *
+ * Desde la pasada 2 (G1, gemela del 360) pinta por dentro `CifraFranja`, la de
+ * Hoy: etiqueta, número y, debajo, la tendencia en su tono. Sin borde, sin caja
+ * y sin icono. Se conserva la firma para no tocar las pantallas que la usan.
  *
  * props:
- *  - icon: Componente Phosphor
- *  - iconBg: (sin uso desde el rediseño #1441; se acepta para no tocar cada pantalla)
+ *  - icon, iconBg, tone: se aceptan y ya no pintan nada
  *  - label: etiqueta superior
  *  - value: valor formateado (string) — alternativo a numericValue + format
  *  - numericValue: número crudo (se formatea con `format` si se pasa)
  *  - format: función (n: number) => string para formatear el valor
- *  - badge: texto en badge de tendencia (opcional)
- *  - badgeColor: clases Tailwind para el badge
+ *  - badge: texto de la tendencia (opcional)
+ *  - badgeColor: clases de color del texto de la tendencia
  *  - trend: 'up' | 'down'
  */
 export default function KpiCard({
-  icon: Icon,
-  iconBg: _iconBg = 'bg-primary/10 text-primary',
+  icon: _Icon,
+  iconBg: _iconBg = null,
   label,
   value = null,
   numericValue = null,
   format = null,
   badge = null,
-  badgeColor = 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400',
+  badgeColor = 'text-success',
   trend = 'up',
   className = '',
   tone: _tone = null,
@@ -35,35 +39,18 @@ export default function KpiCard({
     : numericValue !== null
       ? (format ? format(numericValue) : String(numericValue))
       : '';
-  // Rediseño #1441: etiqueta con su icono pequeño arriba, la cifra debajo y la
-  // tendencia a la derecha. Sin el cuadrado de color: el color queda para lo que avisa.
   return (
-    <div
-      className={cn(
-        'bg-card px-4 py-3.5 rounded-lg border border-border',
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
-          {Icon && <Icon size={14} weight="regular" className="flex-shrink-0" aria-hidden="true" />}
-          <span className="truncate">{label}</span>
-        </p>
-        {showBadge && (
-          <span
-            className={cn(
-              'flex-shrink-0 text-xs font-medium px-1.5 py-0.5 rounded inline-flex items-center gap-1',
-              badgeColor,
-            )}
-          >
-            <TrendIcon size={12} weight="bold" />
-            {badge}
-          </span>
-        )}
-      </div>
-      <h3 className="mt-1 text-2xl font-semibold leading-tight tabular-nums">
-        {displayValue}
-      </h3>
-    </div>
+    <CifraFranja
+      className={className}
+      titulo={label}
+      cifra={displayValue}
+      detalle={showBadge ? (
+        // Solo el color del texto, sin píldora de fondo.
+        <span className={cn('inline-flex items-center gap-1 font-medium', badgeColor, 'bg-transparent dark:bg-transparent')}>
+          <TrendIcon size={12} aria-hidden="true" />
+          {badge}
+        </span>
+      ) : undefined}
+    />
   );
 }

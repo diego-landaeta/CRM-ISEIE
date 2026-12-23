@@ -68,7 +68,6 @@ import LoQueTocaHoyYManana from '../components/LoQueTocaHoyYManana';
 // El recorrido guiado de la pantalla (#611, gemela de CRM#928): señala, paso a paso, cada parte.
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { PROCESO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
-import { qfDelServidor } from '../lib/filtrosRapidos';
 import useEsMovil from '@/shared/hooks/useEsMovil';
 import PageHeader from '@/shared/components/ui/PageHeader';
 
@@ -117,6 +116,7 @@ export default function LeadsPage() {
     filterDup, setFilterDup,
     filterReincidente, setFilterReincidente,
     loading, error, refetch,
+    setFilterEstadoSinRapido, quitarFiltros,
   } = useLeads();
 
   const { activeProject, projects } = useProjectContext();
@@ -232,7 +232,10 @@ export default function LeadsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const huecoPestanas = useContext(HuecoPestanas);
   const esMovil = useEsMovil();
-  const [quickFilter, setQuickFilterState] = useState(searchParams.get('qf') || ''); // '' | 'urgent' | 'overdue' | 'today' | 'no-contact'
+  // Se lee de la dirección, sin copia en un useState: volver a Prospectos desde el
+  // menú cambia solo la búsqueda (la pantalla no se monta otra vez) y la copia
+  // dejaba el chip marcado con la lista sin filtrar (CRM#1523, QA ronda 1).
+  const quickFilter = searchParams.get('qf') || ''; // '' | 'urgent' | 'overdue' | 'today' | 'no-contact'
 
   // Filtros rápidos que YA filtran por estado internamente → no se combinan
   // con el filtro "Estado" (se desactiva el otro y se avisa).
@@ -242,15 +245,14 @@ export default function LeadsPage() {
   // BUGFIX: antes hacía setSearchParams({qf}) y BORRABA el resto de filtros de
   // la URL (estado, gestor, fechas, búsqueda...) — por eso "se mezclaban".
   function setQuickFilter(v) {
-    setQuickFilterState(v);
     setSelectedIds([]);
     const clearEstado = !!(v && QF_INCOMPATIBLE_ESTADO[v] && filterEstado);
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       if (v) next.set('qf', v); else next.delete('qf');
-      // Un filtro del servidor cambia lo que hay en cada página: se vuelve a la primera.
-      if (qfDelServidor(v) || qfDelServidor(prev.get('qf'))) next.delete('page');
       if (clearEstado) next.delete('estado');
+      // Otro tramo, otra lista: a la página 1, como cualquier otro filtro (CRM#1523).
+      next.delete('page');
       return next;
     }, { replace: true, preventScrollReset: true });
     if (clearEstado) {
@@ -259,15 +261,28 @@ export default function LeadsPage() {
   }
 
   // Al fijar "Estado" con un filtro rápido incompatible activo → se apaga el rápido y se avisa.
+  // En UN cambio de la dirección: quitar `qf` y luego poner el estado, en dos,
+  // devolvía el `qf` (el segundo partía de la dirección de antes; CRM#1523).
   function setFilterEstadoSafe(v) {
     if (v && QF_INCOMPATIBLE_ESTADO[quickFilter]) {
       const label = QF_INCOMPATIBLE_ESTADO[quickFilter];
-      setQuickFilterState('');
-      setSearchParams((prev) => { const n = new URLSearchParams(prev); n.delete('qf'); return n; }, { replace: true, preventScrollReset: true });
+      setFilterEstadoSinRapido(v);
       toast({ title: `Filtro rápido "${label}" desactivado`, description: 'No puede estar activo junto al filtro "Estado".' });
+      return;
     }
     setFilterEstado(v);
   }
+
+  // LA SELECCIÓN ES DE LO QUE SE VE (CRM#1523, QA ronda 1). Sobrevivía a cambiar
+  // de página o de filtro, y «Cambiar estado» o «Reasignar» en bloque
+  // tocaban filas que ya no estaban en pantalla. Cualquier cambio de lo que
+  // trae la lista la vacía.
+  const claveDeLaLista = [
+    page, search, filterEstado, filterPaso, filterOrigen, filterPais,
+    filterResponsable, filterProducto, dateFrom, dateTo,
+    sortMode, sortDir, filterDup, filterReincidente, quickFilter, activeProject?.id,
+  ].join('|');
+  useEffect(() => { setSelectedIds([]); }, [claveDeLaLista]);
 
   // PROSPECTOS ABRE CON LA LISTA (#534, parte 4; gemela de CRM#883). Manuel,
   // 29/10: antes de llegar a la lista salían el último lead de cada gestora, el
@@ -279,11 +294,9 @@ export default function LeadsPage() {
   // (una cifra de «Equipo» filtra Y cambia de pestaña). Por eso la vista se
   // escribe partiendo de la dirección real (`window.location`), que ya lleva
   // lo que acaba de escribir el filtro, y no del `prev` del router, que aún no.
-  const [vista, setVistaState] = useState<'lista' | 'equipo'>(
-    searchParams.get('vista') === 'equipo' ? 'equipo' : 'lista',
-  );
+  // También de la dirección, sin useState, por lo mismo que el filtro rápido.
+  const vista: 'lista' | 'equipo' = searchParams.get('vista') === 'equipo' ? 'equipo' : 'lista';
   function setVista(v: 'lista' | 'equipo') {
-    setVistaState(v);
     setSearchParams(() => {
       const n = new URLSearchParams(window.location.search);
       if (v === 'equipo') n.set('vista', 'equipo'); else n.delete('vista');
@@ -371,7 +384,7 @@ export default function LeadsPage() {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
   function toggleSelectAll() {
-    if (selectedIds.length === filteredLeads.length && filteredLeads.length > 0) setSelectedIds([]);
+    if (filteredLeads.length > 0 && filteredLeads.every((l) => selectedIds.includes(l.id))) setSelectedIds([]);
     else setSelectedIds(filteredLeads.map(l => l.id));
   }
   function clearSelection() {
@@ -591,7 +604,8 @@ export default function LeadsPage() {
   // El rango de la página que se ve: «1–20 de 46».
   const desde = Math.min((page - 1) * 20 + 1, total);
   const hasta = Math.min(page * 20, total);
-  const todosMarcados = filteredLeads.length > 0 && selectedIds.length === filteredLeads.length;
+  // Por las filas, no por la cuenta: dos marcadas de otra página no son «todas» las de esta.
+  const todosMarcados = filteredLeads.length > 0 && filteredLeads.every((l) => selectedIds.includes(l.id));
   const algunoMarcado = selectedIds.length > 0 && !todosMarcados;
   // Las columnas de la tabla, para que el estado vacío ocupe la fila entera.
   // Casilla, seis de datos y «⋮»; las tres de pantalla ancha; campus y gestora si salen.
@@ -796,6 +810,8 @@ export default function LeadsPage() {
             onClick={() => setQuickFilter(valor)}
             aria-pressed={quickFilter === valor}
             cuenta={typeof cuantos === 'number' ? cuantos : null}
+            // Un cero no pide nada: en gris, para que salten a la vista los que sí tienen gente.
+            cuentaTenue={cuantos === 0}
           >
             {texto}
           </Chip>
@@ -830,6 +846,7 @@ export default function LeadsPage() {
         sortMode={sortMode} setSortMode={setSortMode}
         sortDir={sortDir} setSortDir={setSortDir}
         quickFilter={quickFilter} setQuickFilter={setQuickFilter}
+        quitarTodos={quitarFiltros}
         quickCounts={quickCounts}
         filterDup={filterDup} setFilterDup={setFilterDup}
         filterReincidente={filterReincidente} setFilterReincidente={setFilterReincidente}
@@ -888,10 +905,11 @@ export default function LeadsPage() {
                 </Th>
                 <Th>Nombre</Th>
                 <Th>Estado</Th>
+                {/* Lo que toca, justo detrás del estado: a 1280 queda en la primera vista (pasada 1). */}
+                <Th>Siguiente paso</Th>
                 <Th>Programa</Th>
                 <Th>Origen</Th>
                 <Th>Entró</Th>
-                <Th>Siguiente paso</Th>
                 <Th className="hidden 2xl:table-cell">Teléfono</Th>
                 <Th className="hidden 2xl:table-cell">Valor</Th>
                 {showProjectColumn && (
@@ -935,19 +953,22 @@ export default function LeadsPage() {
                     />
                   </Td>
                   <Td>
-                    <div className="flex items-center gap-[9px]">
+                    {/* Un nombre largo se corta (con el nombre entero al pasar
+                        el ratón) para que no empuje «Siguiente paso» fuera de
+                        la primera vista a 1280 (pasada 1). */}
+                    <div className="flex min-w-0 items-center gap-[9px]">
                       <Iniciales nombre={lead.nombre} tamano="xs" neutro />
-                      <span className="font-medium">{lead.nombre}</span>
-                      {lead.reincidente && <LeadFlagBadge kind="reincidente" />}
-                      {lead.es_propuesto && <LeadFlagBadge kind="propuesto" />}
-                      {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" />}
-                      {!lead.reincidente && lead.lead_duplicado_de && <LeadFlagBadge kind="duplicado" />}
-                      {lead.estado === 'contactado' && !lead.last_interaction_at && <LeadFlagBadge kind="sin_interaccion" />}
+                      <span className="min-w-0 max-w-[240px] truncate font-medium" title={lead.nombre}>{lead.nombre}</span>
+                      {lead.reincidente && <LeadFlagBadge kind="reincidente" className="shrink-0" />}
+                      {lead.es_propuesto && <LeadFlagBadge kind="propuesto" className="shrink-0" />}
+                      {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" className="shrink-0" />}
+                      {!lead.reincidente && lead.lead_duplicado_de && <LeadFlagBadge kind="duplicado" className="shrink-0" />}
+                      {lead.estado === 'contactado' && !lead.last_interaction_at && <LeadFlagBadge kind="sin_interaccion" className="shrink-0" />}
                       {lead.dias_inactivo != null &&
                        lead.dias_alerta_inactividad != null &&
                        lead.dias_inactivo > lead.dias_alerta_inactividad &&
                        !['convertido', 'no_interesado'].includes(lead.estado) && (
-                        <LeadFlagBadge kind="inactivo" daysInactive={lead.dias_inactivo} />
+                        <LeadFlagBadge kind="inactivo" daysInactive={lead.dias_inactivo} className="shrink-0" />
                       )}
                     </div>
                   </Td>
@@ -959,9 +980,19 @@ export default function LeadsPage() {
                       onChanged={() => refetch?.()}
                     />
                   </Td>
+                  <Td className="tabular-nums">
+                    {toca ? (
+                      <span
+                        className={toca.vencido ? 'font-medium text-destructive' : toca.hoy ? 'text-foreground' : 'text-muted-foreground'}
+                        title={toca.vencido ? 'Vencido' : undefined}
+                      >
+                        {toca.texto}
+                      </span>
+                    ) : <span className="text-muted-foreground">—</span>}
+                  </Td>
                   <Td className="text-muted-foreground">
                     {lead.producto_interes ? (
-                      <span className="block max-w-[280px] truncate" title={lead.producto_interes}>
+                      <span className="block max-w-[220px] truncate" title={lead.producto_interes}>
                         {lead.producto_interes}
                       </span>
                     ) : lead.landing_url ? (
@@ -975,7 +1006,7 @@ export default function LeadsPage() {
                           label = `Desde: ${last.replace(/-/g, ' ').replace(/^(.)/, (c) => c.toUpperCase())}`;
                         } catch { /* mantener fallback */ }
                         return (
-                          <span className="block max-w-[280px] truncate text-tenue" title={lead.landing_url}>
+                          <span className="block max-w-[220px] truncate text-tenue" title={lead.landing_url}>
                             {label}
                           </span>
                         );
@@ -996,16 +1027,6 @@ export default function LeadsPage() {
                         {cuandoEntro(lead.created_at)}
                       </span>
                     ) : <span className="text-tenue">—</span>}
-                  </Td>
-                  <Td className="tabular-nums">
-                    {toca ? (
-                      <span
-                        className={toca.vencido ? 'font-medium text-destructive' : toca.hoy ? 'text-foreground' : 'text-muted-foreground'}
-                        title={toca.vencido ? 'Vencido' : undefined}
-                      >
-                        {toca.texto}
-                      </span>
-                    ) : <span className="text-muted-foreground">—</span>}
                   </Td>
                   <Td className="hidden 2xl:table-cell text-muted-foreground">{lead.telefono || <span className="text-tenue">—</span>}</Td>
                   <Td className="hidden 2xl:table-cell">

@@ -36,9 +36,10 @@ import { diaYMes, euros } from '@/modules/leads/components/lead-detail/fechasDeL
  * (como «Para hoy y mañana»): en producción la lista lleva los cobros y los
  * WhatsApp, y la cola se suma el día que Diego la apruebe.
  *
- * En el PC, la fila elegida se ve a la derecha (`onElegir`, «La persona»). Marcar
- * hecho o posponer desde aquí no existe: el paso se cierra solo con el contacto
- * apuntado, como en la cola del día.
+ * En el PC, la fila elegida se ve a la derecha (`onElegir`, «La persona»). Desde
+ * ahí, una llamada, un WhatsApp o una nota avisan con `onContactado` y la cola se
+ * vuelve a pedir: el servidor cierra el paso que tocaba (`PASO_CERRADO`). «Hecho» y
+ * «Posponer» apartan la fila al momento y guardan después.
  */
 
 export type TipoDeTarea = 'llamada' | 'cobro' | 'mensaje';
@@ -172,7 +173,9 @@ function deCobro(r: FilaPorCobrar): TareaDeHoy {
 function deWhatsapp(c: ChatWhatsapp): TareaDeHoy {
   const texto = (c.ultimo_texto || '').trim();
   return {
-    clave: `wa-${c.id}`,
+    // Con la hora del último mensaje (CLICK-PATH-008): «Hecho» o «Posponer» apartan
+    // ESE mensaje; si vuelve a escribir, es otra fila y sale.
+    clave: `wa-${c.id}-${c.ultimo_at || ''}`,
     leadId: Number(c.lead_id),
     nombre: c.lead_nombre || c.nombre_push || c.telefono,
     tipo: 'mensaje',
@@ -185,7 +188,7 @@ function deWhatsapp(c: ChatWhatsapp): TareaDeHoy {
 
 export interface ResumenDeLaCola { pendientes: number; hechas: number | null }
 
-export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir, onResumen, onElegir, lado, children }: {
+export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir, onResumen, onElegir, recargar = 0, lado, children }: {
   projectId?: number | null;
   projectIds?: string | null;
   /** Abre la ficha de esa persona. */
@@ -194,6 +197,13 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
   onResumen?: (r: ResumenDeLaCola) => void;
   /** La fila elegida, para enseñarla al lado en el PC. */
   onElegir?: (t: TareaDeHoy | null) => void;
+  /**
+   * Una señal: cuando cambia, la cola y lo hecho hoy se vuelven a pedir. La sube Hoy
+   * al contactar desde «La persona» (CLICK-PATH-007): una llamada o un WhatsApp
+   * apuntados cierran el paso que toca en el servidor (PASO_CERRADO) y suman a
+   * «Hechas».
+   */
+  recargar?: number;
   /** La columna de la derecha (420 px en el PC): las pestañas van por encima de las dos. */
   lado?: ReactNode;
   /** Lo que va debajo de la cola, en su misma columna. */
@@ -231,7 +241,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
       .then((c) => { if (vivo) { setCola(c.filas.map(deLaCola)); setTotalCola(c.total); } })
       .catch(() => { if (vivo) { setCola([]); setTotalCola(0); } });
     return () => { vivo = false; };
-  }, [puede, conPasos, projectId, projectIds]);
+  }, [puede, conPasos, projectId, projectIds, recargar]);
 
   // Los cobros vencidos: el servidor ya recorta a los suyos (a quien lleva equipo,
   // los de su equipo). Uno por persona, el más antiguo.
@@ -284,7 +294,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
       })
       .catch(() => { if (vivo) setHechas(null); });
     return () => { vivo = false; };
-  }, [conActividad, llevaEquipo, activeProject?.id]);
+  }, [conActividad, llevaEquipo, activeProject?.id, recargar]);
 
   // Primero lo que espera dinero, luego quien ha escrito, luego la cola (en su orden).
   const fuera = useMemo(() => new Set([...apartadas.pospuestas, ...apartadas.hechas]), [apartadas]);
@@ -346,9 +356,15 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
         return;
       }
     }
-    const siguiente = { ...apartadas, [como]: [...apartadas[como], t.clave] };
-    guardarApartadas(siguiente);
-    setApartadas(siguiente);
+    // Sobre lo último guardado, no sobre lo de cuando se pulsó (CLICK-PATH-010): con
+    // dos pulsaciones seguidas, la segunda llega tras el `await` de la primera y
+    // pisaba lo que esa había apartado.
+    setApartadas((antes) => {
+      if (antes[como].includes(t.clave)) return antes;
+      const siguiente = { ...antes, [como]: [...antes[como], t.clave] };
+      guardarApartadas(siguiente);
+      return siguiente;
+    });
     toast({ title: como === 'hechas' ? `${t.nombre}: hecho` : `${t.nombre}: para mañana` });
   }
 

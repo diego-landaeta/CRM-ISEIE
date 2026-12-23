@@ -118,7 +118,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
   }
 
   return (
-    <div className={`bg-card border border-border rounded-lg p-4 ${className}`}>
+    <div className={`py-4 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
           <Users size={16} weight="duotone" className="text-blue-600" />

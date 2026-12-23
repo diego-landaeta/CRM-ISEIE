@@ -26,6 +26,7 @@ import { ambitoComoObjeto, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInform
 import { ATAJOS, atajoDe } from '@/shared/lib/rangosDeFecha';
 import { inputClass, EXPENSE_CATEGORY_COLORS } from '@/shared/lib/ui';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -285,23 +286,11 @@ export default function ExpensesPage() {
       />
 
       {/* Cifras del filtro entero, calculadas en el servidor. */}
-      <div data-recorrido="egresos-cifras" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-xs text-muted-foreground">Total</p>
-          <p className="text-xl font-bold tabular-nums">{fmt(resumen?.total ?? 0)}</p>
-          <p className="text-[11px] text-muted-foreground">{resumen?.num ?? 0} registros</p>
-        </div>
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-xs text-muted-foreground">Sin campus (de empresa o generales)</p>
-          <p className="text-xl font-bold tabular-nums">{fmt(resumen?.sin_campus?.total ?? 0)}</p>
-          <p className="text-[11px] text-muted-foreground">{resumen?.sin_campus?.num ?? 0} registros</p>
-        </div>
-        <div className="bg-card border border-border rounded-lg p-4">
-          <p className="text-xs text-muted-foreground">Categoría con más gasto</p>
-          <p className="text-xl font-bold truncate">{mayor ? etiquetaCategoria(mayor.categoria) : '—'}</p>
-          <p className="text-[11px] text-muted-foreground tabular-nums">{mayor ? `${fmt(mayor.total)} · ${mayor.num} registros` : 'Sin datos'}</p>
-        </div>
-      </div>
+      <FranjaCifras etiqueta="Resumen de los egresos" recorrido="egresos-cifras">
+        <CifraFranja titulo="Total" cifra={fmt(resumen?.total ?? 0)} detalle={`${resumen?.num ?? 0} registros`} />
+        <CifraFranja titulo="Sin campus (de empresa o generales)" cifra={fmt(resumen?.sin_campus?.total ?? 0)} detalle={`${resumen?.sin_campus?.num ?? 0} registros`} />
+        <CifraFranja titulo="Categoría con más gasto" cifra={mayor ? etiquetaCategoria(mayor.categoria) : '—'} detalle={mayor ? `${fmt(mayor.total)} · ${mayor.num} registros` : 'Sin datos'} />
+      </FranjaCifras>
 
       {/* Reparto por categoría: un clic filtra. */}
       {!!resumen?.por_categoria?.length && (
@@ -354,40 +343,40 @@ export default function ExpensesPage() {
           className="w-48"
         />
         <input type="date" value={filtros.desde} onChange={(e) => setFiltros({ desde: e.target.value })}
-          aria-label="Desde" className={inputClass + ' w-40'} />
+          aria-label="Desde" className={inputClass.replace(/\bw-full\b/, '') + ' w-40'} />
         <input type="date" value={filtros.hasta} onChange={(e) => setFiltros({ hasta: e.target.value })}
-          aria-label="Hasta" className={inputClass + ' w-40'} />
+          aria-label="Hasta" className={inputClass.replace(/\bw-full\b/, '') + ' w-40'} />
         {hayFiltros && (
           <button type="button" onClick={() => { setBusqueda(''); setFiltros.reset(); }}
             className="h-9 px-3 rounded-lg text-xs font-semibold text-muted-foreground hover:bg-muted">
             Quitar filtros
           </button>
         )}
-      </div>
-      <div className="flex flex-wrap gap-1.5" aria-label="Atajos de fecha">
+        <div className="flex flex-wrap gap-1" aria-label="Atajos de fecha">
         {ATAJOS.filter((a) => ['este_mes', 'mes_pasado', 'este_ano'].includes(a.clave)).map((a) => (
           <button
             key={a.clave}
             type="button"
             onClick={() => { const r = a.calcular(new Date()); setFiltros({ desde: r.from, hasta: r.to }); }}
             aria-pressed={atajo === a.clave}
-            className={`h-7 px-2.5 rounded-md border text-xs ${atajo === a.clave ? 'border-primary bg-primary/10 text-primary font-semibold' : 'border-border bg-card hover:bg-muted'}`}
+            className={`h-7 px-2.5 rounded-md text-xs ${atajo === a.clave ? 'bg-muted text-foreground font-semibold' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
           >
             {a.etiqueta}
           </button>
         ))}
         {(filtros.desde || filtros.hasta) && (
           <button type="button" onClick={() => setFiltros({ desde: '', hasta: '' })}
-            className="h-7 px-2.5 rounded-md border border-border bg-card text-xs hover:bg-muted">
+            className="h-7 px-2.5 rounded-md text-xs text-muted-foreground hover:bg-muted hover:text-foreground">
             Todas las fechas
           </button>
         )}
+        </div>
       </div>
 
       {loading ? (
         <SkeletonTable rows={5} columns={6} />
       ) : expenses.length === 0 ? (
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="border-y border-border">
           <EmptyState
             icon={Receipt}
             title="Sin egresos"
@@ -407,7 +396,7 @@ export default function ExpensesPage() {
           {/* La tabla (PC) y las tarjetas (móvil) juntas: lo que señala el recorrido. */}
           <div data-recorrido="egresos-lista">
           {/* Tabla escritorio */}
-          <div className="hidden lg:block bg-card border border-border rounded-lg overflow-x-auto">
+          <div className="hidden lg:block border-y border-border overflow-x-auto">
             <table className="w-full text-sm tabular-nums">
               <thead className="bg-muted/50 text-[11px] text-muted-foreground">
                 <tr>
@@ -415,7 +404,7 @@ export default function ExpensesPage() {
                   <th className="text-left px-5 py-2.5 font-bold">Concepto</th>
                   <th className="text-left px-5 py-2.5 font-bold">Categoría</th>
                   <th className="text-left px-5 py-2.5 font-bold">De quién</th>
-                  <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">📎</th>
+                  <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">Adjunto</th>
                   <th className="text-right px-5 py-2.5 font-bold">Importe</th>
                   <th className="px-5 py-2.5"><span className="sr-only">Acciones</span></th>
                 </tr>

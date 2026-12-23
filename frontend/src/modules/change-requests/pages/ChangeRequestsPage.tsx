@@ -87,7 +87,7 @@ export default function ChangeRequestsPage() {
               title="¿A qué proyecto va dirigida esta solicitud?"
               className="h-10 px-2 rounded-md border border-border bg-card text-sm min-w-[140px]"
             >
-              <option value="general">📊 General</option>
+              <option value="general">General</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>{p.nombre}</option>
               ))}
@@ -165,7 +165,7 @@ export default function ChangeRequestsPage() {
                       {ESTADO_LABELS[it.estado] || it.estado}
                     </span>
                     {it.n_attachments > 0 && (
-                      <span className="text-[10px] text-muted-foreground">📎 {it.n_attachments}</span>
+                      <span className="text-[10px] text-muted-foreground">{it.n_attachments} adj.</span>
                     )}
                   </div>
                   <h3 className="text-sm font-semibold truncate">{it.titulo}</h3>

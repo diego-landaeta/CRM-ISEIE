@@ -169,7 +169,7 @@ export default function StripePaymentsPage() {
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Email, nombre o stripe id…"
+            placeholder="Email, nombre, stripe id o ID de ficha…"
             className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
         </div>
         <select value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
@@ -185,15 +185,15 @@ export default function StripePaymentsPage() {
           <option value="yes">Asociados</option>
           <option value="no">Sin asociar</option>
         </select>
-        <div className="flex items-center gap-1 text-xs">
-          <label className="text-muted-foreground">Desde</label>
-          <input type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
+        <div className="flex flex-wrap items-center gap-1 text-xs">
+          <label className="text-muted-foreground" htmlFor="stripe-desde">Desde</label>
+          <input id="stripe-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-muted-foreground ml-1">Hasta</label>
-          <input type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
+          <label className="text-muted-foreground ml-1" htmlFor="stripe-hasta">Hasta</label>
+          <input id="stripe-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
             className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           {(filters.from || filters.to) && (
-            <button onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
+            <button type="button" aria-label="Quitar las fechas" title="Quitar las fechas" onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
               className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground">×</button>
           )}
         </div>
@@ -245,7 +245,7 @@ export default function StripePaymentsPage() {
                       <button onClick={() => setDisputeDialog(p)} data-recorrido="stripe-disputa"
                         className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200"
                         title="Ver detalle de disputa">
-                        DISPUTA ↗
+                        DISPUTA
                       </button>
                     ) : (
                       <StatusBadge status={p.status} disputed={false} refunded={p.refunded} />
@@ -390,7 +390,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
           {/* Banner deadline */}
           {dueBy && (
             <div className={`p-3 rounded-lg border ${overdue ? 'bg-red-50 border-red-300 text-red-900' : daysLeft! <= 2 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
-              <p className="font-semibold text-xs">⏰ Fecha límite para responder a Stripe:</p>
+              <p className="font-semibold text-xs">Fecha límite para responder a Stripe:</p>
               <p className="text-lg font-bold tabular-nums">{fmtDate(payment.dispute_evidence_due_by)}</p>
               <p className="text-xs">{overdue ? 'VENCIDO — Stripe ya decidió o pronto lo hará' : `Quedan ${daysLeft} días (${hoursLeft}h)`}</p>
             </div>
@@ -538,7 +538,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
         {!sel ? (
           <div className="p-4 space-y-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar cliente o prospecto por nombre, email o teléfono…"
+              placeholder="Buscar cliente o prospecto por nombre, email, teléfono o ID de ficha…"
               className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
             <div className="max-h-72 overflow-y-auto space-y-1">
               {results.length === 0 ? (

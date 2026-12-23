@@ -11,6 +11,8 @@ interface Tab {
   icon?: any;
   /** false: sigue marcada en sus subrutas (Matrículas → Certificaciones). */
   end?: boolean;
+  /** La marca `data-recorrido` que señala un recorrido guiado. */
+  recorrido?: string;
 }
 
 interface Props {
@@ -79,6 +81,8 @@ export function BarraDePestanas({ tabs, sectionLabel, sectionIcon: Icon, hueco }
         <NavLink
           key={tab.to}
           to={tab.to}
+          // La pieza que señala un recorrido (pasada 3: Historial y Configurar de Tareas).
+          data-recorrido={tab.recorrido}
           end={tab.end !== false}
           className={({ isActive }) =>
             cn(

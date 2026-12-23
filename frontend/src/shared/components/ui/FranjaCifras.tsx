@@ -36,19 +36,52 @@ export function FranjaCifras({ etiqueta, recorrido, className, children }: {
   );
 }
 
-export function CifraFranja({ titulo, cifra, detalle, ayuda }: {
+export type TonoCifra = 'neutro' | 'aviso' | 'peligro' | 'bien';
+
+// El tono va en la cifra, nunca en una caja: rojo lo vencido, ámbar lo que avisa,
+// verde lo cobrado. El resto, sin color.
+const TONOS: Record<TonoCifra, string> = {
+  neutro: '',
+  aviso: 'text-warning',
+  peligro: 'text-destructive',
+  bien: 'text-success',
+};
+
+/**
+ * LA cifra del CRM. `Cifra` y `KpiCard` la pintan por dentro: una sola forma
+ * de enseñar un número en todas las pantallas (pasada 2, G1).
+ * Con `onClick` es un botón de verdad (filtra o lleva a otra pantalla); sin él,
+ * no lo finge.
+ */
+export function CifraFranja({ titulo, cifra, detalle, ayuda, tono = 'neutro', onClick, activo, className }: {
   /** Texto, o texto con su ayuda del glosario (p. ej. `<MetricLabel>`). */
   titulo: ReactNode;
   cifra: ReactNode;
   detalle?: ReactNode;
   /** Al pasar el ratón: de dónde sale la cifra. */
   ayuda?: string;
+  tono?: TonoCifra;
+  onClick?: () => void;
+  /** Con `onClick`: la cifra es el filtro puesto. */
+  activo?: boolean;
+  className?: string;
 }) {
+  const Elemento = onClick ? 'button' : 'div';
   return (
-    <div className="min-w-0 px-4 py-3.5 lg:px-6" title={ayuda}>
-      <p className="truncate text-[12.5px] text-muted-foreground">{titulo}</p>
-      <p className="mt-0.5 text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]">{cifra}</p>
-      {detalle != null && <p className="truncate text-xs text-tenue">{detalle}</p>}
-    </div>
+    <Elemento
+      {...(onClick ? { type: 'button' as const, onClick } : {})}
+      {...(onClick && activo !== undefined ? { 'aria-pressed': activo } : {})}
+      className={cn(
+        'block min-w-0 px-4 py-3.5 text-left lg:px-6',
+        onClick && 'transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        activo && 'bg-muted/60',
+        className,
+      )}
+      title={ayuda}
+    >
+      <span className="block truncate text-[12.5px] text-muted-foreground">{titulo}</span>
+      <span className={cn('mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em] [overflow-wrap:anywhere]', TONOS[tono])}>{cifra}</span>
+      {detalle != null && <span className="block truncate text-xs text-tenue">{detalle}</span>}
+    </Elemento>
   );
 }

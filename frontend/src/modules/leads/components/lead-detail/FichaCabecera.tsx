@@ -12,16 +12,17 @@ import AccionNoPermitida from '@/shared/components/ui/AccionNoPermitida';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
 import usePermission from '@/shared/hooks/usePermission';
 import { usePorQueNo } from '@/shared/lib/faltaPermiso';
-import { etiquetaCampusPais } from '@/shared/lib/paises';
+import { hostDeEntrada } from '@/shared/lib/entrada';
 import type { Lead } from '@/shared/types';
 import QuickStatusChange from '../QuickStatusChange';
 import { getInitials } from './InfoField';
 import { useContactarDesdeLaFicha } from '../../hooks/useContactarDesdeLaFicha';
+import LlamarConZadarma from '@/modules/zadarma/components/LlamarConZadarma';
 
 const BotonCrearLink = lazy(() => import('@/modules/links-pago/components/BotonCrearLink'));
 const CompartirVentaBoton = lazy(() => import('@/modules/sales/components/CompartirVentaBoton'));
 
-// Los botones de la cabecera: 32 px, borde fino, letra de 13. El único azul es «Link de pago».
+// Los botones de la cabecera: 32 px, borde fino, letra de 13. Sin azul: «Crear link de pago» va en el menú «⋮».
 const BOTON = 'inline-flex h-8 items-center gap-[7px] whitespace-nowrap rounded-[7px] border border-border bg-card px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50';
 
 /**
@@ -73,7 +74,9 @@ export default function FichaCabecera({
     return () => marcarOcupado(false);
   }, [marcarOcupado]);
 
-  const campus = lead.proyecto_nombre ? etiquetaCampusPais(lead.proyecto_nombre, lead.pais_origen) : null;
+  // El campus y la web por la que entró, no el país: ese ya lo dice el teléfono (Diego, 15/12/2026, #1179).
+  const campus = lead.proyecto_nombre || null;
+  const entrada = hostDeEntrada(lead.landing_url, lead.utms?.landing_url);
   const responsable = lead.responsable_nombre ? `asignado a ${lead.responsable_nombre}` : 'sin asignar';
   // En gris y con «Ya no trabaja aquí» si la gestora ya no está (CRM-ISEIE#1022).
   const verResponsable = lead.responsable_nombre
@@ -104,6 +107,8 @@ export default function FichaCabecera({
       {lead.email && <OpcionMenu icono={<EnvelopeSimple size={16} aria-hidden="true" />} onClick={onCorreo}>Enviar correo</OpcionMenu>}
       <OpcionMenu icono={<FileText size={16} aria-hidden="true" />} title="Emitir una proforma (presupuesto) para este prospecto, sin convertir"
         onClick={() => navigate(`/accounting/facturas/nueva?tipo=proforma&leadId=${lead.id}`)}>Emitir proforma</OpcionMenu>
+      {/* Antes era el botón azul de la cabecera y se salía por la derecha con nombres largos. */}
+      <Suspense fallback={null}><BotonCrearLink leadId={lead.id} texto="Crear link de pago" comoOpcion /></Suspense>
       {onInteres && <OpcionMenu icono={<BookmarkSimple size={16} aria-hidden="true" />} onClick={onInteres}>Añadir programa de interés</OpcionMenu>}
       <SeparadorMenu />
       {reasigna && <OpcionMenu icono={<UserSwitch size={16} aria-hidden="true" />} onClick={onReasignar}>Reasignar</OpcionMenu>}
@@ -149,6 +154,7 @@ export default function FichaCabecera({
       </span>
       <span className="hidden min-w-0 truncate text-[13px] text-tenue md:inline">
         {campus}{campus && ' · '}
+        {entrada && <>entró por <span className="font-medium text-muted-foreground" data-testid="entrada-del-prospecto">{entrada}</span> · </>}
         {reasigna ? (
           <button type="button" onClick={onReasignar} aria-label={`Reasignar (${responsable})`} title="Reasignar a otra gestora"
             className="rounded hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -171,9 +177,9 @@ export default function FichaCabecera({
             <Phone size={16} aria-hidden="true" /> <span className="max-lg:hidden">{contacto.llamando ? 'Apuntando…' : 'Llamar'}</span>
           </button>
         )}
-        <Suspense fallback={null}>
-          <BotonCrearLink leadId={lead.id} texto="Link de pago" />
-        </Suspense>
+        {/* Por la centralita (gemela de CRM#137): solo si el campus tiene
+            Zadarma. La llamada se apunta sola al colgar, con su duración. */}
+        {contacto.puedeLlamar && <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} variante="cabecera" />}
         {menu}
       </div>
     </div>

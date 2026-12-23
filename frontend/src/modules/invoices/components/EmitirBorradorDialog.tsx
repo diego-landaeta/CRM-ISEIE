@@ -108,7 +108,7 @@ export default function EmitirBorradorDialog({ invoice, onClose, onEmitted }: { 
         <div className="p-4 space-y-3 text-sm">
           {!completo && (
             <div className="text-[11px] rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 px-3 py-2">
-              ⚠️ Para {esBorrador ? 'emitir' : 'descargar o enviar'} la factura debes rellenar estos datos (marcados en ámbar).
+              Para {esBorrador ? 'emitir' : 'descargar o enviar'} la factura debes rellenar estos datos (marcados en ámbar).
             </div>
           )}
           <F label="Nombre" value={nombre} onChange={setNombre} bloqueado={fijo(invoice.cliente_nombre)} />

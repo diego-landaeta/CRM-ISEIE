@@ -10,11 +10,13 @@ import { cn } from '@/shared/lib/utils';
 import type { Interaction, Lead, Reminder } from '@/shared/types';
 import { leerDiplomaDeLaFicha } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 import CrearLinkAsistente from '@/modules/links-pago/components/CrearLinkAsistente';
+import LlamarConZadarma from '@/modules/zadarma/components/LlamarConZadarma';
+import { useZadarma } from '@/modules/zadarma/hooks/useZadarma';
 import QuickStatusChange from '../QuickStatusChange';
 import type { TimelineItem } from '../../hooks/useLeads';
 import { DIPLOMA_EN_LA_FICHA, cuotaCobrada, cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
 import { useContactarDesdeLaFicha } from '../../hooks/useContactarDesdeLaFicha';
-import { ActividadEnMovil, loQuePende } from './FichaActividad';
+import { ActividadEnMovil, loQuePende, quePosponer, type QuePosponer } from './FichaActividad';
 import { DiplomasDeLaFicha, SeccionDuplicados } from './FichaColumnaDatos';
 import { getInitials } from './InfoField';
 import { euros, haceCuanto } from './fechasDeLaFicha';
@@ -41,7 +43,6 @@ export type PestanaMovil = 'resumen' | 'actividad' | 'cuotas' | 'campus';
 const BLOQUE = 'border-b border-border/60 px-[22px] py-4';
 const TITULO = 'mb-2.5 text-[12px] font-semibold text-tenue';
 const BOTON = 'inline-flex h-8 items-center justify-center gap-[7px] whitespace-nowrap rounded-[7px] border px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-const BOTON_PRIMARIO = cn(BOTON, 'border-primary bg-primary text-primary-foreground hover:bg-primary/90');
 const BOTON_NORMAL = cn(BOTON, 'border-border bg-card text-foreground hover:bg-muted');
 
 interface Fila { nombre: string; valor: string; pendiente?: boolean }
@@ -107,12 +108,15 @@ function Redondo({ icono, texto, onClick, disabled, primario, etiqueta, title }:
 }
 
 /** Lo que toca hacer ya: la cuota vencida o el recordatorio que pasó. Si no hay nada, no sale. */
-function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer, onHecho }: {
+function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer: posponer, onHecho }: {
   resumen: ResumenDeLaFicha; reminders: Reminder[];
-  onIrACobrar: () => void; onPosponer: () => void; onHecho: (id: number) => void;
+  onIrACobrar: () => void; onPosponer: (que: QuePosponer) => void; onHecho: (id: number) => void;
 }) {
-  const { vencida, recordatorio } = loQuePende(resumen, reminders);
+  const pende = loQuePende(resumen, reminders);
+  const { vencida, recordatorio } = pende;
   if (!vencida && !recordatorio) return null;
+  // Lo mismo que en el PC: aparta lo que se ve (CLICK-PATH-002).
+  const onPosponer = () => posponer(quePosponer(pende));
   let titulo: string;
   let detalle: string;
   let principal: ReactNode;
@@ -120,11 +124,13 @@ function PendienteMovil({ resumen, reminders, onIrACobrar, onPosponer, onHecho }
     const dias = -(diasHasta(vencida.fecha_vencimiento) ?? 0);
     titulo = `Cobrar la cuota ${vencida.numero} · ${euros(vencida.importe_previsto)}`;
     detalle = `Vencida ${dias === 1 ? 'ayer' : `hace ${dias} días`}`;
-    principal = <button type="button" onClick={onIrACobrar} className={cn(BOTON_PRIMARIO, 'flex-1')}>Ir a cobrar</button>;
+    // Con borde (pasada 1): el único azul de la ficha es el «Cobrar» redondo de
+    // arriba, como «Link de pago» en el PC. Dos azules a 150 px parecían dos pasos.
+    principal = <button type="button" onClick={onIrACobrar} className={cn(BOTON_NORMAL, 'flex-1')}>Ir a cobrar</button>;
   } else {
     titulo = `Recordatorio · ${formatDia(recordatorio!.fecha_recordatorio)}`;
     detalle = recordatorio!.nota || 'Sin nota';
-    principal = <button type="button" onClick={() => onHecho(recordatorio!.id)} className={cn(BOTON_PRIMARIO, 'flex-1')}>Hecho</button>;
+    principal = <button type="button" onClick={() => onHecho(recordatorio!.id)} className={cn(BOTON_NORMAL, 'flex-1')}>Hecho</button>;
   }
   return (
     <section aria-label="Pendiente" className={BLOQUE} role="status">
@@ -181,7 +187,7 @@ export default function FichaMovil({
   onEstadoCambiado: () => void;
   onConvertir: () => void;
   onNota: () => void;
-  onPosponer: () => void;
+  onPosponer: (que: QuePosponer) => void;
   onRecordatorioHecho: (id: number) => void;
   onFusionar: () => void;
   onLlamada: (nota: string) => Promise<unknown> | unknown;
@@ -204,6 +210,7 @@ export default function FichaMovil({
   const { can } = usePermission();
   const linksEncendidos = useLinksPagoEncendidos();
   const contactar = useContactarDesdeLaFicha(lead, { onLlamada, onWhatsapp });
+  const zadarma = useZadarma(lead.project_id);
   const [cobrar, setCobrar] = useState(false);
 
   const venta = resumen.ventas[0];
@@ -220,6 +227,11 @@ export default function FichaMovil({
     contactar.puedeLlamar && (
       <Redondo key="llamar" icono={<Phone size={16} aria-hidden="true" />} texto="Llamar" onClick={contactar.llamar} disabled={contactar.llamando}
         title="Llamar desde el móvil y apuntarlo" />
+    ),
+    // Por la centralita (gemela de CRM#137): solo si el campus tiene Zadarma,
+    // para no dejar una columna vacía entre los botones.
+    contactar.puedeLlamar && zadarma && (
+      <LlamarConZadarma key="zadarma" leadId={lead.id} projectId={lead.project_id} variante="redondo" />
     ),
     contactar.puedeWhatsapp && (
       <Redondo key="whatsapp" icono={<ChatCircle size={16} aria-hidden="true" />} texto="WhatsApp" onClick={contactar.abrirWhatsapp} disabled={contactar.abriendoWa}

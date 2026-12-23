@@ -27,7 +27,8 @@ export function etapasDeLaFicha(lead: Lead, r: Pick<ResumenDeLaFicha, 'ventas' |
     const vencidas = r.cuotas.filter((c) => cuotaVencida(c)).length;
     etapas.push({
       nombre: 'Cuotas',
-      detalle: `${pagadas} de ${r.cuotas.length} pagadas${vencidas ? ` · ${vencidas} ${vencidas === 1 ? 'vencida' : 'vencidas'}` : ''}`,
+      // Lo vencido ya lo dicen la cabecera y la tarjeta de «Cobrar»: aquí solo el círculo rojo.
+      detalle: `${pagadas} de ${r.cuotas.length} pagadas`,
       hecha: pagadas === r.cuotas.length,
       problema: vencidas > 0,
     });

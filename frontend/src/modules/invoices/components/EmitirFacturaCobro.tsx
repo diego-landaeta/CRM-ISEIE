@@ -228,7 +228,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
       {avisoHuecoAntes(serie, numero) && (
         <div className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-[11px] font-semibold text-warning-soft-foreground"
           data-testid="hueco-antes">
-          <p>⚠ {avisoHuecoAntes(serie, numero)}</p>
+          <p>{avisoHuecoAntes(serie, numero)}</p>
           <button type="button" onClick={() => setNumero(String(huecoQueRellenar(serie, numero)))}
             className="mt-1 h-6 rounded border border-warning/40 px-2 text-[11px] font-semibold hover:bg-warning/10">
             Poner {huecoQueRellenar(serie, numero)}
@@ -236,7 +236,7 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
         </div>
       )}
       <p className="mt-1.5 text-[11px] text-warning-soft-foreground">
-        ⚠ {NUMERO_LO_DA_EL_CRM}
+        {NUMERO_LO_DA_EL_CRM}
       </p>
       {cobro.es_el_siguiente === false && (
         <p className="mt-1 text-[11px] text-muted-foreground">

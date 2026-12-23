@@ -23,7 +23,8 @@ const datos = vi.hoisted(() => {
     curso: { ref: 12, nombre: 'Diplomado en Prueba' }, notaFinal: 8, umbral: 5, completado: true,
     actividades: { total: 4, calificadas: 4 }, propuesto: true, nexpediente: null,
     solicitud: { en: '2026-10-20T09:00:00Z', nombre }, decision: null, crm: null, edicion: null, firma: null,
-    programaCrm: { programa: { horas: 100, modulos: [{ titulo: 'Módulo uno' }] }, formacion: null, motivo: null, editado: false, elegida: false },
+    // #954: con el temario revisado (formación elegida en «Editar»), para que la fila ofrezca «Aprobar y emitir».
+    programaCrm: { programa: { horas: 100, modulos: [{ titulo: 'Módulo uno' }] }, formacion: null, motivo: null, editado: false, elegida: true },
     ...extra,
   });
   return {
@@ -127,7 +128,7 @@ describe('Diplomas: la columna de acciones se ve sin deslizar (QA 25/11)', () =>
 });
 
 describe('Ficha del alumno: el botón flotante no tapa el final (QA 25/11)', () => {
-  it('el contenedor de la ficha deja sitio abajo (pb-24, como Diplomas)', async () => {
+  it('el contenedor de la ficha no añade pb-24: el sitio de la barra del móvil lo deja AppLayout (17/12)', async () => {
     render(
       <MemoryRouter initialEntries={['/ficha/7']}>
         <Routes><Route path="/ficha/:id" element={<ClientDetailPage />} /></Routes>
@@ -136,7 +137,7 @@ describe('Ficha del alumno: el botón flotante no tapa el final (QA 25/11)', () 
     const nombre = await screen.findAllByText('María Alumna');
     const ficha = nombre[0].closest('div[class*="max-w-[1100px]"]');
     expect(ficha).not.toBeNull();
-    expect(ficha.className).toMatch(/\bpb-24\b/);
+    expect(ficha.className).not.toMatch(/\bpb-24\b/);
     expect(ficha.className).not.toMatch(/\bpb-8\b/);
   });
 });

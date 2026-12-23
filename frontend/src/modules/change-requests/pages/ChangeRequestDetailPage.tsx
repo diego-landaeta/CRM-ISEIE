@@ -231,7 +231,7 @@ export default function ChangeRequestDetailPage() {
           <div className="flex items-start justify-between gap-3 flex-wrap">
             <div className="min-w-0">
               <h2 className="text-base font-bold text-blue-900 dark:text-blue-200 mb-1">
-                🖋️ Esta RFC espera tu firma como CEO
+                Esta RFC espera tu firma como CEO
               </h2>
               <p className="text-sm text-blue-900/80 dark:text-blue-200/80">
                 Revisa el análisis del PM y la propuesta. Cuando firmes, el RFC queda <strong>Aprobado / Rechazado / Diferido</strong> según tu decisión.

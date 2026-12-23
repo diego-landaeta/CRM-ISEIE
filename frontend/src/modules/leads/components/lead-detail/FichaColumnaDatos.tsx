@@ -69,7 +69,7 @@ export default function FichaColumnaDatos({
               <div key={c.id} className="flex items-center justify-between gap-2">
                 <span className="tabular-nums">{c.numero} de {cuotas.length} · {diaYMes(c.fecha_vencimiento)}</span>
                 {cuotaVencida(c)
-                  ? <span className={`${PILDORA} bg-destructive-soft text-destructive-soft-foreground`}>Vencida · {euros(c.importe_previsto)}</span>
+                  ? <span className="text-[12px] font-medium tabular-nums text-destructive">Vencida · {euros(c.importe_previsto)}</span>
                   : <span className={`${PILDORA} bg-muted text-muted-foreground`}>Próxima</span>}
               </div>
             ))}

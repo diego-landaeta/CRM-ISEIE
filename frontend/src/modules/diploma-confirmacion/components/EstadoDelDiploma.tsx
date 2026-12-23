@@ -22,6 +22,10 @@ export interface ConfirmacionDeDatos {
   /** Corregida y aún sin pasar a Certifex: no se puede emitir todavía. */
   sinAplicar: boolean;
   aplicarError: string | null;
+  /** #878: el recordatorio de los 3 días y el del día antes de caducar, si salieron. */
+  recordatorioEn?: string | null;
+  ultimoRecordatorioEn?: string | null;
+  recordatorioError?: string | null;
 }
 
 /** Una fila de `GET /leads/:id/diploma` (backend: `deLaFicha`). */
@@ -43,6 +47,9 @@ export interface DiplomaDeLaFicha {
   nexpediente: string | null;
   emitido_at: string | null;
   diploma_enviado_at: string | null;
+  recordatorio_1_at?: string | null;
+  recordatorio_2_at?: string | null;
+  recordatorio_error?: string | null;
 }
 
 export type Tono = 'info' | 'success' | 'warning' | 'neutral';
@@ -62,6 +69,19 @@ export const dia = (iso: string | null | undefined) => (iso
   ? new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'Europe/Madrid' })
   : '—');
 
+/**
+ * #878 · Los recordatorios que se le mandaron al alumno, en una frase («Recordatorio
+ * enviado el 6 dic.»), o null si aún no salió ninguno.
+ */
+export function textoRecordatorios(c: Pick<ConfirmacionDeDatos, 'recordatorioEn' | 'ultimoRecordatorioEn' | 'recordatorioError'>): string | null {
+  const fechas = [c.recordatorioEn, c.ultimoRecordatorioEn].filter((x): x is string => !!x);
+  if (!fechas.length) return null;
+  const base = fechas.length === 1
+    ? `Recordatorio enviado el ${dia(fechas[0])}.`
+    : `Recordatorios enviados el ${dia(fechas[0])} y el ${dia(fechas[1])}.`;
+  return c.recordatorioError ? `${base} El último no salió: ${c.recordatorioError}.` : base;
+}
+
 /** En qué está la confirmación de datos. */
 export function leerConfirmacion(c: ConfirmacionDeDatos): Lectura {
   switch (c.estado) {
@@ -69,10 +89,11 @@ export function leerConfirmacion(c: ConfirmacionDeDatos): Lectura {
       const correo = c.envioError
         ? ` El correo no salió: ${c.envioError}.`
         : c.simulado ? ' (Correo simulado: entorno de pruebas.)' : '';
+      const recordatorios = textoRecordatorios(c);
       return {
         rotulo: 'Datos pedidos',
         tono: c.envioError ? 'warning' : 'info',
-        detalle: `Se le pidieron los datos el ${dia(c.pedidaEn)}. Esperando al alumno hasta el ${dia(c.caducaEn)}; si no contesta, se podrá emitir con los datos actuales.${correo}`,
+        detalle: `Se le pidieron los datos el ${dia(c.pedidaEn)}. Esperando al alumno hasta el ${dia(c.caducaEn)}; si no contesta, se podrá emitir con los datos actuales.${recordatorios ? ` ${recordatorios}` : ''}${correo}`,
         puedeEmitir: false,
       };
     }
@@ -114,6 +135,9 @@ export function leerDiplomaDeLaFicha(f: DiplomaDeLaFicha): Lectura {
     respondidaEn: f.respondido_at,
     sinAplicar: f.estado === 'corregido' && !f.aplicado_at,
     aplicarError: f.aplicar_error,
+    recordatorioEn: f.recordatorio_1_at ?? null,
+    ultimoRecordatorioEn: f.recordatorio_2_at ?? null,
+    recordatorioError: f.recordatorio_error ?? null,
   });
 }
 

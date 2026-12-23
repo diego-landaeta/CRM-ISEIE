@@ -10,9 +10,12 @@ import RolesDeTutoraMoodle from '../components/RolesDeTutoraMoodle';
 import usePermission from '@/shared/hooks/usePermission';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
+import ZadarmaCard from '@/modules/zadarma/components/ZadarmaCard';
+import RitmoDeLlamadasMoodle from '../components/RitmoDeLlamadasMoodle';
 import { toast } from '@/shared/hooks/useToast';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
+import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import { ReglasDeLosLinks, WebhookDeLaCuentaBloque } from '@/modules/links-pago/components/ConfigLinksPago';
@@ -138,6 +141,8 @@ export default function IntegrationsPage() {
   // La salud de las conexiones de cada campus (CRM#533): superadmin y admin.
   const { can } = usePermission();
   const verSalud = can('integrations.salud');
+  // Zadarma (gemela de CRM#137): solo si el servidor lo tiene encendido (ZADARMA_EN_PRODUCCION).
+  const zadarma = useFuncionEncendida('zadarma');
   // Links de pago (CRM#680): si el servidor los tiene encendidos (`/auth/me`) y
   // quien mira puede poner la clave o las reglas.
   const linksPago = useLinksPagoEncendidos()
@@ -210,10 +215,15 @@ export default function IntegrationsPage() {
           <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
             <MoodleCard projectId={pid} />
           </div>
+          {/* El ritmo de las llamadas a los Moodle (CRM-ISEIE#868, gemela de CRM#1244): de
+              todo el CRM, no de este campus. */}
+          <div id="integracion-moodle-ritmo"><RitmoDeLlamadasMoodle /></div>
           {/* Google Analytics 4 y Search Console del campus (CRM-ISEIE#899, gemela de
               CRM#1099): la cuenta de servicio y la propiedad, donde las leen sus módulos. */}
           <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>
           <div id="integracion-gsc" className={anillo('gsc')}><GoogleCredencialCard key={`gsc-${pid}`} projectId={pid} servicio="gsc" /></div>
+          {/* La centralita (gemela de CRM#137): llamar desde el CRM y el registro de llamadas. */}
+          {zadarma && <div id="integracion-zadarma" className="scroll-mt-4 rounded-lg"><ZadarmaCard key={`zadarma-${pid}`} projectId={pid} /></div>}
         </div>
       )}
     </div>
@@ -339,7 +349,7 @@ function StripeCard({ projectId }: { projectId: number }) {
         {showHelp && (
           <div className="rounded-md border border-border bg-muted/30 p-3 text-xs space-y-3">
             <div>
-              <p className="font-semibold mb-1">📋 Resumen — qué hace y qué no</p>
+              <p className="font-semibold mb-1">Resumen — qué hace y qué no</p>
               <ul className="list-disc list-inside space-y-0.5 pl-1 text-muted-foreground">
                 <li><strong>Al guardar:</strong> sólo se valida (1 request a <code className="px-1 rounded bg-card">/v1/balance</code>) y se cifra en DB. No baja datos.</li>
                 <li><strong>Proyectos IA:</strong> el dashboard hace live fetch de MRR, suscripciones, cobros fallidos.</li>
@@ -348,7 +358,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <div>
-              <p className="font-semibold mb-1">🔑 Paso 1 — Sacar el access token</p>
+              <p className="font-semibold mb-1">Paso 1 — Sacar el access token</p>
               <ol className="list-decimal list-inside space-y-1 pl-1 text-muted-foreground">
                 <li>Entra a <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">dashboard.stripe.com/apikeys <ArrowSquareOut size={10} weight="bold" /></a></li>
                 <li><strong>Lo recomendado:</strong> «Create restricted key». Marca <strong>Read</strong> en <em>Charges</em> y en <em>Balance</em>, y deja todo lo demás en <em>None</em>. Sale una <code className="px-1 rounded bg-card">rk_live_…</code>.</li>
@@ -359,7 +369,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <div>
-              <p className="font-semibold mb-1">🔔 Paso 2 — Webhook</p>
+              <p className="font-semibold mb-1">Paso 2 — Webhook</p>
               <ol className="list-decimal list-inside space-y-1 pl-1 text-muted-foreground">
                 <li>En Stripe → <strong>Developers</strong> → <strong>Webhooks</strong> → <strong>"Add endpoint"</strong>.</li>
                 <li>URL del endpoint:<br/><code className="px-1 rounded bg-card text-[10px] break-all">{urlWebhook(projectId)}</code>
@@ -379,7 +389,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <div>
-              <p className="font-semibold mb-1">🔄 Paso 3 — Cómo se cruzan los datos con el CRM</p>
+              <p className="font-semibold mb-1">Paso 3 — Cómo se cruzan los datos con el CRM</p>
               <ul className="list-disc list-inside space-y-0.5 pl-1 text-muted-foreground">
                 <li><strong>Por consulta (lo normal):</strong> cada cinco minutos el CRM pide a Stripe los cargos nuevos con el access token. No hace falta nada más.</li>
                 <li><strong>Por webhook (opcional):</strong> Stripe envía el evento → el CRM verifica la firma con el Signing Secret. Solo ahorra la espera.</li>
@@ -390,7 +400,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <p className="text-amber-700 dark:text-amber-400 pt-1 border-t border-border/50">
-              <strong>⚠ Seguridad:</strong> nunca compartas la <code className="px-1 rounded bg-card">sk_live_…</code> por chat o email. Si se filtra, rotala desde el dashboard de Stripe.
+              <strong>Seguridad:</strong> nunca compartas la <code className="px-1 rounded bg-card">sk_live_…</code> por chat o email. Si se filtra, rotala desde el dashboard de Stripe.
             </p>
           </div>
         )}

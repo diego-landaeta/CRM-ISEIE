@@ -10,6 +10,7 @@ import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import ConPermiso from '@/shared/components/layout/ConPermiso';
 import RedirigeA from '@/shared/components/RedirigeA';
 import { MARCA } from '@/shared/config/marca';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 
 // Layout y guardas
 const AppLayout = lazy(() => import('./shared/components/layout/AppLayout'));
@@ -23,6 +24,8 @@ const SetPasswordPage = lazy(() => import('./shared/pages/SetPasswordPage'));
 const DashboardPage = lazy(() => import('./shared/pages/DashboardPage'));
 const NotFoundPage = lazy(() => import('./shared/pages/NotFoundPage'));
 const LeadsPage = lazy(() => import('./modules/leads/pages/LeadsPage'));
+// Una sola fila de pestañas en la lista: Lista · Equipo · Proceso comercial… (CRM-ISEIE#1141).
+const ProspectosLayout = lazy(() => import('./modules/leads/pages/ProspectosLayout'));
 const LeadsPipelinePage = lazy(() => import('./modules/leads/pages/LeadsPipelinePage'));
 const LeadDetailPage = lazy(() => import('./modules/leads/pages/LeadDetailPage'));
 const LeadsArchivedPage = lazy(() => import('./modules/leads/pages/LeadsArchivedPage'));
@@ -62,6 +65,8 @@ const ConexionWhatsappPage = lazy(() => import('./modules/whatsapp/pages/Conexio
 const PlantillasWhatsappPage = lazy(() => import('./modules/whatsapp/pages/PlantillasPage'));
 const BancoWhatsappPage = lazy(() => import('./modules/whatsapp/pages/BancoPage'));
 const ActividadWhatsappPage = lazy(() => import('./modules/whatsapp/pages/ActividadWhatsappPage'));
+// La app de escritorio que manda los chats cada noche (gemela de CRM#1572).
+const AppEscritorioWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AppEscritorioPage'));
 // La guia para quien usa el chat, dentro del CRM: docs/10-whatsapp.md esta
 // bien para nosotros, pero a una gestora no se le manda a un repositorio.
 const AyudaWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AyudaPage'));
@@ -224,15 +229,9 @@ function RootRedirect() {
   return <Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />;
 }
 
-const Spinner = () => (
-  <div className="flex h-screen items-center justify-center text-muted-foreground">
-    Cargando…
-  </div>
-);
-
 function App() {
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<EsqueletoDeLaApp />}>
       <ScrollToTop />
       <DocumentTitle />
       <Routes>
@@ -255,7 +254,7 @@ function App() {
         {/* Privadas (con layout) */}
         <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/leads" element={<LeadsPage />} />
+          <Route path="/leads" element={<ProspectosLayout><LeadsPage /></ProspectosLayout>} />
           <Route path="/leads/pipeline" element={<LeadsPipelinePage />} />
           <Route path="/leads/archived" element={<LeadsArchivedPage />} />
           {/* Antes que `:id`, para que «cola» y «proceso» no se lean como ids. */}
@@ -375,6 +374,7 @@ function App() {
               conversar y este para buscar, auditar y llevarse una copia. */}
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
+          <Route path="/whatsapp/app-escritorio" element={<AppEscritorioWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
           <Route path="/tutores" element={<TutoresPage />} />
           <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />

@@ -9,6 +9,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -66,19 +67,10 @@ function pctFmt(n: number | string): string {
   return `${Math.round(Number(n || 0))}%`;
 }
 
+// Rediseño (gemela de CRM#1441): una cifra de la franja, sin caja. Lo pendiente, en ámbar;
+// lo pagado y lo cancelado, en el color del texto (el tono va en la cifra, no en una caja).
 function KpiSmall({ label, value, hint, accent }: { label: string; value: string; hint?: string; accent?: 'pending' | 'paid' | 'cancelled' }) {
-  const accentClasses = {
-    pending:   'text-amber-600 dark:text-amber-400',
-    paid:      'text-emerald-600 dark:text-emerald-400',
-    cancelled: 'text-rose-600 dark:text-rose-400',
-  } as const;
-  return (
-    <div className="rounded-2xl bg-card border border-border p-5">
-      <div className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground mb-2">{label}</div>
-      <div className={`text-2xl font-semibold tabular-nums tracking-tight ${accent ? accentClasses[accent] : ''}`}>{value}</div>
-      {hint && <div className="text-xs text-muted-foreground mt-1">{hint}</div>}
-    </div>
-  );
+  return <CifraFranja titulo={label} cifra={value} detalle={hint} tono={accent === 'pending' ? 'aviso' : accent === 'cancelled' ? 'peligro' : 'neutro'} />;
 }
 
 const ESTADO_LABEL: Record<Estado, string> = { pendiente: 'Pendiente', pagado: 'Pagada', cancelado: 'Cancelada' };
@@ -199,15 +191,15 @@ export default function CommissionsPage() {
         )}
       />
 
-      <section data-recorrido="comisiones-tarjetas" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <FranjaCifras etiqueta="Las comisiones del periodo" recorrido="comisiones-tarjetas">
         <KpiSmall label="Total a pagar"     value={fmt(totalPagar)}  hint={PERIODS[period].label} accent="pending" />
         <KpiSmall label="Pagado en periodo" value={fmt(totalPagado)} hint={`${rows.filter(r => r.estado === 'pagado').length} comisiones`} accent="paid" />
         <KpiSmall label="Comisiones"        value={String(cantidad)} hint="Total del periodo" />
         <KpiSmall label="Importe medio"     value={fmt(cantidad > 0 ? Number(stats?.total || 0) / cantidad : 0)} hint="Por comisión" />
-      </section>
+      </FranjaCifras>
 
       <section className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div data-recorrido="comisiones-lista" className="lg:col-span-2 rounded-2xl border border-border bg-card overflow-hidden">
+        <div data-recorrido="comisiones-lista" className="lg:col-span-2 border-y border-border">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 border-b border-border">
             <div>
               <h3 className="font-semibold tracking-tight">Comisiones del periodo</h3>
@@ -293,7 +285,7 @@ export default function CommissionsPage() {
         </div>
 
         <div className="space-y-4">
-          <div data-recorrido="comisiones-reglas" className="rounded-2xl border border-border bg-card p-5">
+          <div data-recorrido="comisiones-reglas" className="border-t border-border pt-5">
             <h3 className="font-semibold tracking-tight mb-3 flex items-center gap-2">
               <Users size={16} weight="duotone" className="text-primary" />
               Reglas por gestor

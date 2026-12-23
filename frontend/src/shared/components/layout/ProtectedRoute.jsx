@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 import { soloEsTutor, soloEsColaborador, soloEsTutorRedactor } from '@/shared/lib/roles';
 
 // Dev-only bypass: si VITE_DEV_BYPASS_AUTH=true en .env.local, deja pasar sin login.
@@ -46,7 +47,9 @@ function colaboradorPuede(pathname) {
 // verdad esta en el servidor (`RUTAS_DEL_TUTOR_REDACTOR`). Y los cursos que
 // tiene que desarrollar (gemela de CRM#843), como el tutor.
 // Y «Subir al campus» (Diego, 11/12, gemela de CRM#1514): lo que hace, a los módulos de sus cursos en Moodle.
-const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/moodle/subir', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
+// '/products/formaciones': solo si se le da el permiso a ella (Diego, 15/12); sin él,
+// la pantalla dice «No tienes acceso», como a cualquiera.
+const RUTAS_DEL_TUTOR_REDACTOR = ['/tareas', '/mi-factura', '/mis-cursos', '/consultas', '/products/pending', '/products/formaciones', '/moodle/subir', '/notificaciones', '/preferencias', '/perfil', '/set-password'];
 
 function redactorPuede(pathname) {
   return RUTAS_DEL_TUTOR_REDACTOR.some((p) => pathname === p || pathname.startsWith(p + '/'));
@@ -57,16 +60,7 @@ export default function ProtectedRoute({ children }) {
   const location = useLocation();
   if (BYPASS) return children;
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground font-medium">Verificando sesión...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <EsqueletoDeLaApp />;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;

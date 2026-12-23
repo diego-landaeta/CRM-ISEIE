@@ -7,6 +7,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { formatDate } from '@/shared/lib/format';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 /**
  * Las ventas que no dicen de qué formación son (#41).
@@ -104,36 +105,18 @@ export default function VentasSinFormacionPage() {
       {cargando ? (
         <div className="h-24 rounded-lg bg-muted/40 animate-pulse" />
       ) : !datos || datos.total === 0 ? (
-        <div className="bg-card border border-border rounded-lg p-8 text-center">
+        <div className="border-y border-border py-10 text-center">
           <GraduationCap size={28} className="mx-auto text-success mb-2" weight="duotone" />
           <p className="font-semibold text-sm">Todas las ventas cobradas tienen su formación</p>
           <p className="text-xs text-muted-foreground mt-1">No hay nada que cruzar en este proyecto.</p>
         </div>
       ) : (
         <>
-          <div data-recorrido="sinformacion-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-card border border-border rounded-lg p-4">
-              <p className="text-xs text-muted-foreground">Sin formación</p>
-              <p className="text-2xl font-semibold tabular-nums">{datos.total}</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">{eur(datos.cobrado)} cobrados</p>
-            </div>
-            <div className="bg-card border border-border rounded-lg p-4">
-              <p className="text-xs text-muted-foreground">Se pueden cruzar</p>
-              <p className="text-2xl font-semibold tabular-nums text-success">
-                {datos.conSugerencia}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">el nombre coincide con un curso</p>
-            </div>
-            <div className="bg-card border border-border rounded-lg p-4">
-              <p className="text-xs text-muted-foreground">A mano</p>
-              <p className="text-2xl font-semibold tabular-nums text-warning">
-                {sinSugerencia}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {datos.sinTexto > 0 ? `${datos.sinTexto} sin ningún texto` : 'sin candidato único'}
-              </p>
-            </div>
-          </div>
+          <FranjaCifras etiqueta="Ventas sin formación" recorrido="sinformacion-tarjetas">
+            <CifraFranja titulo="Sin formación" cifra={String(datos.total)} detalle={`${eur(datos.cobrado)} cobrados`} />
+            <CifraFranja titulo="Se pueden cruzar" cifra={String(datos.conSugerencia)} detalle="el nombre coincide con un curso" tono={datos.conSugerencia > 0 ? 'bien' : 'neutro'} />
+            <CifraFranja titulo="A mano" cifra={String(sinSugerencia)} detalle={datos.sinTexto > 0 ? `${datos.sinTexto} sin ningún texto` : 'sin candidato único'} tono={sinSugerencia > 0 ? 'aviso' : 'neutro'} />
+          </FranjaCifras>
 
           {/* Por qué esto importa, en una línea: sin esto la lista parece
               una tarea administrativa y es dinero que alguien no cobra. */}
@@ -143,7 +126,7 @@ export default function VentasSinFormacionPage() {
             un cobro a la formación equivocada se le paga a quien no era.
           </div>
 
-          <div data-recorrido="sinformacion-lista" className="bg-card border border-border rounded-lg overflow-x-auto">
+          <div data-recorrido="sinformacion-lista" className="border-y border-border overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-[11px] text-muted-foreground border-b border-border">
                 <tr>

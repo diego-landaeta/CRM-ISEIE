@@ -35,7 +35,7 @@ import { FINAL_RECORRIDO as FINAL } from '@/shared/lib/recorridosComun';
  * la cabecera, y el buscador de Clientes filtra por cuotas.
  */
 const EN_ESTE_CRM = {
-  fichaCabecera: 'El nombre, el estado y de qué campus viene. A la derecha: apuntar una nota, WhatsApp, llamar y link de pago. En «⋮», la proforma, un recordatorio, fusionar un duplicado (si eres admin) y, si llevas el equipo, reasignar o compartir.',
+  fichaCabecera: 'El nombre, el estado y de qué campus viene. A la derecha: apuntar una nota, WhatsApp y llamar. En «⋮», crear un link de pago, la proforma, un recordatorio, fusionar un duplicado (si eres admin) y, si llevas el equipo, reasignar o compartir.',
   colaEquipo: 'Si llevas el equipo, mira la cola de una gestora o la de todas juntas.',
   clientesFiltros: 'En «Filtros» buscas por nombre, correo o teléfono y filtras por gestora, programa o cuotas, y eliges el orden. «CSV» descarga los que ves.',
 };

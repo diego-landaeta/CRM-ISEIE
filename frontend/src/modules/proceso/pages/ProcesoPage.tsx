@@ -270,7 +270,7 @@ export default function ProcesoPage() {
           description={admin ? 'Crea el primero para empezar a ordenar el proceso.' : 'Cuando un administrador los cree, aparecerán aquí.'}
         />
       ) : (
-        <ol data-recorrido="proceso-pasos" aria-label="Pasos del proceso" className="space-y-fila">
+        <ol data-recorrido="proceso-pasos" aria-label="Pasos del proceso" className="divide-y divide-border border-y border-border">
           {pasos.map((paso, i) => {
             return (
               <li
@@ -284,7 +284,7 @@ export default function ProcesoPage() {
                 onDrop={(e: DragEvent<HTMLLIElement>) => { e.preventDefault(); soltarEn(i); }}
                 onDragEnd={() => setArrastrando(null)}
                 className={cn(
-                  'rounded-lg border border-border bg-card p-tarjeta shadow-sm transition-colors',
+                  'bg-card py-4 px-1 transition-colors',
                   admin && 'cursor-grab active:cursor-grabbing',
                   arrastrando === i && 'opacity-50',
                   !paso.activo && 'opacity-60',

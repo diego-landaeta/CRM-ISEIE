@@ -63,7 +63,7 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
   const lista = filas[dia];
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-3" aria-labelledby="lo-que-toca-titulo"
+    <section className="bg-card border border-border rounded-lg p-5 space-y-4" aria-labelledby="lo-que-toca-titulo"
       data-recorrido="prospectos-lo-que-toca">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -84,11 +84,11 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
           <button key={clave} type="button" role="tab" id={`toca-${clave}`} aria-selected={dia === clave}
             aria-controls="toca-panel" onClick={() => setDia(clave)}
             className={'inline-flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium transition-colors '
-              + (dia === clave ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+              + (dia === clave ? 'bg-muted text-foreground font-semibold' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
             <Icono size={14} weight="bold" aria-hidden="true" />
             {titulo}
             <span className={'ml-0.5 rounded-full px-1.5 text-xs tabular-nums '
-              + (dia === clave ? 'bg-primary-foreground/20' : 'bg-muted text-muted-foreground')}
+              + (dia === clave ? 'bg-background text-foreground' : 'bg-muted text-muted-foreground')}
               data-numero={clave}>
               {resumen ? cuantos(clave) : '…'}
             </span>
@@ -126,21 +126,22 @@ export default function LoQueTocaHoyYManana({ projectId, projectIds = null, onAb
         )}
       </div>
 
-      {/* Los atajos de siempre a las tres pantallas del proceso (23/09: «con atajos y todo»). */}
-      <div className="flex flex-wrap items-center gap-2 pt-1">
+      {/* Los atajos de siempre a las tres pantallas del proceso (23/09: «con atajos y todo»).
+          Como enlaces al pie y no como tres botones: en el móvil eran tres cajas apiladas. */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-3">
         <Link to="/leads/cola"
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-normal font-semibold hover:bg-muted">
-          <ListChecks size={14} weight="bold" className="text-primary" /> La cola del día
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          <ListChecks size={14} weight="bold" className="text-muted-foreground" aria-hidden="true" /> La cola del día
         </Link>
         {PROCESO_EN_PRUEBAS && (
         <Link to="/leads/seguimiento"
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-normal font-semibold hover:bg-muted">
-          <ArrowCounterClockwise size={14} weight="bold" className="text-primary" /> Seguimiento de fin de mes
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-foreground hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          <ArrowCounterClockwise size={14} weight="bold" className="text-muted-foreground" aria-hidden="true" /> Seguimiento de fin de mes
         </Link>
         )}
         <Link to="/leads/proceso"
-          className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-normal font-semibold text-muted-foreground hover:bg-muted hover:text-foreground">
-          <Gear size={14} weight="bold" /> Proceso comercial
+          className="inline-flex items-center gap-1.5 rounded-sm text-sm font-medium text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+          <Gear size={14} weight="bold" aria-hidden="true" /> Proceso comercial
         </Link>
       </div>
     </section>

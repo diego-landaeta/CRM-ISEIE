@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import Entregables from '../components/Entregables';
@@ -203,7 +203,7 @@ export default function ComisionesTutoresPage() {
 
   if (!puede) {
     return (
-      <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
+      <div className="border-y border-border py-10 text-center text-sm text-muted-foreground">
         Esta pantalla es para administradores y gestores de colaboraciones.
       </div>
     );
@@ -247,17 +247,14 @@ export default function ComisionesTutoresPage() {
         )}
       />
 
-      <div data-recorrido="comtutores-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
-          label="Por pagar" value={euros(total.pendiente)} />
-        <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
-          label="Ya pagado este mes" value={euros(total.pagada)} />
-        <KpiCard icon={Coins} iconBg="bg-info-soft text-info-soft-foreground"
-          label="Cobrado de sus formaciones" value={euros(total.base)} />
-      </div>
+      <FranjaCifras etiqueta="Las comisiones del mes" recorrido="comtutores-tarjetas">
+        <CifraFranja titulo="Por pagar" cifra={euros(total.pendiente)} tono={Number(total.pendiente) > 0 ? 'aviso' : 'neutro'} />
+        <CifraFranja titulo="Ya pagado este mes" cifra={euros(total.pagada)} />
+        <CifraFranja titulo="Cobrado de sus formaciones" cifra={euros(total.base)} />
+      </FranjaCifras>
 
       {ajustes && (
-        <div className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
           <Info size={16} weight="fill" className="text-muted-foreground shrink-0" />
           <span className="text-muted-foreground">
             Se paga un porcentaje de lo <strong className="text-foreground">cobrado de verdad</strong>, nunca
@@ -285,7 +282,7 @@ export default function ComisionesTutoresPage() {
         </div>
       )}
 
-      <div data-recorrido="comtutores-lista" className="bg-card border border-border rounded-lg overflow-hidden">
+      <div data-recorrido="comtutores-lista" className="border-y border-border">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
           <span className="text-sm font-semibold">
             {cargando ? 'cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
@@ -353,7 +350,7 @@ export default function ComisionesTutoresPage() {
                     <span className="text-base font-bold tabular-nums shrink-0">{euros(r.pendiente)}</span>
 
                     {esAdmin && can('tutores.liquidar') && Number(r.pendiente) > 0 && (
-                      <Button size="sm" disabled={trabajando} onClick={() => pagar(r)}>
+                      <Button size="sm" variant="outline" disabled={trabajando} onClick={() => pagar(r)}>
                         <CheckCircle size={14} weight="bold" className="mr-1.5" /> Marcar pagado
                       </Button>
                     )}

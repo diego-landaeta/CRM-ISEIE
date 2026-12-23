@@ -224,10 +224,13 @@ function Podio({ filas, compacto, importe = (f) => f.cobrado }: {
     2: compacto ? 'h-8' : 'h-14',
     3: compacto ? 'h-6' : 'h-10',
   };
+  // Tonos suaves (pasada 1): el podio informa, no es una acción. Con el azul
+  // lleno era el bloque más fuerte de Hoy y se llevaba la vista antes que
+  // «Necesita tu atención». La altura y la copa siguen diciendo quién gana.
   const TONO: Record<number, string> = {
-    1: 'bg-primary text-primary-foreground',
-    2: 'bg-primary/55 text-primary-foreground',
-    3: 'bg-primary/35 text-foreground',
+    1: 'bg-primary/15 text-primary',
+    2: 'bg-muted text-foreground',
+    3: 'bg-muted text-foreground',
   };
   // 2 · 1 · 3. `order` recoloca sin tocar el orden de lectura.
   const SITIO: Record<number, string> = { 1: 'order-2', 2: 'order-1', 3: 'order-3' };
@@ -297,6 +300,7 @@ export default function ComoVoy({
   gestoraId = null,
   compacto = false,
   medida = 'cobrado',
+  sinTotales = false,
 }: {
   /** Para que un jefe pueda mirar el de una gestora concreta. */
   gestoraId?: number | null;
@@ -316,6 +320,13 @@ export default function ComoVoy({
    * Lo que ve una gestora de sí misma (su puesto) no cambia: va por lo cobrado.
    */
   medida?: 'cobrado' | 'facturado';
+  /**
+   * Sin lo cobrado ni las ventas del mes (pasada 1): en Hoy ya los da
+   * «CifrasDeHoy» al lado y repetirlos obligaba a comprobar si eran la misma
+   * cifra. Hoy lo pasa solo cuando esas cifras se ven. Lo facturado, que no
+   * sale en otro sitio, se queda.
+   */
+  sinTotales?: boolean;
 }) {
   const { activeProject, activeIssuerId } = useProjectContext();
   const [d, setD] = useState<Puesto | null>(null);
@@ -394,6 +405,9 @@ export default function ComoVoy({
 
   if (!d) return null;
 
+  // Los totales del mes, fuera cuando ya están al lado (ver `sinTotales`).
+  const quitarTotales = sinTotales && !fact;
+
   // Una gestora sin nada este mes no está en la clasificación: decirle que es
   // «la 0 de 7» no es información, es un palo. A quien manda se le enseña igual,
   // porque lo que mira es el equipo, no lo suyo.
@@ -418,6 +432,9 @@ export default function ComoVoy({
       {esJefe ? (
         <>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+            {quitarTotales ? (
+              <p className="text-sm font-semibold">El equipo este mes</p>
+            ) : (
             <p className="flex items-baseline gap-2">
               <Users size={compacto ? 15 : 18} weight="duotone" className="translate-y-0.5 text-primary" />
               <span className={compacto ? 'text-normal' : 'text-seccion'}>
@@ -441,10 +458,11 @@ export default function ComoVoy({
                 )}
               </span>
             </p>
+            )}
             <p className="text-secundario tabular-nums text-muted-foreground">
               {/* Lo que el otro panel enseña, para que las dos pantallas se
                   puedan cuadrar sin abrir el ranking. */}
-              {fact && d.total ? (
+              {quitarTotales ? null : fact && d.total ? (
                 <span title="Los pagos registrados este mes, por su fecha de cobro: lo mismo que el panel de Prospectos.">
                   {euros(equipo.cobrado)} cobrados · {cuantos(equipo.cobros, 'cobro', 'cobros')}
                 </span>
@@ -453,7 +471,7 @@ export default function ComoVoy({
                   {cuantos(equipo.ventas, 'venta nueva', 'ventas nuevas')} · {euros(equipo.vendido)} vendidos
                 </span>
               )}
-              {' · '}
+              {!quitarTotales && ' · '}
               <span title="Ventas entre prospectos de las gestoras, sin «Sin gestora». La fila Total del ranking sí la incluye, y por eso da otra cifra.">
                 Tasa media de las gestoras <strong className="text-foreground">{numero(d.tasa_equipo)} %</strong>
               </span>
@@ -673,12 +691,22 @@ export default function ComoVoy({
                   ? <>Vas <strong>{ordinal(d.puesto)}</strong> en lo cobrado este mes</>
                   : <>Todavía sin cobros este mes</>}
               </p>
+              {quitarTotales ? (
+                // Lo cobrado, los cobros y las ventas nuevas van justo debajo,
+                // en «CifrasDeHoy»: aquí solo lo que no sale allí.
+                d.leads > 0 && (
+                  <p className="text-secundario tabular-nums text-muted-foreground">
+                    {d.leads} {d.leads === 1 ? 'prospecto' : 'prospectos'}
+                  </p>
+                )
+              ) : (
               <p className="text-secundario tabular-nums text-muted-foreground">
                 <strong className="text-foreground">{euros(d.cobrado)}</strong> cobrados
                 {' · '}{cuantos(d.cobros, 'cobro', 'cobros')}
                 {' · '}{cuantos(d.ventas, 'venta nueva', 'ventas nuevas')}
                 {d.leads > 0 && <> · {d.leads} {d.leads === 1 ? 'prospecto' : 'prospectos'}</>}
               </p>
+              )}
               {/* De dónde viene lo cobrado (19/10/2026): si es de una venta
                   vieja, que lo vea ella también. */}
               {d.cobrado > 0 && (

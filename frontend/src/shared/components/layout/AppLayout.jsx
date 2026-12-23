@@ -7,7 +7,6 @@ import { cn } from '@/shared/lib/utils';
 import CommandPalette from '@/shared/components/ui/CommandPalette';
 import OfflineBanner from '@/shared/components/ui/OfflineBanner';
 import PwaInstallPrompt from '@/shared/components/ui/PwaInstallPrompt';
-import ShortcutsFAB from '@/shared/components/ui/ShortcutsFAB';
 import BarraInferior from './BarraInferior';
 import { ProveedorPestanasDelMenu, BarraDePestanasDelMenu } from './PestanasDelMenu';
 // «Recorrido» arriba y el recorrido que se pide con él (#681, gemela de CRM#1012).
@@ -21,6 +20,7 @@ import { tieneWhatsapp } from '@/shared/lib/roles';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { LockKey, Key } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
+import { EsqueletoDePantalla } from '@/shared/components/ui/EsqueletoDePantalla';
 import { rutaPermitida, permisoQueFalta } from './Sidebar';
 import { abrirPedirAcceso } from '@/modules/soporte/lib/accesos';
 
@@ -138,8 +138,9 @@ export default function AppLayout() {
       <OfflineBanner />
       <CommandPalette />
       <PwaInstallPrompt />
-      {/* Con el «Más» del móvil abierto se pintaba encima del menú; el 360 lo esconde (QA, 07/12). */}
-      {!mobileOpen && <ShortcutsFAB />}
+      {/* Los atajos ya no flotan (gemela de CRM#1441, QA ronda 5): tapaban la esquina de
+          abajo a la derecha en el PC y quedaban detrás de la barra en el móvil. Van en el
+          pie del menú lateral (PC) y en el «Más» (móvil): ver BotonAtajos. */}
       {/* Móvil (gemela de CRM#1441): el menú entero es el «Más», a pantalla completa
           sobre el contenido; la barra de abajo queda a la vista para volver con un toque. */}
       {mobileOpen && <Sidebar movil onNavigate={() => setMobileOpen(false)} />}
@@ -179,11 +180,7 @@ export default function AppLayout() {
         <Suspense fallback={null}>
           <AvisoFacturacionPausada />
         </Suspense>
-        <Suspense fallback={
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
-          </div>
-        }>
+        <Suspense fallback={<EsqueletoDePantalla />}>
           <div key={pathname} className="animate-in fade-in duration-200">
             {/* Una pantalla que revienta no se lleva el menú, y al cambiar de
                 pantalla el aviso se va: el `key` lo vuelve a montar (CRM#625). */}

@@ -6,6 +6,7 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
+import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt' | 'wp_pages';
@@ -335,23 +336,38 @@ export default function WooCommercePage() {
     <div className="space-y-5 pb-8">
       <PageHeader title="WooCommerce" subtitle="Importar productos desde tu tienda" />
 
-      <div className="bg-card border border-border rounded-2xl p-5 w-full space-y-3">
+      <div className="w-full space-y-3 border-b border-border pb-6">
         <h3 className="font-bold">Credenciales</h3>
+        <PasoAPaso
+          id="woocommerce"
+          abiertoAlEmpezar={!creds}
+          que={<>La conexión con la tienda WooCommerce de este campus, para traer sus cursos al catálogo del CRM sin copiarlos a mano. Solo lee la tienda: no cambia nada en ella.</>}
+          pasos={[
+            <>En «Dirección de la tienda», la de la web con <code>https://</code> y sin nada detrás (por ejemplo <code>https://mitienda.com</code>).</>,
+            <>En el WordPress de la tienda, con un usuario administrador: <Ruta>WooCommerce › Ajustes › Avanzado › API REST › Añadir clave</Ruta>. Descripción «CRM», usuario el tuyo y permisos <Ruta>Lectura</Ruta>. Pulsa <Ruta>Generar clave API</Ruta>.</>,
+            <>Copia la <Ruta>Clave de cliente</Ruta> (empieza por <code>ck_</code>) en «Clave de cliente» y la <Ruta>Clave secreta de cliente</Ruta> (<code>cs_</code>) en «Clave secreta de cliente». La secreta solo se ve en ese momento.</>,
+            <>Elige la <Ruta>Divisa por defecto</Ruta> de los precios de la tienda y, si quieres que se mantenga al día sola, marca <Ruta>Sincronización automática</Ruta>.</>,
+            <>Solo si los cursos están en tipos de entrada propios o en campos de ACF: en el WordPress, <Ruta>Usuarios › Perfil › Contraseñas de aplicación</Ruta>, escribe «CRM» y pulsa <Ruta>Añadir nueva contraseña de aplicación</Ruta>. Pon aquí ese usuario y la contraseña generada.</>,
+            <>Pulsa <Ruta>Guardar</Ruta>.</>,
+          ]}
+          alGuardar={<>Las claves se guardan cifradas y la secreta no vuelve a enseñarse (al editar, déjala vacía para mantenerla). Con la sincronización automática, el servidor mira la tienda cada tantos minutos e importa si cambia el número de productos.</>}
+          comprobar={<>Pulsa <Ruta>Preview primer producto</Ruta>: si sale un curso de la tienda con su nombre y su precio, la conexión va. Revisa el mapeo de campos, guárdalo e importa; los cursos aparecen en Productos.</>}
+        />
         <label className="block text-xs">
-          <span className="font-bold uppercase text-muted-foreground">Dirección de la tienda</span>
+          <span className="font-medium text-muted-foreground">Dirección de la tienda</span>
           <input value={form.store_url} onChange={e => setForm({ ...form, store_url: e.target.value })} placeholder="https://tu-tienda.com" className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
         </label>
         <label className="block text-xs">
-          <span className="font-bold uppercase text-muted-foreground">Clave de cliente</span>
+          <span className="font-medium text-muted-foreground">Clave de cliente</span>
           <input value={form.consumer_key} onChange={e => setForm({ ...form, consumer_key: e.target.value })} placeholder="Consumer key (ck_...)" className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
         </label>
         <label className="block text-xs">
-          <span className="font-bold uppercase text-muted-foreground">Clave secreta de cliente</span>
+          <span className="font-medium text-muted-foreground">Clave secreta de cliente</span>
           <input value={form.consumer_secret} onChange={e => setForm({ ...form, consumer_secret: e.target.value })} type="password" placeholder={creds ? '(sin cambios - dejar vacio para mantener)' : 'Consumer secret (cs_...)'} className="mt-1 w-full h-10 px-3 rounded-lg border border-border bg-muted/30 text-sm font-mono text-xs" />
         </label>
 
         <label className="block text-xs">
-          <span className="font-bold uppercase text-muted-foreground">Divisa por defecto</span>
+          <span className="font-medium text-muted-foreground">Divisa por defecto</span>
           <select
             value={form.default_currency}
             onChange={e => setForm({ ...form, default_currency: e.target.value })}
@@ -371,7 +387,7 @@ export default function WooCommercePage() {
           </label>
           {form.auto_sync_enabled && (
             <label className="block text-xs">
-              <span className="font-bold uppercase text-muted-foreground">Cada cuantos minutos</span>
+              <span className="font-medium text-muted-foreground">Cada cuantos minutos</span>
               <input type="number" min="5" max="1440" value={form.sync_interval_minutes} onChange={e => setForm({ ...form, sync_interval_minutes: Number(e.target.value) })} className="mt-1 w-32 h-9 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
             </label>
           )}
@@ -379,9 +395,9 @@ export default function WooCommercePage() {
         </div>
 
         <div className="pt-3 border-t border-border space-y-2">
-          <h4 className="text-xs font-bold uppercase text-muted-foreground">WordPress REST API (para ACF / CPTs)</h4>
+          <h4 className="text-xs font-medium text-muted-foreground">WordPress REST API (para ACF / CPTs)</h4>
           <label className="block text-xs">
-            <span className="font-bold uppercase text-muted-foreground">Usuario de WordPress</span>
+            <span className="font-medium text-muted-foreground">Usuario de WordPress</span>
             <input
               value={form.wp_user}
               onChange={e => setForm({ ...form, wp_user: e.target.value })}
@@ -390,7 +406,7 @@ export default function WooCommercePage() {
             />
           </label>
           <label className="block text-xs">
-            <span className="font-bold uppercase text-muted-foreground">Contraseña de aplicación</span>
+            <span className="font-medium text-muted-foreground">Contraseña de aplicación</span>
             <input
               value={form.wp_app_password}
               onChange={e => setForm({ ...form, wp_app_password: e.target.value })}
@@ -401,7 +417,7 @@ export default function WooCommercePage() {
           </label>
 
           <label className="block text-xs">
-            <span className="font-bold uppercase text-muted-foreground">Estrategia de origen</span>
+            <span className="font-medium text-muted-foreground">Estrategia de origen</span>
             <select
               value={form.source_strategy}
               onChange={e => setForm({ ...form, source_strategy: e.target.value as SourceStrategy })}
@@ -453,7 +469,7 @@ export default function WooCommercePage() {
 
           {form.source_strategy === 'wc_plus_cpt' && (
             <label className="block text-xs">
-              <span className="font-bold uppercase text-muted-foreground">CPT endpoints (uno por linea - sin /wp/v2/)</span>
+              <span className="font-medium text-muted-foreground">CPT endpoints (uno por linea - sin /wp/v2/)</span>
               <textarea
                 value={form.cpt_endpoints.join('\n')}
                 onChange={e => setForm({ ...form, cpt_endpoints: e.target.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })}
@@ -467,7 +483,7 @@ export default function WooCommercePage() {
 
           {form.source_strategy === 'wp_pages' && (
             <label className="block text-xs">
-              <span className="font-bold uppercase text-muted-foreground">Parent IDs (uno por línea — IDs numéricos de las páginas padre)</span>
+              <span className="font-medium text-muted-foreground">Parent IDs (uno por línea — IDs numéricos de las páginas padre)</span>
               <textarea
                 value={form.cpt_endpoints.join('\n')}
                 onChange={e => setForm({ ...form, cpt_endpoints: e.target.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })}
@@ -497,7 +513,7 @@ export default function WooCommercePage() {
           {form.scraper_enabled && (
             <>
               <label className="block text-xs">
-                <span className="font-bold uppercase text-muted-foreground">Formato extraido</span>
+                <span className="font-medium text-muted-foreground">Formato extraido</span>
                 <select
                   value={form.scrape_strategy}
                   onChange={e => setForm({ ...form, scrape_strategy: e.target.value as ScrapeStrategy })}
@@ -602,7 +618,7 @@ export default function WooCommercePage() {
       {activeProject?.id && <WebsDelCatalogo key={activeProject.id} projectId={activeProject.id} />}
 
       {creds && (
-        <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+        <div className="space-y-3 border-b border-border pb-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <h3 className="font-bold">Importar productos</h3>
             <div className="flex gap-2">
@@ -674,7 +690,7 @@ export default function WooCommercePage() {
 
       {/* === MAPEO CONFIGURABLE === */}
       {previewData && previewData.targets && previewData.schema && (
-        <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
+        <div className="space-y-4 border-b border-border pb-6">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div>
               <h3 className="font-bold">Mapeo de campos WC - CRM</h3>
@@ -706,7 +722,7 @@ export default function WooCommercePage() {
           <div className="space-y-4">
             {Array.from(new Set(previewData.targets.filter(t => t.type !== 'array_subfield' && t.type !== 'wildcard_object').map(t => t.group))).map((group) => (
               <div key={group}>
-                <h4 className="text-[11px] font-bold uppercase text-muted-foreground mb-2">{group}</h4>
+                <h4 className="text-[11px] font-medium text-muted-foreground mb-2">{group}</h4>
                 <div className="space-y-1.5">
                   {previewData.targets!.filter(t => t.group === group && t.type !== 'array_subfield' && t.type !== 'wildcard_object').map((target) => {
                     const cur = mapping[target.key];
@@ -854,7 +870,7 @@ export default function WooCommercePage() {
         </div>
       )}
 
-      <div className="bg-card border border-border rounded-2xl overflow-hidden">
+      <div className="border-y border-border">
         <div className="px-4 py-3 border-b border-border"><h3 className="font-bold text-sm">Historial de imports</h3></div>
         {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : runs.length === 0 ? (
           <EmptyState icon={ShoppingBag} title="Sin imports aun" description="Configura credenciales y dispara el primero" />

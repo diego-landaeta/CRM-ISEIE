@@ -77,7 +77,7 @@ function CaminoEnElMovil() {
 
 function Bloque({ icono, titulo, children }: { icono: React.ReactNode; titulo: string; children: React.ReactNode }) {
   return (
-    <section className="bg-card border border-border rounded-lg p-5">
+    <section className="border-b border-border py-6">
       <h2 className="font-bold flex items-center gap-2 mb-3">
         <span className="text-success">{icono}</span> {titulo}
       </h2>
@@ -90,7 +90,7 @@ export default function AyudaPage() {
   const navigate = useNavigate();
   return (
     <div className="max-w-3xl space-y-4 pb-8">
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div className="border-b border-border py-6">
         <h1 className="text-lg font-bold">Cómo se usa el WhatsApp del CRM</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Enlazar tu número, escribir a un prospecto, y que no te bloqueen la línea.
@@ -102,7 +102,7 @@ export default function AyudaPage() {
             entera y ademas depende de la ruta relativa, asi que se rompe segun
             de donde cuelgue el CRM (/crm, /testeo). */}
         <button type="button" onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}
-          className="mt-3 h-9 px-3 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90">
+          className="mt-3 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
           Ver el recorrido por el chat
         </button>
       </div>

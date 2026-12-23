@@ -53,6 +53,7 @@ vi.mock('@/modules/feedback/components/FeedbackDeLaFicha', nada);
 vi.mock('@/modules/leads/components/lead-detail/LeadUtmsCard', nada);
 vi.mock('@/modules/leads/components/lead-detail/LeadInteractionsCard', () => ({ default: () => null, InteractionDialog: () => null }));
 vi.mock('@/modules/leads/components/lead-detail/LeadRemindersCard', () => ({ default: () => null, ReminderDialog: () => null }));
+vi.mock('@/modules/leads/components/lead-detail/LeadTimelineCard', nada);
 vi.mock('@/modules/leads/components/lead-detail/LeadLossDialog', nada);
 vi.mock('@/modules/leads/components/MergeLeadDialog', nada);
 vi.mock('@/modules/leads/components/LeadEmailDialog', nada);

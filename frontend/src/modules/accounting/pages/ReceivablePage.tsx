@@ -7,14 +7,13 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import KpiCard from '@/shared/components/ui/KpiCard';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { esRolDeGestora } from '@/shared/lib/roles';
 import {
-  CurrencyEur, WarningCircle, Wallet, Receipt, CaretLeft, CaretRight,
-  ListBullets, CalendarBlank, Coins,
+  CurrencyEur, WarningCircle, CaretLeft, CaretRight,
+  ListBullets, CalendarBlank,
 } from '@phosphor-icons/react';
 
 function fmt(n: number) {
@@ -129,6 +128,15 @@ export default function ReceivablePage() {
 
   const totalPend = resumen?.total_pendiente ?? visibles.reduce((s, r) => s + r.importe, 0);
 
+  // Los atajos de periodo, con el que está puesto marcado (pasada 1): las mismas
+  // fechas que ponían antes los tres botones sueltos.
+  const ahora = new Date();
+  const PERIODOS = [
+    { l: 'Este mes', desde: ymd(new Date(ahora.getFullYear(), ahora.getMonth(), 1)), hasta: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 0)) },
+    { l: 'Próx. mes', desde: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 1, 1)), hasta: ymd(new Date(ahora.getFullYear(), ahora.getMonth() + 2, 0)) },
+    { l: 'Todas', desde: '', hasta: '' },
+  ];
+
   return (
     // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
     // fija de arriba (h-14), no escondida detrás (#619).
@@ -140,10 +148,11 @@ export default function ReceivablePage() {
           <>
           <VerRecorrido id="por-cobrar" listo={!loading} />
           <div data-recorrido="cobrar-vista" className="inline-flex rounded-md border border-border overflow-hidden">
-            <button onClick={() => setView('lista')} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium ${view === 'lista' ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'}`}>
+            {/* Lo elegido, en gris marcado y no en azul: el azul queda para la acción principal. */}
+            <button onClick={() => setView('lista')} aria-pressed={view === 'lista'} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium ${view === 'lista' ? 'bg-muted text-foreground font-semibold' : 'bg-card text-muted-foreground hover:bg-muted'}`}>
               <ListBullets size={14} weight="bold" /> Lista
             </button>
-            <button onClick={verMesEnCalendario} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium border-l border-border ${view === 'calendario' ? 'bg-primary text-primary-foreground' : 'bg-card hover:bg-muted'}`}>
+            <button onClick={verMesEnCalendario} aria-pressed={view === 'calendario'} className={`inline-flex items-center gap-1.5 h-9 px-3 text-sm font-medium border-l border-border ${view === 'calendario' ? 'bg-muted text-foreground font-semibold' : 'bg-card text-muted-foreground hover:bg-muted'}`}>
               <CalendarBlank size={14} weight="bold" /> Calendario
             </button>
           </div>
@@ -151,16 +160,25 @@ export default function ReceivablePage() {
         }
       />
 
-      {/* KPIs */}
-      <div data-recorrido="cobrar-tarjetas" className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <KpiCard icon={Receipt} iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400" label="Cobros pendientes" numericValue={resumen?.count ?? visibles.length} />
-        <KpiCard icon={Wallet} iconBg="bg-orange-50 text-orange-600 dark:bg-orange-950/30 dark:text-orange-400" label="Total pendiente" numericValue={totalPend} format={fmt} />
-        <KpiCard icon={WarningCircle} iconBg={(resumen?.count_vencidas || 0) > 0 ? 'bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400' : 'bg-muted text-muted-foreground'} label="Vencidas" numericValue={resumen?.count_vencidas ?? 0} />
-        <KpiCard icon={Coins} iconBg="bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400" label="Importe vencido" numericValue={resumen?.total_vencido ?? 0} format={fmt} />
-      </div>
+      {/* Las cuatro cifras en una franja, sin cajas ni iconos de colores; lo vencido
+          solo se tiñe cuando lo hay. */}
+      <dl data-recorrido="cobrar-tarjetas" className="grid grid-cols-2 gap-x-8 gap-y-4 rounded-lg border border-border bg-card px-5 py-4 md:grid-cols-4">
+        {[
+          { l: 'Cobros pendientes', v: String(resumen?.count ?? visibles.length), alerta: false },
+          { l: 'Total pendiente', v: fmt(totalPend), alerta: false },
+          { l: 'Vencidas', v: String(resumen?.count_vencidas ?? 0), alerta: (resumen?.count_vencidas || 0) > 0 },
+          { l: 'Importe vencido', v: fmt(resumen?.total_vencido ?? 0), alerta: (resumen?.total_vencido || 0) > 0 },
+        ].map((c) => (
+          <div key={c.l} className="min-w-0">
+            <dt className="truncate text-xs text-muted-foreground">{c.l}</dt>
+            <dd className={`truncate text-xl font-semibold tabular-nums ${c.alerta ? 'text-destructive' : ''}`}>{c.v}</dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Filtros */}
-      <div data-recorrido="cobrar-filtros" className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-end gap-3">
+      {/* Sin recuadro propio (pasada 1): pesaba casi lo mismo que la tabla. */}
+      <div data-recorrido="cobrar-filtros" className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <label className="text-[11px] font-medium text-muted-foreground">Proyecto</label>
           <select value={projectId} onChange={e => setProjectId(e.target.value)} className="h-9 px-2 rounded-md border border-border bg-card text-sm min-w-[160px]">
@@ -187,15 +205,20 @@ export default function ReceivablePage() {
               <label className="text-[11px] font-medium text-muted-foreground">Hasta</label>
               <input type="date" value={to} onChange={e => setTo(e.target.value)} className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
             </div>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[
-                { l: 'Este mes', f: () => { const d = new Date(); setFrom(ymd(new Date(d.getFullYear(), d.getMonth(), 1))); setTo(ymd(new Date(d.getFullYear(), d.getMonth() + 1, 0))); } },
-                { l: 'Próx. mes', f: () => { const d = new Date(); setFrom(ymd(new Date(d.getFullYear(), d.getMonth() + 1, 1))); setTo(ymd(new Date(d.getFullYear(), d.getMonth() + 2, 0))); } },
-                { l: 'Todas', f: () => { setFrom(''); setTo(''); } },
-              ].map(b => (
-                <button key={b.l} onClick={b.f} className="h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted">{b.l}</button>
-              ))}
-              <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground ml-1 h-9">
+            <div className="flex items-center gap-3 flex-wrap">
+              {/* Un solo grupo, como Lista/Calendario: lo elegido en gris marcado. */}
+              <div role="group" aria-label="Periodo" className="inline-flex rounded-md border border-border overflow-hidden">
+                {PERIODOS.map((b, i) => {
+                  const activo = from === b.desde && to === b.hasta;
+                  return (
+                    <button key={b.l} type="button" onClick={() => { setFrom(b.desde); setTo(b.hasta); }} aria-pressed={activo}
+                      className={`h-9 px-3 text-xs ${i ? 'border-l border-border ' : ''}${activo ? 'bg-muted text-foreground font-semibold' : 'bg-card text-muted-foreground font-medium hover:bg-muted'}`}>
+                      {b.l}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground h-9">
                 <input type="checkbox" checked={soloVencidas} onChange={e => setSoloVencidas(e.target.checked)} /> Solo vencidas
               </label>
             </div>
@@ -231,7 +254,7 @@ export default function ReceivablePage() {
                   <div className={`text-[11px] font-semibold ${esHoy ? 'text-primary' : ''}`}>{c.date.getDate()}</div>
                   {b && (
                     <div className="mt-0.5 space-y-0.5">
-                      <div className={`text-[10px] font-bold tabular-nums leading-tight ${b.vencidas ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>{fmt0(b.total)}</div>
+                      <div className={`text-[10px] font-bold tabular-nums leading-tight ${b.vencidas ? 'text-destructive' : 'text-foreground'}`}>{fmt0(b.total)}</div>
                       <div className="text-[9px] text-muted-foreground">{b.count} cobro{b.count !== 1 ? 's' : ''}</div>
                     </div>
                   )}
@@ -252,7 +275,7 @@ export default function ReceivablePage() {
                           <div className="text-sm font-semibold truncate">{r.cliente} {r.cuota_numero ? <span className="text-[10px] font-bold text-primary">· Cuota {r.cuota_numero}</span> : ''}</div>
                           <div className="text-[11px] text-muted-foreground truncate">{r.producto} · {r.proyecto_nombre}{r.gestora_nombre ? <> · <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre} /></> : ''}</div>
                         </div>
-                        <span className={`tabular-nums font-bold text-sm ${r.vencido ? 'text-red-600 dark:text-red-400' : 'text-orange-600 dark:text-orange-400'}`}>{fmt(r.importe)}</span>
+                        <span className={`tabular-nums font-semibold text-sm ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</span>
                       </button>
                     </li>
                   ))}
@@ -286,17 +309,22 @@ export default function ReceivablePage() {
                       <div className="font-semibold">{r.cliente}</div>
                       <div className="text-xs text-muted-foreground">{r.cliente_email}</div>
                     </td>
+                    {/* Una línea por fila (pasada 1): el concepto largo se corta, con
+                        el texto entero al pasar el ratón; proyecto, gestora y fecha no
+                        se parten. Así caben el doble de cobros en la pantalla. */}
                     <td className="px-4 py-3">
-                      {r.producto}
-                      {r.cuota_numero ? <span className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">Cuota {r.cuota_numero}</span> : null}
-                      <MarcaCancelada r={r} />
+                      <div className="flex max-w-[320px] items-center">
+                        <span className="min-w-0 truncate" title={r.producto || undefined}>{r.producto}</span>
+                        {r.cuota_numero ? <span className="ml-1.5 shrink-0 whitespace-nowrap text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Cuota {r.cuota_numero}</span> : null}
+                        <MarcaCancelada r={r} />
+                      </div>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.proyecto_nombre}</td>
-                    <td className="px-4 py-3 text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</td>
-                    <td className="px-4 py-3 text-right tabular-nums font-bold text-orange-600 dark:text-orange-400">{fmt(r.importe)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{r.proyecto_nombre}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</td>
+                    <td className={`px-4 py-3 text-right tabular-nums font-semibold ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
                       {r.vence ? (
-                        <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
+                        <span className={r.vencido ? 'text-destructive font-semibold' : ''}>
                           {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-1" />}
                           {formatDate(r.vence)}
                         </span>
@@ -317,12 +345,12 @@ export default function ReceivablePage() {
                     <div className="font-semibold truncate">{r.cliente} {r.cuota_numero ? <span className="text-[10px] font-bold text-primary">· Cuota {r.cuota_numero}</span> : ''}<MarcaCancelada r={r} /></div>
                     <div className="text-xs text-muted-foreground truncate">{r.producto} · {r.proyecto_nombre}</div>
                   </div>
-                  <span className="tabular-nums font-bold text-orange-600 dark:text-orange-400 flex-shrink-0">{fmt(r.importe)}</span>
+                  <span className={`tabular-nums font-semibold flex-shrink-0 ${r.vencido ? 'text-destructive' : 'text-foreground'}`}>{fmt(r.importe)}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</span>
                   {r.vence ? (
-                    <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-muted-foreground'}>
+                    <span className={r.vencido ? 'text-destructive font-semibold' : 'text-muted-foreground'}>
                       {r.vencido && <WarningCircle size={11} weight="fill" className="inline mr-0.5" />}Vence {formatDate(r.vence)}
                     </span>
                   ) : <span className="text-muted-foreground">Sin fecha</span>}

@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect, lazy, Suspense } from 'react';
+import { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   SquaresFour, Users, UserCheck, Stamp, Package, ChartLineUp, Gear, SignOut,
   Moon, Sun, CaretRight, UserCircle,
@@ -13,10 +13,14 @@ import {
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
   Books, ChalkboardTeacher, ChartBar, ChartPieSlice, Code, CurrencyEur, Funnel, HandCoins, House, ListChecks, Megaphone, QrCode, Student, Tree, TrendDown, TrendUp,
   MoneyWavy, SidebarSimple, Question, GearSix,
+  // El rayo de los atajos, en el «Más» del móvil (gemela de CRM#1441, QA ronda 5).
+  Lightning,
   // Las entradas y los bloques del menú corto (gemela de CRM#1441).
   Tray, CheckSquare, DotsThreeCircle, Info,
   // Subir al campus (tutoras redactoras, 11/12).
   UploadSimple,
+  // La app de escritorio de WhatsApp (gemela de CRM#1572).
+  Desktop,
 } from '@phosphor-icons/react';
 import { linksPagoEncendidos } from '@/shared/lib/linksPago';
 import { funcionEncendida } from '@/shared/lib/funcionesDelServidor';
@@ -28,16 +32,23 @@ import ContadorConsultas from './ContadorConsultas';
 import { useTheme } from '@/contexts/ThemeContext';
 import { cn } from '@/shared/lib/utils';
 import client from '@/shared/api/client';
+import { getMarcaLocal, BASE_MARCAS } from '@/shared/lib/marcas';
 import { isBetaAllowed, BETA_MODE } from '@/shared/config/betaConfig';
 import { VERSION_APP, ETIQUETA_VERSION } from '@/shared/config/version';
 import { PROCESO_EN_PRUEBAS, SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+// #892, segunda mitad: el menú ya se puede reconstruir con el valor real del
+// servidor (`construirNavSections`, más abajo). CERTIFEX_PANEL (el de
+// compilar) se queda como valor de serie para las funciones de aquí que no
+// viven dentro de un componente (permisos de ruta, «Mi vista», etiquetas):
+// esas no cambian hoy, no son pantalla.
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL, useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { PANTALLAS_IA } from '@/shared/lib/pantallasIA';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
 import BotonRecorrido from './BotonRecorrido';
+import BotonAtajos, { useAtajos } from './BotonAtajos';
 import Portal from '@/shared/components/ui/portal';
 import useEsPC from '@/shared/hooks/useEsPC';
 import { publicarCuenta, useCuentaDelMenu } from '@/shared/lib/cuentasDelMenu';
@@ -76,7 +87,8 @@ export const PERMISOS_WEBHOOKS = ['webhooks.view', 'make.view', 'webhooks_salien
   de uso (gemela de CRM#900, `bloquesDelMenu.js`): ahí se dice adónde va cada
   una, y aquí sigue todo lo que decide quién la ve.
 */
-export const SECCIONES_DE_ANTES = [
+export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
+  return [
   {
     label: 'Principal',
     icon: House,
@@ -121,6 +133,8 @@ export const SECCIONES_DE_ANTES = [
           // Sin recorte por rol: cada gestora enlaza SU numero, y el servidor solo
           // la deja tocar el suyo.
           { to: '/whatsapp/conexion', label: 'Conexión', icon: QrCode, permiso: 'whatsapp.usar' },
+          // La app de Windows que manda los chats cada noche (gemela de CRM#1572): bajarla, su código y cómo va.
+          { to: '/whatsapp/app-escritorio', label: 'App de escritorio', icon: Desktop, permiso: 'whatsapp.usar' },
           { to: '/whatsapp/plantillas', label: 'Plantillas', icon: ChatText, permiso: 'whatsapp.plantillas' },
           // El servidor pide usarlo, supervisarlo o verlo (#631; `whatsapp.banco`, el project
           // manager, Diego 04/11: «el project manager ve todo», con las líneas de sus campus).
@@ -156,8 +170,8 @@ export const SECCIONES_DE_ANTES = [
     items: [
       // El tutor, su tablero de tutores (Diego, 04/11): con «Ver su tablero».
       { to: '/tareas', label: 'Mi tablero', icon: Kanban, roles: [...ROLES_TAREAS, 'tutor'], end: true, permiso: 'tasks.view_own', oPermiso: 'tasks.view_own' },
-      { to: '/tareas/historial', label: 'Historial de tareas', icon: ClockCounterClockwise, roles: [...ROLES_TAREAS, 'tutor'], permiso: 'tasks.view_own', oPermiso: 'tasks.view_own' },
-      { to: '/tareas/configurar', label: 'Configurar tablero', icon: SlidersHorizontal, roles: ROLES_TAREAS, permiso: 'tasks.manage', oPermiso: 'tasks.manage' },
+      { to: '/tareas/historial', label: 'Historial de tareas', icon: ClockCounterClockwise, roles: [...ROLES_TAREAS, 'tutor'], permiso: 'tasks.view_own', oPermiso: 'tasks.view_own', recorrido: 'historial' },
+      { to: '/tareas/configurar', label: 'Configurar tablero', icon: SlidersHorizontal, roles: ROLES_TAREAS, permiso: 'tasks.manage', oPermiso: 'tasks.manage', recorrido: 'configurar' },
       // «Mi factura» (#202): el colaborador con usuario sube aquí su factura del mes.
       // Aquí, junto a su tablero, como en MultiCRM: es lo otro que ve un colaborador.
       // Y la vendedora de la lista (CRM-ISEIE#422): con su ficha se le da «Subir su factura» a ella
@@ -240,6 +254,10 @@ export const SECCIONES_DE_ANTES = [
       // vídeos, enlaces, páginas, tareas, H5P y SCORM; plugin local_crm 1.19.0). Diego, 11/12,
       // gemela de CRM#1514. Va al bloque «Moodle» (bloquesDelMenu.js).
       { to: '/moodle/subir', label: 'Subir al campus', icon: UploadSimple, roles: ['superadmin', 'admin', 'soporte', 'tutor_redactor'], statusTag: 'Pruebas', permiso: 'moodle.subir_contenido', oPermiso: 'moodle.subir_contenido', funcion: 'contenido_moodle' },
+      // Productos › Formaciones para la tutora redactora que crea cursos (Diego, 15/12):
+      // las demás la tienen en Productos; ella no ve Productos. Solo con el permiso
+      // dado a ella (crear o editar formaciones); sin él no sale.
+      { to: '/products/formaciones', label: 'Formaciones', icon: BookOpen, roles: ['tutor_redactor'], soloRedactora: true, permiso: ['products.edit', 'products.create'] },
       // Consultas de alumnos (#188), como en MultiCRM: el tutor, su bandeja; administración, todas.
       { to: '/consultas', label: 'Consultas', icon: ChatCircleText, roles: ['admin', 'superadmin', 'tutor', 'tutor_redactor'], statusTag: 'Pruebas', sectionPrefixes: ['/consultas'], permiso: ['consultas.view', 'consultas.atender'], oPermiso: 'consultas.view' },
       { to: '/tutores/sin-tutor', label: 'Sin tutor', icon: Warning, roles: ['admin', 'superadmin'], permiso: 'tutores.gestionar', oPermiso: 'tutores.gestionar' },
@@ -321,7 +339,7 @@ export const SECCIONES_DE_ANTES = [
       // solo lectura, quien tenga `diplomas.view` (#223, `oPermiso`), y para emitir,
       // quien tenga `diplomas.emit` (Diego, 22/10/2026: «que Dayana pueda emitir»). Se
       // enciende por configuración, como Certificaciones (VITE_CERTIFEX_PANEL).
-      ...(CERTIFEX_PANEL ? [{ to: '/matriculas/diplomas', label: 'Diplomas', icon: Certificate, roles: ['superadmin', 'admin'], permiso: ['diplomas.view', 'diplomas.emit'], oPermiso: ['diplomas.view', 'diplomas.emit'] }] : []),
+      ...(certifexPanel ? [{ to: '/matriculas/diplomas', label: 'Diplomas', icon: Certificate, roles: ['superadmin', 'admin'], permiso: ['diplomas.view', 'diplomas.emit'], oPermiso: ['diplomas.view', 'diplomas.emit'] }] : []),
     ],
   },
   {
@@ -395,13 +413,18 @@ export const SECCIONES_DE_ANTES = [
       { to: '/correos',        label: 'Correos',          icon: EnvelopeSimple, roles: ['superadmin', 'admin'], permiso: 'correos.view' },
     ],
   },
-];
+  ];
+}
+// Versión «tal como se sabe al compilar»: la siguen usando las funciones de
+// aquí que no viven dentro de un componente (permisos de ruta, etiquetas) —
+// #892 no cambia ésas, solo lo que se pinta.
+export const SECCIONES_DE_ANTES = construirSecciones();
 
 // El menú corto (gemela de CRM#1441, `MENU_CORTO` en bloquesDelMenu.js): los bloques y,
 // como «Bloque › Entrada», las entradas nuevas que recogen varias de antes. Cada una con
 // su icono y, si las tiene, sus pestañas que no son entradas (`pestanasExtra`) o las
 // rutas que la encienden sin ser pestaña (`rutasExtra`).
-export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, {
+const BLOQUES_DEL_MENU = {
   Hoy: { icon: House },
   Comercial: { icon: UsersThree },
   Captación: { icon: Funnel },
@@ -433,7 +456,14 @@ export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, {
   'Ajustes › Mi cuenta': { icon: UserCircle },
   'Avisos y ayuda › Avisos': { icon: Bell },
   'Avisos y ayuda › Ayuda': { icon: Question },
-});
+};
+
+/** La versión en vivo (#892): se le pasa el valor real del servidor. */
+export function construirNavSections(certifexPanel = CERTIFEX_PANEL) {
+  return reagruparMenu(construirSecciones(certifexPanel), BLOQUES_DEL_MENU);
+}
+
+export const NAV_SECTIONS = reagruparMenu(SECCIONES_DE_ANTES, BLOQUES_DEL_MENU);
 
 /**
  * Los bloques que no van en la lista del menú del PC (gemela de CRM#1441): «Ajustes»
@@ -494,6 +524,9 @@ export function canSeeItem(item, role, soloColaboraciones, permisos, can) {
   const porPermiso = Boolean(item.oPermiso && typeof can === 'function'
     && [].concat(item.oPermiso).some((p) => can(p) === true));
   if (item.apagable && APAGADOS.includes(item.apagable)) return false;
+  // Una entrada solo para quien es SOLO tutora redactora (Formaciones, 15/12): los demás
+  // con ese permiso ya la tienen en Productos y la verían dos veces.
+  if (item.soloRedactora && !(roles.length > 0 && roles.every((r) => r === 'tutor_redactor'))) return false;
   // Una función que enciende el servidor (`/auth/me` → `funciones`): apagada, no sale.
   if (item.funcion === 'links_pago' && !linksPagoEncendidos(permisos)) return false;
   if (item.funcion && item.funcion !== 'links_pago' && !funcionEncendida(permisos, item.funcion)) return false;
@@ -682,14 +715,16 @@ function rolesDelMenu(user) {
 
 /**
  * Una entrada tal como la ve esa persona: Reportes lleva a /informes o a /activity
- * según el rol, y «Mi campus» se llama «Supervisar tutores» a quien solo supervisa.
+ * según su permiso, y «Mi campus» se llama «Supervisar tutores» a quien solo supervisa.
  */
 function comoLaVe(it, role, can) {
   let out = it;
   if (it.sectionPrefixes?.includes('/informes') && it.sectionPrefixes?.includes('/activity')) {
-    // Tal cual estaba en el componente (`role` es la lista de roles).
-    const isAdmin = role === 'admin' || role === 'superadmin' || role === 'soporte';
-    out = { ...out, to: isAdmin ? '/informes' : '/activity' };
+    // #1184: lo decide el permiso, no el rol (antes comparaba la lista de roles con un
+    // texto y nunca coincidía: todos iban a Actividad). Quien ve informes (todos los
+    // roles traen al menos los suyos) va a Reportes; si no, a Actividad.
+    const veInformes = can?.('reports.view') || can?.('reports.mis_informes');
+    out = { ...out, to: veInformes ? '/informes' : '/activity' };
   }
   // Quien solo supervisa tutores (UX 28/11, #885): en «Mi campus» no tiene nada suyo,
   // así que la entrada dice lo que sí encuentra. La regla es la misma con la que la
@@ -726,9 +761,10 @@ export function paginasDeLaEntrada(item, { user, can, soloColab }) {
 /**
  * Cada entrada del menú que ve alguien, con su bloque y sus pantallas
  * (`paginasDeLaEntrada`). Una entrada sin ninguna pantalla que abrir no sale.
+ * `ctx.secciones`: el menú en vivo (#892, `construirNavSections`); sin él, el de serie.
  */
 export function entradasDelMenu(ctx) {
-  return NAV_SECTIONS.flatMap((seccion) => entradasDeSeccion(seccion, ctx)
+  return (ctx.secciones || NAV_SECTIONS).flatMap((seccion) => entradasDeSeccion(seccion, ctx)
     .map((item) => ({ seccion, item, paginas: paginasDeLaEntrada(item, ctx) }))
     .filter((e) => e.paginas.length > 0));
 }
@@ -799,7 +835,7 @@ export function pestanasDeLaRuta(pathname, ctx) {
   const pestanas = [
     ...e.paginas
       .filter((p) => p.to && !p.href && !p.comingSoon && isBetaAllowed(p.to))
-      .map((p) => ({ label: p.pestana || p.label, to: p.to, exacta: !!p.end })),
+      .map((p) => ({ label: p.pestana || p.label, to: p.to, exacta: !!p.end, ...(p.recorrido ? { recorrido: p.recorrido } : {}) })),
     ...(e.item.pestanasExtra || [])
       .filter((t) => rutaPermitida(t.to, ctx.can))
       .map((t) => ({ label: t.label, to: t.to, exacta: false })),
@@ -949,6 +985,8 @@ export function nombreDeSeccion(section, user) {
 
 export default function Sidebar({ collapsed = false, onToggleCollapsed, onNavigate, movil = false }) {
   const { user, logout } = useAuth();
+  // El valor real del servidor (#892): esto sí es lo que se pinta.
+  const certifexPanel = useCertifexPanel();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -962,6 +1000,10 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   // «Ayuda y manual» y «Mi cuenta y preferencias» en el «Más» del móvil: cerradas al abrirlo.
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const [cuentaAbierta, setCuentaAbierta] = useState(false);
+  // Los atajos (gemela de CRM#1441, QA ronda 5): en el PC, el rayo del pie; en el
+  // «Más» del móvil, una fila que los despliega. Ya no flotan sobre la pantalla.
+  const { atajos, ejecutar: ejecutarAtajo } = useAtajos();
+  const [atajosAbiertos, setAtajosAbiertos] = useState(false);
   const cuentaAvisos = useCuentaDelMenu('avisos') || 0;
 
   useEffect(() => {
@@ -982,8 +1024,9 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   // Cada entrada con `permiso` la mira `canSeeItem` contra el mapa del servidor
   // (#230, gemela de CRM#423): lo que se cambia en Configuración › Roles manda aquí.
   const { can } = usePermission();
+  const secciones = useMemo(() => construirNavSections(certifexPanel), [certifexPanel]);
   const soloColab = esSoloColaboraciones(user);
-  const ctxMenu = { user, can, soloColab };
+  const ctxMenu = { user, can, soloColab, secciones };
   const entradasMenu = entradasDelMenu(ctxMenu);
   const entradaEncendida = entradaDeLaRuta(location.pathname, entradasMenu);
   const bloqueEncendido = entradaEncendida?.seccion.label;
@@ -997,7 +1040,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   const SECTIONS_KEY = 'crm-sidebar-sections-v2';
   const [openSections, setOpenSections] = useState(() => {
     const out = {};
-    for (const s of NAV_SECTIONS) out[s.label] = !BLOQUES_PLEGADOS.includes(s.label) || s.label === bloqueEncendido;
+    for (const s of secciones) out[s.label] = !BLOQUES_PLEGADOS.includes(s.label) || s.label === bloqueEncendido;
     try {
       const stored = localStorage.getItem(SECTIONS_KEY);
       if (stored) return { ...out, ...JSON.parse(stored), ...(bloqueEncendido ? { [bloqueEncendido]: true } : {}) };
@@ -1114,7 +1157,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
   // Los bloques que se pintan, cada uno con sus entradas. En el PC, Ajustes va en la
   // rueda del pie y Avisos y ayuda son la campana y el «?»; plegado el menú, la
   // campana y el «?» no están, así que Avisos y ayuda sigue en la lista.
-  const bloquesAPintar = NAV_SECTIONS
+  const bloquesAPintar = secciones
     .map((section) => ({ section, entradas: entradasMenu.filter((e) => e.seccion === section) }))
     .filter(({ section, entradas }) => entradas.length > 0
       && (movil || section.label !== BLOQUE_EN_LA_RUEDA)
@@ -1289,10 +1332,14 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
     );
   })();
 
-  // El logo de ISEIE, en su recuadro blanco (es de color sobre blanco también en oscuro).
+  // La marca de ISEIE (el escudo en color, gemela de las marcas de campus del 360),
+  // en su azulejo blanco con aro fino, también en oscuro. Si no carga, el icono de antes.
   const logo = (lado) => (
-    <span className={cn('flex flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/5 dark:ring-white/10', lado)}>
-      <img src="/iseie-icon-192.png" alt="ISEIE" width={28} height={28} className="h-full w-full object-contain p-[2px]" />
+    <span className={cn('flex flex-shrink-0 items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/10 dark:ring-white/15', lado)} data-marca="campus">
+      <img
+        src={getMarcaLocal('iseie')} alt="ISEIE" width={28} height={28} className="h-full w-full object-contain p-[2px]"
+        onError={(e) => { if (!e.currentTarget.src.endsWith('/iseie-icon-192.png')) e.currentTarget.src = `${BASE_MARCAS}/iseie-icon-192.png`; }}
+      />
     </span>
   );
 
@@ -1319,6 +1366,20 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
             <p id="mas-cuenta" className={ROTULO_MAS}>Cuenta</p>
             {/* Avisos: la entrada de la campana, con lo que hay sin leer. */}
             {entradaAvisos && pintarEntrada(entradaAvisos, { cuenta: cuentaAvisos })}
+            {/* «Atajos» (gemela de CRM#1441, QA ronda 5): el rayo, que flotaba abajo a la
+                derecha y quedaba detrás de la barra de abajo. Lo mismo que en el pie del PC. */}
+            {atajos.length > 0 && (
+              <>
+                <FilaQueDespliega icon={Lightning} label="Atajos" abierta={atajosAbiertos} id="mas-atajos" onClick={() => setAtajosAbiertos((v) => !v)} />
+                {atajosAbiertos && (
+                  <div id="mas-atajos" role="group" aria-label="Atajos" className="ml-6 border-l border-border">
+                    {atajos.map((a) => (
+                      <FilaCuenta key={a.label} icon={a.icon} label={a.label} onClick={cerrarY(() => ejecutarAtajo(a))} />
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
             {/* «Ayuda y manual»: los recorridos —antes, en la barra de arriba—, el
                 manual, soporte y pedir acceso. */}
             <FilaQueDespliega icon={Question} label="Ayuda y manual" abierta={ayudaAbierta} id="mas-ayuda" onClick={() => setAyudaAbierta((v) => !v)} />
@@ -1376,7 +1437,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
       aria-label="Ajustes"
       title="Ajustes"
       className={cn(
-        'grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         (ajustesOpen || entradaEncendida?.seccion.label === BLOQUE_EN_LA_RUEDA) && 'bg-lienzo text-foreground',
       )}
     >
@@ -1479,8 +1540,12 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
             )}
           </button>
           {collapsed && botonAjustes}
+          {/* Los atajos (gemela de CRM#1441, QA ronda 5): antes, un botón fijo abajo a la
+              derecha que tapaba la esquina de cada pantalla. Plegado el menú, debajo de la rueda. */}
+          {collapsed && esPC && !onNavigate && <BotonAtajos />}
           {!collapsed && (
             <span className="flex flex-shrink-0 items-center gap-0.5 text-tenue">
+              {esPC && !onNavigate && <BotonAtajos />}
               {/* «Recorrido» (#681, gemela de CRM#1012): en el PC, aquí; en el móvil, en el «Más». */}
               {esPC && !onNavigate && <BotonRecorrido lateral extraGeneral={conRecorrido ? <VerRecorrido id="menu-bloques" comoOpcion /> : null} />}
               {botonAjustes}
@@ -1489,7 +1554,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
                 onClick={() => { navigate('/manual'); onNavigate?.(); }}
                 aria-label="Ayuda: el manual del CRM"
                 title="Ayuda: el manual del CRM"
-                className="grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Question size={16} weight="regular" />
               </button>

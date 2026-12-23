@@ -130,7 +130,7 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
       {
         donde: anclaje('hoy-atencion'),
         titulo: 'Necesita tu atención',
-        texto: 'Lo que está esperando a alguien en otras pantallas: diplomas por aprobar, movimientos del banco por conciliar, disputas de Stripe, consultas de alumnos sin responder y ventas sin facturar. Cada fila lleva un botón a donde se resuelve. Solo sale lo que tu permiso te deja ver y lo que tiene algo pendiente.',
+        texto: 'Lo que espera a alguien: tus tareas vencidas, prospectos sin gestora, diplomas por aprobar, banco por conciliar, disputas de Stripe, consultas sin responder y ventas sin facturar. Cada fila lleva un botón a donde se resuelve. Solo sale lo que tu permiso te deja ver.',
       },
       {
         donde: anclaje('hoy-equipo'),
@@ -141,7 +141,7 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
       {
         donde: anclaje('hoy-lo-que-toca'),
         titulo: 'Lo que toca',
-        texto: 'Los contactos del proceso comercial: atrasados, para hoy, para mañana y esta semana. Pulsa un tramo y se abre la cola del día con él puesto. Sin nada pendiente, este bloque no sale.',
+        texto: 'Los contactos del proceso comercial: atrasados, para hoy, para mañana y esta semana. Pulsa un tramo y se abre la cola del día con él puesto. Debajo, las primeras personas atrasadas o de hoy, con su paso y su gestora: pulsa una y se abre su ficha. Sin nada pendiente, este bloque no sale.',
       },
       {
         donde: anclaje('hoy-plegados'),

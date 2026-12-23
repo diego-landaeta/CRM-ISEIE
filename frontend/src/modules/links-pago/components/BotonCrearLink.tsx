@@ -3,6 +3,7 @@ import { LinkSimple } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import CrearLinkAsistente from './CrearLinkAsistente';
+import { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 import type { LinkDePago } from '../api/linksPago.api';
 
 /*
@@ -11,13 +12,15 @@ import type { LinkDePago } from '../api/linksPago.api';
   asistente que la pantalla «Links de pago», ya con el prospecto (y la venta)
   elegidos. Solo con los links encendidos y el permiso de crearlos.
 */
-export default function BotonCrearLink({ leadId, conversionId, onCreado, className = '', texto = 'Crear link de pago' }: {
+export default function BotonCrearLink({ leadId, conversionId, onCreado, className = '', texto = 'Crear link de pago', comoOpcion = false }: {
   leadId?: number | null;
   conversionId?: number | null;
   onCreado?: (link: LinkDePago) => void;
   className?: string;
   /** Lo que pone el botón. El nombre accesible sigue siendo «Crear link de pago». */
   texto?: string;
+  /** Dentro del menú «⋮» de la ficha y no como botón suelto en la cabecera. El asistente va en un portal: no se cierra con el menú. */
+  comoOpcion?: boolean;
 }) {
   const { can } = usePermission();
   const encendidos = useLinksPagoEncendidos();
@@ -25,10 +28,14 @@ export default function BotonCrearLink({ leadId, conversionId, onCreado, classNa
   if (!encendidos || !can('links_pago.crear') || (!leadId && !conversionId)) return null;
   return (
     <>
+      {comoOpcion ? (
+        <OpcionMenu icono={<LinkSimple size={16} aria-hidden="true" />} onClick={() => setAbierto(true)} title="Abrir el asistente con este prospecto ya puesto">{texto}</OpcionMenu>
+      ) : (
       <button type="button" onClick={() => setAbierto(true)} data-recorrido="links-crear-cabecera" aria-label="Crear link de pago"
         className={`inline-flex items-center gap-[7px] h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-[13px] font-medium hover:bg-primary/90 ${className}`}>
         <LinkSimple size={16} aria-hidden="true" /> {texto}
       </button>
+      )}
       {abierto && (
         <CrearLinkAsistente leadId={leadId} conversionId={conversionId}
           onClose={() => setAbierto(false)}

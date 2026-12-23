@@ -87,3 +87,18 @@ export function SeccionesLadoALado({ children, proporcion = '1-1', desde = 'lg' 
     </div>
   );
 }
+
+/**
+ * BLOQUES_PLANOS (pasada 3, gemela de CRM#1441): para pantallas que montan paneles
+ * ya hechos. Cada hijo directo pasa a ser un bloque de borde a borde, separado por
+ * una línea fina, sin caja, sin sombra y con el mismo relleno que `Seccion`. Así
+ * no hay que tocar cada panel para que la pantalla tenga una sola forma.
+ */
+export const BLOQUES_PLANOS =
+  '[&>*]:m-0 [&>*]:rounded-none [&>*]:border-0 [&>*]:border-b [&>*]:border-border [&>*]:bg-transparent [&>*]:shadow-none '
+  + '[&>*]:px-4 [&>*]:py-5 lg:[&>*]:px-6 '
+  // Dentro de cada bloque tampoco hay cajas: las cifras sueltas quedan como en
+  // la franja (texto sobre el fondo) y las etiquetas, sin mayúsculas forzadas.
+  + '[&>*_.rounded-lg.border]:rounded-none [&>*_.rounded-lg.border]:border-0 [&>*_.rounded-lg.border]:bg-transparent [&>*_.rounded-lg.border]:shadow-none [&>*_.rounded-lg.border]:px-0 '
+  + '[&>*_.rounded-xl.border]:rounded-none [&>*_.rounded-xl.border]:border-0 [&>*_.rounded-xl.border]:bg-transparent [&>*_.rounded-xl.border]:shadow-none [&>*_.rounded-xl.border]:px-0 '
+  + '[&>*_.uppercase]:normal-case [&>*_.uppercase]:tracking-normal';

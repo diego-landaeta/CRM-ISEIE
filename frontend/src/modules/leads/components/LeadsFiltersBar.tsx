@@ -101,6 +101,8 @@ interface Props {
   /** Cuántos hay con los filtros puestos (todas las páginas): el «Ver N» del panel. */
   total?: number;
   onAssignPending: () => Promise<void> | void;
+  /** «Quitar todos»: un solo cambio de la dirección con todos los filtros fuera. */
+  quitarTodos: () => void;
   /** Cuántos han entrado desde la última vez; con ellos, un chip para traerlos. */
   nuevos?: number;
   onActualizar?: () => void;
@@ -131,7 +133,7 @@ export default function LeadsFiltersBar(props: Props) {
     filterProducto, setFilterProducto, dateFrom, dateTo, setDateRange,
     sortMode, setSortMode, sortDir, setSortDir, quickFilter, setQuickFilter,
     filterDup, setFilterDup, filterReincidente, setFilterReincidente,
-    stats, total, onAssignPending, nuevos = 0, onActualizar, actualizando = false, quickCounts,
+    stats, total, onAssignPending, quitarTodos, nuevos = 0, onActualizar, actualizando = false, quickCounts,
   } = props;
 
   // Los países que se pueden elegir: los de la tabla de los campus que se ven (#221).
@@ -178,17 +180,10 @@ export default function LeadsFiltersBar(props: Props) {
     !!quickFilter,
   ].filter(Boolean).length + ocultos;
 
+  // Un solo parche, no un setter por filtro: seguidos en el mismo clic se pisan
+  // y solo quedaba quitado el último (CRM#1523, QA ronda 1).
   function clearAll() {
-    setSearch('');
-    setFilterEstado('');
-    setFilterOrigen('');
-    setFilterPais('');
-    setFilterResponsable('');
-    setFilterProducto('');
-    setDateRange('', '');
-    setQuickFilter('');
-    setFilterDup(false);
-    setFilterReincidente(false);
+    quitarTodos();
   }
 
   const showAssignBtn = isAdmin && !llevaEquipo && can('leads.assign')
@@ -305,7 +300,7 @@ export default function LeadsFiltersBar(props: Props) {
         Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
       </Chip>
       <label className="relative flex h-8 w-[210px] flex-shrink-0 items-center gap-2 rounded-[7px] border border-border bg-card px-[9px] text-[13px] text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
-        <span className="sr-only">Buscar por nombre, email o teléfono</span>
+        <span className="sr-only">Buscar por nombre, email, teléfono o ID de ficha</span>
         <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
         {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
             de quien está usando el CRM. */}

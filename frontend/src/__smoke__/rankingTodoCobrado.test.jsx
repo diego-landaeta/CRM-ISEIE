@@ -39,8 +39,8 @@ describe('Mi meta del mes', () => {
     render(<MyGoalCard projectId={1} periodo="2026-11" />);
     await waitFor(() => expect(screen.getByText('Cobrado')).toBeTruthy());
     expect(screen.queryByText('Facturado')).toBeNull();
-    expect(document.body.textContent).toMatch(/2000,00\s€/);
-    expect(document.body.textContent).not.toMatch(/1000,00\s€/);
+    expect(document.body.textContent).toMatch(/2\.?000,00\s€/);
+    expect(document.body.textContent).not.toMatch(/1\.?000,00\s€/);
   });
 });
 
@@ -52,8 +52,8 @@ describe('Equipo de ventas', () => {
     expect(screen.queryByText('Facturado / Meta')).toBeNull();
     const fila = screen.getByText('Gestora A').closest('tr');
     const celdas = within(fila).getAllByRole('cell').map((c) => c.textContent);
-    expect(celdas[2]).toMatch(/2000,00\s€/);
-    expect(celdas[3]).toMatch(/1000,00\s€/);
+    expect(celdas[2]).toMatch(/2\.?000,00\s€/);
+    expect(celdas[3]).toMatch(/1\.?000,00\s€/);
   });
 });
 

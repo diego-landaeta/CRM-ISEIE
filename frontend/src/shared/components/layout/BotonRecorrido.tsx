@@ -9,8 +9,9 @@ import { RECORRIDOS_COBROS, claveRecorrido, pasosPara, tienePermiso } from '@/sh
 import { recorridosDeLaRuta } from '@/shared/lib/recorridosPorRuta';
 import { abrirRecorrido, useRecorridosApuntados } from '@/shared/lib/lanzadorRecorridos';
 import { NOMBRE_DEL_ROL, pasosDelRecorridoGeneral, type BloqueVisible } from '@/shared/lib/recorridoGeneral';
+import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import {
-  NAV_SECTIONS, anclaDelBloque, canSeeItem, entradasDeSeccion, esSoloColaboraciones,
+  NAV_SECTIONS, construirNavSections, anclaDelBloque, canSeeItem, entradasDeSeccion, esSoloColaboraciones,
 } from './Sidebar';
 
 /*
@@ -45,10 +46,10 @@ type Usuario = { id?: number | string; nombre?: string | null; name?: string | n
  * lateral (`entradasDeSeccion` y, dentro de un grupo, `canSeeItem`). En ISEIE no
  * hay tipos de proyecto ni módulos: mandan su rol y sus permisos.
  */
-export function bloquesQueVe(user: Usuario, can: (p: string) => boolean): BloqueVisible[] {
+export function bloquesQueVe(user: Usuario, can: (p: string) => boolean, navSections: unknown[] = NAV_SECTIONS): BloqueVisible[] {
   const soloColab = esSoloColaboraciones(user);
   const roles = rolesDe(user).length ? rolesDe(user) : ['gestor'];
-  return (NAV_SECTIONS as Array<{ label: string }>)
+  return (navSections as Array<{ label: string }>)
     .map((s) => {
       const items = entradasDeSeccion(s, { user, can, soloColab }) as Array<{ label: string; children?: unknown[] }>;
       const entradas = items.flatMap((it) => {
@@ -77,6 +78,7 @@ export default function BotonRecorrido({ className, lateral = false, extraGenera
   const { pathname } = useLocation();
   const { user } = useAuth() as { user: Usuario };
   const { can } = usePermission();
+  const certifexPanel = useCertifexPanel();
   const apuntados = useRecorridosApuntados();
   const [abierto, setAbierto] = useState(false);
   const boton = useRef<HTMLButtonElement | null>(null);
@@ -106,7 +108,7 @@ export default function BotonRecorrido({ className, lateral = false, extraGenera
   function lanzarGeneral() {
     const pasos = pasosDelRecorridoGeneral({
       roles,
-      bloques: bloquesQueVe(user, can),
+      bloques: bloquesQueVe(user, can, construirNavSections(certifexPanel)),
       nombre: user?.nombre || user?.name || null,
     });
     const abrir = () => abrirRecorrido({ titulo: 'Recorrido general', pasos, clave: `recorrido-general-u${user?.id ?? ''}` });
@@ -234,7 +236,7 @@ export default function BotonRecorrido({ className, lateral = false, extraGenera
           aria-expanded={abierto}
           aria-controls="menu-recorrido"
           title={`Recorridos: ${queAbre}`}
-          className="grid h-7 w-7 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="grid h-6 w-6 place-items-center rounded-md text-tenue transition-colors hover:bg-lienzo hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Compass size={16} weight="regular" aria-hidden="true" />
         </button>

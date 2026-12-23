@@ -37,9 +37,19 @@ interface ConversionsTabProps {
   porQueNo?: string | null;
   /** Con `canManage` pero sin poder borrar ventas: por qué (CRM#1341). «Eliminar» sale apagado y lo dice. */
   porQueNoBorrar?: string | null;
+  /**
+   * Tras cada cambio guardado aquí (no en la primera carga): la ficha vuelve a pedir
+   * su resumen, que es lo que enseñan la cabecera y la columna (CLICK-PATH-005).
+   */
+  alCambiar?: () => void;
 }
 
-export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar }: ConversionsTabProps) {
+export default function ConversionsTab({ lead, projectId, canManage, porQueNo, porQueNoBorrar, alCambiar }: ConversionsTabProps) {
+  // En una referencia: `load` se queda guardado en el oyente de «ventas:cambiadas».
+  const alCambiarRef = useRef(alCambiar);
+  alCambiarRef.current = alCambiar;
+  // De quién fue la primera carga: las siguientes son recargas por un cambio.
+  const primeraDe = useRef<number | null>(null);
   const [conversions, setConversions] = useState<Conversion[]>([]);
   const [loading, setLoading] = useState(true);
   // De qué prospecto es la lista que hay pintada: al recargar no se vuelve al esqueleto.
@@ -94,6 +104,9 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   async function load(): Promise<void> {
     if (!lead?.id) return;
     const deQuien = lead.id;
+    // La primera carga de esta persona no cambia nada; las demás vienen de algo que se
+    // hizo aquí (cobrar, borrar, registrar…) y la ficha tiene que enterarse.
+    const esRecarga = primeraDe.current === deQuien;
     setLoading(true);
     try {
       const res = await conversionsApi.byLead(lead.id);
@@ -104,6 +117,8 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
       setLoading(false);
       setCargadasDe(deQuien);
       setRecarga((k) => k + 1);
+      primeraDe.current = deQuien;
+      if (esRecarga) alCambiarRef.current?.();
     }
   }
 
@@ -214,34 +229,34 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
   const totalPendiente = totalFacturado - totalPagado;
 
   return (
-    <div className="space-y-4">
-      {/* Header con stats */}
-      <div className="flex items-start justify-between">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
-          <div className="bg-card border border-border rounded-md p-3">
-            <div className="text-[10px] text-muted-foreground font-bold mb-1">Total facturado</div>
-            <div className="text-xl font-semibold tabular-nums">{formatCurrency(totalFacturado)}</div>
+    <div className="space-y-6">
+      {/* Un solo resumen, sin cajas: lo facturado, lo pagado y lo que falta. «Nueva conversión»
+          va al lado, en secundario, para no competir con «Crear link de pago». */}
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <dl className="grid grid-cols-3 gap-x-8 gap-y-1">
+          <div>
+            <dt className="text-xs text-muted-foreground">Facturado</dt>
+            <dd className="text-lg font-semibold tabular-nums">{formatCurrency(totalFacturado)}</dd>
           </div>
-          <div className="bg-card border border-border rounded-md p-3">
-            <div className="text-[10px] text-muted-foreground font-bold mb-1">Total pagado</div>
-            <div className="text-xl font-semibold text-green-600 tabular-nums">{formatCurrency(totalPagado)}</div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Pagado</dt>
+            <dd className="text-lg font-semibold tabular-nums text-success">{formatCurrency(totalPagado)}</dd>
           </div>
-          <div className="bg-card border border-border rounded-md p-3">
-            <div className="text-[10px] text-muted-foreground font-bold mb-1">Pendiente</div>
-            <div className="text-xl font-semibold text-orange-600 tabular-nums">{formatCurrency(totalPendiente)}</div>
+          <div>
+            <dt className="text-xs text-muted-foreground">Pendiente</dt>
+            <dd className={`text-lg font-semibold tabular-nums ${totalPendiente > 0 ? 'text-warning' : 'text-muted-foreground'}`}>{formatCurrency(totalPendiente)}</dd>
           </div>
-        </div>
+        </dl>
+        {canManage && (
+          <button
+            onClick={() => setDialogOpen(true)}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            <Plus size={14} weight="bold" />
+            Nueva conversión
+          </button>
+        )}
       </div>
-
-      {canManage && (
-        <button
-          onClick={() => setDialogOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 focus:ring-offset-2"
-        >
-          <Plus size={16} weight="bold" />
-          Nueva conversión
-        </button>
-      )}
 
       {/* Lista de conversiones */}
       {conversions.length === 0 ? (
@@ -262,19 +277,19 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {conversions.map((c) => {
             const pendiente = Number(c.importe_total) - Number(c.importe_pagado);
             const pagado = pendiente === 0;
             const vencido = c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
 
             return (
-              <div key={c.id} className="bg-card border border-border rounded-md p-4">
+              <div key={c.id} className="bg-card border border-border rounded-md p-5">
                 {/* Gemela de CRM#917: en el móvil la fila de botones iba al lado
                     del programa y sacaba la página de la pantalla. En pantallas
                     estrechas baja debajo y salta de línea; en el PC sigue a la
                     derecha, en una línea. */}
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between mb-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-4">
                   {/* CRM-ISEIE#1066: con «Dar de baja» la fila de botones aplastaba el nombre
                       del curso (una palabra por línea). El título guarda un ancho mínimo y los
                       botones bajan de línea cuando no caben. */}
@@ -324,7 +339,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       )}
                       <button
                         onClick={() => setEditDialogConv(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 text-xs font-semibold hover:bg-sky-200 dark:hover:bg-sky-950/60"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
                         title="Editar datos de la conversión (producto, importe, fechas, método)"
                       >
                         <PencilSimple size={14} weight="bold" />
@@ -332,7 +347,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       </button>
                       <button
                         onClick={() => setInstallmentsDialogConv(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300 text-xs font-semibold hover:bg-violet-200 dark:hover:bg-violet-950/60"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
                         title={c.metodo_pago === 'fraccionado' ? 'Ver/editar cuotas' : 'Convertir a fraccionado'}
                       >
                         <Coins size={14} weight="bold" />
@@ -340,7 +355,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       </button>
                       <button
                         onClick={() => setBajaConv(c)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-muted text-foreground text-xs font-semibold hover:bg-muted/70"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
                         title={c.baja_fecha ? 'Ver, cambiar o deshacer la baja del alumno' : 'Dar de baja al alumno: deja el curso o no pagará más'}
                       >
                         <UserMinus size={14} weight="bold" />
@@ -349,12 +364,12 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                       {Number(c.importe_pagado) > 0 && (
                         <button
                           onClick={() => setRefundDialogConv(c)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-semibold hover:bg-amber-200 dark:hover:bg-amber-950/60"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold hover:bg-muted"
                           title="Registrar devolución (fase de prueba)"
                         >
                           <ArrowCounterClockwise size={14} weight="bold" />
                           Devolver
-                          <span className="text-[8px] font-bold uppercase opacity-70">test</span>
+                          <span className="text-[10px] font-medium text-muted-foreground">(prueba)</span>
                         </button>
                       )}
                       {porQueNoBorrar ? (
@@ -377,7 +392,7 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   {!canManage && porQueNo && (
                     <div className="flex flex-wrap gap-1 sm:justify-end sm:max-w-[65%]" data-testid="venta-acciones-no-permitidas">
                       <AccionNoPermitida porque={porQueNo} testId="editar-venta-no-permitido"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 text-xs font-semibold">
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-card text-foreground text-xs font-semibold">
                         <PencilSimple size={14} weight="bold" />
                         Editar
                       </AccionNoPermitida>
@@ -424,21 +439,15 @@ export default function ConversionsTab({ lead, projectId, canManage, porQueNo, p
                   </div>
                 )}
 
-                {/* Importes */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
-                  <div className="bg-muted/50 rounded-lg p-2">
-                    <div className="text-[9px] text-muted-foreground font-bold">Total</div>
-                    <div className="text-sm font-semibold tabular-nums">{formatCurrency(c.importe_total)}</div>
-                  </div>
-                  <div className="bg-muted/50 rounded-lg p-2">
-                    <div className="text-[9px] text-muted-foreground font-bold">Pagado</div>
-                    <div className="text-sm font-semibold text-green-600 tabular-nums">{formatCurrency(c.importe_pagado)}</div>
-                  </div>
-                  <div className="bg-muted/50 rounded-lg p-2">
-                    <div className="text-[9px] text-muted-foreground font-bold">Pendiente</div>
-                    <div className="text-sm font-semibold text-orange-600 tabular-nums">{formatCurrency(pendiente)}</div>
-                  </div>
-                </div>
+                {/* Importes de esta venta: con una sola, son los del resumen de arriba y no se
+                    repiten. Con varias, en una línea. */}
+                {conversions.length > 1 && (
+                  <p className="mb-4 text-sm tabular-nums text-muted-foreground">
+                    <span className="text-foreground font-semibold">{formatCurrency(c.importe_total)}</span>
+                    {' · pagado '}<span className="text-success font-semibold">{formatCurrency(c.importe_pagado)}</span>
+                    {' · pendiente '}<span className={pendiente > 0 ? 'text-warning font-semibold' : 'font-semibold'}>{formatCurrency(pendiente)}</span>
+                  </p>
+                )}
 
                 {/* En ventas fraccionadas se muestran AMBAS cosas: el plan y el
                     historial de cobros. Así la inicial no desaparece por no estar

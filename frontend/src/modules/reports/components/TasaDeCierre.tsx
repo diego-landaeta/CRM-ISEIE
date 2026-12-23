@@ -7,6 +7,9 @@ import {
   type TasaDeCierre as Tasa, type PersonaDelDesglose, type AmbitoDeLaTasa,
 } from '../api/tasaCierre.api';
 
+// Los porcentajes en español y con un decimal como mucho («8,2 %», no «8.16%»).
+const pct = (v: unknown) => `${Number(v || 0).toLocaleString('es-ES', { maximumFractionDigits: 1 })}%`;
+
 /**
  * La tasa de cierre, como primer bloque del panel (#39).
  *
@@ -85,7 +88,7 @@ export default function TasaDeCierre({
           <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">{tasa.definicion}</p>
         </div>
         <div className="text-right">
-          <div className="text-3xl font-semibold tabular-nums">{tasa.tasa}%</div>
+          <div className="text-3xl font-semibold tabular-nums">{pct(tasa.tasa)}</div>
           <p className="text-[11px] text-muted-foreground">del periodo</p>
           {/* Qué significa (#39): el tramo del baremo, si lo hay; y, para una gestora, frente al equipo. */}
           {tasa.lectura && (
@@ -95,7 +98,7 @@ export default function TasaDeCierre({
           )}
           {tasa.equipo != null && (
             <p className="mt-1 text-[11px] text-muted-foreground">
-              frente al <strong className="tabular-nums">{tasa.equipo}%</strong> del equipo
+              frente al <strong className="tabular-nums">{pct(tasa.equipo)}</strong> del equipo
             </p>
           )}
         </div>
@@ -188,7 +191,7 @@ export default function TasaDeCierre({
               >
                 <span className="text-muted-foreground">{m.mes.slice(5)}/</span>
                 <span className="text-muted-foreground">{m.mes.slice(2, 4)} </span>
-                <strong>{m.tasa}%</strong>
+                <strong>{pct(m.tasa)}</strong>
               </div>
             ))}
           </div>
