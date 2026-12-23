@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, within, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 /* Zadarma por empresa (Diego, 23/12/2026): un bloque por empresa, también con la
    empresa o con «Todos» elegidos arriba; guardar va a la empresa, no a un campus. */
@@ -15,6 +15,7 @@ const base = { secret_preview: null, zadarma_secret_preview: null, zona_horaria:
 const UNO = { ...base, issuer_id: 8, empresa: 'Empresa Uno', has_secret: true, faltan: ['Campus B'], campus: [{ id: 1, nombre: 'Campus A', conectado: true }, { id: 2, nombre: 'Campus B', conectado: false }] };
 const DOS = { ...base, issuer_id: 9, empresa: 'Empresa Dos', has_secret: false, faltan: [], campus: [{ id: 4, nombre: 'Campus C', conectado: false }] };
 
+afterEach(cleanup);
 beforeEach(() => {
   get.mockReset(); put.mockReset();
   get.mockImplementation(async (url: string) => ({ success: true, data: url === '/zadarma/empresas' ? [UNO, DOS] : [] }));
