@@ -122,6 +122,17 @@ export async function marcar(a: { lead_id: number } | { project_id: number; nume
   return r.data as ResultadoLlamada;
 }
 
+/** Quién está llamando ahora por la misma extensión; null, línea libre. */
+export interface LineaOcupada { nombre: string; segundos: number }
+export async function getLinea(projectId: number): Promise<LineaOcupada | null> {
+  const r = await client.get<LineaOcupada | null>(`/zadarma/linea/${projectId}`);
+  return r.data ?? null;
+}
+/** «Sigo hablando» o «he colgado». Si falla no pasa nada: la línea se libera sola. */
+export async function seguirLinea(projectId: number, sigue: boolean): Promise<void> {
+  await client.post('/zadarma/linea', { project_id: projectId, sigue }).catch(() => undefined);
+}
+
 const deEmpresa = (issuerId: number) => `/zadarma/empresas/${issuerId}`;
 
 export async function getEmpresas(): Promise<EmpresaZadarma[]> {

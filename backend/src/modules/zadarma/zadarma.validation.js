@@ -9,6 +9,7 @@ export const llamarSchema = z.object({
 // POST /api/zadarma/telefono y /marcar: hablar desde el navegador (23/12/2026).
 const campus = z.coerce.number().int().positive().max(2147483647);
 export const telefonoSchema = z.object({ project_id: campus });
+export const lineaSchema = z.object({ project_id: campus, sigue: z.boolean() });
 export const marcarSchema = z.union([
   z.object({ lead_id: campus }),
   z.object({ project_id: campus, numero: z.string().trim().min(3, 'Escribe el número').max(40, 'Ese número es demasiado largo') }),

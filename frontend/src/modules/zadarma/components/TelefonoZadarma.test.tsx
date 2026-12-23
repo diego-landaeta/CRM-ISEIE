@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 /** El teléfono del CRM (Diego, 23/12/2026). El marco de Zadarma, simulado: se le habla y contesta por postMessage. */
-const api = vi.hoisted(() => ({ getEstado: vi.fn(), pedirTelefono: vi.fn(), marcar: vi.fn() }));
+const api = vi.hoisted(() => ({ getEstado: vi.fn(), pedirTelefono: vi.fn(), marcar: vi.fn(), getLinea: vi.fn(), seguirLinea: vi.fn() }));
 vi.mock('../api/zadarma.api', () => api);
 import TelefonoZadarma, { empresasDe } from './TelefonoZadarma';
 import { abrirTelefono } from '../lib/telefono';
@@ -20,6 +20,7 @@ const conectar = async () => { await waitFor(marco); espiar(); await dice({ tele
 beforeEach(() => {
   cleanup(); vi.clearAllMocks(); ordenes = [];
   api.getEstado.mockResolvedValue([campus(1, 8, '100'), campus(2, 8, '100'), campus(4, 9, '101'), campus(5, 7, null)]);
+  api.getLinea.mockResolvedValue(null); api.seguirLinea.mockResolvedValue(undefined);
   api.pedirTelefono.mockResolvedValue({ extension: '100', sip: '1-100', clave: 'K' });
   api.marcar.mockImplementation(async (a: { numero?: string }) => ({ numero: a.numero || '+34600112233', extension: '100', lead_id: 9 }));
 });
@@ -94,5 +95,46 @@ describe('el teléfono del CRM', () => {
     await act(async () => { window.dispatchEvent(new MessageEvent('message', { data: { telefono: 'cargado' }, origin: 'https://otro.test', source: marco().contentWindow })); });
     await act(async () => { window.dispatchEvent(new MessageEvent('message', { data: { telefono: 'cargado' }, origin: window.location.origin, source: window })); });
     expect(api.pedirTelefono).not.toHaveBeenCalled();
+  });
+});
+
+describe('una llamada a la vez (la extensión es de todo el equipo)', () => {
+  it('con otra persona llamando, lo dice y no deja marcar; al terminar, avisa y ya se puede', async () => {
+    api.getLinea.mockResolvedValue({ nombre: 'Eva R.', segundos: 65 });
+    render(<TelefonoZadarma />);
+    await act(async () => abrirTelefono());
+    await conectar();
+    await waitFor(() => expect(screen.getByText(/Hay una llamada en proceso/)).toBeTruthy());
+    expect(screen.getByText(/Eva R\./).textContent).toMatch(/01:0[56]/);
+    fireEvent.change(screen.getByLabelText('Número al que llamar'), { target: { value: '+34600112233' } });
+    expect((screen.getByLabelText('Llamar') as HTMLButtonElement).disabled).toBe(true);
+    api.getLinea.mockResolvedValue(null);
+    await waitFor(() => expect(screen.getByText(/Línea libre/)).toBeTruthy(), { timeout: 8000 });
+    expect((screen.getByLabelText('Llamar') as HTMLButtonElement).disabled).toBe(false);
+  }, 12_000);
+
+  it('desde una ficha con la línea ocupada: espera, y al quedar libre se llama con un clic', async () => {
+    api.marcar.mockRejectedValueOnce({ data: { error: 'Hay una llamada en proceso', code: 'LINEA_OCUPADA' } });
+    api.getLinea.mockResolvedValue({ nombre: 'Eva R.', segundos: 5 });
+    render(<TelefonoZadarma />);
+    await act(async () => abrirTelefono({ leadId: 9, projectId: 4, nombre: 'Ana P.' }));
+    await conectar();
+    await waitFor(() => expect(screen.getByText(/Hay una llamada en proceso/)).toBeTruthy());
+    expect(ordenes.some((o) => o.orden === 'marcar')).toBe(false);
+    api.getLinea.mockResolvedValue(null);
+    await waitFor(() => expect(screen.getByText(/Línea libre.*Ana P\./)).toBeTruthy(), { timeout: 8000 });
+    await act(async () => { fireEvent.click(screen.getByLabelText('Llamar')); });
+    expect(api.marcar).toHaveBeenLastCalledWith({ lead_id: 9 });
+    expect(ordenes.at(-1)).toMatchObject({ orden: 'marcar' });
+  }, 12_000);
+
+  it('al hablar avisa de que sigue y al colgar suelta la línea', async () => {
+    render(<TelefonoZadarma />);
+    await act(async () => abrirTelefono({ leadId: 9, projectId: 4 }));
+    await conectar();
+    await dice({ telefono: 'estado', que: 'confirmed' });
+    expect(api.seguirLinea).toHaveBeenLastCalledWith(4, true);
+    await dice({ telefono: 'estado', que: 'fin' });
+    expect(api.seguirLinea).toHaveBeenLastCalledWith(4, false);
   });
 });

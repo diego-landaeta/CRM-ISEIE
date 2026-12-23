@@ -23183,6 +23183,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/zadarma/linea/:campus",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/linea/:campus",
+  "relativa": "GET /linea/:campus",
+  "controlador": "linea",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/linea",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/linea",
+  "relativa": "POST /linea",
+  "controlador": "seguirLinea",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/zadarma/estado",
   "tipo": "ruta",
   "modulo": "zadarma",
