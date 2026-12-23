@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import * as leadService from '../leads/lead.service.js';
 import { condicionDeCompartidas } from '../conversions/compartidas.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
@@ -652,7 +653,8 @@ function filtrosVentas({ projectId, projectIds = null, from, to, responsableId, 
     // que esta en un CRM pero no en el otro.
     cond.push(`(${SIN_TILDES('l.nombre')} ILIKE ${SIN_TILDES('$' + idx)}
                 OR l.email ILIKE $${idx}
-                OR ${SIN_TILDES('cv.producto_contratado')} ILIKE ${SIN_TILDES('$' + idx)})`);
+                OR ${SIN_TILDES('cv.producto_contratado')} ILIKE ${SIN_TILDES('$' + idx)}
+                ${idDeFicha(termino) ? `OR cv.lead_id = ${idDeFicha(termino)}` : ''})`);
     params.push(`%${termino}%`); idx++;
   }
   // Solo compartidas o solo enteras (#163). La parte de cada gestora la sigue

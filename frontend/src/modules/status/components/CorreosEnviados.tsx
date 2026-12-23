@@ -133,7 +133,7 @@ export default function CorreosEnviados() {
         })}
       </div>
 
-      <div className="divide-y divide-border max-h-[420px] overflow-y-auto">
+      <div className="divide-y divide-border lg:max-h-[420px] lg:overflow-y-auto">
         {/* 1 · Cargando */}
         {envios === null && !error && (
           <div className="p-4 space-y-2" aria-busy="true">

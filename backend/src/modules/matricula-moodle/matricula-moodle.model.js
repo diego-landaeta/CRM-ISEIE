@@ -239,6 +239,33 @@ export async function adminsDelCampus(projectId) {
   return rows.map((r) => r.id);
 }
 
+/**
+ * Las matrículas que el CRM ha hecho solo en Moodle en los últimos `dias` días, en esos
+ * cursos de ese campus (#1020, gemela de CRM#1429): lo que «Mi campus» enseña como
+ * alumnos nuevos. Solo los cursos en los que se le acaba de matricular (`matriculado`);
+ * los `ya_estaba` no son nuevos. Una fila por alumno y curso, la más reciente primero.
+ */
+export async function nuevasEnLosCursos(projectId, cursoIds, { dias = 7 } = {}) {
+  const ids = [...new Set((cursoIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!projectId || !ids.length) return [];
+  const { rows } = await query(
+    `SELECT m.id AS matricula_id, m.moodle_user_id, m.hecha_at, c.fecha_inicio, l.nombre AS alumno,
+            (e->>'curso_moodle_id')::bigint AS curso_moodle_id, e->>'curso_nombre' AS curso_nombre
+       FROM matriculas_moodle m
+       JOIN leads l ON l.id = m.lead_id AND l.deleted_at IS NULL
+       LEFT JOIN conversions c ON c.id = m.conversion_id
+       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(m.cursos) = 'array' THEN m.cursos ELSE '[]'::jsonb END) e
+      WHERE m.project_id = $1 AND m.estado = 'hecha'
+        AND m.hecha_at >= NOW() - make_interval(days => $3::int)
+        AND e->>'resultado' = 'matriculado'
+        AND COALESCE(NULLIF(e->>'project_id', '')::int, m.project_id) = m.project_id
+        AND (e->>'curso_moodle_id')::bigint = ANY($2::bigint[])
+      ORDER BY m.hecha_at DESC, l.nombre, m.id`,
+    [projectId, ids, dias]
+  );
+  return rows;
+}
+
 /** El campus, para la marca del correo al alumno (#455). */
 export async function campus(projectId) {
   const { rows } = await query(

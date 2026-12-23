@@ -179,6 +179,16 @@ export const CAMBIOS = [
     sentido: 'gana',
     aprobadoPor: 'Diego, 06/11',
   },
+  {
+    // Gemela de CRM#1272 (Diego, 28/11, opción A); revisión de producción del 16/12.
+    id: 'resumen-ventas-gestora',
+    que: 'La gestora puede pedir el resumen de Ventas (las cinco tarjetas de arriba), recortado a lo suyo, como la serie, el desglose y los países. Las ventas por asesora, la tabla del equipo y las ventas sin formación siguen solo para el equipo de administración.',
+    motivo: 'A la gestora `/ventas/resumen` le daba 403 y las tarjetas se quedaban cargando para siempre (en producción, cinco gestoras distintas entre el 01/12 y el 16/12). El controlador ya la recortaba a lo suyo (`filtrosDeQuery` → `alcanceComercial`): no ve nada que no viera ya en la serie y el desglose.',
+    filas: ['GET /api/ventas/resumen'],
+    roles: ['gestor'],
+    sentido: 'gana',
+    aprobadoPor: 'Diego, 28/11',
+  },
 ];
 
 /** ¿Está aprobado (o pendiente de aprobar en esta lista) que esta fila cambie para este rol? */
@@ -695,6 +705,16 @@ export const CAMBIOS_DE_MENU = [
     perfiles: { colaborador: ['+ Sistema › Notificaciones'] },
     rutas: { 'Sistema › Notificaciones': 'GET /api/notifications/' },
     aprobadoPor: 'Diego, 14/12',
+  },
+  {
+    id: 'menu-app-escritorio-1572',
+    que: '«WhatsApp › App de escritorio», nueva: bajar la app de Windows que manda los chats al CRM cada noche, sacar su código y ver cómo va. La ve quien ya tiene «Usar su WhatsApp» (`whatsapp.usar`): los mismos que ven «WhatsApp › Conexión». La tabla de todo el equipo pide además `whatsapp.supervisar`.',
+    motivo: 'CRM#1572 (encargo de Carlos, 16/12). Diego decidió la app (19/12) y aprobó fusionar la PR #1613. Solo añade en WhatsApp: nadie pierde nada.',
+    perfiles: Object.fromEntries(['superadmin', 'admin', 'soporte', 'gestora', 'gestora+admin', 'gestora+tutor',
+      'gestora con factura_manager', 'gestora con editar_fechas_factura', 'gestora con usa_mcp', 'gestora con diplomas.view', 'gestora con tasks.close']
+      .map((perfil) => [perfil, ['+ Principal › WhatsApp › App de escritorio']])),
+    rutas: { 'Principal › WhatsApp › App de escritorio': 'GET /api/whatsapp-app/mia' },
+    aprobadoPor: 'Diego, 19/12',
   },
 ];
 

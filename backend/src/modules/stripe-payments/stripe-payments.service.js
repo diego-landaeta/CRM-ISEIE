@@ -118,7 +118,13 @@ export function chargeToPayment(charge, projectId) {
         mes: charge.payment_method_details.card.exp_month || null,
         anio: charge.payment_method_details.card.exp_year || null,
       }
-      : null,
+      // Pagado con Stripe Link (la cartera de Stripe): no trae marca ni últimos 4,
+      // pero el método queda guardado en el cliente y sirve igual para cobrar las
+      // cuotas sin el alumno delante. Sin esto, el cobro automático lo descartaba
+      // («tarjeta_no_guardada»): 4 ventas de ISEIE pagaron así y se quedaron sin plan.
+      : charge.payment_method_details?.type === 'link'
+        ? { marca: 'link', ultimos4: null, mes: null, anio: null }
+        : null,
     disputed: !!charge.disputed,
     dispute_status: charge.dispute?.status || null,
     dispute_reason: charge.dispute?.reason || null,
@@ -526,7 +532,8 @@ export async function syncStripePayments(projectId, { fullHistory = false, retry
   const dueno = await duenoDeLaCuenta(projectId);
   if (dueno !== projectId) return syncStripePayments(dueno, { fullHistory, retryPending });
   const apiKey = await getStripeKey(projectId);
-  if (!apiKey) throw new Error('Stripe API key no configurada para este proyecto');
+  // Como en las disputas: falta configurar, 409 con el texto tal cual (16/12/2026).
+  if (!apiKey) throw new AppError('Stripe API key no configurada para este proyecto', 409, 'STRIPE_SIN_CLAVE');
 
   const state = await model.getSyncState(projectId);
   let createdGte = null;

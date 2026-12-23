@@ -99,8 +99,9 @@ const facturaManual = (extra = {}) => invModel.create({
 
 beforeAll(async () => {
   ({ hoy: HOY, ayer: AYER, manana: MANANA, hace5: HACE5 } = await one(
-    `SELECT CURRENT_DATE::text AS hoy, (CURRENT_DATE - 1)::text AS ayer,
-            (CURRENT_DATE + 1)::text AS manana, (CURRENT_DATE - 5)::text AS hace5`));
+    `SELECT d::text AS hoy, (d - 1)::text AS ayer,
+            (d + 1)::text AS manana, (d - 5)::text AS hace5
+       FROM (SELECT (NOW() AT TIME ZONE 'Europe/Madrid')::date AS d) x`));
   emisor = await one(
     `INSERT INTO invoice_issuers (razon_social, nif, serie, activo) VALUES ($1, 'B12345674', $2, true) RETURNING id`,
     [`${MARCA} S.L.`, SERIE]);
