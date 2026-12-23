@@ -141,8 +141,8 @@ export async function registrarAviso(cuerpo, firma) {
 
   const projectIds = candidatos.map((c) => c.projectId);
   const zonaHoraria = candidatos[0].zonaHoraria;
-  const gestora = await model.gestoraDeLaExtension(extension, projectIds);
   const cola9 = numeroCrudo.replace(/\D/g, '').slice(-9);
+  const gestora = await model.gestoraDeLaExtension({ extension, projectIds, cola9, inicio, zonaHoraria });
   const lead = cola9.length === 9
     ? await model.leadDeLaLlamada({ cola9, userId: gestora?.userId, projectIds, inicio, zonaHoraria })
     : null;

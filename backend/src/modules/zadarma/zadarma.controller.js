@@ -61,9 +61,6 @@ export async function guardarExtensiones(req, res, next) {
     res.json({ success: true, data: await service.extensionesDelCampus(req.projectId) });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
-    if (err.code === '23505') {
-      return next(new AppError('Esa extensión ya es de otra persona en este campus.', 409, 'EXTENSION_OCUPADA'));
-    }
     next(err);
   } finally { client.release(); }
 }

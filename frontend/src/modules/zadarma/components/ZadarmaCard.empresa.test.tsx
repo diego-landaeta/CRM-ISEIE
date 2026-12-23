@@ -33,7 +33,7 @@ describe('ZadarmaCard por empresa', () => {
     expect(screen.getByTestId('zadarma-empresa-9')).toBeTruthy();
   });
 
-  it('la extensión se elige de las que hay en Zadarma, y la de otra persona no se puede coger', async () => {
+  it('la extensión se elige de las que hay en Zadarma, y varias personas pueden compartirla', async () => {
     get.mockImplementation(async (url: string) => ({
       success: true,
       data: url === '/zadarma/empresas' ? [UNO]
@@ -45,10 +45,14 @@ describe('ZadarmaCard por empresa', () => {
     const lista = await screen.findByTestId('zadarma-centralita');
     expect(lista.textContent).toContain('sin asignar · sin conectar');
     const deEva = screen.getByLabelText('Extensión de Eva') as HTMLSelectElement;
-    expect([...deEva.options].find((o) => o.value === '100')?.disabled).toBe(true);
     fireEvent.change(deEva, { target: { value: '101' } });
+    expect(lista.textContent).not.toContain('compartida');
+    fireEvent.change(deEva, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Poner la misma extensión a quien no tiene'), { target: { value: '100' } });
+    expect(deEva.value).toBe('100');
+    expect(lista.textContent).toContain('compartida por 2');
     fireEvent.click(screen.getByRole('button', { name: /Guardar extensiones/ }));
-    await waitFor(() => expect(put).toHaveBeenCalledWith('/zadarma/empresas/8/extensiones', { extensiones: [{ user_id: 2, extension: '101' }] }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith('/zadarma/empresas/8/extensiones', { extensiones: [{ user_id: 2, extension: '100' }] }));
   });
 
   it('avisa de los campus que faltan y «Guardar» los completa sin mandar claves', async () => {

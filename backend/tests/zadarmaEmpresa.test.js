@@ -119,12 +119,13 @@ describe('Zadarma, una cuenta por empresa', () => {
     expect((await request.get(`/api/zadarma/empresas/${E2}/centralita`).set(como(ADMIN))).status).toBe(404);
   });
 
-  it('cada persona sale una vez; su extensión va a sus campus y no se repite en la empresa', async () => {
+  it('cada persona sale una vez; su extensión va a sus campus y varias pueden compartirla', async () => {
     const lista = (await request.get(`/api/zadarma/empresas/${E1}/extensiones`).set(como(ADMIN))).body.data;
     expect(lista.filter((p) => p.user_id === ANA.id)).toEqual([expect.objectContaining({ extension: '101', incompleta: false })]);
     const poner = (extensiones) => request.put(`/api/zadarma/empresas/${E1}/extensiones`).set(como(ADMIN)).send({ extensiones });
-    const ocupada = await poner([{ user_id: EVA.id, extension: '101' }]);
-    expect(ocupada.status).toBe(409);
+    expect((await poner([{ user_id: EVA.id, extension: '101' }])).status).toBe(200);
+    expect(await extensionesDe(ANA)).toEqual({ [A]: '101', [B]: '101' });
+    expect(await extensionesDe(EVA)).toEqual({ [B]: '101' });
     expect((await poner([{ user_id: ANA.id, extension: '102' }, { user_id: EVA.id, extension: '101' }])).status).toBe(200);
     expect(await extensionesDe(ANA)).toEqual({ [A]: '102', [B]: '102' });
     expect(await extensionesDe(EVA)).toEqual({ [B]: '101' });

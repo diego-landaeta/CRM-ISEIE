@@ -107,7 +107,12 @@ function Extensiones({ issuerId }: { issuerId: number }) {
 
   const cambiadas = (personas || []).filter((p) => p.incompleta || (editadas[p.user_id] ?? '') !== (p.extension || ''));
 
-  const duena = (ext: string) => (personas || []).find((p) => (editadas[p.user_id] || '') === ext);
+  // Una extensión puede ser de varias personas (Diego, 23/12).
+  const deQuien = (ext: string) => {
+    const suyas = (personas || []).filter((p) => (editadas[p.user_id] || '') === ext);
+    return suyas.length > 1 ? `compartida por ${suyas.length}` : suyas[0]?.nombre || 'sin asignar';
+  };
+  const ponerATodas = (ext: string) => setEditadas((x) => Object.fromEntries((personas || []).map((p) => [p.user_id, x[p.user_id] || ext])));
   const textoDe = (r: ExtensionReal) => `${r.extension}${r.nombre && !/^Extension \d+$/i.test(r.nombre) ? ` · ${r.nombre}` : ''}`;
 
   async function guardar() {
@@ -132,15 +137,26 @@ function Extensiones({ issuerId }: { issuerId: number }) {
         <p className="text-xs text-muted-foreground">
           La extensión interna de la centralita con la que llama cada una (100, 101…). Vale en todos los campus de la empresa.
           Zadarma la llama primero y, al descolgar, llama al prospecto.
+          Varias personas pueden compartirla: suena en todos los aparatos que la tengan abierta y la llamada cuenta para quien pulsó el botón.
         </p>
       </div>
+      {reales.length > 0 && !!personas?.length && (
+        <label className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          Poner a quien no tiene:
+          <select value="" onChange={(e) => e.target.value && ponerATodas(e.target.value)} aria-label="Poner la misma extensión a quien no tiene"
+            className="h-8 px-2 rounded-md border border-border bg-card text-sm text-foreground">
+            <option value="">Elige una extensión</option>
+            {reales.map((r) => <option key={r.extension} value={r.extension}>{textoDe(r)}</option>)}
+          </select>
+        </label>
+      )}
       {reales.length > 0 && personas && (
         <ul data-testid="zadarma-centralita" className="flex flex-wrap gap-1.5 text-xs" aria-label="Extensiones que hay en Zadarma">
           {reales.map((r) => (
             <li key={r.extension} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5">
               <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${r.conectada ? 'bg-success' : 'bg-muted-foreground/40'}`} />
               <strong className="font-semibold">{textoDe(r)}</strong>
-              <span className="text-muted-foreground">{duena(r.extension)?.nombre || 'sin asignar'} · {r.conectada ? 'conectada' : r.conectada === false ? 'sin conectar' : 'estado desconocido'}</span>
+              <span className="text-muted-foreground">{deQuien(r.extension)} · {r.conectada ? 'conectada' : r.conectada === false ? 'sin conectar' : 'estado desconocido'}</span>
             </li>
           ))}
         </ul>
@@ -178,11 +194,7 @@ function Extensiones({ issuerId }: { issuerId: number }) {
                         {editadas[p.user_id] && !reales.some((r) => r.extension === editadas[p.user_id]) && (
                           <option value={editadas[p.user_id]}>{editadas[p.user_id]} (no está en Zadarma)</option>
                         )}
-                        {reales.map((r) => {
-                          const d = duena(r.extension);
-                          const deOtra = !!d && d.user_id !== p.user_id;
-                          return <option key={r.extension} value={r.extension} disabled={deOtra}>{textoDe(r)}{deOtra ? ` (la tiene ${d.nombre})` : ''}</option>;
-                        })}
+                        {reales.map((r) => <option key={r.extension} value={r.extension}>{textoDe(r)}</option>)}
                       </select>
                     ) : (
                     <input inputMode="numeric" value={editadas[p.user_id] ?? ''} aria-label={`Extensión de ${p.nombre}`}
