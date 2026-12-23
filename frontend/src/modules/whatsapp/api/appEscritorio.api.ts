@@ -22,43 +22,22 @@ export interface EstadoAppEscritorio {
   hayInstalador?: boolean;
 }
 
-export interface ClaveNueva {
-  clave: string;
-  prefijo: string;
-  creada: string;
-}
-
 export const appEscritorioApi = {
   mia: (): Promise<ApiResponse<EstadoAppEscritorio>> => client.get('/whatsapp-app/mia'),
   equipo: (): Promise<ApiResponse<EstadoAppEscritorio[]>> => client.get('/whatsapp-app/equipo'),
-  generarClave: (): Promise<ApiResponse<ClaveNueva>> => client.post('/whatsapp-app/clave', { enterado: true }),
   anularClave: (): Promise<ApiResponse<{ anulada: boolean }>> => client.delete('/whatsapp-app/clave'),
   descargar: async (): Promise<Blob> =>
     (await client.get('/whatsapp-app/descarga', { responseType: 'blob' })) as unknown as Blob,
 };
 
-/**
- * El código que se pega en la app: la dirección de la API de ESTE CRM y la
- * clave, juntas, para que nadie tenga que escribir una dirección. Mismo
- * formato que lee la app (src/codigo.js del repo de la app): `wacrm1.` +
- * base64url de `{"u": …, "k": …}`.
- */
-export function formarCodigoApp(urlApi: string, clave: string): string {
-  const json = JSON.stringify({ u: urlApi.replace(/\/+$/, ''), k: clave });
-  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json)));
-  return `wacrm1.${b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
-}
-
 /** Cómo está la app de alguien, en una palabra para la tabla y la tarjeta. */
-export type SaludApp = 'sin_app' | 'pendiente' | 'sin_vincular' | 'al_dia' | 'atrasada' | 'callada';
+export type SaludApp = 'sin_app' | 'pendiente' | 'sin_vincular' | 'al_dia' | 'callada';
 
-export function saludDe(e: Pick<EstadoAppEscritorio, 'prefijo' | 'vinculada' | 'ultimo_envio_at' | 'ultimo_latido_at'>, ahora = new Date()): SaludApp {
+export function saludDe(e: Pick<EstadoAppEscritorio, 'prefijo' | 'vinculada' | 'ultimo_latido_at'>, ahora = new Date()): SaludApp {
   if (!e.prefijo) return 'sin_app';
-  // Código generado, pero la app aún no ha llamado al CRM.
+  // Tiene clave, pero la app aún no ha llamado al CRM.
   if (!e.ultimo_latido_at) return 'pendiente';
-  if (!e.vinculada) return 'sin_vincular';
-  const horas = (iso: string | null) => (iso ? (ahora.getTime() - new Date(iso).getTime()) / 3_600_000 : Infinity);
-  // Manda cada noche: más de un día y medio sin envío es que algo falla.
-  if (horas(e.ultimo_envio_at) > 36) return horas(e.ultimo_latido_at) > 36 ? 'callada' : 'atrasada';
-  return 'al_dia';
+  // La app da señales cada media hora: día y medio callada es un ordenador apagado.
+  if ((ahora.getTime() - new Date(e.ultimo_latido_at).getTime()) / 3_600_000 > 36) return 'callada';
+  return e.vinculada ? 'al_dia' : 'sin_vincular';
 }

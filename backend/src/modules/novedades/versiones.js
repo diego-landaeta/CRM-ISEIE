@@ -13,6 +13,107 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.15",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.15",
+    "intro": "Las facturas hechas a mano de madrugada salen con el día correcto.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "La fecha de la factura es la de España",
+            "texto": "Si hacías una factura a mano sin ponerle fecha entre las 00:00 y la 01:00 (hasta las 02:00 en verano), salía con el día anterior. Ahora sale con el día de España a cualquier hora. Las facturas ya emitidas no cambian.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/accounting/facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.14",
+    "fecha": "2026-12-22",
+    "titulo": "Versión 3.1.14",
+    "intro": "Registrar un contacto tacha solo el paso del proceso de ventas.",
+    "grupos": [
+      {
+        "titulo": "Proceso de ventas",
+        "items": [
+          {
+            "titulo": "El paso se tacha al registrar la interacción",
+            "texto": "Al registrar una llamada, un WhatsApp o un correo se tacha solo el paso que toca, aunque lo hagas antes de su día. Si registras dos el mismo día, solo cuenta uno: los pasos siguientes no se tocan. Una nota no tacha ningún paso. Los contactos que ya estaban apuntados también cuentan, así que mucha gente deja de salir atrasada.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/leads/cola"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.13",
+    "fecha": "2026-12-22",
+    "titulo": "Versión 3.1.13",
+    "intro": "Los buscadores encuentran a la persona por el ID de su ficha.",
+    "grupos": [
+      {
+        "titulo": "Buscadores",
+        "items": [
+          {
+            "titulo": "Buscar por el ID de la ficha",
+            "texto": "Escribe el número de la ficha, por ejemplo 1234 o #1234, y sale esa persona. Es el número que aparece en la dirección de su ficha. Vale en el buscador general (Ctrl K), Prospectos, Clientes, Ventas, Facturas, Matrículas, la cola del día, Seguimiento, Apostillas, los cobros de Stripe y el chat de WhatsApp.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/clientes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.12",
+    "fecha": "2026-12-21",
+    "titulo": "Versión 3.1.12",
+    "intro": "Cada factura con rectificativa dice con cuál está anulada.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "«Factura anulada con la rectificativa…»",
+            "texto": "Una factura (o proforma) que tiene una rectificativa sale como ANULADA y dice con cuál, por ejemplo «Factura anulada con la rectificativa 2026/R-9». Si la rectificativa abona solo una parte, sale «Rectificada en parte». Una factura anulada ya no ofrece otro abono ni corregirla.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/accounting/facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.11",
+    "fecha": "2026-12-21",
+    "titulo": "Versión 3.1.11",
+    "intro": "En el tablero de tareas cada uno entra en lo suyo, y cada tarjeta dice a quién le toca.",
+    "grupos": [
+      {
+        "titulo": "Tablero de tareas",
+        "items": [
+          {
+            "titulo": "Al entrar, tus tareas",
+            "texto": "El tablero y el historial se abren en «Mis tareas». Para ver las de tu equipo o las de todos, cambia el selector «Ver» a «Mi equipo» o «Todo» (si tienes permiso para verlas).",
+            "roles": ["admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/tareas"
+          },
+          {
+            "titulo": "A quién le toca cada tarea",
+            "texto": "Cada tarjeta muestra el nombre de quien la lleva al lado de su inicial, por ejemplo «Wendy M.».",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/tareas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.10",
     "fecha": "2026-12-18",
     "titulo": "Versión 3.1.10",
