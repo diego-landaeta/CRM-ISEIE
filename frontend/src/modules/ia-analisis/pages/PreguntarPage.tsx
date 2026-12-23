@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Sparkle, PaperPlaneRight, CheckCircle, WarningCircle, Info, CaretDown } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+// El recorrido guiado de la pantalla (#619, tanda M).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { preguntar, FalloIA, type RespuestaIA, type Desglose } from '../api/preguntar.api';
 
@@ -122,7 +124,7 @@ function Respuesta({ r }: { r: RespuestaIA }) {
       )}
 
       {r.desglose.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2" data-recorrido="preguntar-desglose">
           <h3 className="text-sm font-semibold">De dónde sale</h3>
           {r.desglose.map((d, i) => <BloqueDelDesglose key={`${d.consulta}-${i}`} d={d} />)}
         </div>
@@ -165,10 +167,12 @@ export default function PreguntarPage() {
   }
 
   return (
-    <div className="space-y-5 pb-8">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda M). */
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Pregunta a tus datos"
         subtitle={`Se contesta con los datos de ${ambito}. Cada respuesta enseña de dónde sale.`}
+        actions={<VerRecorrido id="preguntar" />}
       />
 
       <form onSubmit={enviar} className="space-y-2">
@@ -182,9 +186,10 @@ export default function PreguntarPage() {
           rows={3}
           placeholder="Por ejemplo: ¿cuánto se cobró en julio?"
           className="w-full rounded-md border border-border bg-card p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+          data-recorrido="preguntar-caja"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5" data-recorrido="preguntar-ejemplos">
             {EJEMPLOS.map((ej) => (
               <button
                 key={ej}
@@ -219,7 +224,7 @@ export default function PreguntarPage() {
       )}
 
       {estado.tipo === 'listo' && (
-        <section className="space-y-2">
+        <section className="space-y-2" data-recorrido="preguntar-respuesta">
           <h2 className="text-sm font-semibold text-muted-foreground">«{estado.pregunta}»</h2>
           <Respuesta r={estado.r} />
         </section>
