@@ -261,11 +261,12 @@ export async function datosDelAviso({ tutorId, periodo, projectId = null, projec
 /**
  * La cuenta, con aspecto de factura: el tutor copia estas cuatro líneas en la
  * suya. Tabla con estilos en línea, que es lo único que se ve igual en Gmail y
- * en Outlook; los colores, los del CRM (`P.T`).
+ * en Outlook; los colores, los del CRM (`P.T`). Las filas con fondo llevan la
+ * clase `nota`: sin ella, quien lee en oscuro veía el total claro sobre claro.
  */
 export function tablaDeLaCuenta({ base, iva, retencion, total }) {
   const celda = `padding:9px 14px;font-family:${P.T.fuente};font-size:14px;line-height:20px`;
-  const fila = (rotulo, valor, o = {}) => `<tr${o.fondo ? ` style="background-color:${o.fondo}"` : ''}>`
+  const fila = (rotulo, valor, o = {}) => `<tr${o.fondo ? ` class="nota" style="background-color:${o.fondo}"` : ''}>`
     + `<td class="txt linea" style="${celda};border-top:1px solid ${P.T.borde};color:${o.color || P.T.texto}">`
     + `${o.fuerte ? `<strong>${rotulo}</strong>` : rotulo}</td>`
     + `<td class="txt linea" align="right" style="${celda};border-top:1px solid ${P.T.borde};text-align:right;white-space:nowrap;`
@@ -274,7 +275,7 @@ export function tablaDeLaCuenta({ base, iva, retencion, total }) {
 
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
     style="border-collapse:collapse;margin:0 0 10px;max-width:440px;border:1px solid ${P.T.borde};border-radius:${P.T.radio.md}">
-    <tr style="background-color:${P.T.suaveFondo}">
+    <tr class="nota" style="background-color:${P.T.suaveFondo}">
       <th align="left" class="tenue" style="${celda};font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:${P.T.tenue};font-weight:700">Concepto</th>
       <th align="right" class="tenue" style="${celda};font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:${P.T.tenue};font-weight:700">Importe</th>
     </tr>
