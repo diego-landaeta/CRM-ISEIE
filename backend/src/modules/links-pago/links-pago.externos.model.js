@@ -1,3 +1,4 @@
+import { idDeFicha } from '../../shared/utils/idDeFicha.js';
 import { query } from '../../shared/config/db.js';
 import { COBRADO_DE } from '../conversions/cobrado.js';
 
@@ -206,11 +207,11 @@ export async function venta(conversionId) {
 
 /**
  * Buscar una venta del campus para vincular un cobro: por el nombre, el correo
- * o el teléfono del prospecto, o por el número de la venta. Hasta 20.
+ * o el teléfono del prospecto, por el número de su ficha o por el de la venta. Hasta 20.
  */
 export async function buscarVentas(projectId, texto) {
   const t = String(texto || '').trim();
-  const numero = /^\d{1,9}$/.test(t) ? Number(t) : null;
+  const numero = idDeFicha(t);
   const digitos = t.replace(/\D/g, '');
   const { rows } = await query(
     `SELECT c.id AS conversion_id, c.lead_id, l.nombre AS lead_nombre, l.email,
@@ -221,7 +222,7 @@ export async function buscarVentas(projectId, texto) {
        JOIN leads l ON l.id = c.lead_id
        LEFT JOIN products pr ON pr.id = c.producto_contratado_id
       WHERE c.project_id = $1
-        AND (c.id = $2::int
+        AND (c.id = $2::int OR c.lead_id = $2::int
              OR l.nombre ILIKE '%' || $3 || '%'
              OR l.email ILIKE '%' || $3 || '%'
              OR (length($4) >= 6 AND ${DIGITOS_SQL('l.telefono')} LIKE '%' || $4 || '%'))
