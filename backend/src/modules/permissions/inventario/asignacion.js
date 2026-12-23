@@ -47,12 +47,23 @@ export const PROPIAS = {
   // como en Consultas: no hay una clave de catálogo por detrás, el comportamiento es el de antes de #423.
   soporte: ['GET /', 'POST /', 'GET /tiempos', 'GET /adjuntos/:adjuntoId', 'GET /:id', 'POST /:id/mensajes',
     'PATCH /:id/estado', 'POST /:id/adjuntos', 'DELETE /:id'],
-  users: ['POST /:id/avatar', 'DELETE /:id/avatar', 'GET /:id/views', 'PATCH /:id/views', 'GET /mis-avisos', 'PATCH /mis-avisos'],
+  // GET /ya-no-trabajan (#1401/#1008, extendida por #1431/#1022): sin roleGuard a
+  // propósito, como /mis-avisos — solo expone ids ya visibles donde se use (el
+  // nombre), no datos nuevos.
+  users: ['POST /:id/avatar', 'DELETE /:id/avatar', 'GET /:id/views', 'PATCH /:id/views', 'GET /mis-avisos', 'PATCH /mis-avisos', 'GET /ya-no-trabajan'],
   whatsapp: ['GET /usuarios', 'GET /sonando'],
 };
 
 export const PUBLICAS_CON_CLAVE = {
   mcp: { 'POST /': 'mcp.usar', 'POST /u/:secreto': 'mcp.usar' },
+  // La app de escritorio de WhatsApp (CRM#1572): entra con la clave de la persona y,
+  // en cada petición, se mira que siga teniendo «Usar su WhatsApp» (whatsapp-app.auth.js).
+  'whatsapp-app': {
+    // Entrar: con su correo y su contraseña; sin «Usar su WhatsApp», 403.
+    'POST /app/entrar': 'whatsapp.usar', 'POST /app/salir': 'whatsapp.usar',
+    'GET /app/yo': 'whatsapp.usar', 'POST /app/latido': 'whatsapp.usar', 'POST /app/lote': 'whatsapp.usar',
+    'PUT /app/adjunto': 'whatsapp.usar', 'POST /app/sin-archivo': 'whatsapp.usar', 'POST /app/fin-envio': 'whatsapp.usar',
+  },
 };
 
 /**
@@ -90,6 +101,8 @@ export const CONDICIONES = {
   'users.empresas': 'users.empresas',
   'users.cambiar_rol': 'users.excepciones',
   'mcp.rechazar_ajenas': 'mcp.supervisar',
+  'whatsapp.evaluar_ia': 'whatsapp.evaluar_ia',
+  'mcp.escribir_prospectos': 'mcp.escribir_prospectos',
   'whatsapp.supervisar': 'whatsapp.supervisar',
   'whatsapp.plantillas_compartidas': 'whatsapp.plantillas_compartidas',
   'connectors.sistema': 'connectors.sistema',

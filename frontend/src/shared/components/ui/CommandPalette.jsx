@@ -10,12 +10,13 @@ import { crearCan } from '@/shared/hooks/usePermission';
 import { useIdsDelAmbito } from '@/shared/hooks/useAmbito';
 import {
   NAV_SECTIONS,
+  construirNavSections,
   entradasDeSeccion,
   canSeeItem,
   esSoloColaboraciones,
 } from '@/shared/components/layout/Sidebar';
 import { isBetaAllowed } from '@/shared/config/betaConfig';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL, useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { rolesDe } from '@/shared/lib/roles';
 import client from '@/shared/api/client';
 
@@ -44,7 +45,7 @@ export function sinAcentos(str) {
 }
 
 /** Las páginas que encuentra alguien: exactamente las de su menú. */
-export function paginasDelBuscador({ user, can }) {
+export function paginasDelBuscador({ user, can, navSections = NAV_SECTIONS }) {
   const soloColab = esSoloColaboraciones(user);
   const roles = rolesDe(user).length ? rolesDe(user) : ['gestor'];
   const abre = (it) => it.to && !it.href && !it.comingSoon && isBetaAllowed(it.to);
@@ -55,7 +56,7 @@ export function paginasDelBuscador({ user, can }) {
     seen.add(it.to);
     list.push({ label: it.label, grupo, to: it.to, icon: it.icon || iconoPadre || SquaresFour });
   };
-  for (const section of NAV_SECTIONS) {
+  for (const section of navSections) {
     for (const item of entradasDeSeccion(section, { user, can, soloColab })) {
       if (Array.isArray(item.children)) {
         item.children
@@ -74,7 +75,7 @@ export function paginasDelBuscador({ user, can }) {
  * los efectivos (con sus excepciones). Sin excepciones por rol: el tutor solo
  * tiene lo suyo en el catálogo (Diego, 03/11, CRM#591), así que tampoco lo busca.
  */
-export function queBusca({ can }) {
+export function queBusca({ can, certifexPanel = CERTIFEX_PANEL }) {
   const tiene = (p) => typeof can === 'function' && can(p) === true;
   const personas = tiene('leads.view');
   const productos = tiene('products.view');
@@ -92,7 +93,7 @@ export function queBusca({ can }) {
     tutores: tiene('tutores.gestionar'),
     facturasColaborador: tiene('facturas_colaborador.ver_todas'),
     // Diplomas: con la pantalla encendida (como el menú) y su permiso.
-    diplomas: CERTIFEX_PANEL && (tiene('diplomas.view') || tiene('diplomas.emit')),
+    diplomas: certifexPanel && (tiene('diplomas.view') || tiene('diplomas.emit')),
     cursosMoodle: tiene('moodle.view'),
   };
 }
@@ -175,8 +176,9 @@ export default function CommandPalette() {
   const can = useMemo(() => crearCan(user, permissions), [user, permissions]);
   const { activeProject } = useProjectContext() || {};
   const idsDelAmbito = useIdsDelAmbito();
-  const pages = useMemo(() => paginasDelBuscador({ user, can }), [user, can]);
-  const busca = useMemo(() => queBusca({ can }), [can]);
+  const certifexPanel = useCertifexPanel();
+  const pages = useMemo(() => paginasDelBuscador({ user, can, navSections: construirNavSections(certifexPanel) }), [user, can, certifexPanel]);
+  const busca = useMemo(() => queBusca({ can, certifexPanel }), [can, certifexPanel]);
   const [res, setRes] = useState(VACIO);
   const [buscando, setBuscando] = useState(false);
   const catalogos = useRef(new Map());

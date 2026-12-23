@@ -11,6 +11,8 @@ import {
   CheckCircle, WarningCircle, MoonStars, Lightning, ShieldCheck,
 } from '@phosphor-icons/react';
 import { useNotifications } from '../hooks/useNotifications';
+import { useAuth } from '@/contexts/AuthContext';
+import { soloEsTutor, soloEsTutorRedactor, soloEsColaborador } from '@/shared/lib/roles';
 import { KIND_META, type NotificationKind, type NotificationChannel } from '../lib/preferences';
 
 const CHANNEL_META: Record<NotificationChannel, { label: string; Icon: typeof Bell; help: string }> = {
@@ -19,7 +21,18 @@ const CHANNEL_META: Record<NotificationChannel, { label: string; Icon: typeof Be
   email: { label: 'Email', Icon: EnvelopeSimple, help: 'Vía Brevo (pendiente backend)' },
 };
 
+/**
+ * De qué te avisa el navegador, con ejemplos que le pasan a quien lee (#1420).
+ * A una tutora nunca le asignan un prospecto ni le llega un pago.
+ */
+export function ejemplosDeAvisos(user: Parameters<typeof soloEsTutor>[0]): string {
+  if (soloEsTutor(user) || soloEsTutorRedactor(user)) return 'te asignan un curso o una consulta de alumno se acerca a su plazo';
+  if (soloEsColaborador(user)) return 'te asignan una tarea o te la devuelven con lo que falta';
+  return 'te asignan un prospecto, vence un recordatorio o llega un pago';
+}
+
 export default function NotificacionesPage() {
+  const { user } = useAuth();
   const {
     permission, isSupported, isPushSupported, isSubscribed,
     prefs, requestPermission, subscribe, unsubscribe, showLocal, updatePrefs,
@@ -179,7 +192,7 @@ export default function NotificacionesPage() {
             <>
               <h2 className="font-semibold text-base">Activa las notificaciones</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                El navegador te avisa cuando te asignan un prospecto, vence un recordatorio o llega un pago,
+                El navegador te avisa cuando {ejemplosDeAvisos(user)},
                 aunque tengas el CRM en otra pestaña. Solo de los tipos que tengas encendidos abajo.
               </p>
               <div className="flex flex-wrap gap-2 mt-3">

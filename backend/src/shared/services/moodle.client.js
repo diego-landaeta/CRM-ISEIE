@@ -17,7 +17,8 @@
   entienda, no a «error».
 */
 import { pluginMoodleActivo } from '../config/soloEnPruebas.js';
-import { conTurno, ErrorDeTurno } from './moodle.limitador.js';
+import { conTurno, ErrorDeTurno, anotarBaseDelCampusLlena } from './moodle.limitador.js';
+import { valorDe } from './moodle.ritmo.js';
 
 const TIEMPO_MAXIMO_MS = parseInt(process.env.MOODLE_TIMEOUT_MS || '10000', 10);
 
@@ -141,16 +142,13 @@ export const FUNCIONES_QUE_LEEN = new Set([
 /** Los fallos de red que son del momento (el hosting cortó o rechazó la conexión). */
 const RED_PASAJERA = new Set(['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EPIPE', 'EAI_AGAIN', 'UND_ERR_SOCKET', 'UND_ERR_CONNECT_TIMEOUT']);
 
-/** Cuántas veces se repite una llamada que el campus rechaza (base llena, 5xx, red). */
-const reintentosBD = () => {
-  const n = parseInt(process.env.MOODLE_REINTENTOS_BD ?? '3', 10);
-  return Number.isInteger(n) && n >= 0 ? Math.min(n, 5) : 3;
-};
-/** La pausa base (ms) antes de cada repetición: 1,5 s. */
-const pausaBD = () => {
-  const n = parseInt(process.env.MOODLE_REINTENTO_MS ?? '1500', 10);
-  return Number.isInteger(n) && n >= 0 ? n : 1500;
-};
+/**
+ * Cuántas veces se repite una llamada que el campus rechaza (base llena, 5xx, red), y la
+ * pausa base (ms) antes de cada repetición: 3 y 1,5 s de serie. Desde CRM-ISEIE#868 salen
+ * de Integraciones › Moodle › «Ritmo de llamadas», con el `.env` como valor de serie.
+ */
+const reintentosBD = () => Math.min(valorDe('MOODLE_REINTENTOS_BD'), 5);
+const pausaBD = () => valorDe('MOODLE_REINTENTO_MS');
 /**
  * Lo que se espera antes de la repetición nº `intento + 1`: la base por el número de
  * intento, y hasta un tercio más al azar (1,5-2 s; 3-4 s; 4,5-6 s). Con 700 ms se repetía
@@ -219,7 +217,10 @@ async function llamarUnaVez({ url, token }, funcion, parametros = {}, { fetchImp
     throw err;
   });
   if (datos && typeof datos === 'object' && !Array.isArray(datos) && datos.exception) {
-    throw traducir(datos, funcion);
+    const e = traducir(datos, funcion);
+    // Para «Ritmo de llamadas» (CRM-ISEIE#868): cuántas veces la base del campus no admitía más.
+    if (e.codigo === 'BD_CAMPUS') anotarBaseDelCampusLlena(base);
+    throw e;
   }
   return datos;
 }
@@ -361,9 +362,15 @@ export async function usuarioPor(conexion, campo, valor, opciones) {
   const v = String(valor ?? '').trim();
   if (!v) return null;
   const lista = await llamar(conexion, 'core_user_get_users_by_field', { field: campo, 'values[0]': v }, opciones);
-  const u = Array.isArray(lista) ? lista[0] : null;
+  // Moodle contesta siempre con una lista, vacía si no hay nadie. Otra cosa (un `null`, un
+  // objeto de un proxy o de un hosting caído) no es «no existe»: con eso la comprobación de
+  // cada hora podía dar de baja a tutoras que seguían en el campus (#1394).
+  if (!Array.isArray(lista)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
+  const u = lista[0];
   return u ? { id: Number(u.id), suspendido: Boolean(u.suspended), nombre: u.fullname || null, email: u.email || null } : null;
 }
+
+const NO_CONTESTA_COMO_MOODLE = 'El campus no ha contestado como un Moodle: se deja todo como estaba y se vuelve a mirar en la próxima comprobación.';
 
 /**
  * La cuenta del campus con ese id, con su nombre de usuario de Moodle cuando el servicio
@@ -616,6 +623,58 @@ export async function cursosDe(conexion, moodleUserId, opciones) {
     // Si ese usuario ha terminado el curso según la finalización de Moodle (#532).
     terminado: c.completed === true || Number(c.completed) === 1,
   }));
+}
+
+/** Con más cursos que esto, no se mira el rol en cada uno (una llamada por curso) al contar (#1394). */
+export const maxCursosAContar = (env = process.env) => {
+  const n = parseInt(env.TUTORES_CAMPUS_MAX_CURSOS || '60', 10);
+  return Number.isInteger(n) && n > 0 ? n : 60;
+};
+
+/**
+ * En cuántos cursos del campus da clase una cuenta (#1394): `{ matriculada, comoTutora }`.
+ *
+ *   · matriculada: en cuántos cursos está, con cualquier rol (una llamada).
+ *   · comoTutora: en cuántos de ellos tiene un rol de tutora (`esRolDeTutora`) con la
+ *     matrícula activa. Una llamada por curso, de una en una. Con más de `tope` cursos no
+ *     se cuentan uno a uno: null (no se sabe), y quien llama no saca conclusiones.
+ *
+ * Más estricto que `cursosDe`: una respuesta que no es una lista es un error, no «0
+ * cursos». Si no, un campus que contesta mal pondría «Sin cursos» a quien da clase.
+ * Cualquier fallo sube: quien llama deja lo que había.
+ */
+export async function cursosComoTutora(conexion, moodleUserId, { tope = maxCursosAContar(), ...opciones } = {}) {
+  const id = Number(moodleUserId);
+  const cursos = await llamar(conexion, 'core_enrol_get_users_courses', { userid: id }, opciones);
+  if (!Array.isArray(cursos)) throw new MoodleError(NO_CONTESTA_COMO_MOODLE, 'NO_ES_MOODLE');
+  if (cursos.length > tope) return { matriculada: cursos.length, comoTutora: null };
+  let comoTutora = 0;
+  for (const curso of cursos) {
+    const { roles } = await rolesEnElCurso(conexion, curso.id, id, opciones);
+    // Con la conexión: los roles que el campus añadió en Integraciones › Moodle (CRM#1490)
+    // también cuentan, no solo los del `.env`.
+    if (roles.some((r) => esRolDeTutora(r.shortname, conexion))) comoTutora += 1;
+  }
+  return { matriculada: cursos.length, comoTutora };
+}
+
+/**
+ * Su rol en UN curso: `{ activa, roles }`. `activa` es false si no sale entre los matriculados
+ * activos (matrícula suspendida o vencida): entonces no tiene rol que valga. La usan el
+ * recuento de sus cursos (`cursosComoTutora`) y la lista de cursos de la ficha del tutor
+ * (`tutor.cursosMoodle.js`, que pone su propio aviso con `siNoEsMoodle`).
+ */
+export async function rolesEnElCurso(conexion, cursoId, moodleUserId, { siNoEsMoodle = NO_CONTESTA_COMO_MOODLE, ...opciones } = {}) {
+  const gente = await llamar(conexion, 'core_enrol_get_enrolled_users', {
+    courseid: Number(cursoId),
+    'options[0][name]': 'onlyactive', 'options[0][value]': 1,
+    // Solo lo que hace falta: el curso puede tener cientos de alumnos.
+    'options[1][name]': 'userfields', 'options[1][value]': 'id,roles',
+  }, opciones);
+  if (!Array.isArray(gente)) throw new MoodleError(siNoEsMoodle, 'NO_ES_MOODLE');
+  const yo = gente.find((u) => Number(u?.id) === Number(moodleUserId));
+  if (!yo) return { activa: false, roles: [] };
+  return { activa: true, roles: (yo.roles || []).filter((r) => r?.shortname) };
 }
 
 /** Lo que necesita el servicio del token para las notas de la ficha del alumno (#532, plugin 1.10.9). */
@@ -896,8 +955,12 @@ export async function matriculadosDe(conexion, cursoId, opciones) {
     roles: (u.roles || []).map((x) => x.shortname),
     // Sus grupos en el curso (para los cursos con grupos separados).
     grupos: (u.groups || []).map((g) => Number(g.id)),
-    // 0 = nunca ha entrado.
-    ultimoAcceso: Number(u.lastcourseaccess || u.lastaccess) > 0 ? new Date(Number(u.lastcourseaccess || u.lastaccess) * 1000) : null,
+    // Al CURSO; 0 = nunca ha entrado, aunque haya entrado al campus (CRM#1053). Solo si Moodle
+    // no manda el campo del curso se usa el del sitio, como en el MCP.
+    ultimoAcceso: (() => {
+      const t = Number(u.lastcourseaccess !== undefined ? u.lastcourseaccess : u.lastaccess) || 0;
+      return t > 0 ? new Date(t * 1000) : null;
+    })(),
   }));
 }
 

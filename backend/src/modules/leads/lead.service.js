@@ -6,10 +6,12 @@ import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
-import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion } from './canal.js';
+import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
-import { resolverOrigenMeta, formacionDeLaPublicidad, guardarOrigenMeta } from './origen-meta.js';
+import { resolverOrigenMeta, guardarOrigenMeta } from './origen-meta.js';
+// La formación de quien entra sin ella (#1241, gemela de CRM#1625).
+import { deducirFormacion } from './formacion-deducida.js';
 import { planificarPasosDeLead, ajustarPaso } from '../proceso/proceso.model.js';
 import { cruzarConPulsacion } from '../widget/widget.pulsaciones.js';
 import { avisarGestoraDelLeadNuevo } from './aviso-gestora.js';
@@ -128,14 +130,24 @@ async function _createLeadCore(project, leadData) {
   // migración 355), primero se busca en SU catálogo: `programa.js`.
   const programa = await resolverPrograma(project.id, leadData);
   let productoInteresId = programa?.id || null;
-  // Y si no vino ninguna, la de su publicidad de Meta: la única del conjunto o de
-  // la campaña (puerta 8). Un formulario instantáneo no trae página de la que
-  // sacarla, pero su conjunto sí suele tener su formación.
-  if (!productoInteresId && origenMeta) {
+  // Y si no vino ninguna, se deduce (#1241, gemela de CRM#1625): la asociada a su
+  // publicidad de Meta (puerta 8), el nombre de su conjunto, la ficha por la que
+  // entró o su primer WhatsApp (`formacion-deducida.js`). Aquí y no solo en el alta
+  // porque hace falta ya para saber si es reincidente. `null` = se miró y no hay.
+  let formacionDeducida;
+  if (!productoInteresId) {
     try {
-      productoInteresId = await formacionDeLaPublicidad(project.id, origenMeta);
+      formacionDeducida = await deducirFormacion(project.id, {
+        origenMeta,
+        landingUrl: leadData.landing_url || null,
+        utms: leadData,
+        customFields: leadData.custom_fields || null,
+        notas: leadData.notas || leadData.message || null,
+        telefono: leadData.telefono || null,
+      });
+      if (formacionDeducida) productoInteresId = formacionDeducida.productId;
     } catch (err) {
-      logger.warn({ err: err.message, projectId: project.id }, 'origen de Meta: no se pudo sacar la formación');
+      logger.warn({ err: err.message, projectId: project.id }, 'formación deducida: no se pudo mirar');
     }
   }
 
@@ -251,9 +263,13 @@ async function _createLeadCore(project, leadData) {
     esPropuesto,
     propuestoDe,
     forcedResponsableId: skipAssign ? null : forcedResponsableId,
+    // Si ya tiene ficha aquí, para su gestora (14/12): ver createLeadWithRoundRobin.
+    preferirGestoraDelDuplicado: true,
     skipRoundRobin: skipAssign,
     idempotencyKey: leadData.idempotency_key || null,
     customFields: leadData.custom_fields || null,
+    // Ya deducida arriba (o `null`: se miró y no hay): el alta no la repite.
+    formacionDeducida: formacionDeducida ?? null,
     utms: {
       utm_source: leadData.utm_source || null,
       utm_medium: leadData.utm_medium || null,
@@ -263,6 +279,9 @@ async function _createLeadCore(project, leadData) {
       landing_url: leadData.landing_url || null,
       referrer: leadData.referrer || null,
       ...clicsDelOrigen(leadData),
+      // IP, navegador y _fbp, para Meta (CRM#1571).
+      ...navegadorDelAlta(leadData),
+      fbp: limpiarFbp(leadData.fbp),
       canal_detectado: canalDetectado,
     },
   });
@@ -601,7 +620,11 @@ export async function addInteraction(leadId, tipo, nota, userId, fecha, { pasoId
     }
   }
 
-  const interaccion = await leadModel.createInteraction(leadId, tipo, nota, userId, fecha);
+  // Con el paso de la cola lo marca `marcarPasoDeLaCola`; sin él, el contacto
+  // tacha solo el que toca (tacharPaso.js).
+  const interaccion = cierraPaso
+    ? await leadModel.createInteraction(leadId, tipo, nota, userId, fecha, { tachar: false })
+    : await leadModel.createInteraction(leadId, tipo, nota, userId, fecha);
   if (!cierraPaso) return interaccion;
 
   // Si falla, el contacto se queda apuntado; el paso se puede marcar en la ficha.
@@ -661,8 +684,8 @@ export async function reassign(leadId, newResponsableId, userId) {
   // bandeja de alguien que no atiende prospectos no lo llama nadie.
   const { rows: destino } = await query(
     `SELECT nombre, role, COALESCE(gestor_colaboraciones, false) AS colaboraciones
-       FROM users WHERE id = $1 AND active = true`, [newResponsableId]);
-  if (!destino.length) throw new AppError('Esa persona no existe o está desactivada', 400, 'DESTINO_INVALIDO');
+       FROM users WHERE id = $1 AND active = true AND NOT ya_no_trabaja_aqui`, [newResponsableId]);
+  if (!destino.length) throw new AppError('Esa persona no existe, está desactivada o ya no trabaja aquí', 400, 'DESTINO_INVALIDO');
   const quien = destino[0];
   // El tutor redactor (CRM#708) tampoco lleva prospectos.
   if (ROLES_DE_TUTOR.includes(quien.role)) {

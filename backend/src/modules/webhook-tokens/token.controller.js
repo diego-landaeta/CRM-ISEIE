@@ -166,6 +166,7 @@ export async function publicReceive(req, res, next) {
         productoInteresId,
         notas: mapped.notas || null,
         duplicadoDe: dup.duplicadoDe,
+        preferirGestoraDelDuplicado: true, // si ya tiene ficha aquí, su gestora (14/12)
         reincidente: dup.reincidente,
         landingUrl: mapped.landing_url || null,
         utms: { utm_source: mapped.utm_source || 'webhook', utm_medium: mapped.utm_medium || 'token', utm_campaign: mapped.utm_campaign || tok.token.slice(0, 20) },

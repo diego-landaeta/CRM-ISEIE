@@ -974,6 +974,50 @@
   ]
  },
  {
+  "id": "GET /api/avisos-sistema/",
+  "tipo": "ruta",
+  "modulo": "avisos-sistema",
+  "metodo": "GET",
+  "ruta": "/api/avisos-sistema/",
+  "relativa": "GET /",
+  "controlador": "verAvisos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "avisos_sistema.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/avisos-sistema/",
+  "tipo": "ruta",
+  "modulo": "avisos-sistema",
+  "metodo": "PUT",
+  "ruta": "/api/avisos-sistema/",
+  "relativa": "PUT /",
+  "controlador": "guardarAvisos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "avisos_sistema.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/certifex/consultas",
   "tipo": "ruta",
   "modulo": "certifex",
@@ -6034,6 +6078,94 @@
   "puertas": []
  },
  {
+  "id": "GET /api/facturacion-ajustes/",
+  "tipo": "ruta",
+  "modulo": "facturacion-ajustes",
+  "metodo": "GET",
+  "ruta": "/api/facturacion-ajustes/",
+  "relativa": "GET /",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.automatica_configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/facturacion-ajustes/",
+  "tipo": "ruta",
+  "modulo": "facturacion-ajustes",
+  "metodo": "PUT",
+  "ruta": "/api/facturacion-ajustes/",
+  "relativa": "PUT /",
+  "controlador": "guardarGlobal",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.automatica_configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/facturacion-ajustes/campus/:projectId",
+  "tipo": "ruta",
+  "modulo": "facturacion-ajustes",
+  "metodo": "PATCH",
+  "ruta": "/api/facturacion-ajustes/campus/:projectId",
+  "relativa": "PATCH /campus/:projectId",
+  "controlador": "guardarCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.automatica_configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/facturacion-ajustes/registro",
+  "tipo": "ruta",
+  "modulo": "facturacion-ajustes",
+  "metodo": "GET",
+  "ruta": "/api/facturacion-ajustes/registro",
+  "relativa": "GET /registro",
+  "controlador": "verRegistro",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "facturas.automatica_configurar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/facturacion-auditoria/estado",
   "tipo": "ruta",
   "modulo": "facturacion-auditoria",
@@ -8057,6 +8189,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/integrations/moodle/ritmo",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "GET",
+  "ruta": "/api/integrations/moodle/ritmo",
+  "relativa": "GET /moodle/ritmo",
+  "controlador": "ver",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/integrations/moodle/ritmo",
+  "tipo": "ruta",
+  "modulo": "integrations",
+  "metodo": "PUT",
+  "ruta": "/api/integrations/moodle/ritmo",
+  "relativa": "PUT /moodle/ritmo",
+  "controlador": "guardar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.moodle_ritmo"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/integrations/moodle/categorias",
   "tipo": "ruta",
   "modulo": "integrations",
@@ -10026,6 +10202,28 @@
   "ruta": "/api/leads/:id/campus",
   "relativa": "GET /:id/campus",
   "controlador": "avanceEnMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "leads.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/leads/:id/diploma",
+  "tipo": "ruta",
+  "modulo": "leads",
+  "metodo": "GET",
+  "ruta": "/api/leads/:id/diploma",
+  "relativa": "GET /:id/diploma",
+  "controlador": "diplomaDelAlumno",
   "publica": false,
   "guardias": [
    {
@@ -15212,6 +15410,128 @@
   "puertas": []
  },
  {
+  "id": "POST /api/products/:id/formacion/moodle/desbloqueo",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/:id/formacion/moodle/desbloqueo",
+  "relativa": "POST /:id/formacion/moodle/desbloqueo",
+  "controlador": "comprobarDesbloqueoMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.crear_cursos"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/products/:id/formacion/moodle/desbloqueo/traer",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/:id/formacion/moodle/desbloqueo/traer",
+  "relativa": "POST /:id/formacion/moodle/desbloqueo/traer",
+  "controlador": "traerDesbloqueoMoodle",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/products/formaciones/desbloqueo",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "GET",
+  "ruta": "/api/products/formaciones/desbloqueo",
+  "relativa": "GET /formaciones/desbloqueo",
+  "controlador": "diferenciasDesbloqueoDelCampus",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "moodle.crear_cursos"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/products/formaciones/orden-modulos",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "GET",
+  "ruta": "/api/products/formaciones/orden-modulos",
+  "relativa": "GET /formaciones/orden-modulos",
+  "controlador": "verFueraDeOrden",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.ordenar_modulos"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/products/formaciones/orden-modulos",
+  "tipo": "ruta",
+  "modulo": "products",
+  "metodo": "POST",
+  "ruta": "/api/products/formaciones/orden-modulos",
+  "relativa": "POST /formaciones/orden-modulos",
+  "controlador": "ordenarModulos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "products.ordenar_modulos"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/products/formaciones/alumnos",
   "tipo": "ruta",
   "modulo": "products",
@@ -16295,7 +16615,7 @@
    {
     "tipo": "puede",
     "claves": [
-     "ventas.view_equipo"
+     "ventas.view"
     ]
    }
   ],
@@ -19727,6 +20047,28 @@
   "puertas": []
  },
  {
+  "id": "GET /api/tutores/supervision/resumen-semanal",
+  "tipo": "ruta",
+  "modulo": "tutores",
+  "metodo": "GET",
+  "ruta": "/api/tutores/supervision/resumen-semanal",
+  "relativa": "GET /supervision/resumen-semanal",
+  "controlador": "supervisionResumenSemanal",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "tutores.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/tutores/supervision/:id/mi-campus",
   "tipo": "ruta",
   "modulo": "tutores",
@@ -20524,6 +20866,22 @@
   "puertas": []
  },
  {
+  "id": "GET /api/users/ya-no-trabajan",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "GET",
+  "ruta": "/api/users/ya-no-trabajan",
+  "relativa": "GET /ya-no-trabajan",
+  "controlador": "listYaNoTrabajan",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/users/:id",
   "tipo": "ruta",
   "modulo": "users",
@@ -20753,6 +21111,28 @@
   "ruta": "/api/users/:id/availability",
   "relativa": "PATCH /:id/availability",
   "controlador": "setAvailability",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "users.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PATCH /api/users/:id/ya-no-trabaja",
+  "tipo": "ruta",
+  "modulo": "users",
+  "metodo": "PATCH",
+  "ruta": "/api/users/:id/ya-no-trabaja",
+  "relativa": "PATCH /:id/ya-no-trabaja",
+  "controlador": "setYaNoTrabaja",
   "publica": false,
   "guardias": [
    {
@@ -21624,6 +22004,29 @@
   ]
  },
  {
+  "id": "GET /api/whatsapp/seguimiento",
+  "tipo": "ruta",
+  "modulo": "whatsapp",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp/seguimiento",
+  "relativa": "GET /seguimiento",
+  "controlador": "seguimiento",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar",
+     "whatsapp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/whatsapp/chats",
   "tipo": "ruta",
   "modulo": "whatsapp",
@@ -22163,6 +22566,236 @@
   "puertas": [
    "whatsapp.usar"
   ]
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/entrar",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/entrar",
+  "relativa": "POST /app/entrar",
+  "controlador": "entrar",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/salir",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/salir",
+  "relativa": "POST /app/salir",
+  "controlador": "salir",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/app/yo",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/app/yo",
+  "relativa": "GET /app/yo",
+  "controlador": "yo",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/latido",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/latido",
+  "relativa": "POST /app/latido",
+  "controlador": "latido",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/lote",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/lote",
+  "relativa": "POST /app/lote",
+  "controlador": "lote",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/whatsapp-app/app/adjunto",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "PUT",
+  "ruta": "/api/whatsapp-app/app/adjunto",
+  "relativa": "PUT /app/adjunto",
+  "controlador": "adjunto",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/sin-archivo",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/sin-archivo",
+  "relativa": "POST /app/sin-archivo",
+  "controlador": "sinArchivo",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/fin-envio",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/fin-envio",
+  "relativa": "POST /app/fin-envio",
+  "controlador": "finEnvio",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/app/whatsapp/estado",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/app/whatsapp/estado",
+  "relativa": "GET /app/whatsapp/estado",
+  "controlador": "estadoWhatsapp",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/app/whatsapp/conectar",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/app/whatsapp/conectar",
+  "relativa": "POST /app/whatsapp/conectar",
+  "controlador": "conectarWhatsapp",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/mia",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/mia",
+  "relativa": "GET /mia",
+  "controlador": "mia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/whatsapp-app/clave",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "POST",
+  "ruta": "/api/whatsapp-app/clave",
+  "relativa": "POST /clave",
+  "controlador": "generarClave",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/whatsapp-app/clave",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "DELETE",
+  "ruta": "/api/whatsapp-app/clave",
+  "relativa": "DELETE /clave",
+  "controlador": "anularClave",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/descarga",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/descarga",
+  "relativa": "GET /descarga",
+  "controlador": "descargar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.usar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/whatsapp-app/equipo",
+  "tipo": "ruta",
+  "modulo": "whatsapp-app",
+  "metodo": "GET",
+  "ruta": "/api/whatsapp-app/equipo",
+  "relativa": "GET /equipo",
+  "controlador": "equipo",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "whatsapp.supervisar"
+    ]
+   }
+  ],
+  "puertas": []
  },
  {
   "id": "GET /api/widget/config",
@@ -22841,6 +23474,148 @@
   "puertas": []
  },
  {
+  "id": "GET /api/zadarma/webhook",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/webhook",
+  "relativa": "GET /webhook",
+  "controlador": "eco",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/webhook",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/webhook",
+  "relativa": "POST /webhook",
+  "controlador": "aviso",
+  "publica": true,
+  "guardias": [],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/llamar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/llamar",
+  "relativa": "POST /llamar",
+  "controlador": "llamar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/estado",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/estado",
+  "relativa": "GET /estado",
+  "controlador": "estado",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/reporte",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/reporte",
+  "relativa": "GET /reporte",
+  "controlador": "reporte",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "reports.mis_informes"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/extensiones",
+  "relativa": "GET /extensiones",
+  "controlador": "extensiones",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/extensiones",
+  "relativa": "PUT /extensiones",
+  "controlador": "guardarExtensiones",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "POST /api/invoices/ · invoices.rectificativa",
   "tipo": "condicion",
   "modulo": "invoices",
@@ -23019,6 +23794,54 @@
   "condicion": "rechazar un Claude conectado a la URL de otra persona",
   "regla": "soloSuperadmin",
   "puerta": "mcp.rechazar_ajenas"
+ },
+ {
+  "id": "POST /api/mcp/ · whatsapp.evaluar_ia",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas del seguimiento de WhatsApp con IA (CRM#1572)",
+  "regla": "soloSuperadmin",
+  "puerta": "whatsapp.evaluar_ia"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · whatsapp.evaluar_ia",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas del seguimiento de WhatsApp con IA (CRM#1572)",
+  "regla": "soloSuperadmin",
+  "puerta": "whatsapp.evaluar_ia"
+ },
+ {
+  "id": "POST /api/mcp/ · mcp.escribir_prospectos",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas que cambian prospectos desde Claude (CRM#1622)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.escribir_prospectos"
+ },
+ {
+  "id": "POST /api/mcp/u/:secreto · mcp.escribir_prospectos",
+  "tipo": "condicion",
+  "modulo": "mcp",
+  "metodo": "POST",
+  "ruta": "/api/mcp/u/:secreto",
+  "controlador": "atenderPeticion",
+  "publica": false,
+  "condicion": "las herramientas que cambian prospectos desde Claude (CRM#1622)",
+  "regla": "soloSuperadmin",
+  "puerta": "mcp.escribir_prospectos"
  },
  {
   "id": "GET /api/whatsapp/chats · whatsapp.supervisar",
