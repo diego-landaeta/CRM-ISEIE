@@ -5,6 +5,7 @@ import app from '../src/app.js';
 import pool from '../src/shared/config/db.js';
 import { guardarOrigenDeLaPagina } from '../src/modules/widget/widget.pulsaciones.js';
 import { navegadorDelAlta, limpiarIp } from '../src/modules/leads/canal.js';
+import { createManualLead } from '../src/modules/leads/lead.service.js';
 
 /**
  * CRM#1571, paso 1 (capturar), contra la base. Lo que la API de conversiones de
@@ -133,5 +134,31 @@ describe('la migración rellena lo que ya había', () => {
     const antes = await origen(a);
     await pool.query(mig);
     expect(await origen(a)).toEqual(antes);
+  });
+});
+
+describe('el alta a mano cruza la última pulsación del botón', () => {
+  // Con «Meta · WhatsApp» no se cruzaba, y la pulsación se la llevaba la siguiente alta.
+  it.each([['whatsapp', '+34600157131'], ['meta_whatsapp', '+34600157132']])('con el canal «%s»', async (canal, telefono) => {
+    const { rows: [gestora] } = await pool.query(
+      `INSERT INTO users (nombre, email, role, password_hash) VALUES ('Gestora 1571', $1, 'gestor', 'x') RETURNING id`, [email()]);
+    await pool.query('INSERT INTO user_projects (user_id, project_id) VALUES ($1, $2)', [gestora.id, proyecto.id]);
+    const { rows: [pulsacion] } = await pool.query(
+      `INSERT INTO widget_pulsaciones (project_id, user_id, pagina) VALUES ($1, $2, 'https://web.test/curso/?utm_source=fb&utm_medium=paid') RETURNING id`,
+      [proyecto.id, gestora.id]);
+    try {
+      const { lead_id: leadId } = await createManualLead(
+        { project_id: proyecto.id, nombre: 'Alta 1571', email: email(), telefono, canal },
+        { creatorUser: { userId: gestora.id, role: 'gestor' } });
+      const { rows: [p] } = await pool.query('SELECT lead_id FROM widget_pulsaciones WHERE id = $1', [pulsacion.id]);
+      expect(p.lead_id).toBe(leadId);
+      const { rows: [lu] } = await pool.query('SELECT canal_detectado::text AS canal, utm_source FROM lead_utms WHERE lead_id = $1', [leadId]);
+      expect(lu).toEqual({ canal: 'meta_whatsapp', utm_source: 'fb' });
+    } finally {
+      await pool.query('DELETE FROM widget_pulsaciones WHERE id = $1', [pulsacion.id]);
+      await pool.query('UPDATE leads SET responsable_id = NULL WHERE responsable_id = $1', [gestora.id]);
+      await pool.query('DELETE FROM user_projects WHERE user_id = $1', [gestora.id]);
+      await pool.query('DELETE FROM users WHERE id = $1', [gestora.id]).catch(() => {});
+    }
   });
 });
