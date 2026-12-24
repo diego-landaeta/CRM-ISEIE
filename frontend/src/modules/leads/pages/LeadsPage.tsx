@@ -898,9 +898,9 @@ export default function LeadsPage() {
       <div data-recorrido="prospectos-lista">
         {/* Desktop table */}
         <div className="relative hidden md:block overflow-x-auto">
-          {/* Con la columna Gestor son ocho: por debajo de 1536 px, menos margen entre
-              ellas para que «Siguiente paso» y el «⋮» quepan a 1280 (QA ronda 8). */}
-          <Tabla envolver={false} className={veGestoras ? '[&_:is(th,td):not(:first-child)]:px-2.5 2xl:[&_:is(th,td):not(:first-child)]:px-3.5' : undefined}>
+          {/* Por debajo de 1536 px, menos margen entre columnas para que la fila entera,
+              con «Entró» y el «⋮», quepa a 1280 (QA ronda 8). */}
+          <Tabla envolver={false} className="[&_:is(th,td):not(:first-child)]:px-2.5 2xl:[&_:is(th,td):not(:first-child)]:px-3.5">
             <thead>
               <tr>
                 <Th className="w-11">
@@ -1004,7 +1004,7 @@ export default function LeadsPage() {
                   </Td>
                   <Td className="text-muted-foreground">
                     {lead.producto_interes ? (
-                      <span className="block max-w-[220px] truncate" title={lead.producto_interes}>
+                      <span className="block max-w-36 truncate 2xl:max-w-[220px]" title={lead.producto_interes}>
                         {lead.producto_interes}
                       </span>
                     ) : lead.landing_url ? (
@@ -1018,7 +1018,7 @@ export default function LeadsPage() {
                           label = `Desde: ${last.replace(/-/g, ' ').replace(/^(.)/, (c) => c.toUpperCase())}`;
                         } catch { /* mantener fallback */ }
                         return (
-                          <span className="block max-w-[220px] truncate text-tenue" title={lead.landing_url}>
+                          <span className="block max-w-36 truncate 2xl:max-w-[220px] text-tenue" title={lead.landing_url}>
                             {label}
                           </span>
                         );
@@ -1054,7 +1054,14 @@ export default function LeadsPage() {
                     {lead.last_interaction_at ? formatFecha(lead.last_interaction_at) : <span className="text-tenue">Sin contacto</span>}
                   </Td>
                   {veGestoras && (
-                    <Td className="text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</Td>
+                    // Solo las iniciales, como en el 360: el nombre entero al pasar el ratón y para
+                    // los lectores de pantalla. A 1280 la columna se salía por la derecha.
+                    <Td>
+                      <span className="inline-flex" title={lead.responsable_nombre || lead.gestor || 'Sin asignar'}>
+                        <Iniciales nombre={lead.responsable_nombre || lead.gestor || '?'} tamano="xs" neutro />
+                        <span className="sr-only">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</span>
+                      </span>
+                    </Td>
                   )}
                   <Td className="pr-5 text-right">
                     <QuickActions comoMenu lead={lead} onFichaRapida={() => setDrawerLeadId(lead.id)} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
