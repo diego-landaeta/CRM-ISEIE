@@ -462,7 +462,7 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
           {filas && filas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nadie.</p>}
           {filas && filas.length > 0 && (
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="sticky top-0 bg-card text-xs uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Persona</th>
                   <th className="px-2 py-2 text-left font-semibold">Campus · gestora</th>
