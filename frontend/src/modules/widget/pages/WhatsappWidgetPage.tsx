@@ -15,6 +15,7 @@ import { POR_DEFECTO_WIDGET } from '../lib/porDefecto';
 import PulsacionesDelBoton from '../components/PulsacionesDelBoton';
 // El recorrido guiado de la pantalla (#619, tanda H).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import { NOMBRE_ROL } from '@/shared/lib/rolesAsignables';
 
 type OtroIdioma = Exclude<IdiomaWidget, 'es'>;
 
@@ -331,7 +332,7 @@ export default function WhatsappWidgetPage() {
                           {u.nombre}
                           {inRotation && <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground">EN WIDGET</span>}
                         </div>
-                        <div className="text-xs text-muted-foreground">{u.role}</div>
+                        <div className="text-xs text-muted-foreground">{NOMBRE_ROL[u.role] || u.role}</div>
                       </td>
                       <td className="px-3 py-2">
                         <input value={u.whatsapp_phone || ''}
