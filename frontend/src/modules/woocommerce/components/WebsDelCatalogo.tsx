@@ -251,7 +251,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
 
       {puedeEditar && (
         <div className="pt-3 border-t border-border space-y-2">
-          <h4 className="text-xs font-bold uppercase text-muted-foreground">Añadir una web</h4>
+          <h4 className="text-xs font-medium text-muted-foreground">Añadir una web</h4>
           <div className="flex flex-wrap gap-2">
             <input
               aria-label="Dirección de la web"

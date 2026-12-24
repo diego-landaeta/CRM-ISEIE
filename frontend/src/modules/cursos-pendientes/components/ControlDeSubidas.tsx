@@ -117,7 +117,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
         </ul>
         <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+            <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 text-left font-bold">Curso</th>
                 <th className="px-3 py-2.5 text-left font-bold">Falta</th>

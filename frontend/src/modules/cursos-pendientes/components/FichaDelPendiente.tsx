@@ -129,7 +129,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
             {/* Cabecera: tutora, fecha y avance */}
             <section className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="text-xs font-bold uppercase text-muted-foreground" htmlFor="fp-tutora">Tutora</label>
+                <label className="text-xs font-medium text-muted-foreground" htmlFor="fp-tutora">Tutora</label>
                 {supervisa && abierto ? (
                   <select id="fp-tutora" value={c.tutor_id ?? ''} disabled={ocupado} className={inputClass}
                     onChange={(e) => hacer(() => cursosApi.modificar(c.id, { tutor_id: e.target.value ? Number(e.target.value) : null }), 'Tutora actualizada')}>
@@ -141,7 +141,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                 ) : <p className="mt-1 text-sm">{c.tutora || 'Sin asignar'}</p>}
               </div>
               <div>
-                <label className="text-xs font-bold uppercase text-muted-foreground" htmlFor="fp-fecha">Fecha comprometida</label>
+                <label className="text-xs font-medium text-muted-foreground" htmlFor="fp-fecha">Fecha comprometida</label>
                 {puedeActuar && c.estado !== 'publicado' ? (
                   <div className="mt-1 space-y-1.5">
                     <input id="fp-fecha" type="date" value={fechaNueva} onChange={(e) => setFechaNueva(e.target.value)} className={inputClass} />
@@ -163,7 +163,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
 
             {puedeActuar && (c.estado === 'asignado' || c.estado === 'en_desarrollo') && (
               <section className="space-y-2">
-                <p className="text-xs font-bold uppercase text-muted-foreground">Avance</p>
+                <p className="text-xs font-medium text-muted-foreground">Avance</p>
                 <div className="flex flex-wrap items-center gap-4 text-sm">
                   <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={c.avance_foto} disabled={ocupado} onChange={(e) => hacer(() => cursosApi.modificar(c.id, { avance_foto: e.target.checked }))} /> Foto</label>
                   <label className="inline-flex items-center gap-1.5"><input type="checkbox" checked={c.avance_video} disabled={ocupado} onChange={(e) => hacer(() => cursosApi.modificar(c.id, { avance_video: e.target.checked }))} /> Vídeo</label>
@@ -197,7 +197,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
 
             {supervisa && c.estado === 'entregado' && (
               <section className="space-y-2 rounded-md border border-border p-3">
-                <p className="text-xs font-bold uppercase text-muted-foreground">Devolver a «En desarrollo»</p>
+                <p className="text-xs font-medium text-muted-foreground">Devolver a «En desarrollo»</p>
                 <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Qué falta (obligatorio)" className={inputClass} aria-label="Motivo de la devolución" />
                 <button type="button" disabled={ocupado || !motivo.trim()}
                   onClick={() => hacer(() => cursosApi.modificar(c.id, { estado: 'en_desarrollo', motivo }).then(() => setMotivo('')), 'Devuelto al tutor')}
@@ -209,7 +209,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
 
             {puedeActuar && ['en_desarrollo', 'entregado'].includes(c.estado) && (
               <section className="space-y-2 rounded-md border border-border p-3">
-                <p className="text-xs font-bold uppercase text-muted-foreground">Marcar publicado</p>
+                <p className="text-xs font-medium text-muted-foreground">Marcar publicado</p>
                 <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… la dirección definitiva del curso" className={inputClass} aria-label="URL definitiva" />
                 <p className="text-xs text-muted-foreground">Se comprueba que es del dominio de este campus y que responde.</p>
                 {supervisa && sinComprobar && (
@@ -227,7 +227,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
 
             {/* Alumnas */}
             <section>
-              <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Alumnas en espera ({c.alumnas.length})</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Alumnas en espera ({c.alumnas.length})</p>
               {c.alumnas.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay ninguna.</p> : (
                 <ul className="divide-y divide-border rounded-md border border-border">
                   {c.alumnas.map((a) => (
@@ -267,7 +267,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
 
             {puedeActuar && (
               <section>
-                <label className="text-xs font-bold uppercase text-muted-foreground" htmlFor="fp-notas">Notas</label>
+                <label className="text-xs font-medium text-muted-foreground" htmlFor="fp-notas">Notas</label>
                 <textarea id="fp-notas" value={notas} onChange={(e) => setNotas(e.target.value)} rows={3} className={`${inputClass} mt-1`}
                   onBlur={() => { if (notas !== (c.notas || '')) hacer(() => cursosApi.modificar(c.id, { notas: notas || null })); }} />
               </section>
@@ -298,7 +298,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
 
             {/* Historial */}
             <section>
-              <p className="mb-2 text-xs font-bold uppercase text-muted-foreground">Historial</p>
+              <p className="mb-2 text-xs font-medium text-muted-foreground">Historial</p>
               <ul className="space-y-1 text-xs">
                 {c.historial.map((h) => (
                   <li key={h.id} className="flex gap-2 text-muted-foreground">

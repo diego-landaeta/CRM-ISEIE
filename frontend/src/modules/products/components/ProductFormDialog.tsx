@@ -417,7 +417,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* === Datos del programa (importados del scraper / WC) === */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="text-xs font-bold uppercase text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Datos del programa <span className="font-normal normal-case opacity-70">(importados de WP/WC, editables)</span>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -438,7 +438,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* === Convocatoria: plazas y cierre (#86) === */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="text-xs font-bold uppercase text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Convocatoria <span className="font-normal normal-case opacity-70">(las plazas salen en las plantillas del proceso comercial)</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
@@ -468,7 +468,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* === Secciones extraídas (texto) === */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="text-xs font-bold uppercase text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Contenido del programa <span className="font-normal normal-case opacity-70">(extraído del HTML público — se usa para diplomados/recibos)</span>
             </div>
             {[
