@@ -60,7 +60,7 @@ export default function PageHeader({
   const volver = backTo && (
     <Link
       to={backTo}
-      className="inline-flex items-center gap-1 -ml-1 px-1 rounded text-secundario font-medium text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+      className="inline-flex min-h-8 items-center gap-1 -ml-1 px-1 rounded text-secundario font-medium text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
     >
       <CaretLeft size={16} aria-hidden="true" />
       {backLabel}
