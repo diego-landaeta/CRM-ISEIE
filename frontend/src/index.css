@@ -419,6 +419,9 @@ select:not([multiple]):not([size]) {
 }
 /* El que ya trae su flecha al lado (un svg) no lleva la nuestra: salían dos. */
 select:not([multiple]):not([size]):has(+ svg) { background-image: none; }
+
+/* Casillas y botones de opción, del color del CRM: sin esto cogen el del sistema de cada equipo. */
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: hsl(var(--primary)); }
 /* En oscuro, también lo que pinta el navegador: calendario, lista del desplegable. */
 .dark { color-scheme: dark; }
 
