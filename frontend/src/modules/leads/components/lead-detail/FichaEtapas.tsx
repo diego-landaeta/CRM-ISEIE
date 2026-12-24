@@ -1,5 +1,6 @@
 import type { Lead } from '@/shared/types';
 import Etapas, { type Etapa } from '@/shared/components/ui/Etapas';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { leerDiplomaDeLaFicha } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
 import { DIPLOMA_EN_LA_FICHA, cuotaCobrada, cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
 import { diaYMes, euros, haceCuanto } from './fechasDeLaFicha';
@@ -54,7 +55,7 @@ export function etapasDeLaFicha(lead: Lead, r: Pick<ResumenDeLaFicha, 'ventas' |
   } else if (DIPLOMA_EN_LA_FICHA) {
     etapas.push({ nombre: 'Diploma', detalle: 'cuando termine', hecha: false });
   }
-  return etapas;
+  return etapas.map((e) => ({ ...e, detalle: conMayuscula(e.detalle) }));
 }
 
 export default function FichaEtapas({ lead, resumen }: { lead: Lead; resumen: ResumenDeLaFicha }) {
