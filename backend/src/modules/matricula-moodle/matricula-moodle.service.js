@@ -178,7 +178,7 @@ export async function bienvenida(fila, r, { enviar = null } = {}) {
     if (!r.enlace) return { enviado: false, texto: 'Cuenta nueva, pero el campus no ha dado el enlace para poner la contraseña: no se manda correo' };
     cual = 'con el enlace para poner su contraseña';
   } else {
-    if (!cfg.correoExistentes()) return { enviado: false, texto: 'Ya tenía cuenta en el campus: no se le manda correo (MATRICULA_MOODLE_CORREO_EXISTENTES apagado)' };
+    if (!cfg.correoExistentes(fila.project_id)) return { enviado: false, texto: 'Ya tenía cuenta en el campus: no se le manda correo (MATRICULA_MOODLE_CORREO_EXISTENTES apagado: «Correo a quien ya tenía cuenta», en los ajustes del campus)' };
     if (!nuevos.length) return { enviado: false, texto: 'Ya tenía cuenta y ya estaba en todos los cursos: no se le manda correo' };
     cual = 'con sus cursos nuevos y el acceso al campus';
   }

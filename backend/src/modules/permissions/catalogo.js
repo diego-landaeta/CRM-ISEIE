@@ -491,6 +491,10 @@ export const SECCIONES = [
           // (GA4 y Search Console). Verla va con `view`; cargarla, probarla y quitarla, solo admin.
           a('google', 'Conectar Google Analytics y Search Console', 'Subir la cuenta de servicio de Google de un campus, elegir su propiedad de GA4 o de Search Console, probarla y quitarla.', ADMIN),
           a('salud', 'Ver la salud de las conexiones', 'Si cada conexión de sus campus funciona (Stripe, Moodle, WooCommerce, Brevo, Meta, webhooks), con su última señal y el motivo si falla; y comprobarlas ahora.', ADMIN),
+          // CRM-ISEIE#840 (gemela de CRM#1207): los ajustes de Moodle de cada campus que vivían en
+          // el `.env`. Verlos va con `view`; cambiarlos enciende la matrícula automática y correos
+          // a alumnos y a administración: solo admin (cada uno en sus campus) y superadmin.
+          a('moodle_ajustes', 'Cambiar los ajustes de Moodle del campus', 'La matrícula automática (sí o no, la hora y el correo a quien ya tenía cuenta), los plazos y avisos de consultas, de cursos pendientes y de las subidas, y los días de «sin acceso» del avance, en sus campus.', ADMIN, { requiere: ['integrations.view'] }),
           // CRM-ISEIE#868 (gemela de CRM#1244): el freno común a las llamadas a los Moodle, sin
           // `.env`. Es de todo el CRM (todos los campus a la vez), no de uno: aparte de `edit`.
           a('moodle_ritmo', 'Cambiar el ritmo de llamadas a los campus', 'Cuántas llamadas a los Moodle salen por segundo y a la vez, cuánto se espera turno, las repeticiones cuando el campus rechaza la conexión y el desfase de las tareas. Vale para todos los campus.', ADMIN),

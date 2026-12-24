@@ -173,6 +173,7 @@ import { startTareasResumenScheduler } from './jobs/tareasResumenJob.js';
 import { tareasActivas, facturasColaboradorActivas, linksPagoActivos, pluginMoodleActivo, zadarmaActiva } from './shared/config/soloEnPruebas.js';
 // El encendido de cada módulo desde la pantalla (gemela de CRM#1276, segunda parte).
 import { refrescarModulos, iniciarModulos } from './shared/config/modulosPantalla.js';
+import { refrescarAjustesCampus, iniciarAjustesCampus } from './shared/config/moodleAjustesCampus.js';
 import { soloConModulo } from './shared/middleware/soloConModulo.js';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas también en el servidor, hasta que Diego lo apruebe.
 import linksPagoModule from './modules/links-pago/index.js';
@@ -590,6 +591,9 @@ if (process.env.NODE_ENV !== 'test') {
     // Y el encendido de cada módulo (gemela de CRM#1276, segunda parte).
     await refrescarModulos();
     iniciarModulos();
+    // Y los ajustes de Moodle de cada campus (CRM-ISEIE#840): matrícula automática y plazos.
+    await refrescarAjustesCampus();
+    iniciarAjustesCampus();
     if (process.env.EMAIL_SEQ_DISABLED !== '1') {
       try {
         startEmailSequenceScheduler();

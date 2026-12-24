@@ -336,6 +336,28 @@ export function contarRolesDeTutora(details) {
   return antes ? `${que} (antes: ${antes})` : que;
 }
 
+/** Un valor de un ajuste de Moodle, para leerlo: «sí», «no», «48», «curso 30 · diplomado 45 · master 60», «de serie». */
+function valorDeAjuste(v) {
+  if (v === null || v === undefined) return 'de serie';
+  if (v === true) return 'sí';
+  if (v === false) return 'no';
+  if (typeof v === 'object') return Object.entries(v).map(([k, n]) => `${k} ${n}`).join(' · ');
+  return String(v);
+}
+
+/**
+ * El cambio de los ajustes de Moodle de un campus (Integraciones › Moodle › «Ajustes del
+ * campus», CRM-ISEIE#840): «Cambió los ajustes de Moodle de ISEIE: Plazo para responder
+ * una consulta 24 → 48; Matrícula automática de serie → sí».
+ */
+export function contarAjustesMoodle(details) {
+  const d = details || {};
+  const campus = d.campus || (d.project_id != null ? `campus ${d.project_id}` : 'un campus');
+  const lista = (Array.isArray(d.cambios) ? d.cambios : [])
+    .map((c) => `${c.titulo || c.clave} ${valorDeAjuste(c.antes)} → ${valorDeAjuste(c.despues)}`);
+  return lista.length ? `Cambió los ajustes de Moodle de ${campus}: ${lista.join('; ')}` : `Guardó los ajustes de Moodle de ${campus} sin cambios`;
+}
+
 /**
  * Un `action` como `credencial.ver`, contado en cristiano.
  *
@@ -346,6 +368,7 @@ export function contarRolesDeTutora(details) {
 function enCristiano(action, details) {
   const d = details || {};
   if (action === 'integracion.moodle.roles_tutora') return contarRolesDeTutora(d);
+  if (action === 'integracion.moodle.ajustes') return contarAjustesMoodle(d);
   const M = {
     login: 'Inició sesión',
     logout: 'Cerró sesión',

@@ -4,6 +4,7 @@ import * as model from './cursos-pendientes.model.js';
 import { avisarTutora, avisarAlumnaNueva, esResponsableValido, enlace } from './cursos-pendientes.service.js';
 import { notificar } from './cursos-pendientes.correos.js';
 import { diaLegible } from './cursos-pendientes.subidas.js';
+import { ajusteDelCampus } from '../../shared/config/moodleAjustesCampus.js';
 
 /**
  * Cursos vendidos sin desarrollar (#770, fase 2 de #336).
@@ -53,6 +54,12 @@ export function plazosPorDefecto(valor = process.env.CURSOS_PENDIENTES_PLAZO_DIA
   return plazos;
 }
 
+/**
+ * Los días de ESE campus (CRM-ISEIE#840): Integraciones › Moodle › «Ajustes del campus» →
+ * CURSOS_PENDIENTES_PLAZO_DIAS del `.env` → 30/45/60. Se pregunta en cada venta.
+ */
+export const plazosDelCampus = (projectId, env = process.env) => ajusteDelCampus('CURSOS_PENDIENTES_PLAZO_DIAS', projectId, env);
+
 /** El tipo del pendiente sale del nombre del producto (el catálogo no lo guarda aparte). */
 export function tipoPorNombre(nombre) {
   const n = String(nombre || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -92,7 +99,7 @@ async function abiertoEnTx(client, { projectId, productId, nombre }) {
 
 async function unCurso(venta, producto, userId) {
   const tipo = tipoPorNombre(producto.nombre);
-  const plazo = producto.plazo_desarrollo_dias || plazosPorDefecto()[tipo];
+  const plazo = producto.plazo_desarrollo_dias || plazosDelCampus(venta.project_id)[tipo];
   const responsable = producto.responsable_desarrollo_id && (await esResponsableValido(producto.responsable_desarrollo_id))
     ? producto.responsable_desarrollo_id : null;
 

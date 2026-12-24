@@ -12,9 +12,17 @@
 */
 import { query, getClient } from '../../shared/config/db.js';
 import { retirarAvisosDeConsulta } from './consultas.avisosDePlazo.js';
+import { ajusteDelCampus } from '../../shared/config/moodleAjustesCampus.js';
 
-/** Lo que se pide al campus: el plazo de primera respuesta, en horas (decisión 1). */
+/** Lo que se pide al campus: el plazo de primera respuesta, en horas (decisión 1). El del servidor. */
 export const PLAZO_HORAS = Number(process.env.CONSULTAS_PLAZO_HORAS || 24);
+
+/**
+ * El plazo de ESE campus (CRM-ISEIE#840): lo puesto en Integraciones › Moodle › «Ajustes
+ * del campus» → `CONSULTAS_PLAZO_HORAS` del `.env` → 24. Sin campus, el del servidor.
+ * Se pregunta en cada uso: un cambio en la pantalla vale ya, sin reiniciar.
+ */
+export const plazoHorasDe = (projectId = null, env = process.env) => ajusteDelCampus('CONSULTAS_PLAZO_HORAS', projectId, env);
 
 export async function enTransaccion(fn) {
   const client = await getClient();
