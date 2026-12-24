@@ -101,8 +101,9 @@ export default function ParaHoyYManana(
     // Una fila compacta de enlaces con su número (como en el 360): un cero se calla en gris
     // tenue y lo atrasado va en rojo. La ayuda va al pasar el ratón.
     <section data-recorrido="hoy-lo-que-toca" aria-label="Lo que toca" className="border-b border-border/60 bg-card">
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-4 py-2.5 lg:px-6">
-      <h2 className="mr-2 text-sm font-semibold">Lo que toca</h2>
+    {/* Siempre en una fila: en el móvil, el título encima; los iconos, solo donde sobra sitio. */}
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-4 py-2.5 max-sm:justify-between lg:px-6">
+      <h2 className="mr-2 text-sm font-semibold max-sm:basis-full">Lo que toca</h2>
       {TRAMOS.map(({ clave, rotulo, icono: Icono, urge, campo }) => {
         const n = Number(resumen[campo] ?? 0);
         const tarde = urge && n > 0;
@@ -114,11 +115,11 @@ export default function ParaHoyYManana(
             aria-label={`${rotulo}: ${n}. Abrir la cola en este tramo`}
             title="Del proceso comercial. Pulsa y la cola se abre con este tramo puesto."
             className={cn(
-              'inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm transition-colors max-sm:gap-1 max-sm:px-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
               tarde ? 'text-destructive' : n === 0 ? 'text-tenue' : 'text-secundario',
             )}
           >
-            <Icono size={16} aria-hidden="true" />
+            <Icono size={16} aria-hidden="true" className="max-2xl:hidden" />
             {rotulo}
             <b className={cn('font-semibold tabular-nums', tarde ? 'text-destructive' : n === 0 ? 'text-tenue' : 'text-foreground')}>{n}</b>
           </button>
