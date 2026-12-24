@@ -225,7 +225,7 @@ export default function LeadsFiltersBar(props: Props) {
           {filterResponsable ? `Gestor: ${recorta(nombreGestor)}` : 'Gestor'}
         </Chip>
       ) : (
-        <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-sm text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
+        <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-sm text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
           <Users size={16} aria-hidden="true" />
           Gestor: yo
         </span>
@@ -274,7 +274,7 @@ export default function LeadsFiltersBar(props: Props) {
         <button
           type="button"
           onClick={onAssignPending}
-          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-sm font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
+          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-sm font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
           title="Aplica round-robin a todos los prospectos sin responsable"
         >
           <WarningCircle size={14} weight="fill" />
@@ -299,7 +299,7 @@ export default function LeadsFiltersBar(props: Props) {
       <Chip className={SOLO_PC} onClick={abrir} title="Cambiar el orden">
         Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
       </Chip>
-      <label className="relative flex h-8 items-center gap-2 sm:min-w-0 sm:max-w-[210px] sm:flex-[1_1_140px] rounded-[7px] border border-border bg-card px-[9px] text-sm text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
+      <label className="relative flex h-8 items-center gap-2 sm:min-w-0 sm:max-w-[210px] sm:flex-[10_1_140px] rounded-[7px] border border-border bg-card px-[9px] text-sm text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
         <span className="sr-only">Buscar por nombre, email, teléfono o ID de ficha</span>
         <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
         {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado

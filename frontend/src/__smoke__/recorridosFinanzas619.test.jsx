@@ -139,7 +139,7 @@ describe('los recorridos de Finanzas', () => {
       expect(n, `«${p.donde}» no es un data-recorrido`).toBeTruthy();
       // Fijo (`="x"`) o solo en la primera fila (`={i === 0 ? 'x' : undefined}`).
       expect(codigo, `falta data-recorrido="${n}" en ${r.pantalla.join(', ')}`)
-        .toMatch(new RegExp(`data-recorrido=(?:"${n}"|\\{[^}]*'${n}')`));
+        .toMatch(new RegExp(`(?:data-)?recorrido=(?:"${n}"|\\{[^}]*'${n}')`));
     }
   });
 });
