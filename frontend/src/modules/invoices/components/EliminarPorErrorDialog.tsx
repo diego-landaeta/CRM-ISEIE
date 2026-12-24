@@ -5,7 +5,7 @@ import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
 
 const fmt = (n: number | string | null | undefined) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 /**
  * Lo que la pantalla ya sabe para decir que NO se puede eliminar (CRM#1034).
@@ -93,23 +93,23 @@ export default function EliminarPorErrorDialog({ invoice, onClose, onEliminada, 
               {!valido && motivo.length > 0 && (
                 <p className="text-xs text-destructive">Escribe el motivo (al menos 3 letras).</p>
               )}
-              <p className="text-[11px] text-muted-foreground">Queda en el Registro: quién, cuándo, el número y el motivo.</p>
+              <p className="text-xs text-muted-foreground">Queda en el Registro: quién, cuándo, el número y el motivo.</p>
             </>
           )}
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} disabled={working} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} disabled={working} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           {pega ? (
             onAnular && invoice.tipo !== 'rectificativa' && !invoice.anulada_at && (
               <button onClick={onAnular}
-                className="h-9 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1.5">
+                className="h-8 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1.5">
                 <X size={14} weight="bold" /> Anularla
               </button>
             )
           ) : (
             <button onClick={eliminar} disabled={working || !valido}
               title={valido ? undefined : 'Indica el motivo para poder eliminar'}
-              className="h-9 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+              className="h-8 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50 inline-flex items-center gap-1.5">
               <Trash size={14} weight="bold" /> {working ? 'Eliminando…' : 'Eliminar'}
             </button>
           )}

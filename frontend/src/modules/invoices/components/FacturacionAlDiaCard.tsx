@@ -11,7 +11,7 @@ import { soloFecha } from '@/shared/lib/fechas';
 import { useEffect, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
-import { CreditCard, User, Receipt, CheckCircle } from '@phosphor-icons/react';
+import { CreditCard, User } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { posibleDuplicada, preguntarSiEmitirDuplicada, textoDuplicada, type OtraFactura } from '../lib/posibleDuplicada';
 import { textoDatosFiscales, necesitaPersona, type DatosFiscalesEnCola } from '../lib/datosFiscalesCola';
@@ -77,7 +77,7 @@ function EnvioEnLaCola({ c, puedeCambiar, onCambiar }: { c: ColaItem; puedeCambi
   const e = c.envio_factura;
   if (!e) return null;
   return (
-    <span className="block whitespace-normal text-[10px] text-muted-foreground" data-recorrido="cola-envio-factura">
+    <span className="block whitespace-normal text-xs text-muted-foreground" data-recorrido="cola-envio-factura">
       {e.auto ? `PDF al alumno: ${e.email || 'sin correo'}` : 'PDF: lo envía la gestora'}
       {puedeCambiar && (
         <button type="button" onClick={onCambiar} className="ml-1 font-semibold text-primary hover:underline">Cambiar</button>
@@ -94,9 +94,9 @@ function EstadoDatosFiscales({ d }: { d: ColaItem['datos_fiscales'] }) {
   if (!d) return null;
   const texto = textoDatosFiscales(d);
   if (!texto) return null;
-  const tono = necesitaPersona(d) ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground';
+  const tono = necesitaPersona(d) ? 'text-warning-soft-foreground' : 'text-muted-foreground';
   return (
-    <span className={`block whitespace-normal text-[10px] ${tono}`} title={d.detalle || d.motivo || undefined} data-recorrido="cola-datos-fiscales">
+    <span className={`block whitespace-normal text-xs ${tono}`} title={d.detalle || d.motivo || undefined} data-recorrido="cola-datos-fiscales">
       {texto}
     </span>
   );
@@ -118,7 +118,7 @@ type Estado = {
 };
 
 function fmt(n: unknown) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 }
 // Con `soloFecha` (CRM#1450): `new Date('2026-12-05')` es medianoche UTC, y en
 // Latinoamérica (UTC−4/−5) la cola enseñaba cada cobro con el día anterior.
@@ -268,47 +268,42 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
   const cola = estado.cola || [];
   if (ocultarSiVacia && (estado.pagos_sin_factura || 0) === 0 && (estado.proformas_pendientes?.length || 0) === 0) return null;
 
+  const colaVacia = estado.pagos_sin_factura === 0 && (estado.proformas_pendientes?.length || 0) === 0;
+
   return (
     <>
     {envioDe && (
       <EnvioFacturaDialog conversionId={envioDe.conversion_id} cliente={envioDe.cliente}
         onClose={() => setEnvioDe(null)} onGuardado={() => { cargar(); }} />
     )}
-    <div className="bg-card border border-border rounded-lg p-4" data-recorrido="cola-facturacion">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h3 className="font-semibold flex items-center gap-2">
-            <Receipt size={16} weight="bold" /> Cola de facturación{titulo ? ` · ${titulo}` : ''}
-          </h3>
-          <p className="text-[11px] text-muted-foreground mt-1 max-w-[52ch]">
-            Todo cobro sin factura sale aquí por orden de fecha y, dentro del día,
-            por la hora del cargo en Stripe, venga de Stripe o lo registre una
-            gestora. Se emiten en orden para que la numeración no se descoloque.
-          </p>
+    <div className={`border-b border-border px-4 lg:px-6 ${colaVacia ? 'py-3' : 'py-4'}`} data-recorrido="cola-facturacion">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold">Cola de facturación{titulo ? ` · ${titulo}` : ''}</h3>
+          {!colaVacia && (
+            <p className="mt-0.5 text-sm text-muted-foreground">En orden de fecha, para que la numeración no se descoloque.</p>
+          )}
         </div>
+        {/* Sin nada que facturar, una línea: los dos ceros no dicen nada más. */}
+        {colaVacia ? (
+          <p className="text-sm text-muted-foreground">Todo facturado</p>
+        ) : (
+          <dl className="flex shrink-0 items-baseline gap-6 text-sm">
+            <div>
+              <dt className="text-xs text-muted-foreground">Por generar factura</dt>
+              <dd className="font-semibold tabular-nums">{estado.pagos_sin_factura}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-foreground">Importe en cola</dt>
+              <dd className="font-semibold tabular-nums">{fmt(estado.importe_sin_factura)}</dd>
+            </div>
+          </dl>
+        )}
       </div>
-
-      <div className="grid grid-cols-2 gap-3 mt-4 text-sm">
-        <div className="bg-muted/40 rounded-md p-3">
-          <p className="text-[11px] text-muted-foreground">Por generar factura</p>
-          <p className="font-bold tabular-nums mt-0.5">{estado.pagos_sin_factura}</p>
-        </div>
-        <div className="bg-muted/40 rounded-md p-3">
-          <p className="text-[11px] text-muted-foreground">Importe en cola</p>
-          <p className="font-bold tabular-nums mt-0.5">{fmt(estado.importe_sin_factura)}</p>
-        </div>
-      </div>
-
-      {estado.pagos_sin_factura === 0 && (estado.proformas_pendientes?.length || 0) === 0 && (
-        <div className="mt-4 flex items-center gap-2 text-[12px] text-emerald-600 dark:text-emerald-400">
-          <CheckCircle size={16} weight="fill" />
-          Todo facturado: no queda ningún cobro por generar.
-        </div>
-      )}
 
       {(estado.por_dia?.length || 0) > 0 && (
         <div className="mt-4">
-          <h4 className="text-[11px] font-bold text-muted-foreground mb-2">Por día</h4>
+          <h4 className="mb-2 text-xs font-medium text-muted-foreground">Por día, desde el más antiguo</h4>
           <div className="flex gap-1.5 flex-wrap">
             {estado.por_dia!.map((d, i) => (
               <span
@@ -316,7 +311,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                 title={`${d.cobros} cobro${d.cobros === 1 ? '' : 's'} · ${fmt(d.importe)}`}
                 className={`text-[11px] px-2 py-1 rounded font-semibold tabular-nums ${
                   i === 0
-                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400'
+                    ? 'bg-success-soft text-success-soft-foreground'
                     : 'bg-muted text-muted-foreground'
                 }`}
               >
@@ -324,15 +319,11 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
               </span>
             ))}
           </div>
-          <p className="text-[10px] text-muted-foreground mt-1.5">
-            En verde el día más antiguo, que es por donde toca seguir. Dentro de cada día,
-            por la hora del cargo en Stripe.
-          </p>
         </div>
       )}
 
       {meToca && !resaltado && (
-        <p role="note" data-testid="cobro-no-en-cola" className="mt-3 text-[11px] text-warning-soft-foreground rounded-md border border-warning/30 bg-warning-soft px-2.5 py-1.5">
+        <p role="note" data-testid="cobro-no-en-cola" className="mt-3 text-xs text-warning-soft-foreground">
           El cobro de esa venta no sale en esta cola: o ya tiene factura, o queda antes de la fecha
           {' '}«al día» o del año que se factura, o está más abajo de los que se muestran.
         </p>
@@ -340,8 +331,8 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
       <AvisosDeOrden cola={cola} />
       {cola.length > 0 && (
         <div className="mt-3">
-          <div className="max-h-72 overflow-auto border border-border rounded-md">
-            <table className="w-full text-[11px]">
+          <div className="-mx-4 max-h-72 overflow-auto border-y border-border lg:-mx-6">
+            <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6">
               <thead className="bg-muted/50 text-muted-foreground sticky top-0">
                 <tr>
                   <th className="text-left px-2 py-1.5 font-bold">Fecha del pago</th>
@@ -361,13 +352,13 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                     className={`border-b border-border/50 last:border-0 ${
                       resaltado?.payment_id === c.payment_id
                         ? 'bg-primary/10 outline outline-2 outline-primary -outline-offset-2'
-                        : c.es_el_siguiente ? 'bg-emerald-50/60 dark:bg-emerald-950/10' : ''
+                        : c.es_el_siguiente ? 'bg-success-soft' : ''
                     }`}
                   >
                     <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">
                       {fecha(c.fecha)}
                       {c.hora && (
-                        <span className="block text-[10px] tabular-nums"
+                        <span className="ml-1.5 text-xs tabular-nums text-tenue"
                           title={c.origen === 'stripe' ? 'Hora del cargo en Stripe (hora de España)' : 'Hora en que se apuntó el cobro (hora de España)'}>
                           {c.hora}
                         </span>
@@ -378,7 +369,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                       {c.motivo && (
                         <span
                           data-recorrido="cola-motivo"
-                          className="block w-fit mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold"
+                          className="block w-fit mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[11px] font-semibold"
                           title={c.posible_duplicada
                             ? textoDuplicada(c.posible_duplicada)
                             : undefined}
@@ -388,13 +379,13 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                       )}
                       {c.se_adelanta && (
                         <span data-recorrido="cola-se-adelanta" title={c.se_adelanta.texto}
-                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-info-soft text-info-soft-foreground text-[10px] font-semibold">
+                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-semibold">
                           Va antes: en Stripe es anterior
                         </span>
                       )}
                       {c.factura_posterior && (
                         <span data-recorrido="cola-llego-tarde" title={c.factura_posterior.texto}
-                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold">
+                          className="block w-fit max-w-full whitespace-normal mt-0.5 px-1.5 rounded bg-warning-soft text-warning-soft-foreground text-[11px] font-semibold">
                           Llegó tarde: la {c.factura_posterior.numero} ya salió
                         </span>
                       )}
@@ -405,7 +396,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                         <button type="button" onClick={() => quitarPausa(c)} disabled={quitandoPausa === c.payment_id}
                           data-recorrido="cola-quitar-pausa"
                           title="Con los datos fiscales ya corregidos, la factura sale sola con los de la ficha del alumno. Si aún faltan, te dice cuáles."
-                          className="mt-0.5 text-[10px] font-semibold text-primary hover:underline disabled:opacity-50">
+                          className="mt-0.5 text-xs font-semibold text-primary hover:underline disabled:opacity-50">
                           {quitandoPausa === c.payment_id ? 'Quitando la pausa…' : 'Quitar la pausa'}
                         </button>
                       )}
@@ -445,7 +436,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
             </table>
           </div>
           {estado.pagos_sin_factura > cola.length && (
-            <p className="text-[10px] text-muted-foreground mt-1.5">
+            <p className="text-xs text-muted-foreground mt-1.5">
               Mostrando los {cola.length} más antiguos de {estado.pagos_sin_factura}.
             </p>
           )}
@@ -454,19 +445,19 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
       {(estado.proformas_pendientes?.length || 0) > 0 && (
         <div className="mt-4 border-t border-border pt-4">
-          <h4 className="text-[11px] font-bold text-amber-600 dark:text-amber-400 mb-2">
+          <h4 className="text-xs font-bold text-warning-soft-foreground mb-2">
             Proformas esperando visto bueno ({estado.proformas_pendientes!.length})
           </h4>
           <div className="space-y-1.5">
             {estado.proformas_pendientes!.map((pf) => (
-              <div key={pf.id} className="flex items-center justify-between gap-3 bg-amber-50/60 dark:bg-amber-950/10 rounded-md px-3 py-2">
+              <div key={pf.id} className="flex items-center justify-between gap-3 bg-warning-soft rounded-md px-3 py-2">
                 <div className="min-w-0">
-                  <p className="text-[12px] font-semibold truncate">{pf.cliente_nombre || 'Sin nombre'}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-xs font-semibold truncate">{pf.cliente_nombre || 'Sin nombre'}</p>
+                  <p className="text-xs text-muted-foreground">
                     {pf.creada_por ? `${pf.creada_por} · ` : ''}{fecha(pf.created_at)}
                   </p>
                 </div>
-                <span className="text-[12px] font-bold tabular-nums">{fmt(pf.total)}</span>
+                <span className="text-xs font-bold tabular-nums">{fmt(pf.total)}</span>
                 {puedeFacturar && (
                   <button
                     type="button"

@@ -176,7 +176,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
               </p>
             )}
             <form onSubmit={handleAdd} className="p-4 bg-muted/30 rounded-md border border-border space-y-2">
-              <p className="text-[11px] font-medium text-muted-foreground">Nueva regla</p>
+              <p className="text-xs font-medium text-muted-foreground">Nueva regla</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
                 <Select<string>
                   value={newRule.project_id}
@@ -223,7 +223,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                   className="sm:col-span-2 lg:col-span-4"
                 />
               </div>
-              <p className="text-[10px] text-muted-foreground">Si producto vacio = aplica a TODAS las ventas del gestor en ese proyecto. Producto especifico = override.</p>
+              <p className="text-xs text-muted-foreground">Si producto vacio = aplica a TODAS las ventas del gestor en ese proyecto. Producto especifico = override.</p>
             </form>
 
             {loading ? (
@@ -232,7 +232,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
               <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
                 <p className="text-sm font-semibold">No se han podido cargar las reglas</p>
                 <p className="text-xs text-muted-foreground">No es que no haya: el servidor no ha respondido.</p>
-                <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
+                <button type="button" onClick={() => load()} className="mt-3 inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Reintentar</button>
               </div>
             ) : rules.length === 0 ? (
               <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
@@ -249,7 +249,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                         <span className="min-w-0 font-semibold text-sm [overflow-wrap:anywhere]">{r.user_nombre}</span>
                         <span className="text-muted-foreground">→</span>
                         <span className="min-w-0 text-sm [overflow-wrap:anywhere]">{r.product_nombre || 'Todas las ventas'}</span>
-                        <span className="min-w-0 text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground [overflow-wrap:anywhere]">{r.project_nombre}</span>
+                        <span className="min-w-0 text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground [overflow-wrap:anywhere]">{r.project_nombre}</span>
                       </div>
                     </div>
                     <input

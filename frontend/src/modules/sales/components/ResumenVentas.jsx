@@ -1,29 +1,21 @@
 import { useEffect, useState } from 'react';
-import {
-  Receipt, CurrencyEur, CheckCircle, Clock, Users, ChartBar,
-} from '@phosphor-icons/react';
 import client from '@/shared/api/client';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 // Las cifras de venta del periodo. Vienen de /sales/resumen, que ya recorta a
 // la gestora que pregunta: si entra una gestora ve lo suyo, no lo del equipo.
 
+// «1.800 €» (pasada 2): con el punto de los miles también a cuatro cifras.
 const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
+  style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always',
 }).format(Number(n) || 0);
 
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 
-function Cifra({ icon: Icon, etiqueta, valor, pie }) {
-  return (
-    <div className="bg-card border border-border rounded-lg p-4">
-      <div className="flex items-center gap-2 text-muted-foreground mb-1.5">
-        <Icon size={15} weight="duotone" />
-        <span className="text-[11px] font-bold uppercase tracking-wide">{etiqueta}</span>
-      </div>
-      <div className="text-2xl font-semibold tabular-nums tracking-tight">{valor}</div>
-      {pie ? <div className="text-xs text-muted-foreground mt-0.5">{pie}</div> : null}
-    </div>
-  );
+// Pasada 2: la cifra es la de la franja (CifraFranja), como en Hoy y en Por cobrar:
+// sin tarjeta, sin icono y sin rótulo en mayúsculas.
+function Cifra({ etiqueta, valor, pie }) {
+  return <CifraFranja titulo={etiqueta} cifra={valor} detalle={pie || undefined} />;
 }
 
 export default function ResumenVentas({ projectId, from, to, responsableId = null, paisEntrada = null, compartidas = null }) {
@@ -58,7 +50,7 @@ export default function ResumenVentas({ projectId, from, to, responsableId = nul
   // tarjetas en gris sin fin (gemela de diego-landaeta/CRM#1272).
   if (!cargando && (fallo || !d)) {
     return (
-      <div className="bg-card border border-border rounded-lg p-4 text-sm text-muted-foreground">
+      <div className="border-b border-border px-4 py-3 text-sm text-muted-foreground lg:px-6">
         No se ha podido cargar el resumen de ventas de este periodo.
       </div>
     );
@@ -66,9 +58,13 @@ export default function ResumenVentas({ projectId, from, to, responsableId = nul
 
   if (cargando || !d) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div role="status" aria-busy="true" className="grid grid-cols-2 border-b border-border motion-safe:animate-pulse lg:flex">
+        <span className="sr-only">Cargando…</span>
         {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="bg-card border border-border rounded-lg p-4 h-[92px] animate-pulse" />
+          <div key={i} className="min-w-0 flex-1 space-y-2 px-4 py-3.5 lg:px-6">
+            <div className="h-3 w-24 rounded-md bg-muted" />
+            <div className="h-5 w-20 rounded-md bg-muted" />
+          </div>
         ))}
       </div>
     );
@@ -82,24 +78,24 @@ export default function ResumenVentas({ projectId, from, to, responsableId = nul
 
   const sinCobro = d.sin_cobro && d.sin_cobro.ventas > 0 ? d.sin_cobro : null;
   return (
-    <div className="space-y-2">
-    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-      <Cifra icon={Receipt} etiqueta="Ventas" valor={num(d.ventas)}
+    <div>
+    <FranjaCifras etiqueta="Resumen de las ventas del periodo">
+      <Cifra etiqueta="Ventas" valor={num(d.ventas)}
         pie={`${num(d.clientes)} ${d.clientes === 1 ? 'cliente' : 'clientes'}`} />
-      <Cifra icon={CurrencyEur} etiqueta="Vendido" valor={eur(d.importe)}
+      <Cifra etiqueta="Vendido" valor={eur(d.importe)}
         pie={`ticket medio ${eur(d.ticket_medio)}`} />
       {/* Cobrado DE ESAS VENTAS, aunque el pago entrara despues del periodo.
           La tarta de abajo cuenta otra cosa: el dinero que entro EN el periodo,
           venga de una venta de ahora o de una de hace meses. */}
-      <Cifra icon={CheckCircle} etiqueta="Cobrado de esas ventas" valor={eur(d.cobrado)}
+      <Cifra etiqueta="Cobrado de esas ventas" valor={eur(d.cobrado)}
         pie={`${num(d.liquidadas)} ${d.liquidadas === 1 ? 'venta saldada' : 'ventas saldadas'}`} />
-      <Cifra icon={Clock} etiqueta="Pendiente" valor={eur(d.pendiente)}
+      <Cifra etiqueta="Pendiente" valor={eur(d.pendiente)}
         pie={`${num(d.con_saldo)} con saldo`} />
-      <Cifra icon={ChartBar} etiqueta="Cuotas" valor={`${num(cuotas.cobradas)} / ${num(cuotas.total)}`}
-        pie={cuotas.vencidas ? `${num(cuotas.vencidas)} vencidas` : `${num(cuotas.pendientes)} por cobrar`} />
-    </div>
+      <Cifra etiqueta="Cuotas" valor={`${num(cuotas.cobradas)} / ${num(cuotas.total)}`}
+        pie={cuotas.vencidas ? `${num(cuotas.vencidas)} ${cuotas.vencidas === 1 ? 'vencida' : 'vencidas'}` : `${num(cuotas.pendientes)} por cobrar`} />
+    </FranjaCifras>
        {sinCobro && (
-      <p className="text-xs text-muted-foreground px-1">
+      <p className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
         De esas,{' '}
         <strong className="text-foreground tabular-nums">{num(sinCobro.ventas)}</strong>{' '}
         {sinCobro.ventas === 1 ? 'venta sigue sin ningún cobro' : 'ventas siguen sin ningún cobro'}

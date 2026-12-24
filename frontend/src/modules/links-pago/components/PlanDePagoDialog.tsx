@@ -194,7 +194,7 @@ export default function PlanDePagoDialog({ conversionId, onClose }: { conversion
                         </a>
                       </div>
                     ) : (
-                      <span className="text-[11px] text-muted-foreground">{autoActivo ? 'sin link' : activarAhora ? (c.id === cuotas[0]?.id ? 'link que guarda la tarjeta' : 'la cobra Stripe') : 'se crea al generar'}</span>
+                      <span className="text-xs text-muted-foreground">{autoActivo ? 'sin link' : activarAhora ? (c.id === cuotas[0]?.id ? 'link que guarda la tarjeta' : 'la cobra Stripe') : 'se crea al generar'}</span>
                     )}
                   </li>
                 ))}
@@ -212,7 +212,7 @@ export default function PlanDePagoDialog({ conversionId, onClose }: { conversion
                   <span className="flex items-center gap-1.5 text-sm font-semibold">
                     <Lightning size={13} weight="fill" aria-hidden="true" /> Cobrar automáticamente con Stripe en las fechas de las cuotas
                   </span>
-                  <span className="block text-[12px]">
+                  <span className="block text-xs">
                     El alumno paga la cuota {cuotas[0]?.numero} con su link y, al pagar, guarda su tarjeta y acepta los cobros siguientes.
                     Stripe cobra cada una de las demás en la fecha que tiene en el plan de la venta (la que pactaste con él).
                     Si cambias una fecha o un importe en la venta, se cambia en Stripe.
@@ -220,7 +220,7 @@ export default function PlanDePagoDialog({ conversionId, onClose }: { conversion
                 </span>
               </label>
             ) : (
-              <p className="text-[11px] text-muted-foreground flex items-start gap-1.5" data-recorrido="links-plan-cobro-auto-no">
+              <p className="text-xs text-muted-foreground flex items-start gap-1.5" data-recorrido="links-plan-cobro-auto-no">
                 <Lightning size={12} aria-hidden="true" className="mt-0.5 flex-shrink-0" />
                 <span>Cobro automático con Stripe: {auto.motivo_no_disponible}</span>
               </p>
@@ -240,18 +240,18 @@ export default function PlanDePagoDialog({ conversionId, onClose }: { conversion
 
           <div className="px-5 py-3 border-t border-border flex flex-wrap justify-end gap-2">
             <button type="button" onClick={onClose} disabled={generando}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cerrar
             </button>
             {conLink.length > 0 && (
               <button type="button" onClick={copiarTodos} data-recorrido="links-plan-copiar"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                 <Copy size={14} weight="bold" aria-hidden="true" /> Copiar todos
               </button>
             )}
             {(sinLink.length > 0 || activarAhora) && (
               <button type="button" onClick={generar} disabled={generando} data-recorrido="links-plan-generar"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
                 {activarAhora ? <Lightning size={14} weight="fill" aria-hidden="true" /> : <LinkSimple size={14} weight="bold" aria-hidden="true" />}
                 {generando ? 'Generando…'
                   : activarAhora ? `Activar y generar el link de la cuota ${cuotas[0]?.numero}`

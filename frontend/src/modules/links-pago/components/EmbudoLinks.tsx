@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Funnel } from '@phosphor-icons/react';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { verEmbudo, type Embudo, type FilaEmbudo } from '../api/linksPago.api';
 
+import { formatCurrency } from '@/shared/lib/format';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 /*
   EL EMBUDO DE LOS LINKS (CRM#987; Diego, 21/11/2026).
 
@@ -35,7 +37,7 @@ const errorDe = (e: unknown) => {
   const err = e as { data?: { error?: string }; message?: string };
   return err?.data?.error || err?.message || 'error de red';
 };
-const euros = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const euros = (n: number) => formatCurrency(Number(n || 0));
 const pct = (n: number | null) => (n == null ? '—' : `${String(n).replace('.', ',')} %`);
 
 function Fila({ f, total = false }: { f: FilaEmbudo & { nombre?: string }; total?: boolean }) {
@@ -76,34 +78,31 @@ export default function EmbudoLinks({ ambito }: { ambito?: { projectId?: number;
   }, [desde, hasta, ambitoClave]);
 
   const filas = (vista === 'gestora' ? datos?.por_gestora : datos?.por_campus) || [];
-  const boton = (activo: boolean) => `h-8 px-3 rounded-full text-xs font-semibold border ${activo ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted'}`;
+  const grupo = 'inline-flex flex-none overflow-hidden rounded-[7px] border border-border';
+  const boton = (activo: boolean) => `h-8 whitespace-nowrap px-2.5 text-sm transition-colors [&+&]:border-l [&+&]:border-border ${tonoElegido(activo)}`;
 
   return (
-    <section className="bg-card rounded-lg border border-border p-3 sm:p-4 space-y-3" aria-labelledby="embudo-titulo" data-recorrido="links-embudo">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 id="embudo-titulo" className="font-semibold text-sm flex items-center gap-1.5 mr-auto">
-          <Funnel size={16} aria-hidden="true" /> Resumen: creados, abiertos y pagados
-        </h2>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Periodo">
+    <section className="space-y-3 border-b border-border bg-card px-4 py-4 lg:px-6" aria-labelledby="embudo-titulo" data-recorrido="links-embudo">
+      <h2 id="embudo-titulo" className="text-sm font-semibold">Resumen: creados, abiertos y pagados</h2>
+      <div className="fila-desliza flex flex-wrap items-center gap-2">
+        <div className={grupo} role="group" aria-label="Periodo">
           {([['mes', 'Este mes'], ['anterior', 'Mes pasado'], ['30', 'Últimos 30 días'], ['otro', 'Otras fechas']] as const).map(([v, t]) => (
             <button key={v} type="button" aria-pressed={periodo === v} onClick={() => setPeriodo(v)} className={boton(periodo === v)}>{t}</button>
           ))}
         </div>
+        <div className={grupo} role="group" aria-label="Agrupar por">
+          <button type="button" aria-pressed={vista === 'gestora'} onClick={() => setVista('gestora')} className={boton(vista === 'gestora')}>Por gestora</button>
+          <button type="button" aria-pressed={vista === 'campus'} onClick={() => setVista('campus')} className={boton(vista === 'campus')}>Por campus</button>
+        </div>
       </div>
       {periodo === 'otro' && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label htmlFor="embudo-desde">Desde</label>
-          <input id="embudo-desde" type="date" value={otro.desde} max={otro.hasta} onChange={(e) => setOtro((o) => ({ ...o, desde: e.target.value }))}
-            className="h-8 px-2 rounded-md border border-border bg-card" />
-          <label htmlFor="embudo-hasta">hasta</label>
-          <input id="embudo-hasta" type="date" value={otro.hasta} min={otro.desde} onChange={(e) => setOtro((o) => ({ ...o, hasta: e.target.value }))}
-            className="h-8 px-2 rounded-md border border-border bg-card" />
+          <EntreFechas desde={otro.desde} hasta={otro.hasta} acotar
+            onDesde={(d) => setOtro((o) => ({ ...o, desde: d }))}
+            onHasta={(d) => setOtro((o) => ({ ...o, hasta: d }))}
+            idDesde="embudo-desde" idHasta="embudo-hasta" />
         </div>
       )}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Agrupar por">
-        <button type="button" aria-pressed={vista === 'gestora'} onClick={() => setVista('gestora')} className={boton(vista === 'gestora')}>Por gestora</button>
-        <button type="button" aria-pressed={vista === 'campus'} onClick={() => setVista('campus')} className={boton(vista === 'campus')}>Por campus</button>
-      </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       {datos && (
         <div className="overflow-x-auto">
@@ -128,7 +127,7 @@ export default function EmbudoLinks({ ambito }: { ambito?: { projectId?: number;
               {filas.length > 1 && <Fila f={datos.total} total />}
             </tbody>
           </table>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             Abiertos y pagados, sobre los links creados en el periodo. Cobrado: lo que entró por esos links, en euros. Cuotas: las del cobro
             automático que vencen en el periodo.
           </p>

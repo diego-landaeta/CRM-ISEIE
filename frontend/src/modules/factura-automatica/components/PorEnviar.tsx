@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PaperPlaneTilt, FilePdf, X, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
+import { FilePdf, X, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
 import usePermission from '@/shared/hooks/usePermission';
@@ -72,7 +72,7 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
   return (
     <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-por-enviar">
       <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2">
-        <PaperPlaneTilt size={15} weight="bold" aria-hidden="true" /> Por enviar
+        Por enviar
         <span className="text-xs font-normal text-muted-foreground">· {facturas.length}</span>
       </h2>
       <p className="px-4 pt-2 text-xs text-muted-foreground">
@@ -84,8 +84,8 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
         <ul className="divide-y divide-border/60">
           {facturas.map((f) => (
             <li key={f.id} className="px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span className="font-mono text-[12px] font-semibold">{f.codigo}</span>
-              <span className="text-[12px] text-muted-foreground">{formatDateNumeric(f.fecha)} · {f.campus}</span>
+              <span className="font-mono text-xs font-semibold">{f.codigo}</span>
+              <span className="text-xs text-muted-foreground">{formatDateNumeric(f.fecha)} · {f.campus}</span>
               {f.conversion_id
                 ? <Link to={rutaVenta(f.conversion_id)} className="hover:underline">{f.cliente_nombre || '—'}</Link>
                 : <span>{f.cliente_nombre || '—'}</span>}
@@ -134,11 +134,11 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
                   <WhatsappLogo size={16} aria-hidden="true" /> Enviar por WhatsApp
                 </button>
                 <button type="button" disabled={enviando} onClick={enviar}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
                   <EnvelopeSimple size={16} aria-hidden="true" /> {enviando ? 'Enviando…' : 'Enviar por correo desde el CRM'}
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Por WhatsApp: se descarga el PDF para que se lo mandes y la factura queda marcada como «Enviada por WhatsApp».
               </p>
             </div>

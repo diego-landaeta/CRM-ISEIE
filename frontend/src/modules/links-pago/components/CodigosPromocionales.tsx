@@ -31,7 +31,7 @@ const fecha = (s: string) => {
   return d && m && a ? `${d}/${m}/${a}` : s;
 };
 
-const campo = 'w-full h-10 px-3 rounded-md border border-border bg-card text-sm';
+const campo = 'w-full h-9 px-3 rounded-md border border-border bg-card text-sm';
 const ESTADO: Record<CodigoPromocional['estado'], string> = {
   vigente: 'text-success-soft-foreground',
   caducado: 'text-muted-foreground',
@@ -159,7 +159,7 @@ export default function CodigosPromocionales({ projectId }: { projectId: number 
 
       {cfg?.codigos_promo && !abierto && (
         <button type="button" onClick={() => setAbierto(true)}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
           <Plus size={14} weight="bold" aria-hidden="true" /> Nuevo código
         </button>
       )}
@@ -167,51 +167,51 @@ export default function CodigosPromocionales({ projectId }: { projectId: number 
         <div className="rounded-md bg-muted/30 p-2.5 space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label htmlFor={id('codigo')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Código</label>
+              <label htmlFor={id('codigo')} className="text-xs font-semibold text-muted-foreground mb-1 block">Código</label>
               <input id={id('codigo')} type="text" value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase())}
                 placeholder="BLACKFRIDAY" maxLength={40} className={`${campo} uppercase font-mono`} />
             </div>
             <div>
-              <label htmlFor={id('campana')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Campaña (opcional)</label>
+              <label htmlFor={id('campana')} className="text-xs font-semibold text-muted-foreground mb-1 block">Campaña (opcional)</label>
               <input id={id('campana')} type="text" value={campana} onChange={(e) => setCampana(e.target.value)} maxLength={120}
                 placeholder="Black Friday 2026" className={campo} />
             </div>
             <div>
-              <label htmlFor={id('valor')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Descuento</label>
+              <label htmlFor={id('valor')} className="text-xs font-semibold text-muted-foreground mb-1 block">Descuento</label>
               <div className="flex gap-2">
                 <input id={id('valor')} type="text" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)}
                   className={`${campo} tabular-nums`} />
                 <select aria-label="Tipo de descuento" value={tipo === 'pct' ? 'pct' : moneda}
                   onChange={(e) => { if (e.target.value === 'pct') setTipo('pct'); else { setTipo('monto'); setMoneda(e.target.value); } }}
-                  className="h-10 px-2 rounded-md border border-border bg-card text-sm">
+                  className="h-9 px-2 rounded-md border border-border bg-card text-sm">
                   <option value="pct">%</option>
                   {(cfg.monedas || []).map((mon) => <option key={mon} value={mon}>{mon}</option>)}
                 </select>
               </div>
-              {tipo === 'monto' && <p className="text-[11px] text-muted-foreground mt-1">Solo vale en links en {moneda}.</p>}
+              {tipo === 'monto' && <p className="text-xs text-muted-foreground mt-1">Solo vale en links en {moneda}.</p>}
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label htmlFor={id('caduca')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Vale hasta</label>
+                <label htmlFor={id('caduca')} className="text-xs font-semibold text-muted-foreground mb-1 block">Vale hasta</label>
                 <input id={id('caduca')} type="date" min={hoy} value={caduca} onChange={(e) => setCaduca(e.target.value)} className={campo} />
               </div>
               <div>
-                <label htmlFor={id('usos')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Usos máximos</label>
+                <label htmlFor={id('usos')} className="text-xs font-semibold text-muted-foreground mb-1 block">Usos máximos</label>
                 <input id={id('usos')} type="number" min={1} value={usos} onChange={(e) => setUsos(e.target.value)}
                   placeholder="Sin límite" className={`${campo} tabular-nums`} />
               </div>
             </div>
           </div>
           {motivos.length > 0 && (codigo || valor || caduca) && (
-            <ul className="text-[11px] text-muted-foreground list-disc pl-4">{motivos.map((x) => <li key={x}>{x}</li>)}</ul>
+            <ul className="text-xs text-muted-foreground list-disc pl-4">{motivos.map((x) => <li key={x}>{x}</li>)}</ul>
           )}
           <div className="flex gap-2">
             <button type="button" onClick={crear} disabled={ocupado || motivos.length > 0}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {ocupado ? 'Creando…' : 'Crear código'}
             </button>
             <button type="button" onClick={() => setAbierto(false)} disabled={ocupado}
-              className="inline-flex items-center h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
               Cancelar
             </button>
           </div>

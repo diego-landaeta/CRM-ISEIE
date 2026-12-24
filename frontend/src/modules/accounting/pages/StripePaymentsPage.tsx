@@ -1,14 +1,19 @@
+import Iniciales from '@/shared/components/ui/Iniciales';
 import { useEffect, useState, useCallback } from 'react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import BarraFiltros from '@/shared/components/ui/BarraFiltros';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { toast } from '@/shared/hooks/useToast';
 import {
-  CreditCard, ArrowsClockwise, CheckCircle, XCircle, WarningCircle, ArrowSquareOut,
-  Link as LinkIcon, MagnifyingGlass, ArrowCounterClockwise,
+  CreditCard, ArrowsClockwise, WarningCircle, ArrowSquareOut,
+  Link as LinkIcon,
 } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 
@@ -49,7 +54,7 @@ type Stats = {
   sync: { last_sync_at: string | null; total_imported: number; last_error: string | null } | null;
 };
 
-const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 const fmtDate = (s: string | null) => s ? new Date(s).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 
 export default function StripePaymentsPage() {
@@ -101,7 +106,7 @@ export default function StripePaymentsPage() {
     try {
       const res = await client.post<{ imported: number; pages: number }>(`/stripe-payments/sync`, { projectId: pid, fullHistory });
       if (res.success) {
-        toast({ title: '✓ Sincronizado', description: `${res.data?.imported} pagos importados (${res.data?.pages} páginas)` });
+        toast({ title: 'Sincronizado', description: `${res.data?.imported} pagos importados (${res.data?.pages} páginas)` });
         await load();
       } else {
         toast({ title: 'Error', description: (res as { error?: string }).error || 'Sync falló', variant: 'destructive' });
@@ -116,145 +121,137 @@ export default function StripePaymentsPage() {
     return <div className="p-8 text-muted-foreground">Selecciona un proyecto.</div>;
   }
 
+  /** Si hay algún filtro puesto: la barra se enseña aunque no salga nada. */
+  const hayFiltro = Boolean(filters.search || filters.from || filters.to || filters.status || filters.linked);
+
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Pagos Stripe"
-        subtitle={`Histórico de pagos sincronizados desde Stripe — ${activeProject?.nombre || ''}`}
+        subtitle={stats?.sync
+          ? `${activeProject?.nombre ? activeProject.nombre + ' · ' : ''}Última sincronización: ${fmtDate(stats.sync.last_sync_at)} · ${stats.sync.total_imported} importados`
+          : `Histórico de pagos sincronizados desde Stripe${activeProject?.nombre ? ' · ' + activeProject.nombre : ''}`}
         actions={(
           <div className="flex flex-wrap gap-2">
             {/* El recorrido de la pantalla (18/11). */}
             <VerRecorrido id="pagos-stripe" listo={!loading} />
-            <button onClick={() => syncNow(false)} disabled={syncing} data-recorrido="stripe-sincronizar"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-              <ArrowsClockwise size={14} weight="bold" className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Sincronizando…' : 'Sincronizar'}
+            <button onClick={() => syncNow(false)} disabled={syncing} data-recorrido="stripe-sincronizar" aria-label={syncing ? 'Sincronizando…' : 'Sincronizar'}
+              title="Trae los últimos 30 días"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2 text-sm font-medium hover:bg-muted disabled:opacity-50 max-sm:border-transparent max-sm:bg-transparent max-sm:text-muted-foreground sm:px-3">
+              <ArrowsClockwise size={14} className={syncing ? 'animate-spin' : ''} /> <span className="max-sm:hidden">{syncing ? 'Sincronizando…' : 'Sincronizar'}</span>
             </button>
-            <button onClick={() => syncNow(true)} disabled={syncing}
+            <button onClick={() => syncNow(true)} disabled={syncing} aria-label="Importar histórico completo"
               title="Trae TODO el histórico desde Stripe (puede tardar varios minutos)"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-              <ArrowCounterClockwise size={14} weight="bold" /> Importar histórico completo
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+              Importar<span className="max-sm:hidden">&nbsp;histórico completo</span>
             </button>
           </div>
         )}
       />
 
-      {/* KPIs */}
+      {/* Las cifras en una franja. Fallidos y Sin asociar filtran la lista. */}
       {stats && (
-        <div className={`grid grid-cols-2 gap-3 ${puedeAsociar ? 'md:grid-cols-4' : 'md:grid-cols-3'}`} data-recorrido="stripe-cifras">
+        <FranjaCifras etiqueta="Los cobros de Stripe" recorrido="stripe-cifras">
           {/* El importe global de la pasarela es informacion de direccion:
               la gestora ve sus cobros en la ficha de cada cliente, no el total. */}
           {puedeAsociar && (
-            <KpiCard icon={CheckCircle} iconBg="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400"
-              label="Cobrado" numericValue={Number(stats.total_cobrado)} format={(n) => fmt(Number(n))} />
+            <CifraFranja titulo="Cobrado" cifra={fmt(Number(stats.total_cobrado))} ayuda="Lo que ha entrado por Stripe" />
           )}
-          <KpiCard icon={XCircle} iconBg="bg-red-50 text-red-600 dark:bg-red-950/30 dark:text-red-400"
-            label="Fallidos" numericValue={stats.failed} />
-          <KpiCard icon={WarningCircle} iconBg="bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400"
-            label="Disputas activas" numericValue={stats.disputed} />
-          <KpiCard icon={LinkIcon} iconBg="bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400"
-            label="Sin asociar" numericValue={stats.unlinked} badge={stats.unlinked > 0 ? 'Revisar' : 'OK'}
-            badgeColor={stats.unlinked > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'} />
-        </div>
+          <CifraFranja titulo="Fallidos" cifra={stats.failed} ayuda="Cobros que no pasaron"
+            tono={stats.failed > 0 ? 'peligro' : 'neutro'} onClick={() => setFilters(f => ({ ...f, status: 'failed' }))} activo={filters.status === 'failed'} />
+          <CifraFranja titulo="Disputas activas" cifra={stats.disputed} ayuda={stats.disputed > 0 ? 'Pulsa «Disputa» en su fila para ver el detalle' : 'Ninguna abierta'}
+            tono={stats.disputed > 0 ? 'aviso' : 'neutro'} />
+          <CifraFranja titulo="Sin asociar" cifra={stats.unlinked} ayuda={stats.unlinked > 0 ? 'Sin su venta no se facturan' : 'Todo asociado'}
+            tono={stats.unlinked > 0 ? 'aviso' : 'neutro'} onClick={() => setFilters(f => ({ ...f, linked: 'no' }))} activo={filters.linked === 'no'} />
+        </FranjaCifras>
       )}
 
-      {stats?.sync && (
-        <div className="text-xs text-muted-foreground bg-muted/30 rounded-md p-2 flex items-center justify-between flex-wrap gap-2">
-          <span>Última sync: <strong>{fmtDate(stats.sync.last_sync_at)}</strong> · Total importados: <strong>{stats.sync.total_imported}</strong></span>
-          {stats.sync.last_error && <span className="text-red-600">Error último intento: {stats.sync.last_error}</span>}
-        </div>
+      {stats?.sync?.last_error && (
+        <p className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">
+          El último intento de sincronizar falló: {stats.sync.last_error}
+        </p>
       )}
 
-      {/* Filtros */}
-      <div className="bg-card border border-border rounded-md p-3 flex flex-wrap gap-2 items-center" data-recorrido="stripe-filtros">
-        <div className="relative flex-1 min-w-[200px]">
-          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input value={filters.search} onChange={(e) => setFilters(f => ({ ...f, search: e.target.value }))}
-            placeholder="Email, nombre, stripe id o ID de ficha…"
-            className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
-        </div>
-        <select value={filters.status} onChange={(e) => setFilters(f => ({ ...f, status: e.target.value }))}
-          className="h-9 px-2 rounded-md border border-border bg-card text-sm">
-          <option value="">Todos los estados</option>
-          <option value="succeeded">Succeeded</option>
-          <option value="failed">Failed</option>
-          <option value="pending">Pending</option>
-        </select>
-        <select value={filters.linked} onChange={(e) => setFilters(f => ({ ...f, linked: e.target.value }))}
-          className="h-9 px-2 rounded-md border border-border bg-card text-sm">
-          <option value="">Todos</option>
-          <option value="yes">Asociados</option>
-          <option value="no">Sin asociar</option>
-        </select>
-        <div className="flex flex-wrap items-center gap-1 text-xs">
-          <label className="text-muted-foreground" htmlFor="stripe-desde">Desde</label>
-          <input id="stripe-desde" type="date" value={filters.from} onChange={(e) => setFilters(f => ({ ...f, from: e.target.value }))}
-            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          <label className="text-muted-foreground ml-1" htmlFor="stripe-hasta">Hasta</label>
-          <input id="stripe-hasta" type="date" value={filters.to} onChange={(e) => setFilters(f => ({ ...f, to: e.target.value }))}
-            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-          {(filters.from || filters.to) && (
-            <button type="button" aria-label="Quitar las fechas" title="Quitar las fechas" onClick={() => setFilters(f => ({ ...f, from: '', to: '' }))}
-              className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground">×</button>
+      {/* Filtros: una sola fila. */}
+      <div className="border-b border-border bg-card px-4 py-2.5 lg:px-6" data-recorrido="stripe-filtros">
+        <BarraFiltros
+          busqueda={filters.search}
+          onBusqueda={(v) => setFilters(f => ({ ...f, search: v }))}
+          placeholder="Correo, nombre, id de Stripe o de ficha"
+          desplegables={[
+            { nombre: 'Estado del pago', valor: filters.status, onChange: (v) => setFilters(f => ({ ...f, status: v })),
+              opciones: [{ value: '', label: 'Todos los estados' }, { value: 'succeeded', label: 'Cobrados' }, { value: 'failed', label: 'Fallidos' }, { value: 'pending', label: 'Pendientes' }] },
+            { nombre: 'Asociado a una venta o sin asociar', valor: filters.linked, onChange: (v) => setFilters(f => ({ ...f, linked: v })),
+              opciones: [{ value: '', label: 'Con y sin venta' }, { value: 'yes', label: 'Asociados' }, { value: 'no', label: 'Sin asociar' }] },
+          ]}
+          extra={(
+            <SelectorPeriodo id="stripe" valor={{ from: filters.from, to: filters.to }}
+              alElegir={(r) => setFilters((f) => ({ ...f, from: r.from, to: r.to }))} />
           )}
-        </div>
+          hayFiltros={hayFiltro}
+          onLimpiar={() => setFilters(f => ({ ...f, search: '', status: '', linked: '', from: '', to: '' }))}
+        />
       </div>
 
-      {/* Tabla */}
-      <div className="bg-card border border-border rounded-lg overflow-x-auto">
+      {/* La tabla, de borde a borde. */}
+      <div className="border-b border-border bg-card">
         {loading ? (
           <div className="p-8 text-center text-muted-foreground text-sm">Cargando…</div>
         ) : payments.length === 0 ? (
           <div className="p-12 text-center space-y-2">
             <CreditCard size={32} className="text-muted-foreground mx-auto" weight="duotone" />
             <p className="font-semibold text-sm">Sin pagos sincronizados</p>
-            <p className="text-xs text-muted-foreground">
-              Pulsá <strong>Sincronizar</strong> para traer los últimos 30 días o <strong>Importar histórico completo</strong> para todo.
-              Requiere tener la API key de Stripe guardada en <a href={`${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/finanzas/integraciones`} className="text-primary hover:underline">Integraciones</a>.
+            <p className="mx-auto max-w-md text-xs text-muted-foreground">
+              Pulsa <strong>Sincronizar</strong> para traer los últimos 30 días o <strong>Importar histórico completo</strong> para todo.
+              Requiere tener la clave de Stripe guardada en <a href={`${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/finanzas/integraciones`} className="text-primary hover:underline">Integraciones</a>.
             </p>
           </div>
         ) : (
-          <table className="w-full text-[13px]">
-            <thead className="bg-muted/50 border-y">
+          <Tabla className="tabla-cifras">
+            <thead className="max-sm:hidden">
               <tr>
-                <th className="px-3 py-2 text-left text-xs text-muted-foreground">Fecha</th>
-                <th className="px-3 py-2 text-left text-xs text-muted-foreground">Cliente</th>
-                <th className="px-3 py-2 text-right text-xs text-muted-foreground">Importe</th>
-                <th className="px-3 py-2 text-left text-xs text-muted-foreground">Estado</th>
-                <th className="px-3 py-2 text-left text-xs text-muted-foreground">Asociado a</th>
-                <th className="px-3 py-2 text-left text-xs text-muted-foreground">Stripe</th>
+                <Th>Fecha</Th>
+                <Th>Cliente</Th>
+                <Th numero>Importe</Th>
+                <Th>Estado</Th>
+                <Th>Asociado a</Th>
+                <Th>Stripe</Th>
               </tr>
             </thead>
             <tbody>
               {payments.map((p) => (
-                <tr key={p.id}
-                  className={`border-b last:border-0 hover:bg-muted/30 ${
-                    !p.conversion_id && p.status === 'succeeded'
-                      ? 'bg-red-50/70 dark:bg-red-950/20 border-l-2 border-l-red-500'
-                      : ''}`}>
-                  <td className="px-3 py-2 whitespace-nowrap">{fmtDate(p.stripe_created_at)}</td>
-                  <td className="px-3 py-2">
-                    <div className="font-medium">{p.customer_name || '—'}</div>
-                    <div className="text-xs text-muted-foreground">{p.customer_email || '—'}</div>
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums font-semibold">
+                <Fila key={p.id} className="max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto_1.25rem] max-sm:items-baseline max-sm:gap-x-3 max-sm:gap-y-0.5 max-sm:border-b max-sm:border-border max-sm:px-4 max-sm:py-3 max-sm:[&>td]:!h-auto max-sm:[&>td]:!border-0 max-sm:[&>td]:!p-0">
+                  <Td className="py-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:text-xs max-sm:text-muted-foreground">
+                    {fmtDate(p.stripe_created_at)}
+                  </Td>
+                  <Td className="py-2 max-sm:contents">
+                    <div className="flex min-w-0 items-center gap-2.5 max-sm:contents">
+                      <Iniciales nombre={p.customer_name || p.customer_email} neutro className="max-sm:hidden" />
+                      <div className="min-w-0 max-sm:contents">
+                        <div className="truncate font-medium max-sm:col-start-1 max-sm:row-start-1">{p.customer_name || '—'}</div>
+                        <div className="truncate text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">{p.customer_email || '—'}</div>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td numero className="py-2 font-semibold max-sm:col-start-2 max-sm:row-start-1">
                     {fmt(p.amount)}
-                    {p.refunded && <div className="text-[10px] text-red-600">Reembolsado {p.refunded_amount ? fmt(p.refunded_amount) : ''}</div>}
-                  </td>
-                  <td className="px-3 py-2">
+                    {p.refunded && <div className="text-xs font-normal text-destructive">Reembolsado {p.refunded_amount ? fmt(p.refunded_amount) : ''}</div>}
+                  </Td>
+                  <Td className="py-2 max-sm:col-start-2 max-sm:row-start-2 max-sm:text-right">
                     {p.disputed ? (
                       <button onClick={() => setDisputeDialog(p)} data-recorrido="stripe-disputa"
-                        className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200"
+                        className="rounded-full bg-warning-soft px-2 py-px text-xs font-medium text-warning-soft-foreground hover:bg-warning-soft/70 max-sm:bg-transparent max-sm:p-0 max-sm:underline max-sm:underline-offset-2"
                         title="Ver detalle de disputa">
-                        DISPUTA ↗
+                        Disputa
                       </button>
                     ) : (
                       <StatusBadge status={p.status} disputed={false} refunded={p.refunded} />
                     )}
-                  </td>
-                  <td className="px-3 py-2">
+                  </Td>
+                  <Td className={`py-2 whitespace-normal ${p.conversion_id ? 'max-sm:col-span-3 max-sm:row-start-4' : 'max-sm:col-start-2 max-sm:row-start-3 max-sm:text-right'}`}>
                     {p.conversion_id ? (
-                      <div className="text-[11px] leading-tight">
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-medium">
+                      <div className="text-xs leading-tight">
+                        <span className="inline-flex items-center gap-1 font-medium">
                           <LinkIcon size={11} weight="bold" /> {p.lead_nombre || `Conv #${p.conversion_id}`}
                           <span className="text-muted-foreground">({p.link_method?.startsWith('auto') ? 'auto' : 'manual'})</span>
                         </span>
@@ -265,37 +262,36 @@ export default function StripePaymentsPage() {
                           </div>
                         )}
                         {p.factura_codigo && (
-                          <div className="text-[10px] text-primary font-semibold">Factura {p.factura_codigo}</div>
+                          <div className="text-xs text-primary font-medium">Factura {p.factura_codigo}</div>
                         )}
                       </div>
                     ) : (
                       puedeAsociar ? (
                       <button onClick={() => setLinkDialog(p)} data-recorrido="stripe-asociar"
                         title="Este cobro no está asociado a ningún cliente: asócialo para que genere su factura"
-                        className="text-[11px] font-bold text-red-700 dark:text-red-400 hover:underline inline-flex items-center gap-1 text-left">
-                        <LinkIcon size={11} weight="bold" />
-                        NO ASOCIADO A UN CLIENTE · ASOCIAR
+                        className="text-xs hover:underline">
+                        <span className={`max-sm:sr-only ${p.status === 'succeeded' ? 'text-destructive' : 'text-muted-foreground'}`}>Sin asociar · </span>
+                        <span className="font-medium text-primary">Asociar</span>
                       </button>
                       ) : (
                       <span data-recorrido="stripe-sin-asociar"
                         title={`Pon el correo ${p.customer_email || 'del cobro'} en la ficha del cliente y pulsa Sincronizar: se asocia solo`}
-                        className="text-[11px] font-bold text-red-700 dark:text-red-400 inline-flex items-center gap-1 text-left">
-                        <LinkIcon size={11} weight="bold" />
-                        NO ASOCIADO · pon el correo en la ficha y sincroniza
+                        className="text-xs text-muted-foreground">
+                        <span className={p.status === 'succeeded' ? 'text-destructive' : ''}>Sin asociar</span><span className="max-sm:hidden"> · pon el correo en la ficha y sincroniza</span>
                       </span>
                       )
                     )}
-                  </td>
-                  <td className="px-3 py-2">
-                    <a href={`https://dashboard.stripe.com/payments/${p.stripe_id}`} target="_blank" rel="noopener noreferrer"
-                      className="text-[11px] text-muted-foreground hover:text-primary inline-flex items-center gap-1">
-                      {p.stripe_id.slice(0, 12)}… <ArrowSquareOut size={10} />
+                  </Td>
+                  <Td className="py-2 max-sm:col-start-3 max-sm:row-start-1 max-sm:justify-self-end">
+                    <a href={`https://dashboard.stripe.com/payments/${p.stripe_id}`} target="_blank" rel="noopener noreferrer" aria-label={`Abrir en Stripe el cobro ${p.stripe_id}`} title="Abrir en Stripe"
+                      className="text-xs text-muted-foreground hover:text-primary inline-flex items-center gap-1">
+                      <span className="max-sm:hidden">{p.stripe_id.slice(0, 12)}…</span> <ArrowSquareOut className="h-3 w-3 max-sm:h-4 max-sm:w-4" />
                     </a>
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         )}
       </div>
 
@@ -305,7 +301,7 @@ export default function StripePaymentsPage() {
       {disputeDialog && (
         <DisputeDialog payment={disputeDialog} onClose={() => setDisputeDialog(null)} onUpdated={() => { setDisputeDialog(null); load(); }} />
       )}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -337,11 +333,11 @@ const DISPUTE_STATUS_LABELS: Record<string, string> = {
 };
 
 const MY_DECISION_OPTIONS = [
-  { value: 'pending', label: 'Pendiente de revisión', color: 'bg-amber-100 text-amber-800' },
-  { value: 'contest', label: 'Vamos a impugnarla (es inválida)', color: 'bg-blue-100 text-blue-800' },
-  { value: 'accept_refund', label: 'Aceptamos / reembolsamos', color: 'bg-purple-100 text-purple-800' },
-  { value: 'won', label: 'Ganada', color: 'bg-emerald-100 text-emerald-800' },
-  { value: 'lost', label: 'Perdida', color: 'bg-red-100 text-red-800' },
+  { value: 'pending', label: 'Pendiente de revisión', color: 'bg-warning-soft text-warning-soft-foreground' },
+  { value: 'contest', label: 'Vamos a impugnarla (es inválida)', color: 'bg-info-soft text-info-soft-foreground' },
+  { value: 'accept_refund', label: 'Aceptamos / reembolsamos', color: 'bg-indigo-soft text-indigo-soft-foreground' },
+  { value: 'won', label: 'Ganada', color: 'bg-success-soft text-success-soft-foreground' },
+  { value: 'lost', label: 'Perdida', color: 'bg-destructive-soft text-destructive-soft-foreground' },
   { value: 'closed', label: 'Cerrada', color: 'bg-zinc-200 text-zinc-700' },
 ];
 
@@ -360,7 +356,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
     try {
       const res = await client.patch(`/stripe-payments/${payment.id}/dispute`, { decision, notes });
       if (res.success) {
-        toast({ title: '✓ Decisión guardada' });
+        toast({ title: 'Decisión guardada' });
         onUpdated();
       } else {
         toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
@@ -375,7 +371,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
       <div className="bg-card rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="p-4 border-b border-border flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-warning-soft text-warning-soft-foreground flex items-center justify-center flex-shrink-0">
             <WarningCircle size={22} weight="duotone" />
           </div>
           <div className="flex-1">
@@ -389,8 +385,8 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
         <div className="p-4 space-y-4 text-sm">
           {/* Banner deadline */}
           {dueBy && (
-            <div className={`p-3 rounded-lg border ${overdue ? 'bg-red-50 border-red-300 text-red-900' : daysLeft! <= 2 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-blue-50 border-blue-200 text-blue-900'}`}>
-              <p className="font-semibold text-xs">⏰ Fecha límite para responder a Stripe:</p>
+            <div className={`p-3 rounded-lg border ${overdue ? 'bg-destructive-soft border-destructive/30 text-destructive-soft-foreground' : daysLeft! <= 2 ? 'bg-warning-soft border-warning/30 text-warning-soft-foreground' : 'bg-info-soft border-info/30 text-info-soft-foreground'}`}>
+              <p className="font-semibold text-xs">Fecha límite para responder a Stripe:</p>
               <p className="text-lg font-bold tabular-nums">{fmtDate(payment.dispute_evidence_due_by)}</p>
               <p className="text-xs">{overdue ? 'VENCIDO — Stripe ya decidió o pronto lo hará' : `Quedan ${daysLeft} días (${hoursLeft}h)`}</p>
             </div>
@@ -412,7 +408,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
             </div>
             <div>
               <p className="text-muted-foreground">Asociado a lead</p>
-              <p>{payment.lead_nombre || <span className="text-amber-600">Sin asociar</span>}</p>
+              <p>{payment.lead_nombre || <span className="text-warning-soft-foreground">Sin asociar</span>}</p>
             </div>
           </div>
 
@@ -440,14 +436,14 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
         <div className="p-3 border-t border-border flex flex-wrap justify-between gap-2 bg-muted/20">
           {payment.dispute_id && (
             <a href={`https://dashboard.stripe.com/disputes/${payment.dispute_id}`} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
               <ArrowSquareOut size={14} weight="bold" /> Responder en Stripe Dashboard
             </a>
           )}
           <div className="flex gap-2 ml-auto">
-            <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted">Cerrar</button>
+            <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted">Cerrar</button>
             <button onClick={save} disabled={saving}
-              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {saving ? 'Guardando…' : 'Guardar decisión'}
             </button>
           </div>
@@ -457,15 +453,26 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
   );
 }
 
+const ESTADOS_PAGO: Record<string, string> = {
+  succeeded: 'Cobrado',
+  failed: 'Fallido',
+  pending: 'Pendiente',
+  canceled: 'Cancelado',
+};
+
 function StatusBadge({ status, disputed, refunded }: { status: string; disputed: boolean; refunded: boolean }) {
-  if (disputed) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">DISPUTA</span>;
-  if (refunded) return <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">REEMBOLSO</span>;
+  if (disputed) return <span className="text-xs font-medium px-2 py-px rounded-full bg-warning-soft text-warning-soft-foreground">Disputa</span>;
+  if (refunded) return <span className="text-xs font-medium px-2 py-px rounded-full bg-primary/10 text-primary">Reembolso</span>;
   const map: Record<string, string> = {
-    succeeded: 'bg-emerald-100 text-emerald-800',
-    failed: 'bg-red-100 text-red-800',
-    pending: 'bg-blue-100 text-blue-800',
+    succeeded: 'bg-success-soft text-success-soft-foreground',
+    failed: 'bg-destructive-soft text-destructive-soft-foreground',
+    pending: 'bg-info-soft text-info-soft-foreground',
   };
-  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${map[status] || 'bg-muted text-muted-foreground'}`}>{status.toUpperCase()}</span>;
+  return (
+    <span className={`max-sm:bg-transparent max-sm:p-0 text-xs font-medium px-2 py-px rounded-full ${status === 'succeeded' ? 'max-sm:text-muted-foreground' : ''} ${map[status] || 'bg-muted text-muted-foreground'}`}>
+      {ESTADOS_PAGO[status] || status}
+    </span>
+  );
 }
 
 interface LinkLead { id: number; nombre: string; email: string; status: string }
@@ -512,7 +519,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
     try {
       const res = await client.post(`/stripe-payments/${payment.id}/link`, { projectId, leadId: sel.id, conversionId: conversionId || undefined });
       if (res.success) {
-        toast({ title: '✓ Asociado', description: `Pago ${fmt(payment.amount)} asociado a ${sel.nombre}` });
+        toast({ title: 'Asociado', description: `Pago ${fmt(payment.amount)} asociado a ${sel.nombre}` });
         onLinked();
       } else {
         toast({ title: 'Error', description: (res as { error?: string }).error, variant: 'destructive' });
@@ -539,7 +546,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
           <div className="p-4 space-y-3">
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar cliente o prospecto por nombre, email, teléfono o ID de ficha…"
-              className="w-full h-10 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
+              className="w-full h-9 px-3 rounded-md border border-border bg-background text-sm" autoFocus />
             <div className="max-h-72 overflow-y-auto space-y-1">
               {results.length === 0 ? (
                 <p className="text-xs text-muted-foreground text-center py-4">{search ? 'Sin coincidencias' : 'Empezá a escribir…'}</p>
@@ -550,7 +557,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                     <div className="text-sm font-medium truncate">{l.nombre}</div>
                     <div className="text-xs text-muted-foreground truncate">{l.email || 'sin email'}</div>
                   </div>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold shrink-0 ml-2 ${l.status === 'convertido' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold shrink-0 ml-2 ${l.status === 'convertido' ? 'bg-success/15 text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
                     {l.status === 'convertido' ? 'CLIENTE' : 'PROSPECTO'}
                   </span>
                 </button>
@@ -561,12 +568,12 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
           <div className="p-4 space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium truncate">{sel.nombre}</p>
-              <button onClick={() => { setSel(null); setVentas([]); }} className="text-[11px] text-primary shrink-0 ml-2">← Cambiar</button>
+              <button onClick={() => { setSel(null); setVentas([]); }} className="text-xs text-primary shrink-0 ml-2">← Cambiar</button>
             </div>
             {loadingVentas ? <p className="text-xs text-muted-foreground py-3">Cargando ventas…</p>
               : ventas.length === 0 ? (
                 <div className="space-y-2">
-                  <p className="text-xs text-amber-600">Este cliente no tiene ventas registradas. Se puede asociar solo al cliente (sin importe ni factura).</p>
+                  <p className="text-xs text-warning-soft-foreground">Este cliente no tiene ventas registradas. Se puede asociar solo al cliente (sin importe ni factura).</p>
                   <button onClick={() => link(undefined)} disabled={linking !== null}
                     className="w-full h-9 rounded-md border border-border text-sm hover:bg-muted disabled:opacity-50">
                     {linking !== null ? 'Asociando…' : 'Asociar solo al cliente'}
@@ -580,18 +587,18 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                       <button key={v.id} onClick={() => link(v.id)} disabled={linking !== null}
                         className="w-full text-left p-2 rounded-md border border-border hover:bg-muted/50 disabled:opacity-50">
                         <div className="text-sm font-medium truncate">{v.producto_contratado || 'Venta'}</div>
-                        <div className="text-[11px] text-muted-foreground">
+                        <div className="text-xs text-muted-foreground">
                           {fmt(num(v.importe_total))} · cobrado {fmt(num(v.importe_pagado))} ·{' '}
-                          <span className={pend > 0.01 ? 'text-amber-600 font-semibold' : 'text-emerald-600'}>
+                          <span className={pend > 0.01 ? 'text-warning-soft-foreground font-semibold' : 'text-success-soft-foreground'}>
                             {pend > 0.01 ? `pendiente ${fmt(pend)}` : 'saldada'}
                           </span>
                           {v.fecha_conversion ? ` · ${String(v.fecha_conversion).slice(0, 10)}` : ''}
                         </div>
-                        <div className="text-[11px] text-primary mt-0.5">{linking === v.id ? 'Asociando…' : 'Asociar a esta venta'}</div>
+                        <div className="text-xs text-primary mt-0.5">{linking === v.id ? 'Asociando…' : 'Asociar a esta venta'}</div>
                       </button>
                     );
                   })}
-                  <p className="text-[10px] text-muted-foreground pt-1">
+                  <p className="text-xs text-muted-foreground pt-1">
                     Si ese cobro ya estaba registrado o ya tiene factura, se vincula sin volver a sumarlo.
                   </p>
                 </div>
@@ -600,7 +607,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
         )}
 
         <div className="p-3 border-t border-border flex justify-end">
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted">Cerrar</button>
+          <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm hover:bg-muted">Cerrar</button>
         </div>
       </div>
     </div>
