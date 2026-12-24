@@ -97,16 +97,26 @@ export async function findById(id) {
   return rows[0] || null;
 }
 
+// El resto de lo que se escribe en el formulario de alta: antes se perdía (#234).
+const DEL_PROGRAMA = ['horas', 'num_modulos', 'modalidad', 'fecha_inicio_texto', 'plazas_totales', 'fecha_cierre_convocatoria',
+  'presentacion_texto', 'objetivos_texto', 'beneficios_texto', 'dirigido_a_texto', 'para_que_te_prepara_texto',
+  'por_que_estudiar_texto', 'modulos_texto', 'metodologia_texto', 'faqs_texto', 'profesores_texto'];
+
 export async function create({ projectId, nombre, descripcion, categoria_id, subcategoria_id, precio, moneda, stripe_link, sku, duracion, url_info, regimen_fiscal_id,
-  sin_desarrollar = false, responsable_desarrollo_id = null, plazo_desarrollo_dias = null }) {
+  sin_desarrollar = false, responsable_desarrollo_id = null, plazo_desarrollo_dias = null,
+  plazas_ocupadas_previas = 0, ...programa }) {
   const { rows } = await query(
     `INSERT INTO products (project_id, nombre, descripcion, categoria_id, subcategoria_id, precio, moneda, stripe_link, sku, duracion, url_info, regimen_fiscal_id,
-                           sin_desarrollar, responsable_desarrollo_id, plazo_desarrollo_dias)
-     VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 'EUR'), $8, $9, $10, $11, $12, $13, $14, $15)
+                           sin_desarrollar, responsable_desarrollo_id, plazo_desarrollo_dias, plazas_ocupadas_previas,
+                           ${DEL_PROGRAMA.join(', ')})
+     VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 'EUR'), $8, $9, $10, $11, $12, $13, $14, $15, $16,
+             ${DEL_PROGRAMA.map((_, i) => `$${i + 17}`).join(', ')})
      RETURNING *`,
     [projectId, nombre, descripcion, categoria_id || null, subcategoria_id || null,
      precio ?? null, moneda || null, stripe_link || null, sku || null, duracion || null, url_info || null, regimen_fiscal_id || null,
-     !!sin_desarrollar, responsable_desarrollo_id || null, plazo_desarrollo_dias || null]
+     !!sin_desarrollar, responsable_desarrollo_id || null, plazo_desarrollo_dias || null, plazas_ocupadas_previas ?? 0,
+     // En blanco es sin dato; un 0 escrito sí es un dato.
+     ...DEL_PROGRAMA.map((c) => (programa[c] === '' ? null : programa[c] ?? null))]
   );
   return rows[0];
 }

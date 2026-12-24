@@ -13,7 +13,8 @@ const pricingFields = {
 // Campos extraídos por el scraper / ACF (texto libre, todos opcionales)
 const richFields = {
   horas: z.string().max(80).nullable().optional().or(z.literal('')),
-  num_modulos: z.union([z.coerce.number().int().nonnegative(), z.literal(''), z.null()]).optional(),
+  // En blanco es «sin dato», no 0 módulos.
+  num_modulos: z.preprocess((v) => (v === '' ? null : v), z.coerce.number().int().nonnegative().nullable().optional()),
   modalidad: z.string().max(80).nullable().optional().or(z.literal('')),
   fecha_inicio_texto: z.string().max(200).nullable().optional().or(z.literal('')),
   presentacion_texto: z.string().max(50000).nullable().optional().or(z.literal('')),
@@ -70,17 +71,19 @@ const desarrolloFields = {
 export const createProductSchema = z.object({
   projectId: z.coerce.number().int().positive(),
   nombre: z.string().min(1).max(200),
-  descripcion: z.string().max(2000).optional(),
+  descripcion: z.string().max(50000).optional(),
   categoria_id: z.number().int().positive().nullable().optional(),
   subcategoria_id: z.number().int().positive().nullable().optional(),
   regimen_fiscal_id: z.number().int().positive().nullable().optional(),
   ...pricingFields,
+  ...richFields,
+  ...convocatoriaFields,
   ...desarrolloFields,
 });
 
 export const updateProductSchema = z.object({
   nombre: z.string().min(1).max(200).optional(),
-  descripcion: z.string().max(2000).optional(),
+  descripcion: z.string().max(50000).optional(),
   categoria_id: z.number().int().positive().nullable().optional(),
   subcategoria_id: z.number().int().positive().nullable().optional(),
   regimen_fiscal_id: z.number().int().positive().nullable().optional(),
