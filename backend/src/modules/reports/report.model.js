@@ -7,6 +7,7 @@ import { sqlPaisDelLead, sqlPaisDeLaVenta } from '../leads/pais.js';
 import { categoriaEnSql, CATEGORIAS, SIN_ORIGEN } from '../leads/canal.js';
 // Lo cobrado de una venta es la suma de sus pagos (#692), no `importe_pagado`.
 import { COBRADO_DE } from '../conversions/cobrado.js';
+import { FACTURA_REAL } from '../invoices/clase.sql.js';
 
 // A que proyectos se acota un informe.
 //
@@ -2204,7 +2205,7 @@ export async function ventasSinFacturaEnRango({ projectId, projectIds, from, to,
         -- La factura puede colgar de la venta o del cobro: se miran las dos.
         AND NOT EXISTS (
           SELECT 1 FROM invoices i
-           WHERE i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+           WHERE ${FACTURA_REAL}
              AND (i.conversion_id = cv.id OR i.payment_id = cp.id))
         -- De una gestora o de un equipo comercial: por el reparto, como el resto.
         AND ($4::int[] IS NULL OR ${esDeLaGestora('cv', '$4')})

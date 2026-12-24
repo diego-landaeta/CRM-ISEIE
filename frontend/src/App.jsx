@@ -62,6 +62,8 @@ const ConexionWhatsappPage = lazy(() => import('./modules/whatsapp/pages/Conexio
 const PlantillasWhatsappPage = lazy(() => import('./modules/whatsapp/pages/PlantillasPage'));
 const BancoWhatsappPage = lazy(() => import('./modules/whatsapp/pages/BancoPage'));
 const ActividadWhatsappPage = lazy(() => import('./modules/whatsapp/pages/ActividadWhatsappPage'));
+// La app de escritorio con la que cada comercial conecta su WhatsApp (CRM#1572).
+const AppEscritorioWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AppEscritorioPage'));
 // La guia para quien usa el chat, dentro del CRM: docs/10-whatsapp.md esta
 // bien para nosotros, pero a una gestora no se le manda a un repositorio.
 const AyudaWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AyudaPage'));
@@ -149,6 +151,7 @@ const FieldDefinitionsPage = lazy(() => import('./modules/field-definitions/page
 const CategoriesTreePage = lazy(() => import('./modules/product-categories/pages/CategoriesTreePage'));
 const MatriculasPage = lazy(() => import('./modules/matriculas/pages/MatriculasPage'));
 const TareasProgramadasPage = lazy(() => import('./modules/tareas-programadas/pages/TareasProgramadasPage'));
+const LecturaMensajesPage = lazy(() => import('./modules/lectura-mensajes/pages/LecturaMensajesPage'));
 const McpPage = lazy(() => import('./modules/mcp/pages/McpPage'));
 // Conexión → Moodle (#335): cursos, alumnos y recursos de cada campus, como en MultiCRM.
 const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
@@ -337,6 +340,8 @@ function App() {
           <Route path="/matriculas" element={<MatriculasPage />} />
           {/* Conexión → MCP y Conectores, como en MultiCRM. Quién puede usar el MCP lo decide el servidor. */}
           <Route path="/conexion/mcp" element={<McpPage />} />
+          {/* Conexión → Lectura de mensajes con IA: el Claude que lee los chats de una empresa cada mañana. */}
+          <Route path="/conexion/lectura-mensajes" element={<LecturaMensajesPage />} />
           {/* Conexión → Moodle (#335). Solo super admin y admin: lo corta el servidor. */}
           <Route path="/conexion/moodle" element={<MoodlePage />} />
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />
@@ -375,6 +380,7 @@ function App() {
               conversar y este para buscar, auditar y llevarse una copia. */}
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
+          <Route path="/whatsapp/app-escritorio" element={<AppEscritorioWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
           <Route path="/tutores" element={<TutoresPage />} />
           <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />

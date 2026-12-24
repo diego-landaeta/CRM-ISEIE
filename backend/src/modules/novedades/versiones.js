@@ -13,6 +13,733 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.28",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.28",
+    "intro": "Ya se puede llamar por teléfono desde el CRM, con el micrófono del ordenador.",
+    "grupos": [
+      {
+        "titulo": "Llamadas desde el CRM",
+        "items": [
+          {
+            "titulo": "Llama con el botón «Teléfono»",
+            "texto": "Está en el menú de la izquierda y arriba. Escribe el número con su prefijo (+34…) o abre la ficha del prospecto y pulsa «Zadarma». La primera vez, el navegador pide permiso para el micrófono: pulsa «Permitir». Llama siempre desde aquí y ten cerrada la app de Zadarma.",
+            "captura": "menu.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          },
+          {
+            "titulo": "Si otra persona está llamando, espera",
+            "texto": "La extensión es compartida y solo cabe una llamada a la vez. Si está ocupada, sale «Hay una llamada en proceso», con quién llama y desde cuándo. En cuanto termina, puedes llamar.",
+            "captura": "ocupada.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Tu historial de llamadas",
+            "texto": "En «Teléfono», pestaña «Historial»: a quién llamaste, cuándo, cuánto duró y si contestó. El botón verde vuelve a llamar.",
+            "captura": "historial.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos"
+          }
+        ]
+      },
+      {
+        "titulo": "Para administración",
+        "items": [
+          {
+            "titulo": "Las llamadas de todo el equipo",
+            "texto": "En «Historial», el botón «De todos» enseña las llamadas de tus campus, con quién llamó.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Aviso de saldo bajo en Zadarma",
+            "texto": "En Integraciones › Zadarma se pone un correo y un mínimo por empresa (5 € de serie). Cuando queda eso o menos, sale un correo al día.",
+            "captura": "saldo.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Las extensiones, por empresa",
+            "texto": "En la misma tarjeta se elige la extensión de cada persona. Vale en todos los campus de la empresa y varias personas pueden compartirla.",
+            "captura": "extensiones.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones"
+          },
+          {
+            "titulo": "Monitask: el día de cada persona",
+            "texto": "Horas, tramos y capturas de cada día, en la actividad del equipo.",
+            "captura": "monitask.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/equipo/actividad",
+            "boton": "Ir a Actividad"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.27",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.27",
+    "intro": "Aviso por correo cuando queda poco saldo en Zadarma.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Aviso de saldo bajo",
+            "texto": "En Integraciones › Zadarma se pone un correo y un mínimo por empresa (5 € de serie). Cuando queda eso o menos, sale un aviso al día.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.26",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.26",
+    "intro": "El historial de llamadas, en el propio teléfono.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Historial de llamadas",
+            "texto": "En «Teléfono», pestaña «Historial»: a quién llamaste, cuándo, cuánto duró y si contestó, con un botón para volver a llamar. Cada persona ve las suyas; admin, las de sus campus.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.25",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.25",
+    "intro": "Una llamada a la vez: el teléfono avisa si alguien está llamando.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "«Hay una llamada en proceso»",
+            "texto": "Si otra persona está llamando con la misma extensión, el teléfono te dice quién y cuánto lleva, y no deja marcar hasta que termine. Con el teléfono abierto, te avisa en cuanto la línea queda libre.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.24",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.24",
+    "intro": "El teléfono, a la vista en el menú.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "«Teléfono» en el menú lateral",
+            "texto": "Debajo del buscador del menú tienes el botón «Teléfono»: púlsalo, escribe el número con su prefijo (+34…) y llama. Lo ve quien tiene extensión de Zadarma.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/leads"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.23",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.23",
+    "intro": "Llama desde el propio CRM y mira el día completo de cada persona en Monitask.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "El teléfono del CRM",
+            "texto": "Pulsa «Zadarma» en la ficha de un prospecto y habla con el micrófono del ordenador, sin instalar nada. Para llamar a otro número, pulsa el teléfono de la cabecera, escríbelo con su prefijo (+34…) y llama. Al colgar, la llamada se apunta sola.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos"
+          }
+        ]
+      },
+      {
+        "titulo": "Equipo",
+        "items": [
+          {
+            "titulo": "Monitask: tramos y capturas de cada día",
+            "texto": "En Actividad, abre una persona y pulsa un día: verás a qué hora empezó y acabó cada tramo, cuánto duró y sus capturas de pantalla.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/equipo/actividad"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.22",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.22",
+    "intro": "Varias personas pueden llamar con la misma extensión.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Zadarma: una extensión para varias personas",
+            "texto": "En Integraciones puedes poner la misma extensión a todo el equipo. La llamada cuenta para quien pulsó el botón «Zadarma» en la ficha.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/integrations"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.21",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.21",
+    "intro": "La app de escritorio de WhatsApp.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "Conecta tu WhatsApp desde tu ordenador",
+            "texto": "En WhatsApp › App de escritorio se descarga la app de Windows. Entras con tu correo y contraseña del CRM, escaneas el QR con el móvil y tus conversaciones del trabajo se guardan en el CRM.",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/whatsapp/app-escritorio"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.20",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.20",
+    "intro": "Zadarma y Monitask, a la vista y con su tutorial.",
+    "grupos": [
+      {
+        "titulo": "Llamadas y equipo",
+        "items": [
+          {
+            "titulo": "Zadarma: elige la extensión de una lista",
+            "texto": "La tarjeta enseña las extensiones que hay en Zadarma, de quién es cada una y si está conectada. «Ver cómo funciona» lo explica paso a paso, hasta la primera llamada.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/accounting/integrations"
+          },
+          {
+            "titulo": "Monitask: de qué empresa es cada persona",
+            "texto": "En Actividad se puede filtrar por empresa. En Integraciones, cada conexión dice con qué cuenta de Monitask se entró y avisa si está repetida en otra.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/equipo/actividad"
+          }
+        ]
+      },
+      {
+        "titulo": "Tutores",
+        "items": [
+          {
+            "titulo": "La apostilla no cuenta en la comisión del tutor",
+            "texto": "Si se vende con la formación, la comisión del tutor sale solo de lo cobrado por la formación.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/tutores"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.19",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.19",
+    "intro": "Zadarma se conecta una vez por empresa.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Zadarma, por empresa",
+            "texto": "Las claves y la extensión de cada persona se ponen una sola vez y valen en todos los campus de la empresa. La tarjeta sale en Integraciones con la empresa elegida, con un campus o con «Todos».",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.18",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.18",
+    "intro": "Llamar por teléfono desde el CRM con Zadarma.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Llamar con Zadarma desde la ficha y el chat",
+            "texto": "Con Zadarma conectado en el campus y tu extensión puesta, el botón «Llamar» hace sonar primero tu extensión y después al prospecto. La llamada queda apuntada sola en su ficha, con la duración y si se contestó.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Conectar Zadarma y poner las extensiones",
+            "texto": "En Integraciones, la tarjeta de Zadarma guarda las claves de cada campus, enseña la dirección que hay que pegar en Zadarma y deja poner la extensión de cada persona. En Reportes salen las llamadas por asesora.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.17",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.17",
+    "intro": "Monitask ya se puede conectar.",
+    "grupos": [
+      {
+        "titulo": "Monitask",
+        "items": [
+          {
+            "titulo": "«Conectar con Monitask» ya termina la conexión",
+            "texto": "Con las claves bien puestas, Monitask rechazaba el último paso y el CRM volvía con un error. Ahora la conexión se completa.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/accounting/integrations"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.15",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.15",
+    "intro": "Las facturas hechas a mano de madrugada salen con el día correcto.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "La fecha de la factura es la de España",
+            "texto": "Si hacías una factura a mano sin ponerle fecha entre las 00:00 y la 01:00 (hasta las 02:00 en verano), salía con el día anterior. Ahora sale con el día de España a cualquier hora. Las facturas ya emitidas no cambian.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/accounting/facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.14",
+    "fecha": "2026-12-22",
+    "titulo": "Versión 3.1.14",
+    "intro": "Registrar un contacto tacha solo el paso del proceso de ventas.",
+    "grupos": [
+      {
+        "titulo": "Proceso de ventas",
+        "items": [
+          {
+            "titulo": "El paso se tacha al registrar la interacción",
+            "texto": "Al registrar una llamada, un WhatsApp o un correo se tacha solo el paso que toca, aunque lo hagas antes de su día. Si registras dos el mismo día, solo cuenta uno: los pasos siguientes no se tocan. Una nota no tacha ningún paso. Los contactos que ya estaban apuntados también cuentan, así que mucha gente deja de salir atrasada.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/leads/cola"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.13",
+    "fecha": "2026-12-22",
+    "titulo": "Versión 3.1.13",
+    "intro": "Los buscadores encuentran a la persona por el ID de su ficha.",
+    "grupos": [
+      {
+        "titulo": "Buscadores",
+        "items": [
+          {
+            "titulo": "Buscar por el ID de la ficha",
+            "texto": "Escribe el número de la ficha, por ejemplo 1234 o #1234, y sale esa persona. Es el número que aparece en la dirección de su ficha. Vale en el buscador general (Ctrl K), Prospectos, Clientes, Ventas, Facturas, Matrículas, la cola del día, Seguimiento, Apostillas, los cobros de Stripe y el chat de WhatsApp.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/clientes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.12",
+    "fecha": "2026-12-21",
+    "titulo": "Versión 3.1.12",
+    "intro": "Cada factura con rectificativa dice con cuál está anulada.",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "«Factura anulada con la rectificativa…»",
+            "texto": "Una factura (o proforma) que tiene una rectificativa sale como ANULADA y dice con cuál, por ejemplo «Factura anulada con la rectificativa 2026/R-9». Si la rectificativa abona solo una parte, sale «Rectificada en parte». Una factura anulada ya no ofrece otro abono ni corregirla.",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/accounting/facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.11",
+    "fecha": "2026-12-21",
+    "titulo": "Versión 3.1.11",
+    "intro": "En el tablero de tareas cada uno entra en lo suyo, y cada tarjeta dice a quién le toca.",
+    "grupos": [
+      {
+        "titulo": "Tablero de tareas",
+        "items": [
+          {
+            "titulo": "Al entrar, tus tareas",
+            "texto": "El tablero y el historial se abren en «Mis tareas». Para ver las de tu equipo o las de todos, cambia el selector «Ver» a «Mi equipo» o «Todo» (si tienes permiso para verlas).",
+            "roles": ["admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/tareas"
+          },
+          {
+            "titulo": "A quién le toca cada tarea",
+            "texto": "Cada tarjeta muestra el nombre de quien la lleva al lado de su inicial, por ejemplo «Wendy M.».",
+            "roles": ["superadmin", "admin", "soporte", "gestor", "lider_equipo"],
+            "ruta": "/tareas"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.10",
+    "fecha": "2026-12-18",
+    "titulo": "Versión 3.1.10",
+    "intro": "La líder de equipo gestiona las ventas de su equipo.",
+    "grupos": [
+      {
+        "titulo": "Ventas",
+        "items": [
+          {
+            "titulo": "Las ventas de tu equipo, también desde la ficha",
+            "texto": "Si llevas un equipo, en la ficha del prospecto y del cliente ya puedes gestionar la venta de cualquier gestora de tu equipo (dar de baja, registrar un pago, fraccionar), no solo las tuyas. Si una venta no es tuya ni de tu equipo, el botón sigue apagado y te dice por qué.",
+            "roles": ["gestor", "lider_equipo", "admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.9",
+    "fecha": "2026-12-18",
+    "titulo": "Versión 3.1.9",
+    "intro": "Los abonos vuelven a su propia numeración.",
+    "grupos": [
+      {
+        "titulo": "Facturación",
+        "items": [
+          {
+            "titulo": "Cada abono, en la serie de los abonos",
+            "texto": "Al anular una factura o una proforma, su abono se numera siempre en la serie de los abonos de la empresa (por ejemplo, R-2026/0001), nunca en la de las facturas. Así la numeración de las facturas no se salta ningún número.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.8",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.8",
+    "intro": "Los chats que llegan desde un anuncio de WhatsApp recuerdan de qué anuncio vienen.",
+    "grupos": [
+      {
+        "titulo": "WhatsApp",
+        "items": [
+          {
+            "titulo": "El anuncio del que viene cada chat",
+            "texto": "Cuando alguien escribe pulsando un anuncio de Meta que abre WhatsApp, el CRM apunta de qué anuncio viene y lo pasa al origen del prospecto. Así se sabe qué anuncios traen conversaciones, y más adelante se le podrá contar a Meta qué ventas salieron de ellos.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.7",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.7",
+    "intro": "Se guarda mejor de qué anuncio viene cada prospecto.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "El origen de los que entran por el botón de WhatsApp",
+            "texto": "Cuando alguien llega desde un anuncio de Meta y pulsa el botón de WhatsApp de la web, ahora se guarda también el identificador del clic del anuncio. Con los formularios de la web se guardan además la IP y el navegador. Es el primer paso para contarle a Meta qué ventas salen de sus anuncios.",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.6",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.6",
+    "intro": "El cobro automático acepta también los pagos hechos con Stripe Link.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "Cobro automático con Stripe Link",
+            "texto": "Si el alumno paga el link de la primera cuota con Stripe Link (la cartera de pago de Stripe) en vez de escribir la tarjeta, ahora también se guarda y las demás cuotas se cobran solas. En la ficha de la venta sale como «Stripe Link».",
+            "roles": ["admin", "superadmin", "gestor"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.5",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.5",
+    "intro": "Arreglos de lo que fallaba según el rol de cada persona, encontrados al revisar producción.",
+    "grupos": [
+      {
+        "titulo": "Arreglos por rol",
+        "items": [
+          {
+            "titulo": "Facturas de la venta de una compañera",
+            "texto": "Desde la ficha de una venta de tu campus, aunque sea de otra gestora, el botón de facturas ya las enseña en vez de decir «Venta no encontrada».",
+            "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Gestoras: el resumen de Ventas",
+            "texto": "Una gestora con permiso para ver Ventas ya no recibe «no tienes permiso» al abrir el resumen de arriba de la pantalla.",
+            "roles": ["gestor", "admin", "superadmin"]
+          },
+          {
+            "titulo": "Soporte: Actividad comercial y Moodle de todos los campus",
+            "texto": "Soporte ya ve «Actividad comercial» en Reportes y los cursos de Moodle de todos los campus, en vez de «No tienes ningún campus asignado».",
+            "roles": ["soporte", "superadmin"]
+          },
+          {
+            "titulo": "Vista previa de plantillas y mensajes de error claros",
+            "texto": "La vista previa de una plantilla de correo con un prospecto vuelve a funcionar. Y cuando falta un dato en un formulario, el aviso dice cuál falta en vez de «Error interno del servidor».",
+            "roles": ["admin", "superadmin"]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.4",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.4",
+    "intro": "El cobro automático de ventas con muchas cuotas ya se programa en Stripe.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "Ventas con más de 8 cuotas en el cobro automático",
+            "texto": "Stripe no admite planes tan largos y rechazaba la venta entera. Ahora se programan las 8 próximas cuotas y las demás entran solas a medida que se van cobrando. En la ficha de la venta, esas cuotas dicen «Se programa sola más adelante».",
+            "roles": [
+              "admin",
+              "superadmin",
+              "gestor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.3",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.3",
+    "intro": "Arreglo del cobro automático de cuotas: el plan vuelve a llegar a Stripe.",
+    "grupos": [
+      {
+        "titulo": "Ventas y cobros",
+        "items": [
+          {
+            "titulo": "El cobro automático de cuotas vuelve a programarse en Stripe",
+            "texto": "Al encender el cobro automático de una venta con la tarjeta ya guardada, Stripe rechazaba el plan de cuotas y no se programaba ningún cobro. Ya se programa: las próximas cuotas se cobrarán solas en su fecha. Si dos cuotas vencen el mismo día, se programa la primera y la ficha avisa de la otra para que le cambies la fecha.",
+            "roles": [
+              "admin",
+              "superadmin",
+              "gestor"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.2",
+    "fecha": "2026-12-16",
+    "titulo": "Versión 3.1.2",
+    "intro": "Qué roles de Moodle cuentan como tutora, elegido campus a campus desde la pantalla, y los cursos de Moodle de cada tutor en su ficha.",
+    "grupos": [
+      {
+        "titulo": "Moodle y tutores",
+        "items": [
+          {
+            "titulo": "Qué roles cuentan como tutora",
+            "texto": "En Integraciones › Moodle, cada campus elige qué roles de sus cursos cuentan como tutora, además de «Profesor» y «Profesor sin edición». Por ejemplo, «Gestor»: quien está así en un curso ya ve en «Mi campus» sus alumnos y lo que tiene por corregir.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/integrations?seccion=moodle",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Los cursos de Moodle de cada tutor",
+            "texto": "En la ficha de un tutor, campus a campus, los cursos de Moodle en los que está matriculado, con su rol en cada uno y si ese rol cuenta como tutora.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/tutores",
+            "boton": "Ir a Tutores"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.1",
+    "fecha": "2026-12-15",
+    "titulo": "Versión 3.1.1",
+    "intro": "De qué web entró cada prospecto, en su ficha y en Reportes; el país del formulario cuando la dirección no lo dice, y una fecha propuesta cuando se teclea mal el mes de una factura.",
+    "grupos": [
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "De qué web entró",
+            "texto": "En la ficha del prospecto, debajo del nombre, pone por qué web entró: «entró por mxn.iseie.com». Sale de la dirección del formulario; si no la hay (Make, WhatsApp o la carga inicial), no se pone nada.",
+            "roles": [
+              "gestor",
+              "lider_equipo",
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          },
+          {
+            "titulo": "Reportes por subdominio",
+            "texto": "En Reportes, «Por subdominio de entrada» cuenta prospectos, convertidos, ventas, vendido y cobrado de cada web (iseie.com, mxn.iseie.com…). Con el botón de al lado se vuelve a verlo por país.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/informes",
+            "boton": "Ir a Reportes"
+          },
+          {
+            "titulo": "El país, también desde el formulario",
+            "texto": "Si la dirección por la que entró no dice el país, se toma el que puso el prospecto en el formulario.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": null
+          }
+        ]
+      },
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "«¿Querías poner…?» al cambiar la fecha",
+            "texto": "Si al cambiar la fecha de una factura se teclea mal el mes (13/02 en vez de 13/12) y no cabe en la serie, el CRM propone la fecha que sí cabe y la pone con un botón. También en la última factura de la serie.",
+            "roles": [
+              "admin",
+              "superadmin"
+            ],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.0",
     "fecha": "2026-12-09",
     "titulo": "Versión 3.1.0",
@@ -1395,7 +2122,7 @@ const LISTA = [
               "admin",
               "superadmin"
             ],
-            "ruta": "/finanzas/integraciones",
+            "ruta": "/accounting/integrations?seccion=moodle",
             "boton": "Ir a Integraciones"
           },
           {
@@ -1488,7 +2215,7 @@ const LISTA = [
               "admin",
               "superadmin"
             ],
-            "ruta": "/finanzas/integraciones",
+            "ruta": "/accounting/integrations?seccion=moodle",
             "boton": "Ver en Integraciones"
           },
           {

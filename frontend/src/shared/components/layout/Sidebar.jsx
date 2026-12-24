@@ -1,5 +1,5 @@
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, lazy, Suspense } from 'react';
 import {
   SquaresFour, Users, UserCheck, Stamp, Package, ChartLineUp, Gear, SignOut,
   Moon, Sun, CaretLeft, CaretRight, UserCircle,
@@ -12,7 +12,7 @@ import {
   GraduationCap, Warning, Certificate, ClipboardText, ChatsCircle, Kanban, ClockCounterClockwise, SlidersHorizontal, Key, Timer, WarningDiamond, ArrowsLeftRight,
   CalendarCheck, ArrowCounterClockwise, LinkSimple, EnvelopeSimple,
   Books, ChalkboardTeacher, ChartBar, ChartPieSlice, Code, CurrencyEur, Funnel, HandCoins, House, ListChecks, Megaphone, QrCode, Student, Tree, TrendDown, TrendUp,
-  MoneyWavy, UploadSimple,
+  MoneyWavy, UploadSimple, Desktop,
 } from '@phosphor-icons/react';
 import { linksPagoEncendidos } from '@/shared/lib/linksPago';
 import { funcionEncendida } from '@/shared/lib/funcionesDelServidor';
@@ -38,6 +38,8 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { soloSupervisaTutores } from '@/shared/lib/soloSupervisaTutores';
 import { reagruparMenu } from './bloquesDelMenu';
 import { MARCA } from '@/shared/config/marca';
+
+const BotonTelefono = lazy(() => import('@/modules/zadarma/components/BotonTelefono'));
 
 
 const ROLE_LABELS = { superadmin: 'Superadmin', admin: 'Admin', gestor: 'Gestor', lider_equipo: 'Líder de equipo', soporte: 'Soporte', tutor: 'Tutor', colaborador: 'Colaborador', tutor_redactor: 'Tutor redactor' };
@@ -114,6 +116,8 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
           // Sin recorte por rol: cada gestora enlaza SU numero, y el servidor solo
           // la deja tocar el suyo.
           { to: '/whatsapp/conexion', label: 'Conexión', icon: QrCode, permiso: 'whatsapp.usar' },
+          // La app de Windows para conectar el WhatsApp (CRM#1572): bajarla y ver cómo va.
+          { to: '/whatsapp/app-escritorio', label: 'App de escritorio', icon: Desktop, permiso: 'whatsapp.usar' },
           { to: '/whatsapp/plantillas', label: 'Plantillas', icon: ChatText, permiso: 'whatsapp.plantillas' },
           // El servidor pide usarlo, supervisarlo o verlo (#631; `whatsapp.banco`, el project
           // manager, Diego 04/11: «el project manager ve todo», con las líneas de sus campus).
@@ -162,7 +166,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
       // Sale cuando el SERVIDOR lo tiene encendido (MONITASK_ACTIVO → `/auth/me` →
       // `funciones.monitask`), también en producción (gemela de CRM#236). Antes iba
       // detrás de SOLO_EN_PRUEBAS y en producción no salía nunca, aunque se encendiera.
-      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], statusTag: 'Pruebas', permiso: 'monitask.view', funcion: 'monitask' },
+      { to: '/equipo/actividad', label: 'Actividad', icon: ChartBar, roles: ['admin', 'superadmin'], permiso: 'monitask.view', funcion: 'monitask' },
     ],
   },
   {
@@ -331,6 +335,7 @@ export function construirSecciones(certifexPanel = CERTIFEX_PANEL) {
     icon: PlugsConnected,
     items: [
       { to: '/conexion/mcp', label: 'MCP', icon: Robot, accesoMcp: true },
+      { to: '/conexion/lectura-mensajes', label: 'Lectura de mensajes con IA', icon: Robot, roles: ['admin', 'superadmin'], permiso: 'connectors.view' },
       // #335, como en MultiCRM: los cursos, alumnos y recursos de los Moodle de cada campus.
       // En el menú, «Moodle › Cursos y alumnos» (apartado Moodle, Diego 25/11: `bloquesDelMenu.js`).
       { to: '/conexion/moodle', label: 'Moodle', icon: GraduationCap, roles: ['admin', 'superadmin'], permiso: 'moodle.view' },
@@ -1133,6 +1138,11 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
           {conRecorrido && <VerRecorrido id="menu-bloques" compacto />}
         </div>
       )}
+
+      {/* Llamar desde el CRM (Zadarma): solo lo ve quien tiene extensión. */}
+      <Suspense fallback={null}>
+        <BotonTelefono enMenu plegado={collapsed} onAbrir={onNavigate} />
+      </Suspense>
 
       {/* Nav — secciones colapsables. El estado se persiste en localStorage por
           sección. Por defecto se abre la sección que contiene la ruta activa

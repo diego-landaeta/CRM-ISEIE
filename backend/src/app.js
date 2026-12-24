@@ -16,6 +16,7 @@ import productsModule from './modules/products/index.js';
 import conversionsModule from './modules/conversions/index.js';
 import salesModule from './modules/sales/index.js';
 import whatsappModule from './modules/whatsapp/index.js';
+import whatsappAppModule from './modules/whatsapp-app/index.js';
 import zadarmaModule from './modules/zadarma/index.js';
 import tutoresModule from './modules/tutores/index.js';
 import consultasModule from './modules/consultas/index.js';
@@ -134,6 +135,7 @@ import { startWooCommerceSyncScheduler } from './jobs/wooCommerceSyncScheduler.j
 import { startStripePaymentsSyncScheduler } from './jobs/stripePaymentsSyncScheduler.js';
 import { startPaypalCobrosSyncScheduler } from './jobs/paypalCobrosSyncScheduler.js';
 import { startMonitaskSyncScheduler } from './jobs/monitaskSyncScheduler.js';
+import { startZadarmaSaldoScheduler } from './jobs/zadarmaSaldoScheduler.js';
 import { startStripeDisputasScheduler } from './jobs/stripeDisputasScheduler.js';
 import { startImpagoScheduler } from './jobs/impagoScheduler.js';
 import { startTutorCommissionsScheduler } from './jobs/tutorCommissionsScheduler.js';
@@ -240,6 +242,11 @@ app.use('/api/github/webhook', soloConModulo(() => tareasActivas() && githubTabl
 app.use('/api/stripe-webhook', express.raw({ type: 'application/json', limit: '2mb' }));
 // Igual el de PayPal (#766): la firma se comprueba con el cuerpo tal cual llegó.
 app.use('/api/paypal-webhook', express.raw({ type: 'application/json', limit: '1mb' }));
+
+// El archivo de un mensaje que sube la app de escritorio (gemela de CRM#1572), en bruto
+// y sea del tipo que sea (un .json de un alumno no puede pasar por express.json).
+// 19 MB: por debajo de los 20 MB de Nginx, para que lo que no quepa lo diga la app.
+app.use('/api/whatsapp-app/app/adjunto', express.raw({ type: () => true, limit: '19mb' }));
 
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
@@ -373,6 +380,8 @@ const conInterruptor = (mod, encendido, { siFalla = true } = {}) => ({ ...mod, e
 const MODULES = [
   authModule,
   whatsappModule,
+  // La app de escritorio de WhatsApp de los comerciales (gemela de CRM#1572): su clave y los chats que manda.
+  whatsappAppModule,
   // Zadarma (gemela de CRM#137): llamar por la centralita, el registro de cada llamada y su
   // reporte. Migración 395. En producción, apagado hasta ZADARMA_EN_PRODUCCION=1 (404,
   // también el aviso); encendido, no hace nada en un campus sin credenciales.
@@ -677,6 +686,8 @@ if (process.env.NODE_ENV !== 'test') {
     // Monitask (#236): cada noche, solo con MONITASK_ACTIVO=1.
     try {
       startMonitaskSyncScheduler();
+    // Zadarma: un correo al día a quien diga la tarjeta cuando queda poco saldo.
+    startZadarmaSaldoScheduler();
     } catch (err) {
       logger.error({ err }, 'Monitask: la sincronización nocturna falló al arrancar');
     }
