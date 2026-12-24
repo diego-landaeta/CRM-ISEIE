@@ -76,6 +76,8 @@ export function secretoVisible(value) {
       // Cuenta de servicio de Google (GA4, Search Console): el ID de la clave, que es
       // lo que enseña Google Cloud en «Claves». Nunca un trozo de `private_key`.
       if (o?.type === 'service_account') return String(o.private_key_id || o.client_email || '····');
+      // La app de Meta (#842, gemela de CRM#1209): la cola del secreto, no la del JSON.
+      if (o && typeof o.app_secret === 'string' && o.app_secret.length >= 4) return o.app_secret;
     } catch { /* no es JSON: vale el valor entero */ }
   }
   return texto;
@@ -103,6 +105,22 @@ export function marcarUso(service, projectId = null) {
 export async function upsert({ project_id, service, value, metadata }) {
   const { encrypted, iv, authTag } = encrypt(value);
   const pId = project_id || null;
+  // Sin campus (la app de Meta, #842; el Brevo global) el UNIQUE (project_id, service)
+  // no salta: en Postgres dos NULL no chocan, y cada guardado dejaria otra fila
+  // activa de la que `getDecryptedValue` coge una cualquiera. Se actualiza la que hay.
+  if (pId === null) {
+    const { rows: hechas } = await query(
+      `UPDATE api_credentials
+          SET encrypted_value = $2, iv = $3, auth_tag = $4,
+              metadata = COALESCE($5::jsonb, metadata), active = true, updated_at = NOW()
+        WHERE id = (SELECT id FROM api_credentials
+                     WHERE project_id IS NULL AND service = $1
+                     ORDER BY active DESC, updated_at DESC LIMIT 1)
+        RETURNING id, project_id, service, metadata, active, created_at, updated_at`,
+      [service, encrypted, iv, authTag, metadata ? JSON.stringify(metadata) : null]
+    );
+    if (hechas[0]) return { ...hechas[0], masked_value: maskSecret(secretoVisible(value)) };
+  }
   const { rows } = await query(
     `INSERT INTO api_credentials (project_id, service, encrypted_value, iv, auth_tag, metadata)
      VALUES ($1, $2, $3, $4, $5, $6)

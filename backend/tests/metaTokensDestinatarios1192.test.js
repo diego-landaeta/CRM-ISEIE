@@ -211,7 +211,7 @@ describe('a quién llega el aviso de un token de Meta (#1192)', () => {
     const r = await _internals.revisarCuenta({
       tipo: 'meta_ads', id: cuenta.id, project_id: cuenta.project_id, nombre: 'Cuenta de prueba',
       tokenCifrado: cuenta.access_token_enc, expiresAtGuardada: null, proyecto: null,
-    }, new Date(), []);
+    }, new Date(), [], { aviso_dias: 7, renovar_dias: 40, app: { appId: 'app-de-prueba', appSecret: 'secreto-de-prueba' } });
     expect(r).toMatchObject({ ok: false, avisos: [] });
     expect(await avisosDe(cuentas[VACIO])).toHaveLength(0);
     expect(correos.sendEmail).not.toHaveBeenCalled();
