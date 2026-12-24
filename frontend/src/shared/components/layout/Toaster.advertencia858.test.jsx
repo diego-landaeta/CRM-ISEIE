@@ -20,10 +20,10 @@ describe('Toaster · las tres maneras de avisar', () => {
     render(<Toaster />);
     act(() => { toast({ title: 'Comisión ya pagada', description: 'Regularízala a mano.', variant: 'warning' }); });
     const caja = cajaDe('Comisión ya pagada');
-    expect(caja.className).toContain('bg-amber-50');
+    expect(caja.className).toContain('bg-warning-soft');
     expect(caja.className).not.toContain('bg-card');
-    expect(caja.querySelector('.text-emerald-500')).toBeNull();
-    expect(caja.querySelector('.text-amber-500')).not.toBeNull();
+    expect(caja.querySelector('.text-success-soft-foreground')).toBeNull();
+    expect(caja.querySelector('.text-warning-soft-foreground')).not.toBeNull();
   });
 
   it('un éxito sigue saliendo como siempre', () => {
@@ -31,6 +31,6 @@ describe('Toaster · las tres maneras de avisar', () => {
     act(() => { toast({ title: 'Pago eliminado' }); });
     const caja = cajaDe('Pago eliminado');
     expect(caja.className).toContain('bg-card');
-    expect(caja.querySelector('.text-emerald-500')).not.toBeNull();
+    expect(caja.querySelector('.text-success-soft-foreground')).not.toBeNull();
   });
 });
