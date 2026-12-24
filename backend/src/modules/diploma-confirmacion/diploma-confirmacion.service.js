@@ -491,5 +491,3 @@ async function avisarAdministracion(centro, title, message, matriculaId) {
     if (process.env.NODE_ENV === 'test') console.error('avisarAdministracion (#676):', err);
   }
 }
-
-
