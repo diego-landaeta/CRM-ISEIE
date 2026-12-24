@@ -388,7 +388,7 @@ export default function DashboardPage() {
                 </div>
                 {total === 0 ? (
                   <div className="h-[220px] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground">Sin datos aun</p>
+                    <p className="text-xs text-muted-foreground">Sin datos aún</p>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={200} minHeight={180}>
@@ -414,7 +414,7 @@ export default function DashboardPage() {
                 </div>
                 {channelBarData.length === 0 ? (
                   <div className="h-[220px] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground">Sin datos aun</p>
+                    <p className="text-xs text-muted-foreground">Sin datos aún</p>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={200} minHeight={180}>
@@ -566,7 +566,7 @@ export default function DashboardPage() {
               <EmptyState
                 icon={Users}
                 title="Sin prospectos registrados"
-                description="Aun no hay prospectos para este proyecto. Apareceran aqui cuando alguien complete un formulario o llegue via webhook."
+                description="Aún no hay prospectos en este proyecto. Saldrán aquí cuando alguien rellene un formulario de la web o los crees tú."
                 action={
                   <button
                     onClick={() => navigate('/leads')}
