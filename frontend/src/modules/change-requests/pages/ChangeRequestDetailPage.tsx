@@ -15,6 +15,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
+import { MARCA } from '@/shared/config/marca';
 
 const SignaturePad = lazy(() => import('../components/SignaturePad'));
 const RfcPrintTemplate = lazy(() => import('../components/RfcPrintTemplate'));
@@ -452,7 +453,7 @@ export default function ChangeRequestDetailPage() {
 
       {/* Documento imprimible — invisible en pantalla, visible solo en @media print. */}
       <Suspense fallback={null}>
-        <RfcPrintTemplate rfc={rfc} orgName="CRM 360" />
+        <RfcPrintTemplate rfc={rfc} orgName={MARCA} />
       </Suspense>
 
       <ConfirmDialog

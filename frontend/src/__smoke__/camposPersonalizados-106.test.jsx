@@ -11,6 +11,7 @@ import { render, screen, fireEvent, act, cleanup } from '@testing-library/react'
 */
 
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => true }) }));
 vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => ({ activeProject: { id: 1, nombre: 'ISEIE' } }) }));
 vi.mock('@/shared/api/client', () => ({
   default: {
