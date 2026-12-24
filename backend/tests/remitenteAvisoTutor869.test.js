@@ -16,7 +16,7 @@ import jwt from 'jsonwebtoken';
  *   · «Probar» manda una prueba a quien pulsa y dice en castellano si Brevo no
  *     tiene verificado el remitente.
  *
- * Contra la base LOCAL (tests/setup.js), con la migración 402. `sendEmail`,
+ * Contra la base LOCAL (tests/setup.js), con la migración 405. `sendEmail`,
  * doblado: no sale nada.
  *
  *   npx vitest run tests/remitenteAvisoTutor869.test.js
