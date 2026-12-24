@@ -16,7 +16,7 @@ interface Props {
 }
 
 // Selector multi-proyecto con búsqueda y checkboxes.
-// "Sólo activo" = selected vacío (la página decide qué hacer).
+// "Solo activo" = selected vacío (la página decide qué hacer).
 export default function MultiProjectPicker({
   projects,
   selected,
@@ -47,7 +47,7 @@ export default function MultiProjectPicker({
 
   const label =
     selected.length === 0
-      ? 'Sólo proyecto activo'
+      ? 'Solo proyecto activo'
       : selected.length === projects.length
       ? `Todos (${projects.length})`
       : `${selected.length} proyecto${selected.length > 1 ? 's' : ''}`;
@@ -80,7 +80,7 @@ export default function MultiProjectPicker({
             <div className="flex items-center gap-2 mt-2">
               <button type="button" onClick={() => onChange([])}
                 className="flex-1 h-7 rounded text-[11px] font-medium border border-border bg-card hover:bg-muted">
-                Sólo activo
+                Solo activo
               </button>
               <button type="button" onClick={() => onChange(projects.map((p) => p.id))}
                 className="flex-1 h-7 rounded text-[11px] font-medium border border-border bg-card hover:bg-muted">
