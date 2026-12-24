@@ -106,7 +106,7 @@ describe('Tráfico orgánico: exportar a CSV', () => {
     servidor();
     pintar();
     await waitFor(() => expect(botones()).toHaveLength(2));
-    fireEvent.change(screen.getByPlaceholderText('máster…'), { target: { value: 'máster' } });
+    fireEvent.change(screen.getByPlaceholderText('Máster…'), { target: { value: 'máster' } });
     fireEvent.click(botones()[0]);
     const lineas = (await leer(blobs[0])).slice(1).split('\r\n');
     expect(lineas).toHaveLength(2);
