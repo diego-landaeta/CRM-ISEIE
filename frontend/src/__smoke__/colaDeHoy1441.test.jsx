@@ -150,7 +150,7 @@ describe('la cola de hoy (gemela de CRM#1441)', () => {
     const onResumen = vi.fn();
     render(<MemoryRouter><ColaDeHoy onAbrir={() => {}} onResumen={onResumen} /></MemoryRouter>);
     expect(await screen.findByText('Jorge Pérez Lara')).toBeInTheDocument();
-    expect(screen.getByText(/^Cuota 3 de 10 vencida hace \d+ días · 180/)).toBeInTheDocument();
+    expect(screen.getByText(/^180.*· cuota 3 de 10 vencida hace \d+ días$/)).toBeInTheDocument();
     expect(await screen.findByText('Escribió por WhatsApp: «¿cuándo empieza?»')).toBeInTheDocument();
     expect(screen.queryByText('Otra')).toBeNull();
     expect(screen.queryByText('Leída')).toBeNull();

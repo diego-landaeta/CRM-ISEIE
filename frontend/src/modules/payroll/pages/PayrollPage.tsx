@@ -257,7 +257,7 @@ function PlanEditor({ plan, users, onSave, onClose }: PlanEditorProps) {
           </label>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={!!p.modo_comisiones} onChange={e => setP({ ...p, modo_comisiones: e.target.checked })} />
-            Cobra comisiones (calculadas en modulo de comisiones)
+            Cobra comisiones (calculadas en módulo de comisiones)
           </label>
           {p.modo_fijo != null && p.modo_fijo !== '' && p.modo_horas != null && p.modo_horas !== '' && (
           <p className="text-xs text-warning bg-warning-soft p-2 rounded">Combinacion fijo+horas es poco comun, asegurate de que es lo que quieres</p>

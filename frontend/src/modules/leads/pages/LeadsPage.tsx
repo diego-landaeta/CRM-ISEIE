@@ -530,7 +530,7 @@ export default function LeadsPage() {
     // Cambiar status a convertido si no lo esta ya
     if (lead.estado !== 'convertido') {
       try {
-        await client.patch(`/leads/${lead.id}/status`, { status: 'convertido', motivo: 'Conversion registrada desde lista' });
+        await client.patch(`/leads/${lead.id}/status`, { status: 'convertido', motivo: 'Conversión registrada desde la lista' });
       } catch {}
     }
     setConvertingLead(null);

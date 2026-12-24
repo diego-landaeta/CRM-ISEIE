@@ -6,6 +6,7 @@ import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
 import { AVISOS_LEIDOS } from '@/modules/notificaciones/api/avisos.api';
 import { cn } from '@/shared/lib/utils';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { publicarCuenta } from '@/shared/lib/cuentasDelMenu';
 import Pestanas from '@/shared/components/ui/Pestanas';
 
@@ -84,7 +85,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
             notifId: n.id,
             grupo: n.grupo || `id:${n.id}`,
             kind: !sinLeer ? 'info' : (n.type === 'lead_deleted' ? 'urgent' : 'info'),
-            title: n.veces > 1 ? `${n.title} ×${n.veces}` : n.title,
+            title: n.veces > 1 ? `${n.title}\u00a0×${n.veces}` : n.title,
             body: n.message || '',
             href: n.link_path || null,
             when: n.created_at,
@@ -324,8 +325,10 @@ export default function NotificationsBell({ collapsed = false, className = '', e
                           </span>
                           <div className="min-w-0">
                             <p className={cn('leading-snug', sinLeer ? 'font-semibold' : 'font-medium')}>{it.title}</p>
-                            <p className="truncate text-tenue">
-                              {it.body}{it.body && it.when ? ' · ' : ''}{fmtRelative(it.when)}
+                            {/* La hora va aparte: con el texto largo se cortaba lo único que cambia. */}
+                            <p className="flex gap-3 text-tenue">
+                              <span className="min-w-0 flex-1 truncate" title={it.body || undefined}>{it.body}</span>
+                              {it.when && <span className="shrink-0 tabular-nums">{conMayuscula(fmtRelative(it.when))}</span>}
                             </p>
                           </div>
                         </button>

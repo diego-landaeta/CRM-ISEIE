@@ -55,9 +55,9 @@ function Tarjeta({ titulo, cifra, detalle, ayuda }: { titulo: string; cifra: str
   return (
     // Rediseño CRM#1441: una celda de la franja, 14 px arriba y abajo y 24 a los lados
     // (16 en el móvil). Las rayas entre celdas las pone la franja.
-    <div className="min-w-0 px-4 py-3.5 lg:px-6" title={ayuda}>
+    <div className="min-w-0 px-4 py-2.5 lg:px-6 lg:py-3.5" title={ayuda}>
       <p className="truncate text-xs text-muted-foreground">{titulo}</p>
-      <p className="mt-0.5 text-xl font-semibold tabular-nums leading-tight tracking-[-0.01em]">{cifra}</p>
+      <p className="text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em] lg:mt-0.5">{cifra}</p>
       {/* Un texto se corta con «…»; las alertas de Prospectos bajan de línea (QA a 375 px, CRM#1441). */}
       <div className={`text-xs text-tenue ${typeof detalle === 'string' ? 'truncate' : ''}`}>{detalle}</div>
     </div>
@@ -75,7 +75,7 @@ function Alerta({ cifra, texto, ayuda, onClick }: {
       onClick={onClick}
       title={ayuda}
       className={cn(
-        'inline-flex items-center gap-1 rounded px-0.5 text-xs transition-colors hover:text-foreground hover:underline',
+        'inline-flex items-center gap-1 rounded text-xs transition-colors hover:text-foreground hover:underline',
         hay ? 'text-warning-soft-foreground' : 'text-tenue',
       )}
     >
@@ -162,7 +162,8 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
           titulo="Cuotas vencidas"
           cifra={euros(vencidas.importe)}
           tono={vencidas.importe > 0 ? 'peligro' : 'neutro'}
-          detalle={vencidas.importe > 0 ? `${cuantos(vencidas.personas, 'persona', 'personas')} · ver en Por cobrar` : cuantos(vencidas.personas, 'persona', 'personas')}
+          // En el móvil no cabe el enlace: la celda entera ya lleva.
+          detalle={<>{cuantos(vencidas.personas, 'persona', 'personas')}{vencidas.importe > 0 && <span className="max-sm:hidden"> · ver en Por cobrar</span>}</>}
           ayuda="Lo que ya venció y no se ha cobrado: cuotas y pagos únicos, como en «Cuentas por cobrar». Pulsa para verlas."
           onClick={() => navigate('/accounting/receivable?vencidas=1')}
         />
@@ -176,22 +177,27 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
           detalle={(
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <span>Este mes · {numero(today.nuevos_hoy || 0)} hoy</span>
+              {/* Un aviso a cero no avisa de nada: solo sale cuando hay a quién mirar. */}
+              {(Number(stats?.sin_asignar || 0) > 0 || Number(today.inactivos || 0) > 0) && (
               <span data-recorrido="hoy-alertas" className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                {stats && (
+                {Number(stats?.sin_asignar || 0) > 0 && (
                   <Alerta
-                    cifra={Number(stats.sin_asignar || 0)}
+                    cifra={Number(stats?.sin_asignar || 0)}
                     texto="Sin gestora"
                     ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
                     onClick={() => navigate('/leads?qf=sin-gestora')}
                   />
                 )}
-                <Alerta
-                  cifra={Number(today.inactivos || 0)}
-                  texto="Sin actividad"
-                  ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
-                  onClick={() => navigate('/leads?qf=sin-actividad')}
-                />
+                {Number(today.inactivos || 0) > 0 && (
+                  <Alerta
+                    cifra={Number(today.inactivos || 0)}
+                    texto="Sin actividad"
+                    ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
+                    onClick={() => navigate('/leads?qf=sin-actividad')}
+                  />
+                )}
               </span>
+              )}
             </span>
           )}
           ayuda="Prospectos entrados este mes, por su fecha de solicitud."
@@ -212,7 +218,7 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
         <CifraFranja
           titulo="Ventas nuevas"
           cifra={numero(mes.ventas)}
-          detalle={`${euros(mes.vendido)} este mes`}
+          detalle={`${euros(mes.vendido)} · este mes`}
           ayuda="Ventas cerradas este mes, por su fecha de venta."
         />
       )}
