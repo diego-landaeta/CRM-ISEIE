@@ -4,8 +4,11 @@ import {
   UsersThree, Table as TablaIcono, ListNumbers, Warning,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { runExport, type ExportFormat } from '@/shared/lib/export';
@@ -176,7 +179,7 @@ export default function BancoPage() {
     [enCurso],
   );
 
-  const campo = 'h-9 px-3 rounded-md border border-border bg-card text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  const campo = 'h-8 px-2.5 rounded-md border border-border bg-card text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   // `color-scheme` oscuro en el tema oscuro: el icono del calendario de las
   // fechas y la lista del desplegable los pinta el navegador y no siguen los
@@ -184,9 +187,9 @@ export default function BancoPage() {
   return (
     // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
     // arriba no le tapa el principio.
-    <div className="space-y-4 pb-8 dark:[color-scheme:dark] [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <Pantalla className="dark:[color-scheme:dark] max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
-        title="Banco de mensajes"
+        title={<>Banco<span className="max-sm:sr-only"> de mensajes</span></>}
         subtitle="Todo lo que ha pasado por WhatsApp, para buscarlo y guardarlo. No depende de que la sesión siga enlazada."
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -195,17 +198,17 @@ export default function BancoPage() {
                 type="button"
                 disabled={descargando}
                 onClick={() => descargar('csv')}
-                className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 inline-flex items-center gap-1.5"
               >
-                <DownloadSimple size={15} weight="bold" /> CSV
+                <DownloadSimple size={15} /> CSV
               </button>
               <button
                 type="button"
                 disabled={descargando}
                 onClick={() => descargar('xlsx')}
-                className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5"
+                className="h-8 px-3 rounded-[7px] border border-border text-sm font-medium hover:bg-muted disabled:opacity-50 inline-flex items-center gap-1.5"
               >
-                <DownloadSimple size={15} weight="bold" />
+                <DownloadSimple size={15} />
                 {descargando ? 'Preparando…' : 'Excel'}
               </button>
             </div>
@@ -214,25 +217,26 @@ export default function BancoPage() {
         }
       />
 
-      <div data-recorrido="wa-banco-vista" className="flex items-center gap-1">
-        {([['mensajes', 'Mensajes', TablaIcono], ['numeros', 'Por número', ListNumbers]] as const).map(
-          ([id, texto, Icono]) => (
+      <div data-recorrido="wa-banco-vista" className="flex items-center border-b border-border bg-card px-4 lg:px-6">
+        {([['mensajes', 'Mensajes'], ['numeros', 'Por número']] as const).map(
+          ([id, texto]) => (
             <button
               key={id}
               type="button"
               onClick={() => setVista(id)}
-              className={`h-8 px-3 rounded-lg text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${
-                vista === id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted'
+              aria-pressed={vista === id}
+              className={`-mb-px h-11 px-3 border-b-2 text-sm font-medium transition-colors ${
+                vista === id ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Icono size={14} weight="bold" /> {texto}
+              {texto}
             </button>
           ),
         )}
       </div>
 
-      <div data-recorrido="wa-banco-filtros" className="bg-card border border-border rounded-xl p-3 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
+      <FilaFiltros recorrido="wa-banco-filtros" buscador={(
+        <div className="relative min-w-48 flex-1 max-sm:basis-full">
           <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={filtros.texto || ''}
@@ -242,36 +246,25 @@ export default function BancoPage() {
             className={`${campo} w-full pl-8`}
           />
         </div>
+      )}>
         <input
           value={filtros.telefono || ''}
           onChange={(e) => setFiltros((f) => ({ ...f, telefono: e.target.value }))}
           placeholder="Número"
           aria-label="Filtrar por número"
-          className={`${campo} w-40`}
+          className={`${campo} w-32`}
         />
         {vista === 'mensajes' && (
           <>
-            <input
-              type="date"
-              value={filtros.desde || ''}
-              onChange={(e) => setFiltros((f) => ({ ...f, desde: e.target.value }))}
-              aria-label="Desde"
-              className={campo}
-            />
-            <input
-              type="date"
-              value={filtros.hasta || ''}
-              onChange={(e) => setFiltros((f) => ({ ...f, hasta: e.target.value }))}
-              aria-label="Hasta"
-              className={campo}
-            />
+            <SelectorPeriodo id="banco" valor={{ from: filtros.desde || '', to: filtros.hasta || '' }}
+              alElegir={(r) => setFiltros((f) => ({ ...f, desde: r.from, hasta: r.to }))} />
             <select
               value={filtros.direccion || ''}
               onChange={(e) => setFiltros((f) => ({ ...f, direccion: e.target.value as FiltrosBanco['direccion'] }))}
               aria-label="Sentido"
               className={campo}
             >
-              <option value="">Todo</option>
+              <option value="">Recibidos y enviados</option>
               <option value="entrante">Recibidos</option>
               <option value="saliente">Enviados</option>
             </select>
@@ -281,45 +274,45 @@ export default function BancoPage() {
           <button
             type="button"
             onClick={() => setFiltros({})}
-            className="h-9 px-3 rounded-md text-sm text-muted-foreground hover:bg-muted"
+            className="h-8 px-2.5 rounded-[7px] text-xs font-medium text-primary hover:underline"
           >
             Quitar filtros
           </button>
         )}
-      </div>
+      </FilaFiltros>
 
       {error && (
-        <div className="flex items-start gap-2.5 p-3 rounded-lg border border-destructive/30 bg-destructive-soft text-sm text-destructive-soft-foreground">
-          <Warning size={16} weight="bold" className="flex-shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2.5 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">
+          <Warning size={16} className="flex-shrink-0 mt-0.5" />
           {error}
         </div>
       )}
 
       {vista === 'numeros' ? (
-        <div data-recorrido="wa-banco-lista" className="bg-card border border-border rounded-xl overflow-hidden">
+        <div data-recorrido="wa-banco-lista" className="border-b border-border bg-card overflow-hidden">
           {cargando ? (
             <p className="text-sm text-muted-foreground text-center py-10">Cargando…</p>
           ) : !numeros.length ? (
             <EmptyState icon={ListNumbers} title="Ningún número" description="Con estos filtros no sale ninguno." />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
               {/* El resumen trae como mucho 500 numeros. Decirlo en vez de
                   cortar sin avisar: una lista recortada en silencio parece
                   completa, y aqui eso significaria dar por hecho que un numero
                   no existe cuando si esta. */}
               {numeros.length >= 500 && (
-                <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border">
+                <p className="px-4 py-2 text-xs text-muted-foreground border-b border-border lg:px-6">
                   Se enseñan los 500 números con actividad más reciente. Si buscas uno concreto, fíltralo arriba.
                 </p>
               )}
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left">
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Número</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Quién</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground text-right">Mensajes</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Desde</th>
-                    <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Hasta</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Número</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Quién</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground text-right">Mensajes</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Desde</th>
+                    <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Hasta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -339,7 +332,7 @@ export default function BancoPage() {
                       </td>
                       <td className="px-4 py-2.5">
                         <span className="inline-flex items-center gap-1.5">
-                          {n.es_grupo && <UsersThree size={13} weight="bold" className="text-muted-foreground" />}
+                          {n.es_grupo && <UsersThree size={13} className="text-muted-foreground" />}
                           {n.quien || <span className="text-muted-foreground">—</span>}
                         </span>
                       </td>
@@ -355,7 +348,7 @@ export default function BancoPage() {
         </div>
       ) : (
         <>
-          <div data-recorrido="wa-banco-lista" className="bg-card border border-border rounded-xl overflow-hidden">
+          <div data-recorrido="wa-banco-lista" className="border-b border-border bg-card overflow-hidden">
             {cargando ? (
               <p className="text-sm text-muted-foreground text-center py-10">Cargando…</p>
             ) : !filas.length ? (
@@ -365,16 +358,16 @@ export default function BancoPage() {
                 description={hayFiltros ? 'Con estos filtros no sale ninguno.' : 'Todavía no ha entrado ni salido nada por WhatsApp.'}
               />
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border text-left">
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground whitespace-nowrap">Fecha</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Número</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Quién</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Sentido</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Tipo</th>
-                      <th className="px-4 py-2.5 text-xs font-bold uppercase text-muted-foreground">Texto</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground whitespace-nowrap">Fecha</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Número</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Quién</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Sentido</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Tipo</th>
+                      <th className="px-4 py-2.5 text-xs font-medium text-muted-foreground">Texto</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -384,13 +377,13 @@ export default function BancoPage() {
                         <td className="px-4 py-2.5 whitespace-nowrap tabular-nums">{m.telefono}</td>
                         <td className="px-4 py-2.5">
                           <span className="inline-flex items-center gap-1.5">
-                            {m.es_grupo && <UsersThree size={13} weight="bold" className="text-muted-foreground" />}
+                            {m.es_grupo && <UsersThree size={13} className="text-muted-foreground" />}
                             {m.quien || <span className="text-muted-foreground">—</span>}
                           </span>
                           {/* En un grupo hace falta saber quien lo dijo: sin
                               esto todos los mensajes salen iguales. */}
                           {m.participante_nombre && (
-                            <span className="block text-[11px] text-muted-foreground">{m.participante_nombre}</span>
+                            <span className="block text-xs text-muted-foreground">{m.participante_nombre}</span>
                           )}
                         </td>
                         <td className="px-4 py-2.5 whitespace-nowrap">
@@ -404,7 +397,7 @@ export default function BancoPage() {
                             {m.texto || <span className="text-muted-foreground">—</span>}
                           </span>
                           {m.con_adjunto && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground mt-0.5">
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                               <Paperclip size={11} weight="bold" />
                               {m.nombre_archivo || 'archivo'}
                             </span>
@@ -419,7 +412,7 @@ export default function BancoPage() {
           </div>
 
           {paginas > 1 && (
-            <div className="flex items-center justify-between text-sm">
+            <div className="flex items-center justify-between border-b border-border px-4 py-2.5 text-sm lg:px-6">
               <span className="text-muted-foreground tabular-nums">
                 {total} mensajes · página {pagina} de {paginas}
               </span>
@@ -428,23 +421,23 @@ export default function BancoPage() {
                   type="button"
                   disabled={pagina <= 1}
                   onClick={() => setPagina((p) => p - 1)}
-                  className="h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                  className="h-8 px-2.5 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
                 >
-                  <ArrowLeft size={13} weight="bold" /> Anterior
+                  <ArrowLeft size={13} /> Anterior
                 </button>
                 <button
                   type="button"
                   disabled={pagina >= paginas}
                   onClick={() => setPagina((p) => p + 1)}
-                  className="h-8 px-2.5 rounded-md border border-border bg-card hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
+                  className="h-8 px-2.5 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1"
                 >
-                  Siguiente <ArrowRight size={13} weight="bold" />
+                  Siguiente <ArrowRight size={13} />
                 </button>
               </div>
             </div>
           )}
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }

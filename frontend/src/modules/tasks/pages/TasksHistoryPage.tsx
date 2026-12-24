@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowClockwise, ArrowLeft, CaretLeft, CaretRight, CheckCircle, MagnifyingGlass,
+  ArrowClockwise, CaretLeft, CaretRight, CheckCircle, MagnifyingGlass,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import Select from '@/shared/components/ui/Select';
+import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { Button } from '@/shared/components/ui/button';
-import { inputClass } from '@/shared/lib/ui';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import * as tasksApi from '../api/tasks.api';
 import { OPCIONES_VER, vistaInicialDe, type VerTablero } from '../lib/taskUi';
 import {
@@ -145,42 +146,44 @@ export default function TasksHistoryPage() {
 
   if (!canViewOwn && !canViewAll) {
     return (
-      <div className="space-y-4">
+      <Pantalla>
         <PageHeader title="Historial de tareas" />
-        <p className="text-sm text-muted-foreground">
+        <p className="px-4 py-6 text-sm text-muted-foreground lg:px-6">
           Tu rol no tiene acceso al tablero de tareas. Si lo necesitas, pídeselo a quien gestiona los roles.
         </p>
-      </div>
+      </Pantalla>
     );
   }
 
   const total = paginacion?.total ?? filas.length;
   const totalPaginas = paginacion?.totalPages ?? 1;
 
+  // Rediseño CRM#1441: el periodo como chips, sin dejar de ser pestañas; el buscador, como el de Cobros.
+  const segmento = (on: boolean) => `inline-flex h-8 items-center whitespace-nowrap px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40 [&+&]:border-l [&+&]:border-border ${tonoElegido(on)}`;
+
   return (
-    <div className="space-y-4">
+    <Pantalla>
       <PageHeader
         title="Historial de tareas"
         subtitle="Lo hecho: quién lo hizo, quién lo cerró y cuándo"
+        backTo="/tareas"
+        backLabel="Volver al tablero"
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas')} aria-label="Volver al tablero">
-              <ArrowLeft size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Volver al tablero</span>
-            </Button>
-            <Button variant="outline" size="icon" className="h-9 w-9" onClick={cargar} aria-label="Recargar">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+            <Button variant="outline" size="icon" onClick={cargar} aria-label="Recargar">
               <ArrowClockwise size={16} />
             </Button>
           </div>
         )}
       />
 
-      <div className="bg-card border border-border rounded-lg p-3 space-y-2.5">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del historial">
-          <div className="relative flex-1 min-w-[11rem]">
-            <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <div className="border-b border-border bg-card">
+        <div className="fila-desliza flex flex-wrap items-center gap-2 px-4 py-2.5 lg:px-6" role="group" aria-label="Filtros del historial">
+          <label className="relative min-w-[11rem] flex-1">
+            <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar en título o descripción…"
-              aria-label="Buscar" className={`${inputClass} pl-9`} />
-          </div>
+              aria-label="Buscar" className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-2.5 text-sm placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+          </label>
           <Select<VerTablero> value={ver} onChange={setVer} options={[...OPCIONES_VER]} ariaLabel="Ver" size="sm" className="w-36" />
           <Select<number | ''>
             value={personaId}
@@ -205,22 +208,22 @@ export default function TasksHistoryPage() {
             />
           )}
           <div className="flex flex-wrap items-center gap-1.5">
-            <div role="tablist" aria-label="Periodo" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
+            <div role="tablist" aria-label="Periodo" className="inline-flex overflow-hidden rounded-[7px] border border-border">
               {PERIODOS.map((p) => (
                 <button key={p.value} type="button" role="tab" aria-selected={tipoPeriodo === p.value}
                   onClick={() => { setTipoPeriodo(p.value); setReferencia(hoyEnOficina()); }}
-                  className={`px-2.5 py-1.5 rounded font-medium whitespace-nowrap ${tipoPeriodo === p.value ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                  className={segmento(tipoPeriodo === p.value)}>
                   {p.label}
                 </button>
               ))}
             </div>
             {tipoPeriodo !== 'todo' && (
               <>
-                <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`${PASO_DE[tipoPeriodo]} anterior`}
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={`${PASO_DE[tipoPeriodo]} anterior`}
                   onClick={() => setReferencia((r) => moverReferencia(tipoPeriodo, r, -1))}>
                   <CaretLeft size={14} />
                 </Button>
-                <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={`${PASO_DE[tipoPeriodo]} siguiente`}
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={`${PASO_DE[tipoPeriodo]} siguiente`}
                   onClick={() => setReferencia((r) => moverReferencia(tipoPeriodo, r, 1))}>
                   <CaretRight size={14} />
                 </Button>
@@ -228,15 +231,16 @@ export default function TasksHistoryPage() {
             )}
           </div>
         </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite" data-testid="resumen-historial">
+        <p className="border-t border-border/60 px-4 py-2 text-xs text-muted-foreground lg:px-6" aria-live="polite" data-testid="resumen-historial">
           {cargando ? 'Cargando…' : `${etiquetaDePeriodo(tipoPeriodo, rango)} · ${total} ${total === 1 ? 'tarea hecha' : 'tareas hechas'}`}
         </p>
       </div>
 
       {!error && porPersona.length > 0 && (
-        <section aria-label="Por integrante" className="space-y-1.5">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Por integrante</h2>
-          <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" data-testid="fichas-por-integrante">
+        // Una cifra por persona, en franja (rediseño, gemela de CRM#1441): pulsarla filtra.
+        <section aria-label="Por integrante" className="border-b border-border bg-card">
+          <h2 className="px-4 pt-3 text-xs text-tenue lg:px-6">Por integrante</h2>
+          <div className="flex overflow-x-auto" data-testid="fichas-por-integrante">
             {fichas.map((f) => {
               const elegida = personaId === f.id;
               const esYo = f.id === yo;
@@ -247,13 +251,13 @@ export default function TasksHistoryPage() {
                   aria-pressed={elegida}
                   title={elegida ? 'Quitar el filtro de persona' : `Ver solo lo que hizo ${esYo ? 'yo' : f.nombre}`}
                   onClick={() => setPersonaId((actual) => alternarPersona(actual, f.id))}
-                  className={`flex-shrink-0 min-w-[8.5rem] max-w-[14rem] rounded-lg border px-3 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${elegida
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border bg-card hover:bg-muted'}`}
+                  className={`min-w-[8.5rem] max-w-[14rem] flex-shrink-0 border-r border-border/60 px-4 py-2.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6 ${elegida
+                    ? 'bg-info-soft'
+                    : 'hover:bg-muted/40'}`}
                 >
-                  <span className="block truncate text-xs font-medium text-muted-foreground">{esYo ? 'Yo' : f.nombre}</span>
-                  <span className="block text-lg font-semibold tabular-nums leading-tight">
-                    {f.total} <span className="text-xs font-normal text-muted-foreground">{f.total === 1 ? 'tarea' : 'tareas'}</span>
+                  <span className={`block truncate text-xs ${elegida ? 'text-primary' : 'text-muted-foreground'}`}>{esYo ? 'Yo' : f.nombre}</span>
+                  <span className="block text-xl font-semibold tabular-nums leading-tight tracking-[-0.01em]">
+                    {f.total} <span className="text-xs font-normal text-tenue">{f.total === 1 ? 'tarea' : 'tareas'}</span>
                   </span>
                 </button>
               );
@@ -263,30 +267,31 @@ export default function TasksHistoryPage() {
       )}
 
       {error ? (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3">
-          <p className="font-semibold text-sm">No se pudo cargar el historial</p>
-          <p className="text-xs">{error}</p>
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">
+          <p className="font-semibold">No se pudo cargar el historial</p>
+          <p>{error}</p>
           <Button size="sm" variant="outline" onClick={cargar}>
-            <ArrowClockwise size={14} className="mr-1.5" /> Reintentar
+            <ArrowClockwise size={14} aria-hidden="true" /> Reintentar
           </Button>
         </div>
       ) : cargando && filas.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">Cargando el historial…</p>
       ) : filas.length === 0 ? (
-        <div className="bg-card border border-border rounded-lg p-10 text-center space-y-2">
+        <div className="space-y-2 px-4 py-10 text-center lg:px-6">
           <p className="text-sm font-semibold">No hay tareas hechas con estos filtros</p>
           <p className="text-sm text-muted-foreground">Cuando alguien pase una tarea a «Hecha», saldrá aquí.</p>
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-lg overflow-hidden">
-          <ul className="divide-y divide-border" data-testid="historial-tareas">
+        // Una tarea por fila, de borde a borde.
+        <div className="bg-card">
+          <ul data-testid="historial-tareas">
             {filas.map((f) => (
-              <li key={f.id} className="p-4 flex flex-col lg:flex-row lg:items-center gap-2 lg:gap-4">
+              <li key={f.id} className="flex flex-col gap-2 border-b border-border/60 px-4 py-3 lg:flex-row lg:items-center lg:gap-4 lg:px-6">
                 <div className="min-w-0 flex-1 space-y-1">
                   <button
                     type="button"
                     onClick={() => navigate(`/tareas?id=${f.id}`)}
-                    className="text-left text-sm font-semibold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+                    className="rounded text-left text-sm font-medium hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
                   >
                     {f.title}
                   </button>
@@ -298,17 +303,17 @@ export default function TasksHistoryPage() {
                 </div>
                 <dl className="grid grid-cols-3 gap-3 text-xs lg:w-[32rem] lg:flex-shrink-0">
                   <div>
-                    <dt className="font-semibold text-muted-foreground">La hizo</dt>
+                    <dt className="text-tenue">La hizo</dt>
                     <dd>{f.assigned_to_name || 'Sin responsable'}</dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-muted-foreground">La cerró</dt>
+                    <dt className="text-tenue">La cerró</dt>
                     <dd className="inline-flex items-center gap-1">
                       <CheckCircle size={12} className="text-success" aria-hidden /> {f.completed_by_name || '—'}
                     </dd>
                   </div>
                   <div>
-                    <dt className="font-semibold text-muted-foreground">Cuándo</dt>
+                    <dt className="text-tenue">Cuándo</dt>
                     <dd className="tabular-nums">{fechaYHora(f.completed_at)}</dd>
                   </div>
                 </dl>
@@ -316,13 +321,13 @@ export default function TasksHistoryPage() {
             ))}
           </ul>
           {totalPaginas > 1 && (
-            <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2 text-xs text-muted-foreground lg:px-6">
               <span>Página {pagina} de {totalPaginas}</span>
               <div className="flex gap-1.5">
-                <Button type="button" variant="outline" size="sm" className="h-7" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
+                <Button type="button" variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
                   Anterior
                 </Button>
-                <Button type="button" variant="outline" size="sm" className="h-7" disabled={pagina >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>
+                <Button type="button" variant="outline" size="sm" disabled={pagina >= totalPaginas} onClick={() => setPagina((p) => p + 1)}>
                   Siguiente
                 </Button>
               </div>
@@ -330,6 +335,6 @@ export default function TasksHistoryPage() {
           )}
         </div>
       )}
-    </div>
+    </Pantalla>
   );
 }

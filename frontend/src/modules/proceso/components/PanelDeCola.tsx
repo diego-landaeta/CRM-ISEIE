@@ -154,7 +154,7 @@ export default function PanelDeCola({
               hace falta: «el 5 % solo aplica en máster y diplomado». */}
           {fila.paso_nota && (
             <div className="rounded-md border border-border bg-muted/40 px-3 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Para este paso</p>
+              <p className="text-xs font-bold text-muted-foreground">Para este paso</p>
               <p className="mt-0.5 text-normal">{fila.paso_nota}</p>
             </div>
           )}

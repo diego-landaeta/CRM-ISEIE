@@ -52,55 +52,55 @@ export function EquiposConfig() {
   }
 
   return (
-    <section className="space-y-3">
-      <p className="text-sm text-muted-foreground">
+    <section className="bg-card">
+      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
         Cada equipo es de una empresa. Sus cargos tienen un <strong>nivel</strong>: se asignan tareas a quien tiene un nivel
         menor; el nivel más bajo solo se crea las suyas. Admin y superadmin asignan en todos.
       </p>
-      <form onSubmit={crear} className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-end gap-2">
+      <form onSubmit={crear} className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-2.5 lg:px-6">
         <div className="flex-1 min-w-[12rem]">
-          <label className="block text-xs font-semibold mb-1">Nuevo equipo</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Nuevo equipo</label>
           <input value={nuevo.name} onChange={(e) => setNuevo({ ...nuevo, name: e.target.value })} maxLength={80}
             placeholder="Desarrollo y SEO, Temarios…" className={inputClass} />
         </div>
         {empresas.length > 1 && (
           <div>
-            <label className="block text-xs font-semibold mb-1">Empresa</label>
+            <label className="mb-1 block text-xs text-muted-foreground">Empresa</label>
             <Select<number> value={nuevo.issuer_id} onChange={(v) => setNuevo({ ...nuevo, issuer_id: v })}
               options={empresas.map((e) => ({ value: e.id, label: e.razon_social }))} ariaLabel="Empresa" size="sm" className="w-56" />
           </div>
         )}
         <div>
-          <label className="block text-xs font-semibold mb-1">Color</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Color</label>
           <Select<string> value={nuevo.color} onChange={(v) => setNuevo({ ...nuevo, color: v })} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
         </div>
         {/* De tutores (04/11/2026): a un equipo de tutores se puede meter a tutores; se elige al crearlo.
             De tutoras redactoras (23/11/2026, CRM-ISEIE#687): su tablero aparte, solo ellas y quien lo dirige. */}
         <div>
-          <label className="block text-xs font-semibold mb-1">Tipo</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Tipo</label>
           <Select<TipoEquipo> value={nuevo.tipo} onChange={(v) => setNuevo({ ...nuevo, tipo: v })}
             options={[...OPCIONES_TIPO_NUEVO]}
             ariaLabel="Tipo de equipo" size="sm" className="w-44" />
         </div>
-        <Button type="submit" size="sm" className="h-9" disabled={!nuevo.name.trim() || !nuevo.issuer_id}>
-          <Plus size={14} className="mr-1" /> Crear
+        <Button type="submit" disabled={!nuevo.name.trim() || !nuevo.issuer_id}>
+          <Plus size={14} /> Crear
         </Button>
       </form>
 
       {equipos.length === 0 && (
-        <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">Todavía no hay equipos.</div>
+        <p className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Todavía no hay equipos.</p>
       )}
-      <ul className="space-y-2">
+      <ul>
         {equipos.map((t) => (
-          <li key={t.id} className={`bg-card border border-border rounded-lg ${t.is_active ? '' : 'opacity-60'}`}>
+          <li key={t.id} className={`border-b border-border/60 ${t.is_active ? '' : 'opacity-60'}`}>
             <button type="button" onClick={() => setAbierto(abierto === t.id ? null : t.id)}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left">
+              className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left transition-colors hover:bg-muted/40 lg:px-6">
               <span className="flex items-center gap-2 min-w-0">
                 <span className={`w-2.5 h-2.5 rounded-full ${boardColor(t.color).dot}`} aria-hidden />
-                <span className="font-semibold truncate">{t.name}</span>
+                <span className="truncate text-sm font-medium">{t.name}</span>
                 <span className="text-xs text-muted-foreground truncate">· {t.empresa}</span>
-                {etiquetaDeTipo(t.tipo) && <span className="text-[10px] uppercase font-semibold text-muted-foreground">{etiquetaDeTipo(t.tipo)}</span>}
-                {!t.is_active && <span className="text-[10px] uppercase font-semibold text-muted-foreground">Archivado</span>}
+                {etiquetaDeTipo(t.tipo) && <span className="text-xs font-medium text-muted-foreground">{etiquetaDeTipo(t.tipo)}</span>}
+                {!t.is_active && <span className="text-xs font-medium text-muted-foreground">Archivado</span>}
               </span>
               <span className="text-xs text-muted-foreground flex items-center gap-1"><Users size={13} /> {t.miembros}</span>
             </button>
@@ -134,19 +134,19 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
   };
 
   return (
-    <div className="border-t border-border p-3 space-y-4">
+    <div className="space-y-4 border-t border-border/60 bg-muted/20 px-4 py-3 lg:px-6">
       <div className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-[12rem]">
-          <label className="block text-xs font-semibold mb-1">Nombre</label>
+          <label className="mb-1 block text-xs text-muted-foreground">Nombre</label>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={80} className={inputClass} />
         </div>
-        <Button size="sm" variant="outline" className="h-9" disabled={!nombre.trim() || nombre.trim() === equipo.name}
+        <Button variant="outline" disabled={!nombre.trim() || nombre.trim() === equipo.name}
           onClick={() => hecho(() => tasksApi.updateTeam(equipo.id, { name: nombre.trim() }), 'No se pudo renombrar')}>
           Renombrar
         </Button>
-        <Button size="sm" variant="outline" className="h-9"
+        <Button variant="outline"
           onClick={() => hecho(() => tasksApi.updateTeam(equipo.id, { is_active: !equipo.is_active }), 'No se pudo cambiar')}>
-          {equipo.is_active ? <><Archive size={14} className="mr-1" /> Archivar</> : <><ArrowCounterClockwise size={14} className="mr-1" /> Recuperar</>}
+          {equipo.is_active ? <><Archive size={14} /> Archivar</> : <><ArrowCounterClockwise size={14} /> Recuperar</>}
         </Button>
       </div>
 
@@ -154,7 +154,7 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
           quién cierra una tarea no lo dice su equipo, sino si tiene supervisor. */}
 
       <div className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cargos (de más a menos nivel)</h4>
+        <h4 className="text-xs font-semibold text-muted-foreground">Cargos (de más a menos nivel)</h4>
         <ul className="space-y-1">
           {equipo.cargos.map((c) => (
             <li key={c.id} className={`flex items-center gap-2 text-sm ${c.is_active ? '' : 'opacity-60'}`}>
@@ -172,18 +172,18 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
             placeholder="Jefe de proyecto…" maxLength={60} className={`${inputClass} flex-1 min-w-[10rem]`} />
           <input value={cargoNuevo.level} onChange={(e) => setCargoNuevo({ ...cargoNuevo, level: e.target.value })}
             placeholder="Nivel (3, 1.5…)" inputMode="decimal" className={`${inputClass} w-32`} />
-          <Button size="sm" className="h-9" disabled={!cargoNuevo.name.trim() || !(Number(cargoNuevo.level.replace(',', '.')) > 0)}
+          <Button disabled={!cargoNuevo.name.trim() || !(Number(cargoNuevo.level.replace(',', '.')) > 0)}
             onClick={() => hecho(async () => {
               await tasksApi.createTeamRole(equipo.id, { name: cargoNuevo.name.trim(), level: Number(cargoNuevo.level.replace(',', '.')) });
               setCargoNuevo({ name: '', level: '' });
             }, 'No se pudo añadir el cargo')}>
-            <Plus size={14} className="mr-1" /> Añadir cargo
+            <Plus size={14} /> Añadir cargo
           </Button>
         </div>
       </div>
 
       <div className="space-y-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Quién está</h4>
+        <h4 className="text-xs font-semibold text-muted-foreground">Quién está</h4>
         {miembros.length === 0 && <p className="text-sm text-muted-foreground">Nadie todavía.</p>}
         <ul className="space-y-1">
           {miembros.map((m) => (
@@ -205,7 +205,7 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
               ariaLabel="Persona" options={[{ value: '', label: 'Añadir a…' }, ...candidatos.map((c) => ({ value: c.id as number | '', label: c.active === false ? `${c.nombre} (desactivada)` : c.nombre }))]} />
             <Select<number | ''> value={alta.roleId} onChange={(v) => setAlta({ ...alta, roleId: v })} size="sm" className="w-48"
               ariaLabel="Cargo" options={[{ value: '', label: 'Con el cargo…' }, ...cargosActivos.map((c) => ({ value: c.id as number | '', label: c.name }))]} />
-            <Button size="sm" className="h-9" disabled={!alta.userId || !alta.roleId}
+            <Button disabled={!alta.userId || !alta.roleId}
               onClick={() => hecho(async () => {
                 await tasksApi.setTeamMember(equipo.id, Number(alta.userId), Number(alta.roleId));
                 setAlta({ userId: '', roleId: '' });
