@@ -1,5 +1,6 @@
 import { useState, useRef, useId, lazy, Suspense } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
+import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Select from '@/shared/components/ui/Select';
@@ -61,6 +62,9 @@ function toSnake(label: string): string {
 
 export default function FieldDefinitionsPage() {
   const { activeProject } = useProjectContext();
+  // Ver los campos y configurarlos son dos permisos: sin el segundo, el servidor da 403 (gemela del 360).
+  const { can } = usePermission();
+  const puedeEditar = can('field_defs.edit');
   const [entity, setEntity] = useState<FieldEntity>('lead');
   const [editing, setEditing] = useState<EditingField | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FieldDefinition | null>(null);
@@ -170,7 +174,7 @@ export default function FieldDefinitionsPage() {
       <PageHeader
         title="Campos personalizados"
         subtitle={`Configura campos extra para ${tabMeta?.texto.toLowerCase() || ''} de ${activeProject?.nombre || 'este proyecto'}`}
-        actions={(
+        actions={puedeEditar && (
           <Button onClick={startCreate} disabled={!activeProject?.id} aria-label="Nuevo campo">
             <Plus size={16} aria-hidden="true" /> <span className="hidden sm:inline">Nuevo campo</span>
           </Button>
@@ -185,14 +189,20 @@ export default function FieldDefinitionsPage() {
         className="px-4 lg:px-6"
       />
 
+      {!puedeEditar && (
+        <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
+          Los crea y los cambia quien administra el CRM. Aquí ves cuáles hay y cómo salen en los formularios.
+        </p>
+      )}
+
       {loading ? (
         <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando campos…</p>
       ) : fields.length === 0 ? (
         <EmptyState
           icon={ListChecks}
           title={`Sin campos personalizados para ${tabMeta?.texto.toLowerCase()}`}
-          description="Crea campos extra para capturar datos específicos del proyecto."
-          action={(
+          description={puedeEditar ? 'Crea campos extra para capturar datos específicos del proyecto.' : 'Todavía no hay ninguno.'}
+          action={puedeEditar && (
             <Button variant="outline" onClick={startCreate}>
               <Plus size={16} aria-hidden="true" /> Crear primer campo
             </Button>
@@ -202,14 +212,16 @@ export default function FieldDefinitionsPage() {
         <ul className="divide-y divide-border border-b border-border bg-card">
           {fields.map((f, i) => (
             <li key={f.id} className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/40 lg:px-6">
-              <div className="flex flex-none flex-col">
-                <button type="button" onClick={() => move(f, 'up')} disabled={i === 0} aria-label="Subir" title="Subir" className={FLECHA}>
-                  <CaretUp size={14} aria-hidden="true" />
-                </button>
-                <button type="button" onClick={() => move(f, 'down')} disabled={i === fields.length - 1} aria-label="Bajar" title="Bajar" className={FLECHA}>
-                  <CaretDown size={14} aria-hidden="true" />
-                </button>
-              </div>
+              {puedeEditar && (
+                <div className="flex flex-none flex-col">
+                  <button type="button" onClick={() => move(f, 'up')} disabled={i === 0} aria-label="Subir" title="Subir" className={FLECHA}>
+                    <CaretUp size={14} aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => move(f, 'down')} disabled={i === fields.length - 1} aria-label="Bajar" title="Bajar" className={FLECHA}>
+                    <CaretDown size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{f.label}</span>
@@ -223,14 +235,16 @@ export default function FieldDefinitionsPage() {
                   )}
                 </p>
               </div>
-              <div className="flex flex-none items-center gap-1">
-                <Button variant="ghost" size="icon" onClick={() => startEdit(f)} aria-label="Editar campo" title="Editar campo">
-                  <PencilSimple size={16} aria-hidden="true" />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(f)} aria-label="Eliminar campo" title="Eliminar campo" className="hover:bg-destructive-soft hover:text-destructive-soft-foreground">
-                  <Trash size={16} aria-hidden="true" />
-                </Button>
-              </div>
+              {puedeEditar && (
+                <div className="flex flex-none items-center gap-1">
+                  <Button variant="ghost" size="icon" onClick={() => startEdit(f)} aria-label="Editar campo" title="Editar campo">
+                    <PencilSimple size={16} aria-hidden="true" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(f)} aria-label="Eliminar campo" title="Eliminar campo" className="hover:bg-destructive-soft hover:text-destructive-soft-foreground">
+                    <Trash size={16} aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -290,9 +304,16 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando
     onChange({ ...field, ...diff });
   }
 
+  // El texto se guarda tal cual se escribe: rehacerlo desde las opciones limpias se comía
+  // el salto de línea y no dejaba empezar la segunda.
+  const [textoOpciones, setTextoOpciones] = useState((field.options?.choices || []).join('\n'));
+  const aOpciones = (texto: string): FieldOptions | null => {
+    const choices = texto.split('\n').map((s) => s.trim()).filter(Boolean);
+    return choices.length ? { choices } : null;
+  };
   function setOptionsFromText(text: string): void {
-    const choices = text.split('\n').map((s) => s.trim()).filter(Boolean);
-    onChange({ ...field, options: choices.length ? { choices } : null });
+    setTextoOpciones(text);
+    patch({ options: aOpciones(text) });
   }
 
   // En un Portal: el foco se queda dentro, Escape cierra y el fondo tapa toda la página (CRM#1424).
@@ -353,7 +374,7 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando
               <Select<FieldType>
                 id="campo-tipo"
                 value={field.type}
-                onChange={(v) => patch({ type: v, options: v === 'select' ? (field.options || { choices: [] }) : null })}
+                onChange={(v) => patch({ type: v, options: v === 'select' ? (aOpciones(textoOpciones) || { choices: [] }) : null })}
                 options={TYPES.map((t) => ({ value: t.v, label: t.label }))}
                 ariaLabel="Tipo de campo"
               />
@@ -363,7 +384,7 @@ function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando
               <Field label="Opciones (una por línea)" htmlFor="campo-opciones">
                 <textarea autoComplete="off"
                   id="campo-opciones"
-                  value={(field.options?.choices || []).join('\n')}
+                  value={textoOpciones}
                   onChange={(e) => setOptionsFromText(e.target.value)}
                   rows={4}
                   placeholder="Opción 1&#10;Opción 2"
