@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CaretRight, ChatCircle, LinkSimple, Note, Phone } from '@phosphor-icons/react';
+import { conMayuscula } from '@/shared/lib/fechas';
 import usePermission from '@/shared/hooks/usePermission';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import { cn } from '@/shared/lib/utils';
@@ -152,7 +153,7 @@ export default function PersonaDeHoy({ tarea, onContactado }: { tarea: TareaDeHo
             {movimientos.map((m) => (
               <div key={m.id} className="min-w-0">
                 <div className="truncate font-medium">{m.titulo}</div>
-                <div className="truncate text-tenue">{m.cuando}{m.detalle ? <> · {m.detalle}</> : null}</div>
+                <div className="truncate text-tenue">{conMayuscula(m.cuando)}{m.detalle ? <> · {m.detalle}</> : null}</div>
               </div>
             ))}
           </div>

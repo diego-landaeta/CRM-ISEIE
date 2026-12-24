@@ -137,12 +137,12 @@ export default function ParaHoyYManana(
                 type="button"
                 // /leads/... en ISEIE, como los tramos.
                 onClick={() => (onAbrir ? onAbrir(p.lead_id) : navigate(`/leads/${p.lead_id}`))}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem_auto] lg:px-6"
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem_6rem] lg:px-6"
               >
                 <span className="truncate text-sm font-medium">{p.lead_nombre || 'Sin nombre'}</span>
                 <span title={que || undefined} className="truncate text-sm text-muted-foreground max-sm:hidden">{que || '—'}</span>
                 <span className="truncate text-sm text-muted-foreground max-sm:hidden">{p.gestora || 'Sin gestora'}</span>
-                <span className={cn('whitespace-nowrap text-sm tabular-nums', tarde ? 'text-destructive' : 'text-muted-foreground')}>
+                <span className={cn('whitespace-nowrap text-right text-sm tabular-nums', tarde ? 'text-destructive' : 'text-muted-foreground')}>
                   {tarde ? `${p.dias_de_retraso} ${Number(p.dias_de_retraso) === 1 ? 'día' : 'días'} tarde` : 'Hoy'}
                 </span>
               </button>

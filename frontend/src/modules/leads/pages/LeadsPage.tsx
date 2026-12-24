@@ -57,7 +57,7 @@ import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
 import { getLeadPriority, getPriorityStyle } from '../lib/leadPriority';
 import { getLeadExportColumns } from '../lib/leadFormat';
-import { hoyEnMadrid, cuandoEntro, cuandoToca } from '@/shared/lib/fechas';
+import { hoyEnMadrid, conMayuscula, cuandoEntro, cuandoToca } from '@/shared/lib/fechas';
 import { formatFecha } from '../lib/leadFormat';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
@@ -1032,7 +1032,7 @@ export default function LeadsPage() {
                     {lead.created_at ? (
                       // La fecha y la hora exactas, al pasar el ratón.
                       <span title={new Date(lead.created_at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}>
-                        {cuandoEntro(lead.created_at)}
+                        {conMayuscula(cuandoEntro(lead.created_at))}
                       </span>
                     ) : <span className="text-tenue">—</span>}
                   </Td>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useDashboard } from '@/shared/hooks/useDashboard';
 import ActividadDeHoy from '@/shared/components/dashboard/ActividadDeHoy';
@@ -211,7 +212,7 @@ export default function DashboardPage() {
     .map(([k, v]) => ({ key: k, name: CHANNEL_LABELS[k] || k, value: v }))
     .sort((a, b) => b.value - a.value);
 
-  const todayDate = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const todayDate = conMayuscula(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
 
   return (
     // El margen de scroll, como en Ventas (#619, #611): al subir o bajar hasta lo que
