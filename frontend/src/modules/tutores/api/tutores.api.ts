@@ -56,6 +56,13 @@ export interface AvisoAlTutor {
   marca: { id: number | null; nombre: string | null } | null;
   /** Los que ya se le mandaron de ese mes, el último primero. Vacío = nunca. */
   avisos: AvisoEnviado[];
+  /** Con qué buzón y nombre sale, y de dónde viene cada uno (CRM#1251 / CRM-ISEIE#869). */
+  remitente?: {
+    email: string | null;
+    nombre: string;
+    origenEmail: OrigenDelRemitente;
+    origenNombre: Exclude<OrigenDelRemitente, 'empresa'>;
+  };
   asunto: string;
   html: string;
 }
@@ -119,6 +126,38 @@ export interface AjustesTutores {
   updated_at: string;
   /** Si el CRM escribe a los tutores. Con el freno puesto (15/09), no. */
   correos_a_tutores?: boolean;
+}
+
+/** De dónde sale el buzón del aviso: la pantalla, el `.env`, el correo de la empresa o nada (la marca). */
+export type OrigenDelRemitente = 'pantalla' | 'servidor' | 'empresa' | 'marca';
+
+/** El remitente de «Avisar al tutor» de una empresa (CRM#1251 / CRM-ISEIE#869). */
+export interface RemitenteDelAviso {
+  id: number;
+  nombre: string;
+  razon_social: string;
+  campus: number[];
+  email_empresa: string | null;
+  /** Lo puesto en la pantalla. null = nada: manda lo de antes. */
+  en_pantalla: { email: string | null; nombre: string | null } | null;
+  cambiado_por: string | null;
+  cambiado_at: string | null;
+  /** Con lo que saldría hoy su aviso. */
+  sale_de: {
+    email: string | null;
+    nombre: string;
+    origen_email: OrigenDelRemitente;
+    origen_nombre: Exclude<OrigenDelRemitente, 'empresa'>;
+  };
+}
+
+/** Lo que contesta «Probar». `verificado`: false si Brevo no aceptó el buzón como remitente. */
+export interface PruebaDelRemitente {
+  enviado: boolean;
+  verificado: boolean | null;
+  mensaje: string;
+  desde: string | null;
+  nombre: string;
 }
 
 
@@ -541,6 +580,14 @@ export const tutoresApi = {
   ajustes: () => client.get('/tutores/ajustes') as Promise<ApiResponse<AjustesTutores>>,
   guardarAjustes: (datos: { aplicaDesde?: string; pctPorDefecto?: number }) =>
     client.patch('/tutores/ajustes', datos) as Promise<ApiResponse<AjustesTutores>>,
+
+  // El remitente de «Avisar al tutor», por empresa (CRM#1251 / CRM-ISEIE#869).
+  remitentesDelAviso: () =>
+    client.get('/tutores/ajustes/remitentes') as Promise<ApiResponse<RemitenteDelAviso[]>>,
+  guardarRemitenteDelAviso: (issuerId: number, datos: { email: string | null; nombre: string | null }) =>
+    client.put(`/tutores/ajustes/remitentes/${issuerId}`, datos) as Promise<ApiResponse<RemitenteDelAviso>>,
+  probarRemitenteDelAviso: (issuerId: number, datos: { email?: string | null; nombre?: string | null }) =>
+    client.post(`/tutores/ajustes/remitentes/${issuerId}/probar`, datos) as Promise<ApiResponse<PruebaDelRemitente>>,
 
   /** Lo que se pagaria si el calculo estuviera encendido. No crea nada. */
   simulacion: (desde: string, hasta: string, tutorId?: number | null, projectId?: number | null) =>

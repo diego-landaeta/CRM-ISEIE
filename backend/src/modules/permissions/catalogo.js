@@ -130,6 +130,10 @@ export const SECCIONES = [
           a('plantillas', 'Sus plantillas', 'Crear y usar sus propias plantillas de mensaje.', TODOS, { propia: true }),
           a('plantillas_compartidas', 'Plantillas compartidas', 'Crear y cambiar las plantillas de todo el equipo, y las de otras personas.', ADMIN_SOPORTE, { requiere: ['whatsapp.plantillas'], soloPrincipal: true }),
           a('forma_avisos', 'Forma de los avisos', 'Ver y reiniciar cómo llegan los avisos de WhatsApp (diagnóstico).', SOPORTE),
+          // CRM#1572 (fase 2): la cuenta con la que se conecta la tarea programada de Claude Code.
+          // Ningún rol la trae: se da a mano. Sin ella, el MCP sigue siendo de solo lectura.
+          a('evaluar_ia', 'Evaluar los chats con IA', 'Desde Claude conectado por MCP: leer los chats de la lista de seguimiento de WhatsApp de sus campus y guardar en qué punto se quedó cada uno, la objeción pendiente y un mensaje propuesto. No envía nada.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar'] }),
         ],
       },
       {
@@ -313,7 +317,8 @@ export const SECCIONES = [
           // «Avisar al tutor» desde Comisiones (CRM-ISEIE#188, gemela de CRM#165). Como en el 360.
           a('avisar', 'Avisar de comisiones', 'Ver el aviso de comisiones y mandarlo al tutor.', TODOS),
           a('liquidar', 'Liquidar comisiones', 'Pagar o revertir las comisiones de un tutor (mueve dinero).', ADMIN, { requiere: ['tutores.gestionar'] }),
-          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones.', ADMIN, { requiere: ['tutores.gestionar'] }),
+          // CRM#1251 / CRM-ISEIE#869: también el remitente de «Avisar al tutor» de cada empresa de sus campus.
+          a('ajustes', 'Ajustes de comisiones', 'Cambiar los porcentajes y reglas de las comisiones, y el buzón de facturación y el nombre con los que sale «Avisar al tutor» en cada empresa de sus campus (con correo de prueba).', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('contrasena', 'Contraseña de un tutor', 'Ponerle contraseña nueva a un tutor de sus campus.', ADMIN, { requiere: ['tutores.gestionar'] }),
           a('cambiar_correo', 'Correo de un tutor', 'Cambiar el correo de un tutor (es el de su factura).', NADIE, { requiere: ['tutores.gestionar'] }),
           // CRM-ISEIE#1018 (gemela de CRM#1426): en su ficha, sus cursos de Moodle con su rol. Solo
@@ -473,6 +478,7 @@ export const SECCIONES = [
         // facturas. Solo admin y superadmin (Manuel, 05/10): es actividad de personas.
         clave: 'monitask', nombre: 'Monitask', acciones: [
           a('view', 'Ver la actividad de Monitask', 'Horas, % de actividad, proyectos y tareas de cada persona, y el cotejo con las horas de sus facturas (de sus empresas).', ADMIN),
+          a('capturas', 'Ver las capturas de Monitask', 'Las capturas de pantalla del día de cada persona (de sus empresas). El CRM no las guarda.', ADMIN, { requiere: ['monitask.view'] }),
           a('configurar', 'Configurar Monitask', 'Conectar la cuenta de Monitask, sincronizar y emparejar sus personas con las del CRM.', ADMIN, { independiente: true }),
         ],
       },
@@ -596,6 +602,11 @@ export const SECCIONES = [
           a('usar', 'Usar el MCP', 'Conectar su Claude al CRM con su URL personal.', ADMIN, { nunca: ['tutor', 'tutor_redactor', 'colaborador'], nuncaPrincipal: ['tutor', 'tutor_redactor', 'colaborador'], soloPrincipal: true }),
           a('administrar', 'Administrar el MCP', 'Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado.', ADMIN),
           a('supervisar', 'Apagar el MCP', 'El interruptor de emergencia y rechazar conexiones ajenas.', NADIE),
+          // CRM-ISEIE#1238 (18/12/2026): cuatro cambios en prospectos desde Claude (formación, paso y próximo
+          // contacto, reasignar, unir duplicados). Ningún rol lo trae: se da a mano. Cada herramienta
+          // exige además el permiso de la pantalla que hace lo mismo.
+          a('escribir_prospectos', 'Cambiar prospectos desde Claude', 'Desde Claude conectado por MCP: poner la formación de interés, mover el paso o el próximo contacto, reasignar y unir duplicados de los prospectos de sus campus, con nota en la ficha. No crea ni borra prospectos.', NADIE,
+            { nunca: ['tutor', 'colaborador', 'tutor_redactor'], requiere: ['mcp.usar', 'leads.edit'] }),
         ],
       },
       {
@@ -762,7 +773,7 @@ export const SECCIONES = [
         // todo el CRM: solo el super admin.
         clave: 'avisos_sistema', nombre: 'Avisos del sistema', acciones: [
           a('view', 'Ver los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y de dónde sale cada valor.', NADIE),
-          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
+          a('edit', 'Cambiar los avisos del sistema', 'A quién llegan los avisos de soporte y suscripciones, la lista blanca de pruebas, y si sale el resumen semanal de tutores, sin tocar el servidor.', NADIE, { requiere: ['avisos_sistema.view'] }),
         ],
       },
     ],

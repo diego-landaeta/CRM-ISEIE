@@ -391,7 +391,7 @@ export async function rechazar(req, res, next) {
  */
 export async function avisos(req, res, next) {
   try {
-    const { nexpedientes } = parsear(avisosSchema, req.body);
+    const { nexpedientes, reenviar } = parsear(avisosSchema, req.body);
     await exigirExpedientes(await alcanceDe(req.user), nexpedientes);
     // El mismo candado que el lote de Emitidos (#1201): si ese diploma se está enviando ahora
     // (fila y lote a la vez, o dos pestañas), 409 y no sale un segundo correo.
@@ -400,7 +400,9 @@ export async function avisos(req, res, next) {
       if (ocupados.size) throw new AppError(`Ese diploma se está enviando ahora (${[...ocupados].join(', ')}): espera a que acabe y refresca la lista.`, 409, 'ENVIO_EN_CURSO');
       // El envío de siempre (certifex.envios.js): a nombre de quien pulsa, y apunta cuándo se le
       // mandó (#768) si el correo de Certifex está encendido. El lote de Emitidos usa el mismo.
-      const data = await aprobarAvisos(req.user, nexpedientes);
+      // #1611: «Enviar» (sin `reenviar`) no lo manda si ya salió (`soloSinEnviar`); entonces
+      // vuelve con `omitido`, que no es un error. «Reenviar» lo manda siempre.
+      const data = await aprobarAvisos(req.user, nexpedientes, { soloSinEnviar: reenviar !== true });
       res.json({ success: true, data });
     } finally {
       soltarEnvio(mios);

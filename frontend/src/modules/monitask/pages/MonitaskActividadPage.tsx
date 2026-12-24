@@ -5,15 +5,13 @@ import RangoRapido, { rangoDe } from '@/shared/components/ui/RangoRapido';
 import usePermission from '@/shared/hooks/usePermission';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { toast } from '@/shared/hooks/useToast';
+import DetalleDelDia from '../components/DetalleDelDia';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
 import { CaretDown, CaretRight, WarningCircle, ArrowsClockwise } from '@phosphor-icons/react';
 import {
   monitaskApi, errorDe, horasEscritas,
   type EstadoMonitask, type ActividadPersona, type DiaPersona, type Cotejo, type Personas,
 } from '../api/monitask.api';
-
-// La etiqueta «PRUEBAS» (en ISEIE no hay componente compartido para esto).
-const EtiquetaEnPruebas = () => <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-warning-soft text-warning-soft-foreground">PRUEBAS</span>;
 
 /*
   EQUIPO › ACTIVIDAD (#236): qué hace cada colaborador según Monitask.
@@ -27,7 +25,8 @@ const EtiquetaEnPruebas = () => <span className="px-2 py-0.5 rounded-full text-[
                 mano). Solo quien puede configurar Monitask.
 
   Solo admin y superadmin (el servidor recorta a las empresas de cada uno).
-  Sin capturas de pantalla: el CRM no las trae.
+  Al abrir un día, sus tramos (inicio, fin y duración) y sus capturas: se piden a
+  Monitask en ese momento y el CRM no las guarda (DetalleDelDia).
 */
 
 type Vista = 'actividad' | 'cotejo' | 'personas';
@@ -116,7 +115,7 @@ export default function MonitaskActividadPage() {
   return (
     <div className="space-y-5 pb-8">
       <PageHeader
-        title={(<span className="flex items-center gap-2">Actividad del equipo <EtiquetaEnPruebas /></span>) as unknown as string}
+        title={"Actividad del equipo"}
         subtitle="Lo que registra Monitask de cada persona —horas, % de actividad, proyectos y tareas— y el cotejo con las horas de sus facturas. Sin capturas de pantalla."
         actions={estado !== null && (
           // El recorrido para probarla (CRM-ISEIE#522). Empieza en «Actividad».
@@ -168,6 +167,7 @@ function VistaActividad() {
   const [proyecto, setProyecto] = useState('');
   const [persona, setPersona] = useState('');
   const [filas, setFilas] = useState<ActividadPersona[] | null>(null);
+  const [empresa, setEmpresa] = useState('');
   const [abierta, setAbierta] = useState<number | null>(null);
   const [dias, setDias] = useState<DiaPersona[] | null>(null);
 
@@ -187,9 +187,10 @@ function VistaActividad() {
 
   useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t); }, [cargar]);
 
+  const [diaAbierto, setDiaAbierto] = useState<string | null>(null);
   async function abrir(id: number) {
     if (abierta === id) { setAbierta(null); return; }
-    setAbierta(id); setDias(null);
+    setAbierta(id); setDias(null); setDiaAbierto(null);
     try {
       const r = await monitaskApi.dias(id, new URLSearchParams({ desde: rango.from, hasta: rango.to }));
       setDias(r.data?.dias || []);
@@ -201,9 +202,15 @@ function VistaActividad() {
 
   const visibles = useMemo(() => {
     const q = persona.trim().toLowerCase();
-    return (filas || []).filter((f) => !q || [f.nombre, f.correo, f.colaborador_nombre, f.usuario_nombre]
-      .some((v) => (v || '').toLowerCase().includes(q)));
-  }, [filas, persona]);
+    return (filas || []).filter((f) => (!empresa || String(f.conexion_id) === empresa) && (!q || [f.nombre, f.correo, f.colaborador_nombre, f.usuario_nombre]
+      .some((v) => (v || '').toLowerCase().includes(q))));
+  }, [filas, persona, empresa]);
+  // Una cuenta de Monitask por sociedad: con más de una, se elige y se dice de cuál es cada persona.
+  const empresas = useMemo(() => {
+    const m = new Map<string, string>();
+    (filas || []).forEach((f) => { if (f.conexion_id != null) m.set(String(f.conexion_id), f.empresa || `Cuenta ${f.conexion_id}`); });
+    return [...m.entries()];
+  }, [filas]);
   const total = visibles.reduce((s, f) => s + f.horas, 0);
 
   return (
@@ -218,6 +225,13 @@ function VistaActividad() {
           <input type="date" value={rango.to} onChange={(e) => setRango({ ...rango, to: e.target.value })}
             className="block h-8 px-2 rounded-md border border-border bg-card text-sm" />
         </label>
+        {(empresas.length > 1 || empresa) && (
+          <select value={empresa} onChange={(e) => setEmpresa(e.target.value)} aria-label="Empresa"
+            className="h-8 px-2 rounded-md border border-border bg-card text-sm max-w-56">
+            <option value="">Todas las empresas</option>
+            {empresas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+        )}
         <input value={persona} onChange={(e) => setPersona(e.target.value)} placeholder="Persona"
           className="h-8 px-2 rounded-md border border-border bg-card text-sm w-40" />
         <input value={proyecto} onChange={(e) => setProyecto(e.target.value)} placeholder="Proyecto o web"
@@ -247,6 +261,7 @@ function VistaActividad() {
                     </span>
                     <span className="block text-[11px] text-muted-foreground pl-4">
                       {f.colaborador_nombre ? `Colaborador: ${f.colaborador_nombre}` : f.usuario_nombre ? `Usuario: ${f.usuario_nombre}` : 'Sin emparejar'}
+                      {empresas.length > 1 && f.empresa ? ` · ${f.empresa}` : ''}
                     </span>
                   </td>
                   <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap font-semibold">{horasEscritas(f.horas)}</td>
@@ -266,8 +281,15 @@ function VistaActividad() {
                         <table className="w-full text-xs">
                           <tbody>
                             {dias.map((d) => (
-                              <tr key={d.dia} className="border-t border-border/60 align-top">
-                                <td className="py-1.5 pr-3 whitespace-nowrap capitalize">{fechaCorta(d.dia)}</td>
+                              <Fragment key={d.dia}>
+                              <tr className="border-t border-border/60 align-top">
+                                <td className="py-1.5 pr-3 whitespace-nowrap">
+                                  <button type="button" onClick={() => setDiaAbierto(diaAbierto === d.dia ? null : d.dia)}
+                                    aria-expanded={diaAbierto === d.dia} title="Ver sus tramos y capturas"
+                                    className="inline-flex items-center gap-1 capitalize text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded">
+                                    {diaAbierto === d.dia ? <CaretDown size={11} /> : <CaretRight size={11} />} {fechaCorta(d.dia)}
+                                  </button>
+                                </td>
                                 <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap font-semibold">{horasEscritas(d.horas)}</td>
                                 <td className="py-1.5 pr-3 text-right tabular-nums whitespace-nowrap">{pct(d.actividad_pct)}</td>
                                 <td className="py-1.5 text-muted-foreground">
@@ -277,6 +299,10 @@ function VistaActividad() {
                                   )}
                                 </td>
                               </tr>
+                              {diaAbierto === d.dia && (
+                                <tr><td colSpan={4}><DetalleDelDia persona={f.monitask_id} nombre={f.nombre} dia={d.dia} /></td></tr>
+                              )}
+                              </Fragment>
                             ))}
                           </tbody>
                         </table>

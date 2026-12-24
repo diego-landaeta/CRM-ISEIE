@@ -411,7 +411,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
             COUNT(*) FILTER (WHERE EXISTS (
               SELECT 1 FROM invoices i
                WHERE i.conversion_id = c.id
-                 AND i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+                 AND ${FACTURA_REAL}
             )) AS facturadas,
             /*
               «Sin factura» no significa lo mismo en todos los casos: la mayoria
@@ -423,7 +423,7 @@ export async function findAll({ projectId, projectIds = null, leadId, responsabl
             COUNT(*) FILTER (WHERE
               NOT EXISTS (SELECT 1 FROM invoices i
                            WHERE i.conversion_id = c.id
-                             AND i.tipo <> 'proforma' AND i.estado <> 'cancelada')
+                             AND ${FACTURA_REAL})
               AND c.factura_no_requerida IS NOT TRUE
               AND COALESCE(c.importe_total, 0) > 0
             ) AS pendientes_de_facturar

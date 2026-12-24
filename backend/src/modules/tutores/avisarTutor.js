@@ -5,6 +5,11 @@ import { marcaDeLosCampus, remitenteDe, nombreCortoDeEmpresa } from '../../share
 import { comisiones, resumenComisiones } from './tutor.model.js';
 import { AppError } from '../../shared/utils/AppError.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
+import { remitentesGuardados, remitenteDelAviso, buzonDeFacturacion } from './avisoTutorRemitente.js';
+
+// El buzón y el nombre del remitente viven en avisoTutorRemitente.js (CRM#1251 / CRM-ISEIE#869:
+// desde la pantalla). Se sigue exportando desde aquí, que es donde se buscaba.
+export { buzonDeFacturacion };
 
 /**
  * «Avisar al tutor»: el correo mensual de facturación, desde Comisiones.
@@ -227,6 +232,12 @@ export async function datosDelAviso({ tutorId, periodo, projectId = null, projec
     avisosDelMes({ tutorId, periodo, campus: campusIds }),
   ]);
   const grupos = agruparPorEmpresa(lineas, empresas);
+  // El buzón y el nombre puestos en la pantalla para cada empresa (CRM#1251 / CRM-ISEIE#869).
+  // Se leen en cada aviso: un cambio vale en el siguiente, sin reiniciar.
+  const remitentes = await remitentesGuardados(grupos.map((g) => g.empresa?.id).filter(Boolean));
+  for (const g of grupos) {
+    if (g.empresa) g.empresa.remitente = remitentes.get(g.empresa.id) || null;
+  }
 
   return {
     tutorId: Number(tutorId),
@@ -250,11 +261,12 @@ export async function datosDelAviso({ tutorId, periodo, projectId = null, projec
 /**
  * La cuenta, con aspecto de factura: el tutor copia estas cuatro líneas en la
  * suya. Tabla con estilos en línea, que es lo único que se ve igual en Gmail y
- * en Outlook; los colores, los del CRM (`P.T`).
+ * en Outlook; los colores, los del CRM (`P.T`). Las filas con fondo llevan la
+ * clase `nota`: sin ella, quien lee en oscuro veía el total claro sobre claro.
  */
 export function tablaDeLaCuenta({ base, iva, retencion, total }) {
   const celda = `padding:9px 14px;font-family:${P.T.fuente};font-size:14px;line-height:20px`;
-  const fila = (rotulo, valor, o = {}) => `<tr${o.fondo ? ` style="background-color:${o.fondo}"` : ''}>`
+  const fila = (rotulo, valor, o = {}) => `<tr${o.fondo ? ` class="nota" style="background-color:${o.fondo}"` : ''}>`
     + `<td class="txt linea" style="${celda};border-top:1px solid ${P.T.borde};color:${o.color || P.T.texto}">`
     + `${o.fuerte ? `<strong>${rotulo}</strong>` : rotulo}</td>`
     + `<td class="txt linea" align="right" style="${celda};border-top:1px solid ${P.T.borde};text-align:right;white-space:nowrap;`
@@ -263,7 +275,7 @@ export function tablaDeLaCuenta({ base, iva, retencion, total }) {
 
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
     style="border-collapse:collapse;margin:0 0 10px;max-width:440px;border:1px solid ${P.T.borde};border-radius:${P.T.radio.md}">
-    <tr style="background-color:${P.T.suaveFondo}">
+    <tr class="nota" style="background-color:${P.T.suaveFondo}">
       <th align="left" class="tenue" style="${celda};font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:${P.T.tenue};font-weight:700">Concepto</th>
       <th align="right" class="tenue" style="${celda};font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:${P.T.tenue};font-weight:700">Importe</th>
     </tr>
@@ -361,7 +373,11 @@ export function componerCorreo({ datos, asunto = null, nota = null }) {
 
 export async function previsualizar({ tutorId, periodo, projectId = null, projectIds = null }) {
   const datos = await datosDelAviso({ tutorId, periodo, projectId, projectIds });
-  return { ...datos, ...componerCorreo({ datos }) };
+  // Con qué remitente saldría y de dónde sale cada parte (CRM#1251 / CRM-ISEIE#869): el
+  // diálogo lo enseña, para que se vea a qué buzón va a contestar el tutor.
+  const r = remitenteDelAviso(datos, { marcaNombre: remitenteDe(datos.marca).fromName || null });
+  const remitente = { email: r.email || null, nombre: r.nombre, origenEmail: r.origenEmail, origenNombre: r.origenNombre };
+  return { ...datos, remitente, ...componerCorreo({ datos }) };
 }
 
 /**
@@ -376,28 +392,6 @@ export function comprobarRepetido(datos, repetir) {
     `Ya se le mandó el aviso de ${datos.mes} el ${cuandoEnLetra(ultimo.enviadoAt)}`
       + `${ultimo.enviadoPor ? ` (${ultimo.enviadoPor})` : ''}. Confírmalo para mandarlo otra vez.`,
     409, 'YA_AVISADO');
-}
-
-/**
- * El buzón de facturación del que sale y al que contesta el tutor con su
- * factura. Por orden:
- *
- *   1. `AVISO_TUTOR_FROM`, si está en el `.env`.
- *   2. El correo de la empresa (`invoice_issuers.email`), si factura a una sola.
- *      En CEDIA es `facturacion@cediaidsl.com`, el de siempre (migración 161),
- *      y así sigue saliendo por su buzón cuando lo tiene (`correo-buzon`).
- *   3. Nada: sale con el remitente de la marca, como cualquier otro correo.
- *
- * Tiene que estar verificado en Brevo. Si no lo está, `sendEmail` lo reintenta
- * por la cuenta del CRM: llega igual, con otro remitente.
- */
-export function buzonDeFacturacion(datos) {
-  const propio = String(process.env.AVISO_TUTOR_FROM || '').trim();
-  if (propio) return propio;
-  const correos = [...new Set(datos.grupos
-    .map((g) => String(g.empresa?.email || '').trim().toLowerCase())
-    .filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)))];
-  return correos.length === 1 ? correos[0] : undefined;
 }
 
 /** Deja anotado quién lo mandó y cuándo, y mueve sus líneas a «notificada». */
@@ -459,8 +453,10 @@ export async function avisar({
   // (`remitenteDe`), y desde el buzón de facturación si lo hay.
   // Sin `clave` a propósito: con ella `sendEmail` no dejaría reenviarlo; el
   // «ya se le mandó» lo decide `comprobarRepetido`, con confirmación.
+  // El buzón y el nombre: los de la pantalla de la empresa (CRM#1251 / CRM-ISEIE#869), si no
+  // los del `.env`, y si no los de siempre (`remitenteDelAviso`).
   const { projectId: cuentaDe, fromName } = remitenteDe(datos.marca);
-  const buzon = buzonDeFacturacion(datos);
+  const { email: buzon, nombre: deNombre } = remitenteDelAviso(datos, { marcaNombre: fromName || null });
   const r = await sendEmail({
     to: { email: datos.email, name: datos.nombre },
     subject: correo.asunto,
@@ -469,7 +465,7 @@ export async function avisar({
     tags: ['aviso-tutor'],
     projectId: cuentaDe,
     fromEmail: buzon,
-    fromName: process.env.AVISO_TUTOR_FROM_NAME || (fromName ? `${fromName} · Facturación` : 'Facturación'),
+    fromName: deNombre,
     // Le pide que CONTESTE con su factura: la respuesta tiene que caer en el
     // buzón de facturación, no en el «no responder» de la marca.
     replyTo: buzon,

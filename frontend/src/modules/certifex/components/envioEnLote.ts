@@ -1,4 +1,4 @@
-import type { Diploma, MotivoSinEnviar } from '../api/certifex.api';
+import type { Diploma, MotivoSinEnviar, OmitidoPorCertifex } from '../api/certifex.api';
 
 /**
  * #1201 · Diplomas › Emitidos: «Enviar al alumno (n)» en lote.
@@ -87,4 +87,55 @@ export function textoFuera(c: Cuenta): string {
   const n = Object.values(c).reduce((a, b) => a + (b ?? 0), 0);
   if (!n) return '';
   return `${n} ${n === 1 ? 'se queda' : 'se quedan'} fuera: ${textoMotivos(c)}`;
+}
+
+/**
+ * #1611 · Lo que el alumno ya tenía. «Enviar al alumno» (uno o en lote) pide a Certifex que no
+ * mande lo que ya salió (`soloSinEnviar`): Certifex lo mira dentro del cerrojo del diploma, así
+ * que lo sabe aunque lo mandara otro CRM, su panel o un intento que se cortó. Eso no es un error:
+ * se dice aparte, «ya se le había enviado», y no en la lista de lo que no se pudo completar.
+ */
+export const YA_LO_TENIA: Record<OmitidoPorCertifex, string> = {
+  ya_enviado: 'Ya se le había enviado: no se le ha vuelto a mandar. Para mandarlo otra vez, «Reenviar».',
+  entregado: 'Ya se le entregó desde Certifex: no se le ha vuelto a mandar. Para mandarlo otra vez, «Reenviar».',
+};
+
+/** ¿Es un «ya lo tenía»? Vale para el `omitido` de Certifex y para el `motivo` de un omitido del lote. */
+export const yaLoTenia = (m: unknown): m is OmitidoPorCertifex => m === 'ya_enviado' || m === 'entregado';
+
+/** La cabecera de la lista: «1 ya lo tenía: no se le ha vuelto a mandar». */
+export function textoYaLoTenian(n: number): string {
+  return n === 1 ? '1 ya lo tenía: no se le ha vuelto a mandar' : `${n} ya lo tenían: no se les ha vuelto a mandar`;
+}
+
+/**
+ * El aviso al acabar un envío (de uno o en lote), sin contar el caso del correo apagado, que va
+ * aparte. `yaLoTenian`: el motivo de cada uno que Certifex (o el lote) no volvió a mandar;
+ * `sinEnviar`: los que no salieron por otra cosa (su motivo va en pantalla).
+ */
+export function resumenDelEnvio({ enviados, yaLoTenian, sinEnviar }: { enviados: number; yaLoTenian: OmitidoPorCertifex[]; sinEnviar: number }): { title: string; description?: string; destructive: boolean } {
+  const ya = yaLoTenian.length;
+  if (!enviados && !sinEnviar && ya === 1) {
+    return {
+      title: yaLoTenian[0] === 'entregado' ? 'Ya se le entregó desde Certifex' : 'Ya se le había enviado',
+      description: 'No se le ha vuelto a mandar. Para mandarlo otra vez, «Reenviar».',
+      destructive: false,
+    };
+  }
+  if (!enviados && !sinEnviar && ya > 1) {
+    return {
+      title: `Ya lo tenían: ninguno de los ${ya} se ha vuelto a mandar`,
+      description: 'Para mandar alguno otra vez, «Reenviar» desde su fila.',
+      destructive: false,
+    };
+  }
+  const partes = [
+    ya ? (ya === 1 ? '1 ya lo tenía: no se le ha vuelto a mandar.' : `${ya} ya lo tenían: no se les ha vuelto a mandar.`) : '',
+    sinEnviar ? `${sinEnviar} sin enviar: el motivo, en pantalla.` : '',
+  ].filter(Boolean);
+  return {
+    title: `${enviados} ${enviados === 1 ? 'diploma enviado' : 'diplomas enviados'} al alumno`,
+    description: partes.length ? partes.join(' ') : undefined,
+    destructive: !enviados && !ya && sinEnviar > 0,
+  };
 }
