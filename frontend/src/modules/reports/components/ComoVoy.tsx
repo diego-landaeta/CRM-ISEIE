@@ -713,10 +713,10 @@ export default function ComoVoy({
               </span>
               <p className="min-w-0 flex-1 truncate text-normal">
                 {d.puesto
-                  ? <>Vas <strong>{ordinal(d.puesto)}</strong> de {d.de} en lo cobrado</>
+                  ? <><strong>{ordinal(d.puesto)}</strong> de {d.de} en lo cobrado</>
                   : <>Todavía sin cobros este mes</>}
                 {(d.leads > 0 || d.tasa_equipo > 0) && (
-                  <span className="text-muted-foreground"> · <span className={`font-semibold tabular-nums ${tono}`}>{numero(d.tasa)} %</span> de cierre</span>
+                  <span className="text-muted-foreground"> · cierre <span className={`font-semibold tabular-nums ${tono}`}>{numero(d.tasa)} %</span></span>
                 )}
               </p>
               <button
