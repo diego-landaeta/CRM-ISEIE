@@ -154,8 +154,8 @@ export default function NecesitaTuAtencion({ sinPrimario = false, sinGestora = n
         const n = lista.length;
         return n > 0 ? {
           clave: 'facturar', icono: Receipt,
-          titulo: `${plural(n, 'venta pendiente', 'ventas pendientes')} de facturar`,
-          detalle: 'Ventas con importe y sin factura',
+          titulo: `${plural(n, 'venta', 'ventas')} sin facturar`,
+          detalle: 'Tienen importe y les falta la factura',
           boton: 'Facturar', a: '/accounting/facturas',
         } : null;
       }]);

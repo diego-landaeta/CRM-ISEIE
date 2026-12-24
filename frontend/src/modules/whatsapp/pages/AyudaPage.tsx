@@ -157,7 +157,7 @@ export default function AyudaPage() {
       {/* ── Se desconecto ───────────────────────────────────────────────── */}
       <Bloque icono={<PlugsConnected size={20} weight="duotone" />} titulo="2 · Si se desconecta">
         <p className="text-sm text-muted-foreground mb-3">
-          Pasa, sobre todo si el móvil se queda sin internet o sin bateria mucho rato. No es que
+          Pasa, sobre todo si el móvil se queda sin internet o sin batería mucho rato. No es que
           se haya roto nada.
         </p>
         <ul className="text-sm text-muted-foreground space-y-2 leading-relaxed">
@@ -165,7 +165,7 @@ export default function AyudaPage() {
             <WarningCircle size={16} className="text-warning-soft-foreground shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Cómo se nota:</strong> arriba del chat pone «No tienes
-              WhatsApp enlazado», y la caja de escribir se pone gris. No te deja escribir al vacio.
+              WhatsApp enlazado», y la caja de escribir se pone gris. No te deja escribir al vacío.
             </span>
           </li>
           <li className="flex gap-2">
@@ -179,13 +179,13 @@ export default function AyudaPage() {
             <Clock size={16} className="text-muted-foreground shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Lo guardado no se pierde.</strong> Las conversaciones
-              siguen ahi. Lo único que para es enviar y recibir.
+              siguen ahí. Lo único que para es enviar y recibir.
             </span>
           </li>
         </ul>
         <p className="text-xs text-muted-foreground mt-3 border-t border-border pt-3">
           Ojo: el historial completo solo llega <strong>al enlazar</strong>. Al reconectar, WhatsApp no
-          lo reenvia — entran los mensajes nuevos, no los de mientras estabas caido.
+          lo reenvía — entran los mensajes nuevos, no los de mientras estabas caído.
         </p>
       </Bloque>
 
@@ -195,9 +195,9 @@ export default function AyudaPage() {
           <li className="flex gap-2">
             <PaperPlaneTilt size={16} className="shrink-0 mt-0.5" />
             <span>
-              <strong className="text-foreground">Escribir a un prospecto:</strong> el lapiz encima de la
-              lista. Busca por nombre, email o teléfono. Si esa persona ya te escribio, su
-              conversacion ya esta en la lista.
+              <strong className="text-foreground">Escribir a un prospecto:</strong> el lápiz encima de la
+              lista. Busca por nombre, email o teléfono. Si esa persona ya te escribió, su
+              conversación ya está en la lista.
             </span>
           </li>
           <li className="flex gap-2">
@@ -211,7 +211,7 @@ export default function AyudaPage() {
             <Paperclip size={16} className="shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Mandar un archivo:</strong> el clip, o <strong>pega la
-              imagen</strong> directamente en la caja, o arrastrala desde el escritorio.
+              imagen</strong> directamente en la caja, o arrástrala desde el escritorio.
             </span>
           </li>
           <li className="flex gap-2">
@@ -225,8 +225,8 @@ export default function AyudaPage() {
             <DownloadSimple size={16} className="shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">«Descargar» en vez de una foto:</strong> de las
-              conversaciones viejas no se baja todo —serian miles de archivos—. Pulsa y se trae.
-              Si WhatsApp ya lo borro, te lo dice.
+              conversaciones viejas no se baja todo —serían miles de archivos—. Pulsa y se trae.
+              Si WhatsApp ya lo borró, te lo dice.
             </span>
           </li>
           <li className="flex gap-2">
@@ -249,7 +249,7 @@ export default function AyudaPage() {
             <ChatText size={16} className="shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Plantillas</strong> (en el menú, debajo de Chat):
-              mensajes guardados para lo de siempre — el primer contacto, el recordatorio, el envio
+              mensajes guardados para lo de siempre — el primer contacto, el recordatorio, el envío
               del temario. Se crean una vez y se usan cuando toca.
             </span>
           </li>
@@ -273,8 +273,8 @@ export default function AyudaPage() {
           <li className="flex gap-2">
             <WarningCircle size={16} className="shrink-0 mt-0.5 text-warning-soft-foreground" />
             <span>
-              <strong className="text-foreground">Una plantilla no es permiso para el envio masivo.</strong>{' '}
-              Mandar el mismo texto identico a cincuenta personas seguidas es de las cosas que mas
+              <strong className="text-foreground">Una plantilla no es permiso para el envío masivo.</strong>{' '}
+              Mandar el mismo texto idéntico a cincuenta personas seguidas es de las cosas que más
               rápido acaban con un número bloqueado. Cambia algo, y respeta el ritmo.
             </span>
           </li>
@@ -287,7 +287,7 @@ export default function AyudaPage() {
             boton de descolgar durante diez minutos, el manual ha fallado. */}
         <p className="text-sm text-muted-foreground mb-3">
           <strong className="text-foreground">Las llamadas se hacen y se cogen desde tu móvil.</strong>{' '}
-          Por aquí no se puede hablar — WhatsApp no lo permite fuera de su aplicacion, y no es
+          Por aquí no se puede hablar — WhatsApp no lo permite fuera de su aplicación, y no es
           que falte por hacer: no existe. Lo que hace el CRM es que{' '}
           <strong className="text-foreground">no se pierda ninguna</strong>.
         </p>
@@ -296,19 +296,19 @@ export default function AyudaPage() {
             <PhoneX size={16} className="shrink-0 mt-0.5 text-destructive-soft-foreground" />
             <span>
               <strong className="text-foreground">Si te llaman y no lo coges</strong>, sale en el chat
-              como una línea con su hora — «Llamada perdida, 16:42» — y la conversacion se te marca
+              como una línea con su hora — «Llamada perdida, 16:42» — y la conversación se te marca
               sin leer. Si esa persona es un prospecto, <strong className="text-foreground">también
               queda en su ficha</strong>, junto al resto de contactos. Antes no quedaba rastro en
-              ningun sitio: ni tu sabias que te habian llamado, ni el CRM.
+              ningún sitio: ni tú sabías que te habían llamado, ni el CRM.
             </span>
           </li>
           <li className="flex gap-2">
             <BellRinging size={16} className="shrink-0 mt-0.5 text-success" />
             <span>
               <strong className="text-foreground">Mientras suena te avisa el CRM</strong>, estés donde
-              estés dentro de el — en Prospectos, en Facturacion, donde sea. Sale un cartel abajo a la
+              estés dentro de él — en Prospectos, en Facturación, donde sea. Sale un cartel abajo a la
               derecha con quien llama. <strong className="text-foreground">Cógela en el móvil</strong>:
-              el cartel esta para que te de tiempo a sacarlo, no para contestar desde aquí.
+              el cartel está para que te dé tiempo a sacarlo, no para contestar desde aquí.
             </span>
           </li>
           <li className="flex gap-2">
@@ -317,7 +317,7 @@ export default function AyudaPage() {
               <strong className="text-foreground">Para llamar tu</strong>, el botón del teléfono
               arriba en el chat — y también lo tienes en la ficha del prospecto, al lado del
               teléfono. Abre la llamada en tu móvil con ese número ya marcado, y de paso lo apunta.
-              Sin ese botón, las llamadas que salen no aparecian en ningun historial.
+              Sin ese botón, las llamadas que salen no aparecían en ningún historial.
             </span>
           </li>
           <li className="flex gap-2">

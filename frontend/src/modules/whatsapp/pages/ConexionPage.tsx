@@ -340,7 +340,7 @@ export default function ConexionPage() {
                 {
                   id: 'rápido',
                   titulo: 'El último mes',
-                  pie: 'Las conversaciones de los últimos 30 días. Util si vienes atendiendo a gente por ese número y no quieres perder el hilo.',
+                  pie: 'Las conversaciones de los últimos 30 días. Útil si vienes atendiendo a gente por ese número y no quieres perder el hilo.',
                 },
                 {
                   id: 'todo',

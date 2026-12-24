@@ -157,15 +157,16 @@ interface FilaPorCobrar {
 
 function deCobro(r: FilaPorCobrar): TareaDeHoy {
   const que = r.tipo === 'cuota' && r.cuota_numero
-    ? `Cuota ${r.cuota_numero}${r.cuotas_total ? ` de ${r.cuotas_total}` : ''} vencida`
-    : 'Pago pendiente, vencido';
+    ? `cuota ${r.cuota_numero}${r.cuotas_total ? ` de ${r.cuotas_total}` : ''} vencida`
+    : 'pago pendiente, vencido';
   return {
     clave: `cobro-${r.tipo}-${r.ref_id}`,
     leadId: Number(r.lead_id),
     nombre: r.cliente || 'Sin nombre',
     tipo: 'cobro',
     canal: null,
-    detalle: `${que} ${haceDias(r.vence)} · ${euros(r.importe)}`,
+    // El importe, lo primero: si la fila es estrecha, se corta la fecha y no el dinero.
+    detalle: `${euros(r.importe)} · ${que} ${haceDias(r.vence)}`,
     cuando: diaYMes(r.vence),
     conversionId: r.conversion_id,
   };
