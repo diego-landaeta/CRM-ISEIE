@@ -239,7 +239,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                   <code className="bg-muted px-1 rounded">notas</code>.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  En el siguiente paso podras mapear columnas si tu CSV usa nombres diferentes.
+                  Si tu CSV usa otros nombres, en el siguiente paso eliges qué columna es cada dato.
                 </p>
                 <button onClick={downloadTemplate}
                   className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1 mt-1">
