@@ -15,7 +15,7 @@ import { avisoDeLoQueFalta, numerosMalEscritos, type Falta } from '@/shared/lib/
 import Field from '@/shared/components/ui/Field';
 import FilaCampos from '@/shared/components/ui/FilaCampos';
 import { inputClass } from '@/shared/lib/ui';
-import { decodificarEntidades } from '@/shared/lib/entidadesHtml';
+import { textoDeSeccion } from '@/shared/lib/entidadesHtml';
 
 // react-hook-form no siempre devuelve un string en `.message`: con campos que
 // son una unión o que pasan por `preprocess` puede venir el objeto de error
@@ -138,11 +138,11 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
         dirigido_a_texto: product.dirigido_a_texto || '',
         para_que_te_prepara_texto: product.para_que_te_prepara_texto || '',
         por_que_estudiar_texto: product.por_que_estudiar_texto || '',
-        modulos_texto: product.modulos_texto || '',
+        // Como se leen en la ficha (#234): sin entidades ni etiquetas de la web.
+        modulos_texto: textoDeSeccion(product.modulos_texto || ''),
         metodologia_texto: product.metodologia_texto || '',
         faqs_texto: product.faqs_texto || '',
-        // Con la letra, no con la entidad (#234): se edita y se guarda limpio.
-        profesores_texto: decodificarEntidades(product.profesores_texto || ''),
+        profesores_texto: textoDeSeccion(product.profesores_texto || ''),
       } as any : {
         nombre: '', descripcion: '', precio: '', moneda: 'EUR', stripe_link: '', sku: '', duracion: '', url_info: '',
         horas: '', num_modulos: '', modalidad: '', fecha_inicio_texto: '',
