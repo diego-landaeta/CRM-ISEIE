@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLeadDetail } from '../hooks/useLeads';
 import ConversionsTab from '@/modules/conversions/components/ConversionsTab';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,6 +34,7 @@ import LeadEmailDialog from '../components/LeadEmailDialog';
 import LeadEmailsCard from '../components/LeadEmailsCard';
 import EnrollSequenceModal from '../components/EnrollSequenceModal';
 // Links de pago (#407, gemela de CRM#680): solo en pruebas; en producción la tarjeta se esconde sola.
+import CrearLinkAsistente from '@/modules/links-pago/components/CrearLinkAsistente';
 import LinksDePagoCard from '@/modules/links-pago/components/LinksDePagoCard';
 import OtrosPagadoresCard from '../components/OtrosPagadoresCard';
 import ImpagoFichaCard from '@/modules/impagos/components/ImpagoFichaCard';
@@ -81,7 +82,7 @@ export default function LeadDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { veGestoras } = usePermission();
+  const { can, veGestoras } = usePermission();
   // Por qué no se puede gestionar una venta, para enseñar sus botones apagados (gemela de CRM#1341).
   const porQueNoDe = usePorQueNo();
   const {
@@ -119,6 +120,19 @@ export default function LeadDetailPage() {
   const [datosAbiertos, setDatosAbiertos] = useState(false);
 
   const [interactionOpen, setInteractionOpen] = useState(false);
+  // Ctrl K lleva aquí con una acción ya elegida (gemela de CRM#1441): «?accion=nota» abre la nota y
+  // «?accion=cobrar», el link de pago. Se hace una vez y se quita de la dirección.
+  const [params, setParams] = useSearchParams();
+  const [cobrarDesdeBuscador, setCobrarDesdeBuscador] = useState(false);
+  useEffect(() => {
+    const accion = params.get('accion');
+    if (!accion) return;
+    if (accion === 'nota') setInteractionOpen(true);
+    if (accion === 'cobrar' && can('links_pago.crear')) setCobrarDesdeBuscador(true);
+    const resto = new URLSearchParams(params);
+    resto.delete('accion');
+    setParams(resto, { replace: true });
+  }, [params, setParams, can]);
   const [reminderOpen, setReminderOpen] = useState(false);
   // Lo que se pospone desde «Pendiente» (CLICK-PATH-002): con qué nota se abre el
   // recordatorio y cuál se da por hecho al guardarlo. Null: «Programar recordatorio».
@@ -296,6 +310,14 @@ export default function LeadDetailPage() {
        ocupa todo el hueco, sin el margen de las demás pantallas: dos columnas que
        llegan a los bordes, como una sola hoja. */
     <div className="-m-4 bg-lienzo lg:-m-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      {cobrarDesdeBuscador && lead && (
+        <CrearLinkAsistente
+          leadId={lead.id}
+          conversionId={null}
+          onClose={() => setCobrarDesdeBuscador(false)}
+          onCreado={(l) => window.dispatchEvent(new CustomEvent('links-pago:creado', { detail: l }))}
+        />
+      )}
       <InteractionDialog
         open={interactionOpen}
         onClose={() => setInteractionOpen(false)}
