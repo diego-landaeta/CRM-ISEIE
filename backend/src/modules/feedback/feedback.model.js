@@ -59,6 +59,19 @@ export async function porLead(leadId) {
   return rows[0] || null;
 }
 
+/**
+ * Lo que necesita la ficha para pintar el bloque: SIN `token`, que es la
+ * credencial que abre la encuesta sin contraseña (#788). Con columnas
+ * explícitas y no «SELECT * y se quita después», que es como se coló.
+ */
+export async function porLeadParaFicha(leadId) {
+  const { rows } = await query(
+    `SELECT id, lead_id, estado, disparador, enviado_at, nota_envio, respondido_at, motivo, comentario, respuestas
+       FROM feedback_envios WHERE lead_id = $1`,
+    [leadId]);
+  return rows[0] || null;
+}
+
 /** La encuesta, desde el enlace del correo: con la marca para pintarla. */
 export async function porToken(token) {
   const { rows } = await query(
