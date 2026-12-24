@@ -83,7 +83,7 @@ function Aviso({ activo, payload, etiqueta, medida }) {
         </div>
       ))}
       {fila.etiquetaAnterior && (
-        <div className="text-xs text-muted-foreground/70 mt-1">antes: {fila.etiquetaAnterior}</div>
+        <div className="text-xs text-muted-foreground/70 mt-1">Antes: {fila.etiquetaAnterior}</div>
       )}
     </div>
   );
@@ -197,7 +197,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
                     {v.tasa > 0 ? '+' : ''}{new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(v.tasa || 0)} pts
                   </span>
                 : <Variacion v={v[m.clave]} />}
-              <span className="text-xs text-muted-foreground/70 tabular-nums">antes {m.fmt(ta[m.clave])}</span>
+              <span className="text-xs text-muted-foreground/70 tabular-nums">Antes {m.fmt(ta[m.clave])}</span>
             </div>
           </button>
         ))}

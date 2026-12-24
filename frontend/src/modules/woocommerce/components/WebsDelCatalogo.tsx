@@ -184,7 +184,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                   {w.nombre && <span className="text-xs text-muted-foreground">· {w.nombre}</span>}
                   {w.pais
                     ? <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-bold">{w.pais} · {nombreDelPais(w.pais)}</span>
-                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-bold">sin país</span>}
+                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-bold">Sin país</span>}
                   <span className="text-xs text-muted-foreground">{w.productos} programa(s)</span>
                   <span className="flex-1" />
                   {puedeImportar && (

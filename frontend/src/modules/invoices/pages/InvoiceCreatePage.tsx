@@ -808,7 +808,7 @@ export default function InvoiceCreatePage() {
               {regimenSel && (
                 <div className="flex justify-end">
                   {regimenAuto
-                    ? <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-primary/10 text-primary" title="Resuelto por el motor fiscal según país, CP y tipo de cliente">automático</span>
+                    ? <span className="text-[11px] font-medium px-1.5 py-px rounded-full bg-primary/10 text-primary" title="Resuelto por el motor fiscal según país, CP y tipo de cliente">Automático</span>
                     : <button type="button" onClick={() => setRegimenAuto(true)} className="text-xs font-semibold text-primary hover:underline">↺ automático</button>}
                 </div>
               )}

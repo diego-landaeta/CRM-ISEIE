@@ -191,10 +191,10 @@ export default function DondePonerElDinero({ from, to }: { from: string; to: str
                             {etiqueta(c.canal)}
                             {c.es_de_pago && !c.tiene_gasto && (
                               <span className="ml-1 rounded bg-warning-soft px-1 py-px text-[11px] font-semibold text-warning-soft-foreground"
-                                title="Es un canal de pago, pero el CRM aún no tiene su gasto">gasto sin conectar</span>
+                                title="Es un canal de pago, pero el CRM aún no tiene su gasto">Gasto sin conectar</span>
                             )}
                             {!c.es_de_pago && c.canal !== 'sin_origen' && (
-                              <span className="ml-1 rounded bg-muted px-1 py-px text-[11px] font-semibold text-muted-foreground">sin gasto</span>
+                              <span className="ml-1 rounded bg-muted px-1 py-px text-[11px] font-semibold text-muted-foreground">Sin gasto</span>
                             )}
                           </span>
                         </td>

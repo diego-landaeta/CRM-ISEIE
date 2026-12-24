@@ -237,7 +237,7 @@ export default function SaleDetailPage() {
 
       <FranjaCifras etiqueta="Resumen de la venta">
         <CifraFranja titulo="Importe de la venta" cifra={euros(total)}
-          detalle={cuotas.length ? `en ${cuotas.length} ${cuotas.length === 1 ? 'cuota' : 'cuotas'}` : 'en un pago'} />
+          detalle={cuotas.length ? `En ${cuotas.length} ${cuotas.length === 1 ? 'cuota' : 'cuotas'}` : 'En un pago'} />
         <CifraFranja titulo="Cobrado" cifra={euros(cobrado)}
           detalle={pagos.length ? `${pagos.length} pago${pagos.length === 1 ? '' : 's'}${total > 0 ? ` · ${Math.round((cobrado / total) * 100)} %` : ''}` : 'Sin pagos'} />
         <CifraFranja titulo="Pendiente" cifra={euros(pendiente)}
@@ -247,7 +247,7 @@ export default function SaleDetailPage() {
             detalle={`${cuotasVenc.length} ${cuotasVenc.length === 1 ? 'cuota' : 'cuotas'} · desde el ${dia(cuotasVenc[0].fecha_vencimiento)}`} />
         ) : (
           <CifraFranja titulo="Próxima cuota" cifra={siguiente ? euros(siguiente.importe_previsto) : '—'}
-            detalle={siguiente ? `vence el ${dia(siguiente.fecha_vencimiento)}` : 'Ninguna pendiente'} />
+            detalle={siguiente ? `Vence el ${dia(siguiente.fecha_vencimiento)}` : 'Ninguna pendiente'} />
         )}
       </FranjaCifras>
 

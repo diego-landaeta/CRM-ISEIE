@@ -215,7 +215,7 @@ export default function LinksDePagoPage() {
                           {l.promo_codigo || 'Código'} −{dinero(l.promo_descuento, l.moneda)}
                         </span>
                       ) : l.codigos_promo && vivo ? (
-                        <span className="text-xs text-muted-foreground whitespace-nowrap">admite códigos</span>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap">Admite códigos</span>
                       ) : null}
                       {/* ── fin CRM#986 ── */}
                     </div>
@@ -237,7 +237,7 @@ export default function LinksDePagoPage() {
                       <span aria-hidden="true">·</span>
                       {l.conversion_id
                         ? <Link to={`/ventas/${l.conversion_id}`} className="underline" title={l.venta_producto_nombre || ''} data-recorrido="links-pantalla-venta">Venta n.º {l.conversion_id}</Link>
-                        : <span className="text-muted-foreground" data-recorrido="links-pantalla-venta">{l.estado === 'creado' || l.estado === 'abierto' ? 'la venta se crea al pagar' : 'sin venta'}</span>}
+                        : <span className="text-muted-foreground" data-recorrido="links-pantalla-venta">{l.estado === 'creado' || l.estado === 'abierto' ? 'La venta se crea al pagar' : 'Sin venta'}</span>}
                     </div>
                       <p className="mt-0.5 text-xs text-tenue">
                         {l.project_nombre ? `${l.project_nombre} · ` : ''}{l.creado_por_nombre || '—'} · {cuando(l.created_at)}

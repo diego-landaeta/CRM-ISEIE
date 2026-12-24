@@ -747,7 +747,7 @@ export default function WooCommercePage() {
                                     className="hover:bg-primary/20 rounded p-0.5" title="Quitar esta fuente">x</button>
                                 </span>
                               ))}
-                              <span className="text-xs text-muted-foreground italic self-center">se concatenan con doble salto de linea</span>
+                              <span className="text-xs text-muted-foreground italic self-center">Se concatenan con doble salto de linea</span>
                             </div>
                           )}
                         <select
@@ -854,7 +854,7 @@ export default function WooCommercePage() {
                         <div className="text-muted-foreground truncate font-mono text-[11px] pt-2" title={String(previewVal ?? '')}>
                           {previewVal !== undefined && previewVal !== null
                             ? `-> ${String(previewVal).slice(0, 60)}${isMulti ? ` (concat ${sourcesArr.length})` : ''}`
-                            : <span className="italic">sin valor</span>}
+                            : <span className="italic">Sin valor</span>}
                         </div>
                       </div>
                     );

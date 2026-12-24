@@ -235,14 +235,14 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                       <div className="min-w-[180px] flex-1">
                         <p className="font-semibold">{a.nombre}</p>
                         <p className="text-xs text-muted-foreground">
-                          {a.email || <span className="text-warning-soft-foreground">sin correo</span>} · {a.telefono || <span className="text-warning-soft-foreground">sin teléfono</span>}
+                          {a.email || <span className="text-warning-soft-foreground">Sin correo</span>} · {a.telefono || <span className="text-warning-soft-foreground">Sin teléfono</span>}
                           {a.fecha_compra ? ` · compró el ${fecha(a.fecha_compra)}` : ''}
                         </p>
                       </div>
                       <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${a.estado === 'habilitada' ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted'}`}>
                         {a.estado === 'en_espera' ? 'En espera' : a.estado === 'habilitada' ? 'Habilitada' : 'Cancelada'}
                       </span>
-                      {a.avisada && <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><EnvelopeSimple size={11} /> avisada</span>}
+                      {a.avisada && <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground"><EnvelopeSimple size={11} /> Avisada</span>}
                       {puedeActuar && (
                         <span className="inline-flex gap-1">
                           {a.estado !== 'habilitada' && (

@@ -555,7 +555,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                   className="w-full text-left p-2 rounded-md hover:bg-muted/50 flex items-center justify-between">
                   <div className="min-w-0">
                     <div className="text-sm font-medium truncate">{l.nombre}</div>
-                    <div className="text-xs text-muted-foreground truncate">{l.email || 'sin email'}</div>
+                    <div className="text-xs text-muted-foreground truncate">{l.email || 'Sin email'}</div>
                   </div>
                   <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold shrink-0 ml-2 ${l.status === 'convertido' ? 'bg-success/15 text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
                     {l.status === 'convertido' ? 'CLIENTE' : 'PROSPECTO'}
@@ -590,7 +590,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                         <div className="text-xs text-muted-foreground">
                           {fmt(num(v.importe_total))} · cobrado {fmt(num(v.importe_pagado))} ·{' '}
                           <span className={pend > 0.01 ? 'text-warning-soft-foreground font-semibold' : 'text-success-soft-foreground'}>
-                            {pend > 0.01 ? `pendiente ${fmt(pend)}` : 'saldada'}
+                            {pend > 0.01 ? `Pendiente ${fmt(pend)}` : 'Saldada'}
                           </span>
                           {v.fecha_conversion ? ` · ${String(v.fecha_conversion).slice(0, 10)}` : ''}
                         </div>

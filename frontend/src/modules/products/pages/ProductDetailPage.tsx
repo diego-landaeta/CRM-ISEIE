@@ -141,8 +141,8 @@ function ConvocatoriaCard({ product }: { product: Product }) {
             {dias != null && (
               <Badge variant={cerrada ? 'destructive' : cierraYa ? 'aviso' : 'secondary'}>
                 {cerrada
-                  ? `cerró hace ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'}`
-                  : dias === 0 ? 'cierra hoy' : `quedan ${dias} ${dias === 1 ? 'día' : 'días'}`}
+                  ? `Cerró hace ${Math.abs(dias)} ${Math.abs(dias) === 1 ? 'día' : 'días'}`
+                  : dias === 0 ? 'Cierra hoy' : `Quedan ${dias} ${dias === 1 ? 'día' : 'días'}`}
               </Badge>
             )}
           </div>

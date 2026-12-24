@@ -237,7 +237,7 @@ export default function SalesAnalysisPage() {
           <>
             <FranjaCifras etiqueta="Resumen de las ventas" recorrido="analisis-tarjetas">
               <CifraFranja titulo="Ventas" cifra={String(resumen.ventas)} detalle={`${resumen.clientes} clientes`} />
-              <CifraFranja titulo="Importe vendido" cifra={fmt(resumen.importe)} detalle={`ticket ${fmt(resumen.ticket_medio)}`} />
+              <CifraFranja titulo="Importe vendido" cifra={fmt(resumen.importe)} detalle={`Ticket ${fmt(resumen.ticket_medio)}`} />
               <CifraFranja titulo="Cobrado" cifra={fmt(resumen.cobrado)} detalle={`${resumen.liquidadas} liquidadas`} />
               <CifraFranja titulo="Pendiente de cobro" cifra={fmt(resumen.pendiente)} detalle={`${resumen.con_saldo} con saldo`} />
             </FranjaCifras>

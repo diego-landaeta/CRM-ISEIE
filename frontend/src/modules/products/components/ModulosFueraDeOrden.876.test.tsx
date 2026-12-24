@@ -61,7 +61,7 @@ describe('ModulosFueraDeOrden', () => {
     pintar();
     const enlace = await screen.findByRole('link', { name: /Taller de prueba/ });
     expect(enlace).toHaveTextContent('1 módulo: 0, debe ir 1');
-    expect(enlace).toHaveTextContent('desactivada');
+    expect(enlace).toHaveTextContent('Desactivada');
   });
 
   it('«Ordenar 1…n» pide confirmación; cancelar no toca nada', async () => {

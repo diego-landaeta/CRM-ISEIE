@@ -136,10 +136,10 @@ export default function FormacionesPage() {
         <>
           {cifras && (
             <FranjaCifras etiqueta="Alumnos de las formaciones">
-              <CifraFranja titulo="Formaciones" cifra={cargando ? '…' : filas.length} detalle="en el catálogo" />
-              <CifraFranja titulo="Alumnos activos" cifra={totales.activos} detalle={alumnos?.solo_lo_suyo ? 'de tus ventas' : 'en todas'} />
-              <CifraFranja titulo="Con impago" cifra={totales.impago} tono={totales.impago > 0 ? 'peligro' : 'neutro'} detalle="de los activos" />
-              <CifraFranja titulo="De baja" cifra={totales.baja} detalle={alumnos?.solo_lo_suyo ? 'de tus ventas' : 'en todas'} />
+              <CifraFranja titulo="Formaciones" cifra={cargando ? '…' : filas.length} detalle="En el catálogo" />
+              <CifraFranja titulo="Alumnos activos" cifra={totales.activos} detalle={alumnos?.solo_lo_suyo ? 'De tus ventas' : 'En todas'} />
+              <CifraFranja titulo="Con impago" cifra={totales.impago} tono={totales.impago > 0 ? 'peligro' : 'neutro'} detalle="De los activos" />
+              <CifraFranja titulo="De baja" cifra={totales.baja} detalle={alumnos?.solo_lo_suyo ? 'De tus ventas' : 'En todas'} />
             </FranjaCifras>
           )}
 

@@ -139,7 +139,7 @@ export default function CodigosPromocionales({ projectId }: { projectId: number 
             <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-2">
               <code className={`font-semibold ${ESTADO[c.estado]}`}>{c.codigo}</code>
               <span className="tabular-nums">−{textoDelCodigo(c)}</span>
-              <span className="text-muted-foreground">hasta el {fecha(c.caduca_el)}</span>
+              <span className="text-muted-foreground">Hasta el {fecha(c.caduca_el)}</span>
               {c.max_usos ? <span className="text-muted-foreground">· {c.max_usos} usos como mucho</span> : null}
               {c.campana ? <span className="text-muted-foreground">· {c.campana}</span> : null}
               <span className="text-muted-foreground">· {c.estado}</span>

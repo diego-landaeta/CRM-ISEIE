@@ -99,9 +99,9 @@ export default function PosiblesRepetidasCard({ projectId }: { projectId: number
                     <span className="text-muted-foreground">{v.fecha || ''}</span>
                     <span className="truncate max-w-[14rem]" title={v.email || undefined}>{v.alumno}</span>
                     <span className="tabular-nums">{formatCurrency(v.cobrado)} de {formatCurrency(v.total)}</span>
-                    {v.pendiente > 0.005 && <span className="text-xs text-warning-soft-foreground tabular-nums">pendiente {formatCurrency(v.pendiente)}</span>}
+                    {v.pendiente > 0.005 && <span className="text-xs text-warning-soft-foreground tabular-nums">Pendiente {formatCurrency(v.pendiente)}</span>}
                     {v.gestora && <span className="text-xs text-muted-foreground">{v.gestora}</span>}
-                    {v.forzada_por && <span className="text-xs text-muted-foreground">creada igualmente por {v.forzada_por}</span>}
+                    {v.forzada_por && <span className="text-xs text-muted-foreground">Creada igualmente por {v.forzada_por}</span>}
                   </li>
                 ))}
               </ul>

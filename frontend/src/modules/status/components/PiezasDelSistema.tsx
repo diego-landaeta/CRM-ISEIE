@@ -124,10 +124,10 @@ function Tareas({ tareas }: { tareas: Tarea[] }) {
                   )}
                 </span>
                 <span className="text-muted-foreground shrink-0 tabular-nums">
-                  {t.corriendo ? 'ahora mismo'
-                    : t.estado === 'esperando' ? 'aún no le toca'
-                    : t.estado === 'apagada' ? 'apagada'
-                    : hace(t.ultima) ?? 'nunca'}
+                  {t.corriendo ? 'Ahora mismo'
+                    : t.estado === 'esperando' ? 'Aún no le toca'
+                    : t.estado === 'apagada' ? 'Apagada'
+                    : hace(t.ultima) ?? 'Nunca'}
                 </span>
               </li>
             );

@@ -614,7 +614,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {verCuotas && (
             <div className="mt-2 -mx-4 border-y border-border bg-card overflow-x-auto lg:-mx-6 [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
               {cargandoCuotas ? (
-                <p className="p-3 text-xs text-muted-foreground">cargando…</p>
+                <p className="p-3 text-xs text-muted-foreground">Cargando…</p>
               ) : cuotas.length === 0 ? (
                 <p className="p-3 text-xs text-muted-foreground">No se pudo cargar el detalle.</p>
               ) : (
@@ -650,7 +650,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                             ? (String(q.cobro_fecha).slice(0, 10) === String(q.fecha).slice(0, 10)
                                 ? 'el mismo día'
                                 : formatDate(q.cobro_fecha))
-                            : <span className="text-warning-soft-foreground font-semibold">sin cobro apuntado</span>}
+                            : <span className="text-warning-soft-foreground font-semibold">Sin cobro apuntado</span>}
                         </td>
                       </tr>
                     ))}
@@ -705,7 +705,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
                     <Td>
                       <Tipo tipo={r.tipo} compartida={r.compartida} />
                       {r.tipo !== 'venta' && r.fecha_de_la_venta && (
-                        <div className="text-xs text-tenue whitespace-nowrap">venta del {formatDate(r.fecha_de_la_venta)}</div>
+                        <div className="text-xs text-tenue whitespace-nowrap">Venta del {formatDate(r.fecha_de_la_venta)}</div>
                       )}
                     </Td>
                     <Td numero className="font-medium">{fmt(r.total)}</Td>

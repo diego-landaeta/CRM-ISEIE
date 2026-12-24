@@ -139,7 +139,7 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
                 </span>
                 <span className="font-semibold tabular-nums">{l.importe != null ? dinero(l.importe, l.moneda || 'EUR') : 'Importe libre'}</span>
                 <span className="text-xs text-muted-foreground truncate max-w-[260px]" title={l.nombre || ''}>{l.nombre || '—'}</span>
-                {l.codigos_promocionales && <span className="text-xs text-muted-foreground">admite códigos promocionales</span>}
+                {l.codigos_promocionales && <span className="text-xs text-muted-foreground">Admite códigos promocionales</span>}
                 <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
                   {l.project_nombre ? `${l.project_nombre} · ` : ''}
                   {l.cobros ? `${l.cobros} cobro${l.cobros === 1 ? '' : 's'} · ${dinero(l.cobrado, 'EUR')}` : 'sin cobros'}
@@ -212,7 +212,7 @@ function CobroPendiente({ cobro, onElegir }: { cobro: CobroPorVincular; onElegir
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold tabular-nums">{dinero(cobro.importe, 'EUR')}</span>
         <span>{cobro.nombre || '—'}</span>
-        <span className="text-xs text-muted-foreground">{[cobro.email, cobro.telefono].filter(Boolean).join(' · ') || 'sin correo ni móvil'}</span>
+        <span className="text-xs text-muted-foreground">{[cobro.email, cobro.telefono].filter(Boolean).join(' · ') || 'Sin correo ni móvil'}</span>
         <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
           {cobro.project_nombre ? `${cobro.project_nombre} · ` : ''}{cuando(cobro.cobrado_el)} · {cobro.link_nombre || 'link de Stripe'}
           {cobro.descuento ? ` · descuento ${dinero(cobro.descuento, 'EUR')}${cobro.codigo ? ` (${cobro.codigo})` : ''}` : ''}
@@ -248,7 +248,7 @@ function CobroPendiente({ cobro, onElegir }: { cobro: CobroPorVincular; onElegir
           {resultados.map((v) => (
             <span key={v.conversion_id} className="inline-flex items-center gap-1">
               <BotonVenta v={v} />
-              <Link to={RUTA_VENTA(v.conversion_id!)} className="text-xs underline text-muted-foreground" target="_blank" rel="noopener noreferrer">ver</Link>
+              <Link to={RUTA_VENTA(v.conversion_id!)} className="text-xs underline text-muted-foreground" target="_blank" rel="noopener noreferrer">Ver</Link>
             </span>
           ))}
         </div>

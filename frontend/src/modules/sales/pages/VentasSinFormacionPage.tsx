@@ -130,9 +130,9 @@ export default function VentasSinFormacionPage() {
           <FranjaCifras etiqueta="Las ventas sin formación">
             <CifraFranja titulo="Sin formación" cifra={datos.total} detalle={`${eur(datos.cobrado)} cobrados`} />
             <CifraFranja titulo="Se pueden cruzar" cifra={<span className="text-success">{datos.conSugerencia}</span>}
-              detalle="el nombre coincide con un curso" />
+              detalle="El nombre coincide con un curso" />
             <CifraFranja titulo="A mano" cifra={<span className="text-warning">{sinSugerencia}</span>}
-              detalle={datos.sinTexto > 0 ? `${datos.sinTexto} sin ningún texto` : 'sin candidato único'} />
+              detalle={datos.sinTexto > 0 ? `${datos.sinTexto} sin ningún texto` : 'Sin candidato único'} />
           </FranjaCifras>
           </div>
 
@@ -171,7 +171,7 @@ export default function VentasSinFormacionPage() {
                     <Td className="whitespace-normal text-sm">
                       {f.sugerencia
                         ? <span className="text-success">{f.sugerencia.nombre}</span>
-                        : <span className="text-muted-foreground">sin candidato único</span>}
+                        : <span className="text-muted-foreground">Sin candidato único</span>}
                     </Td>
                     <Td className="pr-5 text-right">
                       {f.sugerencia ? (

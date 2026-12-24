@@ -204,7 +204,7 @@ export default function FacturacionAutomaticaPage() {
                       <span className="block text-xs text-muted-foreground">{f.campus}{f.gestora ? ` · ${f.gestora}` : ''}</span>
                     </td>
                     <td className="px-3 py-2">
-                      {f.enviado_a || <span className="text-destructive">{f.envio_error || 'no salió'}</span>}
+                      {f.enviado_a || <span className="text-destructive">{f.envio_error || 'No salió'}</span>}
                       <span className="block text-xs text-muted-foreground">{cuando(f.enviado_at)}</span>
                     </td>
                     <td className="px-3 py-2"><Chip s={f.estado === 'revision' ? 'revision' : f.situacion} /></td>
@@ -258,7 +258,7 @@ export default function FacturacionAutomaticaPage() {
                         ? <Link to={`/ventas/${i.conversion_id}`} className="hover:underline">{i.cliente_nombre || '—'}</Link>
                         : (i.cliente_nombre || '—')}
                       <span className="block text-xs text-muted-foreground">
-                        {i.cliente_nif || 'sin NIF'} · {i.origen_datos === 'ficha' ? 'con su ficha' : 'con el formulario'}
+                        {i.cliente_nif || 'Sin NIF'} · {i.origen_datos === 'ficha' ? 'con su ficha' : 'con el formulario'}
                       </span>
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums font-semibold">{euros(i.total)}</td>
@@ -434,7 +434,7 @@ function AuditoriaFacturacion() {
               <p>
                 Desde el {formatDateNumeric(sim.desde)} (cobros y facturas hasta el {formatDateNumeric(sim.hasta)}):{' '}
                 {sim.limpia
-                  ? <span className="text-success font-semibold">limpia, no pausaría nada.</span>
+                  ? <span className="text-success font-semibold">Limpia, no pausaría nada.</span>
                   : <span className="text-warning-soft-foreground font-semibold">
                     {sim.total} incidencia(s) — {Object.entries(TIPOS).map(([k, t]) => `${t}: ${sim.resumen[k] || 0}`).join(' · ')}.
                     {sim.pausaria ? ' Encendida, pausaría la facturación.' : ' En modo aviso, solo avisaría.'}

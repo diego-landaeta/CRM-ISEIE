@@ -19,17 +19,17 @@ export const inputClass =
  * gasto es bueno o malo. Por eso no van con los tokens del tema.
  */
 export const EXPENSE_CATEGORY_COLORS = {
-  salarios: 'bg-info-soft text-info-soft-foreground',
-  alquiler: 'bg-indigo-soft text-indigo-soft-foreground',
-  proveedores: 'bg-warning-soft text-warning-soft-foreground',
-  software: 'bg-success-soft text-success-soft-foreground',
+  salarios: 'bg-blue-100 text-blue-800 dark:bg-blue-950/30 dark:text-blue-400',
+  alquiler: 'bg-purple-100 text-purple-800 dark:bg-purple-950/30 dark:text-purple-400',
+  proveedores: 'bg-amber-100 text-amber-800 dark:bg-amber-950/30 dark:text-amber-400',
+  software: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-400',
   publicidad: 'bg-pink-100 text-pink-800 dark:bg-pink-950/30 dark:text-pink-400',
-  impuestos: 'bg-destructive-soft text-destructive-soft-foreground',
+  impuestos: 'bg-red-100 text-red-800 dark:bg-red-950/30 dark:text-red-400',
   servicios: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-950/30 dark:text-cyan-400',
-  mantenimiento: 'bg-warning-soft text-warning-soft-foreground',
+  mantenimiento: 'bg-orange-100 text-orange-800 dark:bg-orange-950/30 dark:text-orange-400',
   otros: 'bg-muted text-muted-foreground',
-  comision_pasarela_pago: 'bg-indigo-soft text-indigo-soft-foreground',
-  comision_gestor: 'bg-success-soft text-success-soft-foreground',
+  comision_pasarela_pago: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-400',
+  comision_gestor: 'bg-teal-100 text-teal-800 dark:bg-teal-950/30 dark:text-teal-400',
   nomina: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-300',
 } as const;
 
@@ -42,14 +42,14 @@ export const EXPENSE_CATEGORY_COLORS = {
  * persona de un vistazo. Con variante clara y oscura.
  */
 export const AVATAR_COLORS: ReadonlyArray<string> = [
-  'bg-info-soft text-info-soft-foreground',
-  'bg-success-soft text-success-soft-foreground',
-  'bg-warning-soft text-warning-soft-foreground',
-  'bg-destructive-soft text-destructive-soft-foreground',
-  'bg-indigo-soft text-indigo-soft-foreground',
-  'bg-success-soft text-success-soft-foreground',
-  'bg-warning-soft text-warning-soft-foreground',
-  'bg-indigo-soft text-indigo-soft-foreground',
+  'bg-sky-100 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
+  'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+  'bg-rose-100 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
+  'bg-violet-100 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300',
+  'bg-teal-100 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
+  'bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300',
+  'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
 ];
 
 /** Color estable para un avatar: el mismo id siempre pinta el mismo color. */
