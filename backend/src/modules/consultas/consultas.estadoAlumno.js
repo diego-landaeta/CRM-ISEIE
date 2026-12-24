@@ -23,6 +23,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { notifyUsers } from '../notifications/notifications.service.js';
 import { administracionDelCampus } from './consultas.plazos.js';
+import { CUOTA_SIN_COBRAR, SUSCRIPCION_SIN_PLAN } from '../conversions/venta-vencida.js';
 
 /** Días hacia atrás en los que un cobro fallido de Stripe cuenta como motivo. */
 export const DIAS_COBRO_FALLIDO = 45;
@@ -66,6 +67,8 @@ export async function hechosDeCobro({ projectId, leadId, email, fecha }) {
   const { rows } = await query(
     `WITH ventas AS (
        SELECT c.id, c.importe_total, c.fecha_compromiso_pago,
+              ${CUOTA_SIN_COBRAR('c')} AS cuota_sin_cobrar,
+              ${SUSCRIPCION_SIN_PLAN('c')} AS suscripcion_sin_plan,
               COALESCE((SELECT SUM(cp.importe) FROM conversion_payments cp WHERE cp.conversion_id = c.id), 0) AS cobrado
          FROM conversions c
         WHERE $2::int IS NOT NULL AND c.lead_id = $2 AND c.project_id = $1
@@ -88,7 +91,9 @@ export async function hechosDeCobro({ projectId, leadId, email, fecha }) {
        SELECT count(*)::int AS cuantas, MIN(v.fecha_compromiso_pago) AS desde
          FROM ventas v
         WHERE v.importe_total - v.cobrado > 0.005
-          AND NOT EXISTS (SELECT 1 FROM conversion_installments ci WHERE ci.conversion_id = v.id)
+          -- Como en Ventas (CRM#1570): con cuotas por cobrar mandan ellas, y la que cobra
+          -- una suscripción activa sin plan va al día.
+          AND NOT v.cuota_sin_cobrar AND NOT v.suscripcion_sin_plan
           AND (v.fecha_compromiso_pago IS NULL OR v.fecha_compromiso_pago < ($4::timestamptz AT TIME ZONE 'Europe/Madrid')::date)
      ),
      cobro AS (
@@ -131,7 +136,8 @@ const importe = (n, moneda) => (n === null || n === undefined ? ''
  * Al suspender, lo primero que encaje:
  *   · cobro_fallido     un cobro de Stripe fallido en los últimos DIAS_COBRO_FALLIDO días;
  *   · cuota_vencida     una cuota de sus ventas en el campus vencida y sin cobrar;
- *   · pendiente_vencido una venta sin cuotas con dinero pendiente (y su fecha de pago pasada);
+ *   · pendiente_vencido una venta sin cuotas por cobrar y con dinero pendiente (y su fecha de
+ *                       pago pasada), salvo suscripción activa sin plan de cuotas;
  *   · sin_motivo        nada de lo anterior.
  * Al reactivar: «pago» («Pagó el …») si hay un cobro en los últimos DIAS_PAGO_RECIENTE días; si no,
  * «reactivado» («Sin cobro reciente en el CRM»).

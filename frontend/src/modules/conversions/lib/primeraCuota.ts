@@ -34,7 +34,21 @@ export function primeraCuotaPorDefecto(hoy: string, hayPagoInicial: boolean, fec
   return propuesta < hoy ? hoy : propuesta;
 }
 
-/** N fechas mensuales desde la primera, sin pasar por la zona del navegador. */
-export function fechasMensuales(primera: string, n: number): string[] {
-  return Array.from({ length: Math.max(0, n) }, (_, i) => sumarMeses(primera, i));
+/**
+ * N fechas mensuales desde la primera, sin pasar por la zona del navegador.
+ * @param fechaVenta  día del que sale el plan (con pago inicial). Si la primera cayó
+ *   en el último día de un mes corto por él (venta del 31/01, cuota del 28/02), las
+ *   demás vuelven a su día: 31/03, 30/04… como cobra Stripe, no el 28 para siempre.
+ */
+export function fechasMensuales(primera: string, n: number, fechaVenta?: string | null): string[] {
+  const venta = String(fechaVenta || '').slice(0, 10);
+  let desde = primera;
+  let salto = 0;
+  if (venta && venta < primera) {
+    const [a, m] = venta.split('-').map(Number);
+    const [a1, m1] = primera.split('-').map(Number);
+    const meses = (a1 - a) * 12 + (m1 - m);
+    if (sumarMeses(venta, meses) === primera) { desde = venta; salto = meses; }
+  }
+  return Array.from({ length: Math.max(0, n) }, (_, i) => sumarMeses(desde, salto + i));
 }

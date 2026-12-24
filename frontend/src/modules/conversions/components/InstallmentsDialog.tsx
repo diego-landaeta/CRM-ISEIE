@@ -163,7 +163,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
     const importeCuota = Math.floor((total / numCuotas) * 100) / 100;
     // Las fechas en UTC (CRM#1570): con `new Date` + `setMonth` local, en
     // Latinoamérica la cuota del día 1 salía el último del mes anterior.
-    setDraftInstallments(fechasMensuales(fechaInicio, numCuotas)
+    setDraftInstallments(fechasMensuales(fechaInicio, numCuotas, Number(conversion.importe_pagado || 0) > 0 ? conversion.fecha_conversion : null)
       .map((fecha) => ({ importe_previsto: importeCuota, fecha_vencimiento: fecha })));
   }, [mode, numCuotas, fechaInicio, conversion]);
 

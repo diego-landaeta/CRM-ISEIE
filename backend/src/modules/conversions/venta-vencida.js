@@ -11,7 +11,9 @@
   aunque la venta ya tuviera cuotas, cada una con la suya.
 
   Una sola regla, la misma en la ficha, en Ventas, en Por cobrar y en el panel:
-    · con plan de cuotas, vencida si alguna cuota pasó su fecha sin cobrarse;
+    · con cuotas por cobrar, vencida si alguna pasó su fecha;
+    · con el plan entero cobrado y dinero pendiente (se subió el total, una cuota
+      se cobró por menos), por la fecha de compromiso: ya no hay cuota que lo diga;
     · sin plan, vencida si pasó la fecha de compromiso, salvo que se cobre por
       una suscripción de Stripe activa: entonces va al día, y lo que falta es el
       plan (la pantalla lo dice: «Suscripción sin plan de cuotas»).
@@ -24,17 +26,21 @@
 const TIENE_PLAN = (a) => `EXISTS (SELECT 1 FROM conversion_installments ci_p WHERE ci_p.conversion_id = ${a}.id)`;
 const SUSCRIPCION_ACTIVA = (a) => `(${a}.stripe_subscription_id IS NOT NULL AND ${a}.suscripcion_estado = 'activa')`;
 
+/** Condición SQL: a la venta `a` le queda alguna cuota sin cobrar. */
+export const CUOTA_SIN_COBRAR = (a = 'c') =>
+  `EXISTS (SELECT 1 FROM conversion_installments ci_s WHERE ci_s.conversion_id = ${a}.id AND ci_s.fecha_cobro IS NULL)`;
+
 /** Condición SQL: la venta `a` tiene suscripción activa y ninguna cuota. */
 export const SUSCRIPCION_SIN_PLAN = (a = 'c') => `(${SUSCRIPCION_ACTIVA(a)} AND NOT ${TIENE_PLAN(a)})`;
 
 /** Condición SQL: la venta `a` está vencida (no mira si queda algo por cobrar). */
 export const VENTA_VENCIDA = (a = 'c') =>
-  `(CASE WHEN ${TIENE_PLAN(a)}
+  `(CASE WHEN ${CUOTA_SIN_COBRAR(a)}
         THEN EXISTS (SELECT 1 FROM conversion_installments ci_v
                       WHERE ci_v.conversion_id = ${a}.id AND ci_v.fecha_cobro IS NULL
                         AND ci_v.fecha_vencimiento < CURRENT_DATE)
         ELSE (${a}.fecha_compromiso_pago IS NOT NULL AND ${a}.fecha_compromiso_pago < CURRENT_DATE
-              AND NOT ${SUSCRIPCION_ACTIVA(a)})
+              AND NOT ${SUSCRIPCION_SIN_PLAN(a)})
    END)`;
 
 /** La fecha en que vence la venta `a` sin cuotas: ninguna si se cobra por suscripción sin plan. */

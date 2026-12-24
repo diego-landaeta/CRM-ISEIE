@@ -30,7 +30,7 @@ const one = async (sql, p) => (await q(sql, p))[0];
 let P;
 const v = {};
 
-async function venta(nombre, { sub = null, estado = null, cuotas = 0, primeraVencida = false } = {}) {
+async function venta(nombre, { sub = null, estado = null, cuotas = 0, primeraVencida = false, cobradas = false } = {}) {
   const lead = (await one('INSERT INTO leads (project_id, nombre, email, status) VALUES ($1, $2, $3, \'nuevo\') RETURNING id',
     [P, `${MARCA} ${nombre}`, `${nombre}.${MARCA.toLowerCase()}@ejemplo.test`])).id;
   const id = (await one(
@@ -43,6 +43,7 @@ async function venta(nombre, { sub = null, estado = null, cuotas = 0, primeraVen
     await q('INSERT INTO conversion_installments (conversion_id, numero, importe_previsto, fecha_vencimiento) VALUES ($1, $2, 167, CURRENT_DATE + $3::int)',
       [id, i, primeraVencida && i === 1 ? -5 : i * 30]);
   }
+  if (cobradas) await q('UPDATE conversion_installments SET fecha_cobro = CURRENT_DATE - 40 WHERE conversion_id = $1', [id]);
   return id;
 }
 
@@ -54,6 +55,8 @@ beforeAll(async () => {
   v.cuotaVencida = await venta('cuotavencida', { cuotas: 4, primeraVencida: true });
   v.cancelada = await venta('cancelada', { sub: `sub_${MARCA}_3`, estado: 'cancelada_en_stripe' });
   v.normal = await venta('normal');
+  // Todas las cuotas cobradas y aún falta dinero (se subió el total).
+  v.planCobrado = await venta('plancobrado', { cuotas: 2, cobradas: true });
 });
 
 afterAll(async () => {
@@ -86,6 +89,27 @@ describe('venta con suscripción de Stripe y sin plan de cuotas (CRM#1570)', () 
     expect(await vencida(v.normal)).toBe(true);
     const enLaFicha = await conversionModel.findByLead((await one('SELECT lead_id FROM conversions WHERE id = $1', [v.sinPlan])).lead_id);
     expect(enLaFicha[0]).toMatchObject({ vencida: false, suscripcion_sin_plan: true });
+  });
+
+  it('con el plan entero cobrado y dinero pendiente, manda la fecha de compromiso', async () => {
+    expect((await conversionModel.findById(v.planCobrado)).vencida).toBe(true);
+    const d = await accounting.getDashboardStats({ projectId: P });
+    expect(d.cuentas_por_cobrar.find((x) => x.id === v.planCobrado).vencido).toBe(true);
+    const r = await accounting.getReceivable({ projectId: P });
+    expect(r.items.find((x) => x.conversion_id === v.planCobrado).vencido).toBe(true);
+  });
+
+  it('el motivo de una suspensión de Moodle sigue la misma regla', async () => {
+    const { hechosDeCobro } = await import('../src/modules/consultas/consultas.estadoAlumno.js');
+    const pendiente = async (id) => {
+      const { lead_id: leadId } = await one('SELECT lead_id FROM conversions WHERE id = $1', [id]);
+      return (await hechosDeCobro({ projectId: P, leadId, email: null, fecha: new Date().toISOString() })).ventaPendiente;
+    };
+    expect(await pendiente(v.sinPlan)).toBeNull();
+    expect(await pendiente(v.conPlan)).toBeNull();
+    expect(await pendiente(v.planCobrado)).toMatchObject({ cuantas: 1 });
+    expect(await pendiente(v.cancelada)).toMatchObject({ cuantas: 1 });
+    expect(await pendiente(v.normal)).toMatchObject({ cuantas: 1 });
   });
 
   it('la venta lleva la marca para la pantalla', async () => {

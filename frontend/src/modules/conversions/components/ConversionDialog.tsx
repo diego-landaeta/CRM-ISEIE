@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, lazy, Suspense, type FormEvent } from 'react';
 import { inputClass } from '@/shared/lib/ui';
-import { hoyEnMadrid, sumarMeses } from '@/shared/lib/fechas';
+import { hoyEnMadrid } from '@/shared/lib/fechas';
 import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import Field from '@/shared/components/ui/Field';
@@ -32,7 +32,7 @@ import { useEnvioFacturaAlta } from '@/modules/factura-automatica/hooks/useEnvio
 import DatosFiscalesVenta, { DATOS_FISCALES_VACIOS, aDatosFiscales, deLaFicha as fiscalesDeLaFicha, errorDelNif, type DatosFiscalesEnVenta } from '@/modules/factura-automatica/components/DatosFiscalesVenta';
 import { useModoPorEnviar } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
 import { useFacturaAutomaticaActiva } from '@/modules/factura-automatica/hooks/useFacturaAutomatica';
-import { primeraCuotaPorDefecto } from '../lib/primeraCuota';
+import { fechasMensuales, primeraCuotaPorDefecto } from '../lib/primeraCuota';
 
 const FiscalDataDialog = lazy(() => import('@/modules/invoices/components/FiscalDataDialog'));
 const EmitirBorradorDialog = lazy(() => import('@/modules/invoices/components/EmitirBorradorDialog'));
@@ -84,15 +84,10 @@ interface Installment {
   fecha_vencimiento: string;
 }
 
-// Sin pasar por la zona del navegador: en Latinoamérica la cuota del día 1
-// salía a finales del mes anterior (#693).
-function addMonths(isoDate: string, months: number): string {
-  return sumarMeses(isoDate, months);
-}
-
-function distributeInstallments(total: number, n: number, fechaInicio: string): Installment[] {
+function distributeInstallments(total: number, n: number, fechaInicio: string, fechaVenta?: string | null): Installment[] {
   if (!isFinite(total) || total <= 0 || n < 1) return [];
   const cuotaBase = Math.round((total / n) * 100) / 100;
+  const fechas = fechasMensuales(fechaInicio, n, fechaVenta);
   const result: Installment[] = [];
   for (let i = 0; i < n; i++) {
     const importe = i === n - 1
@@ -100,7 +95,7 @@ function distributeInstallments(total: number, n: number, fechaInicio: string): 
       : cuotaBase;
     result.push({
       importe_previsto: String(importe),
-      fecha_vencimiento: addMonths(fechaInicio, i),
+      fecha_vencimiento: fechas[i],
     });
   }
   return result;
@@ -400,11 +395,12 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
   // pendiente, no el total del programa.
   useEffect(() => {
     if (form.metodo_pago !== 'fraccionado' || installmentsDirty) return;
-    const resto = distributeInstallments(Math.max(0, Number((pendienteFrac - inicialLink).toFixed(2))), numCuotas, fechaPrimeraCuota);
+    const resto = distributeInstallments(Math.max(0, Number((pendienteFrac - inicialLink).toFixed(2))), numCuotas, fechaPrimeraCuota,
+      hayPagoInicialEnPlan ? form.fecha_conversion : null);
     setInstallments(inicialLink > 0
       ? [{ importe_previsto: String(inicialLink), fecha_vencimiento: hoyEnMadrid() }, ...resto]
       : resto);
-  }, [form.metodo_pago, pendienteFrac, inicialLink, numCuotas, fechaPrimeraCuota, installmentsDirty]);
+  }, [form.metodo_pago, pendienteFrac, inicialLink, numCuotas, fechaPrimeraCuota, hayPagoInicialEnPlan, form.fecha_conversion, installmentsDirty]);
 
   const activeLink = selectedLinkIdx === 'custom'
     ? customLink
