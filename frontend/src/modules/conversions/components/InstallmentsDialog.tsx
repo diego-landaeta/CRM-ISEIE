@@ -421,6 +421,8 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
               <div className="border border-border rounded-md divide-y divide-border">
                 {installments.map(inst => {
                   const pagada = !!inst.fecha_cobro;
+                  // Solo la siguiente por cobrar lleva el botón azul (#1441).
+                  const esLaSiguiente = inst.id === installments.find((i) => !i.fecha_cobro)?.id;
                   return (
                     <div key={inst.id} className="p-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
                       <span className="font-bold text-muted-foreground w-8 flex-shrink-0">#{inst.numero}</span>
@@ -506,7 +508,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                             </span>
                           )}
                           <button onClick={() => handlePayInstallment(inst)}
-                            className="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary/90">
+                            className={`h-8 px-2.5 rounded-md text-xs font-semibold ${esLaSiguiente ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border bg-card hover:bg-muted'}`}>
                             Marcar pagada
                           </button>
                           <button onClick={() => handleDeleteInstallment(inst)}
