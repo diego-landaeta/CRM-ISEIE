@@ -462,7 +462,7 @@ export default function CommandPalette() {
             aria-activedescendant={flat[activeIdx] ? `command-palette-opcion-${activeIdx}` : undefined}
             className="h-full min-w-0 w-full bg-transparent text-base outline-none placeholder:text-tenue"
           />
-          {buscando && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">buscando…</span>}
+          {buscando && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">Buscando…</span>}
           <kbd className="hidden sm:inline-flex flex-shrink-0 items-center rounded border border-border bg-card px-1 font-sans text-[11px] font-normal text-tenue">
             Esc
           </kbd>

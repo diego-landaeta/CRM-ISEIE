@@ -174,7 +174,7 @@ export default function DialogoRepartoVenta({
               </button>
             </div>
             <span className={`text-xs font-semibold tabular-nums ${sumaOk ? 'text-muted-foreground' : 'text-destructive'}`}>
-              suma {Math.round(suma * 100) / 100}%
+              Suma {Math.round(suma * 100) / 100}%
             </span>
           </div>
 

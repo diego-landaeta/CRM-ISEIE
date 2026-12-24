@@ -152,7 +152,7 @@ export default function LinksDePagoCard({ leadId, conversionId, conRecorrido = f
                 <span className="text-xs text-muted-foreground truncate max-w-[220px]" title={l.product_nombre || ''}>{l.product_nombre || '—'}</span>
                 {!conversionId && (l.conversion_id
                   ? <Link to={`/ventas/${l.conversion_id}`} className="text-xs underline">Venta n.º {l.conversion_id}</Link>
-                  : <span className="text-xs text-muted-foreground">sin venta</span>)}
+                  : <span className="text-xs text-muted-foreground">Sin venta</span>)}
                 <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
                   {l.creado_por_nombre || '—'} · {cuando(l.created_at)}
                   {vivo && l.caduca_el && <> · caduca {cuando(l.caduca_el)}</>}

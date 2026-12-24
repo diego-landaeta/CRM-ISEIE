@@ -527,12 +527,12 @@ function AgendaDelProceso({ leadId }) {
                 Con palabra además del color, que un ámbar a secas no lo
                 distingue quien no ve bien el color. */}
             {p.hecho ? (
-              <span className="shrink-0 text-muted-foreground">hecho</span>
+              <span className="shrink-0 text-muted-foreground">Hecho</span>
             ) : p.estado === 'saltado' ? (
-              <span className="shrink-0 text-muted-foreground">saltado</span>
+              <span className="shrink-0 text-muted-foreground">Saltado</span>
             ) : p.vencido ? (
               <span className="shrink-0 font-semibold text-warning-soft-foreground">
-                tarde {p.dias_de_retraso} {p.dias_de_retraso === 1 ? 'día' : 'días'}
+                Tarde {p.dias_de_retraso} {p.dias_de_retraso === 1 ? 'día' : 'días'}
               </span>
             ) : (
               <span className="shrink-0 tabular-nums text-muted-foreground">

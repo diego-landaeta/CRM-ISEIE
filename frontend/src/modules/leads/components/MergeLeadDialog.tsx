@@ -137,7 +137,7 @@ export default function MergeLeadDialog({ open, winner, projectId, initialLoserI
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ej: vito o victoriano@email.com"
+                placeholder="Ej: vito o victoriano@email.com"
                 className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm"
                 autoFocus
               />

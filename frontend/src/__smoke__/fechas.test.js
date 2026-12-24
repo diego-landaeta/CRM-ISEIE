@@ -46,20 +46,20 @@ describe('cuánto falta o cuánto hace', () => {
   });
 
   it('lo de hoy es «hoy» aunque falten horas para medianoche', () => {
-    expect(cuandoVence('2026-09-16')).toEqual({ texto: 'hoy', urgente: true });
+    expect(cuandoVence('2026-09-16')).toEqual({ texto: 'Hoy', urgente: true });
   });
 
   it('lo vencido se marca como urgente y dice cuánto lleva', () => {
-    expect(cuandoVence('2026-09-13')).toEqual({ texto: 'vencido hace 3d', urgente: true });
+    expect(cuandoVence('2026-09-13')).toEqual({ texto: 'Vencido hace 3d', urgente: true });
   });
 
   it('lo que viene no es urgente', () => {
-    expect(cuandoVence('2026-09-17')).toEqual({ texto: 'mañana', urgente: false });
-    expect(cuandoVence('2026-09-20')).toEqual({ texto: 'en 4d', urgente: false });
+    expect(cuandoVence('2026-09-17')).toEqual({ texto: 'Mañana', urgente: false });
+    expect(cuandoVence('2026-09-20')).toEqual({ texto: 'En 4d', urgente: false });
   });
 
   it('sin fecha lo dice, en vez de colarse como vencido', () => {
-    expect(cuandoVence(null)).toEqual({ texto: 'sin fecha', urgente: false });
+    expect(cuandoVence(null)).toEqual({ texto: 'Sin fecha', urgente: false });
   });
 });
 

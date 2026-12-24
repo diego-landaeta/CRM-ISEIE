@@ -199,7 +199,7 @@ export default function GestoresStatsTable({ projectId, className = '', canEdit 
                       ) : (
                         <>
                           <span className="font-semibold text-success-soft-foreground">{fmt(r.cobrado)}</span>
-                          <span className="text-muted-foreground text-xs block">{r.meta_facturacion != null ? `meta ${fmt(r.meta_facturacion)}` : 'sin meta'}</span>
+                          <span className="text-muted-foreground text-xs block">{r.meta_facturacion != null ? `Meta ${fmt(r.meta_facturacion)}` : 'Sin meta'}</span>
                           {r.meta_facturacion != null && r.meta_facturacion > 0 && (
                             <div className="mt-1 h-1 rounded-full bg-muted overflow-hidden ml-auto" style={{ maxWidth: 100 }}>
                               <div className={`h-full ${pctF >= 100 ? 'bg-success' : pctF >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctF}%` }} />
