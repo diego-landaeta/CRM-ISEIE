@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCircle, Checks, ArrowRight, Info } from '@phosphor-icons/react';
 import {
@@ -47,7 +48,7 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
             <span className={`text-sm sm:truncate ${sinLeer ? 'font-bold' : 'font-medium'} text-foreground`}>
               {n.title}
             </span>
-            <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">{haceCuanto(n.created_at)}</span>
+            <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">{conMayuscula(haceCuanto(n.created_at))}</span>
           </div>
 
           <div className="flex items-center gap-2 mt-0.5">
