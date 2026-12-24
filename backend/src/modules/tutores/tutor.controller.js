@@ -12,7 +12,9 @@ import {
   empresaDelTutorSchema, campusDelTutorSchema, disponibleSchema,
   avisoTutorQuerySchema, avisarTutorSchema,
   supervisionTutorSchema, supervisionMiCampusSchema,
+  remitenteAvisoSchema, empresaRemitenteSchema,
 } from './tutor.validation.js';
+import { empresasDelAviso, guardarRemitente, probarRemitente } from './avisoTutorRemitente.js';
 import * as campusTutor from './tutor.campus.js';
 import * as campusDeLaTutora from './tutor.micampus.js';
 import { redaccionEnMoodle } from './tutor.redaccion.js';
@@ -386,6 +388,39 @@ export async function guardarAjustes(req, res, next) {
     }
     const d = valida(ajustesSchema, req.body);
     res.json({ success: true, data: await model.guardarAjustes({ ...d, updatedBy: req.user.userId }) });
+  } catch (err) { next(err); }
+}
+
+// ── El remitente del aviso al tutor, por empresa (CRM#1251 / CRM-ISEIE#869) ─────────────────
+//
+// Norma del 27/11: el buzón de facturación y el nombre del remitente se ponen
+// en la pantalla, no en AVISO_TUTOR_FROM / AVISO_TUTOR_FROM_NAME del `.env`
+// (que quedan de respaldo). Verlo, con gestionar colaboraciones; cambiarlo y
+// probarlo, con `tutores.ajustes`. Siempre de las empresas de sus campus.
+
+// GET /api/tutores/ajustes/remitentes
+export async function remitentesDelAviso(req, res, next) {
+  try {
+    await exigirGestion(req);
+    res.json({ success: true, data: await empresasDelAviso(req) });
+  } catch (err) { next(err); }
+}
+
+// PUT /api/tutores/ajustes/remitentes/:issuerId — { email, nombre }; los dos vacíos = quitarlo.
+export async function guardarRemitenteDelAviso(req, res, next) {
+  try {
+    const { issuerId } = valida(empresaRemitenteSchema, req.params);
+    const d = valida(remitenteAvisoSchema, req.body || {});
+    res.json({ success: true, data: await guardarRemitente(req, issuerId, d) });
+  } catch (err) { next(err); }
+}
+
+// POST /api/tutores/ajustes/remitentes/:issuerId/probar — a quien pulsa; { email, nombre } sin guardar, opcionales.
+export async function probarRemitenteDelAviso(req, res, next) {
+  try {
+    const { issuerId } = valida(empresaRemitenteSchema, req.params);
+    const d = valida(remitenteAvisoSchema, req.body || {});
+    res.json({ success: true, data: await probarRemitente(req, issuerId, d) });
   } catch (err) { next(err); }
 }
 

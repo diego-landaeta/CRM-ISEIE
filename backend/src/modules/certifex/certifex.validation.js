@@ -201,8 +201,14 @@ export const rechazarSchema = z.object({
   motivo,
 });
 
+/**
+ * #1611: `reenviar` distingue «Reenviar» (true: se manda aunque el alumno ya lo tenga) de
+ * «Enviar» (sin él, o false: Certifex no lo manda si ya salió, `soloSinEnviar`). Solo true o
+ * false: cualquier otro valor es 400 y no llega a Certifex.
+ */
 export const avisosSchema = z.object({
   nexpedientes: z.array(nexp).min(1, 'Elige al menos un diploma').max(50, 'Maximo 50 por vez: dividelo en tandas'),
+  reenviar: z.boolean({ invalid_type_error: 'reenviar tiene que ser true o false' }).optional(),
 });
 
 /**

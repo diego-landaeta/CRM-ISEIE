@@ -211,13 +211,27 @@ export async function conDestinatario(filas, { query }) {
  * diga el cuerpo se ignora), y apunta cuándo se le mandó (#768) si el correo de Certifex está
  * encendido: aprobado pero sin salir no es «enviado». Es el envío de siempre; lo usan el de
  * uno (`avisos`, también «Reenviar») y el lote de Emitidos (`avisosLote`, #1201).
+ *
+ * `soloSinEnviar` (#1611, Certifex#148): con true, Certifex mira DENTRO del cerrojo del diploma
+ * si ya salió y, si es así, no lo manda y contesta `ok: false` con `omitido: "ya_enviado"` (lo
+ * mandó un CRM) u `omitido: "entregado"` (su panel). Es lo que cubre dos CRM contra el mismo
+ * Certifex (/testeo y producción, el 360 y CRM-ISEIE) o un reintento tras un corte, que el
+ * candado de aquí (`tomarEnvio`) no ve. Lo usan «Enviar» y el lote; «Reenviar» no (vuelve a
+ * mandarlo a propósito). Solo sale `soloSinEnviar: true`, nunca otro valor: sin él, Certifex
+ * hace lo de siempre.
+ *
+ * Un omitido no es un envío nuevo: no se apunta (ya lo estaba cuando salió).
  */
-export async function aprobarAvisos(user, nexpedientes) {
-  const data = await certifex('POST', '/avisos', { nexpedientes, aprobadoPor: user.email }, { timeoutMs: 120_000 });
+export async function aprobarAvisos(user, nexpedientes, { soloSinEnviar = false } = {}) {
+  const cuerpo = { nexpedientes, aprobadoPor: user.email };
+  if (soloSinEnviar === true) cuerpo.soloSinEnviar = true;
+  const data = await certifex('POST', '/avisos', cuerpo, { timeoutMs: 120_000 });
+  const resultados = Array.isArray(data?.resultados) ? data.resultados : [];
   if (data?.correoActivo) {
-    await anotarEnvios((data?.resultados ?? []).filter((r) => r?.ok && r?.nexpediente).map((r) => r.nexpediente));
+    await anotarEnvios(resultados.filter((r) => r?.ok && !r?.omitido && r?.nexpediente).map((r) => r.nexpediente));
   }
-  logger.info({ userId: user.userId, n: nexpedientes.length, correoActivo: data?.correoActivo }, 'Certifex: avisos de diploma aprobados');
+  const omitidos = resultados.filter((r) => r?.omitido).length;
+  logger.info({ userId: user.userId, n: nexpedientes.length, soloSinEnviar: cuerpo.soloSinEnviar === true, omitidos, correoActivo: data?.correoActivo }, 'Certifex: avisos de diploma aprobados');
   return data;
 }
 
@@ -331,12 +345,23 @@ export async function avisosLote(req, res, next) {
     if (!aEnviar.length) return res.json({ success: true, data: { correoActivo: null, resultados: [], omitidos } });
     let data;
     try {
-      data = await aprobarAvisos(req.user, aEnviar);
+      // #1611: con `soloSinEnviar`, lo que ya salió (desde otro CRM, su panel o un intento
+      // anterior que se cortó) Certifex no lo vuelve a mandar.
+      data = await aprobarAvisos(req.user, aEnviar, { soloSinEnviar: true });
     } catch (err) {
       if (err?.code !== 'CERTIFEX_NO_RESPONDE') throw err;
       throw new AppError(SIN_CONFIRMAR, 504, 'ENVIO_SIN_CONFIRMAR');
     }
-    res.json({ success: true, data: { ...data, resultados: data?.resultados ?? [], omitidos } });
+    // Lo que Certifex no mandó porque ya lo tenía va con los demás omitidos (con su motivo), no
+    // con los resultados: no es un error ni un envío. Si no sale ninguno, `correoActivo` es null,
+    // como cuando no se llega a pedir nada: no hay correo apagado que avisar.
+    const resultados = [];
+    for (const x of Array.isArray(data?.resultados) ? data.resultados : []) {
+      if (x?.omitido && x?.nexpediente) fuera(x.nexpediente, x.omitido === 'entregado' ? 'entregado' : 'ya_enviado');
+      else resultados.push(x);
+    }
+    const correoActivo = resultados.length ? data?.correoActivo : null;
+    res.json({ success: true, data: { ...data, correoActivo, resultados, omitidos } });
   } catch (err) {
     next(err);
   } finally {
