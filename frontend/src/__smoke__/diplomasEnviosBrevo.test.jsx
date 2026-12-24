@@ -70,7 +70,7 @@ describe('«Aviso al alumno» en Emitidos', () => {
     abrir('/?pestana=emitidos');
     expect(await screen.findByText('Enviado el 05/11/2026 a las 19:28')).toBeTruthy();
     expect(screen.getByText('a alba.alumna@example.com')).toBeTruthy();
-    expect(screen.getByText('aprobado por Diego Landaeta')).toBeTruthy();
+    expect(screen.getByText('Aprobado por Diego Landaeta')).toBeTruthy();
     // El correo de quien aprobó ya no se pinta como si fuera el destinatario.
     expect(screen.queryByText(/aprobador@empresa\.test/)).toBeNull();
   });

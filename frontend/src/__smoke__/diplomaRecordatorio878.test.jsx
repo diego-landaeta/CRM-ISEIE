@@ -88,7 +88,7 @@ describe('#878 · lo que se dice de los recordatorios', () => {
 
   it('la frase entera de «Datos pedidos» lo lleva; sin recordatorio, como antes', () => {
     const c = datos.confirmacion;
-    expect(leerConfirmacion(c({ recordatorioEn: '2026-12-04T10:00:00Z' })).detalle).toMatch(/hasta el 8 dic.*Recordatorio enviado el 4 dic\./);
+    expect(leerConfirmacion(c({ recordatorioEn: '2026-12-04T10:00:00Z' })).detalle).toMatch(/Hasta el 8 dic.*Recordatorio enviado el 4 dic\./);
     expect(leerConfirmacion(c()).detalle).not.toMatch(/Recordatorio/);
   });
 });
