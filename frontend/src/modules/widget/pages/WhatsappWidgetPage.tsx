@@ -123,7 +123,7 @@ export default function WhatsappWidgetPage() {
       />
 
       <div className="bg-warning-soft border border-warning/30 rounded-md p-3 flex items-start gap-2 text-xs">
-      <span className="text-warning text-base leading-none mt-0.5">⏱</span>
+        <span className="text-warning text-base leading-none mt-0.5">⏱</span>
         <div>
           <strong className="text-warning-soft-foreground">Los cambios se reflejan en ~1 minuto</strong>
           <p className="text-warning-soft-foreground mt-0.5">
@@ -317,7 +317,7 @@ export default function WhatsappWidgetPage() {
                   const excluded = config.excluded_user_ids.includes(u.id);
                   const inRotation = u.whatsapp_widget_active && !excluded && !!u.whatsapp_phone;
                   return (
-                     <tr key={u.id} className={`border-b last:border-0 hover:bg-muted/30 ${inRotation ? 'bg-success-soft/50' : ''}`}>
+                    <tr key={u.id} className={`border-b last:border-0 hover:bg-muted/30 ${inRotation ? 'bg-success-soft/50' : ''}`}>
                       <td className="px-3 py-2">
                         <div className="font-medium flex items-center gap-1.5">
                           {u.nombre}
