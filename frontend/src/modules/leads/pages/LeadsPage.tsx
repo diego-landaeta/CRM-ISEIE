@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProducts } from '@/modules/products/hooks/useProducts';
 import client from '@/shared/api/client';
+import { cn } from '@/shared/lib/utils';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
 // El resumen de arriba, traído de MultiCRM: las cuatro cifras y el bloque
 // plegable con la salud, las siguientes acciones y los accesos.
@@ -897,7 +898,9 @@ export default function LeadsPage() {
       <div data-recorrido="prospectos-lista">
         {/* Desktop table */}
         <div className="relative hidden md:block overflow-x-auto">
-          <Tabla envolver={false}>
+          {/* Con la columna Gestor son ocho: por debajo de 1536 px, menos margen entre
+              ellas para que «Siguiente paso» y el «⋮» quepan a 1280 (QA ronda 8). */}
+          <Tabla envolver={false} className={veGestoras ? '[&_:is(th,td):not(:first-child)]:px-2.5 2xl:[&_:is(th,td):not(:first-child)]:px-3.5' : undefined}>
             <thead>
               <tr>
                 <Th className="w-11">
@@ -941,6 +944,7 @@ export default function LeadsPage() {
                 const isPorContactar = lead.estado === 'por_contactar' || lead.status === 'por_contactar';
                 const marcado = selectedIds.includes(lead.id);
                 const toca = cuandoToca(lead.next_reminder_at);
+                const faltaInteraccion = lead.estado === 'contactado' && !lead.last_interaction_at;
                 return (
                 <Fila
                   key={lead.id}
@@ -966,12 +970,12 @@ export default function LeadsPage() {
                         la primera vista a 1280 (pasada 1). */}
                     <div className="flex min-w-0 items-center gap-[9px]">
                       <Iniciales nombre={lead.nombre} tamano="xs" neutro />
-                      <span className="min-w-0 max-w-[240px] truncate font-medium" title={lead.nombre}>{lead.nombre}</span>
+                      <span className={cn('min-w-0 max-w-40 truncate font-medium 2xl:max-w-[240px]', veGestoras && faltaInteraccion && 'max-w-24')} title={lead.nombre}>{lead.nombre}</span>
                       {lead.reincidente && <LeadFlagBadge kind="reincidente" className="shrink-0" />}
                       {lead.es_propuesto && <LeadFlagBadge kind="propuesto" className="shrink-0" />}
                       {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" className="shrink-0" />}
                       {!lead.reincidente && lead.lead_duplicado_de && <LeadFlagBadge kind="duplicado" className="shrink-0" />}
-                      {lead.estado === 'contactado' && !lead.last_interaction_at && <LeadFlagBadge kind="sin_interaccion" className="shrink-0" />}
+                      {faltaInteraccion && <LeadFlagBadge kind="sin_interaccion" className="shrink-0" />}
                       {lead.dias_inactivo != null &&
                        lead.dias_alerta_inactividad != null &&
                        lead.dias_inactivo > lead.dias_alerta_inactividad &&
