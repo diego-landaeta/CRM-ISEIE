@@ -58,6 +58,14 @@ function diasEntre(a: Date, b: Date): number {
 }
 
 /**
+ * La misma fecha, con la primera letra en mayúscula: para cuando va sola en su celda
+ * («Ayer», «Hace 2 días»). Dentro de una frase se usa tal cual sale.
+ */
+export function conMayuscula<T extends string | null | undefined>(texto: T): T {
+  return (texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto) as T;
+}
+
+/**
  * Cuándo entró alguien, como se lee en una lista: «hace 20 min», «hace 3 h»,
  * «ayer», «3 dic». Lo reciente con precisión; lo de hace días, con la fecha.
  */
