@@ -468,13 +468,13 @@ function StripeCard({ projectId }: { projectId: number }) {
             className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono"
           />
           <p className="text-xs text-muted-foreground mt-1.5">
-            Sin este secreto <strong>el webhook se rechaza</strong>: sin el no hay forma de
-            saber si un aviso viene de Stripe o de cualquiera que conozca la direccion.
-            Mientras falte, los cobros siguen entrando por la sincronizacion, con
+            Sin este secreto <strong>el webhook se rechaza</strong>: sin él no hay forma de
+            saber si un aviso viene de Stripe o de cualquiera que conozca la dirección.
+            Mientras falte, los cobros siguen entrando por la sincronización, con
             hasta cinco minutos de retraso.
           </p>
           <label className="text-xs font-semibold text-muted-foreground mt-3 mb-1 block">
-            Direccion que hay que pegar en Stripe
+            Dirección que hay que pegar en Stripe
           </label>
           <div className="flex items-stretch gap-2">
             <code className="block flex-1 min-w-0 px-3 py-2 rounded-md border border-border bg-muted/40 text-xs font-mono break-all">

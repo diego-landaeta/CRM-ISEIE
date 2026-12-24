@@ -216,7 +216,7 @@ function FormEditor({ form, onSave, onClose }: FormEditorProps) {
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-xs">
-              <span className="font-medium text-muted-foreground">Texto del boton</span>
+              <span className="font-medium text-muted-foreground">Texto del botón</span>
               <input value={f.config.button_label || ''} onChange={e => setF({ ...f, config: { ...f.config, button_label: e.target.value } })} placeholder="Enviar" className="mt-1 w-full h-9 px-3 rounded-lg border border-border bg-muted/30 text-sm" />
             </label>
             <label className="block text-xs">

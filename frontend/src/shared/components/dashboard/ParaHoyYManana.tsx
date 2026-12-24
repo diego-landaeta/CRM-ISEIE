@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Warning, Sun, CalendarBlank, CalendarCheck } from '@phosphor-icons/react';
 import { traerResumen, traerCola, type ResumenCola, type PasoEnCola } from '@/modules/proceso/api/agenda.api';
 import { cn } from '@/shared/lib/utils';
+import Iniciales from '@/shared/components/ui/Iniciales';
 
 /**
  * «Para hoy / para mañana» (#130, parte 2).
@@ -137,11 +138,16 @@ export default function ParaHoyYManana(
                 type="button"
                 // /leads/... en ISEIE, como los tramos.
                 onClick={() => (onAbrir ? onAbrir(p.lead_id) : navigate(`/leads/${p.lead_id}`))}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem_6rem] lg:px-6"
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_1.5rem_6rem] 2xl:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem_6rem] lg:px-6"
               >
                 <span className="truncate text-sm font-medium">{p.lead_nombre || 'Sin nombre'}</span>
                 <span title={que || undefined} className="truncate text-sm text-muted-foreground max-sm:hidden">{que || '—'}</span>
-                <span className="truncate text-sm text-muted-foreground max-sm:hidden">{p.gestora || 'Sin gestora'}</span>
+                {/* Quién la lleva: sus iniciales (el nombre, al pasar el ratón) para que el programa
+                    se pueda leer a 1280; en una pantalla ancha, el nombre entero. */}
+                <span title={p.gestora || 'Sin gestora'} className="text-sm text-muted-foreground max-sm:hidden">
+                  <span aria-hidden="true" className="2xl:hidden"><Iniciales nombre={p.gestora || '?'} tamano="xs" neutro /></span>
+                  <span className="block truncate max-2xl:sr-only">{p.gestora || 'Sin gestora'}</span>
+                </span>
                 <span className={cn('whitespace-nowrap text-right text-sm tabular-nums', tarde ? 'text-destructive' : 'text-muted-foreground')}>
                   {tarde ? `${p.dias_de_retraso} ${Number(p.dias_de_retraso) === 1 ? 'día' : 'días'} tarde` : 'Hoy'}
                 </span>

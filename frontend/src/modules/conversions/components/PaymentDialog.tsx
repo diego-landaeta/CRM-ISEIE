@@ -77,7 +77,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
     if (!conversion) return;
     const importe = Number(form.importe);
     if (!importe || importe <= 0) {
-      toast({ title: 'Importe invalido', variant: 'destructive' });
+      toast({ title: 'Importe no válido', variant: 'destructive' });
       return;
     }
     if (importe > pendiente) {
