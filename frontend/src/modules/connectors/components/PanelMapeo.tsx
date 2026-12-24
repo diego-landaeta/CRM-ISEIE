@@ -157,17 +157,17 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                 <div className="grid grid-cols-3 gap-3">
                   <div className="rounded-md border border-border bg-card shadow-sm p-3">
                     <p className="text-2xl font-bold tabular-nums">{datos?.items_count_total ?? '—'}</p>
-                    <p className="text-xs text-muted-foreground">elementos en el origen</p>
+                    <p className="text-xs text-muted-foreground">Elementos en el origen</p>
                   </div>
                   <div className="rounded-md border border-border bg-card shadow-sm p-3">
                     <p className="text-2xl font-bold tabular-nums">{campos.length}</p>
-                    <p className="text-xs text-muted-foreground">campos detectados</p>
+                    <p className="text-xs text-muted-foreground">Campos detectados</p>
                   </div>
                   <div className="rounded-md border border-border bg-card shadow-sm p-3">
                     <p className="text-2xl font-bold tabular-nums">
                       {Object.values(mapeo).filter(Boolean).length}
                     </p>
-                    <p className="text-xs text-muted-foreground">asignados al CRM</p>
+                    <p className="text-xs text-muted-foreground">Asignados al CRM</p>
                   </div>
                 </div>
 

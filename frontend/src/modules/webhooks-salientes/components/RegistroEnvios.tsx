@@ -142,7 +142,7 @@ export default function RegistroEnvios({ webhooks, version, webhookId, onWebhook
                       <td className="px-2 py-2 whitespace-nowrap font-mono">
                         {e.evento}
                         {e.prueba && (
-                          <span className="ml-1.5 rounded bg-info-soft px-1.5 py-0.5 font-sans text-[11px] font-semibold text-info-soft-foreground">prueba</span>
+                          <span className="ml-1.5 rounded bg-info-soft px-1.5 py-0.5 font-sans text-[11px] font-semibold text-info-soft-foreground">Prueba</span>
                         )}
                       </td>
                       <td className="px-2 py-2 tabular-nums">{e.payment_id ? `#${e.payment_id}` : '—'}</td>

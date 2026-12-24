@@ -108,7 +108,7 @@ export default function ActividadMcp() {
               {datos.filas.map((f) => (
                 <tr key={f.id} className="align-top transition-colors hover:bg-muted/40">
                   <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 whitespace-nowrap text-muted-foreground">{fechaHora(f.created_at)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{f.persona || <span className="text-muted-foreground">usuario borrado</span>}</td>
+                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{f.persona || <span className="text-muted-foreground">Usuario borrado</span>}</td>
                   <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">
                     {f.conexion ? `Conexión: ${f.conexion}` : f.url_nombre ? `${f.url_nombre} (${f.prefijo}…)` : '—'}
                   </td>

@@ -246,9 +246,9 @@ export default function GoogleAnalyticsPage() {
           {/* El embudo en una línea (subfase 4) */}
           <div className="grid grid-cols-1 items-stretch border-b border-border bg-card sm:grid-cols-[1fr_auto_1fr_auto_1fr]">
             <Cifra titulo="Sesiones" valor={num(t.sesiones)} detalle={t.sesiones == null ? 'GA4 no tiene datos de este periodo' : 'Visitas a la web, de GA4'} />
-            <Paso valor={pct(t.lead_por_sesion)} texto="piden información" />
+            <Paso valor={pct(t.lead_por_sesion)} texto="Piden información" />
             <Cifra titulo="Prospectos" valor={num(t.leads)} detalle="Entraron en el CRM en el periodo" />
-            <Paso valor={pct(t.venta_por_lead)} texto="compran" />
+            <Paso valor={pct(t.venta_por_lead)} texto="Compran" />
             <Cifra titulo="Ventas" valor={num(t.ventas)} detalle="De esos prospectos, con algún cobro" />
           </div>
 
