@@ -119,7 +119,7 @@ describe('administración: el detalle y el registro', () => {
     const desglose = { importe: 636, base: null, iva: null, irpf: null, total: null, horas: null, importe_pdf: null, cuadra: null, es_pdf: true, lineas: [] };
     render(<RegistroDialog titulo="Registro" cargar={async () => []} cargarDesglose={async () => desglose} alCerrar={() => {}} />);
     expect(await screen.findByText('PDF sin leer')).toBeTruthy();
-    expect(screen.getByText('no se pudo leer')).toBeTruthy();
+    expect(screen.getByText('No se pudo leer')).toBeTruthy();
   });
 
   it('el registro de la subida apunta lo leído del PDF, o que no se pudo leer', async () => {
