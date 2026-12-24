@@ -8,15 +8,15 @@ import type { CampusMoodle } from '../api/moodle.api';
  */
 export default function CampusPendientes({ campus, puedeConectar }: { campus: CampusMoodle[]; puedeConectar: boolean }) {
   return (
-    <ul className="divide-y divide-border" data-testid="campus-pendientes">
+    <ul className="divide-y divide-border/60" data-testid="campus-pendientes">
       {campus.map((c) => (
-        <li key={c.id} className="flex items-center justify-between gap-4 px-5 py-3">
+        <li key={c.id} className="flex items-center justify-between gap-4 px-4 py-3 lg:px-6">
           <span className="min-w-0 truncate text-sm font-medium">{c.nombre}</span>
           {puedeConectar ? (
             <Link
               to={`/conexion/moodle/${c.id}`}
               aria-label={`Conectar el Moodle de ${c.nombre}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-primary/40 px-3.5 text-sm font-semibold text-primary transition-colors hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/5 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plugs size={15} weight="bold" /> Conectar
             </Link>

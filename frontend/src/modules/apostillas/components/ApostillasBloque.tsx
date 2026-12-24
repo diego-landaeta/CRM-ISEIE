@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Stamp, WarningCircle } from '@phosphor-icons/react';
+import { WarningCircle } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { apostillasApi, type Apostilla } from '../api/apostillas.api';
 import { textoDelEstado, estaAtascada, diasTexto, eur, RUTA_APOSTILLAS } from '../lib/apostillas';
@@ -36,8 +36,8 @@ export default function ApostillasBloque({ leadId = null, conversionId = null }:
 
   return (
     <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-label="Apostilla de La Haya">
-      <h3 className="font-semibold flex items-center gap-1.5">
-        <Stamp size={15} weight="bold" /> Apostilla de La Haya
+      <h3 className="text-sm font-semibold">
+        Apostilla de La Haya
       </h3>
       <ul className="space-y-2">
         {filas.map((a) => {
@@ -46,14 +46,14 @@ export default function ApostillasBloque({ leadId = null, conversionId = null }:
             <li key={a.id}>
               <button type="button" onClick={() => setAbierta(a.id)}
                 className="w-full text-left rounded-md border border-border px-3 py-2 hover:bg-muted space-y-1.5">
-                <span className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <span className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-semibold">{textoDelEstado(a.estado)}</span>
                   <span className={a.pagada ? 'text-success font-medium' : 'text-warning-soft-foreground font-medium'}>
                     {a.pagada ? `Pagada · ${eur(a.importe)}` : `Cobrado ${eur(a.cobrado)} de ${eur(a.importe)}`}
                   </span>
                 </span>
                 <BarraDePasos estado={a.estado} diasEnEstado={a.dias_en_estado} atascada={atascada} compacta />
-                <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   {atascada && <WarningCircle size={12} weight="bold" className="text-warning" />}
                   {a.estado === 'entregada' || a.estado === 'cancelada'
                     ? `Desde hace ${diasTexto(a.dias_en_estado)}`
@@ -65,7 +65,7 @@ export default function ApostillasBloque({ leadId = null, conversionId = null }:
           );
         })}
       </ul>
-      <Link to={RUTA_APOSTILLAS} className="text-[12px] text-primary hover:underline">Ver todas las apostillas</Link>
+      <Link to={RUTA_APOSTILLAS} className="text-xs text-primary hover:underline">Ver todas las apostillas</Link>
       {abierta && <ApostillaDialog id={abierta} onCerrar={() => setAbierta(null)} onCambio={cargar} />}
     </section>
   );
