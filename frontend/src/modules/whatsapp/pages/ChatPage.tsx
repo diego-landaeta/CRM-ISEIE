@@ -1505,7 +1505,7 @@ function ChatPageConWhatsapp() {
   const bloqueo = conexion && !conexion.conectado
     ? {
         icono: <WarningCircle size={15} weight="fill" />,
-        texto: 'WhatsApp no esta conectado, no se puede enviar.',
+        texto: 'WhatsApp no está conectado, no se puede enviar.',
         marcador: 'Sin conexión con WhatsApp',
       }
     : conv?.no_escribir
@@ -2723,7 +2723,7 @@ function ChatPageConWhatsapp() {
             <div className="wa-lista-panel">
               <button type="button" onClick={() => { setPidiendoTelefono(true); setNuevoAbierto(false); }}
                 className="wa-fila wa-fila-accion">
-                + Escribir a un número que no esta en la base
+                + Escribir a un número que no está en la base
               </button>
               {candidatos.length === 0 && (
                 <p className="wa-panel-nota" style={{ padding: '14px', textAlign: 'center' }}>

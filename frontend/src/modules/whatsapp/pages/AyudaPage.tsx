@@ -130,7 +130,7 @@ export default function AyudaPage() {
           <Paso n={3} titulo="Elige qué traerte del móvil">
             Por defecto viene <strong>«Empezar de cero»</strong>, y casi siempre es lo que quieres:
             solo lo que llegue a partir de ahora. Si vienes atendiendo gente por ese número, «El
-            ultimo mes». «Todo el historial» tarda un buen rato y se trae también lo personal.
+            último mes». «Todo el historial» tarda un buen rato y se trae también lo personal.
           </Paso>
           <Paso n={4} titulo="Pulsa «Enlazar mi número»">
             Sale un código QR en pantalla. Se renueva solo cada 18 segundos, no hace falta que
@@ -368,7 +368,7 @@ export default function AyudaPage() {
         </ul>
         <p className="text-sm text-warning-soft-foreground mt-3 pt-3 border-t border-warning/30 leading-relaxed">
           El CRM tiene topes puestos: <strong>6 mensajes por minuto, 60 por hora, 300 al día</strong>, y
-          una pausa entre uno y otro. Son por número — lo que mande un companero no te frena a ti.
+          una pausa entre uno y otro. Son por número — lo que mande un compañero no te frena a ti.
           Si te sale «vas muy rápido», espera: te esta protegiendo.
         </p>
         </div>
@@ -377,7 +377,7 @@ export default function AyudaPage() {
       {/* ── Privacidad ──────────────────────────────────────────────────── */}
       <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones">
         <ul className="text-sm text-muted-foreground space-y-2 leading-relaxed">
-          <li>· <strong className="text-foreground">Tus companeros, no.</strong> Cada persona ve solo su
+          <li>· <strong className="text-foreground">Tus compañeros, no.</strong> Cada persona ve solo su
             propio WhatsApp.</li>
           <li>· <strong className="text-foreground">La administración, sí.</strong> Un administrador puede
             abrir el WhatsApp de las personas de sus proyectos. Cuando lo hace, la pantalla dice

@@ -196,7 +196,7 @@ export default function FormacionesSinTutorPage() {
               onChange={(e) => setConLasViejas(e.target.checked)}
               className="h-4 w-4 rounded border-border text-primary focus:ring-2 focus:ring-ring/40"
             />
-            Incluir ventas anteriores al corte
+            <span>Incluir <span className="max-sm:hidden">ventas </span>anteriores<span className="max-sm:hidden"> al corte</span></span>
           </label>
         )}
       />

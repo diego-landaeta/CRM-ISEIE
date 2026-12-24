@@ -514,7 +514,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
               </tr>
             ))}
             {!filas.length && (
-              <tr><td colSpan={5} className="px-3 py-6 text-center text-sm text-muted-foreground">{cargando ? 'Cargando…' : 'Todavía no ha entrado ningún formulario por la asignación.'}</td></tr>
+              <tr><td colSpan={5} className="px-3 py-6 text-center text-sm text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">{cargando ? 'Cargando…' : 'Todavía no ha entrado ningún formulario por la asignación.'}</span></td></tr>
             )}
           </tbody>
         </table>

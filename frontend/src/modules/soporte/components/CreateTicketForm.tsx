@@ -213,7 +213,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       )}
 
       <label className="block">
-        <span className="text-xs font-bold text-muted-foreground mb-1 block">URL de la pagina (auto)</span>
+        <span className="text-xs font-bold text-muted-foreground mb-1 block">URL de la página (auto)</span>
         <input
           value={form.url}
           onChange={(e) => patch({ url: e.target.value })}

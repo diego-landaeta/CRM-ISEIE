@@ -190,9 +190,9 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
           </thead>
           <tbody>
             {cargando ? (
-              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">Cargando…</td></tr>
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">Cargando…</span></td></tr>
             ) : !filas.length ? (
-              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">No hay cobros con este filtro.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">No hay cobros con este filtro.</span></td></tr>
             ) : filas.map((f) => (
               <Fila key={f.id}>
                 <Td>{formatDateShort(f.paypal_created_at)}</Td>

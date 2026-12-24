@@ -86,7 +86,7 @@ export default function AvisoConectarStripe({ campus, onIr, proyectos }: {
       );
     }
     return (
-      <li key={c.project_id} className="flex flex-wrap items-center justify-between gap-2">
+      <li key={c.project_id} className="flex flex-wrap items-center justify-between gap-2 max-sm:flex-col max-sm:items-start">
         <span className="text-xs min-w-0 flex-1">
           {varios && <strong>{c.nombre || `Campus ${c.project_id}`}: </strong>}
           {c.motivo}

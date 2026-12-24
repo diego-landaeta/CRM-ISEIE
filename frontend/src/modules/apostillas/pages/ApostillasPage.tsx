@@ -265,9 +265,9 @@ export default function ApostillasPage() {
           </thead>
           <tbody>
             {!cargando && filas.length === 0 && (
-              <tr><Td colSpan={7} className="py-6 text-center text-muted-foreground">
+              <tr><Td colSpan={7} className="py-6 text-center text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">
                 {pestana === 'sin_asociar' ? 'Ninguna sin asociar.' : 'Todavía no hay apostillas con estos filtros.'}
-              </Td></tr>
+              </span></Td></tr>
             )}
             {filas.map((a) => {
               const atascada = estaAtascada(a);
