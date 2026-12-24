@@ -32,7 +32,7 @@ import PasoAPaso, { EnlaceFuera, Ruta } from '@/shared/components/ui/PasoAPaso';
 
 const CAMPO = 'mt-1 w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm '
   + 'focus:outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60';
-const ROTULO = 'text-xs font-bold uppercase text-muted-foreground';
+const ROTULO = 'text-xs font-medium text-muted-foreground';
 
 interface Empresa { id: number; razon_social: string; alias?: string | null; project_id: number | null }
 

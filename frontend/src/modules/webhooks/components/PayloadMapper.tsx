@@ -158,7 +158,7 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
 
   return (
     <div>
-      <p className="text-xs font-bold uppercase text-muted-foreground mb-2">
+      <p className="text-xs font-medium text-muted-foreground mb-2">
         Payload capturado · click en un valor para mapearlo
       </p>
       <p className="text-xs text-muted-foreground mb-2 italic">
@@ -169,7 +169,7 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
           <PayloadTree obj={payload} mapping={mapping} onSelect={setMapPath} />
         </div>
         <div className="border border-border rounded-xl p-3 space-y-2">
-          <p className="text-xs font-bold uppercase text-muted-foreground">
+          <p className="text-xs font-medium text-muted-foreground">
             Mapping → {destination === 'matricula' ? 'Solicitud de admisión' : 'Lead'}
           </p>
           {targets.map((t) => {

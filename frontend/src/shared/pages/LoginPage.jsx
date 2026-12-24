@@ -74,7 +74,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} aria-label="Formulario de inicio de sesión" className="space-y-4">
               <div>
-                <label htmlFor="login-email" className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+                <label htmlFor="login-email" className="text-[11px] font-bold text-muted-foreground mb-1.5 block">
                   Email
                 </label>
                 <input
@@ -90,7 +90,7 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="login-password" className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5 block">
+                <label htmlFor="login-password" className="text-[11px] font-bold text-muted-foreground mb-1.5 block">
                   Contraseña
                 </label>
                 <div className="relative">

@@ -414,7 +414,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
 
           {/* Tu decisión */}
           <div className="border-t border-border pt-3">
-            <label className="text-xs font-semibold uppercase text-muted-foreground">Tu decisión interna</label>
+            <label className="text-xs font-semibold text-muted-foreground">Tu decisión interna</label>
             <div className="grid grid-cols-2 gap-2 mt-2">
               {MY_DECISION_OPTIONS.map(opt => (
                 <button key={opt.value} onClick={() => setDecision(opt.value)}
@@ -426,7 +426,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
           </div>
 
           <div>
-            <label className="text-xs font-semibold uppercase text-muted-foreground">Notas internas</label>
+            <label className="text-xs font-semibold text-muted-foreground">Notas internas</label>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
               placeholder="Por qué decidiste eso, evidencia que vas a usar, etc."
               className="w-full mt-1 px-3 py-2 rounded-md border border-border bg-background text-sm" />
