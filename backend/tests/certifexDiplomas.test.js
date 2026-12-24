@@ -561,7 +561,7 @@ describe('sin Certifex configurado', () => {
         await sa(request.post('/api/certifex/diplomas/aprobar-emitir')).send({ matriculaIds: [7] }),
       ]) {
         expect(r.status).toBe(503);
-        expect(r.body.error).toMatch(/Certifex no esta conectado/);
+        expect(r.body.error).toMatch(/Certifex no está conectado/);
       }
       expect(pedidas).toHaveLength(0);
     } finally {
@@ -1303,7 +1303,7 @@ describe('cada admin, solo sus campus', () => {
     ];
     for (const r of await Promise.all(acciones)) {
       expect(r.status).toBe(404);
-      expect(r.body.error).toMatch(/no encontrad|no esta en Certifex/i);
+      expect(r.body.error).toMatch(/no encontrad|no está en Certifex/i);
     }
     const prohibidas = ['/decisiones', '/emitir', '/avisos', '/avisos-rechazo', '/revocar', '/corregir', '/solicitudes/nombre'];
     expect(pedidas.some((p) => prohibidas.includes(p.ruta))).toBe(false);
