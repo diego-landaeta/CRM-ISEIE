@@ -28,7 +28,10 @@ export default function ChatInput({ onSend, onTyping, disabled }: Props) {
     if (!trimmed || sending) return;
     setSending(true);
     try {
-      await onSend(trimmed, attachment?.type === 'lead' ? attachment.id : undefined);
+      // El mensaje solo guarda la referencia de un prospecto. Un producto va
+      // escrito al final del texto; antes se perdía sin avisar (#1288).
+      const cuerpo = attachment?.type === 'product' ? `${trimmed}\n\nProducto: ${attachment.label}` : trimmed;
+      await onSend(cuerpo, attachment?.type === 'lead' ? attachment.id : undefined);
       setText('');
       setAttachment(null);
       if (ref.current) ref.current.style.height = 'auto';
@@ -77,7 +80,8 @@ export default function ChatInput({ onSend, onTyping, disabled }: Props) {
       <ProductPicker
         open={activePicker === 'product'}
         onSelect={(product) => {
-          setAttachment({ type: 'product', id: product.id, label: product.nombre });
+          // Con su campus: el mismo programa está en varios.
+          setAttachment({ type: 'product', id: product.id, label: product.project_nombre ? `${product.nombre} (${product.project_nombre})` : product.nombre });
           setActivePicker(null);
           ref.current?.focus();
         }}

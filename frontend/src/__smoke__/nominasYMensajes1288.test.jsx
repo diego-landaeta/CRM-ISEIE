@@ -1,0 +1,144 @@
+// @vitest-environment jsdom
+import '@testing-library/jest-dom/vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+
+/*
+  #1288 · Nóminas avisa cuando algo falla y pregunta antes de borrar horas, y en
+  Mensajes un producto adjunto llega al texto.
+*/
+
+const { api, toast } = vi.hoisted(() => ({
+  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn() }, toast: vi.fn(),
+}));
+const PROYECTO = { id: 7, nombre: 'Campus de prueba' };
+const CONTEXTO = { projects: [PROYECTO], activeProject: PROYECTO, activeIssuerId: null };
+
+vi.mock('@/shared/api/client', () => ({ default: api }));
+vi.mock('@/shared/hooks/useToast', () => ({ toast: (...a) => toast(...a), useToast: () => ({ toasts: [] }) }));
+vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => CONTEXTO }));
+vi.mock('@/shared/components/ui/VerRecorrido', () => ({ default: () => null }));
+
+const { default: PayrollPage } = await import('@/modules/payroll/pages/PayrollPage');
+const { default: ChatInput } = await import('@/modules/messages/components/ChatInput');
+
+const plan = (user_id, user_nombre, extra) => ({ id: user_id, user_id, user_nombre, modo_fijo: 100, modo_horas: 10, modo_comisiones: false, active: true, ...extra });
+const periodo = (id, estado) => ({ id, user_nombre: `Persona ${id}`, fijo: 1, monto_horas: 0, monto_comisiones: 0, ajustes: 0, total: 1, estado });
+const fallo = (error, code) => Object.assign(new Error(error), { data: { error, code } });
+let planes; let periodos;
+
+beforeEach(() => {
+  planes = [plan(1, 'Uno'), plan(2, 'Dos')];
+  periodos = [periodo(11, 'abierto'), periodo(12, 'cerrado')];
+  for (const f of [...Object.values(api), toast]) f.mockReset();
+  for (const m of ['post', 'delete', 'put']) api[m].mockResolvedValue({ success: true });
+  api.get.mockImplementation(async (url) => {
+    if (url.startsWith('/payroll/plans')) return { success: true, data: planes };
+    if (url.startsWith('/payroll/periods')) return { success: true, data: periodos };
+    if (url.startsWith('/payroll/hours')) return { success: true, data: [{ id: 5, user_nombre: 'Uno', fecha: '2026-10-02', horas: 3 }] };
+    if (url.startsWith('/products')) return { success: true, data: [{ id: 9, nombre: 'Curso de prueba', sku: null }] };
+    return { success: true, data: [] };
+  });
+});
+afterEach(cleanup);
+
+const enPestana = async (nombre) => {
+  render(<PayrollPage />);
+  fireEvent.click(screen.getByRole('button', { name: nombre }));
+};
+const pulsar = async (nombre) => fireEvent.click((await screen.findAllByRole('button', { name: nombre }))[0]);
+const cargas = (ruta) => api.get.mock.calls.filter(([u]) => u.startsWith(ruta)).length;
+
+describe('Nóminas › generar periodos (#1288)', () => {
+  const generar = async () => {
+    await enPestana('Periodos');
+    await screen.findAllByText('Persona 11');
+    await pulsar('Generar/recalcular periodos');
+    await waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(toast).toHaveBeenCalledTimes(1);
+    return toast.mock.calls[0][0];
+  };
+
+  it('si van todos, «Periodos generados»', async () => {
+    const aviso = await generar();
+    expect(aviso.title).toBe('Periodos generados');
+    expect(aviso.variant).toBeUndefined();
+  });
+
+  it('si falla alguno, dice cuál', async () => {
+    api.post.mockImplementation(async (_u, b) => { if (b.user_id === 2) throw fallo('Se cayó'); return { success: true }; });
+    const aviso = await generar();
+    expect(aviso).toMatchObject({ title: 'Faltan periodos por generar', variant: 'destructive' });
+    expect(aviso.description).toContain('Dos');
+    expect(aviso.description).not.toContain('Uno');
+  });
+
+  it('los ya cerrados no son un fallo, y los planes inactivos no se piden', async () => {
+    planes = [plan(1, 'Uno'), plan(2, 'Dos'), plan(3, 'Tres', { active: false })];
+    api.post.mockImplementation(async (_u, b) => { if (b.user_id === 2) throw fallo('Periodo ya cerrado', 'PERIODO_CERRADO'); return { success: true }; });
+    const aviso = await generar();
+    expect(aviso).toMatchObject({ title: 'Periodos generados', description: '1 ya estaba cerrado y no se ha tocado.' });
+    expect(api.post).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('Nóminas › cerrar, pagar y borrar horas (#1288)', () => {
+  it.each([
+    ['Cerrar', '/payroll/periods/11/close', 'No se ha cerrado el periodo'],
+    ['Pagar', '/payroll/periods/12/pay', 'No se ha pagado la nómina'],
+  ])('%s avisa con el motivo si falla, y recarga', async (boton, ruta, title) => {
+    api.post.mockRejectedValue(fallo('El motivo'));
+    await enPestana('Periodos');
+    await pulsar(boton);
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title, description: 'El motivo', variant: 'destructive' }));
+    expect(api.post.mock.calls[0][0]).toBe(ruta);
+    await waitFor(() => expect(cargas('/payroll/periods')).toBe(2));
+  });
+
+  it('borrar horas pregunta: cancelar no borra, confirmar sí', async () => {
+    await enPestana('Horas');
+    await pulsar('Eliminar');
+    let dialogo = await screen.findByRole('dialog');
+    expect(dialogo).toHaveTextContent('3.00 h de Uno del 2026-10-02');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }));
+    expect(api.delete).not.toHaveBeenCalled();
+    await pulsar('Eliminar');
+    dialogo = await screen.findByRole('dialog');
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(api.delete).toHaveBeenCalledWith('/payroll/hours/5'));
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('y si el borrado falla, lo dice', async () => {
+    api.delete.mockRejectedValue(new TypeError('Failed to fetch'));
+    await enPestana('Horas');
+    await pulsar('Eliminar');
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Eliminar' }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({ title: 'No se han borrado las horas', description: 'Inténtalo otra vez.', variant: 'destructive' }));
+  });
+});
+
+describe('Mensajes › adjuntar un producto (#1288)', () => {
+  const escribir = (texto) => fireEvent.change(screen.getByPlaceholderText('Escribe un mensaje'), { target: { value: texto } });
+
+  it('va escrito al final del mensaje, con su campus', async () => {
+    const onSend = vi.fn().mockResolvedValue(undefined);
+    render(<ChatInput onSend={onSend} />);
+    fireEvent.click(screen.getAllByRole('button')[0]);
+    fireEvent.click(await screen.findByText('Producto'));
+    fireEvent.click(await screen.findByText('Curso de prueba'));
+    escribir('Mira este');
+    fireEvent.click(screen.getByTitle('Enviar (Enter)'));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('Mira este\n\nProducto: Curso de prueba (Campus de prueba)', undefined));
+    // Enviado: el siguiente ya no lo lleva.
+    await waitFor(() => expect(screen.queryByText(/Curso de prueba/)).toBeNull());
+  });
+
+  it('sin adjunto, el texto tal cual', async () => {
+    const onSend = vi.fn().mockResolvedValue(undefined);
+    render(<ChatInput onSend={onSend} />);
+    escribir('Hola');
+    fireEvent.click(screen.getByTitle('Enviar (Enter)'));
+    await waitFor(() => expect(onSend).toHaveBeenCalledWith('Hola', undefined));
+  });
+});

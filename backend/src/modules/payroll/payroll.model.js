@@ -1,6 +1,7 @@
 import { query, getClient } from '../../shared/config/db.js';
 import { comoLista } from '../../shared/utils/ambito.js';
 import { logger } from '../../shared/utils/logger.js';
+import { AppError } from '../../shared/utils/AppError.js';
 
 // ====== plans ======
 /*
@@ -94,6 +95,17 @@ export async function getPeriod(id) {
   return { ...rows[0], adjustments: adj };
 }
 
+/**
+ * El primer y el último día de un mes, «AAAA-MM-DD», sin pasar por la hora del
+ * servidor: con `toISOString()` sobre una fecha local, en España el mes iba del
+ * último día del anterior al penúltimo del suyo (#1288).
+ */
+export function diasDelMes(year, month) {
+  const mes = `${year}-${String(month).padStart(2, '0')}`;
+  const ultimo = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return { desde: `${mes}-01`, hasta: `${mes}-${ultimo}` };
+}
+
 // Calcula y crea/actualiza un periodo (idempotente). Solo si esta abierto.
 export async function generatePeriod({ projectId, userId, year, month, calledBy }) {
   const client = await getClient();
@@ -105,13 +117,11 @@ export async function generatePeriod({ projectId, userId, year, month, calledBy 
       await client.query('ROLLBACK');
       return null;
     }
-    const monthStart = new Date(year, month - 1, 1);
-    const monthEnd = new Date(year, month, 0);  // last day of month
-    const fmt = (d) => d.toISOString().slice(0, 10);
+    const { desde, hasta } = diasDelMes(year, month);
 
     let horasTotal = 0;
     if (plan.modo_horas != null) {
-      const hRes = await client.query(`SELECT COALESCE(SUM(horas),0) as h FROM work_hours WHERE project_id = $1 AND user_id = $2 AND fecha BETWEEN $3 AND $4`, [projectId, userId, fmt(monthStart), fmt(monthEnd)]);
+      const hRes = await client.query(`SELECT COALESCE(SUM(horas),0) as h FROM work_hours WHERE project_id = $1 AND user_id = $2 AND fecha BETWEEN $3 AND $4`, [projectId, userId, desde, hasta]);
       horasTotal = Number(hRes.rows[0].h);
     }
     let montoComisiones = 0;
@@ -121,7 +131,7 @@ export async function generatePeriod({ projectId, userId, year, month, calledBy 
            FROM commissions c JOIN conversions cv ON cv.id = c.conversion_id
           WHERE cv.project_id = $1 AND c.user_id = $2
             AND cv.fecha_conversion BETWEEN $3 AND $4`,
-        [projectId, userId, fmt(monthStart), fmt(monthEnd)]
+        [projectId, userId, desde, hasta]
       );
       montoComisiones = Number(cRes.rows[0].t);
     }
@@ -132,7 +142,8 @@ export async function generatePeriod({ projectId, userId, year, month, calledBy 
     const existing = await client.query(`SELECT id, estado FROM payroll_periods WHERE project_id = $1 AND user_id = $2 AND periodo_year = $3 AND periodo_month = $4`, [projectId, userId, year, month]);
     if (existing.rows[0] && existing.rows[0].estado !== 'abierto') {
       await client.query('ROLLBACK');
-      throw new Error('Periodo ya cerrado');
+      // Previsto: la pantalla lo cuenta aparte, no como un fallo del sistema (#1288).
+      throw new AppError('Periodo ya cerrado', 409, 'PERIODO_CERRADO');
     }
     let ajustes = 0;
     if (existing.rows[0]) {
@@ -168,10 +179,16 @@ export async function closePeriod(id, userId) {
   const { rows } = await query(`UPDATE payroll_periods SET estado = 'cerrado', cerrado_por = $2, cerrado_at = NOW(), updated_at = NOW() WHERE id = $1 AND estado = 'abierto' RETURNING *`, [id, userId]);
   return rows[0] || null;
 }
+/** Solo se paga lo cerrado: el importe de un periodo abierto aún puede cambiar (#1288). */
 export async function payPeriod(id, fechaPago) {
-  const { rows } = await query(`UPDATE payroll_periods SET estado = 'pagado', fecha_pago = $2, updated_at = NOW() WHERE id = $1 RETURNING *`, [id, fechaPago]);
+  const { rows } = await query(`UPDATE payroll_periods SET estado = 'pagado', fecha_pago = $2, updated_at = NOW() WHERE id = $1 AND estado = 'cerrado' RETURNING *`, [id, fechaPago]);
   const period = rows[0] || null;
-  if (!period) return null;
+  if (!period) {
+    const { rows: actual } = await query(`SELECT estado FROM payroll_periods WHERE id = $1`, [id]);
+    if (!actual[0]) return null;
+    if (actual[0].estado === 'pagado') throw new AppError('Esta nómina ya está pagada', 409, 'PERIODO_YA_PAGADO');
+    throw new AppError('Cierra el periodo antes de pagarlo: su importe aún puede cambiar', 409, 'PERIODO_ABIERTO');
+  }
 
   // Hook F↔B: al marcar nómina como pagada, generar Expense categoria='nomina'.
   // Idempotente por concepto unique.
@@ -179,9 +196,10 @@ export async function payPeriod(id, fechaPago) {
     const { rows: ctx } = await query(`SELECT u.nombre AS user_nombre FROM users u WHERE u.id = $1`, [period.user_id]);
     if (ctx[0]) {
       const concepto = `Nómina ${ctx[0].user_nombre} ${period.periodo_year}-${String(period.periodo_month).padStart(2, '0')}`;
+      // Con el campus: quien cobra en dos tiene un egreso en cada uno (#1288).
       const { rows: existing } = await query(
-        `SELECT id FROM expenses WHERE categoria = 'nomina' AND concepto = $1 LIMIT 1`,
-        [concepto]
+        `SELECT id FROM expenses WHERE categoria = 'nomina' AND concepto = $1 AND project_id = $2 LIMIT 1`,
+        [concepto, period.project_id]
       );
       if (!existing[0]) {
         await query(

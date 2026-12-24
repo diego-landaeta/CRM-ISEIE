@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import client from '@/shared/api/client';
+import { avisoDeFallo, avisoDeGenerados, type ResultadoGenerar } from '../lib/avisos';
 import PageHeader from '@/shared/components/ui/PageHeader';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -304,15 +305,30 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
 
   async function generateAll(): Promise<void> {
     if (!project?.id) return;
+    const r: ResultadoGenerar = { hechos: 0, cerrados: 0, fallos: [] };
     for (const u of users) {
-      try { await client.post('/payroll/periods/generate', { project_id: project.id, user_id: u.user_id, year, month }); }
-      catch { /* skip usuario si ya tiene periodo generado */ }
+      if (u.active === false) continue;
+      try { await client.post('/payroll/periods/generate', { project_id: project.id, user_id: u.user_id, year, month }); r.hechos += 1; }
+      catch (err: any) {
+        // Lo ya cerrado o pagado no se recalcula, y no es un fallo.
+        if (err?.data?.code === 'PERIODO_CERRADO') r.cerrados += 1;
+        else r.fallos.push(u.user_nombre || `Usuario ${u.user_id}`);
+      }
     }
-    toast({ title: 'Periodos generados' });
+    toast(avisoDeGenerados(r));
     load();
   }
-  async function close(p: PayrollPeriod): Promise<void> { await client.post(`/payroll/periods/${p.id}/close`); load(); }
-  async function pay(p: PayrollPeriod): Promise<void> { await client.post(`/payroll/periods/${p.id}/pay`, { fecha_pago: hoyEnMadrid() }); load(); }
+  // Se recarga también si falla: lo normal es que la pantalla estuviera sin refrescar.
+  async function close(p: PayrollPeriod): Promise<void> {
+    try { await client.post(`/payroll/periods/${p.id}/close`); }
+    catch (err) { toast(avisoDeFallo('No se ha cerrado el periodo', err)); }
+    load();
+  }
+  async function pay(p: PayrollPeriod): Promise<void> {
+    try { await client.post(`/payroll/periods/${p.id}/pay`, { fecha_pago: hoyEnMadrid() }); }
+    catch (err) { toast(avisoDeFallo('No se ha pagado la nómina', err)); }
+    load();
+  }
 
   return (
     <div className="space-y-3">
@@ -399,6 +415,7 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
   const [hours, setHours] = useState<PayrollHour[]>([]);
   const [users, setUsers] = useState<PayrollPlan[]>([]);
   const [loading, setLoading] = useState(true);
+  const [pendingDelete, setPendingDelete] = useState<PayrollHour | null>(null);
   const [form, setForm] = useState<HoursForm>({ user_id: '', fecha: hoyEnMadrid(), horas: '', notas: '' });
 
   const load = useCallback(async () => {
@@ -426,7 +443,15 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
       load();
     } catch (err: any) { toast({ title: 'Error', description: err?.data?.error, variant: 'destructive' }); }
   }
-  async function del(h: PayrollHour): Promise<void> { await client.delete(`/payroll/hours/${h.id}`); load(); }
+  function del(h: PayrollHour): void { setPendingDelete(h); }
+  async function doDelete(): Promise<void> {
+    if (!pendingDelete) return;
+    const { id } = pendingDelete;
+    setPendingDelete(null);
+    try { await client.delete(`/payroll/hours/${id}`); }
+    catch (err) { toast(avisoDeFallo('No se han borrado las horas', err)); }
+    load();
+  }
 
   return (
     <div className="space-y-3">
@@ -494,6 +519,9 @@ function HoursTab({ project, ambito, deUnCampus }: TabProps) {
           </div>
         </>
       )}
+      <ConfirmDialog open={pendingDelete !== null} tone="destructive" title="¿Eliminar estas horas?" confirmLabel="Eliminar"
+        message={pendingDelete ? `${Number(pendingDelete.horas).toFixed(2)} h de ${pendingDelete.user_nombre || 'este usuario'} del ${pendingDelete.fecha}. No se puede deshacer.` : ''}
+        onConfirm={doDelete} onCancel={() => setPendingDelete(null)} />
     </div>
   );
 }
