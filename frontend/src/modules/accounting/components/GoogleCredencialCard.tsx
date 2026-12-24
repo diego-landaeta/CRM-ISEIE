@@ -88,7 +88,7 @@ async function copiar(texto: string) {
 }
 
 function Estado({ data }: { data: EstadoGoogle }) {
-  const base = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap';
+  const base = 'inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap';
   if (data.estado === 'conectado') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle size={10} weight="fill" /> Conectado</span>;
   if (data.estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle size={10} weight="fill" /> Error</span>;
   if (data.estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>Guardado · sin probar</span>;
@@ -300,7 +300,7 @@ export default function GoogleCredencialCard({ projectId, servicio }: { projectI
         <div className="flex-1 min-w-0">
           <h3 className="font-semibold text-base">{t.titulo}</h3>
           <p className="text-xs text-muted-foreground">{t.subtitulo}</p>
-          <p className="text-[11px] text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground mt-1">
             Última sincronización: <strong>{fecha(data.ultima_sincronizacion?.at)}</strong>
             {data.ultima_sincronizacion?.estado === 'error' && data.ultima_sincronizacion.error && (
               <span className="text-destructive"> · falló: {data.ultima_sincronizacion.error}</span>
@@ -350,14 +350,14 @@ export default function GoogleCredencialCard({ projectId, servicio }: { projectI
         {puedeConectar ? (
           <>
             <div className="space-y-2">
-              <p className="text-[11px] font-semibold text-muted-foreground">
+              <p className="text-xs font-semibold text-muted-foreground">
                 JSON de la cuenta de servicio {data.conectada && <span className="font-normal">(ya guardado: sube otro solo para cambiarlo)</span>}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <input ref={archivo} type="file" accept=".json,application/json" className="hidden"
                   aria-label="Archivo JSON de la cuenta de servicio" onChange={alElegirArchivo} />
                 <button type="button" onClick={() => archivo.current?.click()}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">
                   <UploadSimple size={14} weight="bold" /> Subir archivo .json
                 </button>
                 {!data.conectada && data.otra_cuenta && !pendiente && (
@@ -376,29 +376,29 @@ export default function GoogleCredencialCard({ projectId, servicio }: { projectI
 
             {servicio === 'ga4' ? (
               <div>
-                <label htmlFor={`propiedad-${projectId}`} className="text-[11px] font-semibold text-muted-foreground mb-1 block">ID de propiedad</label>
+                <label htmlFor={`propiedad-${projectId}`} className="text-xs font-semibold text-muted-foreground mb-1 block">ID de propiedad</label>
                 <input id={`propiedad-${projectId}`} inputMode="numeric" value={propiedad}
                   onChange={(e) => setPropiedad(soloNumeros(e.target.value))} placeholder="123456789"
-                  className="w-full sm:w-64 h-10 px-3 rounded-md border border-border bg-card text-sm font-mono" />
-                <p className="text-[11px] text-muted-foreground mt-1">Solo números: GA4 › Administrar › Detalles de la propiedad.</p>
+                  className="w-full sm:w-64 h-9 px-3 rounded-md border border-border bg-card text-sm font-mono" />
+                <p className="text-xs text-muted-foreground mt-1">Solo números: GA4 › Administrar › Detalles de la propiedad.</p>
               </div>
             ) : (
               <div className="space-y-2">
-                <label htmlFor={`sitio-${projectId}`} className="text-[11px] font-semibold text-muted-foreground block">Propiedad de Search Console</label>
+                <label htmlFor={`sitio-${projectId}`} className="text-xs font-semibold text-muted-foreground block">Propiedad de Search Console</label>
                 <div className="flex flex-wrap gap-2">
                   <input id={`sitio-${projectId}`} value={propiedad} onChange={(e) => setPropiedad(e.target.value)}
                     placeholder="sc-domain:web.com o https://web.com/"
-                    className="flex-1 min-w-[220px] h-10 px-3 rounded-md border border-border bg-card text-sm font-mono" />
+                    className="flex-1 min-w-[220px] h-9 px-3 rounded-md border border-border bg-card text-sm font-mono" />
                   <button type="button" onClick={buscarSitios} disabled={!hayCuenta || buscando}
                     title={hayCuenta ? 'Las propiedades que ve la cuenta' : 'Sube primero el JSON'}
-                    className="inline-flex items-center gap-1.5 h-10 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
                     <ArrowsClockwise size={14} weight="bold" /> {buscando ? 'Buscando…' : 'Buscar mis propiedades'}
                   </button>
                 </div>
                 {sitios && sitios.length > 0 && (
                   <select aria-label="Propiedades que ve la cuenta" value={sitios.some((s) => s.site_url === propiedad) ? propiedad : ''}
                     onChange={(e) => e.target.value && setPropiedad(e.target.value)}
-                    className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm">
+                    className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm">
                     <option value="">Elige una propiedad…</option>
                     {sitios.map((s) => <option key={s.site_url} value={s.site_url}>{s.site_url}</option>)}
                   </select>
@@ -429,17 +429,17 @@ export default function GoogleCredencialCard({ projectId, servicio }: { projectI
           <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
             <button type="button" onClick={guardar} disabled={guardando || !hayCuenta || !propiedadValida || !cambiaAlgo}
               title={!hayCuenta ? 'Sube primero el JSON de la cuenta de servicio' : !propiedadValida ? 'Falta la propiedad' : undefined}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : 'Guardar'}
             </button>
             <button type="button" onClick={() => probar()} disabled={probando || !data.conectada}
               title={!data.conectada ? 'Guarda primero la cuenta' : 'Una llamada real a Google con la cuenta guardada'}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
               <PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar'}
             </button>
             {data.conectada && (
               <button type="button" onClick={quitar}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
                 <Trash size={14} weight="bold" /> Quitar
               </button>
             )}

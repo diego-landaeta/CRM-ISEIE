@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowClockwise, FileText } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
@@ -16,6 +16,11 @@ import { DeshacerPagoDialog, PagarDialog, RegistroDialog, errorDe, esMes } from 
 import EtiquetaDelPdf, { EtiquetaVendedora } from './EtiquetaDelPdf';
 import ConfirmacionDelPago from './ConfirmacionDelPago';
 import LeyendaFacturas, { ACCION } from './LeyendaFacturas';
+import { Seccion } from '@/shared/components/ui/Seccion';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import Persona from '@/shared/components/ui/Persona';
 
 /*
   Las pestañas de la segunda parte (#202, «Añadido 01/10 (tarde)»):
@@ -45,7 +50,9 @@ const nombreDelMes = (periodo: string) => primeraMayuscula(
   new Date(Number(periodo.slice(0, 4)), Number(periodo.slice(5, 7)) - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }),
 ).replace(' de ', ' ');
 
-export default function ListaDeFacturas({ vista, empresas, empresa, quien: quienFactura = '' }: {
+export default function ListaDeFacturas({ vista, empresas, empresa, quien: quienFactura = '', filtroQuien }: {
+  /** El filtro «Quién factura», que va en la misma fila que los demás. */
+  filtroQuien?: ReactNode;
   vista: VistaDeFacturas; empresas: EmpresaDelGrupo[];
   /** «Vendedoras / Colaboradores» (CRM#710) y el equipo (CRM-ISEIE#687): vacío, todos. */
   quien?: QuienFactura;
@@ -147,8 +154,8 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
   const quien = (f: FacturaDelMes) => `${f.colaborador_nombre} · ${empresaCorta(f.empresa)} · ${nombreDelMes(f.periodo)}`;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-2">
+    <div>
+      <FilaFiltros etiqueta="Filtros de facturas">
         {colaboradores.length > 0 && (
           <div className="w-56 flex-none">
             <Select<string> value={colaboradorId} onChange={setColaboradorId} ariaLabel="Colaborador"
@@ -174,68 +181,69 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
             ]} />
         </div>
         {periodo && <Button variant="ghost" size="sm" onClick={() => setPeriodo('')}>Todos los meses</Button>}
-        <Button variant="outline" size="sm" onClick={cargar} disabled={cargando} className="ml-auto">
-          <ArrowClockwise size={13} weight="bold" className="mr-1.5" /> {cargando ? 'Cargando…' : 'Actualizar'}
+        {filtroQuien}
+        {conCasillas && marcadas.size > 0 && (
+          <Button size="sm" className="sm:ml-auto" onClick={() => setPagar(filas.filter((f) => marcadas.has(f.id)))}>
+            <ACCION.pagar.Icono size={13} className="mr-1.5" /> Marcar pagadas ({marcadas.size})
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar"
+          className={conCasillas && marcadas.size > 0 ? 'px-2' : 'px-2 sm:ml-auto'}>
+          <ArrowClockwise size={15} className={cargando ? 'animate-spin' : undefined} />
         </Button>
-      </div>
+      </FilaFiltros>
 
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="border-b border-border bg-card">
         {datos && (
-          <div className="flex flex-wrap items-center gap-3 px-4 py-2.5 border-b border-border text-sm">
-            <span>
-              <strong>{datos.resumen.total} {datos.resumen.total === 1 ? 'factura' : 'facturas'}</strong>
-              <span className="text-muted-foreground"> · {datos.resumen.por_moneda ? enSusMonedas(datos.resumen.por_moneda, 'importe') : euros(datos.resumen.importe)}</span>
-            </span>
+          <FranjaCifras etiqueta="Resumen de las facturas">
+            <CifraFranja titulo={datos.resumen.total === 1 ? 'Factura' : 'Facturas'} cifra={datos.resumen.total} />
+            <CifraFranja titulo="Importe" cifra={datos.resumen.por_moneda ? enSusMonedas(datos.resumen.por_moneda, 'importe') : euros(datos.resumen.importe)} />
             {vista === 'por_pagar' && (
-              <span>Pendiente de pagar: <strong className="tabular-nums">{datos.resumen.por_moneda ? enSusMonedas(datos.resumen.por_moneda.filter((s) => s.pendiente), 'pendiente') : euros(datos.resumen.pendiente)}</strong></span>
+              <CifraFranja titulo="Pendiente de pagar" tono="aviso"
+                cifra={datos.resumen.por_moneda ? enSusMonedas(datos.resumen.por_moneda.filter((s) => s.pendiente), 'pendiente') : euros(datos.resumen.pendiente)} />
             )}
-            {conCasillas && marcadas.size > 0 && (
-              <Button size="sm" className="ml-auto" onClick={() => setPagar(filas.filter((f) => marcadas.has(f.id)))}>
-                <ACCION.pagar.Icono size={13} className="mr-1.5" /> Marcar pagadas ({marcadas.size})
-              </Button>
-            )}
-          </div>
+          </FranjaCifras>
         )}
         {filas.length === 0 ? (
           <EmptyState icon={FileText} title={cargando ? 'Cargando…' : conFiltros ? VACIO[vista] : VACIO_SIN_FILTROS[vista]}
             description={!cargando && conFiltros ? 'Prueba con otro mes, otra empresa u otro estado.' : undefined} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-[11px] leading-4 font-semibold tracking-[0.06em]">
-              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+            <Tabla>
+              <thead>
                 <tr>
                   {conCasillas && (
-                    <th className="px-2 py-2 w-8">
+                    <Th className="w-8 px-2.5">
                       <input type="checkbox" aria-label="Marcarlas todas" checked={todas}
                         onChange={() => setMarcadas(todas ? new Set() : new Set(filas.map((f) => f.id)))} />
-                    </th>
+                    </Th>
                   )}
-                  <th className="px-2 py-2">Colaborador</th><th className="px-2 py-2">Empresa</th><th className="px-2 py-2">Mes</th>
-                  <th className="px-2 py-2">Factura</th><th className="px-2 py-2 text-right">Importe</th><th className="px-2 py-2">Pago</th>
-                  <th className="px-2 py-2" />
+                  <Th className="px-2.5">Colaborador</Th><Th className="px-2.5">Empresa</Th><Th className="px-2.5">Mes</Th>
+                  <Th className="px-2.5">Factura</Th><Th numero className="px-2.5">Importe</Th><Th className="px-2.5">Pago</Th>
+                  <Th className="px-2.5" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody>
                 {filas.map((f) => (
-                  <tr key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
+                  <Fila key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
                     {conCasillas && (
-                      <td className="px-2 py-2">
+                      <Td className="px-2.5 py-2">
                         <input type="checkbox" aria-label={`Marcar ${quien(f)}`} checked={marcadas.has(f.id)} onChange={() => alternar(f.id)} />
-                      </td>
+                      </Td>
                     )}
-                    <td className="px-2 py-2 font-medium">{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></td>
-                    <td className="px-2 py-2 whitespace-nowrap" title={f.empresa}>{empresaCorta(f.empresa)}</td>
-                    <td className="px-2 py-2 whitespace-nowrap">{nombreDelMes(f.periodo)}</td>
-                    <td className="px-2 py-2">
+                    <Td className="px-2.5 py-2"><Persona nombre={f.colaborador_nombre}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
+                    <Td className="px-2.5 py-2 whitespace-nowrap" title={f.empresa}>{empresaCorta(f.empresa)}</Td>
+                    <Td className="px-2.5 py-2 whitespace-nowrap">{nombreDelMes(f.periodo)}</Td>
+                    <Td className="px-2.5 py-2">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${ESTADO[f.estado].clase}`}>{ESTADO[f.estado].rotulo}</span>
                       {/* «No cuadra» (el PDF dice otra cifra que la escrita) o «PDF sin leer» (13/10). */}
                       <EtiquetaDelPdf f={f} />
                       {f.numero_recepcion && (
                         <div className="text-xs text-muted-foreground mt-0.5 whitespace-nowrap">{f.numero_recepcion}<br />{fechaHora(f.subida_at)}</div>
                       )}
-                    </td>
-                    <td className="px-2 py-2 text-right tabular-nums">{euros(f.importe, f.moneda)}</td>
-                    <td className="px-2 py-2 whitespace-nowrap">
+                    </Td>
+                    <Td numero className="px-2.5">{euros(f.importe, f.moneda)}</Td>
+                    <Td className="px-2.5 py-2 whitespace-nowrap">
                       {f.pagada_at ? (
                         <>
                           <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-success-soft text-success-soft-foreground">Pagada {diaDelPago(f.pagada_at)}</span>
@@ -248,8 +256,8 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
                         // Primero se valida, después se paga (CRM#710).
                         <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground">{f.validada_at ? 'Por pagar' : 'Por validar'}</span>
                       ) : '—'}
-                    </td>
-                    <td className="px-2 py-2">
+                    </Td>
+                    <Td className="px-2.5 py-2">
                       <div className="flex justify-end gap-0.5">
                         {f.nombre_original && (
                           <Button variant="ghost" size="sm" className="px-2" title="Ver el archivo" aria-label="Ver el archivo" onClick={() => abrir(f, 'archivo')}><ACCION.archivo.Icono size={15} /></Button>
@@ -269,11 +277,11 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
                           <Button variant="ghost" size="sm" className="px-2" title="Deshacer el pago" aria-label="Deshacer el pago" onClick={() => setDeshacer(f)}><ACCION.deshacer.Icono size={15} /></Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </Td>
+                  </Fila>
                 ))}
               </tbody>
-            </table>
+            </Tabla>
           </div>
         )}
       </div>
@@ -322,30 +330,26 @@ export function CostePorCampus({ periodo, issuerId, recargar }: {
   // Con todas las empresas, cada fila dice de cuál es: son por empresa (Diego, 10/10).
   const conEmpresa = !issuerId;
   return (
-    <div className="bg-card border border-border rounded-lg">
-      <div className="px-4 py-2.5 border-b border-border text-sm">
-        <strong>Coste por campus</strong>
-        <span className="text-muted-foreground"> · base de los desgloses del mes, sin IVA ni IRPF</span>
-      </div>
-      <table className="w-full text-[11px] leading-4 font-semibold tracking-[0.06em]">
-        <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+    <Seccion titulo="Coste por campus" detalle="Base de los desgloses del mes, sin IVA ni IRPF" sinRelleno>
+      <Tabla>
+        <thead>
           <tr>
-            {conEmpresa && <th className="px-3 py-2">Empresa</th>}
-            <th className="px-3 py-2">Campus</th><th className="px-3 py-2 text-right">Horas</th><th className="px-3 py-2 text-right">Importe</th><th className="px-3 py-2 text-right">Facturas</th>
+            {conEmpresa && <Th className="px-2.5">Empresa</Th>}
+            <Th className="px-2.5">Campus</Th><Th numero className="px-2.5">Horas</Th><Th numero className="px-2.5">Importe</Th><Th numero className="px-2.5">Facturas</Th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-border">
+        <tbody>
           {filas.map((c) => (
-            <tr key={`${c.issuer_id}-${c.project_id ?? 'empresa'}`}>
-              {conEmpresa && <td className="px-3 py-2 whitespace-nowrap" title={c.empresa}>{empresaCorta(c.empresa)}</td>}
-              <td className="px-3 py-2">{c.campus ?? <span className="text-muted-foreground">Toda la empresa</span>}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{c.horas === null ? '—' : c.horas.toLocaleString('es-ES')}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{euros(c.importe, c.moneda)}</td>
-              <td className="px-3 py-2 text-right tabular-nums">{c.facturas}</td>
-            </tr>
+            <Fila key={`${c.issuer_id}-${c.project_id ?? 'empresa'}`}>
+              {conEmpresa && <Td className="px-2.5 py-2 whitespace-nowrap" title={c.empresa}>{empresaCorta(c.empresa)}</Td>}
+              <Td className="px-2.5 py-2">{c.campus ?? <span className="text-muted-foreground">Toda la empresa</span>}</Td>
+              <Td numero className="px-2.5">{c.horas === null ? '—' : c.horas.toLocaleString('es-ES')}</Td>
+              <Td numero className="px-2.5">{euros(c.importe, c.moneda)}</Td>
+              <Td numero className="px-2.5">{c.facturas}</Td>
+            </Fila>
           ))}
         </tbody>
-      </table>
-    </div>
+      </Tabla>
+    </Seccion>
   );
 }

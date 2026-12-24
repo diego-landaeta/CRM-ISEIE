@@ -28,21 +28,23 @@ export function ConciliacionInicio() {
 export default function ConciliacionLayout() {
   const pestanas = usePestanas();
   return (
-    <div className="space-y-4">
+    <div>
       {pestanas.length > 1 && (
-        <nav aria-label="Conciliación" className="inline-flex flex-wrap rounded-lg border border-border bg-muted/30 p-1 text-sm font-semibold">
+        <nav aria-label="Conciliación" className="-mx-4 -mt-4 flex gap-0.5 overflow-x-auto border-b border-border bg-card px-1.5 text-sm font-medium sin-barra lg:-mx-6 lg:-mt-5 lg:px-3.5">
           {pestanas.map((p) => (
             <NavLink key={p.to} to={p.to}
               className={({ isActive }) => cn(
-                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40',
-                isActive ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                '-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+                isActive ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
               )}>
-              <p.icon size={14} weight="bold" /> {p.label}
+              {p.label}
             </NavLink>
           ))}
         </nav>
       )}
-      <Outlet />
+      {/* Cada pestaña es una `Pantalla`, que sube lo que mide el relleno: se le devuelve
+          aquí, o tapaba la parte baja de las pestañas. */}
+      <div className={pestanas.length > 1 ? 'pt-4 lg:pt-5' : undefined}><Outlet /></div>
     </div>
   );
 }

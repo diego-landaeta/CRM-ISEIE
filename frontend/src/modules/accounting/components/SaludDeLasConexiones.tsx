@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowsClockwise, CheckCircle, WarningCircle, XCircle, MinusCircle, Question, Heartbeat,
+  ArrowsClockwise, CheckCircle, WarningCircle, XCircle, MinusCircle, Question,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -71,7 +71,7 @@ function fecha(d: string | null | undefined) {
 export function Pastilla({ estado }: { estado: Estado }) {
   const e = ESTILO[estado] || ESTILO.sin_datos;
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${e.clase}`}>
+    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${e.clase}`}>
       <e.Icono size={10} weight="fill" /> {e.etiqueta}
     </span>
   );
@@ -81,7 +81,7 @@ function Celda({ c, clave, prestado = null }: { c: Casilla | undefined; clave: s
   // Con el Stripe de otro campus (24/11), «sin configurar» no es verdad: está conectado.
   if (prestado && (clave === 'stripe' || clave === 'stripe_links') && (!c || c.estado === 'sin_configurar')) {
     return (
-      <span data-testid="stripe-prestado" className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap bg-success-soft text-success-soft-foreground">
+      <span data-testid="stripe-prestado" className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-full whitespace-nowrap bg-success-soft text-success-soft-foreground">
         <CheckCircle size={10} weight="fill" /> {textoStripePrestado(prestado)}
       </span>
     );
@@ -92,20 +92,20 @@ function Celda({ c, clave, prestado = null }: { c: Casilla | undefined; clave: s
   return (
     <div className="space-y-1 min-w-[11rem] max-w-[16rem]">
       <Pastilla estado={c.estado} />
-      {c.estado !== 'sin_configurar' && <p className="text-[11px] leading-snug">{c.resumen}</p>}
-      {c.estado === 'sin_configurar' && <p className="text-[11px] leading-snug text-muted-foreground">{c.resumen}</p>}
+      {c.estado !== 'sin_configurar' && <p className="text-xs leading-snug">{c.resumen}</p>}
+      {c.estado === 'sin_configurar' && <p className="text-xs leading-snug text-muted-foreground">{c.resumen}</p>}
       {senal && (
-        <p className="text-[10px] text-muted-foreground" title={c.queSenal || undefined}>
+        <p className="text-xs text-muted-foreground" title={c.queSenal || undefined}>
           Última señal: {senal}
         </p>
       )}
       {falla && c.motivo && (
-        <p className="text-[11px] leading-snug text-destructive break-words" data-motivo>
+        <p className="text-xs leading-snug text-destructive break-words" data-motivo>
           {c.motivo}
         </p>
       )}
       {clave === 'stripe' && c.datos?.webhook && c.estado !== 'sin_configurar' && (
-        <p className="text-[10px] leading-snug text-muted-foreground">{c.datos.webhook.texto}</p>
+        <p className="text-xs leading-snug text-muted-foreground">{c.datos.webhook.texto}</p>
       )}
     </div>
   );
@@ -157,7 +157,7 @@ export default function SaludDeLasConexiones({ deTodos = false }: { deTodos?: bo
     <div className="px-5 py-4 border-b border-border flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <h3 className="font-semibold flex items-center gap-2">
-          <Heartbeat size={16} weight="bold" /> Salud de las conexiones
+          Salud de las conexiones
         </h3>
         <p className="text-xs text-muted-foreground mt-0.5">
           Si cada conexión funciona, su última señal de vida y el motivo si falla. Solo para ver: las claves no salen nunca.
@@ -230,7 +230,7 @@ export default function SaludDeLasConexiones({ deTodos = false }: { deTodos?: bo
           <tbody key={g.id ?? 'sin'} data-testid={conEmpresas ? 'grupo-empresa' : undefined}>
             {conEmpresas && (
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={salud.conexiones.length + 1} className="px-5 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground sticky left-0">
+                <th scope="colgroup" colSpan={salud.conexiones.length + 1} className="px-5 py-1.5 text-left text-xs font-medium text-muted-foreground sticky left-0">
                   {g.nombre}
                 </th>
               </tr>
@@ -244,7 +244,7 @@ export default function SaludDeLasConexiones({ deTodos = false }: { deTodos?: bo
                     type="button"
                     onClick={() => comprobar(c.id)}
                     disabled={comprobando !== null}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline disabled:opacity-50"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline disabled:opacity-50"
                     aria-label={`Comprobar ahora las conexiones de ${c.nombre}`}
                   >
                     <ArrowsClockwise size={11} weight="bold" className={comprobando === c.id ? 'animate-spin' : ''} />

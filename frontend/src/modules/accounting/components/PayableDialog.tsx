@@ -82,11 +82,11 @@ export default function PayableDialog({ projectId, onClose, onSaved }: Props) {
             <input required type="number" step="0.01" placeholder="Importe total" value={data.importe_total} onChange={e => setData({ ...data, importe_total: e.target.value })} className={inputClass + ' tabular-nums'} />
             <div></div>
             <div>
-              <label className="text-[10px] font-medium text-muted-foreground block mb-1">Fecha factura</label>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">Fecha factura</label>
               <input type="date" value={data.fecha_factura} onChange={e => setData({ ...data, fecha_factura: e.target.value })} className={inputClass} required />
             </div>
             <div>
-              <label className="text-[10px] font-medium text-muted-foreground block mb-1">Vence</label>
+              <label className="text-xs font-medium text-muted-foreground block mb-1">Vence</label>
               <input type="date" value={data.fecha_compromiso_pago} onChange={e => setData({ ...data, fecha_compromiso_pago: e.target.value })} className={inputClass} />
             </div>
             <textarea placeholder="Notas (opcional)" value={data.notas} onChange={e => setData({ ...data, notas: e.target.value })} className={inputClass + ' col-span-2 h-20 py-2 resize-none'} />
@@ -95,14 +95,14 @@ export default function PayableDialog({ projectId, onClose, onSaved }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               {saving ? 'Guardando...' : 'Crear factura'}
             </button>

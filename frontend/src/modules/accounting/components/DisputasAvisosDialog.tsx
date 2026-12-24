@@ -139,7 +139,7 @@ export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeC
                       : 'Solo dirección puede cambiarlos.'}
                 </p>
                 {a.cambiadoPor && (
-                  <p className="text-[11px] text-muted-foreground mt-1">Cambiado por {a.cambiadoPor}{a.cambiadoAt ? ` el ${new Date(a.cambiadoAt).toLocaleDateString('es-ES')}` : ''}.</p>
+                  <p className="text-xs text-muted-foreground mt-1">Cambiado por {a.cambiadoPor}{a.cambiadoAt ? ` el ${new Date(a.cambiadoAt).toLocaleDateString('es-ES')}` : ''}.</p>
                 )}
               </div>
             </>
@@ -149,9 +149,9 @@ export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeC
         {a && puedeCambiar && (
           <div className="flex justify-end gap-2 px-4 py-3 border-t border-border">
             <button type="button" onClick={onClose} disabled={guardando}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
+              className="h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
             <button type="button" onClick={guardar} disabled={guardando || sinCambios || malos.length > 0}
-              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
               {guardando ? 'Guardando…' : 'Guardar'}
             </button>
           </div>

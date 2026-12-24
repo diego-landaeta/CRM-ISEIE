@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowSquareOut, FileText, Receipt } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import SubirFactura from '../components/SubirFactura';
@@ -45,8 +46,8 @@ export default function MiFacturaPage() {
   }
 
   return (
-    // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
-    <div className="p-4 sm:p-6 space-y-4 max-w-3xl mx-auto [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    // Rediseño CRM#1441: de borde a borde, un mes por fila. El margen de scroll del recorrido lo pone Pantalla.
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader title="Mi factura" subtitle="Tus facturas del mes: súbelas aquí o desde el enlace del correo"
         actions={<VerRecorrido id="mi-factura" listo={!cargando} />} />
 
@@ -58,10 +59,10 @@ export default function MiFacturaPage() {
           description="El último día de cada mes aparece aquí el mes que tienes que facturar."
         />
       ) : (
-        <div className="space-y-3">
+        <div>
           {meses.map((m) => (
-            <div key={m.id} className="bg-card border border-border rounded-lg">
-              <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <div key={m.id} className="border-b border-border bg-card">
+              <div className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{primeraMayuscula(m.mes)} · {m.empresa.razon_social}</p>
                   <p className="text-xs text-muted-foreground">
@@ -70,17 +71,17 @@ export default function MiFacturaPage() {
                       : m.importe_acordado !== null ? `Acordado: ${euros(m.importe_acordado, m.moneda)}` : 'Sin importe acordado'}
                   </p>
                 </div>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ESTADO[m.estado].clase}`}>
+                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO[m.estado].clase}`}>
                   {m.estado === 'recibida' || m.estado === 'sin_factura' || m.estado === 'anulada' || m.estado === 'caducado' ? ESTADO[m.estado].rotulo : 'Pendiente'}
                 </span>
                 {/* El pago, aparte del estado de la factura: «Pagada 05/10 · Transferencia» o «Por pagar». */}
                 {m.recibida && (m.pago ? (
-                  <span data-recorrido="mi-factura-pago" className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-success-soft text-success-soft-foreground">
+                  <span data-recorrido="mi-factura-pago" className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium bg-success-soft text-success-soft-foreground">
                     Pagada {diaDelPago(m.pago.pagada_at)}{m.pago.forma_pago ? ` · ${FORMA_PAGO_ES[m.pago.forma_pago]}` : ''}
                   </span>
                 ) : (
                   // Primero la empresa la revisa y la valida; después la paga (CRM#710).
-                  <span data-recorrido="mi-factura-pago" className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground"
+                  <span data-recorrido="mi-factura-pago" className="inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium bg-warning-soft text-warning-soft-foreground"
                     title={m.validada === false ? 'La empresa la está revisando. Cuando la valide, se paga.' : 'Validada por la empresa: se paga en cuanto se haga la transferencia.'}>
                     {m.validada === false ? 'En revisión' : 'Validada · por pagar'}
                   </span>
@@ -104,7 +105,7 @@ export default function MiFacturaPage() {
               </div>
               {/* Lo que dice el PDF frente a lo escrito (Diego, 13/10): si no cuadra o no se pudo leer. */}
               {m.recibida && avisoDelPdf(m.recibida, m.moneda) && (
-                <p role="status" className={`border-t border-border px-4 py-2 text-xs ${
+                <p role="status" className={`border-t border-border/60 px-4 py-2 text-secundario lg:px-6 ${
                   m.recibida.cuadra === false ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-muted text-foreground'
                 }`}>
                   {avisoDelPdf(m.recibida, m.moneda)}
@@ -113,7 +114,7 @@ export default function MiFacturaPage() {
               {/* Montado aunque esté cerrado: al abrir otro mes (o «Cerrar») no se pierde lo que
                   ya había puesto —el archivo, el número, las horas—. Diana, prueba a mano del 12/10. */}
               {!m.recibida && m.estado !== 'sin_factura' && m.estado !== 'anulada' && m.estado !== 'caducado' && (
-                <div className={abierta === m.id ? 'border-t border-border p-4' : 'hidden'}>
+                <div className={abierta === m.id ? 'border-t border-border/60 px-4 py-4 lg:px-6' : 'hidden'}>
                   <SubirFactura
                     factura={m}
                     alSubir={async (archivo, importe, numero, desglose) => {
@@ -132,6 +133,6 @@ export default function MiFacturaPage() {
         </div>
       )}
       </div>
-    </div>
+    </Pantalla>
   );
 }

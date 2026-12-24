@@ -90,7 +90,7 @@ export default function ToleranciaCuota() {
       </span>
       {cambiado && (
         <button type="submit" disabled={guardando}
-          className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
+          className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
       )}
