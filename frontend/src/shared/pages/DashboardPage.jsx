@@ -61,6 +61,8 @@ function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
 // «Cómo voy» es una tarjeta en otras pantallas; en la columna de «Hoy» se queda
 // plana, como un bloque más (16 arriba y abajo, 22 a los lados, raya fina debajo).
 const COMO_VOY_EN_COLUMNA = 'empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:border-border/60 [&>section]:px-4 [&>section]:py-4 lg:[&>section]:px-[22px]';
+// En una línea (J1), arriba de la columna de la gestora: 12 arriba y abajo.
+const COMO_VOY_EN_LINEA = 'empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:border-border/60 [&>section]:px-4 [&>section]:py-3 lg:[&>section]:px-6';
 
 function fmtMoney(n) {
   return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
@@ -300,22 +302,25 @@ export default function DashboardPage() {
           recargar={recargaCola}
           lado={(
           <aside aria-label="Tu mes" className="min-w-0 border-border max-lg:border-t lg:border-l">
-            {/* Arriba, la persona elegida de la cola; debajo, lo de siempre. */}
-            <div className="max-lg:hidden">
+            {/* Cómo voy, arriba y a la vista, en una línea (como en el 360): «Detalle» abre el resto. */}
+            <div className={COMO_VOY_EN_LINEA}>
+              {/* Sin los totales del mes: «CifrasDeHoy» ya los enseña (pasada 1). */}
+              <ComoVoy sinTotales enLinea />
+            </div>
+            {/* Debajo, la persona elegida de la cola, fija mientras se baja por la lista. */}
+            <div className="max-lg:hidden lg:sticky lg:top-0">
               <PersonaDeHoy tarea={elegida} onContactado={() => setRecargaCola((n) => n + 1)} />
             </div>
-            <div className={COMO_VOY_EN_COLUMNA}>
-              {/* Sin los totales del mes: «CifrasDeHoy» los enseña justo debajo (pasada 1). */}
-              <ComoVoy sinTotales />
-            </div>
-            <CifrasDeHoy stats={stats} today={today} enPanel />
-            {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} enPanel />}
-            <EquipoHoy projectId={proyectoReal} />
           </aside>
           )}
         >
           {/* Con borde: el azul de la gestora es el de su fila elegida (pasada 1). */}
           <NecesitaTuAtencion sinPrimario sinGestora={stats?.sin_asignar} />
+          {/* Las cifras del mes, los tramos y el equipo, en la columna ancha: la de la
+              derecha queda para la persona. No se ha quitado ninguno. */}
+          <CifrasDeHoy stats={stats} today={today} enPanel />
+          {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} />}
+          <EquipoHoy projectId={proyectoReal} enColumnaAncha />
         </ColaDeHoy>
       )}
 
