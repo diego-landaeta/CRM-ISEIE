@@ -1,4 +1,4 @@
--- 400 · La seguridad del MCP de Claude, desde la pantalla (#891, gemela de CRM#1277)
+-- 404 · La seguridad del MCP de Claude, desde la pantalla (#891, gemela de CRM#1277)
 --
 -- Norma del 27/11: nada de `.env` para lo que se puede poner en la pantalla.
 -- Hasta ahora el código obligatorio al conectar, la caducidad de las URLs, las

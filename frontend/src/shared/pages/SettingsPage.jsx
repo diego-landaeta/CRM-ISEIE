@@ -1464,10 +1464,19 @@ function AvisosSection() {
                   <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                     {ORIGEN[a.origen]}
                   </span>
-                  <input id={`aviso-${a.clave}`} type="text" value={valor}
-                    onChange={(e) => setBorrador((b) => ({ ...b, [a.clave]: e.target.value }))}
-                    placeholder="correo@empresa.com, otro@empresa.com"
-                    className="h-8 w-full sm:w-96 px-2 rounded-md border border-border bg-background text-sm" />
+                  {a.tipo === 'booleano' ? (
+                    <label htmlFor={`aviso-${a.clave}`} className="inline-flex items-center gap-2 h-8">
+                      <input id={`aviso-${a.clave}`} type="checkbox" checked={valor === 'true'}
+                        onChange={(e) => setBorrador((b) => ({ ...b, [a.clave]: e.target.checked ? 'true' : 'false' }))}
+                        className="h-4 w-4 rounded border-border" />
+                      <span className="text-sm">{valor === 'true' ? 'Encendido' : 'Apagado'}</span>
+                    </label>
+                  ) : (
+                    <input id={`aviso-${a.clave}`} type="text" value={valor}
+                      onChange={(e) => setBorrador((b) => ({ ...b, [a.clave]: e.target.value }))}
+                      placeholder="correo@empresa.com, otro@empresa.com"
+                      className="h-8 w-full sm:w-96 px-2 rounded-md border border-border bg-background text-sm" />
+                  )}
                   {a.origen === 'pantalla' && (
                     <button type="button" onClick={() => quitar(a.clave)}
                       title="Quitarlo del CRM: vuelve a mandar el servidor"

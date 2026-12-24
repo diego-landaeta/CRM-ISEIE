@@ -474,7 +474,7 @@ describe('avisos: el correo al alumno solo sale si alguien lo aprueba', () => {
     const r = await sa(request.post('/api/certifex/diplomas/avisos')).send({ nexpedientes: ['ctf-2026-000001-aaaa'], aprobadoPor: 'otra@persona.test' });
     expect(r.status).toBe(200);
     expect(pedidas[0].ruta).toBe('/avisos');
-    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: saUser.email });
+    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: saUser.email, soloSinEnviar: true });
     // Con el correo apagado en Certifex, la pantalla tiene que poder decirlo.
     expect(r.body.data.correoActivo).toBe(false);
   });

@@ -425,11 +425,12 @@ export async function updateFechas(req, res, next) {
 export async function asociarVenta(req, res, next) {
   try {
     const id = Number(req.params.id);
-    if (!(await model.esFacturaQueGestiona(req.user.userId, req.user.role, id))) {
-      throw new AppError('No tienes permiso para gestionar esta factura.', 403, 'FORBIDDEN');
-    }
     const conversionId = Number(req.body?.conversionId);
     if (!conversionId) throw new AppError('Falta la venta a asociar.', 400, 'NO_CONVERSION');
+    // Sin cliente, la que manda es la venta destino (21/12/2026).
+    if (!(await model.esFacturaQueGestiona(req.user.userId, req.user.role, id, { ventaDestino: conversionId }))) {
+      throw new AppError('No tienes permiso para gestionar esta factura o esa venta.', 403, 'FORBIDDEN');
+    }
     const inv = await model.asociarVenta(id, conversionId);
     if (!inv) throw new AppError('La venta no existe o es de otro proyecto.', 404, 'NOT_FOUND');
     res.json({ success: true, data: inv });

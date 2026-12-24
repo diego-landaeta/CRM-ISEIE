@@ -168,6 +168,11 @@ export const PUERTAS = [
     donde: 'mcp.server.js · atenderPeticion (puedeEvaluarIA)', controladores: ['atenderPeticion'],
     condicion: 'las herramientas del seguimiento de WhatsApp con IA (CRM#1572)',
   },
+  {
+    id: 'mcp.escribir_prospectos', modulo: 'mcp', regla: 'soloSuperadmin',
+    donde: 'mcp.server.js · atenderPeticion (puedeEscribirProspectos)', controladores: ['atenderPeticion'],
+    condicion: 'las herramientas que cambian prospectos desde Claude (CRM#1622)',
+  },
 
   // ── WhatsApp ──
   {

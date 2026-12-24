@@ -2,6 +2,9 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
 /**
  * Resumen semanal al supervisor de tutores (CRM-ISEIE#877, gemela de CRM#1259).
@@ -19,6 +22,10 @@ import jwt from 'jsonwebtoken';
  *   · de serie solo a quien tiene `tutores.supervisar` por su rol (también a medida) o
  *     por excepción: ni al superadmin por serlo ni a soporte.
  *
+ * Revisión del 18/12 (CRM#1576): el interruptor del correo se migró a
+ *   Configuración › Avisos del sistema (PUT /api/avisos-sistema), con su
+ *   permiso `avisos_sistema.edit`.
+ *
  * Con base de verdad (la local de las pruebas), como supervisionTutores.
  *   npx vitest run tests/supervisionResumen877.test.js
  */
@@ -30,15 +37,18 @@ const { errorHandler } = await import('../src/shared/middleware/errorHandler.js'
 const R = await import('../src/modules/tutores/tutor.supervisionResumen.js');
 const { noEscribirATutores } = await import('../src/shared/config/frenoTutores.js');
 const { _internos: job } = await import('../src/jobs/supervisionResumenScheduler.js');
-const { default: tareasProgramadas } = await import('../src/modules/tareas-programadas/index.js');
-const { moduloDe } = await import('../src/modules/tareas-programadas/modulos.catalogo.js');
-const { refrescarModulos, ponerModulos } = await import('../src/shared/config/modulosPantalla.js');
+const { default: avisosSistema } = await import('../src/modules/avisos-sistema/index.js');
+const ajustes = await import('../src/modules/avisos-sistema/avisos.ajustes.js');
+const { ponerAjustesDePantalla } = await import('../src/modules/avisos-sistema/avisos.config.js');
+
+const AQUI = path.dirname(fileURLToPath(import.meta.url));
+const MIGRACION_398 = path.join(AQUI, '..', 'migrations', '398_avisos_sistema_supervision_resumen.sql');
 
 const app = express();
 app.use(express.json());
 app.use(tutores.prefix, tutores.router);
 app.use(users.prefix, users.router);
-app.use(tareasProgramadas.prefix, tareasProgramadas.router);
+app.use(avisosSistema.prefix, avisosSistema.router);
 app.use(errorHandler);
 const request = supertest(app);
 
@@ -149,8 +159,8 @@ afterAll(async () => {
   await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [ids.users]);
   await q('DELETE FROM users WHERE id = ANY($1::int[])', [ids.users]);
   if (ROL_A_MEDIDA) await q('DELETE FROM custom_roles WHERE id = $1', [ROL_A_MEDIDA.id]);
-  await q('DELETE FROM modulos_ajustes WHERE clave = $1', [R.CLAVE_CORREOS_RESUMEN]);
-  await refrescarModulos();
+  await q('DELETE FROM avisos_sistema WHERE clave = $1', [R.CLAVE_CORREOS_RESUMEN]);
+  await ajustes.refrescar();
   await q('DELETE FROM projects WHERE id = ANY($1::int[])', [ids.projects]);
   await q('DELETE FROM invoice_issuers WHERE id = ANY($1::int[])', [ids.issuers]);
   await pool.end();
@@ -299,7 +309,7 @@ describe('la vista previa', () => {
     expect(r.body.data.conAtrasos.find((f) => f.id === TUTOR.id)).toMatchObject({ total: 4 });
     expect(r.body.data.envio).toMatchObject({ saldria: false, recibe: true, correosActivos: false, apagadoPorMi: false, hora: R.horaDelResumen() });
     expect(Number.isInteger(r.body.data.envio.hora)).toBe(true);
-    expect(r.body.data.envio.motivo).toMatch(/Módulos y tareas programadas/);
+    expect(r.body.data.envio.motivo).toMatch(/Avisos del sistema/);
   });
 
   it('el superadmin ve la vista previa, y le dice que no le llega por serlo', async () => {
@@ -317,44 +327,42 @@ describe('la vista previa', () => {
   });
 });
 
-describe('el interruptor del correo, desde la pantalla (Módulos y tareas programadas)', () => {
+describe('el interruptor del correo, en Avisos del sistema (CRM#1576)', () => {
   const CLAVE = 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS';
   const nuestros = (enviar) => enviar.mock.calls.map(([c]) => c).filter((c) => c.to === SUPERVISORA_ADMIN.email);
-  const limpiar = async () => { await q('DELETE FROM modulos_ajustes WHERE clave = $1', [CLAVE]); await refrescarModulos(); };
+  const limpiar = async () => { await q('DELETE FROM avisos_sistema WHERE clave = $1', [CLAVE]); await ajustes.refrescar(); };
 
-  it('está en el catálogo de módulos, en Correos, apagado de serie', () => {
+  it('está en el catálogo de Avisos del sistema, en Tareas programadas, apagado de serie', () => {
     expect(R.CLAVE_CORREOS_RESUMEN).toBe(CLAVE);
-    expect(moduloDe(CLAVE)).toMatchObject({ grupo: 'correos', tipo: 'interruptor', deSerie: false });
+    expect(ajustes.AJUSTES.find((a) => a.clave === CLAVE)).toMatchObject({ grupo: 'tareas', tipo: 'booleano', defecto: 'false' });
   });
 
   it('la pantalla manda; sin nada en ella, el .env; sin nada, apagado', () => {
     try {
-      ponerModulos([]);
+      ponerAjustesDePantalla({});
       expect(R.correosActivos({})).toBe(false);
       expect(R.correosActivos({ [CLAVE]: 'true' })).toBe(true);
-      expect(R.correosActivos({ [CLAVE]: '1' })).toBe(true);
-      ponerModulos([{ clave: CLAVE, encendido: true }]);
+      ponerAjustesDePantalla({ [CLAVE]: 'true' });
       expect(R.correosActivos({})).toBe(true);
-      ponerModulos([{ clave: CLAVE, encendido: false }]);
+      ponerAjustesDePantalla({ [CLAVE]: 'false' });
       expect(R.correosActivos({ [CLAVE]: 'true' })).toBe(false);
     } finally {
-      ponerModulos([]);
+      ponerAjustesDePantalla({});
     }
   });
 
-  it('encenderlo en la pantalla hace salir el correo sin tocar el .env, y apagarlo lo para', async () => {
+  it('encenderlo en Avisos del sistema hace salir el correo sin tocar el .env, y apagarlo lo para', async () => {
     try {
-      const on = await request.patch(`/api/tareas-programadas/modulos/${CLAVE}`).set(como(SUPER)).send({ encendido: true });
+      const on = await request.put('/api/avisos-sistema').set(como(SUPER)).send({ cambios: { [CLAVE]: 'true' } });
       expect(on.status).toBe(200);
-      expect(on.body.data.modulo).toMatchObject({ clave: CLAVE, encendido: true, origen: 'pantalla' });
       const enviar = vi.fn(async () => ({ sent: true }));
       await R.enviarResumenes({ ahora: AHORA, enviar, env: {} });
       expect(nuestros(enviar)).toHaveLength(1);
       const vista = await request.get('/api/tutores/supervision/resumen-semanal').set(como(SUPERVISORA_ADMIN));
       expect(vista.body.data.envio).toMatchObject({ correosActivos: true, saldria: true });
 
-      const off = await request.patch(`/api/tareas-programadas/modulos/${CLAVE}`).set(como(SUPER)).send({ encendido: false });
-      expect(off.body.data.modulo).toMatchObject({ encendido: false, origen: 'pantalla' });
+      const off = await request.put('/api/avisos-sistema').set(como(SUPER)).send({ cambios: { [CLAVE]: 'false' } });
+      expect(off.status).toBe(200);
       const enviar2 = vi.fn(async () => ({ sent: true }));
       await R.enviarResumenes({ ahora: AHORA, enviar: enviar2, env: { [CLAVE]: 'true' } });
       expect(nuestros(enviar2)).toHaveLength(0);
@@ -363,10 +371,37 @@ describe('el interruptor del correo, desde la pantalla (Módulos y tareas progra
     }
   });
 
-  it('cambiarlo pide el permiso de la pantalla: un admin sin él, 403', async () => {
-    const r = await request.patch(`/api/tareas-programadas/modulos/${CLAVE}`).set(como(ADMIN)).send({ encendido: true });
+  it('cambiarlo pide el permiso de Avisos del sistema: un admin sin él, 403', async () => {
+    const r = await request.put('/api/avisos-sistema').set(como(ADMIN)).send({ cambios: { [CLAVE]: 'true' } });
     expect(r.status).toBe(403);
     expect(R.correosActivos({})).toBe(false);
+  });
+
+  it('el .env con "1" también enciende, como antes de migrar (Diego, 19/12)', () => {
+    expect(R.correosActivos({ [CLAVE]: '1' })).toBe(true);
+    expect(R.correosActivos({ [CLAVE]: '0' })).toBe(false);
+  });
+});
+
+describe('la migración trae lo que ya hubiera en la pantalla vieja (Diego, 19/12)', () => {
+  const CLAVE = 'SUPERVISION_RESUMEN_CORREOS_ACTIVOS';
+
+  it('con una fila encendida en modulos_ajustes, al pasar la migración otra vez queda en avisos_sistema con su valor', async () => {
+    await q('DELETE FROM avisos_sistema WHERE clave = $1', [CLAVE]);
+    await q(
+      `INSERT INTO modulos_ajustes (clave, encendido) VALUES ($1, true)
+       ON CONFLICT (clave) DO UPDATE SET encendido = true`,
+      [CLAVE]);
+    try {
+      await pool.query(fs.readFileSync(MIGRACION_398, 'utf8'));
+      const [fila] = await q('SELECT valor FROM avisos_sistema WHERE clave = $1', [CLAVE]);
+      expect(fila).toMatchObject({ valor: 'true' });
+      expect(await q('SELECT 1 FROM modulos_ajustes WHERE clave = $1', [CLAVE])).toHaveLength(0);
+    } finally {
+      await q('DELETE FROM avisos_sistema WHERE clave = $1', [CLAVE]);
+      await q('DELETE FROM modulos_ajustes WHERE clave = $1', [CLAVE]);
+      await ajustes.refrescar();
+    }
   });
 });
 
