@@ -6,6 +6,8 @@ import {
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -101,7 +103,7 @@ function Estado({ c }: { c: Conector }) {
   }
   if (c.last_sync_status === 'error') {
     return (
-   <span className="inline-flex items-center gap-1.5 text-xs text-destructive">
+      <span className="inline-flex items-center gap-1.5 text-xs text-destructive">
         <XCircle size={13} weight="fill" /> Falló · {hace(c.last_sync_at)}
       </span>
     );
@@ -127,18 +129,18 @@ function Estado({ c }: { c: Conector }) {
  */
 function QueNoEsEsto() {
   return (
-    <div className="mx-auto max-w-xl space-y-2">
-      <p className="px-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/60">
+    <div className="border-b border-border bg-card">
+      <p className="px-4 pb-1.5 pt-4 text-xs font-medium text-tenue lg:px-6">
         Si buscabas otra cosa
       </p>
 
       <Link
         to="/conexion/webhooks/prospectos"
-        className="flex items-start gap-3 rounded-md border border-border bg-card p-3 transition-colors hover:bg-muted"
+        className="flex items-start gap-3 border-t border-border/60 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6"
       >
         <ArrowSquareOut size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 text-xs">
-          <span className="block font-semibold">Que te avisen cuando entre un prospecto → Webhooks</span>
+          <span className="block text-sm font-medium">Que te avisen cuando entre un prospecto → Webhooks</span>
           <span className="block text-muted-foreground">
             Ahí el de fuera empuja y el CRM espera. Aquí es al revés: el CRM va a buscar,
             cuando tú le das a importar.
@@ -148,11 +150,11 @@ function QueNoEsEsto() {
 
       <Link
         to="/conexion/mcp"
-        className="flex items-start gap-3 rounded-md border border-border bg-card p-3 transition-colors hover:bg-muted"
+        className="flex items-start gap-3 border-t border-border/60 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6"
       >
         <Robot size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 text-xs">
-          <span className="block font-semibold">Consultar el CRM desde Claude → Conexión → MCP</span>
+          <span className="block text-sm font-medium">Consultar el CRM desde Claude → Conexión → MCP</span>
           <span className="block text-muted-foreground">
             Las conexiones de Claude, con su URL, para quién son y quién las creó, están allí.
           </span>
@@ -161,11 +163,11 @@ function QueNoEsEsto() {
 
       <Link
         to="/woocommerce"
-        className="flex items-start gap-3 rounded-md border border-border bg-card p-3 transition-colors hover:bg-muted"
+        className="flex items-start gap-3 border-t border-border/60 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6"
       >
         <ShoppingBag size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
         <span className="min-w-0 text-xs">
-          <span className="block font-semibold">Una tienda WooCommerce → tiene su propia pantalla</span>
+          <span className="block text-sm font-medium">Una tienda WooCommerce → tiene su propia pantalla</span>
           <span className="block text-muted-foreground">
             Trae lo mismo que un conector y además sincroniza sola cada X minutos y saca
             el temario de la ficha del curso. Un conector de WooCommerce importa cuando
@@ -275,8 +277,9 @@ export default function ConnectorsPage() {
     }
   }
 
+  // Rediseño CRM#1441: de borde a borde, sin tarjetas; cada conector es una fila, dos por fila en el PC.
   return (
-    <div className="space-y-4">
+    <Pantalla>
       <PageHeader
         title="Conectores"
         // «Traer datos de fuera» era la misma frase que dice Webhooks («entradas
@@ -286,95 +289,92 @@ export default function ConnectorsPage() {
           : projectId ? activeProject?.nombre || '' : 'Todos los proyectos'}`}
         actions={
           <div className="flex items-center gap-2">
-            <button type="button" onClick={cargar} disabled={cargando}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-bold hover:bg-muted disabled:opacity-50">
-              <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
-            </button>
-            <button type="button" onClick={() => setEditando(null)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+            <Button variant="ghost" onClick={cargar} disabled={cargando} title="Actualizar" aria-label="Actualizar">
+              <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> <span className="max-sm:hidden">Actualizar</span>
+            </Button>
+            <Button onClick={() => setEditando(null)}>
               <Plus size={15} weight="bold" /> Nuevo conector
-            </button>
+            </Button>
           </div>
         }
       />
 
       {error && (
-        <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm">
+        <div className="flex items-center gap-2 border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">
           <XCircle size={16} weight="fill" className="text-destructive shrink-0" /> {error}
         </div>
       )}
 
       {cargando && !conectores.length ? (
-        <p className="p-8 text-center text-sm text-muted-foreground">Cargando…</p>
+        <p className="border-b border-border p-8 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : !conectores.length ? (
         <>
-          <EmptyState
-            icon={PlugsConnected}
-            title="Todavía no hay conectores"
-            description="Un conector va a buscar a otro sitio lo que ya tienes escrito allí y lo trae al CRM. Por ejemplo: los cursos de tu tienda WooCommerce pasan al catálogo sin copiarlos a mano, uno por uno."
-            action={
-              <button type="button" onClick={() => setEditando(null)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
-                <Plus size={15} weight="bold" /> Crear el primero
-              </button>
-            }
-          />
+          <div className="border-b border-border bg-card">
+            <EmptyState
+              icon={PlugsConnected}
+              title="Todavía no hay conectores"
+              description="Un conector va a buscar a otro sitio lo que ya tienes escrito allí y lo trae al CRM. Por ejemplo: los cursos de tu tienda WooCommerce pasan al catálogo sin copiarlos a mano, uno por uno."
+              action={
+                <Button onClick={() => setEditando(null)}>
+                  <Plus size={15} weight="bold" /> Crear el primero
+                </Button>
+              }
+            />
+          </div>
           <QueNoEsEsto />
         </>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid border-b border-border bg-card md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0">
           {conectores.map((c) => (
-            <div key={c.id} className="rounded-md border border-border bg-card shadow-sm p-4 space-y-3">
+            <div key={c.id} className="space-y-2.5 px-4 py-3 lg:px-6">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center shrink-0">
-                  <PlugsConnected size={18} weight="duotone" className="text-muted-foreground" />
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-muted">
+                  <PlugsConnected size={16} weight="duotone" className="text-muted-foreground" />
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold truncate">{c.label}</h3>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate text-sm font-semibold">{c.label}</h3>
                     {/* De quién es: todo el sistema, una empresa entera o un campus. */}
                     {(c.alcance !== 'campus' || variosCampus) && <ParaQuien c={c} />}
                     {!c.active && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+                      <span className="inline-flex h-[22px] items-center rounded-[6px] bg-muted px-2 text-xs font-medium text-muted-foreground">
                         Apagado
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     {nombreTipo(c.type)} → {nombreDestino(c.destination)}
                     {c.alcance && c.alcance !== 'campus' && c.proyecto && ` · por defecto a ${c.proyecto}`}
                   </p>
                   {c.config?.base_url && (
-                    <p className="text-[11px] text-muted-foreground/80 mt-0.5 truncate">{c.config.base_url}</p>
+                    <p className="mt-0.5 truncate text-xs text-tenue">{c.config.base_url}</p>
                   )}
                   {c.creado_por && (
-                    <p className="text-[11px] text-muted-foreground/80 mt-0.5">Creado por {c.creado_por}</p>
+                    <p className="mt-0.5 text-xs text-tenue">Creado por {c.creado_por}</p>
                   )}
                 </div>
                 {c.puede_tocar !== false && (
                   <div className="flex items-center gap-1 shrink-0">
                     <button type="button" title="Editar" onClick={() => setEditando(c)}
-                      className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+                      className="rounded-[7px] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
                       <PencilSimple size={15} />
                     </button>
                     <button type="button" title="Borrar" onClick={() => borrar(c)}
-                      className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted">
+                      className="rounded-[7px] p-1.5 text-muted-foreground hover:bg-destructive-soft hover:text-destructive">
                       <Trash size={15} />
                     </button>
                   </div>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+              <div className="flex flex-wrap items-center justify-between gap-2 pl-11">
                 <Estado c={c} />
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onClick={() => setMapeando(c)}
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-bold hover:bg-muted">
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => setMapeando(c)}>
                     <MagicWand size={12} /> Probar y mapear
-                  </button>
-                  <button type="button" onClick={() => importar(c)} disabled={importando === c.id}
-                    className="inline-flex h-7 items-center gap-1 rounded-md bg-primary px-2 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                  </Button>
+                  <Button size="sm" onClick={() => importar(c)} disabled={importando === c.id}>
                     <DownloadSimple size={12} /> {importando === c.id ? 'Importando…' : 'Importar'}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -404,6 +404,6 @@ export default function ConnectorsPage() {
           }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }

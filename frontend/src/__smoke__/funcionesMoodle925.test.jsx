@@ -130,6 +130,6 @@ describe('#925 · lo que dijo la última prueba', () => {
     fireEvent.click(within(tarjeta).getByRole('button', { name: /Probar conexión/ }));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Conecta, pero faltan funciones' }));
-    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: '✓ Conexión OK' }));
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Conexión OK' }));
   });
 });

@@ -187,7 +187,7 @@ export default function DialogoConector({
           {/* PASO 1 · cuál. */}
           {!tipo && (
             <div className="p-5 space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Traer datos de fuera al CRM</p>
+              <p className="text-xs font-bold text-muted-foreground">Traer datos de fuera al CRM</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {TIPOS_DE_DATOS.map(({ id, icono: Icono, que }) => (
                   <button key={id} type="button" onClick={() => elegirTipo(id)}

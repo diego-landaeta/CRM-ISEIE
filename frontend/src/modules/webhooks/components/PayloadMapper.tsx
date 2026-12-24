@@ -60,7 +60,7 @@ function PayloadTree({ obj, path = '', onSelect, mapping, depth = 0 }: PayloadTr
       <button
         type="button"
         onClick={() => onSelect(path)}
-        className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 ${usedAs ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : ''}`}
+        className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
         title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
       >
         {String(obj).slice(0, 80)}{usedAs && ` ← ${usedAs}`}
@@ -68,18 +68,18 @@ function PayloadTree({ obj, path = '', onSelect, mapping, depth = 0 }: PayloadTr
     );
   }
   if (depth >= MAX_DEPTH) {
-    return <span className="text-[10px] text-muted-foreground italic">… (profundidad máx)</span>;
+    return <span className="text-xs text-muted-foreground italic">… (profundidad máx)</span>;
   }
   if (Array.isArray(obj)) {
     return (
       <ul className="ml-3 space-y-0.5">
         {obj.slice(0, MAX_ARRAY_ITEMS).map((v, i) => (
-          <li key={i} className="text-[11px]">
+          <li key={i} className="text-xs">
             <span className="text-muted-foreground">[{i}]:</span>{' '}
             <PayloadTree obj={v} path={`${path}.${i}`.replace(/^\./, '')} onSelect={onSelect} mapping={mapping} depth={depth + 1} />
           </li>
         ))}
-        {obj.length > MAX_ARRAY_ITEMS && <li className="text-[10px] text-muted-foreground italic">... +{obj.length - MAX_ARRAY_ITEMS} más</li>}
+        {obj.length > MAX_ARRAY_ITEMS && <li className="text-xs text-muted-foreground italic">... +{obj.length - MAX_ARRAY_ITEMS} más</li>}
       </ul>
     );
   }
@@ -90,14 +90,14 @@ function PayloadTree({ obj, path = '', onSelect, mapping, depth = 0 }: PayloadTr
       {visible.map(([k, v]) => {
         const childPath = path ? `${path}.${k}` : k;
         return (
-          <li key={k} className="text-[11px]">
+          <li key={k} className="text-xs">
             <span className="font-bold text-foreground">{k}:</span>{' '}
             <PayloadTree obj={v} path={childPath} onSelect={onSelect} mapping={mapping} depth={depth + 1} />
           </li>
         );
       })}
       {entries.length > MAX_OBJECT_KEYS && (
-        <li className="text-[10px] text-muted-foreground italic">... +{entries.length - MAX_OBJECT_KEYS} keys más</li>
+        <li className="text-xs text-muted-foreground italic">... +{entries.length - MAX_OBJECT_KEYS} keys más</li>
       )}
     </ul>
   );
@@ -158,18 +158,18 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
 
   return (
     <div>
-      <p className="text-[11px] font-bold uppercase text-muted-foreground mb-2">
+      <p className="text-xs font-bold uppercase text-muted-foreground mb-2">
         Payload capturado · click en un valor para mapearlo
       </p>
-      <p className="text-[10px] text-muted-foreground mb-2 italic">
-        💡 Tip: si necesitas <strong>concatenar</strong> dos campos (ej: Prefijo país + Teléfono) → click en ambos valores y asígnalos al mismo destino.
+      <p className="text-xs text-muted-foreground mb-2 italic">
+        Tip: si necesitas <strong>concatenar</strong> dos campos (ej: Prefijo país + Teléfono) → click en ambos valores y asígnalos al mismo destino.
       </p>
       <div className="grid grid-cols-2 gap-3">
         <div className="border border-border rounded-xl p-3 bg-muted/10 max-h-72 overflow-y-auto">
           <PayloadTree obj={payload} mapping={mapping} onSelect={setMapPath} />
         </div>
         <div className="border border-border rounded-xl p-3 space-y-2">
-          <p className="text-[11px] font-bold uppercase text-muted-foreground">
+          <p className="text-xs font-bold uppercase text-muted-foreground">
             Mapping → {destination === 'matricula' ? 'Solicitud de admisión' : 'Lead'}
           </p>
           {targets.map((t) => {
@@ -177,18 +177,18 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
             return (
               <div key={t.key} className="flex items-start gap-2 text-xs py-1">
                 <span className="w-32 font-bold pt-1 flex-shrink-0">
-                  {t.label}{t.required && <span className="text-red-500"> *</span>}
+                  {t.label}{t.required && <span className="text-destructive"> *</span>}
                 </span>
                 <div className="flex-1 flex flex-wrap gap-1 items-center">
                   {paths.length === 0 && (
                     <span className="text-muted-foreground italic">(sin mapear)</span>
                   )}
                   {paths.map((p) => (
-                    <span key={p} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-mono">
+                    <span key={p} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-mono">
                       {p}
                       <button
                         onClick={() => removePath(t.key, p)}
-                        className="hover:text-red-500"
+                        className="hover:text-destructive"
                         aria-label={`Quitar ${p}`}
                         title="Quitar este path"
                       >
@@ -197,13 +197,13 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
                     </span>
                   ))}
                   {paths.length > 1 && (
-                    <span className="text-[10px] text-emerald-600 ml-1" title="Los valores se concatenarán con un espacio">
+                    <span className="text-xs text-success-soft-foreground ml-1" title="Los valores se concatenarán con un espacio">
                       → concatenado
                     </span>
                   )}
                 </div>
                 {paths.length > 0 && (
-                  <button onClick={() => clearTarget(t.key)} className="text-red-500 mt-1" aria-label={`Limpiar ${t.label}`} title="Limpiar todo este campo">
+                  <button onClick={() => clearTarget(t.key)} className="text-destructive mt-1" aria-label={`Limpiar ${t.label}`} title="Limpiar todo este campo">
                     <X size={12} weight="bold" />
                   </button>
                 )}
@@ -219,7 +219,7 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
           <>
             Selecciona a qué campo del CRM va <code className="font-mono text-foreground">{mapPath}</code>.
             <br />
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Si ya hay un valor en ese campo, este se <strong>añade</strong> y se concatenarán.
             </span>
           </>

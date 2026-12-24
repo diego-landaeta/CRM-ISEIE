@@ -139,13 +139,13 @@ export default function ClientCombobox({ projectId, value, onChange, onSelect, p
               <UserIcon size={14} weight="regular" className="text-muted-foreground flex-shrink-0 mt-0.5" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate">{c.nombre}</p>
-                <p className="text-[11px] text-muted-foreground truncate">
+                <p className="text-xs text-muted-foreground truncate">
                   {c.email}
                   {c.telefono && ` · ${c.telefono}`}
                 </p>
               </div>
               {(c.status === 'convertido' || c.estado === 'convertido') && (
-                <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400 font-semibold flex-shrink-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground font-semibold flex-shrink-0">
                   cliente
                 </span>
               )}

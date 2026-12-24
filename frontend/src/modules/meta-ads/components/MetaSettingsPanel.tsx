@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Key, ArrowsClockwise, Plugs, Warning, CheckCircle, Info, ArrowSquareOut, Copy, Eye, EyeSlash } from '@phosphor-icons/react';
+import { ArrowsClockwise, Warning, CheckCircle, ArrowSquareOut, Copy, Eye, EyeSlash } from '@phosphor-icons/react';
 import { metaApi, MetaAccount } from '../api/metaAds.api';
 import { toast } from '@/shared/hooks/useToast';
 
@@ -17,21 +17,21 @@ export default function MetaSettingsPanel({ projectId, account, onChanged, onDis
   const [section, setSection] = useState<'token' | 'cuenta' | 'avanzado'>('token');
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-4 py-3 border-b border-border">
-        <h3 className="text-sm font-bold tracking-tight">Configuración Meta Ads</h3>
-        <p className="text-[11px] text-muted-foreground mt-0.5">
+    <div className="-mx-4 lg:-mx-6">
+      <div className="px-4 pb-3 lg:px-6">
+        <h3 className="text-sm font-semibold">Configuración Meta Ads</h3>
+        <p className="text-xs text-muted-foreground mt-0.5">
           Gestiona el token, cambia de cuenta o desconecta. Todos los cambios se hacen aquí — el token nunca se edita en SSH ni en DB directamente.
         </p>
       </div>
 
-      <div className="px-4 pt-3 flex gap-1 border-b border-border">
-        <TabBtn active={section === 'token'} onClick={() => setSection('token')} icon={Key}>Token</TabBtn>
-        <TabBtn active={section === 'cuenta'} onClick={() => setSection('cuenta')} icon={Info}>Cuenta</TabBtn>
-        <TabBtn active={section === 'avanzado'} onClick={() => setSection('avanzado')} icon={Plugs}>Avanzado</TabBtn>
+      <div className="px-4 flex gap-1 border-b border-border lg:px-6">
+        <TabBtn active={section === 'token'} onClick={() => setSection('token')}>Token</TabBtn>
+        <TabBtn active={section === 'cuenta'} onClick={() => setSection('cuenta')}>Cuenta</TabBtn>
+        <TabBtn active={section === 'avanzado'} onClick={() => setSection('avanzado')}>Avanzado</TabBtn>
       </div>
 
-      <div className="p-4">
+      <div className="max-w-4xl px-4 pt-4 lg:px-6">
         {section === 'token' && <TokenSection projectId={projectId} account={account} onChanged={onChanged} />}
         {section === 'cuenta' && <AccountInfoSection account={account} />}
         {section === 'avanzado' && <AdvancedSection projectId={projectId} account={account} onDisconnect={onDisconnect} onChanged={onChanged} />}
@@ -40,13 +40,13 @@ export default function MetaSettingsPanel({ projectId, account, onChanged, onDis
   );
 }
 
-function TabBtn({ active, onClick, icon: Icon, children }: any) {
+function TabBtn({ active, onClick, children }: any) {
   return (
     <button onClick={onClick}
-      className={`px-3 py-2 text-xs font-semibold rounded-t-md border-b-2 flex items-center gap-1.5 transition-colors ${
-        active ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground'
+      className={`px-3 py-2 text-xs font-medium -mb-px border-b-2 transition-colors ${
+        active ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
       }`}>
-      <Icon size={13} weight="duotone" /> {children}
+      {children}
     </button>
   );
 }
@@ -80,11 +80,11 @@ function TokenSection({ account, onChanged }: { projectId: number; account: Meta
 
   return (
     <div className="space-y-4">
-      <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded p-3 text-xs flex gap-2">
-        <Warning size={14} className="text-amber-600 flex-shrink-0 mt-0.5" weight="duotone" />
+      <div className="bg-warning-soft text-warning-soft-foreground rounded-md p-3 text-xs flex gap-2">
+        <Warning size={14} className="text-warning flex-shrink-0 mt-0.5" weight="duotone" />
         <div>
           <p className="font-semibold mb-0.5">¿Cuándo rotar el token?</p>
-          <ul className="list-disc ml-4 space-y-0.5 text-amber-900 dark:text-amber-200">
+          <ul className="list-disc ml-4 space-y-0.5 text-warning-soft-foreground">
             <li>Si el token se filtró (chat, screenshot, log).</li>
             <li>Si Meta avisa de caducidad / actividad sospechosa.</li>
             <li>Cuando rotas las credenciales del System User en Business Manager.</li>
@@ -92,13 +92,12 @@ function TokenSection({ account, onChanged }: { projectId: number; account: Meta
         </div>
       </div>
 
-      <details className="border border-border rounded-lg">
-        <summary className="px-3 py-2 cursor-pointer text-xs font-semibold flex items-center gap-2">
-          <Info size={13} weight="duotone" className="text-blue-600" />
+      <details>
+        <summary className="cursor-pointer py-1 text-xs font-semibold">
           Generar token nuevo en Business Manager (pasos)
         </summary>
-        <ol className="list-decimal ml-8 mr-4 my-3 text-xs space-y-1 leading-relaxed">
-          <li>Entra a <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="text-primary hover:underline inline-flex items-center gap-1">Business Manager → Usuarios del sistema <ArrowSquareOut size={10} /></a>.</li>
+        <ol className="list-decimal ml-5 my-2 text-xs space-y-1 leading-relaxed">
+          <li>Entra a <a href="https://business.facebook.com/settings/system-users" target="_blank" rel="noreferrer" className="text-primary hover:underline">Business Manager → Usuarios del sistema <ArrowSquareOut size={10} className="inline" /></a>.</li>
           <li>Selecciona el System User existente (el que ya conectaste).</li>
           <li>Pulsa <strong>Generar token nuevo</strong>, elige la misma app, marca permisos: <code className="bg-muted px-1 rounded">ads_read</code> + <code className="bg-muted px-1 rounded">business_management</code>, caducidad <strong>Nunca</strong>.</li>
           <li>Copia el token, pégalo aquí abajo y pulsa <strong>Rotar</strong>.</li>
@@ -122,14 +121,14 @@ function TokenSection({ account, onChanged }: { projectId: number; account: Meta
             {show ? <EyeSlash size={14} /> : <Eye size={14} />}
           </button>
         </div>
-        <p className="text-[11px] text-muted-foreground mt-1">
+        <p className="text-xs text-muted-foreground mt-1">
           Se valida contra Meta antes de guardarse. La cuenta de anuncios (<code className="bg-muted px-1 rounded">{account.ad_account_id}</code>) no cambia.
         </p>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-border">
+      <div className="flex gap-2">
         <button onClick={handleRotate} disabled={saving || !newToken}
-          className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5">
+          className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1.5">
           <ArrowsClockwise size={14} weight="bold" className={saving ? 'animate-spin' : ''} />
           {saving ? 'Validando con Meta…' : 'Rotar token'}
         </button>
@@ -171,8 +170,8 @@ function AccountInfoSection({ account }: { account: MetaAccount }) {
         </div>
       ))}
       {account.last_sync_error && (
-        <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded p-3 text-xs mt-3">
-          <Warning size={13} className="inline mr-1 text-red-600" weight="duotone" />
+        <div className="bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 text-xs mt-3">
+          <Warning size={13} className="inline mr-1 text-destructive" weight="duotone" />
           <span className="font-semibold">Último error:</span> {account.last_sync_error}
         </div>
       )}
@@ -217,11 +216,11 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
 
   return (
     <div className="space-y-4">
-      <div className="border border-border rounded-lg p-3">
+      <div>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-semibold">Cambiar a otra cuenta de anuncios</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-xs text-muted-foreground mt-0.5">
               Útil si te equivocaste de cuenta o quieres asociar este proyecto a otra. <strong>Borra todos los datos actuales</strong> y arranca un backfill nuevo.
             </p>
           </div>
@@ -233,18 +232,18 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
         {reconnectOpen && (
           <div className="mt-3 pt-3 border-t border-border space-y-3">
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Nuevo Ad Account ID</label>
+              <label className="text-xs font-semibold text-muted-foreground mb-1 block">Nuevo Ad Account ID</label>
               <input value={newAdAccount} onChange={(e) => setNewAdAccount(e.target.value.trim())}
                 placeholder="act_1234567890"
                 className="w-full h-9 px-2 rounded-md border border-border bg-card text-xs font-mono" />
             </div>
             <div>
-              <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Token para la nueva cuenta</label>
+              <label className="text-xs font-semibold text-muted-foreground mb-1 block">Token para la nueva cuenta</label>
               <textarea value={newToken} onChange={(e) => setNewToken(e.target.value)} rows={2}
                 placeholder="EAAxxx…"
                 className="w-full px-2 py-1.5 rounded-md border border-border bg-card text-xs font-mono resize-none" />
             </div>
-            <div className="flex justify-end">
+            <div>
               <button onClick={handleReconnect} disabled={saving}
                 className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {saving ? 'Cambiando…' : 'Borrar actual y conectar nueva'}
@@ -254,16 +253,16 @@ function AdvancedSection({ projectId, account, onDisconnect, onChanged }: { proj
         )}
       </div>
 
-      <div className="border border-red-200 dark:border-red-900 rounded-lg p-3 bg-red-50/40 dark:bg-red-950/10">
+      <div className="border-t border-border pt-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-red-700 dark:text-red-300">Desconectar completamente</p>
-            <p className="text-[11px] text-muted-foreground mt-0.5">
+            <p className="text-sm font-semibold text-destructive-soft-foreground">Desconectar completamente</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
               Borra credenciales, campañas, métricas diarias y asociaciones. La cuenta sigue activa en Meta — solo eliminamos el vínculo desde el CRM.
             </p>
           </div>
           <button onClick={onDisconnect}
-            className="h-8 px-3 rounded-md border border-red-300 dark:border-red-800 bg-card text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 flex-shrink-0">
+            className="h-8 px-3 rounded-md border border-destructive/30 bg-card text-xs font-semibold text-destructive hover:bg-destructive-soft flex-shrink-0">
             Desconectar
           </button>
         </div>

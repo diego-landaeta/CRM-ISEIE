@@ -12,11 +12,11 @@ interface AuditDrawerProps {
 }
 
 const ACTION_META: Record<AuditEntry['action'], { label: string; Icon: Icon; color: string }> = {
-  generated:         { label: 'Generado',         Icon: FilePlus,         color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30' },
-  downloaded:        { label: 'Descargado',       Icon: FileArrowDown,    color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/30' },
-  regenerated:       { label: 'Regenerado',       Icon: ArrowsClockwise,  color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/30' },
-  deleted:           { label: 'Eliminado',        Icon: Trash,            color: 'text-red-600 bg-red-50 dark:bg-red-950/30' },
-  number_overridden: { label: 'Número editado',   Icon: Hash,             color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/30' },
+  generated:         { label: 'Generado',         Icon: FilePlus,         color: 'text-success-soft-foreground bg-success-soft' },
+  downloaded:        { label: 'Descargado',       Icon: FileArrowDown,    color: 'text-info-soft-foreground bg-info-soft' },
+  regenerated:       { label: 'Regenerado',       Icon: ArrowsClockwise,  color: 'text-warning-soft-foreground bg-warning-soft' },
+  deleted:           { label: 'Eliminado',        Icon: Trash,            color: 'text-destructive bg-destructive-soft' },
+  number_overridden: { label: 'Número editado',   Icon: Hash,             color: 'text-indigo-soft-foreground bg-indigo-soft' },
   emailed:           { label: 'Email enviado',    Icon: EnvelopeSimple,   color: 'text-cyan-600 bg-cyan-50 dark:bg-cyan-950/30' },
 };
 
@@ -71,7 +71,7 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
           <div className="min-w-0">
             <h2 id="audit-title" className="font-semibold text-sm">Historial de auditoría</h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">{doc.number}</p>
+            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{doc.number}</p>
           </div>
           <button
             type="button"
@@ -84,7 +84,7 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">
           {error && (
-            <div className="text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 rounded-md p-3">
+            <div className="text-xs text-destructive bg-destructive-soft border border-destructive/30 rounded-md p-3">
               {error}
             </div>
           )}
@@ -134,8 +134,8 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
                         )}
                         {e.metadata && Object.keys(e.metadata).length > 0 && (
                           <details className="mt-1">
-                            <summary className="cursor-pointer text-[11px] opacity-70 hover:opacity-100">Metadata</summary>
-                            <pre className="text-[10px] mt-1 bg-background border border-border rounded p-2 overflow-x-auto">{JSON.stringify(e.metadata, null, 2)}</pre>
+                            <summary className="cursor-pointer text-xs opacity-70 hover:opacity-100">Metadata</summary>
+                            <pre className="text-[11px] mt-1 bg-background border border-border rounded p-2 overflow-x-auto">{JSON.stringify(e.metadata, null, 2)}</pre>
                           </details>
                         )}
                       </div>

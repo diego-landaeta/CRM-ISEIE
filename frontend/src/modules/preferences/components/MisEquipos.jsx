@@ -22,10 +22,10 @@ export default function MisEquipos() {
   }, [conTablero]);
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-5 space-y-3">
+    <div className="space-y-2 border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-center gap-2">
-        <UsersThree size={18} weight="duotone" className="text-primary" />
-        <h3 className="font-bold">Tus equipos</h3>
+        <UsersThree size={16} className="text-muted-foreground" aria-hidden="true" />
+        <h3 className="text-sm font-semibold">Tus equipos</h3>
       </div>
       {equipos === false ? (
         <p className="text-sm text-muted-foreground">Tu rol no tiene tablero de tareas.</p>

@@ -791,7 +791,7 @@ export default function LeadsPage() {
           rediseño #1441 están aquí todos, con su cuenta (antes, cuatro aquí y el
           resto dentro de «Filtros»). Las cuentas son de toda la base (#132). */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 max-sm:hidden lg:px-6">
-        <span className="mr-1 text-xs text-tenue max-2xl:sr-only">
+        <span className="mr-1 text-xs text-tenue">
           Cuándo toca
         </span>
         {([
