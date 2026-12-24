@@ -56,7 +56,18 @@ export function decodificarEntidades<T>(texto: T): T {
   return texto.replace(ENTIDAD, deUnaEntidad) as unknown as T;
 }
 
-const ETIQUETA = /<\/?[a-z][a-z0-9]*(\s[^<>]*)?\/?>/i;
+// Solo etiquetas HTML de verdad, por su nombre. «Nivel <B2 y >A1» o
+// «<ana@correo.test>» son texto y se dejan. Las de una letra piden atributos con
+// «=»: «si a <b y c> d» tampoco es una etiqueta.
+const ETIQUETA = new RegExp('</?(?:'
+  + '(?:p|a|b|i|u|s|q)(?:\\s[^<>=]*=[^<>]*|\\s*)'
+  + '|(?:html|head|body|title|o:p|div|span|section|article|header|footer|main|aside|nav|h[1-6]|ul|ol|li|dl|dt|dd|br|hr|wbr'
+  + '|table|caption|colgroup|col|thead|tbody|tfoot|tr|td|th|strong|em|small|big|mark|sub|sup|del|ins|abbr|cite|code|pre|kbd|time|font|center|strike'
+  + '|blockquote|figure|figcaption|picture|source|img|svg|path|iframe|video|audio|embed|object|param|noscript|script|style|link|meta'
+  + '|details|summary|button|form|input|label|select|option|textarea|fieldset|legend)(?:\\s[^<>]*)?'
+  + ')/?>', 'gi');
+
+const DE_BLOQUE = /^<\/?(p|br|div|section|ul|ol|table|tr|h[1-6])\b/i;
 
 /**
  * Una sección de la ficha de un producto (Profesorado, Módulos…), para pintarla
@@ -67,13 +78,11 @@ const ETIQUETA = /<\/?[a-z][a-z0-9]*(\s[^<>]*)?\/?>/i;
  * las entidades se convierten. El resultado es TEXTO: React lo escapa al pintarlo.
  */
 export function textoDeSeccion(texto: string): string {
-  if (!ETIQUETA.test(texto)) return decodificarEntidades(texto);
+  if (texto.search(ETIQUETA) < 0) return decodificarEntidades(texto);
   const sinEtiquetas = texto
     .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/<li\b[^>]*>/gi, '\n• ')
-    .replace(/<br\b[^>]*>|<\/?(p|div|section|ul|ol|table|tr|h[1-6])\b[^>]*>/gi, '\n')
-    .replace(/<\/?[a-z][^<>]*>/gi, ' ');
+    .replace(ETIQUETA, (etiqueta) => (/^<li\b/i.test(etiqueta) ? '\n• ' : DE_BLOQUE.test(etiqueta) ? '\n' : ' '));
   return decodificarEntidades(sinEtiquetas)
     .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== '•').join('\n');
 }
