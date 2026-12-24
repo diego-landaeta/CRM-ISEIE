@@ -1274,7 +1274,7 @@ export function IntegrationsSection() {
             {puedeGuardar && (
               <button
                 onClick={() => setEditando(null)}
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 whitespace-nowrap">
                 <Plus size={14} weight="bold" /> Añadir clave
               </button>
             )}
@@ -1384,7 +1384,7 @@ export function IntegrationsSection() {
                 <th className="text-left font-bold px-4 py-2.5">Valor</th>
                 <th className="text-left font-bold px-4 py-2.5">Quién y cuándo</th>
                 <th className="text-left font-bold px-4 py-2.5">Último uso</th>
-                <th className="px-4 py-2.5"></th>
+                <th className="px-4 py-2.5 sticky right-0 bg-muted/50"></th>
               </tr>
             </thead>
             <tbody>
@@ -1392,7 +1392,7 @@ export function IntegrationsSection() {
                 const integ = INTEGRATIONS.find((i) => i.id === c.service);
                 const abierta = visible?.id === c.id;
                 return (
-                  <tr key={c.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                  <tr key={c.id} className="group border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 ${COLOR_SERVICIO[c.service] || 'bg-muted text-muted-foreground'}`}>
@@ -1410,26 +1410,31 @@ export function IntegrationsSection() {
                         {c.entorno === 'produccion' ? 'Producción' : 'Pruebas'}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
-                      <code className="text-[13px] text-muted-foreground break-all">
-                        {abierta ? visible.value : c.masked_value}
-                      </code>
-                      {abierta && (
-                        <button
-                          onClick={() => { navigator.clipboard?.writeText(visible.value); toast({ title: 'Copiada al portapapeles' }); }}
-                          aria-label="Copiar la clave"
-                          className="ml-2 text-muted-foreground hover:text-foreground align-middle"
-                        ><Copy size={14} weight="bold" /></button>
-                      )}
+                    <td className="px-4 py-3 max-w-[220px]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <code
+                          className="text-[13px] text-muted-foreground truncate"
+                          title={abierta ? visible.value : c.masked_value}
+                        >
+                          {abierta ? visible.value : c.masked_value}
+                        </code>
+                        {abierta && (
+                          <button
+                            onClick={() => { navigator.clipboard?.writeText(visible.value); toast({ title: 'Copiada al portapapeles' }); }}
+                            aria-label="Copiar la clave"
+                            className="flex-shrink-0 text-muted-foreground hover:text-foreground"
+                          ><Copy size={14} weight="bold" /></button>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <p className="text-[13px]">{c.puesta_por || '—'}</p>
+                    <td className="px-4 py-3 max-w-[110px]">
+                      <p className="text-[13px] truncate" title={c.puesta_por || undefined}>{c.puesta_por || '—'}</p>
                       <p className="text-xs text-muted-foreground">{hace(c.updated_at)}</p>
                     </td>
                     <td className={`px-4 py-3 text-xs ${olvidada(c.last_used_at) ? 'text-warning font-semibold' : 'text-muted-foreground'}`}>
                       {hace(c.last_used_at)}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 sticky right-0 bg-card group-hover:bg-muted/30 transition-colors">
                       <div className="flex justify-end gap-1.5">
                         {puedeRevelar && (
                           <button
