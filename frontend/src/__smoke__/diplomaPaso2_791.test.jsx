@@ -140,7 +140,7 @@ describe('#791 · lo que se dice de cada estado', () => {
   it('pendiente, confirmado, corregido (con y sin pasar a Certifex) y vencido', () => {
     const c = datos.confirmacion;
     expect(leerConfirmacion(c('pendiente'))).toMatchObject({ rotulo: 'Datos pedidos', puedeEmitir: false, tono: 'info' });
-    expect(leerConfirmacion(c('pendiente')).detalle).toMatch(/Hasta el 1 dic/);
+    expect(leerConfirmacion(c('pendiente')).detalle).toMatch(/hasta el 1 dic/);
     expect(leerConfirmacion(c('pendiente', { envioError: 'rebotado' }))).toMatchObject({ tono: 'warning' });
     expect(leerConfirmacion(c('confirmado', { respondidaEn: '2026-11-25T08:00:00Z' }))).toMatchObject({ rotulo: 'Datos confirmados', puedeEmitir: true });
     expect(leerConfirmacion(c('corregido', { sinAplicar: true }))).toMatchObject({ puedeEmitir: false, tono: 'warning' });
