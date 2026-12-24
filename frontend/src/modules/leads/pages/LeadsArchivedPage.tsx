@@ -126,7 +126,7 @@ export default function LeadsArchivedPage() {
               <Fila key={l.id}>
                 {/* En el móvil, lo de las otras columnas va debajo del nombre. */}
                 <Td className="w-full max-w-0 py-2 max-lg:first:pl-4 md:w-auto md:max-w-[280px]">
-                  <Persona nombre={l.nombre} debajo={l.email || l.telefono || '—'} />
+                  <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={l.nombre} debajo={l.email || l.telefono || '—'} />
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal pl-[38px] text-xs text-tenue md:hidden">
                     <StatusBadge status={l.status} />
                     <span>{l.responsable_nombre || 'Sin asignar'}</span>
