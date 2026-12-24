@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChatCircle, CreditCard, Phone, EnvelopeSimple, Clock, Check } from '@phosphor-icons/react';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { toast } from '@/shared/hooks/useToast';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
@@ -465,7 +466,7 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
                       <Check size={16} aria-hidden="true" />
                     </Button>
                   </>)}
-                  <span className="w-[62px] text-right text-xs tabular-nums text-tenue">{t.cuando}</span>
+                  <span className="w-[62px] text-right text-xs tabular-nums text-tenue">{conMayuscula(t.cuando)}</span>
                 </div>
               </li>
             );

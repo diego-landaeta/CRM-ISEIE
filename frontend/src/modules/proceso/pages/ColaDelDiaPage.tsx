@@ -70,6 +70,16 @@ function fechaCorta(iso: string) {
  */
 const ESTADOS_DE_LA_COLA = ['nuevo', 'por_contactar', 'contactado', 'en_seguimiento', 'proxima_convocatoria'];
 
+/** El título de una cifra con el color de su tramo en la barra: así la barra se lee sin repetir las cuatro cifras en una leyenda. */
+function ConPunto({ color, children }: { color: string; children: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className={`h-2 w-2 shrink-0 rounded-full ${color}`} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
 export default function ColaDelDiaPage() {
   const { activeProject, activeIssuer } = useProjectContext();
   // La cola del equipo y el filtro de gestora: por permiso y alcance, no por rol
@@ -359,37 +369,21 @@ export default function ColaDelDiaPage() {
               />
             ))}
           </div>
-
-          {/* La leyenda lleva las cifras: la barra sola no se puede leer, y una
-              barra que hay que adivinar es peor que una lista. */}
-          <ul className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {tramosDeSalud(resumen).filter((t) => t.valor > 0).map((t) => (
-              <li key={t.clave} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span className={`h-2 w-2 rounded-full ${{
-                  destructive: 'bg-destructive',
-                  warning: 'bg-warning',
-                  info: 'bg-info',
-                  muted: 'bg-muted-foreground/30',
-                }[t.tono]}`} />
-                <span className="tabular-nums font-medium text-foreground">{t.valor}</span> {t.etiqueta}
-              </li>
-            ))}
-          </ul>
         </section>
       )}
 
       {resumen && (
         <FranjaCifras etiqueta="La cola por tramo" recorrido="cola-tramos">
-          <CifraFranja titulo="Atrasados" cifra={resumen.atrasados} tono={resumen.atrasados > 0 ? 'peligro' : 'neutro'}
+          <CifraFranja titulo={<ConPunto color="bg-destructive">Atrasados</ConPunto>} cifra={resumen.atrasados} tono={resumen.atrasados > 0 ? 'peligro' : 'neutro'}
             activo={tramo === 'atrasados'}
             onClick={() => setTramo(tramo === 'atrasados' ? 'pendiente' : 'atrasados')} />
-          <CifraFranja titulo="Para hoy" cifra={resumen.hoy}
+          <CifraFranja titulo={<ConPunto color="bg-warning">Para hoy</ConPunto>} cifra={resumen.hoy}
             activo={tramo === 'hoy'}
             onClick={() => setTramo(tramo === 'hoy' ? 'pendiente' : 'hoy')} />
-          <CifraFranja titulo="Para mañana" cifra={resumen.manana}
+          <CifraFranja titulo={<ConPunto color="bg-info">Para mañana</ConPunto>} cifra={resumen.manana}
             activo={tramo === 'manana'}
             onClick={() => setTramo(tramo === 'manana' ? 'pendiente' : 'manana')} />
-          <CifraFranja titulo="Esta semana" cifra={resumen.esta_semana}
+          <CifraFranja titulo={<ConPunto color="bg-muted-foreground/30">Esta semana</ConPunto>} cifra={resumen.esta_semana}
             activo={tramo === 'semana'}
             onClick={() => setTramo(tramo === 'semana' ? 'pendiente' : 'semana')} />
         </FranjaCifras>

@@ -85,18 +85,18 @@ describe('las cifras de hoy', () => {
     expect(t).toMatch(/Cuotas vencidas\s*450\s*€\s*2 personas/);
     expect(t).not.toMatch(/Facturado/);
     expect(t).toMatch(/Ventas nuevas\s*43\s*24\.184\s*€ este mes/);
-    expect(t).toMatch(/Prospectos nuevos\s*310\s*Este mes · 12 hoy\s*566\s*sin gestora\s*1726\s*sin actividad/);
+    expect(t).toMatch(/Prospectos nuevos\s*310\s*Este mes · 12 hoy\s*566\s*Sin gestora\s*1726\s*Sin actividad/);
   });
 
   it('las dos alertas llevan a Prospectos con el filtro del servidor', async () => {
     pintar();
-    fireEvent.click(screen.getByText('sin gestora').closest('button'));
+    fireEvent.click(screen.getByText('Sin gestora').closest('button'));
     expect(navegar).toHaveBeenCalledWith('/leads?qf=sin-gestora');
-    fireEvent.click(screen.getByText('sin actividad').closest('button'));
+    fireEvent.click(screen.getByText('Sin actividad').closest('button'));
     expect(navegar).toHaveBeenCalledWith('/leads?qf=sin-actividad');
-    expect(texto(screen.getByText('sin gestora').closest('button'))).toMatch(/566/);
+    expect(texto(screen.getByText('Sin gestora').closest('button'))).toMatch(/566/);
     // En español, Intl no separa los millares con cuatro cifras: «1726».
-    expect(texto(screen.getByText('sin actividad').closest('button'))).toMatch(/1726/);
+    expect(texto(screen.getByText('Sin actividad').closest('button'))).toMatch(/1726/);
     // Esos dos filtros los manda la lista al servidor, como todos los rápidos
     // desde la gemela de la #132 del 360; uno desconocido, no.
     expect(qfDelServidor('sin-gestora')).toBe('sin-gestora');

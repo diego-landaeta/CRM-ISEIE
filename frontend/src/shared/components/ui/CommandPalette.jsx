@@ -462,7 +462,7 @@ export default function CommandPalette() {
             aria-activedescendant={flat[activeIdx] ? `command-palette-opcion-${activeIdx}` : undefined}
             className="h-full min-w-0 w-full bg-transparent text-base outline-none placeholder:text-tenue"
           />
-          {buscando && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">Buscando…</span>}
+          {buscando && flat.length > 0 && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">Buscando…</span>}
           <kbd className="hidden sm:inline-flex flex-shrink-0 items-center rounded border border-border bg-card px-1 font-sans text-[11px] font-normal text-tenue">
             Esc
           </kbd>
@@ -540,7 +540,7 @@ export default function CommandPalette() {
             ? <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">Tab</kbd> ver acciones</span>
             : <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">?</kbd> atajos</span>}
           {activeProject?.nombre && (
-            <span className="ml-auto truncate min-w-0">en <strong>{activeProject.nombre}</strong></span>
+            <span className="ml-auto truncate min-w-0">En <strong>{activeProject.nombre}</strong></span>
           )}
         </div>
       </div>
