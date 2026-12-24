@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle, Checks, ArrowRight } from '@phosphor-icons/react';
 import { Badge } from '@/shared/components/ui/badge';
@@ -49,7 +50,7 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
             <span className={`min-w-0 text-sm sm:truncate ${sinLeer ? 'font-semibold' : 'font-medium text-muted-foreground'}`}>
               {n.title}
             </span>
-            <span className="flex-shrink-0 text-xs text-tenue tabular-nums">{haceCuanto(n.created_at)}</span>
+            <span className="flex-shrink-0 text-xs text-tenue tabular-nums">{conMayuscula(haceCuanto(n.created_at))}</span>
           </div>
 
           <div className="flex items-center gap-2 mt-0.5">
