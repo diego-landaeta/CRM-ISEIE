@@ -403,7 +403,7 @@ export default function InvoicesPage() {
       const opciones = issuers.map((i, idx) => `${idx + 1}. ${nombreSociedad(i)}${i.es_default ? ' (default)' : ''}`).join('\n');
       const sel = prompt(
         `Empresa que emite la rectificativa.\n` +
-        `Dejá vacío para usar la misma de la factura original.\n\n${opciones}\n\nNº de empresa (o vacío):`,
+        `Déjalo vacío para usar la misma de la factura original.\n\n${opciones}\n\nNº de empresa (o vacío):`,
         ''
       );
       if (sel && sel.trim()) {

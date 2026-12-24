@@ -588,21 +588,21 @@ export default function ManualPage() {
         <P>
           En <b>Configuración de facturación</b> das de alta las empresas desde las que facturás
           (razón social, NIF, dirección, IBAN, logo por URL o subido al servidor). Solo las
-          administradoras las gestionan. Al emitir, elegís con cuál empresa se factura.
+          administradoras las gestionan. Al emitir, eliges con cuál empresa se factura.
         </P>
 
         <SubHeader>Numeración por empresa</SubHeader>
         <Steps items={[
           { title: 'Cada empresa lleva su propia serie', desc: 'En el alta de la empresa definís su Serie (ej: A, FAC, 2026). El correlativo es independiente por empresa — nunca se mezclan dos NIF.' },
-          { title: 'Migrar desde un sistema anterior', desc: 'Poné el «Nº desde el que arranca» (el último que emitiste). Ej: serie A y número 200 → la próxima factura será 2026/0201.' },
+          { title: 'Migrar desde un sistema anterior', desc: 'Pon el «Nº desde el que arranca» (el último que emitiste). Por ejemplo, serie A y número 200 → la próxima factura será 2026/0201.' },
           { title: 'Los abonos tienen su serie', desc: 'Las rectificativas usan la serie R+serie de la empresa (ej: serie A → abonos RA), con su propio correlativo e importe negativo.' },
           { title: 'La plantilla NO afecta la numeración', desc: 'Podés cambiar de diseño/plantilla sin romper el correlativo: la numeración depende solo de la empresa emisora, no del diseño.' },
         ]} />
 
         <SubHeader>Emitir una factura</SubHeader>
         <Steps items={[
-          { title: 'Nueva factura', desc: 'Botón «Nueva factura». Elegí la empresa emisora y el tipo (persona física / empresa / contado).' },
-          { title: 'Buscar cliente', desc: 'Buscá por nombre o email: trae DNI/NIF, dirección, ciudad, CP, país, email y teléfono del prospecto. Lo que falte lo completás; los obligatorios se marcan en rojo.' },
+          { title: 'Nueva factura', desc: 'Botón «Nueva factura». Elige la empresa emisora y el tipo (persona física / empresa / contado).' },
+          { title: 'Buscar cliente', desc: 'Busca por nombre o email: trae DNI/NIF, dirección, ciudad, CP, país, email y teléfono del prospecto. Lo que falte lo completas; los obligatorios se marcan en rojo.' },
           { title: 'Conceptos, IVA y pago', desc: 'Añadí líneas (descripción, cantidad, precio), definí IVA (21%, incluido o exento) y el método/pie de pago.' },
           { title: 'Generar', desc: 'Se emite con el correlativo de la empresa y se abre el PDF con tu diseño.' },
         ]} />
@@ -630,13 +630,13 @@ export default function ManualPage() {
         <SubHeader>Regímenes fiscales y coletillas</SubHeader>
         <P>
           La <b>coletilla</b> es la frase legal que se imprime en la factura para justificar por qué no lleva el
-          21% de IVA (o por qué aplica un régimen especial). En España, si emitís sin IVA, la ley obliga a citar
+          21% de IVA (o por qué aplica un régimen especial). En España, si emites sin IVA, la ley obliga a citar
           el artículo correspondiente. El CRM ya trae los textos borrador cargados y <b>editables</b>.
         </P>
         <Steps items={[
           { title: 'Dónde se editan', desc: 'Configuración de facturación → "Regímenes fiscales y coletillas". Cada régimen (España 21%, España exento, Canarias, UE B2B, UE B2C, fuera UE) tiene su % de IVA y su coletilla editable. Solo admin/superadmin.' },
           { title: 'Validar con la asesoría', desc: 'Los textos vienen como borrador (art. 20.Uno.9º LIVA para formación exenta, inversión del sujeto pasivo para UE B2B, etc.). Validalos con tu asesor y ajustá el texto en el panel — no hace falta tocar código.' },
-          { title: 'Al facturar', desc: 'En "Nueva factura", en la tarjeta "IVA / Régimen fiscal", elegís el régimen. La factura aplica automáticamente el IVA correspondiente y estampa su coletilla legal en el PDF.' },
+          { title: 'Al facturar', desc: 'En "Nueva factura", en la tarjeta "IVA / Régimen fiscal", eliges el régimen. La factura aplica automáticamente el IVA correspondiente y estampa su coletilla legal en el PDF.' },
         ]} />
         <Callout type="warn">
           Los textos por defecto son un <b>borrador</b>. El tratamiento fiscal exacto de cada producto (exento vs
