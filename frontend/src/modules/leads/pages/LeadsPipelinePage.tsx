@@ -59,11 +59,11 @@ function nextContactInfo(dateStr: string | null | undefined) {
   const today = todayLocal();
   const diffDays = Math.round((target.getTime() - today.getTime()) / 86400000);
   if (diffDays < 0) {
-    return { label: `vencido ${Math.abs(diffDays)}d`, classes: 'bg-destructive-soft text-destructive-soft-foreground' };
+    return { label: `Vencido ${Math.abs(diffDays)}d`, classes: 'bg-destructive-soft text-destructive-soft-foreground' };
   }
-  if (diffDays === 0) return { label: 'hoy', classes: 'bg-success-soft text-success-soft-foreground' };
-  if (diffDays === 1) return { label: 'mañana', classes: 'bg-info-soft text-info-soft-foreground' };
-  if (diffDays <= 7) return { label: `en ${diffDays}d`, classes: 'bg-info-soft text-info-soft-foreground' };
+  if (diffDays === 0) return { label: 'Hoy', classes: 'bg-success-soft text-success-soft-foreground' };
+  if (diffDays === 1) return { label: 'Mañana', classes: 'bg-info-soft text-info-soft-foreground' };
+  if (diffDays <= 7) return { label: `En ${diffDays}d`, classes: 'bg-info-soft text-info-soft-foreground' };
   return {
     label: target.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }),
     classes: 'bg-muted text-muted-foreground',

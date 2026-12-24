@@ -471,31 +471,31 @@ export default function DashboardPage() {
                   className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/30 hover:bg-warning-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Pendientes</p>
                   <p className="text-2xl font-semibold tabular-nums text-warning-soft-foreground">{today.reminders_pendientes?.length || 0}</p>
-                  <p className="text-xs text-muted-foreground">recordatorios hoy</p>
+                  <p className="text-xs text-muted-foreground">Recordatorios hoy</p>
                 </button>
                 <button onClick={() => navigate('/leads')}
                   className="bg-card rounded-md p-3 border border-border text-left hover:border-info/30 hover:bg-info-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Nuevos</p>
                   <p className="text-2xl font-semibold tabular-nums text-info-soft-foreground">{today.nuevos_hoy || 0}</p>
-                  <p className="text-xs text-muted-foreground">hoy ({today.nuevos_semana || 0} semana)</p>
+                  <p className="text-xs text-muted-foreground">Hoy ({today.nuevos_semana || 0} semana)</p>
                 </button>
                 <button onClick={() => navigate('/leads?qf=no-contact')}
                   className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/30 hover:bg-warning-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Inactivos</p>
                   <p className="text-2xl font-semibold tabular-nums text-warning-soft-foreground">{today.inactivos || 0}</p>
-                  <p className="text-xs text-muted-foreground">prospectos sin actividad</p>
+                  <p className="text-xs text-muted-foreground">Prospectos sin actividad</p>
                 </button>
                 <button onClick={() => navigate('/accounting/receivable')}
                   className="bg-card rounded-md p-3 border border-border text-left hover:border-destructive/30 hover:bg-destructive-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Cobros vencidos</p>
                   <p className="text-2xl font-semibold tabular-nums text-destructive">{today.cobros_vencidos || 0}</p>
-                  <p className="text-xs text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">ventas con la fecha de pago pasada</p>
+                  <p className="text-xs text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">Ventas con la fecha de pago pasada</p>
                 </button>
                 <button onClick={() => navigate('/accounting/income')}
                   className="bg-card rounded-md p-3 border border-border text-left hover:border-success/30 hover:bg-success-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Ingresos hoy</p>
                   <p className="text-2xl font-semibold tabular-nums text-success-soft-foreground">{new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
-                  <p className="text-xs text-muted-foreground">cobrado hoy</p>
+                  <p className="text-xs text-muted-foreground">Cobrado hoy</p>
                 </button>
               </div>
 

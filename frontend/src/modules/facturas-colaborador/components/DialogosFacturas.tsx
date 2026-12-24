@@ -667,7 +667,7 @@ function DesgloseDeLaFactura({ d }: { d: DesgloseDeFactura }) {
         <dt className="text-muted-foreground">{d.es_pdf ? 'Lo que pone el PDF' : 'Lo que pone el archivo'}</dt>
         <dd className="text-right">
           {d.importe_pdf !== null ? euros(d.importe_pdf, d.moneda)
-            : <span className="text-muted-foreground">{d.es_pdf ? 'no se pudo leer' : 'es una foto: no se lee'}</span>}
+            : <span className="text-muted-foreground">{d.es_pdf ? 'No se pudo leer' : 'Es una foto: no se lee'}</span>}
         </dd>
       </dl>
       {conLineas && (<>

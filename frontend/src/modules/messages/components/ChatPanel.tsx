@@ -62,7 +62,7 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
           <p className="text-sm font-semibold truncate">{name}</p>
           <p className="text-xs text-muted-foreground">
             {isOtherTyping ? (
-            <span className="text-success font-medium">escribiendo...</span>
+            <span className="text-success font-medium">Escribiendo...</span>
             ) : (
               conversation.other_user?.email
             )}

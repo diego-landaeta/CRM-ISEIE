@@ -105,7 +105,7 @@ function Plazo({ f }: { f: string | null }) {
     <span className={urgente ? 'font-semibold text-destructive' : ''}>
       {fecha(f)}
       <span className="block text-xs text-muted-foreground font-normal">
-        {d < 0 ? 'vencida' : d === 0 ? 'vence hoy' : `quedan ${d} día${d === 1 ? '' : 's'}`}
+        {d < 0 ? 'Vencida' : d === 0 ? 'Vence hoy' : `Quedan ${d} día${d === 1 ? '' : 's'}`}
       </span>
     </span>
   );

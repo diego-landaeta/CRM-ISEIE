@@ -85,7 +85,7 @@ describe('las cifras de hoy', () => {
     expect(t).toMatch(/Cuotas vencidas\s*450\s*€\s*2 personas/);
     expect(t).not.toMatch(/Facturado/);
     expect(t).toMatch(/Ventas nuevas\s*43\s*24\.184\s*€ este mes/);
-    expect(t).toMatch(/Prospectos nuevos\s*310\s*este mes · 12 hoy\s*566\s*sin gestora\s*1726\s*sin actividad/);
+    expect(t).toMatch(/Prospectos nuevos\s*310\s*Este mes · 12 hoy\s*566\s*sin gestora\s*1726\s*sin actividad/);
   });
 
   it('las dos alertas llevan a Prospectos con el filtro del servidor', async () => {

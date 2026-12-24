@@ -333,7 +333,7 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
       <div data-recorrido="facturas-colab-mes" className="border-b border-border bg-card">
         {datos && r && (
           <FranjaCifras etiqueta={`Facturas de ${datos.mes}`}>
-            <CifraFranja titulo={primeraMayuscula(datos.mes.replace(' de ', ' '))} cifra={`${r.recibidas} de ${r.total}`} detalle="recibidas"
+            <CifraFranja titulo={primeraMayuscula(datos.mes.replace(' de ', ' '))} cifra={`${r.recibidas} de ${r.total}`} detalle="Recibidas"
               tono={r.total > 0 && r.recibidas === r.total ? 'bien' : 'neutro'} />
             {/* Cada moneda por su lado: «356,03 US$ y 600,00 €». */}
             <CifraFranja titulo="Importe recibido"

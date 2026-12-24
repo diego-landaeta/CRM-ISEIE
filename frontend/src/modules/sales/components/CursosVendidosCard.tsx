@@ -216,7 +216,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
           <div className="text-3xl font-bold tabular-nums leading-none">{loading ? '—' : fmtNum(totalCursos)}</div>
           <div className="text-xs text-muted-foreground mt-1">
             {esFacturado
-              ? (totalCursos === 1 ? 'venta facturada' : 'ventas facturadas')
+              ? (totalCursos === 1 ? 'Venta facturada' : 'Ventas facturadas')
               : (totalCursos === 1 ? `${etiqueta.singular.toLowerCase()} vendido` : `${etiqueta.plural.toLowerCase()} vendidos`)}
           </div>
         </div>
@@ -224,7 +224,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
           <div className="text-sm font-semibold tabular-nums">{fmt(totalImporte)}</div>
           {/* Lo que dice la cifra, con su nombre: «facturado» solo cuando son
               facturas. Antes ponía «facturado» a lo vendido. */}
-          <div className="text-xs text-muted-foreground">{esFacturado ? 'facturado' : 'vendido'}</div>
+          <div className="text-xs text-muted-foreground">{esFacturado ? 'Facturado' : 'Vendido'}</div>
         </div>
       </div>
 
@@ -258,7 +258,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate" title={r.producto}>{r.producto}</p>
                 <p className="text-xs text-muted-foreground">
-                  {esFacturado ? `facturado ${fmt(r.facturado)}` : `cobrado ${fmt(r.cobrado || 0)}`}
+                  {esFacturado ? `Facturado ${fmt(r.facturado)}` : `Cobrado ${fmt(r.cobrado || 0)}`}
                 </p>
               </div>
               <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-primary/10 text-primary text-xs font-medium tabular-nums">
@@ -281,7 +281,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium truncate text-warning-soft-foreground">Sin programa asignado</p>
                 <p className="text-xs text-muted-foreground">
-                  {esFacturado ? 'facturado' : 'vendido'} {fmt(sinPrograma.facturado)} · hay que atarlas a una formación del catálogo
+                  {esFacturado ? 'Facturado' : 'Vendido'} {fmt(sinPrograma.facturado)} · hay que atarlas a una formación del catálogo
                 </p>
               </div>
               <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-warning-soft text-warning-soft-foreground text-xs font-medium tabular-nums">
