@@ -417,6 +417,8 @@ select:not([multiple]):not([size]) {
   padding-right: 1.6rem !important;
   text-overflow: ellipsis;
 }
+/* El que ya trae su flecha al lado (un svg) no lleva la nuestra: salían dos. */
+select:not([multiple]):not([size]):has(+ svg) { background-image: none; }
 /* En oscuro, también lo que pinta el navegador: calendario, lista del desplegable. */
 .dark { color-scheme: dark; }
 
