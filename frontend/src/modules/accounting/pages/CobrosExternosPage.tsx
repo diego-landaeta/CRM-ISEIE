@@ -198,7 +198,7 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
                 <Td>{formatDateShort(f.paypal_created_at)}</Td>
                 <Td className="h-12">
                   <div className="font-medium">{f.lead_nombre || f.customer_name || '—'}</div>
-                  <div className="text-xs text-muted-foreground">{f.customer_email || 'sin correo'}{f.custom_id ? ` · ${f.custom_id}` : ''}</div>
+                  <div className="text-xs text-muted-foreground">{f.customer_email || 'Sin correo'}{f.custom_id ? ` · ${f.custom_id}` : ''}</div>
                 </Td>
                 <Td numero>
                   {f.tipo === 'reembolso' ? '−' : ''}{f.currency === 'EUR' ? formatCurrency(Number(f.amount)) : `${f.amount} ${f.currency}`}

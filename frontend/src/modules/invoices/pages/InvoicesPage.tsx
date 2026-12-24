@@ -844,7 +844,7 @@ export default function InvoicesPage() {
                       <span className="ml-1.5 text-[11px] font-medium px-1.5 py-px rounded-full bg-warning-soft text-warning-soft-foreground" title="Factura en moneda extranjera">{inv.moneda}</span>
                     )}
                     {inv.rectifica_codigo && (
-                      <div className="text-xs text-muted-foreground font-normal">rectifica {inv.rectifica_codigo}</div>
+                      <div className="text-xs text-muted-foreground font-normal">Rectifica {inv.rectifica_codigo}</div>
                     )}
                     {/* Anulada (CRM#793) o con rectificativa (3.1.12): el número sigue ahí, con su abono. */}
                     {(() => {
@@ -883,7 +883,7 @@ export default function InvoicesPage() {
                         </span>
                         {inv.fecha_de_la_venta && (
                           <span className="ml-1 text-xs text-muted-foreground font-normal whitespace-nowrap">
-                            venta del {fmtDate(inv.fecha_de_la_venta)}
+                            Venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
                       </div>
@@ -912,7 +912,7 @@ export default function InvoicesPage() {
                         </span>
                         {inv.fecha_de_la_venta && (
                           <span className="ml-1 text-xs text-muted-foreground font-normal whitespace-nowrap">
-                            venta del {fmtDate(inv.fecha_de_la_venta)}
+                            Venta del {fmtDate(inv.fecha_de_la_venta)}
                           </span>
                         )}
                       </div>

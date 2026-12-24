@@ -194,7 +194,7 @@ export default function PlanDePagoDialog({ conversionId, onClose }: { conversion
                         </a>
                       </div>
                     ) : (
-                      <span className="text-xs text-muted-foreground">{autoActivo ? 'sin link' : activarAhora ? (c.id === cuotas[0]?.id ? 'link que guarda la tarjeta' : 'la cobra Stripe') : 'se crea al generar'}</span>
+                      <span className="text-xs text-muted-foreground">{autoActivo ? 'Sin link' : activarAhora ? (c.id === cuotas[0]?.id ? 'Link que guarda la tarjeta' : 'La cobra Stripe') : 'Se crea al generar'}</span>
                     )}
                   </li>
                 ))}

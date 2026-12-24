@@ -796,7 +796,7 @@ function ProductsViewTable({ rows, currency }: { rows: any[]; currency: string }
                   <p className="font-medium truncate max-w-xs" title={r.producto_nombre}>{r.producto_nombre}</p>
                   <p className="text-xs text-muted-foreground">
                     {r.producto_precio != null && `${fmtMoney(r.producto_precio, currency)} · `}
-                    {r.producto_activo ? <span className="text-success-soft-foreground">activo</span> : <span>inactivo</span>}
+                    {r.producto_activo ? <span className="text-success-soft-foreground">Activo</span> : <span>Inactivo</span>}
                   </p>
                 </td>
                 <td className="px-3 py-2.5 text-xs">

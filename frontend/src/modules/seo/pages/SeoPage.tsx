@@ -41,10 +41,10 @@ const cuando = (s: string | null) => (s ? new Date(s).toLocaleString('es-ES', { 
 function Variacion({ ahora, antes, menosEsMejor = false, enPuntos = false }: {
   ahora: number | null; antes: number | null; menosEsMejor?: boolean; enPuntos?: boolean;
 }) {
-  if (ahora == null || antes == null) return <span className="text-muted-foreground">sin periodo anterior</span>;
+  if (ahora == null || antes == null) return <span className="text-muted-foreground">Sin periodo anterior</span>;
   const dif = enPuntos ? ahora - antes : (antes === 0 ? null : ((ahora - antes) / antes) * 100);
-  if (dif == null) return <span className="text-muted-foreground">antes: 0</span>;
-  if (Math.abs(dif) < 0.05) return <span className="text-muted-foreground">igual que antes</span>;
+  if (dif == null) return <span className="text-muted-foreground">Antes: 0</span>;
+  if (Math.abs(dif) < 0.05) return <span className="text-muted-foreground">Igual que antes</span>;
   const mejora = menosEsMejor ? dif < 0 : dif > 0;
   const texto = enPuntos
     ? `${dif > 0 ? '+' : '−'}${Math.abs(dif).toLocaleString('es-ES', { maximumFractionDigits: 1 })}`
@@ -328,7 +328,7 @@ export default function SeoPage() {
                   <label className="relative">
                     <span className="sr-only">Buscar búsqueda</span>
                     <MagnifyingGlass size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                    <input value={buscarConsulta} onChange={(e) => setBuscarConsulta(e.target.value)} placeholder="máster…"
+                    <input value={buscarConsulta} onChange={(e) => setBuscarConsulta(e.target.value)} placeholder="Máster…"
                       className="h-8 w-40 rounded-md border border-border bg-card pl-7 pr-2 text-xs" />
                   </label>
                   {puedeVer && <BotonCsv etiqueta="búsquedas" filas={consultas.length} tope={LIMITE_CONSULTAS}

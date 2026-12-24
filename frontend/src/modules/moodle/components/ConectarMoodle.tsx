@@ -60,7 +60,7 @@ function AyudaToken({ funciones }: { funciones: string[] }) {
             {funciones.map((f) => (
               <li key={f} className="flex flex-wrap items-center justify-between gap-x-2">
                 <span className="break-all">{f}</span>
-                {f === OPCIONAL && <span className="shrink-0 font-sans text-xs text-muted-foreground">opcional: saber quién terminó</span>}
+                {f === OPCIONAL && <span className="shrink-0 font-sans text-xs text-muted-foreground">Opcional: saber quién terminó</span>}
               </li>
             ))}
           </ul>

@@ -1628,7 +1628,7 @@ function FuncionesDelServicio({ funciones, consultas }: { funciones: FuncionesPr
               <div className="min-w-0">
                 <span className="font-semibold">{g.titulo}</span>{' '}
                 <span className="text-muted-foreground">
-                  {completo ? `${g.total} de ${g.total}` : `faltan ${g.faltan.length} de ${g.total}`}
+                  {completo ? `${g.total} de ${g.total}` : `Faltan ${g.faltan.length} de ${g.total}`}
                   {!completo && noCuenta && ' (no hacen falta con «Leer las consultas» apagado)'}
                 </span>
                 {!completo && (
@@ -1648,7 +1648,7 @@ function FuncionesDelServicio({ funciones, consultas }: { funciones: FuncionesPr
             <span>
               <span className="font-semibold">Puede descargar archivos</span>{' '}
               <span className="text-muted-foreground">
-                {funciones.descargas ? 'marcado' : 'sin marcar: las entregas no se abren en «Mi campus»'}
+                {funciones.descargas ? 'Marcado' : 'Sin marcar: las entregas no se abren en «Mi campus»'}
               </span>
             </span>
           </li>

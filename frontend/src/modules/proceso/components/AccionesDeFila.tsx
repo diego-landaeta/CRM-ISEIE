@@ -101,7 +101,7 @@ export default function AccionesDeFila({
   if (hecho) {
     return (
       <span className="inline-flex items-center gap-1 text-xs font-medium text-success">
-        <Check size={13} weight="bold" /> apuntado
+        <Check size={13} weight="bold" /> Apuntado
       </span>
     );
   }

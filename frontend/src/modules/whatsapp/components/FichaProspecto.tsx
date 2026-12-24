@@ -272,12 +272,12 @@ export default function FichaProspecto({
                     </select>
                     {p.reincidente && (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                        reincidente
+                        Reincidente
                       </span>
                     )}
                     {p.lead_duplicado_de && (
                       <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
-                        duplicado del #{p.lead_duplicado_de}
+                        Duplicado del #{p.lead_duplicado_de}
                       </span>
                     )}
                   </div>

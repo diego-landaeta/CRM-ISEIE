@@ -475,11 +475,11 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
                   <tr key={f.id} className="border-t border-border align-top">
                     <td className="px-4 py-2">
                       <Link to={`/leads/${f.lead_id}`} className="font-medium hover:underline">{f.lead_nombre || 'Sin nombre'}</Link>
-                      <span className="block text-xs text-muted-foreground">{f.email || 'sin correo'}</span>
+                      <span className="block text-xs text-muted-foreground">{f.email || 'Sin correo'}</span>
                     </td>
                     <td className="px-2 py-2">
                       {f.proyecto || '—'}
-                      <span className="block text-xs text-muted-foreground">{f.gestora || 'sin gestora'}</span>
+                      <span className="block text-xs text-muted-foreground">{f.gestora || 'Sin gestora'}</span>
                     </td>
                     <td className="px-2 py-2">
                       {fecha(f.enviado_at)}

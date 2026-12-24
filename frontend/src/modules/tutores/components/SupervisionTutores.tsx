@@ -278,7 +278,7 @@ function SusTareas({ tutorId }: { tutorId: number }) {
               <span className={cn(chip, t.estado === 'hecha' ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-foreground')}>{t.columna}</span>
               {t.prioridad === 'alta' && <span className={cn(chip, 'bg-warning-soft text-warning-soft-foreground')}>Prioridad alta</span>}
               {t.equipo && <span>{t.equipo}</span>}
-              <span>· {t.vence ? <span className={vencida ? 'font-semibold text-destructive' : undefined}>{vencida ? 'venció' : 'vence'} el {fecha(t.vence)}</span> : 'sin fecha'}</span>
+              <span>· {t.vence ? <span className={vencida ? 'font-semibold text-destructive' : undefined}>{vencida ? 'Venció' : 'Vence'} el {fecha(t.vence)}</span> : 'sin fecha'}</span>
               <span>· {plural(t.comentarios, 'comentario', 'comentarios')}</span>
             </p>
             {t.ultimoComentario && (
@@ -420,7 +420,7 @@ export default function SupervisionTutores() {
                       {elegido.carga.texto && <span className="text-foreground">«{elegido.carga.texto}»</span>}
                       <span>· {fecha(elegido.carga.created_at)}{elegido.carga_desactualizada ? ' (desactualizada)' : ''}</span>
                     </>
-                  ) : <span>no la ha dicho todavía</span>}
+                  ) : <span>No la ha dicho todavía</span>}
                   {!elegido.disponible && <span>· No disponible{elegido.motivo_no_disponible ? `: ${elegido.motivo_no_disponible}` : ''}</span>}
                 </div>
 

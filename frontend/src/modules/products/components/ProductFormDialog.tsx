@@ -260,7 +260,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
               <input autoComplete="off" id="producto-nombre" {...register('nombre')} placeholder={`Nombre del ${productoLabel.toLowerCase()}`} className={inputClass} />
             </Field>
             <Field label="SKU / código" htmlFor="producto-sku" error={textoError(errors.sku)}>
-              <input autoComplete="off" id="producto-sku" {...register('sku')} placeholder="opcional" className={inputClass} />
+              <input autoComplete="off" id="producto-sku" {...register('sku')} placeholder="Opcional" className={inputClass} />
             </Field>
           </FilaCampos>
 
@@ -359,8 +359,8 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
                   )}
                 />
               </Field>
-              <Field label="Duración" htmlFor="producto-duracion" hint="ej: 8 sesiones">
-                <input autoComplete="off" id="producto-duracion" {...register('duracion')} placeholder="opcional" className={inputClass} />
+              <Field label="Duración" htmlFor="producto-duracion" hint="Ej: 8 sesiones">
+                <input autoComplete="off" id="producto-duracion" {...register('duracion')} placeholder="Opcional" className={inputClass} />
               </Field>
             </FilaCampos>
             <Field label="URL de información / landing" htmlFor="producto-url-info" error={textoError(errors.url_info)}>
@@ -409,7 +409,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
                 </Field>
                 <Field label="Plazo para desarrollarlo (días)" htmlFor="producto-plazo-desarrollo">
                   <input autoComplete="off" id="producto-plazo-desarrollo" value={plazoDias} onChange={(e) => setPlazoDias(e.target.value)}
-                    type="number" min="1" max="365" placeholder="en blanco: el de serie" className={inputClass} />
+                    type="number" min="1" max="365" placeholder="En blanco: el de serie" className={inputClass} />
                 </Field>
               </FilaCampos>
             )}
@@ -422,10 +422,10 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               <Field label="Horas" htmlFor="producto-horas">
-                <input autoComplete="off" id="producto-horas" {...register('horas')} placeholder="ej: 1500 horas" className={inputClass} />
+                <input autoComplete="off" id="producto-horas" {...register('horas')} placeholder="Ej: 1500 horas" className={inputClass} />
               </Field>
               <Field label="Nº módulos" htmlFor="producto-num-modulos" error={textoError(errors.num_modulos)}>
-                <input autoComplete="off" id="producto-num-modulos" {...register('num_modulos')} type="number" min="0" placeholder="ej: 10" className={inputClass} />
+                <input autoComplete="off" id="producto-num-modulos" {...register('num_modulos')} type="number" min="0" placeholder="Ej: 10" className={inputClass} />
               </Field>
               <Field label="Modalidad" htmlFor="producto-modalidad">
                 <input autoComplete="off" id="producto-modalidad" {...register('modalidad')} placeholder="Online, Presencial..." className={inputClass} />
@@ -443,7 +443,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               <Field label="Plazas de la convocatoria" htmlFor="producto-plazas-totales" error={textoError(errors.plazas_totales)}>
-                <input autoComplete="off" id="producto-plazas-totales" {...register('plazas_totales')} type="number" min="0" placeholder="en blanco: sin cuenta de plazas" className={inputClass} />
+                <input autoComplete="off" id="producto-plazas-totales" {...register('plazas_totales')} type="number" min="0" placeholder="En blanco: sin cuenta de plazas" className={inputClass} />
               </Field>
               <Field label="Ya ocupadas antes del CRM" htmlFor="producto-plazas-ocupadas-previas" error={textoError(errors.plazas_ocupadas_previas)}>
                 <input autoComplete="off" id="producto-plazas-ocupadas-previas" {...register('plazas_ocupadas_previas')} type="number" min="0" placeholder="0" className={inputClass} />
@@ -487,7 +487,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
                 <summary className="cursor-pointer px-3 py-2 text-xs font-medium hover:bg-muted/40 flex items-center justify-between">
                   <span>{f.label}</span>
                   <span className="text-xs text-muted-foreground">
-                    {(product?.[f.name]?.length || 0) > 0 ? `${product[f.name].length} chars` : 'vacío'}
+                    {(product?.[f.name]?.length || 0) > 0 ? `${product[f.name].length} chars` : 'Vacío'}
                   </span>
                 </summary>
                 <div className="px-3 pb-3">

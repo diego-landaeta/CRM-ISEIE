@@ -552,14 +552,14 @@ export function TaskModal({
                     <div>
                       <dt className="font-semibold text-muted-foreground">Creada</dt>
                       <dd className="tabular-nums">{fechaYHora(task.created_at)}</dd>
-                      {task.created_by_name && <dd className="text-muted-foreground">por {task.created_by_name}</dd>}
+                      {task.created_by_name && <dd className="text-muted-foreground">Por {task.created_by_name}</dd>}
                     </div>
                     <div>
                       <dt className="font-semibold text-muted-foreground">Terminada</dt>
                       {task.status === 'hecha' && task.completed_at ? (
                         <>
                           <dd className="tabular-nums">{fechaYHora(task.completed_at)}</dd>
-                          {task.completed_by_name && <dd className="text-muted-foreground">por {task.completed_by_name}</dd>}
+                          {task.completed_by_name && <dd className="text-muted-foreground">Por {task.completed_by_name}</dd>}
                         </>
                       ) : (
                         <dd className="text-muted-foreground">Todavía no</dd>

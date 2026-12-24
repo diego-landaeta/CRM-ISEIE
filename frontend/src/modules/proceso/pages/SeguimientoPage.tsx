@@ -632,7 +632,7 @@ export default function SeguimientoPage() {
                       <StatusBadge status={p.lead_estado} showIcon className="shrink-0" />
                     )}
                     <span className="text-xs text-muted-foreground">
-                      entró {hace(p.dias_desde_entrada)}
+                      Entró {hace(p.dias_desde_entrada)}
                     </span>
                     <span className={
                       'rounded px-1.5 py-0.5 text-xs font-medium '
@@ -641,8 +641,8 @@ export default function SeguimientoPage() {
                         : 'bg-muted text-muted-foreground')
                     }>
                       {p.ultimo_contacto == null
-                        ? 'sin contactar nunca'
-                        : `último contacto ${hace(p.dias_sin_contacto)}`}
+                        ? 'Sin contactar nunca'
+                        : `Último contacto ${hace(p.dias_sin_contacto)}`}
                     </span>
                   </div>
 
@@ -671,7 +671,7 @@ export default function SeguimientoPage() {
                   )}
                   <div className="tabular-nums">
                     {p.contactos === 0
-                      ? 'sin contactar aún'
+                      ? 'Sin contactar aún'
                       : `${p.contactos} ${p.contactos === 1 ? 'contacto' : 'contactos'}`}
                   </div>
                 </div>

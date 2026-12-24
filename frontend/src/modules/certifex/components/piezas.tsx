@@ -101,7 +101,7 @@ export function Barra({ valor, tono = 'primary', className }: { valor: number; t
 }
 
 export function Avance({ hechas, total }: { hechas: number; total: number }) {
-  if (!total) return <span className="text-xs text-muted-foreground" title="Este campus no publica sus actividades">sin actividades</span>;
+  if (!total) return <span className="text-xs text-muted-foreground" title="Este campus no publica sus actividades">Sin actividades</span>;
   const pct = Math.round((Math.min(hechas, total) / total) * 100);
   const tono = hechas >= total ? 'success' : pct >= 50 ? 'warning' : 'destructive';
   return (
@@ -117,7 +117,7 @@ export function Avance({ hechas, total }: { hechas: number; total: number }) {
  * no tiene por qué coincidir con el % de calificadas de al lado.
  */
 export function Entregas({ e }: { e?: Candidato['entregas'] }) {
-  if (!e || !e.total) return <span className="text-xs text-muted-foreground" title="El campus no ha mandado sus tareas entregadas">sin datos de tareas</span>;
+  if (!e || !e.total) return <span className="text-xs text-muted-foreground" title="El campus no ha mandado sus tareas entregadas">Sin datos de tareas</span>;
   const todas = e.entregadas >= e.total;
   return (
     <span className={cn('whitespace-nowrap text-xs tabular-nums', todas ? 'text-muted-foreground' : 'text-warning-soft-foreground')}

@@ -40,9 +40,9 @@ import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /** «hace 3 días», «hoy», «mañana» — no una fecha que hay que restar mentalmente. */
 function cuando(fecha: string, retraso: number) {
-  if (retraso > 0) return { texto: retraso === 1 ? 'ayer' : `hace ${retraso} días`, urgente: true };
-  if (retraso === 0) return { texto: 'hoy', urgente: false };
-  if (retraso === -1) return { texto: 'mañana', urgente: false };
+  if (retraso > 0) return { texto: retraso === 1 ? 'Ayer' : `Hace ${retraso} días`, urgente: true };
+  if (retraso === 0) return { texto: 'Hoy', urgente: false };
+  if (retraso === -1) return { texto: 'Mañana', urgente: false };
   const d = new Date(fecha + 'T00:00:00');
   return {
     texto: d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }),
@@ -633,7 +633,7 @@ export default function ColaDelDiaPage() {
                             className="rounded-full bg-warning-soft px-1.5 py-px font-medium text-warning-soft-foreground"
                             title="Este mensaje dice cuántas plazas quedan. El número no lo lleva el CRM: compruébalo antes de enviar y no copies el del mensaje anterior."
                           >
-                            comprueba las plazas
+                            Comprueba las plazas
                           </span>
                         )}
                       </p>
@@ -658,7 +658,7 @@ export default function ColaDelDiaPage() {
                     )}
                     <div className="tabular-nums">
                       {p.contactos === 0
-                        ? 'sin contactar aún'
+                        ? 'Sin contactar aún'
                         : `${p.contactos} ${p.contactos === 1 ? 'contacto hecho' : 'contactos hechos'}`}
                     </div>
                   </div>

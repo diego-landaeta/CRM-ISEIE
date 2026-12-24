@@ -125,7 +125,7 @@ export default function ModulosFueraDeOrden() {
                           {/* El nombre entero, partido si no cabe: en el móvil, cortado se quedaba en «T.»
                               o «Diplomado en…» y no se sabía cuál era. Con poco ancho, las cifras bajan. */}
                           <span className="min-w-0 flex-1 basis-48 break-words font-medium">{f.nombre}</span>
-                          {!f.activa && <span className="shrink-0 rounded-full bg-muted px-2 text-muted-foreground">desactivada</span>}
+                          {!f.activa && <span className="shrink-0 rounded-full bg-muted px-2 text-muted-foreground">Desactivada</span>}
                           <span className="shrink-0 tabular-nums">{comoVan(f)}</span>
                         </Link>
                       </li>

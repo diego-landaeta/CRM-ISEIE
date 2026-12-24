@@ -235,7 +235,7 @@ function TemplateEditorDialog({ template, variables, onClose, onSave }: {
 
         <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
           <Field label="Nombre interno" required htmlFor="plantilla-nombre">
-            <input autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="ej: Bienvenida tras conversión" maxLength={120} />
+            <input autoComplete="off" id="plantilla-nombre" value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="Ej: Bienvenida tras conversión" maxLength={120} />
           </Field>
           <Field label="Asunto" required htmlFor="plantilla-asunto">
             <input autoComplete="off" id="plantilla-asunto" value={subject} onChange={e => setSubject(e.target.value)} className={inputClass} placeholder="Hola {{lead.nombre}}, ..." maxLength={500} />

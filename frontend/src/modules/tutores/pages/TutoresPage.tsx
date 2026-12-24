@@ -572,7 +572,7 @@ export default function TutoresPage() {
                 q === 'IBAN'
                   ? 'bg-destructive-soft text-destructive-soft-foreground'
                   : 'bg-warning-soft text-warning-soft-foreground'}`}>
-              falta {q}
+              Falta {q}
             </span>
           ))}
         </div>
@@ -581,11 +581,11 @@ export default function TutoresPage() {
         <div className={`text-xs ${grisDeFila(t)} truncate mt-0.5`}>{t.marcas}</div>
       )}
       {t.active === false && (
-        <div className="text-xs text-muted-foreground font-semibold mt-0.5">retirado</div>
+        <div className="text-xs text-muted-foreground font-semibold mt-0.5">Retirado</div>
       )}
       {t.pendiente_de_entrar && (
         <div className="text-xs text-warning-soft-foreground font-semibold mt-0.5">
-          aún no ha entrado
+          Aún no ha entrado
         </div>
       )}
       </div>
@@ -1035,11 +1035,11 @@ export default function TutoresPage() {
                         <span className="font-semibold min-w-0">{c.formacion}</span>
                         {c.rige_hoy ? (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-                            <CheckCircle size={13} weight="fill" /> vigente
+                            <CheckCircle size={13} weight="fill" /> Vigente
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            {c.activa ? 'fuera de fecha' : 'desactivada'}
+                            {c.activa ? 'Fuera de fecha' : 'Desactivada'}
                           </span>
                         )}
                         <div className="ml-auto inline-flex items-center gap-3">
@@ -1256,7 +1256,7 @@ export default function TutoresPage() {
                         <div className="min-w-0 flex-1">
                           <p className="truncate">{formaciones.find((fo) => fo.id === c.productId)?.nombre}</p>
                           <p className="text-xs text-muted-foreground tabular-nums">
-                            desde el {enCastellano(c.desde)}
+                            Desde el {enCastellano(c.desde)}
                           </p>
                         </div>
                         <span className="tabular-nums font-semibold shrink-0">{c.pct} %</span>

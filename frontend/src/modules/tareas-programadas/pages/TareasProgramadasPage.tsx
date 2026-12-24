@@ -23,7 +23,7 @@ function Procedencia({ o, variable }: { o: Origen; variable?: string | null }) {
   return (
     <span title={o === 'servidor' && variable ? `Fijado en el servidor: ${variable} en el .env` : undefined}
       className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-xs font-medium ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-      {o === 'servidor' ? 'fijado en el servidor' : ORIGEN[o]}
+      {o === 'servidor' ? 'Fijado en el servidor' : ORIGEN[o]}
     </span>
   );
 }

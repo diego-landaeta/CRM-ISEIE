@@ -90,7 +90,7 @@ export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar
             <dt className="text-muted-foreground">Cuándo</dt><dd>{cuando}</dd>
             <dt className="text-muted-foreground">De</dt><dd>{datos?.de || campus}</dd>
             <dt className="text-muted-foreground">Responder a</dt>
-            <dd>{datos?.responderA || <span className="text-warning-soft-foreground font-medium">sin correo de facturación</span>}</dd>
+            <dd>{datos?.responderA || <span className="text-warning-soft-foreground font-medium">Sin correo de facturación</span>}</dd>
             <dt className="text-muted-foreground">Asunto</dt><dd className="font-semibold">{datos?.asunto || '…'}</dd>
           </dl>
           {datos?.sinCorreoFacturacion && (

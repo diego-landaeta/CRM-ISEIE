@@ -517,7 +517,7 @@ function VistaPersonas({ conectada }: { conectada: boolean }) {
               <Fila key={p.monitask_id}>
                 <Td className="h-12 whitespace-normal py-1.5">
                   <span className="font-medium">{p.nombre}</span>
-                  <span className="block break-all text-xs text-muted-foreground">{p.correo || 'sin correo'}</span>
+                  <span className="block break-all text-xs text-muted-foreground">{p.correo || 'Sin correo'}</span>
                   {/* Con varias cuentas (una por sociedad), de cuál viene. */}
                   {p.conexion_nombre && <span className="block text-xs text-muted-foreground">Cuenta: {p.conexion_nombre}</span>}
                 </Td>

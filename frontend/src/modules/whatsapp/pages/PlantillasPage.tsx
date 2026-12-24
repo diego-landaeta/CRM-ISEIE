@@ -312,7 +312,7 @@ export default function PlantillasWhatsappPage() {
                           {t.pide_adjunto && (
                             <span title="Va con una imagen detrás"
                               className="inline-flex flex-shrink-0 items-center gap-1 rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info-soft-foreground">
-                              <ImageSquare size={11} weight="bold" /> imagen
+                              <ImageSquare size={11} weight="bold" /> Imagen
                             </span>
                           )}
                           {t.ambito === 'personal' && (

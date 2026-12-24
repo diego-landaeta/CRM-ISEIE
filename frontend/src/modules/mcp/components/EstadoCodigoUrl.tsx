@@ -176,7 +176,7 @@ export function FilaConexion({ conexion: c, onCambio, deOtraPersona = false }: {
         {deOtraPersona ? `${c.persona} · ${c.url} · ` : ''}{nombreCliente(c)}
       </span>
       <span className="text-muted-foreground">
-        conectado el {fecha(c.created_at)}
+        Conectado el {fecha(c.created_at)}
         {pendiente ? ' · pendiente de autorizar' : c.desbloqueada ? ' · autorizado y desbloqueado' : ' · autorizado, pedirá el código'}
         {c.last_used_at ? ` · último uso ${fecha(c.last_used_at)}` : ''}
       </span>

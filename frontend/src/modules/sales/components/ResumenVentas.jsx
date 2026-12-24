@@ -83,7 +83,7 @@ export default function ResumenVentas({ projectId, from, to, responsableId = nul
       <Cifra etiqueta="Ventas" valor={num(d.ventas)}
         pie={`${num(d.clientes)} ${d.clientes === 1 ? 'cliente' : 'clientes'}`} />
       <Cifra etiqueta="Vendido" valor={eur(d.importe)}
-        pie={`ticket medio ${eur(d.ticket_medio)}`} />
+        pie={`Ticket medio ${eur(d.ticket_medio)}`} />
       {/* Cobrado DE ESAS VENTAS, aunque el pago entrara despues del periodo.
           La tarta de abajo cuenta otra cosa: el dinero que entro EN el periodo,
           venga de una venta de ahora o de una de hace meses. */}

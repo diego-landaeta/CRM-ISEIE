@@ -112,7 +112,7 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
               </div>
               <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
                 <dt className="text-muted-foreground">Cliente</dt><dd>{abierta.cliente_nombre || '—'}</dd>
-                <dt className="text-muted-foreground">Documento</dt><dd>{abierta.cliente_nif || <span className="text-warning-soft-foreground">sin documento</span>}</dd>
+                <dt className="text-muted-foreground">Documento</dt><dd>{abierta.cliente_nif || <span className="text-warning-soft-foreground">Sin documento</span>}</dd>
                 <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums font-semibold">{euros(abierta.total)}</dd>
                 <dt className="text-muted-foreground">Fecha</dt><dd>{formatDateNumeric(abierta.fecha)} · {abierta.campus}</dd>
               </dl>

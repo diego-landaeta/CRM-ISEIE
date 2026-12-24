@@ -146,7 +146,7 @@ export default function ClientCombobox({ projectId, value, onChange, onSelect, p
               </div>
               {(c.status === 'convertido' || c.estado === 'convertido') && (
                 <span className="text-[11px] px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground font-semibold flex-shrink-0">
-                  cliente
+                  Cliente
                 </span>
               )}
             </button>

@@ -270,7 +270,7 @@ export default function SubirContenidoPage() {
                   <button type="button" onClick={() => setCursoId(c.id)}
                     className="flex min-h-11 w-full items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6">
                     <span className="min-w-0 flex-1 truncate font-medium">{c.nombre || `Curso ${c.id}`}</span>
-                    {!c.visible && <Badge variant="secondary" className="shrink-0">oculto</Badge>}
+                    {!c.visible && <Badge variant="secondary" className="shrink-0">Oculto</Badge>}
                     <CaretRight size={14} aria-hidden="true" className="shrink-0 text-tenue" />
                   </button>
                 </li>
@@ -304,7 +304,7 @@ export default function SubirContenidoPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex min-w-0 items-center gap-2">
                         <p className="min-w-0 truncate text-sm font-medium">{m.nombre || (m.numero === 0 ? 'General' : `Módulo ${m.numero}`)}</p>
-                        {!m.visible && <Badge variant="secondary" className="shrink-0">oculto</Badge>}
+                        {!m.visible && <Badge variant="secondary" className="shrink-0">Oculto</Badge>}
                       </div>
                       {m.actividades.length > 0 ? (
                         <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">

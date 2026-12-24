@@ -388,11 +388,11 @@ export default function ChangeRequestDetailPage() {
           onChange={(v) => setField('plan_responsables', v as any)} />
         <h3 className={SUBTITULO}>Línea base de versiones</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Texto label="Versión Alcance" disabled={!canEditPM} placeholder="ej. S-1.0"
+          <Texto label="Versión Alcance" disabled={!canEditPM} placeholder="Ej. S-1.0"
             value={(getField('baseline_alcance') as string) || ''} onChange={(v) => setField('baseline_alcance', v as any)} />
-          <Texto label="Versión Cronograma" disabled={!canEditPM} placeholder="ej. T-1.0"
+          <Texto label="Versión Cronograma" disabled={!canEditPM} placeholder="Ej. T-1.0"
             value={(getField('baseline_cronograma') as string) || ''} onChange={(v) => setField('baseline_cronograma', v as any)} />
-          <Texto label="Versión Costos" disabled={!canEditPM} placeholder="ej. C-1.0"
+          <Texto label="Versión Costos" disabled={!canEditPM} placeholder="Ej. C-1.0"
             value={(getField('baseline_costos') as string) || ''} onChange={(v) => setField('baseline_costos', v as any)} />
         </div>
       </div></Seccion>

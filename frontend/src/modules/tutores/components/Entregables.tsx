@@ -78,7 +78,7 @@ export default function Entregables({
     else if (video) puestas.push('Vídeo');
     if (pct) puestas.push(TRAMOS.find((t) => t.pct === pct)!.nombre);
     if (!puestas.length) {
-      return <span className="text-xs text-muted-foreground italic">sin entregar</span>;
+      return <span className="text-xs text-muted-foreground italic">Sin entregar</span>;
     }
     return (
       <span className="inline-flex flex-wrap items-center gap-1" title={resumenEntregado(valor)}>

@@ -427,7 +427,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                           {generando === c.payment_id ? 'Generando…' : 'Generar factura'}
                         </button>
                       ) : (
-                        <span className="text-muted-foreground">por generar</span>
+                        <span className="text-muted-foreground">Por generar</span>
                       )}
                     </td>
                   </tr>

@@ -399,7 +399,7 @@ export default function BancoPage() {
                           {m.con_adjunto && (
                             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                               <Paperclip size={11} weight="bold" />
-                              {m.nombre_archivo || 'archivo'}
+                              {m.nombre_archivo || 'Archivo'}
                             </span>
                           )}
                         </td>

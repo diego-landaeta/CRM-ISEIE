@@ -201,7 +201,7 @@ export default function MakeWebhookDetailPage() {
               className="text-base font-semibold bg-transparent border-0 border-b-2 border-dashed border-muted-foreground/30 hover:border-primary focus:border-primary focus:border-solid outline-none px-1 py-0.5 -ml-1 min-w-0 flex-1"
             />
             <PencilSimple size={15} weight="regular" className="text-muted-foreground/60 group-hover:text-primary transition-colors flex-shrink-0" aria-hidden="true" />
-            {savingLabel && <span className="text-xs text-muted-foreground">guardando…</span>}
+            {savingLabel && <span className="text-xs text-muted-foreground">Guardando…</span>}
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
             Conector Make · {hook.total_received} recibidos · {hook.total_created} leads creados · {hook.total_errors} errores
@@ -344,7 +344,7 @@ export default function MakeWebhookDetailPage() {
                   'bg-warning-soft text-warning-soft-foreground'
                 }`}>{d.result}</span>
                 <span className="text-muted-foreground tabular-nums">{new Date(d.received_at).toLocaleString('es-ES')}</span>
-                {d.lead_id && <a href={rutaApp(`/leads/${d.lead_id}`)} className="text-primary underline">lead #{d.lead_id}</a>}
+                {d.lead_id && <a href={rutaApp(`/leads/${d.lead_id}`)} className="text-primary underline">Lead #{d.lead_id}</a>}
                 {/* #627: un envío aceptado con nota es uno que entró sin mapeo: aviso, no error. */}
                 {d.error_message && <span className={`${d.result === 'accepted' ? 'text-warning' : 'text-destructive'} truncate`} title={d.error_message}>· {d.error_message}</span>}
               </div>
