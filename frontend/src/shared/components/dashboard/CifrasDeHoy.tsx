@@ -188,13 +188,16 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
                     onClick={() => navigate('/leads?qf=sin-gestora')}
                   />
                 )}
-                {Number(today.inactivos || 0) > 0 && <Alerta
-                  cifra={Number(today.inactivos || 0)}
-                  texto="Sin actividad"
-                  ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
-                  onClick={() => navigate('/leads?qf=sin-actividad')}
-                />
+                {Number(today.inactivos || 0) > 0 && (
+                  <Alerta
+                    cifra={Number(today.inactivos || 0)}
+                    texto="Sin actividad"
+                    ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
+                    onClick={() => navigate('/leads?qf=sin-actividad')}
+                  />
+                )}
               </span>
+              )}
             </span>
           )}
           ayuda="Prospectos entrados este mes, por su fecha de solicitud."
