@@ -36,8 +36,8 @@ let colaborador;
 let lead;
 const TZ = process.env.TZ;
 
-const generar = (project_id, year, month) => request.post('/api/payroll/periods/generate').set(yo)
-  .send({ project_id, user_id: U.cobra.id, year, month });
+const generar = (project_id, year, month, user_id = U.cobra.id) => request.post('/api/payroll/periods/generate').set(yo)
+  .send({ project_id, user_id, year, month });
 const cerrar = (id) => request.post(`/api/payroll/periods/${id}/close`).set(yo);
 const pagar = (id, fecha_pago = '2026-10-31') => request.post(`/api/payroll/periods/${id}/pay`).set(yo).send({ fecha_pago });
 const egresos = () => q(`SELECT project_id, importe FROM expenses WHERE project_id = ANY($1::int[]) AND categoria = 'nomina' ORDER BY project_id`, [P]);
@@ -47,14 +47,16 @@ beforeAll(async () => {
     P.push((await one('INSERT INTO projects (nombre, slug, webhook_api_key) VALUES ($1, $2, $3) RETURNING id',
       [`${MARCA} ${c}`, `${MARCA.toLowerCase()}-${c}`, `${MARCA}-k-${c}`])).id);
   }
-  for (const [c, role] of [['super', 'superadmin'], ['cobra', 'gestor']]) {
+  // La tocaya se llama igual que «cobra».
+  for (const [c, role, nombre = c] of [['super', 'superadmin'], ['cobra', 'gestor'], ['tocaya', 'gestor', 'cobra']]) {
     U[c] = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', $3) RETURNING id, role`,
-      [`${MARCA} ${c}`, `${c}@${MARCA.toLowerCase()}.test`, role]);
+      [`${MARCA} ${nombre}`, `${c}@${MARCA.toLowerCase()}.test`, role]);
   }
   yo = { Authorization: `Bearer ${jwt.sign({ userId: U.super.id, role: U.super.role }, process.env.JWT_SECRET, { expiresIn: '10m' })}` };
   for (const p of P) {
     await q('INSERT INTO payroll_plans (project_id, user_id, modo_fijo, modo_horas, modo_comisiones) VALUES ($1, $2, 1000, 10, true)', [p, U.cobra.id]);
   }
+  await q('INSERT INTO payroll_plans (project_id, user_id, modo_fijo) VALUES ($1, $2, 700)', [P[0], U.tocaya.id]);
   E.id = (await one('INSERT INTO invoice_issuers (razon_social, nif) VALUES ($1, $2) RETURNING id', [`${MARCA} Empresa`, `B${Date.now().toString().slice(-8)}`])).id;
   colaborador = (await one('INSERT INTO colaboradores (nombre, email) VALUES ($1, $2) RETURNING id', [`${MARCA} colab`, `colab@${MARCA.toLowerCase()}.test`])).id;
 }, 60000);
@@ -72,7 +74,7 @@ afterAll(async () => {
   await q('DELETE FROM commissions WHERE user_id = $1', [U.cobra.id]);
   await q('DELETE FROM conversions WHERE project_id = ANY($1::int[])', [P]);
   if (lead) await q('DELETE FROM leads WHERE id = $1', [lead]);
-  await q('DELETE FROM users WHERE id = ANY($1::int[])', [[U.super.id, U.cobra.id]]);
+  await q('DELETE FROM users WHERE id = ANY($1::int[])', [[U.super.id, U.cobra.id, U.tocaya.id]]);
   await q('DELETE FROM projects WHERE id = ANY($1::int[])', [P]);
   await pool.end();
 }, 60000);
@@ -136,6 +138,51 @@ describe('Nóminas: el mes va del día 1 al último (#1288)', () => {
     expect(Number(body.data.horas_total)).toBe(6);
     expect(Number(body.data.monto_comisiones)).toBe(6);
     expect(Number(body.data.total)).toBe(1066);
+  });
+});
+
+describe('Nóminas: un egreso por nómina, dos a la vez y el total (#1288)', () => {
+  const delMes = async (mes) => (await q(
+    `SELECT importe FROM expenses WHERE project_id = $1 AND categoria = 'nomina' AND concepto LIKE $2 ORDER BY importe`,
+    [P[0], `% ${mes}`])).map((e) => Number(e.importe));
+  const cerrada = async (year, month, user_id) => {
+    const { body } = await generar(P[0], year, month, user_id);
+    await cerrar(body.data.id);
+    return body.data.id;
+  };
+
+  it('dos personas que se llaman igual tienen cada una su egreso', async () => {
+    for (const u of [U.cobra, U.tocaya]) expect((await pagar(await cerrada(2027, 1, u.id))).status).toBe(200);
+    expect(await delMes('2027-01')).toEqual([700, 1000]);
+  });
+
+  it('si el egreso ya se apuntó a mano, no se repite', async () => {
+    await q(`INSERT INTO expenses (project_id, concepto, importe, fecha, categoria) VALUES ($1, $2, 1000, '2027-02-28', 'nomina')`,
+      [P[0], `Nómina ${MARCA} cobra 2027-02`]);
+    expect((await pagar(await cerrada(2027, 2))).status).toBe(200);
+    expect(await delMes('2027-02')).toEqual([1000]);
+  });
+
+  it('generar varias veces a la vez da el mismo periodo, sin 500', async () => {
+    const rs = await Promise.all(Array.from({ length: 5 }, () => generar(P[0], 2027, 3)));
+    expect(rs.filter((r) => r.status >= 300).map((r) => r.status)).toEqual([]);
+    expect(new Set(rs.map((r) => r.body.data.id)).size).toBe(1);
+  });
+
+  it('pagar dos veces a la vez: una se paga, la otra es un 409, y hay un egreso', async () => {
+    const id = await cerrada(2027, 4);
+    const rs = await Promise.all([pagar(id), pagar(id)]);
+    expect(rs.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await delMes('2027-04')).toEqual([1000]);
+  });
+
+  it('el total es la suma de las partes que se ven: 100 + 3,01 = 103,01', async () => {
+    await q('UPDATE payroll_plans SET modo_fijo = 100, modo_horas = 4.02 WHERE user_id = $1', [U.tocaya.id]);
+    await q(`INSERT INTO work_hours (project_id, user_id, fecha, horas) VALUES ($1, $2, '2027-05-03', 0.75)`, [P[0], U.tocaya.id]);
+    for (const vez of ['al crearlo', 'al recalcularlo']) {
+      const { body: { data } } = await generar(P[0], 2027, 5, U.tocaya.id);
+      expect([data.fijo, data.monto_horas, data.total], vez).toEqual(['100.00', '3.01', '103.01']);
+    }
   });
 });
 

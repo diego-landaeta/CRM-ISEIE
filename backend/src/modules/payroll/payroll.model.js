@@ -106,12 +106,20 @@ export function diasDelMes(year, month) {
   return { desde: `${mes}-01`, hasta: `${mes}-${ultimo}` };
 }
 
+/**
+ * El total, sumando cada parte ya a céntimos, como se guarda y como se ve: sin
+ * esto, 100 + 3,01 salía 103,02 (#1288).
+ */
+const sumaDePartes = (...partes) => partes.map((p) => `${p}::numeric(12,2)`).join(' + ');
+
 // Calcula y crea/actualiza un periodo (idempotente). Solo si esta abierto.
 export async function generatePeriod({ projectId, userId, year, month, calledBy }) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    const planRes = await client.query(`SELECT * FROM payroll_plans WHERE project_id = $1 AND user_id = $2 AND active = true`, [projectId, userId]);
+    // Con el plan bloqueado, dos a la vez van de una en una: la segunda recalcula
+    // el periodo de la primera en vez de chocar al crearlo (#1288).
+    const planRes = await client.query(`SELECT * FROM payroll_plans WHERE project_id = $1 AND user_id = $2 AND active = true FOR UPDATE`, [projectId, userId]);
     const plan = planRes.rows[0];
     if (!plan) {
       await client.query('ROLLBACK');
@@ -139,7 +147,8 @@ export async function generatePeriod({ projectId, userId, year, month, calledBy 
     const precioHora = Number(plan.modo_horas || 0);
     const montoHoras = horasTotal * precioHora;
 
-    const existing = await client.query(`SELECT id, estado FROM payroll_periods WHERE project_id = $1 AND user_id = $2 AND periodo_year = $3 AND periodo_month = $4`, [projectId, userId, year, month]);
+    // Bloqueado también: si alguien lo está cerrando, no se recalcula por encima.
+    const existing = await client.query(`SELECT id, estado FROM payroll_periods WHERE project_id = $1 AND user_id = $2 AND periodo_year = $3 AND periodo_month = $4 FOR UPDATE`, [projectId, userId, year, month]);
     if (existing.rows[0] && existing.rows[0].estado !== 'abierto') {
       await client.query('ROLLBACK');
       // Previsto: la pantalla lo cuenta aparte, no como un fallo del sistema (#1288).
@@ -150,21 +159,20 @@ export async function generatePeriod({ projectId, userId, year, month, calledBy 
       const aRes = await client.query(`SELECT COALESCE(SUM(importe),0) as t FROM payroll_adjustments WHERE period_id = $1`, [existing.rows[0].id]);
       ajustes = Number(aRes.rows[0].t);
     }
-    const total = fijo + montoHoras + montoComisiones + ajustes;
     const detalle = { plan, horasTotal, precioHora, fijo, montoHoras, montoComisiones, ajustes, calculatedAt: new Date().toISOString() };
 
     let row;
     if (existing.rows[0]) {
       const r = await client.query(
-        `UPDATE payroll_periods SET fijo=$1, horas_total=$2, precio_hora=$3, monto_horas=$4, monto_comisiones=$5, ajustes=$6, total=$7, detalle=$8, updated_at=NOW()
-          WHERE id = $9 RETURNING *`,
-        [fijo, horasTotal, precioHora || null, montoHoras, montoComisiones, ajustes, total, JSON.stringify(detalle), existing.rows[0].id]);
+        `UPDATE payroll_periods SET fijo=$1, horas_total=$2, precio_hora=$3, monto_horas=$4, monto_comisiones=$5, ajustes=$6, total=${sumaDePartes('$1', '$4', '$5', '$6')}, detalle=$7, updated_at=NOW()
+          WHERE id = $8 RETURNING *`,
+        [fijo, horasTotal, precioHora || null, montoHoras, montoComisiones, ajustes, JSON.stringify(detalle), existing.rows[0].id]);
       row = r.rows[0];
     } else {
       const r = await client.query(
         `INSERT INTO payroll_periods (project_id, user_id, periodo_year, periodo_month, fijo, horas_total, precio_hora, monto_horas, monto_comisiones, ajustes, total, detalle)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
-        [projectId, userId, year, month, fijo, horasTotal, precioHora || null, montoHoras, montoComisiones, 0, total, JSON.stringify(detalle)]);
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,${sumaDePartes('$5', '$8', '$9', '$10')},$11) RETURNING *`,
+        [projectId, userId, year, month, fijo, horasTotal, precioHora || null, montoHoras, montoComisiones, 0, JSON.stringify(detalle)]);
       row = r.rows[0];
     }
     await client.query('COMMIT');
@@ -179,6 +187,10 @@ export async function closePeriod(id, userId) {
   const { rows } = await query(`UPDATE payroll_periods SET estado = 'cerrado', cerrado_por = $2, cerrado_at = NOW(), updated_at = NOW() WHERE id = $1 AND estado = 'abierto' RETURNING *`, [id, userId]);
   return rows[0] || null;
 }
+// La nota del egreso automático lleva el número de la nómina: es lo único que en
+// `expenses` dice de cuál es.
+const NOTA_EGRESO = 'Generado automáticamente al pagar período de nómina #';
+
 /** Solo se paga lo cerrado: el importe de un periodo abierto aún puede cambiar (#1288). */
 export async function payPeriod(id, fechaPago) {
   const { rows } = await query(`UPDATE payroll_periods SET estado = 'pagado', fecha_pago = $2, updated_at = NOW() WHERE id = $1 AND estado = 'cerrado' RETURNING *`, [id, fechaPago]);
@@ -191,15 +203,20 @@ export async function payPeriod(id, fechaPago) {
   }
 
   // Hook F↔B: al marcar nómina como pagada, generar Expense categoria='nomina'.
-  // Idempotente por concepto unique.
   try {
     const { rows: ctx } = await query(`SELECT u.nombre AS user_nombre FROM users u WHERE u.id = $1`, [period.user_id]);
     if (ctx[0]) {
       const concepto = `Nómina ${ctx[0].user_nombre} ${period.periodo_year}-${String(period.periodo_month).padStart(2, '0')}`;
-      // Con el campus: quien cobra en dos tiene un egreso en cada uno (#1288).
+      const nota = `${NOTA_EGRESO}${id}`;
+      // Con el campus: quien cobra en dos tiene un egreso en cada uno. Y el que
+      // salió de otra nómina no cuenta: es de alguien que se llama igual. Uno
+      // apuntado a mano sí, para no repetirlo (#1288).
       const { rows: existing } = await query(
-        `SELECT id FROM expenses WHERE categoria = 'nomina' AND concepto = $1 AND project_id = $2 LIMIT 1`,
-        [concepto, period.project_id]
+        `SELECT id FROM expenses
+          WHERE categoria = 'nomina' AND concepto = $1 AND project_id = $2
+            AND (notas IS NULL OR notas = $3 OR NOT starts_with(notas, $4))
+          LIMIT 1`,
+        [concepto, period.project_id, nota, NOTA_EGRESO]
       );
       if (!existing[0]) {
         await query(
@@ -210,7 +227,7 @@ export async function payPeriod(id, fechaPago) {
             concepto,
             Number(period.total),
             fechaPago || null,
-            `Generado automáticamente al pagar período de nómina #${id}`,
+            nota,
           ]
         );
         logger.info({ payrollPeriodId: id }, 'nómina pagada → expense generado');

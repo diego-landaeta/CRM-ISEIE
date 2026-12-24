@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
+import { render, renderHook, act, screen, fireEvent, cleanup, waitFor, within } from '@testing-library/react';
 
 /*
   #1288 · Nóminas avisa cuando algo falla y pregunta antes de borrar horas, y en
@@ -9,7 +9,7 @@ import { render, screen, fireEvent, cleanup, waitFor, within } from '@testing-li
 */
 
 const { api, toast } = vi.hoisted(() => ({
-  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn() }, toast: vi.fn(),
+  api: { get: vi.fn(), post: vi.fn(), delete: vi.fn(), put: vi.fn(), patch: vi.fn() }, toast: vi.fn(),
 }));
 const PROYECTO = { id: 7, nombre: 'Campus de prueba' };
 const CONTEXTO = { projects: [PROYECTO], activeProject: PROYECTO, activeIssuerId: null };
@@ -20,6 +20,7 @@ vi.mock('@/contexts/ProjectContext', () => ({ useProjectContext: () => CONTEXTO 
 vi.mock('@/shared/components/ui/VerRecorrido', () => ({ default: () => null }));
 
 const { default: PayrollPage } = await import('@/modules/payroll/pages/PayrollPage');
+const { default: useMessages } = await import('@/modules/messages/hooks/useMessages');
 const { default: ChatInput } = await import('@/modules/messages/components/ChatInput');
 
 const plan = (user_id, user_nombre, extra) => ({ id: user_id, user_id, user_nombre, modo_fijo: 100, modo_horas: 10, modo_comisiones: false, active: true, ...extra });
@@ -31,7 +32,7 @@ beforeEach(() => {
   planes = [plan(1, 'Uno'), plan(2, 'Dos')];
   periodos = [periodo(11, 'abierto'), periodo(12, 'cerrado')];
   for (const f of [...Object.values(api), toast]) f.mockReset();
-  for (const m of ['post', 'delete', 'put']) api[m].mockResolvedValue({ success: true });
+  for (const m of ['post', 'delete', 'put', 'patch']) api[m].mockResolvedValue({ success: true });
   api.get.mockImplementation(async (url) => {
     if (url.startsWith('/payroll/plans')) return { success: true, data: planes };
     if (url.startsWith('/payroll/periods')) return { success: true, data: periodos };
@@ -118,6 +119,68 @@ describe('Nóminas › cerrar, pagar y borrar horas (#1288)', () => {
   });
 });
 
+describe('Nóminas › un doble clic es una sola petición (#1288)', () => {
+  it.each([
+    ['Cerrar', '/payroll/periods/11/close'],
+    ['Pagar', '/payroll/periods/12/pay'],
+    ['Generar/recalcular periodos', '/payroll/periods/generate'],
+  ])('%s', async (nombre, ruta) => {
+    planes = [plan(1, 'Uno')];
+    // Como el servidor: la segunda llega cuando ya está hecho.
+    let soltar;
+    api.post.mockImplementationOnce(() => new Promise((ok) => { soltar = () => ok({ success: true }); }));
+    api.post.mockRejectedValue(fallo('Ya está hecho', 'PERIODO_YA_PAGADO'));
+    await enPestana('Periodos');
+    const boton = (await screen.findAllByRole('button', { name: nombre }))[0];
+    fireEvent.click(boton);
+    fireEvent.click(boton);
+    expect(api.post).toHaveBeenCalledTimes(1);
+    expect(boton).toBeDisabled();
+    soltar();
+    await waitFor(() => expect(cargas('/payroll/periods')).toBe(2));
+    expect(api.post.mock.calls.map(([u]) => u)).toEqual([ruta]);
+    expect(toast.mock.calls.filter(([a]) => a.variant === 'destructive')).toEqual([]);
+    // Y al terminar se puede seguir.
+    await waitFor(() => expect(screen.getAllByRole('button', { name: nombre })[0]).toBeEnabled());
+  });
+});
+
+describe('Nóminas › al cambiar de ámbito (#1288)', () => {
+  const TODOS = { id: -1, nombre: 'Todos los proyectos' };
+  afterEach(() => { Object.assign(CONTEXTO, { activeProject: PROYECTO, activeIssuerId: null }); });
+
+  // «Todos» y una empresa llevan el mismo proyecto (-1): solo cambia la empresa.
+  it.each([['Planes', '/payroll/plans'], ['Periodos', '/payroll/periods'], ['Horas', '/payroll/hours']])(
+    '%s: de «Todos» a una empresa vuelve a pedir la lista', async (nombre, ruta) => {
+      Object.assign(CONTEXTO, { activeProject: TODOS, activeIssuerId: null });
+      const { rerender } = render(<PayrollPage />);
+      fireEvent.click(screen.getByRole('button', { name: nombre }));
+      await waitFor(() => expect(cargas(ruta)).toBeGreaterThan(0));
+      expect(cargas(`${ruta}?issuerId=3`)).toBe(0);
+      CONTEXTO.activeIssuerId = 3;
+      rerender(<PayrollPage />);
+      await waitFor(() => expect(cargas(`${ruta}?issuerId=3`)).toBe(1));
+    });
+
+  it('si la lista de antes llega tarde, no pisa la nueva', async () => {
+    let tarde;
+    const usuarios = { success: true, data: [] };
+    api.get.mockImplementation((url) => {
+      if (url.includes('issuerId=3')) return Promise.resolve({ success: true, data: [plan(1, 'De la empresa')] });
+      if (url.startsWith('/payroll/plans')) return new Promise((ok) => { tarde = () => ok({ success: true, data: [plan(2, 'De otra')] }); });
+      return Promise.resolve(usuarios);
+    });
+    Object.assign(CONTEXTO, { activeProject: TODOS, activeIssuerId: null });
+    const { rerender } = render(<PayrollPage />);
+    CONTEXTO.activeIssuerId = 3;
+    rerender(<PayrollPage />);
+    await screen.findAllByText('De la empresa');
+    await act(async () => { tarde(); });
+    expect(screen.queryByText('De otra')).toBeNull();
+    expect(screen.getAllByText('De la empresa').length).toBeGreaterThan(0);
+  });
+});
+
 describe('Mensajes › adjuntar un producto (#1288)', () => {
   const escribir = (texto) => fireEvent.change(screen.getByPlaceholderText('Escribe un mensaje'), { target: { value: texto } });
 
@@ -140,5 +203,57 @@ describe('Mensajes › adjuntar un producto (#1288)', () => {
     escribir('Hola');
     fireEvent.click(screen.getByTitle('Enviar (Enter)'));
     await waitFor(() => expect(onSend).toHaveBeenCalledWith('Hola', undefined));
+  });
+});
+
+describe('Mensajes › demasiado largo o sin enviar (#1288)', () => {
+  const caja = () => screen.getByPlaceholderText('Escribe un mensaje');
+  const escribir = (texto) => fireEvent.change(caja(), { target: { value: texto } });
+  const enviar = () => fireEvent.click(screen.getByTitle('Enviar (Enter)'));
+  const adjuntar = async () => {
+    fireEvent.click(screen.getAllByRole('button')[0]);
+    fireEvent.click(await screen.findByText('Producto'));
+    fireEvent.click(await screen.findByText('Curso de prueba'));
+  };
+  const COLA = '\n\nProducto: Curso de prueba (Campus de prueba)'.length;
+
+  it('avisa de cuánto sobra contando el producto, y no lo envía', async () => {
+    const onSend = vi.fn().mockResolvedValue(undefined);
+    render(<ChatInput onSend={onSend} />);
+    escribir('a'.repeat(5000));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await adjuntar();
+    expect(screen.getByRole('alert')).toHaveTextContent(`Sobran ${COLA} caracteres`);
+    enviar();
+    fireEvent.keyDown(caja(), { key: 'Enter' });
+    expect(onSend).not.toHaveBeenCalled();
+    // Recortado, cabe justo y sale.
+    escribir('a'.repeat(5000 - COLA));
+    expect(screen.queryByRole('alert')).toBeNull();
+    enviar();
+    await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+    expect(onSend.mock.calls[0][0]).toHaveLength(5000);
+  });
+
+  it('si el envío falla lo dice, y deja el texto y el producto', async () => {
+    const onSend = vi.fn().mockRejectedValue(fallo('No participas en esta conversación'));
+    render(<ChatInput onSend={onSend} />);
+    await adjuntar();
+    escribir('Mira este');
+    enviar();
+    await waitFor(() => expect(toast).toHaveBeenCalledWith({
+      title: 'No se ha enviado el mensaje', description: 'No participas en esta conversación', variant: 'destructive',
+    }));
+    expect(caja()).toHaveValue('Mira este');
+    expect(screen.getByText('Curso de prueba (Campus de prueba)')).toBeInTheDocument();
+    await waitFor(() => expect(caja()).toBeEnabled());
+  });
+
+  it('un «no» del servidor sin excepción también es un fallo', async () => {
+    api.post.mockResolvedValue({ success: false, error: 'Falta el campus' });
+    const { result } = renderHook(() => useMessages(4));
+    await act(async () => {
+      await expect(result.current.send('Hola')).rejects.toMatchObject({ data: { error: 'Falta el campus' } });
+    });
   });
 });
