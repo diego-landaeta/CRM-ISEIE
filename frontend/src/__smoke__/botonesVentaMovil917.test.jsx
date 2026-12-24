@@ -97,10 +97,11 @@ describe('Ficha del prospecto: la fila de botones de cada venta cabe en el móvi
       expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'sm:justify-end']));
       const cabecera = fila.parentElement;
       expect(clases(cabecera)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'sm:flex-row', 'sm:justify-between']));
-      // El bloque del programa puede encogerse y su línea de etiquetas salta.
+      // El bloque del programa puede encogerse; el título, solo en su línea, salta por palabras.
       const programa = cabecera.firstElementChild;
       expect(clases(programa)).toEqual(expect.arrayContaining(['min-w-0', 'sm:flex-1', 'sm:min-w-[12rem]']));
-      expect(clases(programa.firstElementChild)).toContain('flex-wrap');
+      expect(programa.firstElementChild.tagName).toBe('H3');
+      expect(clases(programa.firstElementChild)).not.toContain('whitespace-nowrap');
     }
   });
 });

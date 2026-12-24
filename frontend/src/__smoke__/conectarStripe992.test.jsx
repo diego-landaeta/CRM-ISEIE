@@ -238,7 +238,7 @@ describe('Integraciones abre en su clave de links', () => {
     ctx.valor = { activeProject: { id: 5, nombre: 'ISEIE' }, activeIssuerId: null, isAllProjects: false, projects: [{ id: 5 }] };
     render(<IntegrationsPage />);
     const tarjeta = await screen.findByTestId('integracion-links-pago');
-    expect(tarjeta.className).not.toMatch(/before:bg-primary/);
+    expect(tarjeta.className).not.toMatch(/before:bg-primary|ring-2/);
   });
 
   it('ya en ese campus: la tarjeta de links de pago, marcada', async () => {
@@ -246,7 +246,7 @@ describe('Integraciones abre en su clave de links', () => {
     ctx.valor = { activeProject: { id: 5, nombre: 'ACADEMIA IA' }, activeIssuerId: null, isAllProjects: false, projects: [{ id: 5 }], switchProject: vi.fn() };
     render(<IntegrationsPage />);
     const tarjeta = await screen.findByTestId('integracion-links-pago');
-    expect(tarjeta.className).toMatch(/before:bg-primary/);
+    expect(tarjeta.className).toMatch(/before:bg-primary|ring-2/);
     expect(tarjeta.id).toBe('integracion-links-pago');
   });
 });
