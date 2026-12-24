@@ -65,7 +65,7 @@ describe('los links creados en Stripe', () => {
     expect(within(fila).getByText('Creado en Stripe')).toBeTruthy();
     expect(within(fila).getByText('Activo')).toBeTruthy();
     expect(fila.textContent).toMatch(/450,00/);
-    expect(fila.textContent).toMatch(/admite códigos promocionales/);
+    expect(fila.textContent).toMatch(/Admite códigos promocionales/);
     expect(fila.textContent).toMatch(/2 cobros/);
     expect(fila.textContent).toMatch(/1 por vincular/);
     expect(get).toHaveBeenCalledWith('/links-pago/externos', { params: { projectId: 1 } });
