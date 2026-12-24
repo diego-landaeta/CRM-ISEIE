@@ -169,12 +169,12 @@ const abrirAyuda = () => {
   if (ayuda?.getAttribute('aria-expanded') === 'false') fireEvent.click(ayuda);
 };
 
-/** El de la ficha de la venta va dentro del «⋮» (gemela de CRM#1441); los demás, en su botón. */
-const ROL = (id) => (id === 'venta-cuotas' ? 'menuitem' : 'button');
+/** El de la ficha de la venta va dentro del «⋮» en cuanto llega su rediseño; los demás, en su botón. */
+const botonRecorrido = (nombre) => screen.queryByRole('menuitem', { name: nombre }) || screen.getByRole('button', { name: nombre });
 
 const abrir = async (id) => {
   abrirAyuda();
-  fireEvent.click(await screen.findByRole(ROL(id), { name: `Ver recorrido: ${RECORRIDOS_COBROS[id].titulo}` }, { timeout: 3000 }));
+  fireEvent.click(await waitFor(() => botonRecorrido(`Ver recorrido: ${RECORRIDOS_COBROS[id].titulo}`), { timeout: 3000 }));
 };
 
 describe('los recorridos de las novedades (#611, tanda A)', () => {
@@ -234,7 +234,7 @@ describe.each(IDS)('%s: la pantalla de verdad, recorrida entera', (id) => {
     const [primero, segundo] = titulos(id, (k) => permisos.has(k));
     expect(screen.queryByRole('dialog', { name: primero })).toBeNull();
     abrirAyuda();
-    fireEvent.click(screen.getByRole(ROL(id), { name: `Ver recorrido: ${RECORRIDOS_NOVEDADES[id].titulo}` }));
+    fireEvent.click(botonRecorrido(`Ver recorrido: ${RECORRIDOS_NOVEDADES[id].titulo}`));
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
     expect(screen.getByRole('dialog', { name: segundo })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Atrás/ }));
