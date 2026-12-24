@@ -137,7 +137,7 @@ export default function LinksDePagoPage() {
         )}
       />
 
-      <div className="px-4 lg:px-6 [&>*]:my-4">
+      <div className="space-y-4 px-4 lg:px-6 [&:not(:empty)]:py-4 [&>*]:my-0">
       {conectar?.activo === false && <AvisoCobroAutoApagado motivo={conectar.motivo} />}
       {conectar?.activo === true && Array.isArray(conectar.campus) && conectar.campus.length > 0 && (
         <AvisoConectarStripe campus={conectar.campus} proyectos={projects} />

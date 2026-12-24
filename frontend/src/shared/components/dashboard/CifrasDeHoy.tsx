@@ -163,7 +163,7 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
         detalle={(
           <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
             <span>este mes · {numero(today?.nuevos_hoy || 0)} hoy</span>
-            <span data-recorrido="hoy-alertas" className="inline-flex items-center gap-1.5">
+            <span data-recorrido="hoy-alertas" className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
               <Alerta
                 cifra={Number(stats?.sin_asignar || 0)}
                 texto="sin gestora"
@@ -185,7 +185,7 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
         <Tarjeta
           titulo="Ventas nuevas"
           cifra={numero(mes.ventas)}
-          detalle={`${euros(mes.vendido)} vendidos · este mes`}
+          detalle={`${euros(mes.vendido)} este mes`}
           ayuda="Ventas cerradas este mes, por su fecha de venta."
         />
       )}

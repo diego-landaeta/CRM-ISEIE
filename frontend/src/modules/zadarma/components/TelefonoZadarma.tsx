@@ -253,7 +253,7 @@ export default function TelefonoZadarma() {
   // En llamada mandan los botones de la llamada, aunque se estuviera mirando el historial.
   const enHistorial = historial && !enLlamada && !!actual;
   const estado = {
-    conectando: 'Conectando…', listo: 'Listo para llamar', marcando: 'Llamando…', entrante: 'Te están llamando', hablando: `Hablando · ${reloj(segundos)}`,
+    conectando: 'Conectando…', listo: ocupada ? 'Línea ocupada' : 'Listo para llamar', marcando: 'Llamando…', entrante: 'Te están llamando', hablando: `Hablando · ${reloj(segundos)}`,
   }[fase];
   const redondo = 'h-12 w-12 rounded-full inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-40';
   const punto = error && fase === 'conectando' ? 'bg-destructive' : ocupada && !enLlamada ? 'bg-warning'

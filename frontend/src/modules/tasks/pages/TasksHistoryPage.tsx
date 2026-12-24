@@ -170,7 +170,7 @@ export default function TasksHistoryPage() {
         backLabel="Volver al tablero"
         actions={(
           <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-            <Button variant="ghost" size="icon" onClick={cargar} aria-label="Recargar">
+            <Button variant="outline" size="icon" onClick={cargar} aria-label="Recargar">
               <ArrowClockwise size={16} />
             </Button>
           </div>

@@ -165,7 +165,7 @@ export default function RegistroPage() {
           : 'Todo, incluidos los sucesos del sistema: tareas programadas, webhooks y errores.'}
         actions={(
           <>
-            <Button variant="ghost" size="icon" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
+            <Button variant="outline" size="icon" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
               <ArrowClockwise size={16} aria-hidden="true" className={cargando ? 'animate-spin' : ''} />
             </Button>
             <Button onClick={descargar} disabled={bajando || !filas.length} aria-label="Descargar CSV">

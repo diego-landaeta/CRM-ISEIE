@@ -113,8 +113,8 @@ export default function VerRecorrido({ id, compacto = false, soloIcono = false, 
         className={soloIcono
           ? 'inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'
           : compacto
-          ? 'inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted max-sm:h-8 max-sm:border-transparent max-sm:bg-transparent max-sm:px-2 max-sm:text-muted-foreground'
-          : 'inline-flex items-center gap-1.5 h-8 px-2 2xl:px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted max-sm:border-transparent max-sm:bg-transparent max-sm:text-muted-foreground'}
+          ? 'inline-flex items-center gap-1 h-7 px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted max-sm:h-8 max-sm:w-8 max-sm:justify-center max-sm:px-0 max-sm:text-muted-foreground'
+          : 'inline-flex items-center gap-1.5 h-8 px-2 2xl:px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted max-sm:w-8 max-sm:justify-center max-sm:px-0 max-sm:text-muted-foreground'}
       >
         {/* Rediseño #1441: en la cabecera, solo la brújula salvo en pantallas anchas
             (el nombre sigue en el aria-label y al pasar el ratón). */}

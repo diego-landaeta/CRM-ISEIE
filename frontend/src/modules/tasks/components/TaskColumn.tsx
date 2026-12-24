@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import { Plus, ListChecks } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react';
 import { TaskCard } from './TaskCard';
 import type { Task, TaskStatus } from '../types';
 
@@ -121,10 +121,13 @@ export function TaskColumn({
         ))}
         {dropIndex === tasks.length && tasks.length > 0 && linea}
         {tasks.length === 0 && (
-          <div className="border-2 border-dashed border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
-            <ListChecks size={20} className="mx-auto mb-1 opacity-40" />
-            {dropIndex !== null ? 'Suelta aquí' : 'Sin tareas'}
-          </div>
+          dropIndex !== null ? (
+            <div className="rounded-md border border-dashed border-primary/50 py-6 text-center text-sm text-muted-foreground">
+              Suelta aquí
+            </div>
+          ) : (
+            <p className="px-2 py-3 text-sm text-tenue">Sin tareas</p>
+          )
         )}
       </div>
     </section>

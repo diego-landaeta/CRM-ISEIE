@@ -1364,6 +1364,10 @@ export default function Sidebar({ collapsed = false, onToggleCollapsed, onNaviga
           {logo('h-7 w-7')}
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          {/* En el PC va sobre el menú; aquí, la primera fila: sin ella no se podía llamar desde el móvil. */}
+          <Suspense fallback={null}>
+            <BotonTelefono claseFila={FILA_MOVIL} onAbrir={onNavigate} />
+          </Suspense>
           {contenidoDelMenu}
           <div className="py-2" role="group" aria-labelledby="mas-cuenta">
             <p id="mas-cuenta" className={ROTULO_MAS}>Cuenta</p>

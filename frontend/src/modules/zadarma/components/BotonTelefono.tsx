@@ -8,12 +8,14 @@ interface Props {
   /** En el menú lateral va ancho y con su nombre: el icono de la cabecera no se encontraba (Diego, 23/12). */
   enMenu?: boolean;
   plegado?: boolean;
+  /** En el «Más» del móvil: una fila como las demás, con las clases del menú. */
+  claseFila?: string;
   /** En el móvil, cierra el menú al abrir el teléfono. */
   onAbrir?: () => void;
 }
 
 /** «Teléfono», en la cabecera y en el menú: escribir un número y llamar. Solo para quien tiene extensión de Zadarma en algún campus. */
-export default function BotonTelefono({ enMenu = false, plegado = false, onAbrir }: Props) {
+export default function BotonTelefono({ enMenu = false, plegado = false, claseFila, onAbrir }: Props) {
   const { can } = usePermission();
   const permiso = can('zadarma.llamar');
   const [puede, setPuede] = useState(false);
@@ -24,6 +26,14 @@ export default function BotonTelefono({ enMenu = false, plegado = false, onAbrir
     return () => { vivo = false; };
   }, [permiso]);
   if (!puede) return null;
+  if (claseFila) {
+    return (
+      <button type="button" onClick={() => { abrirTelefono(); onAbrir?.(); }} aria-label="Llamar por teléfono" className={`${claseFila} w-full text-left`}>
+        <Phone size={16} weight="regular" className="flex-shrink-0 text-tenue" />
+        <span className="truncate">Teléfono</span>
+      </button>
+    );
+  }
   if (enMenu) {
     return (
       <button type="button" onClick={() => { abrirTelefono(); onAbrir?.(); }} aria-label="Llamar por teléfono" title="Llamar a un número"
