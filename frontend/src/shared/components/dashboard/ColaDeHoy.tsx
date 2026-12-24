@@ -395,27 +395,8 @@ export default function ColaDeHoy({ projectId = null, projectIds = null, onAbrir
           </span>
         )}
       </div>
-      {/* Móvil: los mismos filtros, en chips de 28 px. */}
-      <div role="tablist" aria-label="Qué ver de la cola" className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2.5 lg:hidden">
-        {pestanas.map((p) => {
-          const on = p.clave === filtro;
-          return (
-            <button
-              key={p.clave}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setFiltro(p.clave)}
-              className={cn(
-                'inline-flex h-7 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] border px-2.5 text-sm transition-colors',
-                on ? 'border-primary bg-info-soft text-primary' : 'border-border bg-card text-muted-foreground',
-              )}
-            >
-              {p.texto} {p.cuenta}
-            </button>
-          );
-        })}
-      </div>
+      {/* Móvil: las mismas pestañas subrayadas, a 16 px del borde (no chips). */}
+      <Pestanas etiqueta="Qué ver de la cola" pestanas={pestanas} activa={filtro} onCambiar={(k) => setFiltro(k as Filtro)} className="px-4 lg:hidden" />
 
       </>)}
       <div className={lado ? 'grid lg:grid-cols-[minmax(0,1fr)_420px]' : undefined}>

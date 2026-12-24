@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MagnifyingGlass, SquaresFour, Users, Package, Receipt, Kanban, UserGear,
-  Power, Command, Plus, ChalkboardTeacher, Invoice, Certificate, GraduationCap,
+  Power, Plus, ChalkboardTeacher, ArrowRight, Lightning, LinkSimple, ChatCircle, NoteBlank, Invoice, Certificate, GraduationCap,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -19,6 +19,10 @@ import { isBetaAllowed } from '@/shared/config/betaConfig';
 import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL, useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { rolesDe } from '@/shared/lib/roles';
 import client from '@/shared/api/client';
+import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
+import { STATUS_LABELS, STATUS_STYLES } from '@/shared/components/ui/StatusBadge';
 
 /*
   El buscador (Ctrl K). Gemela de CRM#591 (ISEIE #335), el que hizo Hugo en
@@ -162,7 +166,6 @@ const VACIO = {
 };
 
 
-const ES_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 export default function CommandPalette() {
   const { user, logout, permissions } = useAuth();
   const navigate = useNavigate();
@@ -179,6 +182,7 @@ export default function CommandPalette() {
   const certifexPanel = useCertifexPanel();
   const pages = useMemo(() => paginasDelBuscador({ user, can, navSections: construirNavSections(certifexPanel) }), [user, can, certifexPanel]);
   const busca = useMemo(() => queBusca({ can, certifexPanel }), [can, certifexPanel]);
+  const linksEncendidos = useLinksPagoEncendidos();
   const [res, setRes] = useState(VACIO);
   const [buscando, setBuscando] = useState(false);
   const catalogos = useRef(new Map());
@@ -324,14 +328,28 @@ export default function CommandPalette() {
     const needle = sinAcentos(texto);
     const casa = (it) => sinAcentos(`${it.label} ${it.sublabel || ''}`).includes(needle);
     const euros = (n) => (n != null && n !== '' ? `${Number(n).toLocaleString('es-ES', { maximumFractionDigits: 2 })} €` : '');
+    // Lo que se hace con la primera persona encontrada, sin abrir antes su ficha (gemela de
+    // CRM#1441): cobrarle, escribirle o apuntarle una nota. Cada una, con el permiso de la ficha.
+    const primera = res.personas[0];
+    const conPersona = primera ? [
+      can('links_pago.crear') && linksEncendidos && { id: 'persona-cobrar', label: `Enviar link de pago a ${primera.nombre}`, icon: LinkSimple, group: 'Acciones', to: `/leads/${primera.id}?accion=cobrar` },
+      primera.telefono && {
+        id: 'persona-whatsapp', label: `Escribir por WhatsApp a ${primera.nombre}`, icon: ChatCircle, group: 'Acciones',
+        run: () => { abrirChatCrm({ leadId: primera.id, telefono: primera.telefono }).then((d) => navigate(d || `/leads/${primera.id}`)); },
+      },
+      { id: 'persona-nota', label: `Añadir nota a ${primera.nombre}`, icon: NoteBlank, group: 'Acciones', to: `/leads/${primera.id}?accion=nota` },
+    ].filter(Boolean) : [];
     // Las personas van DELANTE: quien escribe un nombre o un correo busca a
     // alguien, no una pantalla.
     return [
       ...res.personas.map((l) => ({
         id: `lead-${l.id}`, label: l.nombre || `#${l.id}`, icon: Users, group: 'Personas', to: destinoDePersona(l),
-        // Se dice si ya compró: un cliente y un prospecto vivo no son lo mismo.
-        sublabel: (l.email || l.telefono || `#${l.id}`) + (l.status === 'convertido' ? ' · cliente' : ''),
+        // Se dice si ya compró: un cliente y un prospecto vivo no son lo mismo. El correo o el
+        // teléfono, al lado: dos «Maria Garcia» son indistinguibles sin esto.
+        sublabel: `${l.status === 'convertido' ? 'Cliente' : 'Prospecto'} · ${l.email || l.telefono || `#${l.id}`}`,
+        estado: l.status || null, persona: true,
       })),
+      ...conPersona,
       ...res.productos.map((p) => ({ id: `prod-${p.id}`, label: p.nombre, sublabel: p.codigo || '', icon: Package, group: 'Productos', to: destinoDeProducto(p) })),
       ...res.ventas.map((v) => ({
         id: `venta-${v.id}`, label: `Venta ${v.id}`, icon: Receipt, group: 'Ventas', to: destinoDeVenta(v),
@@ -366,7 +384,7 @@ export default function CommandPalette() {
       ...paginas.filter(casa),
       ...acciones.filter(casa),
     ];
-  }, [q, pages, busca, res]);
+  }, [q, pages, busca, res, can, linksEncendidos, navigate]);
 
   const grouped = useMemo(() => {
     const map = new Map();
@@ -400,6 +418,7 @@ export default function CommandPalette() {
       navigate('/login');
       return;
     }
+    if (typeof it.run === 'function') { it.run(); return; }
     if (it.to) navigate(it.to);
   }
 
@@ -410,6 +429,10 @@ export default function CommandPalette() {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActiveIdx((i) => Math.max(0, i - 1));
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+      // Tab salta a las acciones (las de la persona encontrada, si las hay).
+      const i = flat.findIndex((it) => it.group === 'Acciones');
+      if (i >= 0) { e.preventDefault(); setActiveIdx(i); }
     } else if (e.key === 'Enter') {
       e.preventDefault();
       runItem(flat[activeIdx]);
@@ -420,72 +443,85 @@ export default function CommandPalette() {
 
   let runningIdx = 0;
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-start justify-center pt-20 px-4 bg-black/60 backdrop-blur-sm"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        role="dialog"
-        aria-label="Búsqueda rápida"
-        className="w-full max-w-xl bg-card border border-border rounded-2xl shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
-          <MagnifyingGlass size={16} weight="bold" className="text-muted-foreground flex-shrink-0" />
+    <div role="dialog" aria-label="Búsqueda rápida" className="fixed inset-0 !m-0 z-[60] flex items-start justify-center pt-[110px] max-sm:pt-[12vh]">
+      {/* El velo, del color del texto al 32 %: oscurece sin tapar del todo lo de detrás. */}
+      <div className="absolute inset-0 bg-foreground/[.32]" onClick={() => setOpen(false)} />
+      <div className="relative mx-4 w-full max-w-[640px] overflow-hidden rounded-2xl border border-border bg-card shadow-dialog">
+        {/* La búsqueda: 52 px, letra de 15 y la lupa a 18. */}
+        <div className="flex h-[52px] items-center gap-2.5 border-b border-border px-3 sm:px-[18px]">
+          <MagnifyingGlass size={20} className="flex-shrink-0 text-tenue" />
           <input
             ref={inputRef}
             value={q}
             onChange={(e) => { setQ(e.target.value); setActiveIdx(0); }}
             onKeyDown={onKeyDown}
             placeholder="Buscar personas, ventas, facturas, páginas…"
-            className="flex-1 min-w-0 bg-transparent outline-none text-sm placeholder:text-muted-foreground"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="command-palette-results"
+            aria-activedescendant={flat[activeIdx] ? `command-palette-opcion-${activeIdx}` : undefined}
+            className="h-full min-w-0 w-full bg-transparent text-base outline-none placeholder:text-tenue"
           />
-          {buscando && <span className="hidden sm:inline text-[11px] text-muted-foreground font-mono animate-pulse flex-shrink-0">buscando…</span>}
-          <kbd className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded border border-border bg-muted text-muted-foreground">
+          {buscando && <span className="hidden sm:inline text-xs text-tenue animate-pulse flex-shrink-0">buscando…</span>}
+          <kbd className="hidden sm:inline-flex flex-shrink-0 items-center rounded border border-border bg-card px-1 font-sans text-[11px] font-normal text-tenue">
             Esc
           </kbd>
         </div>
 
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto">
+        {/* Resultados de lado a lado, sin margen alrededor: como las filas de una lista. */}
+        <div ref={listRef} id="command-palette-results" role="listbox" className="max-h-[400px] overflow-y-auto pb-1 sidebar-scroll">
           {flat.length === 0 ? (
-            <div className="px-4 py-10 text-center text-sm text-muted-foreground" role="status">
-              {buscando ? 'Buscando…' : `Sin coincidencias para "${q}"`}
+            <div className="py-10 text-center">
+              <Lightning size={28} weight="regular" className="text-tenue/50 mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground" role="status">
+                {!q ? 'Empieza a escribir para buscar.'
+                  : buscando ? 'Buscando…'
+                    : `No hay resultados para “${q}”`}
+              </p>
+              {q && !buscando && (
+                <p className="text-xs text-tenue mt-1">
+                  Prueba con un nombre, correo, teléfono, número de venta o factura, o el nombre de una pantalla.
+                </p>
+              )}
             </div>
           ) : (
-            grouped.map(([groupLabel, items]) => (
-              <div key={groupLabel} className="py-1">
-                <div className="px-4 pt-2 pb-1 text-xs font-bold text-muted-foreground/70">
-                  {groupLabel}
-                </div>
-                {items.map((it) => {
+            grouped.map(([grupo, items]) => (
+              <div key={grupo}>
+                <p className="px-[18px] pb-1 pt-2.5 text-xs font-medium text-tenue">
+                  {grupo}
+                </p>
+                {items.map((item) => {
                   const idx = runningIdx++;
-                  const isActive = idx === activeIdx;
-                  const Icon = it.icon || SquaresFour;
+                  const Icon = item.icon || ArrowRight;
+                  const active = activeIdx === idx;
                   return (
                     <button
-                      key={it.id}
+                      key={item.id}
+                      id={`command-palette-opcion-${idx}`}
                       data-idx={idx}
+                      role="option"
+                      aria-selected={active}
+                      onClick={() => runItem(item)}
                       onMouseEnter={() => setActiveIdx(idx)}
-                      onClick={() => runItem(it)}
-                      className={`w-full flex items-center gap-3 px-4 py-2 text-sm text-left transition-colors ${
-                        isActive ? 'bg-primary/10 text-primary' : 'text-foreground hover:bg-muted/60'
+                      title={item.title}
+                      className={`flex h-[38px] w-full items-center gap-2.5 px-[18px] text-sm text-foreground transition-colors ${
+                        active ? 'bg-info-soft/50' : 'hover:bg-muted/60'
                       }`}
                     >
-                      <Icon size={16} weight={isActive ? 'duotone' : 'regular'} className="flex-shrink-0" />
-                      <span className="flex-1 min-w-0 truncate">
-                        {it.label}
-                        {/* El correo o el teléfono debajo: dos «Maria Garcia» son
-                            indistinguibles sin esto. */}
-                        {it.sublabel && (
-                          <span className="block truncate text-xs font-normal text-muted-foreground">
-                            {it.sublabel}
-                          </span>
-                        )}
-                      </span>
-                      {isActive && (
-                        <kbd className="text-[11px] font-mono font-semibold px-1 py-0.5 rounded border border-primary/30 bg-primary/10">
-                          ↵
-                        </kbd>
+                      {/* Una persona lleva sus iniciales en gris; lo demás, su icono. */}
+                      {item.persona
+                        ? <Iniciales nombre={item.label} tamano="xs" neutro className="h-[22px] w-[22px] text-xs" />
+                        : <Icon size={16} weight="regular" className="flex-shrink-0 text-tenue" />}
+                      {/* Como en el 360: una línea por resultado; el estado junto al nombre y el detalle, a la derecha. */}
+                      <span className="min-w-0 truncate text-left">{item.label}</span>
+                      {item.estado && (
+                        <span className={`ml-1 inline-flex flex-shrink-0 items-center rounded-full px-2 py-px text-xs font-medium ${STATUS_STYLES[item.estado] || 'bg-muted text-muted-foreground'}`}>
+                          {STATUS_LABELS[item.estado] || item.estado}
+                        </span>
+                      )}
+                      <span className="flex-1" />
+                      {item.sublabel && (
+                        <span className="max-w-[45%] truncate text-xs text-tenue">{item.sublabel}</span>
                       )}
                     </button>
                   );
@@ -495,15 +531,17 @@ export default function CommandPalette() {
           )}
         </div>
 
-        <div className="border-t border-border px-4 py-2 flex items-center justify-between text-xs text-muted-foreground/70 bg-muted/30">
-          <span className="inline-flex items-center gap-1.5">
-            {/* «⌘» solo en Mac; en Windows y Linux es Ctrl (QA, 07/12). */}
-            {ES_MAC ? <Command size={10} /> : 'Ctrl'} + K  para abrir/cerrar
-          </span>
-          <span className="hidden sm:inline-flex items-center gap-2">
-            <span>↑ ↓ navegar</span>
-            <span>↵ seleccionar</span>
-          </span>
+        {/* Footer */}
+        {/* «Esc» ya va arriba, junto a la búsqueda; aquí, moverse, abrir y los atajos. */}
+        <div className="hidden sm:flex items-center gap-4 border-t border-border px-[18px] py-[9px] text-xs text-tenue">
+          <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">↑↓</kbd> moverse</span>
+          <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">Enter</kbd> abrir</span>
+          {flat.some((it) => it.group === 'Acciones')
+            ? <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">Tab</kbd> ver acciones</span>
+            : <span className="flex items-center gap-1"><kbd className="rounded border border-border px-1 font-sans text-[11px] font-normal">?</kbd> atajos</span>}
+          {activeProject?.nombre && (
+            <span className="ml-auto truncate min-w-0">en <strong>{activeProject.nombre}</strong></span>
+          )}
         </div>
       </div>
     </div>
