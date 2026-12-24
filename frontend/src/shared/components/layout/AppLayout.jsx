@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Toaster from './Toaster';
@@ -109,7 +109,11 @@ export default function AppLayout() {
   }, []);
 
   // Cerrar drawer mobile al cambiar de ruta + al pulsar Escape.
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
+  // La dirección cambia al tocar y la pantalla se pinta al terminar de cargar: si mientras
+  // tanto se vuelve a abrir el «Más», ese cambio es el de antes y no lo cierra.
+  const abiertoEn = useRef(null);
+  useEffect(() => { if (mobileOpen) abiertoEn.current = window.location.pathname; }, [mobileOpen]);
+  useEffect(() => { if (window.location.pathname !== abiertoEn.current) setMobileOpen(false); }, [pathname]);
   // El recorrido general en el móvil abre antes el menú (#681, gemela de CRM#1012).
   useEffect(() => {
     const onAbrirMenu = () => setMobileOpen(true);
