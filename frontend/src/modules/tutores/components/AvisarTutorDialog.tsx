@@ -17,7 +17,7 @@
 */
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { PaperPlaneTilt, Warning, X, ClockCounterClockwise } from '@phosphor-icons/react';
+import { Warning, X, ClockCounterClockwise } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { Button } from '@/shared/components/ui/button';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
@@ -66,6 +66,14 @@ export function avisadoEnLaFila(r: { avisado_at?: string | null; avisado_por_nom
 /** Lo que mide de ancho el correo de la plantilla común: 600 px de hoja y 12 de margen a cada lado. */
 export const ANCHO_DEL_CORREO = 624;
 
+/**
+ * El correo como se ve en claro. La plantilla trae sus colores para quien lee en
+ * oscuro; en la vista previa los elegía el tema del ordenador, no el del CRM, y
+ * salía un correo negro dentro de un hueco blanco.
+ */
+export const correoEnClaro = (html: string) =>
+  html.replace(/@media\s*\(prefers-color-scheme:\s*dark\)/g, '@media not all');
+
 /** La escala a la que cabe el correo entero en ese ancho (nunca lo agranda). */
 export const escalaDelCorreo = (ancho: number) =>
   ancho > 0 && ancho < ANCHO_DEL_CORREO ? ancho / ANCHO_DEL_CORREO : 1;
@@ -98,8 +106,8 @@ export function VistaPrevia({ html, titulo = 'Vista previa del correo al tutor' 
   const reducido = escala < 1;
   return (
     <div ref={caja} data-escala={escala.toFixed(3)}
-      className="relative w-full h-[26rem] sm:h-[30rem] overflow-hidden rounded-md border border-border bg-white">
-      <iframe title={titulo} sandbox="" srcDoc={html}
+      className="relative w-full h-[26rem] sm:h-[30rem] lg:h-auto lg:flex-1 lg:min-h-0 overflow-hidden bg-white">
+      <iframe title={titulo} sandbox="" srcDoc={correoEnClaro(html)}
         className="absolute left-0 top-0 border-0 bg-white"
         style={reducido
           ? { width: medida.ancho / escala, height: medida.alto / escala, transform: `scale(${escala})`, transformOrigin: '0 0' }
@@ -186,14 +194,14 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
       <div className="fixed inset-0 !m-0 z-[80] flex items-stretch sm:items-center justify-center sm:p-4">
         <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !enviando && onClose()} />
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId}
-          className="relative bg-card border border-border sm:rounded-lg shadow-2xl w-full sm:max-w-3xl h-full sm:h-auto sm:max-h-[90vh] flex flex-col">
+          className="relative bg-card border border-border sm:rounded-lg shadow-2xl w-full sm:max-w-2xl lg:max-w-5xl h-full sm:h-auto sm:max-h-[90vh] lg:h-[44rem] flex flex-col">
           <div className="flex items-start justify-between gap-3 p-4 border-b border-border shrink-0">
             <div className="min-w-0">
               <h2 id={tituloId} className="font-semibold truncate">
                 Avisar a {aviso?.nombre || 'el tutor'}
               </h2>
               <p className="text-xs text-muted-foreground truncate">
-                {aviso ? `${aviso.email} · ${aviso.mes}` : 'Preparando el correo…'}
+                {aviso ? `Comisiones de ${aviso.mes}` : 'Preparando el correo…'}
               </p>
             </div>
             <button type="button" onClick={onClose} disabled={enviando} aria-label="Cerrar"
@@ -202,7 +210,9 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
             </button>
           </div>
 
-          <div className="p-4 space-y-3 overflow-y-auto flex-1 min-h-0">
+          {/* En escritorio, los datos a la izquierda y el correo entero a la derecha. */}
+          <div className={`flex-1 min-h-0 overflow-y-auto ${aviso ? 'lg:overflow-hidden lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]' : ''}`}>
+            <div className="p-4 space-y-5 lg:overflow-y-auto">
             {error && (
               <p role="alert" className="text-sm rounded-md bg-destructive-soft text-destructive-soft-foreground p-3">{error}</p>
             )}
@@ -213,16 +223,16 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
             {aviso && (
               <>
                 {/* Lo que se le debe y lo que tiene que facturar, antes que el correo. */}
-                <dl className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="rounded-md border border-border p-2.5">
+                <dl className="flex flex-wrap gap-x-10 gap-y-3">
+                  <div>
                     <dt className="text-xs text-muted-foreground">Se le debe</dt>
-                    <dd className="font-semibold tabular-nums">{euros(aviso.pendiente)}</dd>
+                    <dd className="text-lg font-semibold tabular-nums">{euros(aviso.pendiente)}</dd>
                   </div>
-                  <div className="rounded-md border border-border p-2.5">
+                  <div>
                     <dt className="text-xs text-muted-foreground">
                       {varias ? `A facturar, en ${aviso.grupos.length} facturas` : 'A facturar (+ IVA − retención)'}
                     </dt>
-                    <dd className="font-semibold tabular-nums">{euros(aviso.cuenta.total)}</dd>
+                    <dd className="text-lg font-semibold tabular-nums">{euros(aviso.cuenta.total)}</dd>
                   </div>
                 </dl>
 
@@ -240,18 +250,32 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
                   </div>
                 )}
 
-                <label className="block text-xs">
-                  <span className="text-muted-foreground">Asunto</span>
-                  <input value={asunto} onChange={(e) => setAsunto(e.target.value)} maxLength={200} disabled={enviando}
-                    className="mt-1 w-full h-9 px-2.5 rounded-md border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/40" />
-                </label>
-
-                <label className="block text-xs">
-                  <span className="text-muted-foreground">Nota para el tutor (opcional)</span>
-                  <textarea value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} rows={2} disabled={enviando}
-                    placeholder="Una devolución, algo que explicarle… Va en un recuadro dentro del correo."
-                    className="mt-1 w-full px-2.5 py-2 rounded-md border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/40 resize-y" />
-                </label>
+                {/* Como en cualquier correo: de quién sale, a quién va, asunto y nota. */}
+                <div className="space-y-4 text-sm">
+                  {/* Con qué remitente sale y adónde contesta (CRM#1251 / CRM-ISEIE#869). */}
+                  {aviso.remitente && (
+                    <div data-remitente className="break-words">
+                      <p className="text-xs text-muted-foreground mb-0.5">De</p>
+                      <p>{aviso.remitente.nombre}</p>
+                      <p className="text-muted-foreground">{aviso.remitente.email || 'Con el remitente de la marca'}</p>
+                    </div>
+                  )}
+                  <div className="break-words">
+                    <p className="text-xs text-muted-foreground mb-0.5">Para</p>
+                    <p>{aviso.email}</p>
+                  </div>
+                  <label className="block">
+                    <span className="block text-xs text-muted-foreground mb-1">Asunto</span>
+                    <input value={asunto} onChange={(e) => setAsunto(e.target.value)} maxLength={200} disabled={enviando}
+                      className="w-full h-9 px-2.5 rounded-md border border-border bg-background outline-none focus:ring-2 focus:ring-primary/40" />
+                  </label>
+                  <label className="block">
+                    <span className="block text-xs text-muted-foreground mb-1">Nota (opcional)</span>
+                    <textarea value={nota} onChange={(e) => setNota(e.target.value)} maxLength={2000} rows={3} disabled={enviando}
+                      placeholder="Una devolución, algo que explicarle…"
+                      className="block w-full px-2.5 py-2 rounded-md border border-border bg-background outline-none focus:ring-2 focus:ring-primary/40 resize-y" />
+                  </label>
+                </div>
 
                 {!aviso.tieneIban && (
                   <p className="text-xs flex gap-1.5 text-warning-soft-foreground">
@@ -259,15 +283,18 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
                     <span>No tenemos su IBAN. El correo se lo pide: cuando conteste, hay que meterlo en su ficha.</span>
                   </p>
                 )}
-
-                {/* El correo tal cual sale (ver «VistaPrevia»). */}
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">
-                    Vista previa{nota.trim() ? ' (la nota se añade al enviar)' : ''}
-                  </p>
-                  <VistaPrevia html={aviso.html} />
-                </div>
               </>
+            )}
+            </div>
+
+            {/* El correo tal cual sale (ver «VistaPrevia»). */}
+            {aviso && (
+              <div className="border-t lg:border-t-0 lg:border-l border-border lg:flex lg:flex-col lg:min-h-0">
+                <p className="px-4 py-2 text-xs text-muted-foreground">
+                  Así le llega{nota.trim() ? '; la nota se añade al enviar' : ''}
+                </p>
+                <VistaPrevia html={aviso.html} />
+              </div>
             )}
           </div>
 
@@ -280,8 +307,7 @@ export default function AvisarTutorDialog({ tutorId, periodo, ambito, onClose, o
             <Button variant="outline" size="sm" onClick={onClose} disabled={enviando}>Cancelar</Button>
             <Button size="sm" onClick={enviar} disabled={!aviso || enviando || falta}
               title={falta ? 'Marca «Mandárselo otra vez» para repetirlo' : undefined}>
-              <PaperPlaneTilt size={14} weight="bold" className="mr-1.5" />
-              {enviando ? 'Enviando…' : yaMandado ? 'Mandar otra vez' : `Enviar a ${aviso?.email || 'el tutor'}`}
+              {enviando ? 'Enviando…' : yaMandado ? 'Mandar otra vez' : 'Enviar aviso'}
             </Button>
           </div>
         </div>
