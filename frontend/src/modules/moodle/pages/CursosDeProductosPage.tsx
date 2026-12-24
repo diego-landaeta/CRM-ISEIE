@@ -246,7 +246,7 @@ export default function CursosDeProductosPage() {
                       <div className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
                         <div className="flex min-w-0 items-center gap-1.5 sm:w-[45%] sm:shrink-0">
                           <span className="truncate text-sm font-medium text-foreground" title={p.nombre}>{p.nombre}</span>
-                          {!p.activo && <span className="inline-flex h-[20px] shrink-0 items-center rounded-[6px] bg-muted px-1.5 text-xs text-muted-foreground">desactivado</span>}
+                          {!p.activo && <span className="inline-flex h-[20px] shrink-0 items-center rounded-[6px] bg-muted px-1.5 text-xs text-muted-foreground">Desactivado</span>}
                           {p.ventas > 0 && (
                             <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title="Ventas de este producto en el campus">
                               {p.ventas} {p.ventas === 1 ? 'venta' : 'ventas'}

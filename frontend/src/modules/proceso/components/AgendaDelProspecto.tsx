@@ -304,11 +304,11 @@ export default function AgendaDelProspecto({
                 </span>
                 {conContacto && (
                   <span className="flex-shrink-0 rounded bg-muted px-1 text-[11px] text-muted-foreground" title="Hay un contacto apuntado">
-                    contactado
+                    Contactado
                   </span>
                 )}
                 <span className="flex-shrink-0 text-xs tabular-nums text-muted-foreground">
-                  {p.estado === 'saltado' ? 'saltado' : fecha(p.fecha_prevista)}
+                  {p.estado === 'saltado' ? 'Saltado' : fecha(p.fecha_prevista)}
                 </span>
               </button>
             </li>

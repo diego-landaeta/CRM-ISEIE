@@ -116,10 +116,10 @@ export default function CampusPorEmpresa({
                     role === 'admin' || role === 'lider_equipo' ? (
                       <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
                         <input type="checkbox" checked={!!assigned[p.id]} onChange={(e) => onSetRecibe(p.id, e.target.checked)} />
-                        recibe leads
+                        Recibe leads
                       </label>
                     ) : role === 'gestor' ? (
-                      <span className="text-[11px] font-semibold text-success-soft-foreground bg-success-soft px-1.5 py-0.5 rounded">recibe leads</span>
+                      <span className="text-[11px] font-semibold text-success-soft-foreground bg-success-soft px-1.5 py-0.5 rounded">Recibe leads</span>
                     ) : null
                   )}
                 </div>

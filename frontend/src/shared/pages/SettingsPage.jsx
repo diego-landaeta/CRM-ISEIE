@@ -1071,7 +1071,7 @@ function AvailabilitySection() {
                         {userBlocks.map((b) => (
                           <div key={b.id} className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs ${b.activo ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-card border border-border'}`}>
                             <span className="font-medium tabular-nums">{fmtDate(b.fecha_inicio)} → {fmtDate(b.fecha_fin)}</span>
-                            {b.activo && <span className="text-xs text-muted-foreground">activo</span>}
+                            {b.activo && <span className="text-xs text-muted-foreground">Activo</span>}
                             <span className="flex-1 truncate text-muted-foreground">{b.motivo || 'Sin motivo'}</span>
                             <button onClick={() => deleteBlock(u.id, b.id)} className="text-destructive hover:bg-destructive-soft p-1 rounded transition-colors" aria-label="Eliminar bloque">
                               <X size={11} weight="bold" />

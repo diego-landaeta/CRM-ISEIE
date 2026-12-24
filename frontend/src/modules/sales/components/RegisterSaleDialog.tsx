@@ -658,11 +658,11 @@ export default function RegisterSaleDialog({ open, onClose, project, onSaved, mo
                 <FilaCampos>
                   <Field label="Email" htmlFor="venta-email">
                     <input autoComplete="off" id="venta-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-                      placeholder="opcional" className={inputClass} />
+                      placeholder="Opcional" className={inputClass} />
                   </Field>
                   <Field label="Teléfono" htmlFor="venta-telefono">
                     <input autoComplete="off" id="venta-telefono" value={telefono} onChange={(e) => setTelefono(e.target.value)}
-                      placeholder="opcional" className={inputClass} />
+                      placeholder="Opcional" className={inputClass} />
                   </Field>
                 </FilaCampos>
               </div>
