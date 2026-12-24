@@ -14,7 +14,7 @@ import * as datos from './monitask.datos.js';
 
   1. CONECTAR. En Integraciones se pegan el client id y el secreto de la aplicación
      OAuth creada en Monitask (cifrado el secreto). «Conectar con Monitask» manda a
-     quien lo pulsa a Monitask (authorization code + PKCE); Monitask vuelve a
+     quien lo pulsa a Monitask (authorization code); Monitask vuelve a
      /api/monitask/oauth/callback con un código, y el CRM lo cambia por el access
      token y el refresh token, que se guardan cifrados. El access token se renueva
      solo con el refresh token cuando le quedan menos de dos minutos (o si la API
@@ -24,7 +24,7 @@ import * as datos from './monitask.datos.js';
      de la cuenta, se emparejan por correo con las fichas de colaborador y los
      usuarios del CRM, y por cada una sus entradas de tiempo y su actividad, que se
      resumen por día (de Madrid): horas, horas activas, % de actividad, proyectos y
-     tareas. Nunca las capturas de pantalla.
+     tareas. Las capturas no se guardan: se piden al abrir el día de una persona.
 
   3. COTEJAR. Para cada colaborador y mes: las horas de sus facturas (#202) frente
      a las de Monitask, con la diferencia en horas y en %. Si se pasa del margen
@@ -70,6 +70,19 @@ export function urlDeVuelta(resultado, motivo = null, env = process.env) {
 let enMarcha = false;
 export const sincronizando = () => enMarcha;
 
+/**
+ * Con qué cuenta de Monitask se entró, leído del propio token (es un JWT): su correo y
+ * su empresa allí. Solo para enseñarlo; sin token, o si no se puede leer, null.
+ */
+export function cuentaDe(c) {
+  if (!c?.access_cifrado) return null;
+  try {
+    const carga = JSON.parse(Buffer.from(decrypt(c.access_cifrado, c.access_iv, c.access_tag).split('.')[1], 'base64url').toString('utf8'));
+    const empresa = carga.CompanyId ?? carga.companyId ?? null;
+    return carga.email || empresa ? { correo: carga.email || null, empresa: empresa == null ? null : String(empresa) } : null;
+  } catch { return null; }
+}
+
 /** Lo que enseña la tarjeta de UNA conexión. Nunca un secreto ni un token, ni cifrado. */
 function estadoDe(c, env = process.env) {
   return {
@@ -91,6 +104,7 @@ function estadoDe(c, env = process.env) {
     ultima_sync: c?.ultima_sync_resultado || null,
     ultimo_error: c?.ultimo_error || null,
     ultimo_error_at: c?.ultimo_error_at || null,
+    cuenta: cuentaDe(c)?.correo || null,
   };
 }
 
@@ -101,11 +115,18 @@ function estadoDe(c, env = process.env) {
 export async function estado(env = process.env) {
   const lista = await model.conexiones();
   const principal = lista.find((c) => Number(c.id) === 1) || null;
+  // Dos sociedades con la misma cuenta de Monitask traen las mismas horas: se avisa.
+  const empresas = new Map(lista.map((c) => [Number(c.id), cuentaDe(c)?.empresa || null]));
+  const repetida = (c) => {
+    const suya = empresas.get(Number(c.id));
+    const otra = suya && lista.find((o) => Number(o.id) !== Number(c.id) && empresas.get(Number(o.id)) === suya);
+    return otra ? (otra.nombre || otra.issuer_nombre || `Cuenta ${otra.id}`) : null;
+  };
   return {
     activo: monitaskActivo(env),
     ...estadoDe(principal, env),
     id: 1,
-    conexiones: lista.map((c) => estadoDe(c, env)),
+    conexiones: lista.map((c) => ({ ...estadoDe(c, env), cuenta_repetida_con: repetida(c) })),
     sincronizando: enMarcha,
   };
 }
@@ -198,7 +219,7 @@ export async function iniciarConexion(userId, env = process.env, conexionId = 1)
     userId,
     id: conexionId,
   });
-  return { url: cliente.urlDeAutorizacion({ clientId: c.client_id, redirectUri: uri, state, codeChallenge: challenge, env }) };
+  return { url: cliente.urlDeAutorizacion({ clientId: c.client_id, redirectUri: uri, state, codeChallenge: cliente.usaPkce(env) ? challenge : null, env }) };
 }
 
 /**
@@ -228,7 +249,8 @@ export async function completarConexion({ code, state, error }, env = process.en
       secreto: descifrar(c.secreto_cifrado, c.secreto_iv, c.secreto_tag),
       code,
       redirectUri: redirectUri(env),
-      codeVerifier: descifrar(pendiente.oauth_verifier_cifrado, pendiente.oauth_verifier_iv, pendiente.oauth_verifier_tag),
+      codeVerifier: cliente.usaPkce(env)
+        ? descifrar(pendiente.oauth_verifier_cifrado, pendiente.oauth_verifier_iv, pendiente.oauth_verifier_tag) : null,
     });
     await model.guardarTokens({
       access: encrypt(t.accessToken),
@@ -530,6 +552,8 @@ export async function actividad({ desde, hasta, ambito, monitaskId = null, proye
     colaborador_nombre: f.colaborador_nombre,
     user_id: f.user_id,
     usuario_nombre: f.usuario_nombre,
+    conexion_id: f.conexion_id == null ? null : Number(f.conexion_id),
+    empresa: f.empresa || null,
     horas: horas(f.segundos),
     horas_activas: f.segundos_activos === null ? null : horas(f.segundos_activos),
     actividad_pct: pct(f.segundos_activos, f.segundos_medidos),
@@ -555,6 +579,92 @@ export async function diasDePersona({ monitaskId, desde, hasta, ambito }) {
       tareas: (d.tareas || []).slice(0, 10).map((t) => ({ nombre: t.nombre, proyecto: t.proyecto, horas: horas(t.segundos) })),
     })),
   };
+}
+
+// ─── Un día de una persona: sus tramos y sus capturas ─────────────────────
+
+/*
+  Se pide a Monitask en el momento y no se guarda en la base. Las direcciones de las
+  imágenes se quedan aquí, unos minutos y en memoria: cada una abre toda la carpeta de
+  la cuenta, así que al navegador solo le llega la hora, y la imagen se la da el CRM
+  (con sesión, permiso y ámbito) por `captura`.
+*/
+const VIDA_DE_LAS_CAPTURAS_MS = 15 * 60 * 1000;
+const MAX_DIAS_EN_MEMORIA = 200;
+const capturasEnMemoria = new Map();
+
+const rangoDelDia = (persona, dia, tz) => ({
+  userId: Number(persona.monitask_id),
+  desdeMs: datos.inicioDelDia(dia, tz),
+  hastaMs: datos.inicioDelDia(datos.sumarDias(dia, 1), tz),
+});
+
+/** Las capturas de ese día, por su hora (ms) → dirección. Dos a la vez no preguntan dos veces. */
+function capturasDelDia(persona, dia, env) {
+  const clave = `${persona.monitask_id}|${dia}`;
+  const guardada = capturasEnMemoria.get(clave);
+  if (guardada && guardada.hasta > Date.now()) return guardada.promesa;
+  const promesa = conToken((t) => cliente.capturas(t, rangoDelDia(persona, dia, datos.zona(env)), env), persona.conexion_id || 1)
+    .then((r) => new Map(datos.lista(r)
+      .map((c) => [datos.aMs(c?.date), c?.fileUrl])
+      .filter(([ms, url]) => ms !== null && /^https:\/\/[a-z0-9-]+\.blob\.core\.windows\.net\//.test(String(url)))
+      .sort((x, y) => x[0] - y[0])));
+  promesa.catch(() => capturasEnMemoria.delete(clave));
+  capturasEnMemoria.delete(clave);
+  capturasEnMemoria.set(clave, { promesa, hasta: Date.now() + VIDA_DE_LAS_CAPTURAS_MS });
+  if (capturasEnMemoria.size > MAX_DIAS_EN_MEMORIA) capturasEnMemoria.delete(capturasEnMemoria.keys().next().value);
+  return promesa;
+}
+
+async function personaDelAmbito(monitaskId, ambito) {
+  const persona = await model.personaEnAmbito(monitaskId, ambito);
+  if (!persona) throw new AppError('Persona no encontrada', 404, 'NOT_FOUND');
+  return persona;
+}
+
+const falloDeMonitask = (err) => (err instanceof AppError ? err
+  : new AppError('Monitask no ha contestado. Prueba otra vez en un momento.', 502, 'MONITASK_FALLO'));
+
+/** Un día: cada tramo de trabajo (inicio, fin, duración, proyecto y tarea) y, con permiso, la hora de sus capturas. */
+export async function detalleDelDia({ monitaskId, dia, ambito, conCapturas }, env = process.env) {
+  const persona = await personaDelAmbito(monitaskId, ambito);
+  const rango = rangoDelDia(persona, dia, datos.zona(env));
+  try {
+    const [crudas, imagenes] = await Promise.all([
+      conToken((t) => cliente.entradas(t, rango, env), persona.conexion_id || 1),
+      conCapturas ? capturasDelDia(persona, dia, env) : null,
+    ]);
+    return {
+      tramos: datos.lista(crudas).filter((e) => !e?.isDeleted).map((e) => ({ ...datos.normalizarEntrada(e), manual: !!e?.isManual }))
+        .filter((e) => e.inicio).map((e) => {
+          // Lo que cruza la medianoche, recortado a este día: así suma lo mismo que la tabla.
+          const inicio = Math.max(e.inicio, rango.desdeMs);
+          const fin = Math.min(e.fin, rango.hastaMs);
+          return {
+            inicio: new Date(inicio).toISOString(), fin: new Date(fin).toISOString(), segundos: Math.round((fin - inicio) / 1000),
+            proyecto: e.proyectoNombre || null, tarea: e.tareaNombre || null, manual: e.manual,
+          };
+        }).filter((e) => e.segundos > 0).sort((x, y) => x.inicio.localeCompare(y.inicio)),
+      capturas: imagenes ? [...imagenes.keys()] : null,
+    };
+  } catch (err) {
+    logger.warn({ monitaskId, dia, err: err.message }, 'monitask: no se pudo leer el día');
+    throw falloDeMonitask(err);
+  }
+}
+
+/** La imagen de una captura, traída por el servidor. `ms`: su hora, la que dio `detalleDelDia`. */
+export async function captura({ monitaskId, dia, ms, ambito }, env = process.env) {
+  const persona = await personaDelAmbito(monitaskId, ambito);
+  let r;
+  try {
+    const url = (await capturasDelDia(persona, dia, env)).get(ms);
+    if (!url) throw new AppError('Captura no encontrada', 404, 'NOT_FOUND');
+    r = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'error' });
+  } catch (err) { throw falloDeMonitask(err); }
+  const tipo = { 'image/jpg': 'image/jpeg', 'image/jpeg': 'image/jpeg', 'image/png': 'image/png', 'image/webp': 'image/webp' }[r.headers.get('content-type')];
+  if (!r.ok || !tipo) throw new AppError('Monitask ya no tiene esa captura', 404, 'NOT_FOUND');
+  return { tipo, imagen: Buffer.from(await r.arrayBuffer()) };
 }
 
 // ─── Emparejar ──────────────────────────────────────────────────────────────

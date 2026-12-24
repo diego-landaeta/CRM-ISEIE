@@ -133,6 +133,7 @@ export async function panel(req, res, next) {
           paypal: paypalActivo(env),
           supabase: typeof soloEnPruebas.proyectosIAActivos === 'function' ? soloEnPruebas.proyectosIAActivos(env) : false,
           google_ads: await hayGoogleAds(),
+          zadarma: typeof soloEnPruebas.zadarmaActiva === 'function' ? soloEnPruebas.zadarmaActiva(env) : true,
         },
         globales: { monitask: await estadoDeMonitask(env) },
       },

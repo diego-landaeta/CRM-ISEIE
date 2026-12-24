@@ -13036,6 +13036,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/monitask/actividad/:id/dias/:dia",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "GET",
+  "ruta": "/api/monitask/actividad/:id/dias/:dia",
+  "relativa": "GET /actividad/:id/dias/:dia",
+  "controlador": "detalleDelDia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/monitask/actividad/:id/dias/:dia/capturas/:ms",
+  "tipo": "ruta",
+  "modulo": "monitask",
+  "metodo": "GET",
+  "ruta": "/api/monitask/actividad/:id/dias/:dia/capturas/:ms",
+  "relativa": "GET /actividad/:id/dias/:dia/capturas/:ms",
+  "controlador": "captura",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "monitask.capturas"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/monitask/cotejo",
   "tipo": "ruta",
   "modulo": "monitask",
@@ -23616,6 +23660,116 @@
   "puertas": []
  },
  {
+  "id": "POST /api/zadarma/telefono",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/telefono",
+  "relativa": "POST /telefono",
+  "controlador": "telefono",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/marcar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/marcar",
+  "relativa": "POST /marcar",
+  "controlador": "marcar",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/linea/:campus",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/linea/:campus",
+  "relativa": "GET /linea/:campus",
+  "controlador": "linea",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/linea",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/linea",
+  "relativa": "POST /linea",
+  "controlador": "seguirLinea",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/historial",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/historial",
+  "relativa": "GET /historial",
+  "controlador": "historial",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "zadarma.llamar"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/zadarma/estado",
   "tipo": "ruta",
   "modulo": "zadarma",
@@ -23707,6 +23861,160 @@
    {
     "tipo": "alcance",
     "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas",
+  "relativa": "GET /empresas",
+  "controlador": "empresas",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/empresas/:issuerId",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/empresas/:issuerId",
+  "relativa": "PUT /empresas/:issuerId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/zadarma/empresas/:issuerId/probar",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "POST",
+  "ruta": "/api/zadarma/empresas/:issuerId/probar",
+  "relativa": "POST /empresas/:issuerId/probar",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "DELETE /api/zadarma/empresas/:issuerId",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "DELETE",
+  "ruta": "/api/zadarma/empresas/:issuerId",
+  "relativa": "DELETE /empresas/:issuerId",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas/:issuerId/centralita",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas/:issuerId/centralita",
+  "relativa": "GET /empresas/:issuerId/centralita",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/zadarma/empresas/:issuerId/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "GET",
+  "ruta": "/api/zadarma/empresas/:issuerId/extensiones",
+  "relativa": "GET /empresas/:issuerId/extensiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/zadarma/empresas/:issuerId/extensiones",
+  "tipo": "ruta",
+  "modulo": "zadarma",
+  "metodo": "PUT",
+  "ruta": "/api/zadarma/empresas/:issuerId/extensiones",
+  "relativa": "PUT /empresas/:issuerId/extensiones",
+  "controlador": null,
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "integrations.edit"
+    ]
    }
   ],
   "puertas": []
