@@ -813,7 +813,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
           setLinksCreados({ error: errorDe(linkErr) });
         }
       }
-      toast({ title: 'Conversion registrada', description: `${form.producto_contratado} - ${form.importe_total}EUR` });
+      toast({ title: 'Conversión registrada', description: `${form.producto_contratado} - ${form.importe_total}EUR` });
       if (!FACT_V2 && !(Number(res.data.importe_pagado) > 0)) {
         // Producción (flujo clásico): registrar y cerrar, sin ventana de documento.
         // Con algo cobrado, sí: el paso de la factura de ese cobro (CRM#1043).

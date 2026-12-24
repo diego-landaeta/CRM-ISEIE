@@ -160,7 +160,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
         <div className="relative bg-card sm:rounded-lg border border-border w-full max-w-3xl flex flex-col h-full sm:h-auto sm:max-h-[90vh]">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <div>
-              <h2 className="text-lg font-semibold">Reglas de comision</h2>
+              <h2 className="text-lg font-semibold">Reglas de comisión</h2>
               <p className="text-xs text-muted-foreground">% que cobra cada gestor por cada producto/formacion</p>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded hover:bg-muted"><X size={18} /></button>
@@ -238,7 +238,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
               <div className="text-center py-8 border-2 border-dashed border-border rounded-md">
                 <Gear size={32} className="text-muted-foreground/30 mx-auto mb-2" weight="regular" />
                 <p className="text-sm font-semibold">Sin reglas configuradas</p>
-                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automaticamente</p>
+                <p className="text-xs text-muted-foreground">Crea una regla para empezar a generar comisiones automáticamente</p>
               </div>
             ) : (
               <div className="space-y-1">

@@ -86,7 +86,7 @@ export default function IADashboardPage() {
           <EmptyState
             icon={CreditCard}
             title="Sin datos de Stripe"
-            description={`Aun no hay suscripciones registradas en Stripe para ${activeProject.nombre}, o las credenciales no estan configuradas.`}
+            description={`Aún no hay suscripciones registradas en Stripe para ${activeProject.nombre}, o las credenciales no están configuradas.`}
           />
         </div>
       ) : (

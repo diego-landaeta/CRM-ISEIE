@@ -1122,7 +1122,7 @@ function ChatPageConWhatsapp() {
     // dos están puestos.
     const destino = abierto ?? conv?.id ?? null;
     if (!destino) {
-      toast({ title: 'Elige una conversacion antes', variant: 'destructive' });
+      toast({ title: 'Elige una conversación antes', variant: 'destructive' });
       return;
     }
     // Y si se cayó el desajuste, se recupera: sin esto el archivo se quedaría
@@ -1303,7 +1303,7 @@ function ChatPageConWhatsapp() {
   async function abrirPorTelefono() {
     const t = telefonoNuevo.replace(/[^0-9]/g, '');
     if (t.length < 9) {
-      toast({ title: 'Ese teléfono no vale', description: 'Ponlo con prefijo de pais y sin signos.', variant: 'destructive' });
+      toast({ title: 'Ese teléfono no vale', description: 'Ponlo con prefijo de país y sin signos.', variant: 'destructive' });
       return;
     }
     try {
@@ -2469,7 +2469,7 @@ function ChatPageConWhatsapp() {
                 <MessageList.Content className="wa-vacio">
                   {chats.length === 0 && !cargando
                     ? 'Aquí aparecerán tus conversaciones en cuanto enlaces tu número.'
-                    : 'Elige una conversacion, o escribe a un prospecto con el lapiz de la izquierda.'}
+                    : 'Elige una conversación, o escribe a un prospecto con el lápiz de la izquierda.'}
                 </MessageList.Content>
               </MessageList>
             </ChatContainer>
@@ -2660,8 +2660,8 @@ function ChatPageConWhatsapp() {
                 onChange={(e) => setTelefonoNuevo(e.target.value)}
                 placeholder="34600111222" className="wa-campo" />
               <p className="wa-panel-nota">
-                Con prefijo de pais y sin signos. Si esa persona no es prospecto y nunca
-                te ha escrito, queda anotado quien fue el primero en escribir.
+                Con prefijo de país y sin signos. Si esa persona no es prospecto y nunca
+                te ha escrito, queda anotado quién fue el primero en escribir.
               </p>
             </div>
             <div className="wa-panel-pie">

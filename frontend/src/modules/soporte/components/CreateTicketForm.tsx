@@ -60,7 +60,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
     const valid: File[] = [];
     for (const file of files) {
       if (!file.type.startsWith('image/')) {
-        toast({ title: 'Solo imagenes', description: `${file.name} no es imagen`, variant: 'destructive' });
+        toast({ title: 'Solo imágenes', description: `${file.name} no es imagen`, variant: 'destructive' });
         continue;
       }
       if (file.size > MAX_FILE_SIZE) {
@@ -68,7 +68,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
         continue;
       }
       if (attachments.length + valid.length >= MAX_FILES) {
-        toast({ title: `Maximo ${MAX_FILES} imagenes`, variant: 'destructive' });
+        toast({ title: `Máximo ${MAX_FILES} imágenes`, variant: 'destructive' });
         break;
       }
       valid.push(file);
@@ -88,7 +88,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.title.trim()) {
-      toast({ title: 'Falta titulo', variant: 'destructive' });
+      toast({ title: 'Falta título', variant: 'destructive' });
       return;
     }
     createTicket({
@@ -117,12 +117,12 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       </div>
 
       <label className="block">
-        <span className="text-xs font-bold text-muted-foreground mb-1 block">Titulo *</span>
+        <span className="text-xs font-bold text-muted-foreground mb-1 block">Título *</span>
         <input
           autoFocus
           value={form.title}
           onChange={(e) => patch({ title: e.target.value })}
-          placeholder={form.kind === 'bug' ? 'Ej: Boton de exportar CSV no funciona' : form.kind === 'feature' ? 'Ej: Filtrar prospectos por tags' : 'Ej: Como configuro un webhook?'}
+          placeholder={form.kind === 'bug' ? 'Ej: Botón de exportar CSV no funciona' : form.kind === 'feature' ? 'Ej: Filtrar prospectos por tags' : 'Ej: Cómo configuro un webhook?'}
           className="w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm"
         />
       </label>
@@ -235,7 +235,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
           }`}
         >
           <ImageIcon size={20} weight="regular" className="mx-auto text-muted-foreground mb-1" />
-          <p className="text-xs text-muted-foreground">Arrastra imagenes o <span className="text-primary font-medium">selecciona archivos</span></p>
+          <p className="text-xs text-muted-foreground">Arrastra imágenes o <span className="text-primary font-medium">selecciona archivos</span></p>
           <input
             ref={fileRef}
             type="file"

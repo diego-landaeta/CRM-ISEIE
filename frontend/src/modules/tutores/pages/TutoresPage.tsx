@@ -1432,7 +1432,7 @@ export default function TutoresPage() {
               <div className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 space-y-2">
                 <p className="text-xs text-warning-soft-foreground">
                   El correo es con lo que entra al CRM. Al cambiarlo se cierran sus
-                  sesiones y con el anterior ya no podra entrar.
+                  sesiones y con el anterior ya no podrá entrar.
                 </p>
                 {sinCorreos ? (
                   <p className="text-xs text-warning-soft-foreground">
@@ -1444,7 +1444,7 @@ export default function TutoresPage() {
                     <input type="checkbox" checked={datos.reenviar} className="mt-0.5"
                       onChange={(e) => setDatos({ ...datos, reenviar: e.target.checked })} />
                     <span>
-                      Mandarle el enlace para poner contraseña a la direccion nueva.
+                      Mandarle el enlace para poner contraseña a la dirección nueva.
                       Sin esto se queda sin poder entrar.
                     </span>
                   </label>

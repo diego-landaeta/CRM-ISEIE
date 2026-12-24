@@ -154,9 +154,9 @@ function TicketsList({ tickets, onCreate }) {
           <Ticket size={28} weight="duotone" className="text-primary" />
         </div>
         <div className="max-w-[260px]">
-          <h3 className="font-semibold text-sm mb-1">Sin tickets aun</h3>
+          <h3 className="font-semibold text-sm mb-1">Sin tickets aún</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Cuando algo no funcione o quieras pedir una mejora, crea un ticket. El equipo responde por aqui.
+            Cuando algo no funcione o quieras pedir una mejora, crea un ticket. El equipo responde por aquí.
           </p>
         </div>
         <button
