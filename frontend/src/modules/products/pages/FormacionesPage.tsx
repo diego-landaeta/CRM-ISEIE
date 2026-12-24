@@ -22,6 +22,7 @@ import { textoDeLaMarca } from '../lib/moodleFormacion';
 import { ordenarFormaciones, totalesDelCampus, type OrdenFormaciones } from '../lib/alumnosFormacion';
 import AccesoAlumnosCampus from '../components/AccesoAlumnosCampus';
 import ModulosFueraDeOrden from '../components/ModulosFueraDeOrden';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 /**
  * Productos › Formaciones (CRM-ISEIE#767, gemela de CRM#1113): las formaciones del catálogo de un campus,
@@ -216,7 +217,7 @@ export default function FormacionesPage() {
                       </Td>
                       <Td className="text-muted-foreground max-md:hidden">{f.horas || '—'}</Td>
                       <Td className="tabular-nums text-muted-foreground max-md:hidden">{f.num_modulos || '—'}</Td>
-                      <Td className="text-muted-foreground max-lg:hidden">{f.modalidad || '—'}</Td>
+                      <Td className="text-muted-foreground max-lg:hidden">{conMayuscula(f.modalidad) || '—'}</Td>
                       {cifras && <Td numero className={`max-md:hidden ${c?.activos ? 'font-medium' : 'text-tenue'}`}>{c?.activos ?? 0}</Td>}
                       {cifras && (
                         <Td className="max-md:hidden">

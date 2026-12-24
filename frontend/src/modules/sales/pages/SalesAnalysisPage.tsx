@@ -23,6 +23,7 @@ import { Button } from '@/shared/components/ui/button';
 import { RANGO_EN_GRIS, SELECT_PASTILLA } from '@/shared/lib/pastillas';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { NOMBRE_ROL } from '@/shared/lib/rolesAsignables';
 
 function fmt(n: unknown) {
   return new Intl.NumberFormat('es-ES', {
@@ -297,7 +298,7 @@ export default function SalesAnalysisPage() {
                     <Fila key={String(a.user_id)}>
                       <Td className="font-medium">
                         {a.nombre}
-                        {a.role && <span className="ml-2 text-xs font-normal text-muted-foreground">{a.role}</span>}
+                        {a.role && <span className="ml-2 text-xs font-normal text-muted-foreground">{NOMBRE_ROL[a.role] || a.role}</span>}
                       </Td>
                       <Td numero>{a.ventas.toLocaleString('es-ES')}</Td>
                       <Td numero>{a.clientes}</Td>

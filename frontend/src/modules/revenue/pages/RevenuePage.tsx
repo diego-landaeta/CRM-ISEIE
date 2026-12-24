@@ -174,7 +174,7 @@ export default function RevenuePage() {
                 <tbody>
                   {recent.map((c) => (
                     <tr key={c.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
-                      <td className="px-5 py-3"><Persona nombre={c.lead_nombre || c.lead} /></td>
+                      <td className="px-5 py-3"><Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={c.lead_nombre || c.lead} /></td>
                       <td className="px-5 py-3 text-muted-foreground">{c.producto_contratado || '—'}</td>
                       <td className="px-5 py-3 font-bold">{fmt(c.importe_total)} &euro;</td>
                       <td className="px-5 py-3">

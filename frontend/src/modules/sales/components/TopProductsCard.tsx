@@ -3,6 +3,7 @@ import client from '@/shared/api/client';
 import { nombreDelRango } from '@/shared/lib/rangosDeFecha';
 
 import { formatCurrency } from '@/shared/lib/format';
+import { conMayuscula } from '@/shared/lib/fechas';
 interface Row {
   product_id: number | null;
   producto: string;
@@ -109,7 +110,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
         <h3 className="text-sm font-semibold">
           {title}
         </h3>
-        <span className="text-xs text-muted-foreground">{periodo}</span>
+        <span className="text-xs text-muted-foreground">{conMayuscula(periodo)}</span>
       </div>
       {loading ? (
         <div className="space-y-2">
@@ -118,7 +119,7 @@ export default function TopProductsCard({ projectId, responsableId = null, compa
           ))}
         </div>
       ) : rows.length === 0 && !sinAsignar ? (
-        <p className="text-xs text-muted-foreground text-center py-4">{from && to ? `Sin ventas en este periodo (${periodo}).` : 'Sin ventas registradas todavía.'}</p>
+        <p className="text-xs text-muted-foreground text-center py-4">{from && to ? `Sin ventas en este periodo (${conMayuscula(periodo)}).` : 'Sin ventas registradas todavía.'}</p>
       ) : (
         <ul className="divide-y divide-border">
           {rows.map((r, i) => (

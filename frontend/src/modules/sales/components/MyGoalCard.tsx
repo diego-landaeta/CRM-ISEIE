@@ -4,6 +4,7 @@ import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 
 import { formatCurrency } from '@/shared/lib/format';
+import { conMayuscula } from '@/shared/lib/fechas';
 interface MyStats {
   user_id: number;
   nombre?: string;
@@ -106,7 +107,7 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
         <h3 className="text-sm font-semibold">
           Mi meta del mes
         </h3>
-        <span className="text-xs text-muted-foreground">{periodo}</span>
+        <span className="text-xs text-muted-foreground">{conMayuscula(periodo)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-3">
