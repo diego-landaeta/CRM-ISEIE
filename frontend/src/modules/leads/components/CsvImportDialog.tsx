@@ -220,7 +220,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                 }`}
               >
                 <FileCsv size={36} weight="regular" className="text-muted-foreground mx-auto mb-3" />
-                <p className="font-semibold text-sm">Arrastra el CSV aqui o haz click</p>
+                <p className="font-semibold text-sm">Arrastra el CSV aquí o haz clic</p>
                 <p className="text-xs text-muted-foreground mt-1">Formato: cabecera obligatoria, columnas detectadas automáticamente</p>
                 <input ref={inputRef} type="file" accept=".csv,text/csv" hidden
                   onChange={(e) => handleFile(e.target.files?.[0])} />
