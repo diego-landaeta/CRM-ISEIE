@@ -230,11 +230,11 @@ describe('solo la clave de producción', () => {
     expect(leer).toHaveBeenCalledWith('claude', 4, expect.objectContaining({ soloProduccion: true }));
   });
 
-  it('ISEIE no separa las claves por entorno: la consulta es la de siempre', async () => {
+   it('con CRM-ISEIE#894, soloProduccion sí filtra por entorno de verdad', async () => {
     const real = await vi.importActual('../src/modules/credentials/credentials.model.js');
     db.query.mockClear();
     await real.getDecryptedValue('claude', null, { soloProduccion: true });
-    expect(db.query.mock.calls.at(-1)[0]).not.toMatch(/entorno/);
+    expect(db.query.mock.calls.at(-1)[0]).toMatch(/entorno = 'produccion'/);
   });
 
   it('leer sin `marcar` no sella el uso (como antes en ISEIE); con `marcar`, sí', async () => {

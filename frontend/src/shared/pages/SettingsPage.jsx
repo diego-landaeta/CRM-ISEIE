@@ -6,6 +6,7 @@ import {
   Megaphone, FileText, PlugsConnected, Envelope, EnvelopeOpen, Lightning,
   ListNumbers, Key, Lock, ArrowSquareOut, Plus, WarningCircle,
   Wrench, X, Palette, GlobeHemisphereWest,
+  Eye, EyeSlash, ClockCounterClockwise, MagnifyingGlass, Copy, Trash, PencilSimple, Clock, CheckCircle,
   CaretDown, CaretRight, ArrowCounterClockwise, Warning,
 } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
@@ -14,6 +15,8 @@ import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
 import { esCuentaDeTutor } from '@/shared/lib/cuentaDeTutor';
 import Select from '@/shared/components/ui/Select';
+import KpiCard from '@/shared/components/ui/KpiCard';
+import EmptyState from '@/shared/components/ui/EmptyState';
 import MarcaSection from './MarcaSection';
 import PaisesPorCampus from '@/modules/settings/components/PaisesPorCampus';
 import CampusPorEmpresa, { marcarVarios } from '@/shared/components/CampusPorEmpresa';
@@ -57,7 +60,7 @@ const NAV = [
   { id: 'marca',        label: 'Marca',         icon: Palette, embedded: true },
   // País de entrada por subdominio de cada campus (#221).
   { id: 'paises',       label: 'Países por subdominio', icon: GlobeHemisphereWest, embedded: true },
-  { id: 'integrations', label: 'APIs globales', icon: Key, embedded: true },
+  { id: 'integrations', label: 'Claves y variables', icon: Key, embedded: true },
   { id: 'avisos',       label: 'Avisos del sistema', icon: Megaphone, embedded: true },
   { id: 'security',     label: 'Seguridad',     icon: Lock, embedded: true },
 ];
@@ -1120,61 +1123,93 @@ function AvailabilitySection() {
   );
 }
 
-export function IntegrationsSection({ isAdmin }) {
+// Qué tan vistoso es cada servicio en la tabla.
+const COLOR_SERVICIO = {
+  brevo: 'bg-primary/10 text-primary',
+  stripe: 'bg-primary/10 text-primary',
+  meta: 'bg-info-soft text-info-soft-foreground',
+  google_ads: 'bg-warning-soft text-warning-soft-foreground',
+  claude: 'bg-success-soft text-success-soft-foreground',
+};
+
+/** «hace 12 min», «hace 5 meses», «nunca». */
+function hace(iso) {
+  if (!iso) return 'nunca';
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return 'ahora mismo';
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  if (d < 31) return `hace ${d} día${d > 1 ? 's' : ''}`;
+  const m = Math.floor(d / 30);
+  return `hace ${m} mes${m > 1 ? 'es' : ''}`;
+}
+
+/** Lleva sin usarse más de 90 días: candidata a estar de más. */
+const olvidada = (iso) => !!iso && (Date.now() - new Date(iso).getTime()) > 90 * 24 * 3600 * 1000;
+
+/**
+ * Claves y variables (CRM-ISEIE#894, completa como en CRM).
+ *
+ * Antes, cada servicio tenía su propia tarjeta y solo cabía una fila por
+ * servicio. Con el entorno (producción/pruebas) un servicio puede tener dos
+ * filas activas a la vez, así que la tarjeta se queda corta: de ahí la tabla.
+ *
+ * Dos cosas que esta pantalla NO hace, y son a propósito:
+ *   · No guarda ningún valor revelado más que en el estado de este componente,
+ *     una credencial a la vez. Al cerrar «Ver» o cambiar de pestaña, se olvida.
+ *   · No enseña nada sin dejar rastro: cada «Ver» queda anotado en el Registro.
+ */
+export function IntegrationsSection() {
+  const { can } = usePermission();
+  const puedeVer = can('credentials.view');
+  const puedeGuardar = can('credentials.edit');
+  const puedeRevelar = can('credentials.revelar');
+  const confirm = useConfirm();
+
   const [creds, setCreds] = useState([]);
+  const [huecos, setHuecos] = useState([]);
   // Qué clave usa la IA de verdad: campus, global o servidor (CRM#893).
   const [iaEnUso, setIaEnUso] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [editing, setEditing] = useState(null); // {id, service, name, label} | null
-  const [value, setValue] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [entorno, setEntorno] = useState('produccion');
+  const [busca, setBusca] = useState('');
   const [testing, setTesting] = useState(null);
-  const confirm = useConfirm();
-  // Ver la lista lo trae también el admin (CRM#632), con las de sus campus;
-  // guardar, probar y borrar siguen siendo de soporte: no se ofrece lo que el
-  // servidor niega.
-  const { can } = usePermission();
-  const puedeGuardar = isAdmin && can('credentials.edit');
+  // El valor revelado vive AQUÍ y solo aquí: una credencial a la vez, y se
+  // borra al cerrarla. No entra en `creds` ni en ninguna caché.
+  const [visible, setVisible] = useState(null);
+  // `undefined` = cerrado; `null` = alta; una credencial = cambio.
+  const [editando, setEditando] = useState(undefined);
+  const [verRegistro, setVerRegistro] = useState(false);
 
   async function loadCreds() {
     setLoading(true);
     try {
-      const res = await client.get('/credentials');
-      setCreds(res?.data || []);
+      const [l, p] = await Promise.all([client.get('/credentials'), client.get('/credentials/paridad')]);
+      setCreds(l?.data || []);
+      setHuecos(p?.data || []);
       client.get('/credentials/ia')
         .then((r) => { if (r?.success) setIaEnUso(r.data); })
         .catch(() => setIaEnUso(null));
     } catch (err) {
-      // 403 si no eres admin — silencioso
       if (err?.status !== 403) {
-        toast({ title: 'Error cargando credenciales', description: err?.message || 'Error', variant: 'destructive' });
+        toast({ title: 'No se pudieron cargar las claves', description: err?.message || 'Error', variant: 'destructive' });
       }
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { if (isAdmin) loadCreds(); else setLoading(false); }, [isAdmin]);
+  useEffect(() => { if (puedeVer) loadCreds(); else setLoading(false); }, [puedeVer]);
 
-  const credByService = creds.reduce((acc, c) => { acc[c.service] = c; return acc; }, {});
-
-  async function handleSave() {
-    if (!editing || !value.trim()) return;
-    setSaving(true);
+  async function ver(id) {
+    if (visible?.id === id) { setVisible(null); return; }
     try {
-      await client.post('/credentials', {
-        // QA del 21/11/2026: las entradas de INTEGRATIONS llevan `id` (el
-        // `service` del backend), no `service`; se mandaba `undefined` y
-        // cualquier «Guardar y cifrar» de esta pantalla daba 400 «Required».
-        service: editing.id,
-        value: value.trim(),
-        project_id: null,
-      });
-      toast({ title: 'Credencial guardada', description: `${editing.name} configurada y cifrada en DB.` });
-      setEditing(null);
-      setValue('');
-      await loadCreds();
+      const r = await client.get(`/credentials/${id}/revelar`);
+      if (!r?.success) throw new Error(r?.error || 'No se pudo revelar');
+      setVisible({ id, value: r.data.value });
     } catch (err) {
-      toast({ title: 'No se pudo guardar', description: err?.message || 'Error', variant: 'destructive' });
-    } finally { setSaving(false); }
+      toast({ title: 'No se pudo mostrar', description: err?.message || 'Error', variant: 'destructive' });
+    }
   }
 
   async function handleTest(cred) {
@@ -1193,175 +1228,476 @@ export function IntegrationsSection({ isAdmin }) {
     } finally { setTesting(null); }
   }
 
-  async function handleRemove(cred, name) {
-    if (!(await confirm({ title: 'Eliminar credencial', message: `¿Eliminar credencial de ${name}? Las funciones que la usen dejarán de operar.`, tone: 'destructive', confirmLabel: 'Eliminar' }))) return;
+  async function borrar(c) {
+    const nombre = INTEGRATIONS.find((i) => i.id === c.service)?.name || c.service;
+    if (!(await confirm({
+      title: 'Eliminar credencial',
+      message: `Se va a borrar la clave de ${nombre} (${c.entorno}). Lo que la use dejará de funcionar en cuanto se despliegue.`,
+      tone: 'destructive',
+      confirmLabel: 'Eliminar',
+    }))) return;
     try {
-      await client.delete(`/credentials/${cred.id}`);
-      toast({ title: 'Credencial eliminada', description: name });
+      await client.delete(`/credentials/${c.id}`);
+      toast({ title: 'Credencial eliminada', description: nombre });
+      if (visible?.id === c.id) setVisible(null);
       await loadCreds();
     } catch (err) {
       toast({ title: 'No se pudo eliminar', description: err?.message || 'Error', variant: 'destructive' });
     }
   }
 
+  const mostradas = creds.filter((c) => {
+    if (entorno !== 'todos' && c.entorno !== entorno) return false;
+    if (!busca.trim()) return true;
+    const nombre = INTEGRATIONS.find((i) => i.id === c.service)?.name || c.service;
+    return nombre.toLowerCase().includes(busca.trim().toLowerCase());
+  });
+
+  const sinUsar = creds.filter((c) => olvidada(c.last_used_at)).length;
+  const probadasOk = creds.filter((c) => c.last_test_result === 'ok').length;
+  const claudeConfigurado = creds.some((c) => c.service === 'claude');
+
   return (
     <section className="space-y-4">
       <SectionHeader
-        title="APIs globales"
-        subtitle="Credenciales cifradas con AES-256-GCM en la base de datos. Google Analytics 4 y Search Console van por campus, en Configuración › Integraciones."
+        title="Claves y variables"
+        subtitle={puedeGuardar
+          ? 'Qué hay puesto en cada servicio y en cada entorno. Google Analytics 4 y Search Console van por campus, en Configuración › Integraciones.'
+          : 'Qué hay puesto en cada servicio y en cada entorno · guardar o ver una clave es de soporte. Google Analytics 4 y Search Console van por campus, en Configuración › Integraciones.'}
+        action={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setVerRegistro(true)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40">
+              <ClockCounterClockwise size={14} weight="bold" /> Registro
+            </button>
+            {puedeGuardar && (
+              <button
+                onClick={() => setEditando(null)}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 whitespace-nowrap">
+                <Plus size={14} weight="bold" /> Añadir clave
+              </button>
+            )}
+          </div>
+        }
       />
 
-      {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando credenciales…</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {INTEGRATIONS.map((i) => {
-            const c = credByService[i.id];
-            const status = !c ? 'missing' : c.last_test_result || 'configured';
-            const statusLabel = {
-              missing:    { text: 'Sin configurar',   cls: 'bg-muted text-muted-foreground' },
-              configured: { text: 'Configurada',      cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' },
-              ok:         { text: 'OK',               cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-              failed:     { text: 'Test fallido',     cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
-              expired:    { text: 'Token expirado',   cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
-            }[status] || statusLabel?.configured;
-            return (
-              <div key={i.id} className="rounded-2xl border border-border bg-card p-5">
-                <div className="flex items-start gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-                    <PlugsConnected size={18} weight="duotone" className="text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="font-semibold text-foreground">{i.name}</h4>
-                      <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded ${statusLabel.cls}`}>
-                        {statusLabel.text}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{i.desc}</p>
-                    {c?.last_tested_at && (
-                      <p className="text-[10px] text-muted-foreground/70 mt-1.5">
-                        Último test: {new Date(c.last_tested_at).toLocaleString('es-ES')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    disabled={!puedeGuardar}
-                    title={puedeGuardar ? undefined : 'Guardar una clave es de soporte'}
-                    onClick={() => { setEditing(i); setValue(''); }}
-                    className="flex-1 h-8 rounded-md bg-muted hover:bg-muted/70 text-xs font-medium text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
-                  >
-                    <Wrench size={12} />
-                    {c ? 'Actualizar' : 'Configurar'}
-                  </button>
-                  {c && puedeGuardar && (
-                    <>
-                      <button
-                        onClick={() => handleTest(c)}
-                        disabled={testing === c.id}
-                        className="h-8 px-3 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors disabled:opacity-50"
-                        title="Probar credencial"
-                      >
-                        {testing === c.id ? '…' : 'Test'}
-                      </button>
-                      <button
-                        onClick={() => handleRemove(c, i.name)}
-                        className="h-8 w-8 rounded-md border border-border text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors inline-flex items-center justify-center"
-                        title="Eliminar credencial"
-                      >
-                        <X size={12} weight="bold" />
-                      </button>
-                    </>
-                  )}
-                </div>
-                {i.id === 'claude' && iaEnUso && (
-                  <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
-                    className={`text-xs mt-2 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground'}`}>
-                    {iaEnUso.texto}
-                  </p>
-                )}
-                {i.id === 'claude' && (
-                  <div className="mt-2">
-                    <PasoAPaso
-                      id="clave-claude"
-                      abiertoAlEmpezar={status === 'missing'}
-                      que={<>La clave con la que el CRM habla con el servicio de IA (chat, informes generados y lectura semanal del buzón). Es la única: aquí no hay una clave de campus que la sustituya.</>}
-                      pasos={[
-                        <>Entra a <EnlaceFuera href="https://console.anthropic.com">console.anthropic.com › Settings › API keys</EnlaceFuera> con la cuenta de ISEIE.</>,
-                        <>Comprueba que queda saldo en <Ruta>Settings › Billing</Ruta>: sin saldo, las llamadas fallan aunque la clave sea válida.</>,
-                        <>Pulsa <Ruta>Create Key</Ruta>, ponle un nombre y cópiala: empieza por <code>sk-ant-</code> y solo se ve una vez.</>,
-                        <>Pulsa <Ruta>Configurar</Ruta> (o <Ruta>Actualizar</Ruta>) en esta tarjeta, pega la clave y <Ruta>Guardar y cifrar</Ruta>.</>,
-                      ]}
-                      alGuardar={<>Se guarda cifrada y se enseña tapada: no se vuelve a leer desde aquí. Sustituye en el momento a la variable <code>ANTHROPIC_API_KEY</code> del <code>.env</code> del servidor, que queda de reserva si esta clave se borra.</>}
-                      comprobar={<>Pulsa <Ruta>Test</Ruta>: si el servicio la acepta pasa a «OK»; si falla, dice por qué (clave mal copiada o sin saldo). El aviso de arriba dice además cuál está usando la IA de verdad.</>}
-                    />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <KpiCard icon={Key} label="Claves guardadas" numericValue={creds.length} />
+        <KpiCard icon={WarningCircle} iconBg="bg-destructive-soft text-destructive-soft-foreground"
+          label="Huecos entre entornos" numericValue={huecos.length} />
+        <KpiCard icon={Clock} iconBg="bg-warning-soft text-warning-soft-foreground"
+          label="Sin usarse en 90 días" numericValue={sinUsar} />
+        <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
+          label="Probadas con éxito" numericValue={probadasOk} />
+      </div>
 
-      {editing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => !saving && setEditing(null)}>
-          <div className="bg-card border border-border rounded-2xl shadow-xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-start justify-between mb-4">
-              <div>
-                <h3 className="font-semibold text-lg">Configurar {editing.name}</h3>
-                <p className="text-xs text-muted-foreground mt-1">{editing.desc}</p>
-              </div>
-              <button onClick={() => !saving && setEditing(null)} className="text-muted-foreground hover:text-foreground" aria-label="Cerrar">
-                <X size={16} weight="bold" />
-              </button>
-            </div>
-            {DE_DONDE[editing.id] && (
-              <div className="mb-3">
-                <PasoAPaso
-                  id={`clave-${editing.id}`}
-                  etiqueta="De dónde sale esta clave"
-                  que={DE_DONDE[editing.id].que}
-                  pasos={DE_DONDE[editing.id].pasos}
-                  alGuardar={<>Se cifra con AES-256-GCM antes de guardar y no vuelve a leerse desde aquí: solo se puede sobrescribir.</>}
-                  comprobar={<>Guarda y pulsa «Test» en la tarjeta: si el servicio responde, pasa a «OK».</>}
-                />
-              </div>
+      {puedeVer && (
+        <div className="flex gap-3 bg-card border border-border rounded-lg p-4">
+          <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 bg-muted text-muted-foreground">
+            <PlugsConnected size={16} weight="regular" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-semibold text-sm">Anthropic Claude</p>
+            <p className="text-xs text-muted-foreground">Qué clave usa de verdad la IA del CRM ahora mismo (CRM-ISEIE#893).</p>
+            {iaEnUso && (
+              <p role="status" data-ia-en-uso={iaEnUso.origen || 'ninguna'}
+                className={`text-xs mt-1 ${iaEnUso.origen ? 'text-muted-foreground' : 'text-warning-soft-foreground font-semibold'}`}>
+                {iaEnUso.texto}
+              </p>
             )}
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
-              {editing.label}
-            </label>
-            <input
-              type="password"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              placeholder="Pega tu credencial aquí…"
-              autoFocus
-              autoComplete="off"
-              className="w-full h-11 px-3 rounded-lg border border-border bg-background text-sm font-mono outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-            />
-            <p className="text-[11px] text-muted-foreground mt-2 flex items-start gap-1.5">
-              <Lock size={11} weight="duotone" className="flex-shrink-0 mt-0.5" />
-              Se cifra con AES-256-GCM antes de guardar. Sólo se puede sobrescribir, nunca leer en claro desde la UI.
-            </p>
-            <div className="flex items-center justify-end gap-2 mt-5">
-              <button
-                onClick={() => !saving && setEditing(null)}
-                className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
-              >Cancelar</button>
-              <button
-                onClick={handleSave}
-                disabled={saving || !value.trim()}
-                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
-              >
-                {saving ? 'Guardando…' : 'Guardar y cifrar'}
-              </button>
+            <div className="mt-2">
+              <PasoAPaso
+                id="clave-claude"
+                abiertoAlEmpezar={!claudeConfigurado}
+                que={<>La clave con la que el CRM habla con el servicio de IA (chat, informes generados y lectura semanal del buzón). Es la única: aquí no hay una clave de campus que la sustituya.</>}
+                pasos={[
+                  <>Entra a <EnlaceFuera href="https://console.anthropic.com">console.anthropic.com › Settings › API keys</EnlaceFuera> con la cuenta de ISEIE.</>,
+                  <>Comprueba que queda saldo en <Ruta>Settings › Billing</Ruta>: sin saldo, las llamadas fallan aunque la clave sea válida.</>,
+                  <>Pulsa <Ruta>Create Key</Ruta>, ponle un nombre y cópiala: empieza por <code>sk-ant-</code> y solo se ve una vez.</>,
+                  <>Pulsa <Ruta>Añadir clave</Ruta> arriba, elige «Anthropic Claude» y pega la clave.</>,
+                ]}
+                alGuardar={<>Se guarda cifrada y se enseña tapada: no se vuelve a leer desde aquí. Sustituye en el momento a la variable <code>ANTHROPIC_API_KEY</code> del <code>.env</code> del servidor, que queda de reserva si esta clave se borra.</>}
+                comprobar={<>Pulsa «Test» en la tabla: si el servicio la acepta pasa a «OK»; si falla, dice por qué (clave mal copiada o sin saldo). El aviso de arriba dice además cuál está usando la IA de verdad.</>}
+               />
             </div>
           </div>
         </div>
       )}
+
+      {huecos.length > 0 && (
+        <div className="flex gap-3 bg-warning-soft border border-warning/30 rounded-lg p-4">
+          <WarningCircle size={20} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
+          <div className="min-w-0">
+            <p className="font-semibold text-sm text-warning-soft-foreground">
+              {huecos.length === 1 ? 'Falta una clave en un entorno' : `Faltan ${huecos.length} claves entre entornos`}
+            </p>
+            <p className="text-sm text-warning-soft-foreground mt-0.5 leading-relaxed">
+              {huecos.map((h, i) => (
+                <span key={`${h.service}-${h.project_id}`}>
+                  {i > 0 && ' · '}
+                  <strong>{INTEGRATIONS.find((x) => x.id === h.service)?.name || h.service}</strong>
+                  {' '}falta en <strong>{h.falta_en}</strong>
+                </span>
+              ))}
+              . Las tareas que las usan arrancan y no hacen nada, sin avisar.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="inline-flex bg-muted rounded-lg p-0.5 gap-0.5">
+          {['produccion', 'pruebas', 'todos'].map((e) => (
+            <button
+              key={e} onClick={() => setEntorno(e)}
+              className={`h-8 px-3 rounded-md text-[13px] font-semibold transition-colors ${
+                entorno === e ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+            >
+              {e === 'produccion' ? 'Producción' : e === 'pruebas' ? 'Pruebas' : 'Los dos'}
+            </button>
+          ))}
+        </div>
+        <div className="relative flex-1 min-w-[180px]">
+          <MagnifyingGlass size={16} className="absolute left-3 top-2.5 text-muted-foreground" />
+          <input
+            type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por servicio…"
+            className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-card text-sm
+                       focus:outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg overflow-x-auto">
+        {loading ? (
+          <p className="p-8 text-center text-sm text-muted-foreground">Cargando…</p>
+        ) : !mostradas.length ? (
+          <EmptyState icon={Key} title="Ninguna clave guardada aquí"
+            description="Las que están en el .env de cada servidor no salen todavía en este panel." />
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50">
+              <tr className="text-[11px] uppercase text-muted-foreground">
+                <th className="text-left font-bold px-4 py-2.5">Servicio</th>
+                <th className="text-left font-bold px-4 py-2.5">Entorno</th>
+                <th className="text-left font-bold px-4 py-2.5">Valor</th>
+                <th className="text-left font-bold px-4 py-2.5">Quién y cuándo</th>
+                <th className="text-left font-bold px-4 py-2.5">Último uso</th>
+                <th className="px-4 py-2.5 sticky right-0 bg-muted/50"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {mostradas.map((c) => {
+                const integ = INTEGRATIONS.find((i) => i.id === c.service);
+                const abierta = visible?.id === c.id;
+                return (
+                  <tr key={c.id} className="group border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 ${COLOR_SERVICIO[c.service] || 'bg-muted text-muted-foreground'}`}>
+                          <PlugsConnected size={16} weight="regular" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{integ?.name || c.service}</p>
+                          {integ?.desc && <p className="text-xs text-muted-foreground truncate">{integ.desc}</p>}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                        c.entorno === 'produccion' ? 'bg-primary/10 text-primary' : 'bg-secondary text-secondary-foreground'}`}>
+                        {c.entorno === 'produccion' ? 'Producción' : 'Pruebas'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 max-w-[220px]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <code
+                          className="text-[13px] text-muted-foreground truncate"
+                          title={abierta ? visible.value : c.masked_value}
+                        >
+                          {abierta ? visible.value : c.masked_value}
+                        </code>
+                        {abierta && (
+                          <button
+                            onClick={() => { navigator.clipboard?.writeText(visible.value); toast({ title: 'Copiada al portapapeles' }); }}
+                            aria-label="Copiar la clave"
+                            className="flex-shrink-0 text-muted-foreground hover:text-foreground"
+                          ><Copy size={14} weight="bold" /></button>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 max-w-[110px]">
+                      <p className="text-[13px] truncate" title={c.puesta_por || undefined}>{c.puesta_por || '—'}</p>
+                      <p className="text-xs text-muted-foreground">{hace(c.updated_at)}</p>
+                    </td>
+                    <td className={`px-4 py-3 text-xs ${olvidada(c.last_used_at) ? 'text-warning font-semibold' : 'text-muted-foreground'}`}>
+                      {hace(c.last_used_at)}
+                    </td>
+                    <td className="px-4 py-3 sticky right-0 bg-card group-hover:bg-muted/30 transition-colors">
+                      <div className="flex justify-end gap-1.5">
+                        {puedeRevelar && (
+                          <button
+                            onClick={() => ver(c.id)}
+                            aria-label={abierta ? 'Ocultar la clave' : 'Ver la clave entera'}
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-primary/20
+                                       bg-primary/5 text-primary text-xs font-semibold hover:bg-primary/10 transition-colors
+                                       focus:outline-none focus:ring-2 focus:ring-primary/40"
+                          >
+                            {abierta ? <EyeSlash size={14} weight="bold" /> : <Eye size={14} weight="bold" />}
+                            {abierta ? 'Ocultar' : 'Ver'}
+                          </button>
+                        )}
+                        {puedeGuardar && (
+                          <button
+                            onClick={() => handleTest(c)}
+                            disabled={testing === c.id}
+                            className="h-8 px-2.5 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-muted/40 transition-colors disabled:opacity-50"
+                            title="Probar credencial"
+                          >
+                            {testing === c.id ? '…' : 'Test'}
+                          </button>
+                        )}
+                        {puedeGuardar && (
+                          <button
+                            onClick={() => setEditando(c)}
+                            aria-label={`Cambiar la clave de ${integ?.name || c.service}`}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-border
+                                       bg-card text-muted-foreground hover:text-foreground hover:bg-muted transition-colors
+                                       focus:outline-none focus:ring-2 focus:ring-primary/40"
+                          ><PencilSimple size={14} weight="bold" /></button>
+                        )}
+                        {puedeGuardar && (
+                          <button
+                            onClick={() => borrar(c)}
+                            aria-label={`Borrar la clave de ${integ?.name || c.service}`}
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-md border border-border
+                                       bg-card text-muted-foreground hover:text-destructive hover:border-destructive/30
+                                       transition-colors focus:outline-none focus:ring-2 focus:ring-destructive/40"
+                          ><Trash size={14} weight="bold" /></button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground leading-relaxed">
+        El listado nunca trae el valor: solo los cuatro primeros y los cuatro últimos caracteres. Pulsar <strong>Ver</strong> es
+        otra llamada y <strong>queda registrada</strong> — quién lo miró y cuándo.
+      </p>
+
+      {editando !== undefined && (
+        <DialogoClaveGlobal
+          cred={editando}
+          onCerrar={() => setEditando(undefined)}
+          onGuardada={loadCreds}
+        />
+      )}
+      {verRegistro && <RegistroClavesGlobal onCerrar={() => setVerRegistro(false)} />}
     </section>
+  );
+}
+
+/**
+ * Añadir o cambiar una clave global (CRM-ISEIE#894, como en CRM).
+ *
+ * Al cambiar una que ya existe, el campo de la clave sale VACÍO, no relleno
+ * con la actual: traerla aquí sería enseñar un secreto que nadie ha pedido
+ * ver, y sin quedar registrado. El valor no se guarda en ningún sitio al
+ * cerrar: se manda y se olvida.
+ */
+function DialogoClaveGlobal({ cred, onCerrar, onGuardada }) {
+  const cambio = !!cred;
+  const [service, setService] = useState(cred?.service || INTEGRATIONS[0].id);
+  const [entorno, setEntorno] = useState(cred?.entorno || 'produccion');
+  const [valor, setValor] = useState('');
+  const [guardando, setGuardando] = useState(false);
+  useEscapeKey(onCerrar);
+
+  const elegido = INTEGRATIONS.find((i) => i.id === service);
+
+  async function guardar(e) {
+    e.preventDefault();
+    if (valor.trim().length < 4) {
+      toast({ title: 'La clave es demasiado corta', variant: 'destructive' });
+      return;
+    }
+    setGuardando(true);
+    try {
+      await client.post('/credentials', { service, entorno, value: valor.trim(), project_id: null });
+      toast({ title: cambio ? 'Clave cambiada' : 'Clave guardada', description: `${elegido?.name || service} (${entorno})` });
+      onGuardada();
+      onCerrar();
+    } catch (err) {
+      toast({ title: 'No se pudo guardar', description: err?.message || 'Error', variant: 'destructive' });
+    } finally { setGuardando(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => !guardando && onCerrar()}>
+      <form onSubmit={guardar} onClick={(e) => e.stopPropagation()}
+        className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <header className="flex items-center justify-between p-5 border-b border-border">
+          <h3 className="font-extrabold">{cambio ? 'Cambiar la clave' : 'Añadir una clave'}</h3>
+          <button type="button" onClick={onCerrar} aria-label="Cerrar"
+            className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+            <X size={16} weight="bold" />
+          </button>
+        </header>
+
+        <div className="p-5 space-y-4">
+          <label className="block">
+            <span className="text-xs font-bold uppercase text-muted-foreground">Servicio *</span>
+            <Select value={service} onChange={setService} disabled={cambio} className="mt-1 w-full"
+              options={INTEGRATIONS.map((i) => ({ value: i.id, label: i.name }))} />
+          </label>
+
+          {DE_DONDE[service] && (
+            <PasoAPaso
+              id={`clave-${service}`}
+              etiqueta="De dónde sale esta clave"
+              que={DE_DONDE[service].que}
+              pasos={DE_DONDE[service].pasos}
+              alGuardar={<>Se cifra con AES-256-GCM antes de guardar y no vuelve a leerse desde aquí: solo se puede sobrescribir.</>}
+              comprobar={<>Guarda y pulsa «Test» en la tabla: si el servicio responde, pasa a «OK».</>}
+            />
+          )}
+
+          <div>
+            <span className="text-xs font-bold uppercase text-muted-foreground">Entorno *</span>
+            <div className="mt-1 inline-flex bg-muted rounded-lg p-0.5 gap-0.5 w-full">
+              {['produccion', 'pruebas'].map((e) => (
+                <button
+                  key={e} type="button" onClick={() => !cambio && setEntorno(e)} disabled={cambio}
+                  className={`flex-1 h-8 rounded-md text-[13px] font-semibold transition-colors ${
+                    entorno === e ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground'
+                  } ${cambio ? 'cursor-not-allowed' : ''}`}
+                >
+                  {e === 'produccion' ? 'Producción' : 'Pruebas'}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+              Producción es la que usa el CRM en vivo; Pruebas, la de /testeo. Pon una en cada uno: el aviso de arriba dice cuál falta.
+            </p>
+          </div>
+
+          <label className="block">
+            <span className="text-xs font-bold uppercase text-muted-foreground">
+              {cambio ? 'Clave nueva *' : `${elegido?.label || 'Clave'} *`}
+            </span>
+            <input
+              type="password" value={valor} onChange={(e) => setValor(e.target.value)}
+              autoComplete="off" autoFocus placeholder="Pega aquí la clave"
+              className="mt-1 w-full h-9 px-3 rounded-md border border-border bg-muted/30 text-sm font-mono
+                         focus:outline-none focus:ring-2 focus:ring-primary/40"
+            />
+            {cambio && (
+              <span className="flex gap-1.5 text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                <WarningCircle size={14} className="flex-shrink-0 mt-0.5" />
+                Sale en blanco a propósito: para verla, usa «Ver» en la tabla — eso queda registrado.
+              </span>
+            )}
+          </label>
+        </div>
+
+        <footer className="p-4 border-t border-border flex gap-2 justify-end">
+          <button type="button" onClick={onCerrar}
+            className="h-9 px-4 rounded-lg text-sm font-bold hover:bg-muted transition-colors">
+            Cancelar
+          </button>
+          <button type="submit" disabled={guardando}
+            className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold
+                       hover:bg-primary/90 disabled:opacity-50 transition-colors">
+            {guardando ? 'Guardando…' : cambio ? 'Cambiar' : 'Guardar'}
+          </button>
+        </footer>
+      </form>
+    </div>
+  );
+}
+
+const ACCION_REGISTRO = {
+  'credencial.ver':     { texto: 'miró',   Icon: Eye,          color: 'bg-primary/10 text-primary' },
+  'credencial.crear':   { texto: 'puso',   Icon: Plus,         color: 'bg-success-soft text-success-soft-foreground' },
+  'credencial.cambiar': { texto: 'cambió', Icon: PencilSimple, color: 'bg-warning-soft text-warning-soft-foreground' },
+  'credencial.borrar':  { texto: 'borró',  Icon: Trash,        color: 'bg-destructive-soft text-destructive-soft-foreground' },
+  'credencial.probar':  { texto: 'probó',  Icon: Wrench,       color: 'bg-muted text-muted-foreground' },
+};
+
+/**
+ * Quién ha tocado qué (CRM-ISEIE#894, como en CRM). Aquí no hay ningún valor
+ * y no lo habrá: lo que se ve es quién, qué credencial y cuándo.
+ */
+function RegistroClavesGlobal({ onCerrar }) {
+  const [lineas, setLineas] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  useEscapeKey(onCerrar);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await client.get('/credentials/registro?limite=200');
+        if (r?.success) setLineas(r.data || []);
+      } finally { setCargando(false); }
+    })();
+  }, []);
+
+  const cuando = (iso) => new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onCerrar}>
+      <div onClick={(e) => e.stopPropagation()}
+        className="bg-card rounded-2xl border border-border shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col">
+        <header className="flex items-center justify-between p-5 border-b border-border flex-shrink-0">
+          <div>
+            <h3 className="font-extrabold">Quién ha tocado qué</h3>
+            <p className="text-sm text-muted-foreground mt-0.5">Aquí no hay ningún valor, y no lo habrá: solo quién, qué y cuándo.</p>
+          </div>
+          <button onClick={onCerrar} aria-label="Cerrar"
+            className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
+            <X size={16} weight="bold" />
+          </button>
+        </header>
+
+        <div className="overflow-y-auto p-5">
+          {cargando ? (
+            <p className="text-center text-sm text-muted-foreground py-8">Cargando…</p>
+          ) : !lineas.length ? (
+            <EmptyState icon={Eye} title="Todavía no ha tocado nadie nada"
+              description="Cada vez que alguien mire o cambie una clave, aparecerá aquí." />
+          ) : (
+            <ul className="divide-y divide-border">
+              {lineas.map((l) => {
+                const a = ACCION_REGISTRO[l.action] || { texto: l.action, Icon: Eye, color: 'bg-muted text-muted-foreground' };
+                const nombreServicio = INTEGRATIONS.find((i) => i.id === l.details?.servicio)?.name || l.details?.servicio || '—';
+                return (
+                  <li key={l.id} className="flex items-center gap-3 py-3">
+                    <div className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 ${a.color}`}>
+                      <a.Icon size={15} weight="regular" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm">
+                        <strong className="font-semibold">{l.usuario || 'Alguien'}</strong>
+                        {' '}{a.texto}{' '}
+                        <strong className="font-semibold">{nombreServicio}</strong>
+                        {l.details?.entorno && <span className="text-muted-foreground"> en {l.details.entorno}</span>}
+                      </p>
+                    </div>
+                    <span className="text-xs text-muted-foreground flex-shrink-0 tabular-nums">{cuando(l.created_at)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

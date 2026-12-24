@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1107 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1110 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -345,8 +345,11 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 |---|---|---|---|---|
 | list | `GET /api/credentials/` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `credentials.view` |
 | iaEnUso | `GET /api/credentials/ia` | (no existía) | (ruta nueva) | `credentials.view` |
+| paridad | `GET /api/credentials/paridad` | (no existía) | (ruta nueva) | `credentials.view` |
+| registro | `GET /api/credentials/registro` | (no existía) | (ruta nueva) | `credentials.view` |
 | upsert | `POST /api/credentials/` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `credentials.edit` |
 | test | `POST /api/credentials/:id/test` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `credentials.edit` |
+| revelar | `GET /api/credentials/:id/revelar` | (no existía) | (ruta nueva) | `credentials.revelar` |
 | remove | `DELETE /api/credentials/:id` | sesión · roleGuard(superadmin) +superadmin +soporte por el atajo | superadmin, soporte | `credentials.edit` |
 
 ## cursos-pendientes
@@ -2129,6 +2132,7 @@ lo que pide para tener sentido (editar pide ver).
 |---|---|---|---|---|
 | Ver claves | `credentials.view` | Qué claves hay, sin verlas, y su registro. El admin, las de sus campus. | Admin, Soporte, Project manager |  |
 | Guardar claves | `credentials.edit` | Guardar, probar y quitar claves de servicios. | Soporte | `credentials.view` |
+| Revelar una clave | `credentials.revelar` | Ver el valor de una clave guardada. | Soporte | `credentials.view` |
 
 ### Documentos
 

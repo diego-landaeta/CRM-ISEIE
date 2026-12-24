@@ -756,6 +756,8 @@ export const SECCIONES = [
           // admin debe ver todo de todo»). Guardar sigue siendo de soporte.
           a('view', 'Ver claves', 'Qué claves hay, sin verlas, y su registro. El admin, las de sus campus.', yPM(ADMIN_SOPORTE)),
           a('edit', 'Guardar claves', 'Guardar, probar y quitar claves de servicios.', SOPORTE),
+          // CRM-ISEIE#894 (paridad con CRM): ver el valor entero de una clave guardada.
+          a('revelar', 'Revelar una clave', 'Ver el valor de una clave guardada.', SOPORTE, { requiere: ['credentials.view'] }),
         ],
       },
       {
