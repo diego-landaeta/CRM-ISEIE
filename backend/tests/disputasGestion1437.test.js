@@ -258,6 +258,6 @@ describe('ajustes de dirección', () => {
     expect(r.json.mock.calls[0][0].data).toMatchObject({ correos: ['direccion@prueba.test', 'otra@prueba.test'], correoActivo: false });
 
     await ctrl.guardarAjustes({ body: { correos: ['no-es-correo'] }, user: { userId: 1 } }, res(), next);
-    expect(next.mock.calls[0][0]).toMatchObject({ statusCode: 400, message: 'Hay un correo que no es valido' });
+    expect(next.mock.calls[0][0]).toMatchObject({ statusCode: 400, message: 'Hay un correo que no es válido' });
   });
 });

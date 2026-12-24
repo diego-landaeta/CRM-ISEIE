@@ -32,7 +32,7 @@ const deshacerSchema = z.object({
 
 const idDe = (req) => {
   const id = parseInt(req.params.id, 10);
-  if (Number.isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+  if (Number.isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
   return id;
 };
 

@@ -54,7 +54,7 @@ export async function verifyToken(req, _res, next) {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded;
   } catch {
-    return next(new AppError('Token invalido o expirado', 401, 'TOKEN_INVALID'));
+    return next(new AppError('Token no válido o expirado', 401, 'TOKEN_INVALID'));
   }
 
   // Un token de antes de un cambio de rol, o de alguien desactivado, ya no vale
@@ -76,10 +76,10 @@ export async function verifyToken(req, _res, next) {
   if (rutaDeRolCerrado(req.user, req.originalUrl) === false) {
     // Lo que ningún permiso abre se corta en el acto, como siempre.
     const regla = reglaQueLaAbre(req.originalUrl);
-    if (!regla) return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+    if (!regla) return next(new AppError('No tienes permisos para esta acción', 403, 'FORBIDDEN'));
     try {
       if (!(await tieneElPermiso(req, regla))) {
-        return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+        return next(new AppError('No tienes permisos para esta acción', 403, 'FORBIDDEN'));
       }
     } catch (err) {
       return next(err);
@@ -107,7 +107,7 @@ export function soloRoles(...rolesPermitidos) {
       return next(new AppError('No autenticado', 401, 'AUTH_REQUIRED'));
     }
     if (!tieneRol(req.user, ...rolesPermitidos)) {
-      return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+      return next(new AppError('No tienes permisos para esta acción', 403, 'FORBIDDEN'));
     }
     next();
   }, { tipo: 'roles', roles: rolesPermitidos, atajoSoporte: false });
@@ -120,7 +120,7 @@ export function roleGuard(...allowedRoles) {
     }
     if (tieneRol(req.user, 'superadmin', 'soporte')) return next();
     if (!tieneRol(req.user, ...allowedRoles)) {
-      return next(new AppError('No tienes permisos para esta accion', 403, 'FORBIDDEN'));
+      return next(new AppError('No tienes permisos para esta acción', 403, 'FORBIDDEN'));
     }
     next();
   }, { tipo: 'roles', roles: allowedRoles, atajoSoporte: true });

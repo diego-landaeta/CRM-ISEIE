@@ -30,7 +30,7 @@ const resolveSchema = z.object({
 export async function reportSpam(req, res, next) {
   try {
     const leadId = parseInt(req.params.id);
-    if (isNaN(leadId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = reportSchema.safeParse(req.body || {});
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
 
@@ -105,7 +105,7 @@ export async function countPending(req, res, next) {
 export async function resolveReport(req, res, next) {
   try {
     const reportId = parseInt(req.params.reportId);
-    if (isNaN(reportId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(reportId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = resolveSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
 

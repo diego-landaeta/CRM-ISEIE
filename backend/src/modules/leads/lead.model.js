@@ -235,7 +235,7 @@ export async function mergeLeads({ winnerId, loserId, loserIds, comment, userId 
       const ll = await c.query(`SELECT id, project_id, deleted_at, nombre FROM leads WHERE id = $1`, [id]);
       if (!ll.rows[0]) throw new Error(`Lead #${id} no encontrado`);
       if (ll.rows[0].project_id !== lw.rows[0].project_id) throw new Error(`El lead #${id} es de otro proyecto`);
-      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya esta eliminado`);
+      if (ll.rows[0].deleted_at) throw new Error(`El lead #${id} ya está eliminado`);
       fichas[id] = ll.rows[0];
     }
 

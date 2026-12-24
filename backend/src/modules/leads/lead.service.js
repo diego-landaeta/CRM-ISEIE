@@ -59,7 +59,7 @@ const utmsDeLaUrl = (url) => utmsDeLaDireccion(url);
 export async function processWebhook(slug, apiKey, leadData) {
   const project = await leadModel.findProjectBySlug(slug);
   if (!project) throw new AppError('Proyecto no encontrado', 404, 'PROJECT_NOT_FOUND');
-  if (project.webhook_api_key !== apiKey) throw new AppError('API key invalida', 401, 'INVALID_API_KEY');
+  if (project.webhook_api_key !== apiKey) throw new AppError('API key no válida', 401, 'INVALID_API_KEY');
   return _createLeadCore(project, leadData);
 }
 
@@ -388,7 +388,7 @@ async function _createLeadCore(project, leadData) {
 export async function softDelete(leadId, { reason, motivo, userId }) {
   const validReasons = ['spam', 'test', 'duplicado_manual', 'otro'];
   if (!validReasons.includes(reason)) {
-    throw new AppError('reason invalido (spam, test, duplicado_manual, otro)', 400, 'INVALID_REASON');
+    throw new AppError('reason no válido (spam, test, duplicado_manual, otro)', 400, 'INVALID_REASON');
   }
   // Lookup datos antes del delete para incluirlos en la notif (deleted_at filtra después).
   const leadRow = await leadModel.findByIdLight(leadId);

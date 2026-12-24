@@ -122,7 +122,7 @@ export const editPaidInstallmentSchema = z.object({
   importe_cobrado: z.coerce.number().positive('Importe debe ser positivo').optional(),
   metodo: z.enum(PAYMENT_METHODS).optional().nullable(),
   referencia,
-}).refine((d) => Object.keys(d).length > 0, { message: 'Indica fecha_cobro, importe_cobrado o metodo' });
+}).refine((d) => Object.keys(d).length > 0, { message: 'Indica fecha_cobro, importe_cobrado o método' });
 
 // ── Generar el plan de cuotas (CRM#923) ──────────────────────────────────────
 // Antes el controlador leía el cuerpo sin validar y el modelo lanzaba un Error

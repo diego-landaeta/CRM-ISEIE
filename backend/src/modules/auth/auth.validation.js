@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const loginSchema = z.object({
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()),
   password: z.string().min(1, 'Password requerido'),
 });
 
@@ -9,10 +9,10 @@ export const loginSchema = z.object({
 // también el super admin al ponérsela a otro (#248): las mismas en todas partes.
 export const contrasenaNueva = z
   .string()
-  .min(8, 'Minimo 8 caracteres')
+  .min(8, 'Mínimo 8 caracteres')
   .max(200)
   .regex(/[A-Z]/, 'Debe contener al menos una mayuscula')
-  .regex(/[0-9]/, 'Debe contener al menos un numero');
+  .regex(/[0-9]/, 'Debe contener al menos un número');
 
 export const setPasswordSchema = z.object({
   token: z.string().min(1, 'Token requerido'),
@@ -23,24 +23,24 @@ export const setPasswordSchema = z.object({
   // Si viene, tiene que coincidir.
   confirmPassword: z.string().optional(),
 }).refine((data) => data.confirmPassword === undefined || data.password === data.confirmPassword, {
-  message: 'Las contrasenas no coinciden',
+  message: 'Las contraseñas no coinciden',
   path: ['confirmPassword'],
 });
 
 // Cambio de contrasena por el propio usuario (sesion activa).
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Contrasena actual requerida'),
+  currentPassword: z.string().min(1, 'Contraseña actual requerida'),
   newPassword: z
     .string()
-    .min(8, 'Minimo 8 caracteres')
+    .min(8, 'Mínimo 8 caracteres')
     .regex(/[A-Z]/, 'Debe contener al menos una mayuscula')
-    .regex(/[0-9]/, 'Debe contener al menos un numero'),
+    .regex(/[0-9]/, 'Debe contener al menos un número'),
   confirmPassword: z.string().min(1, 'Confirmacion requerida'),
 }).refine((data) => data.newPassword === data.confirmPassword, {
-  message: 'Las contrasenas no coinciden',
+  message: 'Las contraseñas no coinciden',
   path: ['confirmPassword'],
 }).refine((data) => data.newPassword !== data.currentPassword, {
-  message: 'La nueva contrasena debe ser distinta a la actual',
+  message: 'La nueva contraseña debe ser distinta a la actual',
   path: ['newPassword'],
 });
 
@@ -69,5 +69,5 @@ export const updateMyEmailSchema = z.object({
 export const olvidoSchema = z.object({
   // trim ANTES de validar (« a@b.com » no es un error) y tope de 254, el maximo
   // de una direccion: sin el, el cuerpo podia traer un «correo» de megas.
-  email: z.string().trim().max(254, 'Email invalido').email('Email invalido').transform((v) => v.toLowerCase()),
+  email: z.string().trim().max(254, 'Email no válido').email('Email no válido').transform((v) => v.toLowerCase()),
 });

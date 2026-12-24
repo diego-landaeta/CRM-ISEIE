@@ -111,7 +111,7 @@ describe('prepararEmision: el DNI de cada matrícula, de Certifex', () => {
     expect(e).toMatchObject({ statusCode: 503, code: 'CERTIFEX_NO_CONTESTA' });
     expect(e.message).toMatch(/No se ha podido comprobar en Certifex el DNI .* no se ha aprobado ni emitido nada\. Certifex no responde/);
     // Sin Certifex configurado, su propio error (también 503), tal cual.
-    estado.fallo = new AppError('Certifex no esta conectado: faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
+    estado.fallo = new AppError('Certifex no está conectado: faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
     await expect(prepararEmision([1])).rejects.toMatchObject({ statusCode: 503, code: 'CERTIFEX_SIN_CONFIGURAR' });
   });
 

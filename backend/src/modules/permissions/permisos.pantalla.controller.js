@@ -61,7 +61,7 @@ export async function ficha(req, res, next) {
   try {
     const id = idDe(req.params.id);
     if (id !== req.user.userId && !(await tienePermiso(req, 'users.view', 'users.excepciones'))) {
-      throw new AppError('No tienes permiso para esta accion', 403, 'FORBIDDEN');
+      throw new AppError('No tienes permiso para esta acción', 403, 'FORBIDDEN');
     }
     res.json({ success: true, data: await editar.fichaDePermisos(id, req.user) });
   } catch (err) { next(err); }

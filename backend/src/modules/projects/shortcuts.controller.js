@@ -164,7 +164,7 @@ export async function getUltimoLead(req, res, next) {
 export async function getQueueState(req, res, next) {
   try {
     const projectId = parseInt(req.params.id);
-    if (isNaN(projectId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(projectId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
 
     const { rows: gestores } = await query(
       `SELECT u.id, u.nombre, u.email, u.avatar_url, up.orden_cola, u.active

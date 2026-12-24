@@ -17,7 +17,7 @@ function validar(schema, datos) {
 
 function idDe(req) {
   const id = parseInt(req.params.id);
-  if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+  if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
   return id;
 }
 

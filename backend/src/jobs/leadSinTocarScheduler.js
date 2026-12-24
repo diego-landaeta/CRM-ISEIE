@@ -98,7 +98,7 @@ async function vuelta() {
         targetUserIds: [lead.responsable_id],
         type: 'lead_sin_tocar',
         title: `Sin contactar: ${lead.nombre}`,
-        message: `Entro hace mas de ${MINUTOS} minutos y no tiene ningun contacto apuntado.`,
+        message: `Entró hace más de ${MINUTOS} minutos y no tiene ningún contacto apuntado.`,
         link_path: `/leads/${lead.id}`,
       }).catch(() => {});
 

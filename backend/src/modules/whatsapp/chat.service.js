@@ -151,7 +151,7 @@ async function limites(instancia) {
     model.salientesRecientes(instancia, 60 * 24),
   ]);
   if (min >= TOPE_POR_MINUTO) return `Vas muy rapido: ${min} mensajes en un minuto. Espera un poco.`;
-  if (hora >= TOPE_POR_HORA) return `Llevas ${hora} mensajes esta hora. Se para aqui para no arriesgar el numero.`;
+  if (hora >= TOPE_POR_HORA) return `Llevas ${hora} mensajes esta hora. Se para aquí para no arriesgar el número.`;
   if (dia >= TOPE_POR_DIA) return `Llevas ${dia} mensajes hoy. Se retoma mañana.`;
   return null;
 }
@@ -162,7 +162,7 @@ async function limites(instancia) {
  */
 async function permitirEnvio(conversacionId) {
   const conv = await model.porId(conversacionId);
-  if (!conv) throw new AppError('Conversacion no encontrada', 404, 'NOT_FOUND');
+  if (!conv) throw new AppError('Conversación no encontrada', 404, 'NOT_FOUND');
 
   // 1. Quien pidio que no le escribieran, no recibe nada. Ni con plantilla, ni
   //    «solo una ultima vez». Es la regla que evita los reportes.
@@ -195,7 +195,7 @@ async function permitirEnvio(conversacionId) {
   if (desconocido) {
     if (BLOQUEAR_DESCONOCIDOS) {
       throw new AppError(
-        'Ese numero no esta en el CRM y nunca ha escrito.',
+        'Ese número no está en el CRM y nunca ha escrito.',
         409, 'SIN_CONSENTIMIENTO',
       );
     }
@@ -208,7 +208,7 @@ async function permitirEnvio(conversacionId) {
   if (frenado) throw new AppError(frenado, 429, 'DEMASIADO_RAPIDO');
 
   if (!evolution.configurado()) {
-    throw new AppError('WhatsApp no esta configurado en el servidor', 503, 'SIN_EVOLUTION');
+    throw new AppError('WhatsApp no está configurado en el servidor', 503, 'SIN_EVOLUTION');
   }
 
   // 4. Pausa entre envios seguidos, para no soltarlos en rafaga.
@@ -490,7 +490,7 @@ export async function recibir(cuerpo) {
   // «0@s.whatsapp.net» y similares: WhatsApp cuela identificadores basura que
   // aparecian en la lista como una conversacion mas.
   const digitos = destino.split('@')[0].replace(/[^0-9]/g, '');
-  if (digitos.length < 8) return { ignorado: `identificador invalido (${digitos})` };
+  if (digitos.length < 8) return { ignorado: `identificador no válido (${digitos})` };
 
   // Ruido del protocolo: acuses, claves de cifrado, reacciones, encuestas,
   // llamadas... Si se dejan pasar, crean conversaciones vacias en la lista.
@@ -1025,7 +1025,7 @@ async function acuse(cuerpo) {
  */
 export async function traerHistorial({ conversacion, limite = 300 }) {
   if (!evolution.configurado()) {
-    throw new AppError('WhatsApp no esta configurado', 503, 'SIN_EVOLUTION');
+    throw new AppError('WhatsApp no está configurado', 503, 'SIN_EVOLUTION');
   }
   const crudos = await evolution.mensajesDe(conversacion.jid, conversacion.instancia, limite);
   if (!crudos.length) return { pedidos: 0, metidos: 0 };
@@ -1235,7 +1235,7 @@ export async function reenviar({ mensaje, destinoId, usuarioId }) {
   try {
     archivo = await media.leer(mensaje.media_url);
   } catch {
-    throw new AppError('El archivo aun no esta descargado, intentalo en un momento', 409, 'SIN_ARCHIVO');
+    throw new AppError('El archivo aún no está descargado, inténtalo en un momento', 409, 'SIN_ARCHIVO');
   }
 
   return enviarAdjunto({
