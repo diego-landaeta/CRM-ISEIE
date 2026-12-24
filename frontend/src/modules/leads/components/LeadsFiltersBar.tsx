@@ -200,7 +200,10 @@ export default function LeadsFiltersBar(props: Props) {
   const SOLO_PC = 'max-sm:hidden';
 
   return (
-    <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
+    // El orden y el buscador no bajan nunca de línea: si con varios filtros puestos no cabe
+    // todo, el que baja es un filtro (QA ronda 2 de #1441).
+    <div className="flex items-start gap-2 max-sm:flex-wrap max-sm:items-center max-sm:gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:contents">
       <Chip
         className="sm:hidden"
         activo={soloMios}
@@ -287,19 +290,21 @@ export default function LeadsFiltersBar(props: Props) {
         </button>
       )}
 
-      <span className="flex-1 max-sm:hidden" />
+      </div>
 
       {/* Los que han entrado desde la última vez: la lista se refresca sola cada
-          30 s, pero así se ve que hay algo nuevo y se trae sin esperar. */}
+          30 s, pero así se ve que hay algo nuevo y se trae sin esperar. En el PC va
+          en la línea de «Cuándo toca» (LeadsPage), que tiene sitio. */}
       {onActualizar && nuevos > 0 && (
-        <Chip activo onClick={onActualizar} icono={<ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} aria-hidden="true" />} aria-label={`Actualizar. Han entrado ${nuevos}`}>
-          {nuevos > 9 ? '9+' : nuevos} nuevos
+        <Chip className="sm:hidden" activo onClick={onActualizar} icono={<ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} aria-hidden="true" />} aria-label={`Actualizar. Han entrado ${nuevos}`}>
+          {nuevos > 9 ? '9+' : nuevos} {nuevos === 1 ? 'nuevo' : 'nuevos'}
         </Chip>
       )}
       <Chip className={SOLO_PC} onClick={abrir} title="Cambiar el orden">
-        Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
+        <span className="max-2xl:sr-only">Orden: </span>
+        <span className="inline-block max-2xl:first-letter:uppercase">{SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}</span>
       </Chip>
-      <label className="relative flex h-8 items-center gap-2 sm:min-w-0 sm:max-w-[210px] sm:flex-[10_1_140px] rounded-[7px] border border-border bg-card px-[9px] text-sm text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
+      <label className="relative flex h-8 items-center gap-2 sm:w-[176px] sm:flex-none 2xl:w-[210px] rounded-[7px] border border-border bg-card px-[9px] text-sm text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
         <span className="sr-only">Buscar por nombre, email, teléfono o ID de ficha</span>
         <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
         {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado

@@ -26,13 +26,13 @@ describe('recorridoEnCorto', () => {
     expect(filas).toEqual([
       { nombre: 'Venta', valor: '1.800 € · 10 cuotas' },
       { nombre: 'Cuotas', valor: '2 pagadas · 1 vencida' },
-      { nombre: 'Campus', valor: 'sin acceso todavía', pendiente: true },
+      { nombre: 'Campus', valor: 'Sin acceso todavía', pendiente: true },
     ]);
   });
 
   it('sin venta: todo lo que viene después sale en gris', () => {
     const filas = recorridoEnCorto(lead, { ventas: [], cuotas: [], campus: null, diplomas: [] });
     expect(filas.map((f) => f.pendiente)).toEqual([true, true, true]);
-    expect(filas[0].valor).toBe('sin venta');
+    expect(filas[0].valor).toBe('Sin venta');
   });
 });
