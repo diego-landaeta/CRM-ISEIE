@@ -444,8 +444,8 @@ export default function CommandPalette() {
   let runningIdx = 0;
   return (
     <div role="dialog" aria-label="Búsqueda rápida" className="fixed inset-0 !m-0 z-[60] flex items-start justify-center pt-[110px] max-sm:pt-[12vh]">
-      {/* El velo, del color del texto al 32 %: oscurece sin tapar del todo lo de detrás. */}
-      <div className="absolute inset-0 bg-foreground/[.32]" onClick={() => setOpen(false)} />
+      {/* El velo, del color del texto al 32 %: oscurece sin tapar del todo lo de detrás. En oscuro, negro: el color del texto aclaraba. */}
+      <div className="absolute inset-0 bg-foreground/[.32] dark:bg-black/60" onClick={() => setOpen(false)} />
       <div className="relative mx-4 w-full max-w-[640px] overflow-hidden rounded-2xl border border-border bg-card shadow-dialog">
         {/* La búsqueda: 52 px, letra de 15 y la lupa a 18. */}
         <div className="flex h-[52px] items-center gap-2.5 border-b border-border px-3 sm:px-[18px]">

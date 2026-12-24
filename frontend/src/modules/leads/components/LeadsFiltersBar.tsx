@@ -8,6 +8,7 @@
 // Cualquier modificación de filtros se notifica al padre vía los setters; este
 // componente NO mantiene estado propio (salvo el panel abierto o cerrado).
 
+import { cn } from '@/shared/lib/utils';
 import { useEffect, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import {
   MagnifyingGlass, X, WarningCircle, Users, Sliders, FunnelSimple, ArrowClockwise, CaretDown,
@@ -198,6 +199,10 @@ export default function LeadsFiltersBar(props: Props) {
   const mios = String(user?.id ?? '');
   const soloMios = !veGestoras || (!!mios && filterResponsable === mios);
   const SOLO_PC = 'max-sm:hidden';
+  // Con dos filtros puestos no caben todos en un portátil: los que no se usan se recogen en
+  // «Más filtros», que ya los tiene, y la fila sigue siendo una (QA ronda 5 de CRM#1441).
+  const puestos = [veGestoras && filterResponsable, filterEstado, filterProducto, filterOrigen].filter(Boolean).length;
+  const recogido = (puesto: boolean) => (puestos >= 2 && !puesto ? 'sm:max-2xl:hidden' : '');
 
   return (
     // El orden y el buscador no bajan nunca de línea: si con varios filtros puestos no cabe
@@ -218,7 +223,7 @@ export default function LeadsFiltersBar(props: Props) {
           suyo y nada más, que es lo que trae el servidor. */}
       {veGestoras ? (
         <Chip
-          className={SOLO_PC}
+          className={cn(SOLO_PC, recogido(!!filterResponsable))}
           activo={!!filterResponsable}
           icono={<Users size={16} aria-hidden="true" />}
           onClick={abrir}
@@ -234,6 +239,7 @@ export default function LeadsFiltersBar(props: Props) {
         </span>
       )}
       <Chip
+        className={recogido(!!filterEstado)}
         activo={!!filterEstado}
         icono={<FunnelSimple size={16} aria-hidden="true" className="sm:hidden" />}
         aria-haspopup="dialog"
@@ -244,6 +250,7 @@ export default function LeadsFiltersBar(props: Props) {
         {filterEstado ? `Estado: ${STATUS_LABELS[filterEstado] || filterEstado}` : 'Estado'}
       </Chip>
       <Chip
+        className={recogido(!!filterProducto)}
         activo={!!filterProducto}
         onClick={abrir}
         onQuitar={filterProducto ? () => setFilterProducto('') : undefined}
@@ -252,7 +259,7 @@ export default function LeadsFiltersBar(props: Props) {
         {filterProducto ? `Programa: ${recorta(nombrePrograma)}` : 'Programa'}
       </Chip>
       <Chip
-        className={SOLO_PC}
+        className={cn(SOLO_PC, recogido(!!filterOrigen))}
         activo={!!filterOrigen}
         onClick={abrir}
         onQuitar={filterOrigen ? () => setFilterOrigen('') : undefined}
