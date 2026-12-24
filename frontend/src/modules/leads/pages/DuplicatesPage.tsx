@@ -52,9 +52,9 @@ interface Grupo {
 }
 
 const ETIQUETA_MOTIVO: Record<string, { texto: string; Icono: typeof Phone }> = {
-  correo: { texto: 'mismo correo', Icono: EnvelopeSimple },
-  telefono: { texto: 'mismo teléfono', Icono: Phone },
-  whatsapp: { texto: 'mismo usuario de WhatsApp', Icono: WhatsappLogo },
+  correo: { texto: 'Mismo correo', Icono: EnvelopeSimple },
+  telefono: { texto: 'Mismo teléfono', Icono: Phone },
+  whatsapp: { texto: 'Mismo usuario de WhatsApp', Icono: WhatsappLogo },
 };
 
 function fecha(d: string | null): string {
@@ -266,7 +266,7 @@ export default function DuplicatesPage() {
                   })}
                   {g.ya_marcado && (
                     <span className="inline-flex h-[20px] items-center rounded-[6px] bg-info-soft px-1.5 text-xs text-info-soft-foreground">
-                      ya marcado como duplicado
+                      Ya marcado como duplicado
                     </span>
                   )}
                   {g.con_conversion > 0 && (
@@ -315,14 +315,14 @@ export default function DuplicatesPage() {
                             )}
                           </div>
                           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-                            <span>{l.email || 'sin correo'}</span>
-                            <span>{l.telefono || 'sin teléfono'}</span>
+                            <span>{l.email || 'Sin correo'}</span>
+                            <span>{l.telefono || 'Sin teléfono'}</span>
                             {l.whatsapp_usuario && <span>@{l.whatsapp_usuario}</span>}
                           </div>
                           <div className="mt-0.5 flex flex-wrap gap-x-4 text-xs text-tenue">
-                            <span>alta {fecha(l.created_at)}</span>
-                            <span>{l.responsable_nombre || 'sin gestora'}</span>
-                            <span>{l.producto_nombre || 'sin producto'}</span>
+                            <span>Alta {fecha(l.created_at)}</span>
+                            <span>{l.responsable_nombre || 'Sin gestora'}</span>
+                            <span>{l.producto_nombre || 'Sin producto'}</span>
                             <span>{l.n_interacciones} interacciones</span>
                           </div>
                         </div>
@@ -339,7 +339,7 @@ export default function DuplicatesPage() {
                                   : [...(p[g.key] || []), l.id],
                               }))}
                             />
-                            fusionar
+                            Fusionar
                           </label>
                         )}
                       </div>

@@ -116,7 +116,7 @@ function DetalleDelCurso({ projectId, detalle, error, cargando, recargar }: {
       )}
       <p className="text-secundario text-muted-foreground">
         Profesoras: <span className="text-foreground">{detalle.profesoras.length ? nombres(detalle.profesoras) : 'ninguna en Moodle'}</span>
-        {detalle.soyProfesora && <> · <span className="font-medium text-primary">das clase aquí con tu cuenta</span></>}
+        {detalle.soyProfesora && <> · <span className="font-medium text-primary">Das clase aquí con tu cuenta</span></>}
       </p>
       {detalle.tareas.length > 0 && (
         <div>

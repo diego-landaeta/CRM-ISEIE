@@ -264,7 +264,7 @@ function TituloCambiado({ c }: { c: Solicitud }) {
 function CorreoDelAlumno({ c }: { c: Solicitud }) {
   return (
     <>
-      <div className="mt-0.5 max-w-[280px] truncate text-xs text-muted-foreground" title={c.titular.email ?? undefined}>{c.titular.email || 'sin correo'}</div>
+      <div className="mt-0.5 max-w-[280px] truncate text-xs text-muted-foreground" title={c.titular.email ?? undefined}>{c.titular.email || 'Sin correo'}</div>
       {c.edicion?.emailCrm && (
         <div className="mt-0.5 max-w-[280px] truncate text-xs text-info-soft-foreground" title={`Se busca en el CRM con ${c.edicion.emailCrm} (revisado a mano)`}>
           En el CRM: {c.edicion.emailCrm}
@@ -500,7 +500,7 @@ function EstadoAviso({ d, verEnvio }: { d: Diploma; verEnvio?: () => void }) {
   );
   const destino = d.titularEmail ? <div className="max-w-[220px] truncate text-xs" title={d.titularEmail}>a {d.titularEmail}</div> : null;
   const aprobado = a && (
-    <div className="max-w-[220px] truncate text-xs text-muted-foreground" title={a.por}>aprobado por {a.porNombre || a.por.replace(/\s*\(CRM\b[^)]*\)\s*$/i, '')}</div>
+    <div className="max-w-[220px] truncate text-xs text-muted-foreground" title={a.por}>Aprobado por {a.porNombre || a.por.replace(/\s*\(CRM\b[^)]*\)\s*$/i, '')}</div>
   );
   if (!a && !delCrm(d)) {
     return (
@@ -1580,7 +1580,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                   className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
               </label>
               <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                hasta
+                Hasta
                 <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)}
                   className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
               </label>
@@ -1885,7 +1885,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                             <Iniciales nombre={c.solicitud?.nombre || c.titular.nombre} neutro className="mt-1" />
                             <div className="min-w-0">
                               <NombreDiploma c={c} />
-                              <div className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground">{c.titular.email || 'sin correo'}</div>
+                              <div className="mt-0.5 max-w-[260px] truncate text-xs text-muted-foreground">{c.titular.email || 'Sin correo'}</div>
                             </div>
                           </div>
                         </td>
@@ -1960,12 +1960,12 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                                 <span className="select-all font-mono text-xs">{d.anulacion.sustituidaPor}</span>
                                 {/* Después se revocó un diploma de ese curso (este u otro posterior): curso cerrado. */}
                                 {d.anulacion.cursoCerrado ? (
-                                  <div className="text-xs text-muted-foreground">después se revocó un diploma de ese curso: curso cerrado, no se vuelve a emitir</div>
+                                  <div className="text-xs text-muted-foreground">Después se revocó un diploma de ese curso: curso cerrado, no se vuelve a emitir</div>
                                 ) : null}
                                 {/* Revertido más de una vez: ese también está anulado. Se dice cuál vale hoy. */}
                                 {!d.anulacion.cursoCerrado && d.anulacion.vigente !== undefined && d.anulacion.vigente !== d.anulacion.sustituidaPor && (
                                   <div className="text-xs text-muted-foreground">
-                                    {d.anulacion.vigente ? <>también revertido; hoy vale <span className="select-all font-mono text-foreground">{d.anulacion.vigente}</span></> : 'también revertido; aún sin otro'}
+                                    {d.anulacion.vigente ? <>también revertido; hoy vale <span className="select-all font-mono text-foreground">{d.anulacion.vigente}</span></> : 'También revertido; aún sin otro'}
                                   </div>
                                 )}
                               </>
@@ -2716,7 +2716,7 @@ export function DialogoNuevoDiploma({ campus, alCerrar, alCrear, inicial = null 
                           <button type="button" role="option" aria-selected="false" onClick={() => elegirCliente(c)}
                             className="block w-full px-3 py-2 text-left hover:bg-muted focus:bg-muted focus:outline-none">
                             <span className="block truncate text-sm text-foreground">{c.nombre || 'Sin nombre'}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{c.email || 'sin correo'}{c.telefono ? ` · ${c.telefono}` : ''}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{c.email || 'Sin correo'}{c.telefono ? ` · ${c.telefono}` : ''}</span>
                           </button>
                         </li>
                       ))}

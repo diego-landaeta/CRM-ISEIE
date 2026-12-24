@@ -338,7 +338,7 @@ export default function ComisionesTutoresPage() {
                             <Envelope size={13} weight="bold" className="shrink-0 opacity-70" />
                             <span className="truncate" title={r.tutor_email}>{r.tutor_email}</span>
                           </>
-                        : <span className="italic opacity-60">sin correo</span>}
+                        : <span className="italic opacity-60">Sin correo</span>}
                     </span>
 
                     <span className="hidden md:flex items-center gap-1.5 min-w-0 basis-56 text-xs text-muted-foreground">
@@ -350,7 +350,7 @@ export default function ComisionesTutoresPage() {
                             <span className="font-mono tabular-nums truncate">{r.tutor_iban}</span>
                             <Copy size={11} weight="bold" className="shrink-0 opacity-50" />
                           </button>
-                        : <span className="italic opacity-60">sin IBAN</span>}
+                        : <span className="italic opacity-60">Sin IBAN</span>}
                     </span>
 
                     <span className="text-sm font-semibold tabular-nums shrink-0">{euros(r.pendiente)}</span>
@@ -384,7 +384,7 @@ export default function ComisionesTutoresPage() {
                     )}
                     {Number(r.pendiente) === 0 && r.ultima_liquidacion && (
                       <span className="text-xs text-success font-semibold shrink-0">
-                        pagado el {fechaLegible(r.ultima_liquidacion)}
+                        Pagado el {fechaLegible(r.ultima_liquidacion)}
                       </span>
                     )}
                   </div>
@@ -425,10 +425,10 @@ export default function ComisionesTutoresPage() {
                               <td className="py-1.5 px-3">
                                 {l.estado === 'pagada' ? (
                                   <span className="text-success font-semibold">
-                                    pagada {soloFecha(l.fecha_liquidacion)}
+                                    Pagada {soloFecha(l.fecha_liquidacion)}
                                   </span>
                                 ) : l.estado === 'revertida' ? (
-                                  <span className="text-muted-foreground">revertida</span>
+                                  <span className="text-muted-foreground">Revertida</span>
                                 ) : puede ? (
                                   // Los tres estados del seguimiento, editables aqui mismo.
                                   // Pagada y revertida NO estan en la lista: esas dos mueven

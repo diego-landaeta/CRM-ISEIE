@@ -273,7 +273,7 @@ export default function RegistroPage() {
                   <Td className="max-w-52 py-1.5 max-md:hidden">
                     {f.usuario
                       ? <Persona nombre={f.usuario} />
-                      : <span className="block py-1 text-muted-foreground">el sistema</span>}
+                      : <span className="block py-1 text-muted-foreground">El sistema</span>}
                   </Td>
                   <Td className="min-w-0 whitespace-normal py-2.5 max-md:!pl-4">
                     <span className="flex items-start gap-1.5">

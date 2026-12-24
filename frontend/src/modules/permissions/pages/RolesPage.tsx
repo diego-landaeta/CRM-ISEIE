@@ -232,7 +232,7 @@ export default function RolesPage() {
                     sinTenerlo={sinTenerlo}
                     onCambiar={setBorrador}
                     marca={(k) => ((fijo?.cambiados || medida?.cambiados || []).includes(k)
-                      ? <span className="rounded-full bg-info-soft px-1.5 text-[11px] font-medium text-info-soft-foreground" title="Distinto de lo que trae de serie">cambiado</span>
+                      ? <span className="rounded-full bg-info-soft px-1.5 text-[11px] font-medium text-info-soft-foreground" title="Distinto de lo que trae de serie">Cambiado</span>
                       : null)}
                   />
                   {editable && (
@@ -281,7 +281,7 @@ function BotonRol({ activo, onClick, nombre, detalle, personas, fijo = false, ca
         <span className="flex items-center gap-1.5">
           <span className="truncate text-normal font-medium">{nombre}</span>
           {fijo && <Lock size={10} className="text-muted-foreground" aria-label="Rol fijo" />}
-          {cambiado && <span className="rounded-full bg-info-soft px-1.5 text-[11px] font-medium text-info-soft-foreground">cambiado</span>}
+          {cambiado && <span className="rounded-full bg-info-soft px-1.5 text-[11px] font-medium text-info-soft-foreground">Cambiado</span>}
         </span>
         <span className="line-clamp-2 block text-secundario text-muted-foreground">{detalle}</span>
         <span className="mt-0.5 flex items-center gap-1 text-secundario text-muted-foreground">

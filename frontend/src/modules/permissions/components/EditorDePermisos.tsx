@@ -133,7 +133,7 @@ export default function EditorDePermisos({
                             etiqueta={(
                               <span className="flex flex-wrap items-center gap-1.5">
                                 {a.nombre}
-                                {a.soloPantalla && <span className="rounded-full bg-muted px-1.5 text-secundario text-muted-foreground">solo pantalla</span>}
+                                {a.soloPantalla && <span className="rounded-full bg-muted px-1.5 text-secundario text-muted-foreground">Solo pantalla</span>}
                                 {marca?.(a.clave)}
                               </span>
                             )}

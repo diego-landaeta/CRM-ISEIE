@@ -341,7 +341,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {d
                           ? `${d.alumnos.size} ${d.alumnos.size === 1 ? 'alumno' : 'alumnos'} · ${d.cobros} ${d.cobros === 1 ? 'cobro' : 'cobros'} · ${euros(d.base)} cobrados`
-                          : 'sin cobros este mes'}
+                          : 'Sin cobros este mes'}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
@@ -362,7 +362,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
             <EmptyState icon={GraduationCap} title="Elige uno de tus cursos"
               description="Verás su ficha completa: a quién va dirigido, objetivos, temario y metodología." />
           ) : cargandoFicha ? (
-            <p className="text-sm text-muted-foreground">cargando la ficha…</p>
+            <p className="text-sm text-muted-foreground">Cargando la ficha…</p>
           ) : !ficha ? (
             <p className="text-sm text-muted-foreground">No se ha podido cargar la ficha de este curso.</p>
           ) : (
@@ -488,7 +488,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                             ? 'bg-muted text-muted-foreground'
                             : 'bg-warning-soft text-warning-soft-foreground'
                       }`}>
-                        {v.estado === 'pagada' ? 'pagada' : v.estado === 'revertida' ? 'devuelta' : 'pendiente'}
+                        {v.estado === 'pagada' ? 'Pagada' : v.estado === 'revertida' ? 'Devuelta' : 'Pendiente'}
                       </span>
                     </td>
                   </tr>

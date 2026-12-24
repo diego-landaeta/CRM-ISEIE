@@ -48,7 +48,7 @@ function Meta({ f }: { f: FormacionSinTutor }) {
     return (
       <span className={`${base} bg-warning-soft text-warning-soft-foreground`}
         title="Se apuntó un anuncio y ya no está en Meta: archivado o borrado allí">
-        ya no está en Meta
+        Ya no está en Meta
       </span>
     );
   }
@@ -61,7 +61,7 @@ function Meta({ f }: { f: FormacionSinTutor }) {
           ? 'bg-success-soft text-success-soft-foreground'
           : 'bg-muted text-muted-foreground'}`}
           title={f.anuncio_nombre || ''}>
-          {activo ? 'anuncio activo' : 'anuncio pausado'}
+          {activo ? 'Anuncio activo' : 'Anuncio pausado'}
         </span>
         <span className="text-xs text-muted-foreground tabular-nums">
           {euros(f.anuncio_gasto)}{f.anuncio_leads ? ` · ${f.anuncio_leads} leads` : ''}
@@ -80,14 +80,14 @@ function Meta({ f }: { f: FormacionSinTutor }) {
     return (
       <span className="inline-flex flex-col items-start gap-0.5">
         <span className={`${base} bg-info-soft text-info-soft-foreground`}>
-          buscando
+          Buscando
         </span>
-        <span className="text-xs text-muted-foreground">sin anuncio aún</span>
+        <span className="text-xs text-muted-foreground">Sin anuncio aún</span>
       </span>
     );
   }
 
-  return <span className="text-xs text-muted-foreground">no se busca</span>;
+  return <span className="text-xs text-muted-foreground">No se busca</span>;
 }
 
 export default function FormacionesSinTutorPage() {
@@ -263,12 +263,12 @@ export default function FormacionesSinTutorPage() {
                       genera comision y cual no. */}
                   {f.antes_del_corte && (
                     <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                      antes del corte
+                      Antes del corte
                     </span>
                   )}
                   {f.precio ? (
                     <span className="block text-xs text-tenue">
-                      catálogo {euros(f.precio)}
+                      Catálogo {euros(f.precio)}
                     </span>
                   ) : null}
                 </Td>
