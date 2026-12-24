@@ -177,7 +177,7 @@ describe('se usa de verdad: a quién avisa el MCP', () => {
   });
 });
 
-describe('tipo booleano: soporte genérico (ningún ajuste real lo usa todavía)', () => {
+describe('tipo booleano: soporte genérico (el primer ajuste real es SUPERVISION_RESUMEN_CORREOS_ACTIVOS, CRM#1576, probado en supervisionResumen877.test.js)', () => {
   it('interpretar: texto "true"/"false" tal cual, cualquier otra cosa a undefined', () => {
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'true')).toBe('true');
     expect(ajustes.interpretar({ tipo: 'booleano' }, 'false')).toBe('false');
