@@ -10,6 +10,7 @@ import { Button } from '@/shared/components/ui/button';
 import Entregables from '../components/Entregables';
 import LoQueFactura from '../components/LoQueFactura';
 import AvisarTutorDialog, { avisadoEnLaFila, cuandoFue } from '../components/AvisarTutorDialog';
+import RemitenteDelAviso from '../components/RemitenteDelAviso';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import usePermission from '@/shared/hooks/usePermission';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
@@ -487,6 +488,11 @@ export default function ComisionesTutoresPage() {
           </div>
         )}
       </div>
+
+      {/* Los ajustes del aviso: el buzón y el nombre con los que sale, por
+          empresa (CRM-ISEIE#869). Antes, AVISO_TUTOR_FROM en el .env. */}
+      <RemitenteDelAviso />
+
       {/* La vista previa y el envío (CRM#165 / CRM-ISEIE#188): primero se ve el
           correo tal cual sale, y si ya se le mandó el de ese mes, se dice. */}
       {avisando && (

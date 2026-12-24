@@ -25,14 +25,16 @@ import { centroDelProyecto } from '../lib/centroDelProyecto';
 import {
   diplomasApi, emisionesApi,
   type CambiosSolicitud, type CampusCertifex, type CatalogoDelCampus, type ConexionCertifex, type CursoCertifex, type Diploma, type FiltroAviso,
-  type PestanaDiplomas, type ProgramaDelCrm, type ProgramaOficial, type RespuestaAvisosLote, type ResultadoAprobarEmitir, type ResumenDiplomas, type Solicitud, type Terminado,
+  type OmitidoPorCertifex, type PestanaDiplomas, type ProgramaDelCrm, type ProgramaOficial, type RespuestaAvisosLote, type ResultadoAprobarEmitir, type ResumenDiplomas, type Solicitud, type Terminado,
 } from '../api/certifex.api';
 import {
   Avance, AvisoCasiListo, AvisoDireccionPublica, avisoSinTerminar, Buscador, EnElCrmEtiqueta, Entregas, Etiqueta, FIRMA_EN_DIPLOMA, PON_EL_DNI, Pestana, TITULO_SIN_DNI, tieneDni,
 } from '../components/piezas';
 import EnviosBrevo, { fechaHoraMadrid } from '../components/EnviosBrevo';
 import { dia, EtiquetaDiploma, leerConfirmacion, textoRecordatorios } from '@/modules/diploma-confirmacion/components/EstadoDelDiploma';
-import { contarFuera, errorDeTanda, motivoSinEnviar, TANDA_ENVIO_LOTE, textoFuera, textoMotivos, TOPE_ENVIO_LOTE } from '../components/envioEnLote';
+import {
+  contarFuera, errorDeTanda, motivoSinEnviar, resumenDelEnvio, TANDA_ENVIO_LOTE, textoFuera, textoMotivos, textoYaLoTenian, TOPE_ENVIO_LOTE, YA_LO_TENIA, yaLoTenia,
+} from '../components/envioEnLote';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import {
   CasillaTemarioRevisado, REVISAR_EL_TEMARIO, TemarioQueSeImprime, temarioValidado, textoSinTemario, TITULO_REVISAR_TEMARIO,
@@ -750,6 +752,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
   const [hechos, setHechos] = useState<{ quien: string; nexpediente: string }[]>([]);
   // Emitidos sin programa del CRM (con lo de Moodle): no es un fallo, pero se dice.
   const [notas, setNotas] = useState<Fallo[]>([]);
+  // #1611: lo que Certifex no volvió a mandar porque el alumno ya lo tenía: no es un fallo, se dice aparte.
+  const [yaLoTenian, setYaLoTenian] = useState<Fallo[]>([]);
   const [correoApagado, setCorreoApagado] = useState(false);
   const [exportando, setExportando] = useState(false);
   const [visor, setVisor] = useState<{ d: Pick<Diploma, 'nexpediente' | 'alumno' | 'titulacion' | 'centro' | 'aviso' | 'diplomaUrl' | 'imprenta'>; enviable: boolean } | null>(null);
@@ -1057,6 +1061,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     setFallos([]);
     setHechos([]);
     setNotas([]);
+    setYaLoTenian([]);
     try { await fn(); } catch (e) { toast({ title: titulo, description: (e as Error).message, variant: 'destructive' }); }
     finally { setTrabajando(false); setLote(null); recargar(); }
   }
@@ -1072,6 +1077,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     setFallos([]);
     setHechos([]);
     setNotas([]);
+    setYaLoTenian([]);
     try {
       await fn();
       setDialogo(null);
@@ -1127,20 +1133,31 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     toast({ title: `${n} ${n === 1 ? 'solicitud rechazada' : 'solicitudes rechazadas'}`, description: 'El alumno no recibe nada hasta que apruebes el aviso de rechazo.' });
   });
 
-  const enviarAvisos = (exps: string[]) => ejecutar(async () => {
+  /**
+   * «Enviar al alumno» / «Reenviar» de uno (o de los de «Por avisar»). #1611: sin `reenviar`,
+   * Certifex no manda lo que el alumno ya tenía y lo devuelve con `omitido`; eso se dice aparte
+   * («ya se le había enviado»), no como fallo.
+   */
+  const enviarAvisos = (exps: string[], reenviar = false) => ejecutar(async () => {
     setLote({ hechas: 0, total: exps.length });
     let activo = true;
     const res = await enTandas(exps, TANDA_AVISOS, async (l) => {
-      const r = await diplomasApi.avisos(l);
-      if (!r.data.correoActivo) activo = false;
+      const r = await diplomasApi.avisos(l, { reenviar });
+      // Si Certifex no aprobó ninguno (todos los tenían ya), no hay correo apagado que avisar.
+      if (!r.data.correoActivo && r.data.resultados.some((x) => !yaLoTenia(x.omitido))) activo = false;
       return r.data.resultados;
     }, (h) => setLote({ hechas: h, total: exps.length }));
-    const enviados = res.filter((r) => r.resultado === 'enviado').length;
+    const ya = res.filter((r) => yaLoTenia(r.omitido));
+    const resto = res.filter((r) => !yaLoTenia(r.omitido));
+    const enviados = resto.filter((r) => r.resultado === 'enviado').length;
+    const malos = resto.filter((r) => r.resultado !== 'enviado' && r.resultado !== 'correo_apagado')
+      .map((r) => ({ quien: nombreDe(r.nexpediente), error: r.error ?? (r.resultado ? `Aviso aprobado, pero ${ROTULO_AVISO[r.resultado]}` : 'Error') }));
     setCorreoApagado(!activo);
-    setFallos(res.filter((r) => r.resultado !== 'enviado' && r.resultado !== 'correo_apagado')
-      .map((r) => ({ quien: nombreDe(r.nexpediente), error: r.error ?? (r.resultado ? `Aviso aprobado, pero ${ROTULO_AVISO[r.resultado]}` : 'Error') })));
+    setFallos(malos);
+    setYaLoTenian(ya.map((r) => ({ quien: nombreDe(r.nexpediente), error: YA_LO_TENIA[r.omitido!] })));
+    const resumen = resumenDelEnvio({ enviados, yaLoTenian: ya.map((r) => r.omitido!), sinEnviar: malos.length });
     toast(activo
-      ? { title: `${enviados} ${enviados === 1 ? 'diploma enviado' : 'diplomas enviados'} al alumno` }
+      ? { title: resumen.title, description: resumen.description, variant: resumen.destructive ? 'destructive' : undefined }
       : { title: 'Aprobado, pero el correo está apagado', description: 'No ha salido ningún correo: el servidor de Certifex tiene el envío apagado.', variant: 'destructive' });
   }, 'No se pudo enviar');
 
@@ -1154,6 +1171,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     setLote({ hechas: 0, total: exps.length });
     const res: RespuestaAvisosLote['resultados'] = [];
     const fuera: Fallo[] = [];
+    // #1611: lo que el alumno ya tenía (lo dijo Certifex, o el lote lo vio antes): va aparte.
+    const ya: { quien: string; motivo: OmitidoPorCertifex }[] = [];
     let apagado = false;
     let hechas = 0;
     while (hechas < exps.length && !apagado) {
@@ -1161,7 +1180,10 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
       try {
         const r = (await diplomasApi.avisosLote(tanda)).data;
         res.push(...r.resultados);
-        fuera.push(...r.omitidos.map((o) => ({ quien: nombreDe(o.nexpediente), error: o.error })));
+        for (const o of r.omitidos) {
+          if (yaLoTenia(o.motivo)) ya.push({ quien: nombreDe(o.nexpediente), motivo: o.motivo });
+          else fuera.push({ quien: nombreDe(o.nexpediente), error: o.error });
+        }
         if (r.correoActivo === false) apagado = true;
       } catch (e) {
         // Sin respuesta clara, «puede que algunos se hayan enviado» (`errorDeTanda`). Al acabar,
@@ -1182,13 +1204,11 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
     ];
     setCorreoApagado(apagado);
     setFallos(malos);
+    setYaLoTenian(ya.map((y) => ({ quien: y.quien, error: YA_LO_TENIA[y.motivo] })));
+    const resumen = resumenDelEnvio({ enviados, yaLoTenian: ya.map((y) => y.motivo), sinEnviar: cuantos(malos) });
     toast(apagado
       ? { title: 'Aprobado, pero el correo está apagado', description: `No ha salido ningún correo: el servidor de Certifex tiene el envío apagado.${sinIntentar ? ` ${sinIntentar} no se han intentado.` : ''}`, variant: 'destructive' }
-      : {
-        title: `${enviados} ${enviados === 1 ? 'diploma enviado' : 'diplomas enviados'} al alumno`,
-        description: malos.length ? `${cuantos(malos)} sin enviar: el motivo, en pantalla.` : undefined,
-        variant: enviados ? undefined : 'destructive',
-      });
+      : { title: resumen.title, description: resumen.description, variant: resumen.destructive ? 'destructive' : undefined });
   }, 'No se pudo enviar');
 
   const avisarRechazo = (ids: number[]) => ejecutar(async () => {
@@ -1530,6 +1550,22 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
             ))}
           </ul>
           <p className="mt-1.5 text-xs text-muted-foreground">Revisa su PDF antes de enviarlo. Si el temario no es el bueno, corrige la venta o el catálogo antes de emitir los siguientes.</p>
+        </div>
+      )}
+
+      {/* #1611: Certifex no volvió a mandar lo que el alumno ya tenía. No es un fallo: se dice aparte. */}
+      {yaLoTenian.length > 0 && (
+        <div role="status" data-envio="ya-lo-tenian" className="rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="font-medium text-info-soft-foreground">{textoYaLoTenian(yaLoTenian.length)}</span>
+            <button type="button" className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setYaLoTenian([])}>Cerrar</button>
+          </div>
+          <ul className="space-y-1">
+            {yaLoTenian.slice(0, 12).map((f, i) => (
+              <li key={i} className="text-xs"><span className="font-medium">{f.quien}:</span> <span className="text-muted-foreground">{f.error}</span></li>
+            ))}
+          </ul>
+          {yaLoTenian.length > 12 && <p className="mt-1 text-xs text-muted-foreground">y {yaLoTenian.length - 12} más.</p>}
         </div>
       )}
 
@@ -2252,7 +2288,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
         onConfirm={() => {
           const d = dialogo;
           setDialogo(null);
-          if (d?.tipo === 'avisos') void (d.lote ? enviarEnLote(d.exps) : enviarAvisos(d.exps));
+          if (d?.tipo === 'avisos') void (d.lote ? enviarEnLote(d.exps) : enviarAvisos(d.exps, d.reenvio));
         }}
       />
       <ConfirmDialog

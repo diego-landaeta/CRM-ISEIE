@@ -37,7 +37,14 @@ export const extensionesSchema = z.object({
 export const issuerSchema = z.coerce.number().int().positive().max(2147483647);
 export const extensionesEmpresaSchema = z.object({ extensiones: listaDeExtensiones });
 const opcional = z.string().trim().max(200).optional().transform((v) => v || undefined);
-export const cuentaSchema = z.object({ api_key: opcional, api_secret: opcional, zona_horaria: opcional });
+export const cuentaSchema = z.object({
+  api_key: opcional,
+  api_secret: opcional,
+  zona_horaria: opcional,
+  // A quién avisar cuando queda poco saldo. Vacío: a nadie.
+  aviso_saldo_correo: z.union([z.literal(''), z.string().trim().email('Ese correo no es válido').max(200)]).optional(),
+  aviso_saldo_minimo: z.coerce.number().min(0, 'El saldo mínimo no puede ser negativo').max(10000).optional(),
+});
 
 // El aviso de Zadarma. Llega como formulario: todo son cadenas. Solo se exige
 // lo que hace falta para decidir; el resto se lee con cuidado en el servicio.

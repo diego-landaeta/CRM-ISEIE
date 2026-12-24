@@ -193,6 +193,10 @@ describe('el correo que se arma', () => {
     const p = await aviso.previsualizar({ tutorId: 3, periodo: '2026-10' });
     expect(p.cuenta).toEqual({ base: 17.82, iva: 3.74, retencion: 2.67, total: 18.89 });
     expect(p.html).toContain('Total a facturar');
+    // Toda fila con fondo claro cambia en oscuro: si no, el total sale claro sobre claro.
+    const filasConFondo = p.html.match(/<tr[^>]*background-color[^>]*>/g) || [];
+    expect(filasConFondo.length).toBe(2);
+    for (const tr of filasConFondo) expect(tr).toContain('class="nota"');
     expect(p.html).toContain('18,89');
     expect(p.html).toContain('CEDIA Investigación y Desarrollo SL');
     expect(p.html).toContain('NIF: B93806404');
