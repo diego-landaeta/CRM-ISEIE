@@ -332,8 +332,8 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
       {cola.length > 0 && (
         <div className="mt-3">
           <div className="-mx-4 max-h-72 overflow-auto border-y border-border lg:-mx-6">
-            <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 [&_td:last-child]:pr-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6">
-              <thead className="bg-muted/50 text-muted-foreground sticky top-0">
+            <table className="w-full text-sm max-sm:block sm:[&_td:first-child]:pl-4 sm:[&_th:first-child]:pl-4 sm:[&_td:last-child]:pr-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6">
+              <thead className="max-sm:hidden bg-muted/50 text-muted-foreground sticky top-0">
                 <tr>
                   <th className="text-left px-2 py-1.5 font-bold">Fecha del pago</th>
                   <th className="text-left px-2 py-1.5 font-bold">Cliente</th>
@@ -343,19 +343,19 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                   <th className="px-2 py-1.5"></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="max-sm:block">
                 {cola.map((c) => (
                   <tr
                     key={c.payment_id}
                     id={`cobro-cola-${c.payment_id}`}
                     aria-current={resaltado?.payment_id === c.payment_id ? 'true' : undefined}
-                    className={`border-b border-border/50 last:border-0 ${
+                    className={`border-b border-border/50 last:border-0 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-start max-sm:gap-x-3 max-sm:gap-y-1 max-sm:px-4 max-sm:py-2.5 ${
                       resaltado?.payment_id === c.payment_id
                         ? 'bg-primary/10 outline outline-2 outline-primary -outline-offset-2'
                         : c.es_el_siguiente ? 'bg-success-soft' : ''
                     }`}
                   >
-                    <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap">
+                    <td className="px-2 py-1.5 text-muted-foreground whitespace-nowrap max-sm:order-3 max-sm:p-0">
                       {fecha(c.fecha)}
                       {c.hora && (
                         <span className="ml-1.5 text-xs tabular-nums text-tenue"
@@ -364,7 +364,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-1.5 truncate max-w-[170px]">
+                    <td className="px-2 py-1.5 truncate max-w-[170px] max-sm:order-1 max-sm:max-w-none max-sm:p-0 max-sm:font-medium">
                       {c.cliente || '—'}
                       {c.motivo && (
                         <span
@@ -402,16 +402,16 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                       )}
                       <EnvioEnLaCola c={c} puedeCambiar={puedeCambiarEnvio} onCambiar={() => setEnvioDe(c)} />
                     </td>
-                    <td className="px-2 py-1.5 truncate max-w-[130px] text-muted-foreground">{c.gestora || '—'}</td>
-                    <td className="px-2 py-1.5">
+                    <td className="px-2 py-1.5 truncate max-w-[130px] text-muted-foreground max-sm:order-5 max-sm:max-w-none max-sm:p-0">{c.gestora || '—'}</td>
+                    <td className="px-2 py-1.5 max-sm:order-6 max-sm:p-0 max-sm:text-right">
                       <span className="inline-flex items-center gap-1 text-muted-foreground" data-recorrido="cola-origen">
                         {c.origen === 'stripe'
                           ? <><CreditCard size={11} weight="bold" /> Stripe</>
                           : <><User size={11} weight="bold" /> Manual</>}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-right tabular-nums font-semibold">{fmt(c.importe)}</td>
-                    <td className="px-2 py-1.5 text-right">
+                    <td className="px-2 py-1.5 text-right tabular-nums font-semibold max-sm:order-2 max-sm:p-0">{fmt(c.importe)}</td>
+                    <td className="px-2 py-1.5 text-right max-sm:order-4 max-sm:p-0">
                       {puedeFacturar ? (
                         <button
                           type="button"

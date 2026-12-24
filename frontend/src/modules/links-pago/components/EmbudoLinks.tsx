@@ -121,7 +121,7 @@ export default function EmbudoLinks({ ambito }: { ambito?: { projectId?: number;
             </thead>
             <tbody>
               {filas.length === 0 && (
-                <tr><td colSpan={8} className="px-2 py-3 text-center text-muted-foreground">No hay links ni cuotas en este periodo.</td></tr>
+                <tr><td colSpan={8} className="px-2 py-3 text-center text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">No hay links ni cuotas en este periodo.</span></td></tr>
               )}
               {filas.map((f) => <Fila key={vista === 'gestora' ? `g${f.user_id ?? 'sin'}` : `c${f.project_id}`} f={f} />)}
               {filas.length > 1 && <Fila f={datos.total} total />}

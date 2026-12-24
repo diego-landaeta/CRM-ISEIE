@@ -250,7 +250,8 @@ export default function LeadsFiltersBar(props: Props) {
         {filterEstado ? `Estado: ${STATUS_LABELS[filterEstado] || filterEstado}` : 'Estado'}
       </Chip>
       <Chip
-        className={recogido(!!filterProducto)}
+        // En el móvil, con el estado puesto no caben los dos en la fila: el programa sigue en el panel.
+        className={cn(recogido(!!filterProducto), filterEstado && !filterProducto && 'max-sm:hidden')}
         activo={!!filterProducto}
         onClick={abrir}
         onQuitar={filterProducto ? () => setFilterProducto('') : undefined}
