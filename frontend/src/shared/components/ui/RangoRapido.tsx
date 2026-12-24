@@ -127,7 +127,7 @@ export default function RangoRapido({
   const clase = (puesto: boolean) => `h-full flex-none whitespace-nowrap px-2.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${tonoElegido(puesto)}`;
 
   return (
-    <div className={`sin-barra inline-flex h-8 max-w-full flex-none divide-x divide-border overflow-x-auto rounded-[7px] border border-border bg-card ${className}`} role="group" aria-label="Atajos de fecha">
+    <div className={`sin-barra inline-flex h-8 max-w-full max-sm:max-w-[calc(100vw-2rem)] flex-none divide-x divide-border overflow-x-auto rounded-[7px] border border-border bg-card ${className}`} role="group" aria-label="Atajos de fecha">
       {desdeSiempre && (
         <button type="button" aria-pressed={sinFechas} onClick={() => alElegir({ from: '', to: '' })}
           title="Todo, sin fecha de inicio ni de fin" className={clase(sinFechas)}>
