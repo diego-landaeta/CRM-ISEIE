@@ -20,6 +20,7 @@ import { Seccion } from '@/shared/components/ui/Seccion';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { APILADA, MOVIL } from '@/modules/accounting/lib/tablaMovil';
 import Persona from '@/shared/components/ui/Persona';
 
 /*
@@ -157,22 +158,22 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
     <div>
       <FilaFiltros etiqueta="Filtros de facturas">
         {colaboradores.length > 0 && (
-          <div className="w-56 flex-none">
+          <div className="w-44 flex-none">
             <Select<string> value={colaboradorId} onChange={setColaboradorId} ariaLabel="Colaborador"
               options={[{ value: '', label: 'Todos los colaboradores' }, ...colaboradores.map((c) => ({ value: String(c.id), label: c.nombre }))]} />
           </div>
         )}
         {!empresa && (
-          <div className="w-56 flex-none">
+          <div className="w-40 flex-none">
             <Select<string> value={issuerId} onChange={setIssuerId} ariaLabel="Empresa"
               options={[{ value: '', label: 'Todas las empresas' }, ...empresas.map((e) => ({ value: String(e.id), label: e.razon_social }))]} />
           </div>
         )}
-        <div className="w-48 flex-none">
+        <div className="w-36 flex-none">
           <input type="month" aria-label="Mes" value={periodo} title="Vacío: todos los meses"
             onChange={(e) => (e.target.value === '' || esMes(e.target.value)) && setPeriodo(e.target.value)} className={inputClass} />
         </div>
-        <div className="w-44 flex-none">
+        <div className="w-36 flex-none">
           <Select<string> value={estado} onChange={setEstado} ariaLabel="Estado"
             options={[
               { value: '', label: 'Todos los estados' },
@@ -208,7 +209,7 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
           <EmptyState icon={FileText} title={cargando ? 'Cargando…' : conFiltros ? VACIO[vista] : VACIO_SIN_FILTROS[vista]}
             description={!cargando && conFiltros ? 'Prueba con otro mes, otra empresa u otro estado.' : undefined} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className={`overflow-x-auto ${APILADA}`}>
             <Tabla>
               <thead>
                 <tr>
@@ -227,13 +228,13 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
                 {filas.map((f) => (
                   <Fila key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
                     {conCasillas && (
-                      <Td className="px-2.5 py-2">
+                      <Td className={`px-2.5 py-2 ${MOVIL.casilla}`}>
                         <input type="checkbox" aria-label={`Marcar ${quien(f)}`} checked={marcadas.has(f.id)} onChange={() => alternar(f.id)} />
                       </Td>
                     )}
-                    <Td className="px-2.5 py-2"><Persona nombre={f.colaborador_nombre}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap" title={f.empresa}>{empresaCorta(f.empresa)}</Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap">{nombreDelMes(f.periodo)}</Td>
+                    <Td className={`px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-52 2xl:max-w-80" nombre={f.colaborador_nombre}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
+                    <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={f.empresa}>{empresaCorta(f.empresa)}</Td>
+                    <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`}>{nombreDelMes(f.periodo)}</Td>
                     <Td className="px-2.5 py-2">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${ESTADO[f.estado].clase}`}>{ESTADO[f.estado].rotulo}</span>
                       {/* «No cuadra» (el PDF dice otra cifra que la escrita) o «PDF sin leer» (13/10). */}
@@ -242,8 +243,8 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
                         <div className="text-xs text-muted-foreground mt-0.5 whitespace-nowrap">{f.numero_recepcion}<br />{fechaHora(f.subida_at)}</div>
                       )}
                     </Td>
-                    <Td numero className="px-2.5">{euros(f.importe, f.moneda)}</Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap">
+                    <Td numero className={`px-2.5 ${MOVIL.cifra}`}>{euros(f.importe, f.moneda)}</Td>
+                    <Td className={`px-2.5 py-2 whitespace-nowrap ${f.pagada_at || (f.subida_at && !f.anulada_at) ? '' : MOVIL.fuera}`}>
                       {f.pagada_at ? (
                         <>
                           <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-success-soft text-success-soft-foreground">Pagada {diaDelPago(f.pagada_at)}</span>
@@ -257,7 +258,7 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
                         <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground">{f.validada_at ? 'Por pagar' : 'Por validar'}</span>
                       ) : '—'}
                     </Td>
-                    <Td className="px-2.5 py-2">
+                    <Td className={`px-2.5 py-2 ${MOVIL.acciones}`}>
                       <div className="flex justify-end gap-0.5">
                         {f.nombre_original && (
                           <Button variant="ghost" size="sm" className="px-2" title="Ver el archivo" aria-label="Ver el archivo" onClick={() => abrir(f, 'archivo')}><ACCION.archivo.Icono size={15} /></Button>

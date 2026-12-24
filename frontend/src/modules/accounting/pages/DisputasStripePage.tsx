@@ -7,6 +7,7 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import MenuAcciones, { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import { APILADA, MOVIL } from '../lib/tablaMovil';
 import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { Pantalla } from '@/shared/components/ui/Seccion';
@@ -375,14 +376,12 @@ export default function DisputasStripePage() {
         <section key={g.clave} aria-label={g.nombre} className="border-b border-border bg-card">
           <h2 className="px-4 py-3 border-b border-border text-sm font-semibold lg:px-6">{g.nombre} <span className="text-muted-foreground font-normal">· {g.filas.length}</span></h2>
           {/* `relative`: el `sr-only` de la cabecera es absoluto; sin esto se escapa y en móvil la página se desplaza de lado. */}
-          <div className="relative overflow-x-auto">
+          <div className={`relative overflow-x-auto ${APILADA}`}>
             <table className="w-full text-sm [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
               <thead className="text-left text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2 font-medium">Fecha</th>
                   <th className="px-3 py-2 font-medium">Cliente</th>
                   <th className="px-3 py-2 font-medium text-right">Importe</th>
-                  <th className="px-3 py-2 font-medium">Motivo</th>
                   <th className="px-3 py-2 font-medium">Estado</th>
                   <th className="px-3 py-2 font-medium">Responder antes de</th>
                   <th className="px-3 py-2 font-medium">{vista === 'empresa' ? 'Campus · venta' : 'Venta'}</th>
@@ -395,13 +394,18 @@ export default function DisputasStripePage() {
                   const e = ESTADOS[d.status] || { texto: d.status, tono: 'bg-muted text-muted-foreground' };
                   return (
                     <tr key={`${d.project_id}-${d.dispute_id}`} className="border-t border-border align-top">
-                      <td className="px-3 py-2 whitespace-nowrap">{fecha(d.stripe_created_at)}</td>
-                      <td className="px-3 py-2">
-                        <Persona nombre={d.customer_name || d.customer_email} debajo={d.customer_name ? d.customer_email : undefined} anchoClassName="max-w-48" />
+                      {/* La fecha va con el importe y el motivo con el estado: con nueve columnas, «Gestionar» y «Stripe» quedaban fuera a 1280. */}
+                      <td className={`px-3 py-2 ${MOVIL.nombre}`}>
+                        <Persona nombre={d.customer_name || d.customer_email} debajo={d.customer_name ? d.customer_email : undefined} anchoClassName="max-w-full sm:max-w-48" />
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums whitespace-nowrap">{dinero(d.amount, d.currency)}</td>
-                      <td className="px-3 py-2">{MOTIVOS[d.reason || ''] || d.reason || '—'}</td>
-                      <td className="px-3 py-2"><span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${e.tono}`}>{e.texto}</span></td>
+                      <td className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${MOVIL.cifra}`}>
+                        {dinero(d.amount, d.currency)}
+                        <span className="block text-xs font-normal text-muted-foreground">{fecha(d.stripe_created_at)}</span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${e.tono}`}>{e.texto}</span>
+                        <span className="mt-0.5 block max-w-48 text-xs text-muted-foreground">{MOTIVOS[d.reason || ''] || d.reason || '—'}</span>
+                      </td>
                       <td className="px-3 py-2 whitespace-nowrap"><Plazo f={d.evidence_due_by} /></td>
                       <td className="px-3 py-2">
                         {vista === 'empresa' && <span className="block">{d.proyecto}</span>}
@@ -423,7 +427,7 @@ export default function DisputasStripePage() {
                           <NotePencil size={11} weight="bold" /> {d.notas ? `${d.notas} nota${d.notas === 1 ? '' : 's'} · ` : ''}Gestionar
                         </button>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className={`px-3 py-2 ${MOVIL.acciones}`}>
                         <a href={d.stripe_url} target="_blank" rel="noopener noreferrer" data-recorrido="disputas-responder"
                           aria-label={`Abrir la disputa de ${d.customer_name || d.customer_email || 'este cliente'} en Stripe`}
                           className="inline-flex items-center gap-1 text-primary hover:underline whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40 rounded">

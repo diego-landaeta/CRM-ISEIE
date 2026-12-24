@@ -12,6 +12,7 @@ import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import Pestanas from '@/shared/components/ui/Pestanas';
 import Chip from '@/shared/components/ui/Chip';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { APILADA, MOVIL } from '@/modules/accounting/lib/tablaMovil';
 import { Button } from '@/shared/components/ui/button';
 import {
   cobrosExternosApi, type CobroPaypal, type EstadoCobrosExternos, type ExtractoBanco, type MovimientoBanco,
@@ -178,7 +179,7 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
         )}
       </div>
       <div className="border-b border-border bg-card" data-recorrido="paypal-tabla">
-        <Tabla>
+        <div className={APILADA}><Tabla>
           <thead>
             <tr>
               <Th>Fecha</Th>
@@ -195,16 +196,16 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
               <tr><td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">No hay cobros con este filtro.</span></td></tr>
             ) : filas.map((f) => (
               <Fila key={f.id}>
-                <Td>{formatDateShort(f.paypal_created_at)}</Td>
-                <Td className="h-12">
-                  <div className="font-medium">{f.lead_nombre || f.customer_name || '—'}</div>
-                  <div className="text-xs text-muted-foreground">{f.customer_email || 'Sin correo'}{f.custom_id ? ` · ${f.custom_id}` : ''}</div>
+                <Td className={MOVIL.dato}>{formatDateShort(f.paypal_created_at)}</Td>
+                <Td className={`h-12 ${MOVIL.nombre}`}>
+                  <div className="max-w-80 truncate font-medium" title={f.lead_nombre || f.customer_name || undefined}>{f.lead_nombre || f.customer_name || '—'}</div>
+                  <div className="max-w-80 truncate text-xs text-muted-foreground" title={f.customer_email || undefined}>{f.customer_email || 'Sin correo'}{f.custom_id ? ` · ${f.custom_id}` : ''}</div>
                 </Td>
-                <Td numero>
+                <Td numero className={MOVIL.cifra}>
                   {f.tipo === 'reembolso' ? '−' : ''}{f.currency === 'EUR' ? formatCurrency(Number(f.amount)) : `${f.amount} ${f.currency}`}
                 </Td>
                 <Td className="text-xs">{f.tipo === 'reembolso' ? 'Reembolso' : f.status === 'completed' ? 'Cobrado' : f.status}</Td>
-                <Td>
+                <Td className="max-sm:!order-4">
                   {f.conversion_payment_id && f.conversion_id ? (
                     <Link to={`/ventas/${f.conversion_id}`} className="text-primary hover:underline">
                       Venta {f.conversion_id}{f.producto_contratado ? ` · ${f.producto_contratado}` : ''}
@@ -216,7 +217,7 @@ function PestanaPaypal({ qs, campus, puedeEditar }: { qs: (e?: Record<string, st
               </Fila>
             ))}
           </tbody>
-        </Tabla>
+        </Tabla></div>
       </div>
     </div>
   );
@@ -259,7 +260,7 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
       const d = r.data;
       toast({
         title: 'Extracto subido',
-        description: d ? `${d.nuevos} abonos nuevos: ${d.enlazados} registrados, ${d.yaApuntados} ya estaban apuntados, `
+        description: d ? `${d.nuevos} ${Number(d.nuevos) === 1 ? 'abono nuevo' : 'abonos nuevos'}: ${d.enlazados} registrados, ${d.yaApuntados} ya estaban apuntados, `
           + `${d.aRevisar} a revisar, ${d.sinCandidato} sin candidato${d.repetidos ? `, ${d.repetidos} repetidos de otro extracto` : ''}.` : undefined,
       });
       await cargar();
@@ -308,7 +309,7 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
               {extractos.slice(0, 5).map((x) => (
                 <li key={x.id}>
                   {formatDateShort(x.created_at)} · {x.nombre_fichero || x.formato.toUpperCase()} {x.cuenta ? `(${x.cuenta})` : ''} ·
-                  {' '}{x.abonos_nuevos} abonos nuevos, {x.enlazados} registrados, {x.a_revisar} a revisar
+                  {' '}{x.abonos_nuevos} {Number(x.abonos_nuevos) === 1 ? 'abono nuevo' : 'abonos nuevos'}, {x.enlazados} registrados, {x.a_revisar} a revisar
                   {x.subido_por_nombre ? ` · ${x.subido_por_nombre}` : ''}
                 </li>
               ))}
@@ -357,9 +358,9 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
                 {m.candidatos.map((c) => (
                   <button key={c.conversion_id} onClick={() => confirmar(m.id, c.conversion_id)}
                     title={`Coincide en: ${c.motivos.join(' e ')}`}
-                    className="h-7 rounded-[7px] border border-border bg-card px-2.5 text-xs hover:bg-muted">
+                    className="min-h-7 rounded-md border border-border bg-card px-2.5 py-1 text-left text-xs hover:bg-muted">
                     Es de {c.nombre} · venta {c.conversion_id}{c.pendiente > 0 ? ` · faltan ${formatCurrency(c.pendiente)}` : ''}
-                    {c.motivos.length === 2 ? ' ✓✓' : ''}
+                    {c.motivos.length === 2 ? ' · Coincide en todo' : ''}
                   </button>
                 ))}
                 <EnlazarAVenta alEnlazar={(v) => confirmar(m.id, v)} />

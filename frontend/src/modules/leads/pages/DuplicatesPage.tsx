@@ -24,6 +24,8 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/button';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { conMayuscula } from '@/shared/lib/fechas';
+import { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
 
 const RUTA_FICHA = '/leads';
 
@@ -307,7 +309,7 @@ export default function DuplicatesPage() {
                               {l.nombre || '(sin nombre)'} <ArrowSquareOut size={12} />
                             </Link>
                             <span className="text-xs text-muted-foreground tabular-nums">#{l.id}</span>
-                            <span className="inline-flex h-[20px] items-center rounded-[6px] bg-muted px-1.5 text-xs text-muted-foreground">{l.status || '—'}</span>
+                            <span className="inline-flex h-[20px] items-center rounded-[6px] bg-muted px-1.5 text-xs text-muted-foreground">{l.status ? (STATUS_LABELS as Record<string, string>)[l.status] || conMayuscula(l.status) : '—'}</span>
                             {Number(l.n_conversiones) > 0 && (
                               <span className="inline-flex h-[20px] items-center rounded-[6px] bg-success-soft px-1.5 text-xs font-medium text-success-soft-foreground">
                                 {l.n_conversiones} venta{Number(l.n_conversiones) > 1 ? 's' : ''}

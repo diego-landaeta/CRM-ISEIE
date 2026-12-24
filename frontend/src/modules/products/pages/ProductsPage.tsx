@@ -12,6 +12,7 @@ import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared
 import { nombreDelPais } from '@/shared/lib/paises';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 const ProductFormDialog = lazy(() => import('../components/ProductFormDialog'));
 
@@ -219,7 +220,7 @@ export default function ProductsPage() {
                   <span className="font-medium text-foreground tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</span>
                 </span>
                 {p.modalidad && (
-                  <span className="text-xs text-muted-foreground">{p.modalidad}</span>
+                  <span className="text-xs text-muted-foreground">{conMayuscula(p.modalidad)}</span>
                 )}
               </div>
             </Link>

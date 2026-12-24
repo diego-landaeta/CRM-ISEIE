@@ -155,6 +155,9 @@ export default function ReceivablePage() {
     { l: 'Siempre', desde: '', hasta: '' },
   ];
 
+  // Con un solo campus en la lista, su nombre repetido en cada fila no dice nada y empuja «Vence» fuera de la
+  // pantalla. Con varios sale: en su columna si cabe y, si no, debajo del concepto.
+  const variosCampus = new Set(visibles.map((r) => r.proyecto_nombre)).size > 1;
   const nVencidas = resumen?.count_vencidas ?? 0;
   // Los filtros, como pastillas de la propuesta (32 de alto): el nombre va dentro
   // (la primera opción) y en el `aria-label`, sin etiqueta encima.
@@ -207,8 +210,7 @@ export default function ReceivablePage() {
       <FilaFiltros recorrido="cobrar-filtros" etiqueta="Filtros de los cobros">
         {view === 'lista' && (
           <>
-            {/* Las pastillas de la propuesta: «Todas» y «Vencidas · N», la que filtra. */}
-            <Chip activo={!soloVencidas} onClick={() => setSoloVencidas(false)} aria-pressed={!soloVencidas}>Todas</Chip>
+            {/* Una sola pastilla que se pone y se quita: con «Todas» al lado, los filtros no cabían en una fila a 1280. */}
             <Chip
               activo={soloVencidas}
               onClick={() => setSoloVencidas((v) => !v)}
@@ -249,9 +251,6 @@ export default function ReceivablePage() {
               onDesde={setFrom}
               onHasta={setTo} />
           </>
-        )}
-        {view === 'calendario' && (
-          <p className="text-xs text-muted-foreground">El calendario muestra todas las cuotas por su fecha de cobro. Usa las flechas para cambiar de mes.</p>
         )}
       </FilaFiltros>
 
@@ -320,8 +319,8 @@ export default function ReceivablePage() {
                 <tr>
                   <Th>Cliente</Th>
                   <Th>Concepto</Th>
-                  <Th>Proyecto</Th>
-                  <Th>Gestora</Th>
+                  {variosCampus && <Th className="max-2xl:hidden">Proyecto</Th>}
+                  {!isGestor && <Th>Gestora</Th>}
                   <Th numero>Pendiente</Th>
                   <Th>Vence</Th>
                 </tr>
@@ -330,20 +329,21 @@ export default function ReceivablePage() {
                 {visibles.map(r => (
                   <Fila key={`${r.tipo}-${r.ref_id}`} className="cursor-pointer" onClick={() => navigate(`/leads/${r.lead_id}`)}>
                     <Td className="py-2">
-                      <Persona nombre={r.cliente} debajo={r.cliente_email} anchoClassName="max-w-56" />
+                      <Persona nombre={r.cliente} debajo={r.cliente_email} anchoClassName="max-w-48 2xl:max-w-56" />
                     </Td>
                     {/* Una línea por fila (pasada 1): el concepto largo se corta, con
                         el texto entero al pasar el ratón; proyecto, gestora y fecha no
                         se parten. Así caben el doble de cobros en la pantalla. */}
                     <Td>
-                      <div className="flex max-w-80 items-center">
+                      <div className="flex max-w-64 items-center 2xl:max-w-80">
                         <span className="min-w-0 truncate" title={r.producto || undefined}>{r.producto}</span>
                         {r.cuota_numero ? <span className="ml-1.5 shrink-0 whitespace-nowrap text-xs font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">Cuota {r.cuota_numero}</span> : null}
                         <MarcaCancelada r={r} />
                       </div>
+                      {variosCampus && <div className="max-w-64 truncate text-xs text-tenue 2xl:hidden">{r.proyecto_nombre}</div>}
                     </Td>
-                    <Td className="text-muted-foreground">{r.proyecto_nombre}</Td>
-                    <Td className="text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</Td>
+                    {variosCampus && <Td className="text-muted-foreground max-2xl:hidden">{r.proyecto_nombre}</Td>}
+                    {!isGestor && <Td className="text-muted-foreground">{r.responsable_id ? <NombreGestora id={r.responsable_id} nombre={r.gestora_nombre || '—'} /> : (r.gestora_nombre || '—')}</Td>}
                     {/* El importe en negro, como la propuesta; lo vencido lo dice la pastilla roja de al lado. */}
                     <Td numero className="font-medium text-foreground">{fmt(r.importe)}</Td>
                     <Td>

@@ -4,6 +4,7 @@ import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
 import type { Interaction } from '@/shared/types';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 type InteractionTipo = Interaction['tipo'];
 
@@ -51,7 +52,7 @@ export default function LeadInteractionsCard({ interacciones, onOpen }: { intera
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-xs font-medium text-muted-foreground">{inter.tipo}</span>
+                    <span className="text-xs font-medium text-muted-foreground">{conMayuscula(inter.tipo)}</span>
                     <span className="text-xs text-muted-foreground">&bull; {inter.fecha ? new Date(inter.fecha).toLocaleString('es-ES') : ''}</span>
                   </div>
                   <p className="text-sm">{inter.nota || <span className="text-muted-foreground italic">Sin nota</span>}</p>

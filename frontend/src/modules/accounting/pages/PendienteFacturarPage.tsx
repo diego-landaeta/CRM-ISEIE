@@ -141,7 +141,7 @@ export default function PendienteFacturarPage() {
                 {items.map((c) => (
                   <tr key={c.id} className="border-b last:border-0 hover:bg-muted/30">
                     <td className="px-4 py-3">
-                      <Persona nombre={c.lead_nombre} debajo={c.lead_email}>
+                      <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={c.lead_nombre} debajo={c.lead_email}>
                         <button onClick={() => navigate(`/leads/${c.lead_id}`)} className="hover:underline underline-offset-4">
                           {c.lead_nombre || `Prospecto ${c.lead_id}`}
                         </button>

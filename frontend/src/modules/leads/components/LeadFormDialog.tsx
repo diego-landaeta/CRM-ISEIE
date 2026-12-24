@@ -18,6 +18,8 @@ import FilaCampos from '@/shared/components/ui/FilaCampos';
 import { inputClass } from '@/shared/lib/ui';
 import { rutaApp } from '@/shared/lib/rutaApp';
 import { esRolDeGestora } from '@/shared/lib/roles';
+import { conMayuscula } from '@/shared/lib/fechas';
+import { STATUS_LABELS } from '@/shared/components/ui/StatusBadge';
 
 interface CustomFieldDef {
   id: number;
@@ -550,7 +552,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
               {pendingDup.lead.masked ? (
                 <>
                   {pendingDup.lead.responsable_nombre && <div><span className="text-muted-foreground">Gestor responsable:</span> <span className="font-medium">{pendingDup.lead.responsable_nombre}</span></div>}
-                  {pendingDup.lead.status && <div><span className="text-muted-foreground">Estado:</span> {pendingDup.lead.status}</div>}
+                  {pendingDup.lead.status && <div><span className="text-muted-foreground">Estado:</span> {(STATUS_LABELS as Record<string, string>)[pendingDup.lead.status] || conMayuscula(pendingDup.lead.status)}</div>}
                   <div className="italic text-muted-foreground/80 pt-1">Contacta con el gestor responsable para coordinar el seguimiento.</div>
                 </>
               ) : (
@@ -559,7 +561,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
                   {pendingDup.lead.email && <div><span className="text-muted-foreground">Email:</span> {pendingDup.lead.email}</div>}
                   {pendingDup.lead.telefono && <div><span className="text-muted-foreground">Teléfono:</span> {pendingDup.lead.telefono}</div>}
                   {pendingDup.lead.responsable_nombre && <div><span className="text-muted-foreground">Gestor:</span> {pendingDup.lead.responsable_nombre}</div>}
-                  {pendingDup.lead.status && <div><span className="text-muted-foreground">Estado:</span> {pendingDup.lead.status}</div>}
+                  {pendingDup.lead.status && <div><span className="text-muted-foreground">Estado:</span> {(STATUS_LABELS as Record<string, string>)[pendingDup.lead.status] || conMayuscula(pendingDup.lead.status)}</div>}
                 </>
               )}
             </div>

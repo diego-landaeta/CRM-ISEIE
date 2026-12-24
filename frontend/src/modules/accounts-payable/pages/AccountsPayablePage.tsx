@@ -10,6 +10,7 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
+import { conMayuscula } from '@/shared/lib/fechas';
 import {
   CurrencyEur,
   WarningCircle,
@@ -133,14 +134,12 @@ export default function AccountsPayablePage() {
           <div data-recorrido="pagar-lista">
             {/* Tabla escritorio */}
             <div className="hidden md:block overflow-x-auto">
-              <table className="tabla-cifras w-full text-sm lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
+              <table className="tabla-cifras w-full text-sm [&_td]:whitespace-nowrap [&_td:first-child]:pl-6 [&_th:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:last-child]:pr-6">
                 <thead className="text-xs text-muted-foreground border-b border-border">
                   <tr>
                     <th className="text-left px-4 py-2.5 font-medium">Proveedor</th>
                     <th className="text-left px-4 py-2.5 font-medium">Concepto</th>
-                    <th className="text-left px-4 py-2.5 font-medium">Categoría</th>
                     <th className="text-right px-4 py-2.5 font-medium">Total</th>
-                    <th className="text-right px-4 py-2.5 font-medium">Pagado</th>
                     <th className="text-right px-4 py-2.5 font-medium">Pendiente</th>
                     <th className="text-left px-4 py-2.5 font-medium">Vence</th>
                     <th className="text-left px-4 py-2.5 font-medium">Estado</th>
@@ -151,12 +150,17 @@ export default function AccountsPayablePage() {
                   {items.map(r => (
                     <tr key={r.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <Persona nombre={r.proveedor} debajo={r.proyecto_nombre} />
+                        <Persona nombre={r.proveedor} debajo={r.proyecto_nombre} anchoClassName="max-w-52 2xl:max-w-80"><span title={r.proveedor || undefined}>{r.proveedor || 'Sin nombre'}</span></Persona>
                       </td>
-                      <td className="px-4 py-3">{r.concepto}</td>
-                      <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted">{r.categoria}</span></td>
-                      <td className="px-4 py-3 text-right tabular-nums">{fmt(r.importe_total)}</td>
-                      <td className="px-4 py-3 text-right tabular-nums">{fmt(r.importe_pagado)}</td>
+                      {/* El concepto en una línea, con la categoría debajo; lo ya pagado, debajo del total. Así caben el vencimiento y el estado. */}
+                      <td className="px-4 py-3">
+                        <div className="max-w-56 truncate 2xl:max-w-96" title={r.concepto || undefined}>{r.concepto}</div>
+                        <div className="max-w-56 truncate text-xs text-tenue">{conMayuscula(r.categoria)}</div>
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {fmt(r.importe_total)}
+                        {Number(r.importe_pagado) > 0 && <div className="text-xs text-tenue">Pagado {fmt(r.importe_pagado)}</div>}
+                      </td>
                       <td className="px-4 py-3 text-right tabular-nums font-medium">{fmt(r.importe_pendiente)}</td>
                       <td className="px-4 py-3">
                         {r.fecha_compromiso_pago ? (
@@ -172,7 +176,7 @@ export default function AccountsPayablePage() {
                           r.estado === 'parcial' ? 'bg-warning-soft text-warning-soft-foreground' :
                           r.estado === 'cancelado' ? 'bg-muted text-muted-foreground' :
                           'bg-warning-soft text-warning-soft-foreground'
-                        }`}>{r.estado}</span>
+                        }`}>{conMayuscula(r.estado)}</span>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -216,7 +220,7 @@ export default function AccountsPayablePage() {
                       r.estado === 'parcial' ? 'bg-warning-soft text-warning-soft-foreground' :
                       r.estado === 'cancelado' ? 'bg-muted text-muted-foreground' :
                       'bg-warning-soft text-warning-soft-foreground'
-                    }`}>{r.estado}</span>
+                    }`}>{conMayuscula(r.estado)}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-sm">
                     <div>
@@ -234,7 +238,7 @@ export default function AccountsPayablePage() {
                   </div>
                   <div className="flex items-center justify-between gap-2 text-xs pt-1">
                     <div className="flex items-center gap-2 text-muted-foreground min-w-0">
-                      <span className="px-2 py-0.5 rounded-full bg-muted text-[11px] font-medium flex-shrink-0">{r.categoria}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-muted text-[11px] font-medium flex-shrink-0">{conMayuscula(r.categoria)}</span>
                       {r.fecha_compromiso_pago && (
                         <span className={r.vencido ? 'text-destructive font-medium' : ''}>
                           {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-0.5" />}

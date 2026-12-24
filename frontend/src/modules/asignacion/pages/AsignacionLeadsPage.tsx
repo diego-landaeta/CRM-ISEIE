@@ -24,6 +24,7 @@ import {
   asignacionApi, errorDeDestino, esCodigoPais, URL_ENTRADA,
   type ConfigAsignacion, type DecisionAsignacion, type TipoDestino, type EstadoEnvio, type SedePais,
 } from '../api/asignacion.api';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 /**
  * Conexión → «Asignación de leads» (CRM#513; Carlos y Diego, 27/10/2026).
@@ -505,7 +506,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
                 <td className="whitespace-nowrap px-3 py-2">{d.pais_destino ? <span title={`Destino de ${nombreDelPais(d.pais_destino)}`}>Destino {d.pais_destino}</span> : d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.responsable || '—'}{d.lead_id ? <span className="ml-1 text-xs text-muted-foreground">· lead #{d.lead_id}</span> : null}</div><div className="text-xs text-muted-foreground">{d.motivo?.texto || ''}</div></td>
                 <td className="px-3 py-2">
-                  <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', ESTADOS[d.estado])}>{d.estado}</span>
+                  <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', ESTADOS[d.estado])}>{conMayuscula(d.estado)}</span>
                   {d.error && <div className="mt-1 max-w-[260px] text-xs text-destructive">{d.error}</div>}
                   {d.estado === 'fallido' && !d.prueba && (
                     <button type="button" onClick={() => reenviar(d.id)} className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"><PaperPlaneTilt size={12} /> Reenviar</button>
