@@ -1,3 +1,4 @@
+import { formatCurrencyShort } from '@/shared/lib/format';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
@@ -5,10 +6,11 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 import usePermission from '@/shared/hooks/usePermission';
 import { cn } from '@/shared/lib/utils';
+import { CifraFranja } from '@/shared/components/ui/FranjaCifras';
 
 /**
  * LAS CIFRAS DE HOY (gemela de CRM#884; #534 del 360, parte 5; rediseño, gemela de
- * CRM#1441). Una franja de cuatro cifras,
+ * CRMCRM#1441). Una franja de cuatro cifras,
  * cada una con su nombre y su recuento: lo cobrado, las cuotas vencidas, los
  * prospectos nuevos (con las dos alertas, que llevan a Prospectos filtrado) y las
  * ventas nuevas.
@@ -39,20 +41,25 @@ export interface CifrasDeHoyProps {
 
 interface Cifras { cobrado: number; cobros: number; ventas: number; vendido: number }
 
-const euros = (n: number) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 })
-    .format(Number(n || 0));
+// El importe con su punto de miles («4.250 €»), como en el resto del CRM (pasada 2).
+const euros = (n: number) => formatCurrencyShort(n);
 const numero = (n: number) => new Intl.NumberFormat('es-ES').format(Number(n || 0));
 const cuantos = (n: number, uno: string, varios: string) => `${numero(n)} ${Number(n) === 1 ? uno : varios}`;
 
+/**
+ * La celda de «Prospectos nuevos»: la misma medida que `CifraFranja`, pero su línea de
+ * debajo lleva las dos alertas, que son botones y bajan de línea en el móvil (QA a 375 px,
+ * CRM#1441). La pieza corta el detalle en una línea; el resto de cifras ya la usan (pasada 2).
+ */
 function Tarjeta({ titulo, cifra, detalle, ayuda }: { titulo: string; cifra: string; detalle: ReactNode; ayuda: string }) {
   return (
-    // Rediseño (gemela de CRM#1441): una celda de la franja, 14 px arriba y abajo y 24 a los lados
+    // Rediseño CRM#1441: una celda de la franja, 14 px arriba y abajo y 24 a los lados
     // (16 en el móvil). Las rayas entre celdas las pone la franja.
     <div className="min-w-0 px-4 py-3.5 lg:px-6" title={ayuda}>
       <p className="truncate text-xs text-muted-foreground">{titulo}</p>
       <p className="mt-0.5 text-xl font-semibold tabular-nums leading-tight tracking-[-0.01em]">{cifra}</p>
-      <div className="truncate text-xs text-tenue">{detalle}</div>
+      {/* Un texto se corta con «…»; las alertas de Prospectos bajan de línea (QA a 375 px, CRM#1441). */}
+      <div className={`text-xs text-tenue ${typeof detalle === 'string' ? 'truncate' : ''}`}>{detalle}</div>
     </div>
   );
 }
@@ -107,8 +114,7 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
       // Sin ruido: si falla, las tarjetas de dinero no salen y el resto sí.
       .catch(() => { if (vivo) setMes(null); });
     return () => { vivo = false; };
-    // Por el id del campus y no por el objeto: el contexto lo rehace en cada carga.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeProject?.id]);
 
   useEffect(() => {
@@ -124,12 +130,12 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
       })
       .catch(() => { if (vivo) setVencidas(null); });
     return () => { vivo = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [veCobros, activeProject?.id]);
 
   return (
     // `data-recorrido`: los sitios que señala el recorrido de «Hoy» (#611).
-    // Rediseño (gemela de CRM#1441): una franja a todo el ancho, con raya abajo y una fina entre
+    // Rediseño CRM#1441: una franja a todo el ancho, con raya abajo y una fina entre
     // celdas. En el móvil (y en la columna de una gestora) van de dos en dos.
     <section
       aria-label="Las cifras de hoy"
@@ -142,47 +148,68 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
       )}
     >
       {mes && (
-        <Tarjeta
+        <CifraFranja
           titulo="Cobrado"
           cifra={euros(mes.cobrado)}
           detalle={`${cuantos(mes.cobros, 'cobro', 'cobros')} · este mes`}
           ayuda="Los pagos registrados este mes, por su fecha de cobro."
         />
       )}
+      {/* Lo vencido manda (J10): en rojo cuando lo hay, y toda la celda lleva a Por
+          cobrar con «Solo vencidas» ya puesto. */}
       {vencidas && (
-        <Tarjeta
+        <CifraFranja
           titulo="Cuotas vencidas"
           cifra={euros(vencidas.importe)}
-          detalle={cuantos(vencidas.personas, 'persona', 'personas')}
-          ayuda="Lo que ya venció y no se ha cobrado: cuotas y pagos únicos, como en «Cuentas por cobrar»."
+          tono={vencidas.importe > 0 ? 'peligro' : 'neutro'}
+          detalle={vencidas.importe > 0 ? `${cuantos(vencidas.personas, 'persona', 'personas')} · ver en Por cobrar` : cuantos(vencidas.personas, 'persona', 'personas')}
+          ayuda="Lo que ya venció y no se ha cobrado: cuotas y pagos únicos, como en «Cuentas por cobrar». Pulsa para verlas."
+          onClick={() => navigate('/accounting/receivable?vencidas=1')}
         />
       )}
-      <Tarjeta
-        titulo="Prospectos nuevos"
-        cifra={numero(today?.nuevos_mes || 0)}
-        detalle={(
-          <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-            <span>este mes · {numero(today?.nuevos_hoy || 0)} hoy</span>
-            <span data-recorrido="hoy-alertas" className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <Alerta
-                cifra={Number(stats?.sin_asignar || 0)}
-                texto="sin gestora"
-                ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
-                onClick={() => navigate('/leads?qf=sin-gestora')}
-              />
-              <Alerta
-                cifra={Number(today?.inactivos || 0)}
-                texto="sin actividad"
-                ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
-                onClick={() => navigate('/leads?qf=sin-actividad')}
-              />
-            </span>
-          </span>
-        )}
-        ayuda="Prospectos entrados este mes, por su fecha de solicitud."
-      />
-      {mes && (
+      {/* Como las de dinero: sin su dato, la cifra no sale (un 0 inventado se lee
+          como un dato). CRM#1422. Las alertas van dentro de la tarjeta (CRM#1441). */}
+      {today && (
         <Tarjeta
+          titulo="Prospectos nuevos"
+          cifra={numero(today.nuevos_mes || 0)}
+          detalle={(
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span>este mes · {numero(today.nuevos_hoy || 0)} hoy</span>
+              <span data-recorrido="hoy-alertas" className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                {stats && (
+                  <Alerta
+                    cifra={Number(stats.sin_asignar || 0)}
+                    texto="sin gestora"
+                    ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
+                    onClick={() => navigate('/leads?qf=sin-gestora')}
+                  />
+                )}
+                <Alerta
+                  cifra={Number(today.inactivos || 0)}
+                  texto="sin actividad"
+                  ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
+                  onClick={() => navigate('/leads?qf=sin-actividad')}
+                />
+              </span>
+            </span>
+          )}
+          ayuda="Prospectos entrados este mes, por su fecha de solicitud."
+        />
+      )}
+      {/* Sin la cifra de hoy, la alerta de «sin gestora» sale sola: es un dato aparte. */}
+      {!today && stats && (
+        <div data-recorrido="hoy-alertas" className="flex items-center">
+          <Alerta
+            cifra={Number(stats.sin_asignar || 0)}
+            texto="sin gestora"
+            ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
+            onClick={() => navigate('/leads?qf=sin-gestora')}
+          />
+        </div>
+      )}
+      {mes && (
+        <CifraFranja
           titulo="Ventas nuevas"
           cifra={numero(mes.ventas)}
           detalle={`${euros(mes.vendido)} este mes`}

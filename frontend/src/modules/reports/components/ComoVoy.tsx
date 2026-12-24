@@ -4,6 +4,7 @@ import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { ponerAmbito } from '@/shared/lib/ambitoInforme';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
 /**
  * Cómo voy yo este mes — y, si mandas, cómo va el equipo.
  *
@@ -115,8 +116,8 @@ export interface Puesto extends CifrasSeparadas {
   /** Todas las filas, «Sin gestora» incluida: la tarjeta Cobrado. Solo para quien manda. */
   total: CifrasSeparadas | null;
   /**
-   * Quien lleva un equipo comercial (la líder de equipo, CRM-ISEIE#761): la tabla
-   * es la de su equipo y, como también vende, se le enseña además su puesto en él.
+   * Quien lleva un equipo comercial (la líder de equipo, CRM-ISEIE#761): la tabla es
+   * la de su equipo y, como también vende, se le enseña además su puesto en él.
    */
   lider?: boolean;
 }
@@ -125,8 +126,7 @@ const numero = (n: number) =>
   new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(Number(n || 0));
 
 const euros = (n: number) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 })
-    .format(Number(n || 0));
+  formatCurrencyShort(Number(n || 0));
 
 /** «82 cobros», «1 cobro». */
 const cuantos = (n: number | undefined, uno: string, varios: string) =>
@@ -209,6 +209,29 @@ function Podio({ filas, compacto, importe = (f) => f.cobrado }: {
             <span className="ml-auto shrink-0 tabular-nums">
               <strong>{euros(importe(f))}</strong>
               <span className="text-muted-foreground"> · {numero(f.ventas)} {f.ventas === 1 ? 'venta' : 'ventas'}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
+
+  // Rediseño (gemela de CRM#1441) (pasada 3): en compacto (Clientes, Prospectos) el podio de
+  // cajones era el bloque más pesado de la pantalla. Aquí van las tres en una
+  // fila, en orden, separadas por una línea: se lee lo mismo y ocupa la mitad.
+  if (compacto) {
+    return (
+      <ol className="mt-3 grid grid-cols-3 divide-x divide-border" aria-label="El podio del mes">
+        {tres.map((f) => (
+          <li key={f.user_id} className="min-w-0 px-4 first:pl-0">
+            <span className="flex items-center gap-2">
+              <span className={`grid size-5 shrink-0 place-items-center rounded-full text-[11px] tabular-nums ${f.puesto === 1 ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                {f.puesto === 1 ? <Trophy size={11} weight="fill" aria-label="1" /> : f.puesto}
+              </span>
+              <span className="truncate font-medium" title={f.nombre || ''}>{corto(f.nombre)}</span>
+            </span>
+            <span className="mt-0.5 block pl-7 text-secundario tabular-nums text-muted-foreground">
+              <span className="text-foreground">{euros(importe(f))}</span> · {numero(f.ventas)} {f.ventas === 1 ? 'venta' : 'ventas'}
             </span>
           </li>
         ))}
@@ -301,6 +324,7 @@ export default function ComoVoy({
   compacto = false,
   medida = 'cobrado',
   sinTotales = false,
+  enLinea = false,
 }: {
   /** Para que un jefe pueda mirar el de una gestora concreta. */
   gestoraId?: number | null;
@@ -327,11 +351,18 @@ export default function ComoVoy({
    * sale en otro sitio, se queda.
    */
   sinTotales?: boolean;
+  /**
+   * Lo de la gestora en una sola línea (pasada 2, J1): el puesto, la frase y su tasa,
+   * arriba de la columna de Hoy. El resto (lo cobrado, la barra contra el equipo, lo que
+   * falta para subir) se abre con «Detalle»: no se quita nada. A quien manda no le cambia.
+   */
+  enLinea?: boolean;
 }) {
   const { activeProject, activeIssuerId } = useProjectContext();
   const [d, setD] = useState<Puesto | null>(null);
   const [fact, setFact] = useState<Facturado | null>(null);
   const [abierto, setAbierto] = useState(false);
+  const [verDetalle, setVerDetalle] = useState(false);
   const porFacturado = medida === 'facturado';
 
   useEffect(() => {
@@ -427,7 +458,8 @@ export default function ComoVoy({
     <section
       data-recorrido="como-voy"
       aria-label={esJefe ? 'Cómo va el equipo este mes' : 'Cómo voy este mes'}
-      className={`rounded-lg border border-border bg-card ${compacto ? 'px-3 py-2' : 'p-4'}`}
+      // En compacto, sin caja: la pantalla que lo acoge ya le da su franja (pasada 3).
+      className={compacto ? '' : `rounded-lg border border-border bg-card ${enLinea && !esJefe ? 'px-3 py-2' : 'p-4'}`}
     >
       {esJefe ? (
         <>
@@ -673,24 +705,55 @@ export default function ComoVoy({
           {/* SU PUESTO, EN GRANDE. Diego, 23/09: «para las gestoras algo más
               único e individual». Lo que había era una frase entre otras; esto
               es lo suyo y se lee sin buscarlo. */}
-          <div className="flex items-center gap-3">
-            <span className={`flex shrink-0 flex-col items-center justify-center rounded-lg bg-primary/10 text-primary ${compacto ? 'h-11 w-11' : 'h-14 w-14'}`}>
+          {/* En una línea (J1): el puesto, la frase y la tasa; «Detalle» abre lo demás. */}
+          {enLinea && (
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted text-foreground">
+                {d.puesto ? <strong className="text-base leading-none tabular-nums">{d.puesto}</strong> : <Trophy size={16} />}
+              </span>
+              <p className="min-w-0 flex-1 truncate text-normal">
+                {d.puesto
+                  ? <>Vas <strong>{ordinal(d.puesto)}</strong> de {d.de} en lo cobrado</>
+                  : <>Todavía sin cobros este mes</>}
+                {(d.leads > 0 || d.tasa_equipo > 0) && (
+                  <span className="text-muted-foreground"> · <span className={`font-semibold tabular-nums ${tono}`}>{numero(d.tasa)} %</span> de cierre</span>
+                )}
+              </p>
+              <button
+                type="button"
+                onClick={() => setVerDetalle((v) => !v)}
+                aria-expanded={verDetalle}
+                className="inline-flex shrink-0 items-center gap-1 rounded text-secundario font-medium text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+              >
+                {verDetalle ? 'Menos' : 'Detalle'}
+                <CaretDown size={12} className={verDetalle ? 'rotate-180 transition-transform' : 'transition-transform'} />
+              </button>
+            </div>
+          )}
+          {(!enLinea || verDetalle) && (<>
+          <div className={`flex items-center gap-3 ${enLinea ? 'mt-2' : ''}`}>
+            {/* El puesto en gris (J15): el azul queda para la acción de la fila elegida. */}
+            {!enLinea && (
+            <span className={`flex shrink-0 flex-col items-center justify-center rounded-lg bg-muted text-foreground ${compacto ? 'h-11 w-11' : 'h-14 w-14'}`}>
               {d.puesto ? (
                 <>
                   <strong className={`leading-none tabular-nums ${compacto ? 'text-lg' : 'text-2xl'}`}>{d.puesto}</strong>
-                  <span className="text-xs font-semibold">de {d.de}</span>
+                  <span className="text-secundario text-tenue">de {d.de}</span>
                 </>
               ) : (
-                <Trophy size={compacto ? 18 : 24} weight="duotone" />
+                <Trophy size={compacto ? 16 : 24} />
               )}
             </span>
+            )}
 
             <div className="min-w-0 flex-1">
+              {!enLinea && (
               <p className={compacto ? 'text-normal' : 'text-seccion'}>
                 {d.puesto
                   ? <>Vas <strong>{ordinal(d.puesto)}</strong> en lo cobrado este mes</>
                   : <>Todavía sin cobros este mes</>}
               </p>
+              )}
               {quitarTotales ? (
                 // Lo cobrado, los cobros y las ventas nuevas van justo debajo,
                 // en «CifrasDeHoy»: aquí solo lo que no sale allí.
@@ -773,6 +836,7 @@ export default function ComoVoy({
               </p>
             )}
           </div>
+          </>)}
         </>
       )}
     </section>
