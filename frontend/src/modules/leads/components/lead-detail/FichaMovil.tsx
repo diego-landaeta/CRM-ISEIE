@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChatCircle, LinkSimple, NoteBlank, Phone, X } from '@phosphor-icons/react';
-import Chip from '@/shared/components/ui/Chip';
-import { PanelPestana } from '@/shared/components/ui/Pestanas';
+import Pestanas, { PanelPestana } from '@/shared/components/ui/Pestanas';
 import Portal from '@/shared/components/ui/portal';
 import usePermission from '@/shared/hooks/usePermission';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
@@ -20,6 +19,9 @@ import { ActividadEnMovil, loQuePende, quePosponer, type QuePosponer } from './F
 import { DiplomasDeLaFicha, SeccionDuplicados } from './FichaColumnaDatos';
 import { getInitials } from './InfoField';
 import { euros, haceCuanto } from './fechasDeLaFicha';
+
+/** La primera letra en mayúscula: «Entró el 6 sept», no «entró el 6 sept». */
+const conMayuscula = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('es') + s.slice(1) : s);
 
 /**
  * LA FICHA EN EL MÓVIL (gemela de CRM#1441). Arriba, en la barra, solo volver y el «⋮»
@@ -81,12 +83,12 @@ export function recorridoEnCorto(lead: Lead, r: Pick<ResumenDeLaFicha, 'ventas' 
   }
 
   // En ISEIE la ficha no trae el diploma (ver useResumenDeLaFicha): sin esa línea.
-  if (!DIPLOMA_EN_LA_FICHA) return filas;
+  if (!DIPLOMA_EN_LA_FICHA) return filas.map((f) => ({ ...f, valor: conMayuscula(f.valor) }));
   const diploma = r.diplomas[0];
   filas.push(diploma
     ? { nombre: 'Diploma', valor: leerDiplomaDeLaFicha(diploma).rotulo.toLowerCase() }
     : { nombre: 'Diploma', valor: 'cuando termine', pendiente: true });
-  return filas;
+  return filas.map((f) => ({ ...f, valor: conMayuscula(f.valor) }));
 }
 
 /** Un botón redondo de 44 px con su rótulo debajo. */
@@ -274,21 +276,19 @@ export default function FichaMovil({
         </div>
       </div>
 
-      <div role="tablist" aria-label="Partes de la ficha" className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2.5">
-        {PESTANAS.map((p) => (
-          <Chip
-            key={p.clave}
-            role="tab"
-            aria-selected={pestana === p.clave}
-            activo={pestana === p.clave}
-            onClick={() => onPestana(p.clave)}
-            // Los pasos «Interacciones» e «Historial de compras» del recorrido señalan su pestaña.
-            data-recorrido={p.clave === 'actividad' ? 'ficha-interacciones' : p.clave === 'cuotas' ? 'ficha-ventas' : undefined}
-          >
-            {p.texto}
-          </Chip>
-        ))}
-      </div>
+      {/* Las pestañas de la ficha son pestañas (subrayadas), no chips de filtro. */}
+      <Pestanas
+        etiqueta="Partes de la ficha"
+        className="px-4"
+        activa={pestana}
+        onCambiar={onPestana}
+        // Los pasos «Interacciones» e «Historial de compras» del recorrido señalan su pestaña.
+        pestanas={PESTANAS.map((p) => ({
+          clave: p.clave,
+          texto: p.texto,
+          recorrido: p.clave === 'actividad' ? 'ficha-interacciones' : p.clave === 'cuotas' ? 'ficha-ventas' : undefined,
+        }))}
+      />
 
       {pestana === 'resumen' && (
         <PanelPestana>
