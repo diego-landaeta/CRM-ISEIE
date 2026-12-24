@@ -180,14 +180,14 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
                 {stats && (
                   <Alerta
                     cifra={Number(stats.sin_asignar || 0)}
-                    texto="sin gestora"
+                    texto="Sin gestora"
                     ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
                     onClick={() => navigate('/leads?qf=sin-gestora')}
                   />
                 )}
                 <Alerta
                   cifra={Number(today.inactivos || 0)}
-                  texto="sin actividad"
+                  texto="Sin actividad"
                   ayuda="Prospectos abiertos sin moverse más días que la alerta de su campus. Abre la lista con ellos."
                   onClick={() => navigate('/leads?qf=sin-actividad')}
                 />
@@ -202,7 +202,7 @@ export default function CifrasDeHoy({ stats, today, enPanel = false }: CifrasDeH
         <div data-recorrido="hoy-alertas" className="flex items-center">
           <Alerta
             cifra={Number(stats.sin_asignar || 0)}
-            texto="sin gestora"
+            texto="Sin gestora"
             ayuda="Prospectos abiertos que no lleva nadie. Abre la lista con ellos."
             onClick={() => navigate('/leads?qf=sin-gestora')}
           />
