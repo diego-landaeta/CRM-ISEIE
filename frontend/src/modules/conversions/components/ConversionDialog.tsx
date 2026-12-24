@@ -946,7 +946,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {useMultiItem && (
               <div className="border border-border rounded-md p-3 space-y-2 bg-muted/20">
                 <div className="flex items-center justify-between">
-                  <p className="mb-1.5 px-1 text-xs font-bold text-muted-foreground">Productos contratados ({items.length})</p>
+                  <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Productos contratados ({items.length})</p>
                   <button type="button"
                     onClick={() => { setItems([]); }}
                     className="px-1 text-xs text-muted-foreground hover:text-foreground">Volver a producto único</button>
@@ -1000,7 +1000,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {/* ADICIONALES (CRM#1298): la apostilla, con su precio editable. */}
             {productoApostilla && (
               <div className="border border-border rounded-md p-3 space-y-2 bg-muted/20" data-recorrido="venta-adicionales">
-                <p className="px-1 text-tabla uppercase text-muted-foreground">Adicionales</p>
+                <p className="px-1 text-tabla text-muted-foreground">Adicionales</p>
                 <label className="flex items-start gap-2 text-sm cursor-pointer">
                   <input type="checkbox" className="mt-1"
                     checked={apostilla.on}
@@ -1375,7 +1375,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                     {/* En el móvil cada cuota va en dos líneas (importe arriba,
                         vencimiento debajo) y la cabecera sobra: los campos dicen
                         qué son. En pantalla ancha, una línea por cuota (#106). */}
-                    <div className="hidden sm:grid grid-cols-[40px_1fr_140px] gap-2 text-xs font-bold text-muted-foreground px-1">
+                    <div className="hidden sm:grid grid-cols-[40px_1fr_140px] gap-2 text-xs font-medium text-muted-foreground px-1">
                       <span>#</span>
                       <span>Importe (EUR)</span>
                       <span>Vencimiento</span>
