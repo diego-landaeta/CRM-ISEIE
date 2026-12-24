@@ -14,6 +14,7 @@
 // ============================================================
 
 import { logger } from '../../shared/utils/logger.js';
+import { decodificarEntidades } from '../../shared/utils/entidadesHtml.js';
 
 /** Normaliza texto: quita acentos para comparacion de keywords. */
 function normalizeForMatch(s) {
@@ -22,18 +23,18 @@ function normalizeForMatch(s) {
     .normalize('NFD').replace(/[̀-ͯ]/g, '');
 }
 
-/** Limpia HTML -> texto plano colapsado. */
+/**
+ * Limpia HTML → texto plano colapsado.
+ *
+ * Con TODAS las entidades convertidas (#234). Antes solo se conocían cinco:
+ * «Mu&ntilde;oz» se guardaba tal cual en el Profesorado de los productos, y las
+ * numéricas se cambiaban por un espacio («Formaci&#243;n» → «Formaci n»).
+ */
 function htmlToText(s) {
-  return String(s || '')
+  return decodificarEntidades(String(s || '')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&quot;/gi, '"')
-    .replace(/&#x?[0-9a-f]+;/gi, ' ')
+    .replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }

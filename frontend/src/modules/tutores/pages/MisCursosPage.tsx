@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { tieneRol, ROLES_DE_TUTOR, soloEsTutorRedactor } from '@/shared/lib/roles';
+import { textoDeSeccion } from '@/shared/lib/entidadesHtml';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
@@ -416,7 +417,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     {titulo}
                   </h3>
-                  <p className="text-sm leading-relaxed whitespace-pre-line">{String(texto).trim()}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-line">{textoDeSeccion(String(texto)).trim()}</p>
                 </section>
               ))}
             </div>

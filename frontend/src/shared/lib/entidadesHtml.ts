@@ -55,3 +55,25 @@ export function decodificarEntidades<T>(texto: T): T {
   if (typeof texto !== 'string' || !texto.includes('&')) return texto;
   return texto.replace(ENTIDAD, deUnaEntidad) as unknown as T;
 }
+
+const ETIQUETA = /<\/?[a-z][a-z0-9]*(\s[^<>]*)?\/?>/i;
+
+/**
+ * Una sección de la ficha de un producto (Profesorado, Módulos…), para pintarla
+ * como texto. Casi todas llegan ya en texto, pero algunas traen entidades
+ * («Mu&ntilde;oz») o el HTML entero de la web, y en pantalla se veía el código.
+ *
+ * Las etiquetas se quitan (los párrafos y los puntos de lista pasan a líneas) y
+ * las entidades se convierten. El resultado es TEXTO: React lo escapa al pintarlo.
+ */
+export function textoDeSeccion(texto: string): string {
+  if (!ETIQUETA.test(texto)) return decodificarEntidades(texto);
+  const sinEtiquetas = texto
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/<li\b[^>]*>/gi, '\n• ')
+    .replace(/<br\b[^>]*>|<\/?(p|div|section|ul|ol|table|tr|h[1-6])\b[^>]*>/gi, '\n')
+    .replace(/<\/?[a-z][^<>]*>/gi, ' ');
+  return decodificarEntidades(sinEtiquetas)
+    .split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter((l) => l && l !== '•').join('\n');
+}
