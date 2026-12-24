@@ -178,7 +178,7 @@ export default function DisputaGestionDialog({ disputa, onClose, onCambio }: {
                       {d.historial.map((e) => (
                         <li key={e.id} className="border-l-2 border-border pl-2">
                           <p className={e.tipo === 'nota' ? 'whitespace-pre-wrap break-words' : 'text-muted-foreground'}>{textoDelEvento(e)}</p>
-                          <p className="text-xs text-muted-foreground">{e.quien || 'Alguien que ya no está'} · {cuando(e.created_at)}</p>
+                          <p className="text-[11px] text-muted-foreground">{e.quien || 'Alguien que ya no está'} · {cuando(e.created_at)}</p>
                         </li>
                       ))}
                     </ol>

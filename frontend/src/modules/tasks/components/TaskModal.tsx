@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, type FormEvent } from 'react';
 import {
-  CalendarBlank, CheckSquare, Clock, PaperPlaneRight, Plus, Trash, User, X, Check, ArrowUUpLeft, Folder, Globe, Eye,
+  CalendarBlank, ChatCircle, CheckSquare, Clock, LinkSimple,
+  PaperPlaneRight, Plus, Tag, Trash, User, X, Check, ArrowUUpLeft, Folder, Globe, Eye,
 } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { Button } from '@/shared/components/ui/button';
@@ -452,7 +453,7 @@ export function TaskModal({
           {/* Cabecera */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-muted/30">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-muted-foreground">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                 {editando ? `Tarea #${task?.id ?? '…'}` : 'Nueva tarea'}
               </span>
               {editando && (
@@ -480,17 +481,17 @@ export function TaskModal({
               {editando && task && !cargando && (
                 <div className="flex items-center gap-1.5 mr-2">
                   {['en_revision', 'hecha'].includes(task.status) && puedeDevolverla && (
-                    <Button type="button" size="sm" variant="outline" className="text-warning-soft-foreground border-warning/30 hover:bg-warning-soft text-xs h-7.5 px-2" onClick={() => setMostrarDialogoDevolver(true)}>
+                    <Button type="button" size="sm" variant="outline" className="text-amber-600 border-amber-300 dark:border-amber-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-xs h-7.5 px-2" onClick={() => setMostrarDialogoDevolver(true)}>
                       <ArrowUUpLeft size={13} className="mr-1" /> Devolver
                     </Button>
                   )}
                   {task.status === 'en_revision' && puedeCerrarla && (
-                    <Button type="button" size="sm" className="bg-success hover:bg-success/90 text-white text-xs h-7.5 px-2.5" onClick={aprobarTarea}>
+                    <Button type="button" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7.5 px-2.5" onClick={aprobarTarea}>
                       <Check size={13} className="mr-1" /> Aprobar
                     </Button>
                   )}
                   {!['en_revision', 'hecha'].includes(task.status) && puedeCerrarla && puedeMover && (
-                    <Button type="button" size="sm" className="bg-success hover:bg-success/90 text-white text-xs h-7.5 px-2.5"
+                    <Button type="button" size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-7.5 px-2.5"
                       onClick={() => moverA('hecha', 'Tarea hecha', 'No se pudo pasar a «Hecha»')}>
                       <Check size={13} className="mr-1" /> Hecha
                     </Button>
@@ -520,7 +521,7 @@ export function TaskModal({
               <div className="py-12 text-center text-sm text-muted-foreground">Cargando datos de la tarea…</div>
             ) : tab === 'historial' && task ? (
               <div className="space-y-3">
-                <h3 className="text-xs font-semibold text-muted-foreground">Actividad registrada</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Actividad registrada</h3>
                 {task.events.length === 0 && <p className="text-sm text-muted-foreground">No hay eventos guardados.</p>}
                 <ul className="divide-y divide-border border border-border rounded-lg">
                   {task.events.map((ev) => (
@@ -617,7 +618,7 @@ export function TaskModal({
                       ))}
                     </select>
                     {estadoBloqueado && (
-                      <p className="text-xs text-muted-foreground mt-0.5" data-testid="estado-bloqueado">{textoEstadoBloqueado}</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5" data-testid="estado-bloqueado">{textoEstadoBloqueado}</p>
                     )}
                   </div>
 
@@ -665,10 +666,10 @@ export function TaskModal({
                       ))}
                     </select>
                     {!puedeDelegarAqui && (
-                      <p className="text-xs text-muted-foreground mt-0.5">Tus tareas son para ti.</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Tus tareas son para ti.</p>
                     )}
                     {puedeDelegarAqui && !canAssign && (
-                      <p className="text-xs text-muted-foreground mt-0.5">Puedes dársela a quien tiene un cargo por debajo del tuyo en tu equipo.</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">Puedes dársela a quien tiene un cargo por debajo del tuyo en tu equipo.</p>
                     )}
                   </div>
                 </div>
@@ -722,7 +723,7 @@ export function TaskModal({
                         <option key={o.value} value={o.value}>{o.label}</option>
                       ))}
                     </select>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
                       La ve, le llega un correo al ponerla y cuando esté «En revisión», y la aprueba o la devuelve.
                     </p>
                   </div>
@@ -787,7 +788,7 @@ export function TaskModal({
                     <fieldset disabled={!puedeComentar} className="space-y-0 min-w-0">
                     {/* Lista de comprobación */}
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
                         <CheckSquare size={14} /> Lista de comprobación
                         {task.checklist.length > 0 && (
                           <span className="tabular-nums normal-case">
@@ -860,8 +861,8 @@ export function TaskModal({
                     {/* Etiquetas: como los demás campos, de quien edita la tarea. */}
                     <fieldset disabled={soloLectura} className="space-y-0 min-w-0">
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        Etiquetas
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                        <Tag size={14} /> Etiquetas
                       </h3>
                       <div className="flex flex-wrap gap-1.5 items-center">
                         {task.tags.map((t) => (
@@ -915,8 +916,8 @@ export function TaskModal({
                     {/* Enlaces: como los comentarios. */}
                     <fieldset disabled={!puedeComentar} className="space-y-0 min-w-0">
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        Enlaces
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                        <LinkSimple size={14} /> Enlaces
                       </h3>
                       <ul className="space-y-1">
                         {task.links.map((l) => (
@@ -969,8 +970,8 @@ export function TaskModal({
 
                     {/* Comentarios: los puede escribir cualquiera que la vea. */}
                     <section className="pt-4 border-t border-border space-y-2">
-                      <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                        Comentarios
+                      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex items-center gap-1.5">
+                        <ChatCircle size={14} /> Comentarios
                         {task.comments.length > 0 && <span className="tabular-nums normal-case">· {task.comments.length}</span>}
                       </h3>
                       <ul className="space-y-2">
@@ -1100,7 +1101,7 @@ export function TaskModal({
                   size="sm"
                   disabled={!motivoDevolucion.trim() || devolviendo}
                   onClick={devolverTarea}
-                  className="bg-warning hover:bg-warning/90 text-white"
+                  className="bg-amber-600 hover:bg-amber-700 text-white"
                 >
                   {devolviendo ? 'Devolviendo…' : 'Devolver tarea'}
                 </Button>

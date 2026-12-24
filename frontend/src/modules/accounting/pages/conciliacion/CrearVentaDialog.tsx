@@ -169,11 +169,11 @@ export default function CrearVentaDialog({ cargo, onClose, onHecho }: Props) {
 
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             <button type="button" onClick={onClose} disabled={enviando}
-              className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button type="button" onClick={() => crear()} disabled={!listo || enviando}
-              className="inline-flex items-center h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {enviando ? 'Creando…' : 'Crear la venta'}
             </button>
           </div>

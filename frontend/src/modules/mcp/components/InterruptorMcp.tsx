@@ -38,17 +38,16 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
 
   if (!estado.apagado && !puedeApagar) return null;
 
-  // Rediseño CRM#1441: una franja de borde a borde; en rojo suave si está apagado.
   return (
     <div className={`rounded-lg p-4 flex flex-wrap items-center gap-3 border ${estado.apagado
-      ? 'border-destructive/30 !bg-destructive-soft'
+      ? 'border-destructive/30 bg-destructive-soft'
       : 'border-border bg-card'}`}>
       {estado.apagado
-        ? <WarningOctagon size={16} weight="fill" className="text-destructive flex-shrink-0" />
-        : <Power size={16} className="text-muted-foreground flex-shrink-0" />}
+        ? <WarningOctagon size={22} weight="fill" className="text-destructive flex-shrink-0" />
+        : <Power size={20} weight="bold" className="text-success flex-shrink-0" />}
       <div className="flex-1 min-w-[240px]">
         <p className="font-semibold text-sm">
-          {estado.apagado ? 'El MCP está apagado: Claude no puede consultar el CRM' : 'Interruptor de emergencia · el MCP está encendido'}
+          {estado.apagado ? 'El MCP está APAGADO: Claude no puede consultar el CRM' : 'Interruptor de emergencia · el MCP está encendido'}
         </p>
         <p className="text-xs text-muted-foreground">
           {estado.porEnv
@@ -62,10 +61,10 @@ export default function InterruptorMcp({ estado, puedeApagar, onCambio }: {
         <button
           onClick={() => cambiar(!estado.apagado)}
           disabled={cambiando}
-          className={`inline-flex items-center h-8 px-2.5 rounded-[7px] text-sm font-medium disabled:opacity-50 ${estado.apagado
-            ? 'text-success hover:bg-muted'
-            : 'text-destructive hover:bg-destructive-soft'}`}
-        >{estado.apagado ? 'Encender el MCP' : 'Apagar el MCP'}</button>
+          className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-sm font-semibold disabled:opacity-50 ${estado.apagado
+            ? 'bg-success text-success-foreground hover:bg-success/90'
+            : 'bg-destructive text-destructive-foreground hover:bg-destructive/90'}`}
+        ><Power size={14} weight="bold" /> {estado.apagado ? 'Encender el MCP' : 'Apagar el MCP'}</button>
       )}
     </div>
   );

@@ -7,7 +7,7 @@ import { X } from '@phosphor-icons/react';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmt(n: number | string | null | undefined): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 
 interface Payable {
@@ -61,7 +61,7 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
             <div>
               <h2 className="text-lg font-semibold">Registrar pago</h2>
               <p className="text-xs text-muted-foreground">{payable.proveedor} — {payable.concepto}</p>
-              <p className="text-xs text-warning-soft-foreground font-semibold mt-1 tabular-nums">Pendiente: {fmt(pendiente)}</p>
+              <p className="text-xs text-orange-600 dark:text-orange-400 font-semibold mt-1 tabular-nums">Pendiente: {fmt(pendiente)}</p>
             </div>
             <button
               type="button"
@@ -74,16 +74,16 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
           </div>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-1">Importe</label>
+              <label className="text-[10px] font-medium text-muted-foreground block mb-1">Importe</label>
               <input required type="number" step="0.01" max={String(pendiente)} value={data.importe} onChange={e => setData({ ...data, importe: e.target.value })} className={inputClass + ' tabular-nums'} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">Fecha</label>
+                <label className="text-[10px] font-medium text-muted-foreground block mb-1">Fecha</label>
                 <input type="date" value={data.fecha_pago} onChange={e => setData({ ...data, fecha_pago: e.target.value })} className={inputClass} required />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">Método</label>
+                <label className="text-[10px] font-medium text-muted-foreground block mb-1">Método</label>
                 <Select<string>
                   value={data.metodo}
                   onChange={(v) => setData({ ...data, metodo: v })}
@@ -103,14 +103,14 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               {saving ? 'Guardando...' : 'Registrar pago'}
             </button>

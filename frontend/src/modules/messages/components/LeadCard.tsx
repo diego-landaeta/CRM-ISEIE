@@ -66,7 +66,7 @@ export default function LeadCard({ leadId, isOwn }: Props) {
             </div>
             <div className="min-w-0">
               <p className={`text-xs font-semibold truncate ${textPrimary}`}>{lead.nombre}</p>
-              <p className={`text-xs truncate ${textSecondary}`}>{lead.email}</p>
+              <p className={`text-[10px] truncate ${textSecondary}`}>{lead.email}</p>
             </div>
           </div>
           <ArrowSquareOut size={11} className={textSecondary} />
@@ -74,16 +74,16 @@ export default function LeadCard({ leadId, isOwn }: Props) {
 
         {/* Tags */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          <span className={`text-[11px] px-2 py-0.5 rounded-full font-medium ${tagBg}`}>
+          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${tagBg}`}>
             {ESTADO_LABEL[lead.estado] || lead.estado}
           </span>
           {lead.producto_nombre && (
-            <span className={`text-[11px] px-2 py-0.5 rounded-full ${tagBg}`}>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full ${tagBg}`}>
               {lead.producto_nombre}
             </span>
           )}
           {lead.valor_estimado != null && lead.valor_estimado > 0 && (
-            <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold flex items-center gap-0.5 ${tagBg}`}>
+            <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold flex items-center gap-0.5 ${tagBg}`}>
               <CurrencyEur size={9} />{lead.valor_estimado}
             </span>
           )}
@@ -91,7 +91,7 @@ export default function LeadCard({ leadId, isOwn }: Props) {
 
         {/* Footer */}
         {(lead.telefono || lead.responsable_nombre) && (
-          <div className={`flex items-center gap-3 text-xs ${textSecondary}`}>
+          <div className={`flex items-center gap-3 text-[10px] ${textSecondary}`}>
             {lead.telefono && <span className="flex items-center gap-1"><Phone size={10} />{lead.telefono}</span>}
             {lead.responsable_nombre && <span>Resp: {lead.responsable_nombre}</span>}
           </div>

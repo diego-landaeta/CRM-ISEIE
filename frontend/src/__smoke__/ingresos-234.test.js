@@ -39,8 +39,8 @@ describe('los nombres de curso se pintan con la letra', () => {
 describe('Ingresos tiene UNA fila de atajos de fecha', () => {
   const fuente = readFileSync(resolve(__dirname, '../modules/accounting/pages/IncomePage.tsx'), 'utf8');
 
-  it('un solo selector de periodo, y ninguna copia propia de los atajos', () => {
-    expect(fuente.match(/<(?:RangoRapido|SelectorPeriodo)\b/g) || []).toHaveLength(1);
+  it('un solo RangoRapido, y ninguna copia propia de los atajos', () => {
+    expect(fuente.match(/<RangoRapido\b/g) || []).toHaveLength(1);
     expect(fuente).not.toMatch(/function atajosDeFecha/);
   });
 

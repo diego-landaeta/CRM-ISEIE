@@ -25,7 +25,7 @@ function errorDe(e: unknown) {
   return err?.data?.error || err?.message || 'Error de red';
 }
 
-const campo = 'w-full h-9 px-3 rounded-md border border-border bg-card text-sm tabular-nums';
+const campo = 'w-full h-10 px-3 rounded-md border border-border bg-card text-sm tabular-nums';
 
 type Borrador = {
   descuento_max_pct: string; caducidad_dias: string; caducidad_max_dias: string;
@@ -129,7 +129,7 @@ export function ReglasDeLosLinks({ projectId }: { projectId: number }) {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
-          <label htmlFor={id('descuento')} className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1">
+          <label htmlFor={id('descuento')} className="text-[11px] font-semibold text-muted-foreground mb-1 flex items-center gap-1">
             <Percent size={12} weight="bold" aria-hidden="true" /> Descuento máximo en este campus
           </label>
           <div className="relative w-28">
@@ -138,22 +138,22 @@ export function ReglasDeLosLinks({ projectId }: { projectId: number }) {
               className={`${campo} pr-7 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`} />
             <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm text-muted-foreground" aria-hidden="true">%</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">Sobre el precio del catálogo. Con 0, solo el admin descuenta.</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Sobre el precio del catálogo. Con 0, solo el admin descuenta.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor={id('caducidad')} className="text-xs font-semibold text-muted-foreground mb-1 block">Caduca a los (días)</label>
+            <label htmlFor={id('caducidad')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Caduca a los (días)</label>
             <input id={id('caducidad')} type="number" min={1} max={365} value={b.caducidad_dias} onChange={poner('caducidad_dias')} className={campo} />
           </div>
           <div>
-            <label htmlFor={id('caducidad-max')} className="text-xs font-semibold text-muted-foreground mb-1 block">Máximo (días)</label>
+            <label htmlFor={id('caducidad-max')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Máximo (días)</label>
             <input id={id('caducidad-max')} type="number" min={1} max={365} value={b.caducidad_max_dias} onChange={poner('caducidad_max_dias')} className={campo} />
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-2">
+          <label className="text-[11px] font-semibold text-muted-foreground mb-1 flex items-center gap-2">
             <input type="checkbox" checked={b.cuotas_admitidas}
               onChange={(e) => setB((x) => ({ ...x, cuotas_admitidas: e.target.checked }))} />
             Admite cuotas mensuales
@@ -164,17 +164,17 @@ export function ReglasDeLosLinks({ projectId }: { projectId: number }) {
               disabled={!b.cuotas_admitidas} className={`${campo} w-20 disabled:opacity-50`} />
             <span className="text-xs text-muted-foreground">cuotas</span>
           </div>
-          <p className="text-xs text-muted-foreground mt-1">Con «Generar plan de pago», un link por cuota de la venta.</p>
+          <p className="text-[11px] text-muted-foreground mt-1">Con «Generar plan de pago», un link por cuota de la venta.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label htmlFor={id('monedas')} className="text-xs font-semibold text-muted-foreground mb-1 block">Monedas admitidas</label>
+            <label htmlFor={id('monedas')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Monedas admitidas</label>
             <input id={id('monedas')} type="text" value={b.monedas} onChange={poner('monedas')}
               placeholder="EUR, USD" className={`${campo} uppercase`} />
           </div>
           <div>
-            <label htmlFor={id('moneda-defecto')} className="text-xs font-semibold text-muted-foreground mb-1 block">Por defecto</label>
+            <label htmlFor={id('moneda-defecto')} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Por defecto</label>
             <select id={id('moneda-defecto')} value={b.moneda_defecto} onChange={poner('moneda_defecto')} className={campo}>
               {!monedas.includes(b.moneda_defecto) && b.moneda_defecto && <option value={b.moneda_defecto}>{b.moneda_defecto}</option>}
               {monedas.map((m) => <option key={m} value={m}>{m}</option>)}
@@ -190,7 +190,7 @@ export function ReglasDeLosLinks({ projectId }: { projectId: number }) {
               onChange={(e) => setB((x) => ({ ...x, cobro_auto: e.target.checked }))} />
             Cobro automático de las cuotas con Stripe
           </label>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             La gestora puede activar en una venta que Stripe cobre solas sus cuotas, en las fechas del plan, con la tarjeta que
             guarda el alumno al pagar la primera. Apagarlo aquí cancela en Stripe los cobros programados de todas las ventas del campus.
             La clave necesita además <em>Subscription Schedules</em>, <em>Subscriptions</em> e <em>Invoices</em> de escritura y <em>Customers</em> de lectura.
@@ -229,7 +229,7 @@ export function ReglasDeLosLinks({ projectId }: { projectId: number }) {
               onChange={(e) => setB((x) => ({ ...x, codigos_promo: e.target.checked }))} />
             Códigos promocionales en los links
           </label>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[11px] text-muted-foreground">
             El alumno puede escribir un código de campaña al pagar un link de pago único (en cuotas y desde una venta, no).
             Los códigos se crean abajo, con su fecha límite. La clave necesita además <em>Coupons</em> y <em>Promotion Codes</em> de escritura.
           </p>
@@ -237,7 +237,7 @@ export function ReglasDeLosLinks({ projectId }: { projectId: number }) {
       )}
 
       <button type="button" onClick={guardar} disabled={guardando || !hayCambios}
-        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+        className="inline-flex items-center gap-1.5 h-10 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
         <FloppyDisk size={14} weight="bold" aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar reglas'}
       </button>
     </div>
@@ -282,7 +282,7 @@ export function WebhookDeLaCuentaBloque({ projectId }: { projectId: number }) {
     } finally { setOcupado(false); }
   }
 
-  const boton = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50';
+  const boton = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50';
   return (
     <div className="rounded-md border border-border p-3 space-y-2 text-xs" data-recorrido="links-webhook">
       <p className="text-sm font-semibold flex items-center gap-1.5">
@@ -310,7 +310,7 @@ export function WebhookDeLaCuentaBloque({ projectId }: { projectId: number }) {
             {we.activo
               ? <span className="inline-flex items-center gap-1 text-success-soft-foreground font-semibold"><CheckCircle size={12} weight="fill" aria-hidden="true" /> Activo</span>
               : <span className="inline-flex items-center gap-1 text-muted-foreground font-semibold"><MinusCircle size={12} aria-hidden="true" /> Desactivado</span>}
-            <code className="bg-muted px-1 rounded text-[11px]">{we.endpoint_id}</code>
+            <code className="bg-muted px-1 rounded text-[10px]">{we.endpoint_id}</code>
             <span className="text-muted-foreground">· escucha {we.eventos?.includes('*') ? 'todos los eventos' : `${we.eventos?.length || 0} eventos`}</span>
           </p>
           {we.faltan.length > 0 ? (

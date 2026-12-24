@@ -208,8 +208,7 @@ describe('piezas comunes de los formularios (#106)', () => {
     // Al lado de una casilla de texto, el desplegable salía casi blanco y más
     // redondeado, y la caja del buscador, blanca (lo vio la revisión en el
     // navegador, 16/10).
-    // Desde el rediseño (gemela de CRM#1441), la casilla de la propuesta: fondo de tarjeta y esquinas de 7.
-    const comunes = ['bg-card', 'rounded-[7px]', 'border-border'];
+    const comunes = ['bg-muted/50', 'rounded-md', 'border-border'];
     for (const c of comunes) expect(inputClass).toContain(c);
     render(<Select value="" onChange={vi.fn()} options={PAISES} ariaLabel="País" />);
     const desplegable = screen.getByRole('combobox', { name: 'País' });

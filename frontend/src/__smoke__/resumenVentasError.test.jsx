@@ -45,7 +45,7 @@ describe('Resumen de Ventas tras un error (#1272)', () => {
     let soltar;
     get.mockReturnValue(new Promise((r) => { soltar = r; }));
     const { container } = render(<ResumenVentas projectId={1} from="2026-11-01" to="2026-11-28" />);
-    expect(container.querySelectorAll('[aria-busy="true"] > div')).toHaveLength(5);
+    expect(container.querySelectorAll('.animate-pulse')).toHaveLength(5);
     expect(screen.queryByText(AVISO)).toBeNull();
     await act(async () => { soltar({ success: true, data: { ventas: 3, clientes: 2, importe: 900, cuotas: {} } }); });
     expect(screen.getByText('3')).toBeInTheDocument();

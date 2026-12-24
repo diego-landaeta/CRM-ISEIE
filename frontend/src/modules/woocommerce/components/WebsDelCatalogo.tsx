@@ -183,8 +183,8 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                   <a href={w.store_url} target="_blank" rel="noreferrer" className="font-semibold text-sm hover:underline">{w.host}</a>
                   {w.nombre && <span className="text-xs text-muted-foreground">· {w.nombre}</span>}
                   {w.pais
-                    ? <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-bold">{w.pais} · {nombreDelPais(w.pais)}</span>
-                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-bold">sin país</span>}
+                    ? <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 text-[10px] font-bold">{w.pais} · {nombreDelPais(w.pais)}</span>
+                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-bold">sin país</span>}
                   <span className="text-xs text-muted-foreground">{w.productos} programa(s)</span>
                   <span className="flex-1" />
                   {puedeImportar && (
@@ -203,32 +203,32 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                       type="button"
                       onClick={() => quitar(w)}
                       aria-label={`Quitar ${w.host}`}
-                      className="inline-flex items-center h-8 px-2 rounded-md border border-border text-xs text-destructive hover:bg-destructive-soft"
+                      className="inline-flex items-center h-8 px-2 rounded-md border border-border text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
                     >
                       <Trash size={13} />
                     </button>
                   )}
                 </div>
 
-                <div className="text-xs text-muted-foreground">
+                <div className="text-[11px] text-muted-foreground">
                   {w.ultimo_estado === 'ok' && (
                     <>Última importación: {fecha(w.ultima_importacion_at)} · {w.total_leidos} leídos · {w.total_creados} nuevos · {w.total_actualizados} actualizados{w.total_retirados ? ` · ${w.total_retirados} retirados` : ''}</>
                   )}
-                  {w.ultimo_estado === 'error' && <span className="text-destructive">Error en la última importación ({fecha(w.ultima_importacion_at)})</span>}
+                  {w.ultimo_estado === 'error' && <span className="text-red-600">Error en la última importación ({fecha(w.ultima_importacion_at)})</span>}
                   {w.ultimo_estado === 'importando' && <>Importando…</>}
                   {!w.ultimo_estado && <>Sin importar todavía.</>}
-                  {w.ultimo_error && <span className="block text-destructive break-words">{w.ultimo_error}</span>}
+                  {w.ultimo_error && <span className="block text-red-600 break-words">{w.ultimo_error}</span>}
                 </div>
 
                 {aviso && (
-                  <p className="text-xs flex items-start gap-1 text-warning-soft-foreground">
+                  <p className="text-[11px] flex items-start gap-1 text-amber-700 dark:text-amber-300">
                     <Warning size={13} className="flex-shrink-0 mt-px" /> {aviso}
                   </p>
                 )}
 
                 {puedeEditar && (
                   <div className="flex items-center gap-2">
-                    <label className="text-xs text-muted-foreground" htmlFor={`pais-web-${w.id}`}>País</label>
+                    <label className="text-[11px] text-muted-foreground" htmlFor={`pais-web-${w.id}`}>País</label>
                     <input
                       id={`pais-web-${w.id}`}
                       value={paisEditado ?? w.pais ?? ''}
@@ -265,7 +265,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
               value={nueva.pais}
               onChange={(e) => setNueva({ ...nueva, pais: e.target.value.toUpperCase().slice(0, 2) })}
               placeholder="IE"
-              className={cn(inputClass, 'w-20 uppercase', !paisValido && 'border-destructive/50')}
+              className={cn(inputClass, 'w-20 uppercase', !paisValido && 'border-red-400')}
             />
             <input
               aria-label="Nombre (opcional)"
@@ -278,13 +278,13 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
               type="button"
               onClick={anadir}
               disabled={guardando || !nueva.store_url.trim() || !paisValido}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
             >
               <Plus size={14} weight="bold" /> Añadir web
             </button>
           </div>
-          {!paisValido && <p className="text-xs text-destructive">País: código de dos letras (IE, FR…), o vacío para «sin país».</p>}
-          {paisNueva && paisValido && <p className="text-xs text-muted-foreground">{nombreDelPais(paisNueva)}</p>}
+          {!paisValido && <p className="text-[11px] text-red-600">País: código de dos letras (IE, FR…), o vacío para «sin país».</p>}
+          {paisNueva && paisValido && <p className="text-[11px] text-muted-foreground">{nombreDelPais(paisNueva)}</p>}
         </div>
       )}
     </section>

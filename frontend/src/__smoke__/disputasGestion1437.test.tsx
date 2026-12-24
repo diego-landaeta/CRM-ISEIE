@@ -144,8 +144,7 @@ describe('la pantalla', () => {
     await screen.findByText('Alumna Inventada');
     fireEvent.change(screen.getByLabelText('Empresa'), { target: { value: '2' } });
     await waitFor(() => expect(llamadas.at(-1)!.url).toContain('issuerId=2'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'fechas' } });
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-11-01' } });
+    fireEvent.change(screen.getByLabelText('Entraron desde'), { target: { value: '2026-11-01' } });
     await waitFor(() => expect(llamadas.at(-1)!.url).toContain('desde=2026-11-01'));
     fireEvent.click(screen.getByText('Quitar filtros'));
     await waitFor(() => expect(llamadas.at(-1)!.url).not.toMatch(/issuerId|desde/));
@@ -154,9 +153,8 @@ describe('la pantalla', () => {
   it('las fechas al revés se avisan', async () => {
     pagina();
     await screen.findByText('Alumna Inventada');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'fechas' } });
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-08' } });
-    fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-11-01' } });
+    fireEvent.change(screen.getByLabelText('Entraron desde'), { target: { value: '2026-12-08' } });
+    fireEvent.change(screen.getByLabelText('hasta'), { target: { value: '2026-11-01' } });
     expect(await screen.findByText(/La fecha «desde» va después de «hasta»/)).toBeTruthy();
   });
 

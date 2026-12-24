@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Certificate } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import {
   EtiquetaDiploma, leerDiplomaDeLaFicha, type DiplomaDeLaFicha,
@@ -27,7 +28,7 @@ export default function DiplomaDelAlumno({ leadId }: { leadId: number | string |
   return (
     <section aria-labelledby="ficha-diploma" className="bg-card border border-border rounded-xl p-4 space-y-3">
       <h3 id="ficha-diploma" className="text-sm font-bold text-foreground flex items-center gap-1.5">
-        Diploma
+        <Certificate size={15} weight="duotone" aria-hidden="true" /> Diploma
       </h3>
       <ul className="space-y-3 divide-y divide-border/60">
         {filas.map((f) => {
@@ -39,7 +40,7 @@ export default function DiplomaDelAlumno({ leadId }: { leadId: number | string |
                 <EtiquetaDiploma lectura={l} className="shrink-0" />
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed" aria-hidden="true">{l.detalle}</p>
-              {f.campus && <p className="text-xs text-muted-foreground/80">{f.campus}</p>}
+              {f.campus && <p className="text-[11px] text-muted-foreground/80">{f.campus}</p>}
             </li>
           );
         })}

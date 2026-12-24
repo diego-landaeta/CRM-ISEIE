@@ -68,7 +68,7 @@ describe('Tutor (#106)', () => {
     // El buscador de cursos es una pieza común aparte (BuscadorEnLista) con su
     // propio campo por dentro: no es de este formulario.
     for (const c of camposDe(form).filter((c) => !c.className.includes('bg-transparent'))) {
-      expect(c.className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+      expect(c.className).toMatch(/bg-muted\/50/);
     }
     expect(screen.getAllByText('(obligatorio)').length).toBeGreaterThanOrEqual(2);
   });
@@ -103,8 +103,8 @@ describe('Tutor (#106)', () => {
     expect(ayudaDe(screen.getByLabelText(/^Correo/))).toMatch(/Es con lo que entra al CRM/);
     expect(ayudaDe(screen.getByLabelText('IBAN'))).toMatch(/Se guarda sin espacios/);
     const cobra = screen.getByLabelText('Cobra desde');
-    expect(cobra.className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
-    for (const c of camposDe(cobra.closest('form'))) expect(c.className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+    expect(cobra.className).toMatch(/bg-muted\/50/);
+    for (const c of camposDe(cobra.closest('form'))) expect(c.className).toMatch(/bg-muted\/50/);
   });
 
   it('añadir formación: porcentaje y fechas con el Field común y en fila que se apila', async () => {
@@ -113,8 +113,8 @@ describe('Tutor (#106)', () => {
     await esperar();
     fireEvent.click(screen.getByRole('button', { name: /Añadir formación/ }));
     const pct = screen.getByLabelText(/^Porcentaje/);
-    expect(pct.className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
-    expect(screen.getByLabelText('Hasta').className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+    expect(pct.className).toMatch(/bg-muted\/50/);
+    expect(screen.getByLabelText('Hasta').className).toMatch(/bg-muted\/50/);
     expect(pct.closest('div.min-w-0').parentElement.className).toMatch(/grid-cols-1 sm:grid-cols-3/);
   });
 });

@@ -133,8 +133,8 @@ export default function ConfirmarDiplomaPage() {
     }
   }
 
-  const recuadro = 'mt-1 block w-full rounded-lg border border-[#d8dee6] bg-white px-3 py-2.5 text-[16px] focus:outline-none focus:ring-2';
-  const etiqueta = 'block text-[14px] font-semibold text-[#1d2530]';
+  const recuadro = 'mt-1 block w-full rounded-lg border border-[#d8dee6] bg-white px-3 py-2.5 text-base focus:outline-none focus:ring-2';
+  const etiqueta = 'block text-sm font-semibold text-[#1d2530]';
   const anillo = { ['--tw-ring-color' as string]: color };
 
   const filas: [string, string][] = datos ? [
@@ -152,16 +152,16 @@ export default function ConfirmarDiplomaPage() {
           style={{ background: fondo, borderBottom: `4px solid ${color}`, color: tintaSobre(fondo) }}>
           {datos?.logo_url
             ? <img src={datos.logo_url} alt={datos.marca || ''} className="max-h-12 max-w-[220px]" />
-            : datos?.marca && <span className="text-[18px] font-bold">{datos.marca}</span>}
+            : datos?.marca && <span className="text-lg font-bold">{datos.marca}</span>}
         </header>
         <div className="p-6 sm:p-8">
-          {error && !datos && <p className="text-[16px] leading-relaxed">{error}</p>}
-          {!datos && !error && <p className="text-[14px] text-[#5b6572]">Cargando…</p>}
+          {error && !datos && <p className="text-base leading-relaxed">{error}</p>}
+          {!datos && !error && <p className="text-sm text-[#5b6572]">Cargando…</p>}
 
           {datos && hecho && (
             <div>
               <h1 className="text-xl font-bold">¡Gracias{primerNombre(nombre) ? `, ${primerNombre(nombre)}` : ''}!</h1>
-              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
+              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">
                 {hecho === 'corregido'
                   ? 'Hemos guardado tus datos corregidos. Tu diploma saldrá con ellos.'
                   : 'Has confirmado tus datos. Tu diploma saldrá con ellos.'}
@@ -173,7 +173,7 @@ export default function ConfirmarDiplomaPage() {
           {datos && !hecho && (
             <div>
               <h1 className="text-xl font-bold leading-snug">Revisa los datos de tu diploma</h1>
-              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
+              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">
                 ¡Enhorabuena por terminar tu formación! Así saldrá tu diploma. Si está todo bien,
                 confírmalo; si tu nombre o tu documento no son correctos, corrígelos.
               </p>
@@ -181,8 +181,8 @@ export default function ConfirmarDiplomaPage() {
               <dl className="mt-5 divide-y divide-[#eef1f4] rounded-lg border border-[#d8dee6]">
                 {filas.map(([k, v]) => (
                   <div key={k} className="grid grid-cols-1 gap-0.5 px-4 py-2.5 sm:grid-cols-[170px_1fr] sm:gap-3">
-                    <dt className="text-[14px] text-[#5b6572]">{k}</dt>
-                    <dd className="break-words text-[16px] font-semibold">{v}</dd>
+                    <dt className="text-sm text-[#5b6572]">{k}</dt>
+                    <dd className="break-words text-base font-semibold">{v}</dd>
                   </div>
                 ))}
               </dl>
@@ -211,19 +211,19 @@ export default function ConfirmarDiplomaPage() {
               </label>
 
               {aviso && (
-                <p role="alert" className="mt-5 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-[14px] text-destructive-soft-foreground">{aviso}</p>
+                <p role="alert" className="mt-5 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">{aviso}</p>
               )}
 
               {corrigiendo ? (
                 <div className="mt-6 space-y-2">
                   <button type="button" onClick={() => enviar('corregir')} disabled={faltan || enviando}
-                    className="w-full rounded-lg px-5 py-3 text-[16px] font-bold disabled:opacity-50"
+                    className="w-full rounded-lg px-5 py-3 text-base font-bold disabled:opacity-50"
                     style={{ background: color, color: tintaBoton }}>
                     {enviando ? 'Guardando…' : 'Guardar mis datos'}
                   </button>
                   {datos.nombre && datos.tiene_documento && (
                     <button type="button" onClick={() => { setCorrigiendo(false); setAviso(null); }} disabled={enviando}
-                      className="w-full rounded-lg border border-[#d8dee6] bg-white px-5 py-3 text-[16px] font-semibold text-[#1d2530]">
+                      className="w-full rounded-lg border border-[#d8dee6] bg-white px-5 py-3 text-base font-semibold text-[#1d2530]">
                       Están bien, no quiero corregir nada
                     </button>
                   )}
@@ -231,12 +231,12 @@ export default function ConfirmarDiplomaPage() {
               ) : (
                 <div className="mt-6 space-y-2">
                   <button type="button" onClick={() => enviar('confirmar')} disabled={enviando}
-                    className="w-full rounded-lg px-5 py-3 text-[16px] font-bold disabled:opacity-50"
+                    className="w-full rounded-lg px-5 py-3 text-base font-bold disabled:opacity-50"
                     style={{ background: color, color: tintaBoton }}>
                     {enviando ? 'Guardando…' : 'Mis datos son correctos'}
                   </button>
                   <button type="button" onClick={() => setCorrigiendo(true)} disabled={enviando}
-                    className="w-full rounded-lg border border-[#d8dee6] bg-white px-5 py-3 text-[16px] font-semibold text-[#1d2530]">
+                    className="w-full rounded-lg border border-[#d8dee6] bg-white px-5 py-3 text-base font-semibold text-[#1d2530]">
                     Corregir mi nombre o mi documento
                   </button>
                 </div>

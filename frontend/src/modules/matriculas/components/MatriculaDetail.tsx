@@ -96,7 +96,7 @@ function importeFactura(f: Factura) {
   const enDivisa = f.moneda && f.moneda !== 'EUR' && f.total_divisa != null;
   const valor = Number(enDivisa ? f.total_divisa : f.total);
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: enDivisa ? String(f.moneda) : 'EUR' }).format(valor);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: enDivisa ? String(f.moneda) : 'EUR' }).format(valor);
   } catch {
     return `${valor.toFixed(2)} ${enDivisa ? f.moneda : 'EUR'}`;
   }
@@ -353,7 +353,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
             <div className="min-w-0 space-y-1">
               <h2 id="matricula-detail-title" className="font-semibold text-base truncate">{m.lead_nombre || 'Solicitud de admisión'}</h2>
               {m.estado && (
-                <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${ESTADO_COLOR[m.estado] || ''}`}>
+                <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${ESTADO_COLOR[m.estado] || ''}`}>
                   {ESTADO_LABEL[m.estado] || m.estado}
                 </span>
               )}
@@ -372,12 +372,12 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Datos de la persona, con botón para copiar. */}
             <section aria-label="Datos de la persona">
-              <h3 className="text-xs font-medium text-muted-foreground mb-2">Datos de la persona</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Datos de la persona</h3>
               <dl className="divide-y divide-border rounded-lg border border-border">
                 {datos.map(({ etiqueta, valor }) => (
                   <div key={etiqueta} className="flex items-center justify-between gap-3 px-3 py-2">
                     <div className="min-w-0">
-                      <dt className="text-xs text-muted-foreground">{etiqueta}</dt>
+                      <dt className="text-[11px] text-muted-foreground">{etiqueta}</dt>
                       {/* «No indicado» y no «—»: la raya casi no se veía y parecía que el dato de debajo era el suyo (#198, prueba a mano). */}
                       <dd className="text-sm truncate">{valor || <span className="text-muted-foreground italic">No indicado</span>}</dd>
                     </div>
@@ -394,7 +394,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Documentos: miniaturas, visor y «Reemplazar». */}
             <section aria-label="Documentos">
-              <h3 className="text-xs font-medium text-muted-foreground mb-2">Documentos</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Documentos</h3>
               <div className="grid grid-cols-2 gap-3">
                 {DOCUMENTOS.map(({ clave, nombre, tipo, campo }) => {
                   const guardada = m[campo] as string | undefined;
@@ -403,7 +403,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                   const fallo = fallidos[tipo];
                   return (
                     <div key={clave} className="border border-border rounded-xl p-2.5 space-y-2">
-                      <p className="text-xs font-bold uppercase text-muted-foreground">{nombre}</p>
+                      <p className="text-[11px] font-bold uppercase text-muted-foreground">{nombre}</p>
                       {url && !fallo ? (
                         <button type="button" onClick={() => abrirVisor(nombre, tipo, campo)}
                           aria-label={`Ver ${nombre}`}
@@ -445,13 +445,13 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Vínculos: su prospecto, su venta y su gestora. */}
             <section aria-label="Vínculos">
-              <h3 className="text-xs font-medium text-muted-foreground mb-2">Vínculos</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Vínculos</h3>
               <dl className="grid grid-cols-3 gap-2 text-sm">
-                <div><dt className="text-xs text-muted-foreground">Prospecto</dt>
+                <div><dt className="text-[11px] text-muted-foreground">Prospecto</dt>
                   <dd>{m.lead_id ? <Link to={`/leads/${m.lead_id}`} className="text-primary hover:underline inline-flex items-center gap-1">Ver prospecto <ArrowSquareOut size={12} /></Link> : <span className="text-muted-foreground">Sin prospecto</span>}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Venta</dt>
+                <div><dt className="text-[11px] text-muted-foreground">Venta</dt>
                   <dd>{m.conversion_id ? <Link to={`/ventas/${m.conversion_id}`} className="text-primary hover:underline inline-flex items-center gap-1">Ver venta <ArrowSquareOut size={12} /></Link> : <span className="text-muted-foreground">Sin venta</span>}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Gestora</dt>
+                <div><dt className="text-[11px] text-muted-foreground">Gestora</dt>
                   {/* El nombre, recortado en su línea; el botón, debajo: dentro del recorte quedaba tapado. */}
                   <dd className="min-w-0">
                     <span className="block truncate" title={m.gestora_nombre || undefined}>
@@ -475,7 +475,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                     {(gestoras || []).map((g) => <option key={g.id} value={String(g.id)}>{g.nombre}</option>)}
                   </select>
                   <button type="button" onClick={asignarGestora} disabled={!elegida || asignando}
-                    className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
+                    className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-bold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
                     {asignando ? 'Asignando…' : 'Asignar'}
                   </button>
                   <button type="button" onClick={() => { setEligiendo(false); setElegida(''); }}
@@ -489,7 +489,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
             {/* Las facturas de la venta (13/11/2026): número, fecha, importe, estado y su PDF. */}
             {verFacturas && m.conversion_id ? (
               <section aria-label="Facturas de la venta">
-                <h3 className="text-xs font-medium text-muted-foreground mb-2">Facturas de la venta</h3>
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Facturas de la venta</h3>
                 {facturas === null ? (
                   <p className="text-xs text-muted-foreground">Cargando…</p>
                 ) : facturas.length === 0 ? (
@@ -503,7 +503,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                         </span>
                         <span className="text-xs text-muted-foreground tabular-nums">{fechaFactura(f.fecha_emision)}</span>
                         <span className="ml-auto tabular-nums">{importeFactura(f)}</span>
-                        <span className="text-xs font-bold uppercase text-muted-foreground">{ESTADO_FACTURA[f.estado] || f.estado}</span>
+                        <span className="text-[10px] font-bold uppercase text-muted-foreground">{ESTADO_FACTURA[f.estado] || f.estado}</span>
                         <button type="button" onClick={() => { invoicesApi.openPdf(f.id).catch(() => toast({ title: 'No se ha podido abrir la factura', variant: 'destructive' })); }}
                           aria-label={`Abrir la factura ${f.codigo}`} title="Abrir el PDF"
                           className="p-1 rounded text-primary hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
@@ -518,7 +518,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Historial. */}
             <section aria-label="Historial">
-              <h3 className="text-xs font-medium text-muted-foreground mb-2">Historial</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Historial</h3>
               {historial.length ? (
                 <ol className="space-y-1.5 text-sm">
                   {historial.map((h, i) => <li key={i} className="pl-3 border-l-2 border-border">{h}</li>)}
@@ -528,7 +528,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
 
             {/* Lo que se apunta a mano (ya estaba en la ficha). */}
             <section aria-label="Datos a mano" className="space-y-3">
-              <h3 className="text-xs font-medium text-muted-foreground">A mano</h3>
+              <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">A mano</h3>
               <div className="grid grid-cols-2 gap-3">
                 <label className="block text-xs">
                   <span className="font-bold uppercase text-muted-foreground">DNI</span>
@@ -545,7 +545,7 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                   className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40" />
               </label>
               <button onClick={handleSaveCampos}
-                className="h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">
+                className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">
                 Guardar campos
               </button>
             </section>
@@ -558,18 +558,18 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
             <footer className="p-4 border-t border-border flex justify-end gap-2">
               {m.estado === 'solicitud_admision' && (
                 <button onClick={() => onEstado(m, 'datos_validados')}
-                  className="flex items-center gap-1 h-8 px-3 rounded-lg bg-success hover:bg-success/90 text-success-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-success/40">
+                  className="flex items-center gap-1 h-9 px-3 rounded-lg bg-success hover:bg-success/90 text-success-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-success/40">
                   <CheckCircle size={14} weight="bold" /> Validar datos
                 </button>
               )}
               {(m.estado === 'datos_validados' || m.estado === 'pendiente') && (
                 <button onClick={() => onEstado(m, 'validada')}
-                  className="flex items-center gap-1 h-8 px-3 rounded-lg bg-success hover:bg-success/90 text-success-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-success/40">
+                  className="flex items-center gap-1 h-9 px-3 rounded-lg bg-success hover:bg-success/90 text-success-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-success/40">
                   <CheckCircle size={14} weight="bold" /> Validar matrícula
                 </button>
               )}
               <button onClick={() => onEstado(m, 'rechazada')}
-                className="flex items-center gap-1 h-8 px-3 rounded-lg bg-destructive hover:bg-destructive/90 text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-destructive/40">
+                className="flex items-center gap-1 h-9 px-3 rounded-lg bg-destructive hover:bg-destructive/90 text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-destructive/40">
                 <XCircle size={14} weight="bold" /> Rechazar
               </button>
             </footer>

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { UserList, Warning, CaretDown, CaretUp } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
-import { formatCurrency } from '@/shared/lib/format';
 // Quién compra y quién debe, del mismo periodo que el resto de la pantalla.
 //
 // Dos pestañas sobre la misma lista, no dos consultas: «Quién más compra»
@@ -13,7 +12,9 @@ import { formatCurrency } from '@/shared/lib/format';
 // ese campo viene inflado de la carga de junio y aquí habría dicho que un
 // cliente está al día cuando no lo está.
 
-const eur = (n) => formatCurrency(Number(n) || 0);
+const eur = (n) => new Intl.NumberFormat('es-ES', {
+  style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2,
+}).format(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 
 const VISTAS = [
@@ -73,9 +74,9 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
     };
   }, [filas, vista]);
 
-  if (cargando) return <div className="h-[300px] animate-pulse border-b border-border bg-muted/40" />;
+  if (cargando) return <div className="bg-card border border-border rounded-lg p-6 h-[300px] animate-pulse" />;
   if (error) {
-    return <div className="border-b border-border bg-card px-4 py-4 text-sm text-destructive lg:px-6">{error}</div>;
+    return <div className="bg-card border border-border rounded-lg p-6 text-sm text-red-600 dark:text-red-400">{error}</div>;
   }
   if (!filas.length) return null;
 
@@ -83,18 +84,18 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
   const conDeuda = vista === 'debe';
 
   return (
-    <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
+    <div className="bg-card border border-border rounded-lg p-4 sm:p-5">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <UserList size={18} weight="duotone" className="text-muted-foreground" />
           <div>
-            <h3 className="text-sm font-semibold">Clientes</h3>
+            <h3 className="text-base font-bold">Clientes</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               {num(total)} en el periodo · {num(cuantosDeben)} con saldo por {eur(deudaTotal)}
             </p>
             {/* Qué es cada columna, escrito. Diego: «en la parte de la lista no
                 se entiende qué significa cada elemento». */}
-            <p className="text-xs text-muted-foreground/80 mt-1">
+            <p className="text-[11px] text-muted-foreground/80 mt-1">
               <strong className="text-foreground">Comprado</strong> es lo que se le vendió;{' '}
               <strong className="text-foreground">cobrado</strong>, lo que ya ha pagado de eso; y{' '}
               <strong className="text-foreground">pendiente</strong>, lo que falta. El triángulo
@@ -108,7 +109,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
               key={v.clave} type="button" onClick={() => { setVista(v.clave); setAbierto(true); }}
               aria-pressed={v.clave === vista}
               className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-colors ${
-                v.clave === vista ? 'bg-muted text-foreground font-semibold'
+                v.clave === vista ? 'bg-primary text-primary-foreground'
                   : 'border border-border text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -155,7 +156,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
                       {/* El aviso es icono + texto, no color a secas. */}
                       {f.vencidas > 0 && (
                         <span title={`${f.vencidas} cuotas vencidas`}
-                          className="inline-flex items-center gap-0.5 text-xs font-bold text-warning-soft-foreground shrink-0">
+                          className="inline-flex items-center gap-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400 shrink-0">
                           <Warning size={11} weight="fill" />{f.vencidas}
                         </span>
                       )}
@@ -166,19 +167,19 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
                       {f.compartida && (
                         <span
                           title={f.asesoras ? `Compartida con ${f.asesoras}` : 'Venta compartida entre dos gestoras'}
-                          className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold whitespace-nowrap shrink-0 bg-indigo-soft text-indigo-soft-foreground"
+                          className="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold whitespace-nowrap shrink-0 bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
                         >
                           COMPARTIDO
                         </span>
                       )}
                     </div>
-                    {f.asesoras && <div className="text-xs text-muted-foreground/70 truncate">{f.asesoras}</div>}
+                    {f.asesoras && <div className="text-[10px] text-muted-foreground/70 truncate">{f.asesoras}</div>}
                   </td>
                   <td className="py-1.5 px-2 text-right tabular-nums text-muted-foreground">{num(f.ventas)}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums font-semibold">{eur(f.importe)}</td>
                   <td className="py-1.5 px-2 text-right tabular-nums text-muted-foreground">{eur(f.cobrado)}</td>
                   <td className={`py-1.5 pl-2 text-right tabular-nums font-semibold ${
-                    f.pendiente > 0.01 ? 'text-warning-soft-foreground' : 'text-muted-foreground'
+                    f.pendiente > 0.01 ? 'text-amber-700 dark:text-amber-400' : 'text-muted-foreground'
                   }`}>
                     {eur(f.pendiente)}
                   </td>
@@ -187,7 +188,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
             </tbody>
           </table>
           {lista.length > tope && (
-            <p className="text-xs text-muted-foreground/70 mt-2">
+            <p className="text-[11px] text-muted-foreground/70 mt-2">
               Se ven los {tope} primeros de {num(lista.length)}
               {conDeuda ? ' con saldo' : ''}. El listado completo está en Clientes.
             </p>

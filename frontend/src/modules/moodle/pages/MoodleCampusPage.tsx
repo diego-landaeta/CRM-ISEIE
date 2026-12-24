@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { CaretLeft, ArrowsClockwise, GearSix, GraduationCap, MagnifyingGlass, PlugsConnected, WarningCircle, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsClockwise, GearSix, GraduationCap, MagnifyingGlass, PlugsConnected, WarningCircle, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { cn } from '@/shared/lib/utils';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { Pantalla } from '@/shared/components/ui/Seccion';
+import Card from '@/shared/components/ui/Card';
 import Select from '@/shared/components/ui/Select';
 import Paginacion from '@/shared/components/ui/Paginacion';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
@@ -24,7 +24,7 @@ import ParaRevisar from '../components/ParaRevisar';
 /**
  * Conexión → Moodle → un campus (#335): sus cursos.
  *
- *   volver · estado de los cursos (pestañas con su recuento) · «Para revisar» · buscador y
+ *   volver · estado de los cursos (cinco tarjetas con su recuento) · «Para revisar» · buscador y
  *   categoría · tabla ordenable y paginada · detalle de un curso en un panel lateral.
  *
  * Lo que se está viendo (estado, búsqueda, categoría, orden, página y filas) vive en la
@@ -52,9 +52,9 @@ function Volver() {
   return (
     <Link
       to="/conexion/moodle"
-      className="-ml-2.5 inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+      className="inline-flex h-9 items-center gap-2 rounded-md border border-border bg-card px-3.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
     >
-      <CaretLeft size={16} /> Todos los campus
+      <ArrowLeft size={15} weight="bold" /> Todos los campus
     </Link>
   );
 }
@@ -189,16 +189,16 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
   const acciones = (clase: string) => (
     <>
       {deIntegraciones ? (
-        <Link to={enlaceIntegraciones(id)} className={cn('h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground', clase)}>
-          <PlugsConnected size={15} /> Conexión
+        <Link to={enlaceIntegraciones(id)} className={cn('h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted', clase)}>
+          <PlugsConnected size={15} weight="bold" /> Conexión
         </Link>
       ) : puedeConectar && (
-        <button type="button" onClick={() => setAjustes((a) => !a)} aria-expanded={ajustes} className={cn('h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground', clase)}>
-          <GearSix size={15} /> Conexión
+        <button type="button" onClick={() => setAjustes((a) => !a)} aria-expanded={ajustes} className={cn('h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted', clase)}>
+          <GearSix size={15} weight="bold" /> Conexión
         </button>
       )}
-      <button type="button" onClick={actualizar} className={cn('h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground', clase)}>
-        <ArrowsClockwise size={15} /> Actualizar
+      <button type="button" onClick={actualizar} className={cn('h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium hover:bg-muted', clase)}>
+        <ArrowsClockwise size={15} weight="bold" /> Actualizar
       </button>
     </>
   );
@@ -212,21 +212,20 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
   );
 
   const volver = conVolver ? <Volver /> : null;
-  const franjaVolver = volver && <div className="border-b border-border bg-card px-4 py-1.5 lg:px-6">{volver}</div>;
 
-  if (campus === undefined) return <Pantalla>{cabecera}{franjaVolver}<div className="px-4 py-4 lg:px-6"><SkeletonTable rows={6} columns={5} /></div></Pantalla>;
+  if (campus === undefined) return <div className="space-y-6">{cabecera}{volver}<SkeletonTable rows={6} columns={5} /></div>;
 
   if (campus === null || !Number.isInteger(id)) {
     return (
-      <Pantalla>
+      <div className="space-y-6">
         {cabecera}
-        {franjaVolver}
-        <div className="border-b border-border bg-card">
+        {volver}
+        <Card>
           {errorCampus
             ? <EmptyState icon={GraduationCap} title="No se ha podido abrir el campus" description={errorCampus} />
             : <EmptyState icon={GraduationCap} title="Este campus no existe o no tienes acceso" description={conVolver ? 'Elige uno de la lista de campus.' : 'Elige otro campus arriba, o «Todos» para ver la lista.'} />}
-        </div>
-      </Pantalla>
+        </Card>
+      </div>
     );
   }
 
@@ -235,16 +234,16 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
     // que usa todo el CRM (Diego, 25/11). El super admin puede además conectar aquí un
     // token de solo lectura, solo para este panel y para Claude, como hasta ahora.
     return (
-      <Pantalla>
+      <div className="space-y-6">
         {cabecera}
-        {franjaVolver}
-        <div className="border-b border-border bg-card px-4 pb-5 lg:px-6">
+        {volver}
+        <Card padding="md">
           <EmptyState
             icon={GraduationCap}
             title="Este campus no tiene Moodle conectado"
             description={`${campus.nombre} no tiene su Moodle conectado. Se conecta en Integraciones › Moodle, con la dirección del campus y su token.`}
             action={(
-              <Link to={enlaceIntegraciones(id)} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+              <Link to={enlaceIntegraciones(id)} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
                 <PlugsConnected size={15} weight="bold" /> Ir a Integraciones › Moodle
               </Link>
             )}
@@ -255,17 +254,17 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
               <div className="mt-4"><ConectarMoodle campus={campus} funciones={funciones} onConectado={tras} /></div>
             </details>
           )}
-        </div>
-      </Pantalla>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <Pantalla>
+    <div className="space-y-6">
       {cabecera}
 
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-card px-4 py-1.5 lg:px-6">
-        {volver}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {volver ?? <span />}
         <div className="flex items-center gap-2 sm:hidden">{acciones('inline-flex')}</div>
         {lista && <p className="text-xs text-muted-foreground">{hace(lista.resumen.de_cache ? lista.resumen.actualizado_hace_s : 0)}</p>}
       </div>
@@ -274,8 +273,8 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
 
       <ParaRevisar proyectoId={id} version={version} onVer={setCurso} />
 
-      <div className="border-b border-border bg-card">
-        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 lg:px-6">
+      <Card padding="none" overflowHidden>
+        <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5">
           <div className="relative min-w-[16rem] flex-1">
             <MagnifyingGlass size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -284,14 +283,14 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Buscar un curso por su nombre…"
               aria-label="Buscar un curso"
-              className="h-8 w-full rounded-[7px] border border-border bg-card pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-10 w-full rounded-md border border-border bg-background pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </div>
           {categorias.length > 0 && (
-            <Select<number | null> ariaLabel="Categoría" size="sm" value={categoria} onChange={(v) => cambiar({ cat: v, pagina: null })} options={opcionesCategoria} />
+            <Select<number | null> ariaLabel="Categoría" value={categoria} onChange={(v) => cambiar({ cat: v, pagina: null })} options={opcionesCategoria} />
           )}
           {hayFiltros && (
-            <button type="button" onClick={limpiar} className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            <button type="button" onClick={limpiar} className="inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
               <X size={14} weight="bold" /> Limpiar
             </button>
           )}
@@ -299,7 +298,7 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
         </div>
 
         {errorMoodle ? (
-          <div role="alert" className="flex items-start gap-3 bg-warning-soft px-4 py-3 text-sm lg:px-6 text-warning-soft-foreground">
+          <div role="alert" className="m-5 flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft p-4 text-sm text-warning-soft-foreground">
             <WarningCircle size={20} weight="fill" className="mt-0.5 shrink-0" />
             <div>
               <p className="font-semibold">El Moodle de {campus.nombre} no ha respondido</p>
@@ -320,7 +319,7 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
           <div className={cargando ? 'opacity-60 transition-opacity' : undefined}>
             <TablaCursos cursos={lista.cursos} elegido={curso?.curso_id ?? null} onElegir={setCurso} orden={orden} sentido={sentido} onOrden={ordenarPor} />
             <Paginacion
-              className="border-t border-border lg:px-6"
+              className="border-t border-border bg-muted/20"
               pagina={lista.pagina}
               limite={lista.limite}
               total={lista.total}
@@ -330,7 +329,7 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
             />
           </div>
         ) : null}
-      </div>
+      </Card>
 
       {curso && <DetalleCurso curso={curso} proyectoId={id} onCerrar={() => setCurso(null)} />}
 
@@ -348,6 +347,6 @@ export function CursosDelCampus({ id, conVolver = true }: { id: number; conVolve
         onConfirm={desconectar}
         onCancel={() => setConfirmarBaja(false)}
       />
-    </Pantalla>
+    </div>
   );
 }

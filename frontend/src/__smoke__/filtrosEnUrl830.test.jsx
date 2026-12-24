@@ -120,15 +120,14 @@ describe('Contabilidad › Ingresos (/accounting/income) · los filtros en la di
 
   it('al recargar salen los mismos filtros: reparto, gestora, curso y fechas', async () => {
     const primera = abrir(IncomePage, INGRESOS, INGRESOS);
-    fireEvent.click(await screen.findByRole('button', { name: /^Filtros/ }, ESPERA));
     await waitFor(() => expect(screen.getByRole('option', { name: /Bea/ })).toBeInTheDocument(), ESPERA);
     fireEvent.change(screen.getByLabelText('Reparto:'), { target: { value: 'solo' } });
     await waitFor(() => expect(primera.busqueda().get('reparto')).toBe('solo'));
-    fireEvent.change(screen.getByDisplayValue('Todas las gestoras'), { target: { value: '9' } });
+    fireEvent.change(screen.getByDisplayValue('— Todas (vista general) —'), { target: { value: '9' } });
     await waitFor(() => expect(primera.busqueda().get('gestora')).toBe('9'));
-    fireEvent.change(await screen.findByDisplayValue('Todos los cursos'), { target: { value: 'Curso de Coaching' } });
+    fireEvent.change(await screen.findByDisplayValue('— Todos los cursos —'), { target: { value: 'Curso de Coaching' } });
     await waitFor(() => expect(primera.busqueda().get('curso')).toBe('Curso de Coaching'));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'pasado' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mes pasado' }));
     await waitFor(() => expect(primera.busqueda().get('desde')).not.toBeNull());
     const { desde, hasta } = Object.fromEntries(primera.busqueda());
     const direccion = primera.router.state.location.pathname + primera.router.state.location.search;
@@ -158,8 +157,8 @@ describe('Contabilidad › Ingresos (/accounting/income) · los filtros en la di
   it('borrar una fecha a mano se conserva como «sin fecha», no vuelve la del mes', async () => {
     const { busqueda } = abrir(IncomePage, INGRESOS, INGRESOS);
     await waitFor(() => expect(ultima('/conversions')).toMatchObject({ from: MES }), ESPERA);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Periodo' }), { target: { value: 'fechas' } });
-    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '' } });
+    const [desde] = screen.getAllByDisplayValue(MES);
+    fireEvent.change(desde, { target: { value: '' } });
     await waitFor(() => expect(busqueda().get('desde')).toBe('no'));
     await waitFor(() => expect(ultima('/conversions')).not.toHaveProperty('from'), ESPERA);
   }, 30000);
@@ -176,7 +175,6 @@ describe('Contabilidad › Ingresos (/accounting/income) · los filtros en la di
 
   it('una gestora que no está en su lista se ignora; a quien no ve el equipo, ni se manda', async () => {
     abrir(IncomePage, INGRESOS, `${INGRESOS}?gestora=55`);
-    fireEvent.click(await screen.findByRole('button', { name: /^Filtros/ }, ESPERA));
     await waitFor(() => expect(screen.getByRole('option', { name: /Bea/ })).toBeInTheDocument(), ESPERA);
     await waitFor(() => expect(ultima('/conversions')).not.toHaveProperty('responsableId'), ESPERA);
     limpiar();

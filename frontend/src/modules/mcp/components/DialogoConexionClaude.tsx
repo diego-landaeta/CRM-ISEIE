@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Warning, X } from '@phosphor-icons/react';
+import { Robot, Warning, X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
@@ -83,7 +83,7 @@ export default function DialogoConexionClaude({
           onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between px-5 py-3 border-b border-border">
             <h2 className="flex items-center gap-2 font-semibold">
-              {esAlta ? 'Nueva conexión con Claude' : 'Editar conexión con Claude'}
+              <Robot size={16} /> {esAlta ? 'Nueva conexión con Claude' : 'Editar conexión con Claude'}
             </h2>
             <button type="button" onClick={onCerrar} aria-label="Cerrar"
               className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"><X size={16} /></button>

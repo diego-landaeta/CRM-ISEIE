@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus, MagnifyingGlass, ArrowsClockwise, Warning, X, SlidersHorizontal, ArrowClockwise, Compass,
-  CaretLeft, CaretRight, ChartBar,
+  CaretLeft, CaretRight, ChartBar, ClockCounterClockwise,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 import RecorridoGuiado from '@/shared/components/ui/RecorridoGuiado';
 import { useRegistrarRecorrido } from '@/shared/lib/lanzadorRecorridos';
 import { CLAVE_RECORRIDO_TABLERO, PASOS_TABLERO } from '../lib/recorridoTablero';
 import Select from '@/shared/components/ui/Select';
-import { tonoElegido } from '@/shared/components/ui/Segmentado';
 import { agruparPorEmpresa, campusConEmpresa, empresaCorta } from '../lib/campusPorEmpresa';
 import { pestanasDeEquipos, pestanaValida } from '../lib/pestanasEquipo';
 import { opcionesDeTipo, TIPO_EQUIPO_ES } from '../lib/tiposDeEquipo';
@@ -94,6 +92,7 @@ export default function TasksPage() {
   const { user } = useAuth();
   const { projects } = useProjectContext() as { projects: Parameters<typeof campusConEmpresa>[0] };
   const { can } = usePermission();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const yo: number = user?.id ?? 0;
@@ -142,7 +141,6 @@ export default function TasksPage() {
   const [personasVistas, setPersonasVistas] = useState<Array<{ id: number; nombre: string }>>([]);
 
   const [verCifras, setVerCifras] = useState(false);
-  const [masFiltros, setMasFiltros] = useState(false);
   const [cifrasPor, setCifrasPor] = useState<'persona' | 'area'>('persona');
   const [metricas, setMetricas] = useState<TeamMemberMetric[]>([]);
   const [metricasArea, setMetricasArea] = useState<AreaMetric[]>([]);
@@ -419,36 +417,34 @@ export default function TasksPage() {
     );
   }
 
-  // «Más filtros» (pasada 3, gemela de CRM#1441): lo que menos se usa, plegado en una
-  // segunda fila. Se abre solo si ya hay algo puesto ahí: un filtro escondido se olvida puesto.
-  const nMasFiltros = [filtros.tipoEquipo, pestanas.length === 0 ? filtros.equipo : '', filtros.areaId, filtros.tag,
-    filtros.priority, filtros.projectId, filtros.externalProjectId].filter(Boolean).length;
-  const verMas = masFiltros || nMasFiltros > 0;
-
   const subtitulo = ver === 'mias' ? 'Lo que llevas, lo que supervisas y lo que creaste'
       : ver === 'equipo' ? 'Lo tuyo y lo de tus equipos' : 'Todo lo que puedes ver del equipo';
 
   return (
-    // La forma nueva (pasada 2, J4): pestañas, filtros sin caja y el tablero de borde a borde.
-    <Pantalla>
+    <div className="space-y-4">
       <PageHeader
         title="Tablero de tareas"
         subtitle={subtitulo}
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            {/* Sin contador: no hay nada «por aprobar» (CRM-ISEIE#419).
-                Historial y Configurar ya no van aquí (pasada 3): son las pestañas de
-                justo debajo, y tenerlos dos veces eran cuatro iconos en fila. El
-                recorrido los señala en las pestañas. La brújula, como en el resto. */}
-            <Button variant="outline" size="icon" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
-              <Compass size={16} aria-hidden="true" />
+            {/* Sin contador: no hay nada «por aprobar» (CRM-ISEIE#419). */}
+            <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas/historial')} data-recorrido="historial" aria-label="Historial de tareas">
+              <ClockCounterClockwise size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Historial</span>
             </Button>
-            <Button variant="outline" size="icon" onClick={refrescar} aria-label="Recargar">
+            {canManage && (
+              <Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas/configurar')} data-recorrido="configurar" aria-label="Configurar tablero">
+                <SlidersHorizontal size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Configurar tablero</span>
+              </Button>
+            )}
+            <Button variant="outline" size="sm" className="h-9" onClick={() => setRecorrido(true)} title="Un recorrido por el tablero, paso a paso" aria-label="Recorrido">
+              <Compass size={15} className="sm:mr-1.5" /> <span className="hidden sm:inline">Recorrido</span>
+            </Button>
+            <Button variant="outline" size="icon" className="h-9 w-9" onClick={refrescar} aria-label="Recargar">
               <ArrowsClockwise size={16} />
             </Button>
             {canCreate && (
-              <Button onClick={() => setNueva({ status: 'por_hacer' })} data-recorrido="nueva">
-                <Plus size={16} /> <span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span>
+              <Button size="sm" className="h-9" onClick={() => setNueva({ status: 'por_hacer' })} data-recorrido="nueva">
+                <Plus size={15} weight="bold" className="mr-1.5" /> <span className="hidden sm:inline">Nueva tarea</span><span className="sm:hidden">Nueva</span>
               </Button>
             )}
           </div>
@@ -456,14 +452,14 @@ export default function TasksPage() {
       />
 
       {pestanas.length > 0 && (
-        <div role="tablist" aria-label="Equipos" className="flex flex-wrap gap-1 border-b border-border bg-card px-2 lg:px-4">
+        <div role="tablist" aria-label="Equipos" className="flex flex-wrap gap-1 border-b border-border">
           {pestanas.map((p) => {
             const activa = p.value === equipoElegido;
             return (
               <button key={p.value || 'todos'} type="button" role="tab" aria-selected={activa}
                 onClick={() => setFiltros((f) => ({ ...f, equipo: p.value }))}
-                className={`px-2.5 py-3 text-sm font-medium -mb-px border-b-2 transition-colors ${activa
-                  ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
+                className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${activa
+                  ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
                 {p.label}
               </button>
             );
@@ -471,12 +467,10 @@ export default function TasksPage() {
         </div>
       )}
 
-      {/* Sin recuadro (J4), como Por cobrar: la fila va sobre la página. En el móvil, los
-          desplegables de dos en dos y el buscador a lo ancho: el tablero sube media pantalla. */}
-      <div className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6" data-recorrido="filtros">
+      <div className="bg-card border border-border rounded-lg p-3 space-y-2.5" data-recorrido="filtros">
         {/* Los filtros, en una sola fila (se parte en el móvil) y combinables. */}
-        <div className="fila-desliza flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del tablero">
-          <div className="relative min-w-44 flex-1 lg:max-w-sm">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtros del tablero">
+          <div className="relative flex-1 min-w-[11rem]">
             <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar en título o descripción…"
               aria-label="Buscar" className={`${inputClass} pl-9`} />
@@ -491,22 +485,6 @@ export default function TasksPage() {
             disabled={soloLoSuyo}
             ariaLabel="Persona" size="sm" className="w-44"
           />
-          {/* Pulsado, en gris marcado y no en azul lleno (pasada 1): es un filtro, no la acción. */}
-          <Button type="button" variant="outline" size="sm" className={filtros.vencidas ? 'h-8 bg-muted text-foreground font-semibold' : 'h-8'} aria-pressed={filtros.vencidas}
-            onClick={() => setFiltros((f) => ({ ...f, vencidas: !f.vencidas }))}>
-            <Warning size={16} /> Solo vencidas
-          </Button>
-          <Button type="button" variant="outline" size="sm" className={verMas ? 'h-8 bg-muted text-foreground' : 'h-8'}
-            aria-expanded={verMas} aria-controls="tareas-mas-filtros"
-            onClick={() => setMasFiltros((v) => !v)} disabled={nMasFiltros > 0}
-            title={nMasFiltros > 0 ? 'Quita esos filtros para plegarlos' : 'Equipo, área, etiqueta, prioridad, campus y proyecto propio'}>
-            <SlidersHorizontal size={16} aria-hidden="true" /> Más filtros{nMasFiltros > 0 ? ` · ${nMasFiltros}` : ''}
-          </Button>
-
-        </div>
-
-        {verMas && (
-        <div id="tareas-mas-filtros" className="fila-desliza flex flex-wrap items-center gap-2" role="group" aria-label="Más filtros">
           {opcionesTipo.length > 0 && (
             <span data-recorrido="equipos" className="inline-flex">
               <Select<'' | TipoEquipo>
@@ -563,19 +541,18 @@ export default function TasksPage() {
               ariaLabel="Proyecto propio" size="sm" className="w-48"
             />
           )}
-        </div>
-        )}
+          <Button type="button" variant={filtros.vencidas ? 'default' : 'outline'} size="sm" className="h-9" aria-pressed={filtros.vencidas}
+            onClick={() => setFiltros((f) => ({ ...f, vencidas: !f.vencidas }))}>
+            <Warning size={14} className="mr-1.5" /> Solo vencidas
+          </Button>
 
-        {/* Lo que hay: el periodo y sus cuentas, y los filtros activos. */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-          {/* El periodo: la «vista por día, semana y mes». En la línea de lo que se ve (pasada 3):
-              es el contexto del tablero, y así los filtros caben en una fila. */}
-          <div className="fila-desliza flex flex-wrap items-center gap-1.5 max-sm:w-full" data-recorrido="periodo">
-            <div role="tablist" aria-label="Periodo" className="inline-flex overflow-hidden rounded-[7px] border border-border">
+          {/* El periodo: la «vista por día, semana y mes». */}
+          <div className="flex flex-wrap items-center gap-1.5" data-recorrido="periodo">
+            <div role="tablist" aria-label="Periodo" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
               {PERIODOS.map((p) => (
                 <button key={p.value} type="button" role="tab" aria-selected={tipoPeriodo === p.value}
                   onClick={() => elegirPeriodo(p.value)}
-                  className={`h-8 whitespace-nowrap px-2.5 text-sm transition-colors [&+&]:border-l [&+&]:border-border ${tonoElegido(tipoPeriodo === p.value)}`}>
+                  className={`px-2.5 py-1.5 rounded font-medium whitespace-nowrap ${tipoPeriodo === p.value ? 'bg-card shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
                   {p.label}
                 </button>
               ))}
@@ -604,11 +581,14 @@ export default function TasksPage() {
                 className={`${inputClass} !h-8`} />
             </div>
           </div>
+        </div>
+
+        {/* Lo que hay: el periodo y sus cuentas, y los filtros activos. */}
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <p className="text-muted-foreground" aria-live="polite" data-testid="resumen-periodo">
             {cargando ? 'Cargando…' : textoDelPeriodo(tipoPeriodo, rango, tasks)}
           </p>
-          {/* El periodo ya se ve marcado a su lado: su chip lo repetía. */}
-          {activos.filter((a) => a.clave !== 'periodo').map((a) => (
+          {activos.map((a) => (
             <span key={a.clave} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 pl-2.5 pr-1 py-0.5">
               {a.texto}
               <button type="button" onClick={a.quitar} aria-label={`Quitar ${a.texto}`} className="rounded-full p-0.5 hover:bg-muted">
@@ -616,7 +596,7 @@ export default function TasksPage() {
               </button>
             </span>
           ))}
-          {activos.some((a) => a.clave !== 'periodo') && (
+          {activos.length > 0 && (
             <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={quitarFiltros}>
               <X size={12} className="mr-1" /> Quitar filtros
             </Button>
@@ -631,7 +611,7 @@ export default function TasksPage() {
       </div>
 
       {errorCarga ? (
-        <div role="alert" className="m-4 rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3 lg:mx-6">
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3">
           <p className="font-semibold text-sm">No se pudieron cargar las tareas</p>
           <p className="text-xs">{errorCarga}</p>
           <Button size="sm" variant="outline" onClick={cargarTareas}>
@@ -641,7 +621,7 @@ export default function TasksPage() {
       ) : (
         <>
           {conCifras && (
-            <div className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6">
+            <div className="space-y-2">
               <div role="tablist" aria-label="Cifras por" className="inline-flex bg-muted p-0.5 rounded-md text-xs">
                 {(['persona', 'area'] as const).map((g) => (
                   <button key={g} type="button" role="tab" aria-selected={cifrasPor === g} onClick={() => setCifrasPor(g)}
@@ -662,13 +642,13 @@ export default function TasksPage() {
           {cargando && tasks.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">Cargando el tablero…</p>
           ) : (
-            <section aria-label="Tablero" data-testid="tablero-unico" className="space-y-2 pt-4">
+            <section aria-label="Tablero" data-testid="tablero-unico" className="space-y-2">
               {tasks.length === 0 && (
-                <p className="px-4 py-2 text-center text-sm text-muted-foreground lg:px-6">
+                <p className="text-center text-sm text-muted-foreground py-2">
                   {activos.length > 0 ? 'Ninguna tarea cumple esos filtros.' : 'No hay tareas que enseñar.'}
                 </p>
               )}
-              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none px-4 lg:px-6" data-recorrido="columnas">
+              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory sm:snap-none -mx-4 px-4 lg:mx-0 lg:px-0" data-recorrido="columnas">
                 {columnasActivas.map((col) => {
                   const columna = tasks.filter((t) => t.status === col.key);
                   return (
@@ -728,6 +708,6 @@ export default function TasksPage() {
         initialTeamId={teamIdElegido ? teamIdElegido : null}
         esSuperadmin={user?.role === 'superadmin'}
       />
-    </Pantalla>
+    </div>
   );
 }

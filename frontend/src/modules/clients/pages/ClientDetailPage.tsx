@@ -3,14 +3,13 @@
 // `useState<...>(...)` arriba, pero el archivo consume varios componentes UI
 // que aún están en .jsx con tipos inferidos demasiado estrictos. La
 // migración completa de los componentes UI compartidos es follow-up.
-import NombreGestora from '@/shared/components/ui/NombreGestora';
-
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import type { Lead, Conversion } from '@/shared/types';
+import NombreGestora from '@/shared/components/ui/NombreGestora';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { abrirChatCrm } from '@/shared/lib/abrirChatCrm';
 import client from '@/shared/api/client';
-import { formatDate, formatCurrency } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -18,17 +17,11 @@ import { conversionsApi } from '@/modules/conversions/api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
-import Pestanas from '@/shared/components/ui/Pestanas';
-import MenuAcciones, { OPCION, OpcionMenu, SeparadorMenu } from '@/shared/components/ui/MenuAcciones';
-import { Button } from '@/shared/components/ui/button';
-import { cn } from '@/shared/lib/utils';
 import {
-  WhatsappLogo, EnvelopeSimple, Phone, ArrowSquareOut,
-  ShoppingCart, CheckCircle, WarningCircle,
-  Note, ChatCircleDots, User, PencilSimple, Trash, GitMerge,
+  ArrowLeft, WhatsappLogo, EnvelopeSimple, Phone, ArrowSquareOut,
+  ShoppingCart, CurrencyEur, Wallet, CheckCircle, WarningCircle,
+  Note, CalendarCheck, Users, MagnifyingGlass, Tag,
+  ChatCircleDots, User, PencilSimple, Trash, GitMerge, GraduationCap,
 } from '@phosphor-icons/react';
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
 import { useAvanceMoodle } from '../hooks/useAvanceMoodle';
@@ -48,16 +41,30 @@ const LeadFormDialog = lazy(() => import('@/modules/leads/components/LeadFormDia
 const SoftDeleteDialog = lazy(() => import('@/modules/leads/components/SoftDeleteDialog'));
 const MergeLeadDialog = lazy(() => import('@/modules/leads/components/MergeLeadDialog'));
 
+const AVATAR_COLORS = [
+  'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300',
+  'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300',
+  'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+  'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+];
+
 const INTERACTION_ICONS = { llamada: Phone, email: EnvelopeSimple, whatsapp: WhatsappLogo, nota: Note };
+const INTERACTION_COLORS = {
+  llamada:  'text-blue-600 bg-blue-50 dark:bg-blue-950/30',
+  email:    'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30',
+  whatsapp: 'text-green-600 bg-green-50 dark:bg-green-950/30',
+  nota:     'text-amber-600 bg-amber-50 dark:bg-amber-950/30',
+};
 
 // Con los centimos SIEMPRE. Esto son euros que alguien pago o que alguien debe,
 // no una cifra de resumen: redondeando, una venta de 1.793,36 aparecia como
 // 1.793 y una cuota de 896,68 como 897, que no es lo que dice la factura.
 function fmt(n) {
-  // Con los centimos SIEMPRE. Esto son euros que alguien pago o que alguien
-  // debe, no una cifra de resumen: redondeando, una venta de 1.793,36 aparecia
-  // como 1.793 y una cuota de 896,68 como 897, que no es lo que dice la factura.
-  return formatCurrency(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', {
+    style: 'currency', currency: 'EUR',
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  }).format(Number(n || 0));
 }
 // Las fechas de venta llegan como DATE («2026-10-12»): `new Date()` las lee
 // en UTC y en Latinoamérica salían un día antes (#693). `formatDate` lee el día
@@ -76,10 +83,28 @@ function getInitials(name) {
   return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 }
 
+function KpiCard({ label, value, color = 'default', icon: Icon }) {
+  const colors = {
+    default: 'text-foreground',
+    green: 'text-emerald-600 dark:text-emerald-400',
+    orange: 'text-orange-600 dark:text-orange-400',
+    blue: 'text-blue-600 dark:text-blue-400',
+  };
+  return (
+    <div className="bg-card border border-border rounded-xl p-4 flex flex-col gap-1">
+      <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        {Icon && <Icon size={12} weight="duotone" />}
+        {label}
+      </div>
+      <p className={`text-xl font-bold tabular-nums ${colors[color]}`}>{value}</p>
+    </div>
+  );
+}
+
 function InfoRow({ label, children }) {
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-[11px] text-muted-foreground font-medium">{label}</span>
       <div className="text-sm font-medium text-foreground">{children}</div>
     </div>
   );
@@ -162,15 +187,13 @@ export default function ClientDetailPage() {
 
   if (loading) {
     return (
-      <Pantalla className="pb-0">
-        <div aria-busy="true" aria-live="polite">
-          <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-4 lg:px-6">
-            <div className="h-12 w-12 rounded-full bg-muted animate-pulse" />
-            <div className="h-4 w-48 rounded bg-muted animate-pulse" />
-          </div>
-          <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={3} /></div>
+      <div className="space-y-5 pb-8" aria-busy="true" aria-live="polite">
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-24 bg-muted rounded-lg animate-pulse" />
+          <div className="h-6 w-48 bg-muted rounded animate-pulse" />
         </div>
-      </Pantalla>
+        <SkeletonTable rows={4} columns={3} />
+      </div>
     );
   }
 
@@ -192,6 +215,7 @@ export default function ClientDetailPage() {
     );
   }
 
+  const avatarColor = AVATAR_COLORS[lead.id % AVATAR_COLORS.length];
   const initials = getInitials(lead.nombre);
   const waPhone = cleanPhone(lead.telefono);
 
@@ -200,223 +224,263 @@ export default function ClientDetailPage() {
   const totalPendiente = totalFacturado - totalPagado;
   const interacciones = lead.interactions || [];
 
-  // Lo vencido, con la misma regla que la lista de compras: fecha de compromiso pasada y algo pendiente.
-  const hayVencido = conversions.some((c) => {
-    const pendiente = Number(c.importe_total || 0) - Number(c.importe_pagado || 0);
-    return c.fecha_compromiso_pago && pendiente > 0 && new Date(c.fecha_compromiso_pago) < new Date();
-  });
-  const SECUNDARIO = 'inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring/40';
-
-  // La forma nueva (pasada 2, J3): la misma que la ficha del prospecto. El nombre y la
-  // vuelta, en la barra; las cifras de borde a borde y los bloques separados por líneas.
-  // Sin pb-24 (rediseño, 17/12): el rayo de atajos ya no flota y el hueco de la barra
-  // de abajo del móvil lo deja AppLayout.
+  // pb-24: el botón flotante de atajos (el rayo, abajo a la derecha) no tapa lo último
+  // de la ficha, sobre todo en el móvil (QA del 25/11/2026). Como en Diplomas y Emisiones.
   return (
-    <Pantalla className="pb-0">
-      <PageHeader
-        title={lead.nombre}
-        backTo="/clients"
-        backLabel="Clientes"
-        actions={<>
-          {waPhone && (
-            <button type="button" onClick={abrirChatAqui} aria-label="Abrir el chat en el CRM" className={SECUNDARIO}>
-              <WhatsappLogo size={16} />
-              <span className="hidden sm:inline">WhatsApp</span>
-            </button>
-          )}
-          {lead.email && (
-            <a href={`mailto:${lead.email}`} aria-label="Enviar email" className={SECUNDARIO}>
-              <EnvelopeSimple size={16} />
-              <span className="hidden sm:inline">Email</span>
-            </a>
-          )}
-          <Link
-            to={`/leads/${lead.id}`}
-            // En el móvil va en el «⋮», para que se lea el nombre.
-            className={cn(SECUNDARIO, (canManage || (user?.role === 'superadmin' && can('clients.delete'))) && 'max-sm:hidden')}
-            title="Ver ficha completa en Prospectos"
-            aria-label="Ver ficha completa en Prospectos"
-          >
-            <ArrowSquareOut size={16} />
-            <span className="hidden sm:inline">Ficha completa</span>
-          </Link>
-          {(canManage || (user?.role === 'superadmin' && can('clients.delete'))) && (
-            <MenuAcciones etiqueta="Más acciones del cliente">
-              <Link to={`/leads/${lead.id}`} role="menuitem" className={cn(OPCION, 'sm:hidden')}>
-                <ArrowSquareOut size={16} /> Ficha completa
-              </Link>
-              {canManage && (
-                <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditOpen(true)} ariaLabel="Editar datos del cliente" title="Editar nombre, email, teléfono, notas y campos personalizados">
-                  Editar
-                </OpcionMenu>
-              )}
-              {canManage && (
-                <OpcionMenu icono={<GitMerge size={16} />} onClick={() => setMergeOpen(true)} ariaLabel="Fusionar cliente duplicado" title="Fusionar con otro cliente duplicado (mueve historial y elimina el duplicado)">
-                  Fusionar
-                </OpcionMenu>
-              )}
-              {user?.role === 'superadmin' && can('clients.delete') && (
-                <>
-                  <SeparadorMenu />
-                  <OpcionMenu icono={<Trash size={16} />} onClick={() => setDeleteOpen(true)} ariaLabel="Eliminar cliente (soft delete)" title="Eliminar cliente (queda en auditoría, no se ve más)" className="text-destructive">
-                    Eliminar
-                  </OpcionMenu>
-                </>
-              )}
-            </MenuAcciones>
-          )}
-          {/* La principal, la última y la única en azul. */}
-          <Button onClick={() => setUpsellOpen(true)} aria-label="Registrar nueva venta" className="max-sm:w-8 max-sm:px-0">
-            <ShoppingCart size={16} />
-            <span className="hidden sm:inline">Nueva venta</span>
-          </Button>
-        </>}
-      />
+    <div className="space-y-5 pb-24 max-w-[1100px]">
 
-      {/* La persona: avatar gris, como en la ficha del prospecto, y sus datos en una línea. */}
-      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-4 lg:px-6">
-        <div className="grid h-12 w-12 flex-shrink-0 place-items-center rounded-full bg-muted text-base font-semibold text-muted-foreground" aria-hidden="true">
+      {/* Breadcrumb + back */}
+      <div className="flex items-center gap-2 text-sm">
+        <button
+          onClick={() => navigate('/clients')}
+          aria-label="Volver a Clientes"
+          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
+        >
+          <ArrowLeft size={16} weight="bold" />
+          Clientes
+        </button>
+        <span className="text-muted-foreground/50">/</span>
+        <span className="text-foreground font-medium truncate">{lead.nombre}</span>
+      </div>
+
+      {/* Header card. flex-wrap: los datos piden al menos 32rem y, si con los botones
+          no caben en una fila, los botones bajan a la suya en vez de estrujar el nombre
+          (QA del 25/11/2026: a 1280 px el nombre, la etiqueta y «Cliente desde» se
+          partían en varias líneas). En el móvil, avatar, datos y botones, uno debajo de otro. */}
+      <div className="bg-card border border-border rounded-xl p-4 flex flex-wrap items-center gap-4">
+        {/* Avatar */}
+        <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-lg font-bold flex-shrink-0 ${avatarColor}`}>
           {initials}
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success-soft-foreground">
-              <CheckCircle size={12} weight="fill" /> Cliente
+
+        {/* Info */}
+        <div className="flex-[1_1_32rem] min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-xl font-bold">{lead.nombre}</h1>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+              <CheckCircle size={11} weight="fill" /> Cliente
             </span>
             <EtiquetaSuspendido datos={suspensiones.datos} />
             {lead.origen && <ChannelBadge channel={lead.origen} />}
           </div>
-          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            {lead.email && <span className="break-all">{lead.email}</span>}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1.5 text-sm text-muted-foreground">
+            {lead.email && <span>{lead.email}</span>}
             {lead.telefono && <span>{lead.telefono}</span>}
             {lead.responsable_nombre && (
               <span className="flex items-center gap-1">
-                <User size={16} /> {lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : lead.responsable_nombre}
+                <User size={12} /> <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} />
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-tenue">
+          <p className="text-xs text-muted-foreground mt-1">
             Cliente desde {fmtDate(lead.created_at)}
             {lead.last_interaction_at && ` · Último contacto ${fmtDate(lead.last_interaction_at)}`}
           </p>
         </div>
+
+        {/* Actions */}
+        <div className="flex flex-wrap items-center gap-2">
+          {waPhone && (
+            <button type="button" onClick={abrirChatAqui} aria-label="Abrir el chat en el CRM"
+              className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-green-50 dark:hover:bg-green-950/30 text-muted-foreground hover:text-green-700 dark:hover:text-green-400 transition-colors flex items-center gap-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40">
+              <WhatsappLogo size={15} weight="regular" />
+              <span className="hidden sm:inline">WhatsApp</span>
+            </button>
+          )}
+          {lead.email && (
+            <a href={`mailto:${lead.email}`} aria-label="Enviar email"
+              className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40">
+              <EnvelopeSimple size={15} weight="regular" />
+              <span className="hidden sm:inline">Email</span>
+            </a>
+          )}
+          <button
+            onClick={() => setUpsellOpen(true)}
+            aria-label="Registrar nueva venta"
+            className="h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center gap-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary/40"
+          >
+            <ShoppingCart size={15} weight="bold" />
+            <span className="hidden sm:inline">Nueva venta</span>
+          </button>
+          {canManage && (
+            <button
+              onClick={() => setEditOpen(true)}
+              aria-label="Editar datos del cliente"
+              title="Editar nombre, email, teléfono, notas y campos personalizados"
+              className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+            >
+              <PencilSimple size={14} weight="regular" />
+              <span className="hidden sm:inline">Editar</span>
+            </button>
+          )}
+          {canManage && (
+            <button
+              onClick={() => setMergeOpen(true)}
+              aria-label="Fusionar cliente duplicado"
+              title="Fusionar con otro cliente duplicado (mueve historial y elimina el duplicado)"
+              className="h-9 px-3 rounded-lg border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/30 text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-950/50 transition-colors flex items-center gap-1.5 text-sm font-medium"
+            >
+              <GitMerge size={14} weight="regular" />
+              <span className="hidden sm:inline">Fusionar</span>
+            </button>
+          )}
+          {user?.role === 'superadmin' && can('clients.delete') && (
+            <button
+              onClick={() => setDeleteOpen(true)}
+              aria-label="Eliminar cliente (soft delete)"
+              title="Eliminar cliente (queda en auditoría, no se ve más)"
+              className="h-9 px-3 rounded-lg border border-red-200 dark:border-red-800 bg-card hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-600 transition-colors flex items-center gap-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-red-400/40"
+            >
+              <Trash size={14} weight="regular" />
+              <span className="hidden sm:inline">Eliminar</span>
+            </button>
+          )}
+          <Link
+            to={`/leads/${lead.id}`}
+            className="h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors text-muted-foreground hover:text-foreground flex items-center gap-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+            title="Ver ficha completa en Prospectos"
+            aria-label="Ver ficha completa en Prospectos"
+          >
+            <ArrowSquareOut size={14} />
+            <span className="hidden sm:inline">Ficha completa</span>
+          </Link>
+        </div>
       </div>
 
-      {/* Las cifras, de borde a borde. Lo que se debe manda: en rojo solo si algo ya venció. */}
-      <FranjaCifras etiqueta="Lo que ha comprado y lo que debe">
-        <CifraFranja titulo="Pendiente" cifra={fmt(totalPendiente)} tono={hayVencido && totalPendiente > 0 ? 'peligro' : 'neutro'} detalle={hayVencido && totalPendiente > 0 ? 'Hay pagos vencidos' : undefined} />
-        <CifraFranja titulo="Total cobrado" cifra={fmt(totalPagado)} />
-        <CifraFranja titulo="Total facturado" cifra={fmt(totalFacturado)} />
-        <CifraFranja titulo="Compras" cifra={conversions.length} />
-      </FranjaCifras>
+      {/* KPIs financieros */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <KpiCard label="Total facturado" value={fmt(totalFacturado)} icon={CurrencyEur} />
+        <KpiCard label="Total cobrado" value={fmt(totalPagado)} color="green" icon={CheckCircle} />
+        <KpiCard label="Pendiente" value={fmt(totalPendiente)} color={totalPendiente > 0 ? 'orange' : 'default'} icon={Wallet} />
+        <KpiCard label="Compras" value={conversions.length} color="blue" icon={ShoppingCart} />
+      </div>
 
-      {/* Dos columnas en el PC, separadas por una línea; una debajo de otra en el móvil. */}
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_360px]">
+      {/* Layout 2 cols */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
-        {/* ── Columna ancha: compras, interacciones y campus ── */}
-        <div className="min-w-0 border-border bg-card lg:border-r">
-          {/* Con la pestaña «Campus» (#532) no caben tres en el móvil: se desplazan dentro, sin mover la página. */}
-          <Pestanas
-            etiqueta="Qué ver del cliente"
-            className="px-2 lg:px-4"
-            activa={tab}
-            onCambiar={setTab}
-            pestanas={[
-              // Compras y cobros: qué compró y qué debe (cuotas pendientes,
-              // facturas) se ve y gestiona aquí mismo, sin ir a la ficha de
-              // prospecto.
-              { clave: 'compras', texto: 'Compras y cobros', cuenta: conversions.length || null },
-              { clave: 'interacciones', texto: 'Interacciones', cuenta: interacciones.length || null },
-              ...(avance.datos?.disponible || suspensiones.datos?.disponible ? [{ clave: 'campus', texto: suspensiones.datos?.suspendido ? 'Campus · suspensión' : 'Campus', recorrido: 'ficha-pestana-campus' }] : []),
-            ]}
-          />
+        {/* ── Columna izquierda (2/3) ── */}
+        <div className="lg:col-span-2 space-y-4">
 
-          <div className="px-4 py-4 lg:px-6">
-            {tab === 'compras' && (
-              <Suspense fallback={<div className="text-sm text-muted-foreground">Cargando compras…</div>}>
-                <ConversionsTab
-                  sinResumen
-                  lead={lead}
-                  projectId={lead?.project_id || activeProject?.id}
-                  canManage={canManage}
-                  porQueNo={porQueNoGestionar}
-                  porQueNoBorrar={porQueNoDe('conversions.delete', 'borrar ventas')}
-                />
-              </Suspense>
-            )}
-            {tab === 'campus' && (
-              <div className="space-y-4">
-                {/* Arriba, si está suspendido y por qué (CRM#531); debajo, su avance (#532). */}
-                <SuspensionesMoodleBloque datos={suspensiones.datos} cargando={suspensiones.cargando} error={suspensiones.error} />
-                {avance.datos?.disponible !== false && (
-                  <AvanceMoodleBloque
-                    datos={avance.datos}
-                    cargando={avance.cargando}
-                    error={avance.error}
-                    onActualizar={avance.actualizar}
+          {/* Tabs */}
+          <div className="bg-card border border-border rounded-xl overflow-hidden">
+            {/* Con la pestaña «Campus» (#532) no caben tres en móvil: se desplazan dentro, sin mover la página. */}
+            <div className="flex overflow-x-auto border-b border-border px-4">
+              {[
+                // Compras y cobros: qué compró y qué debe (cuotas pendientes,
+                // facturas) se ve y gestiona aquí mismo, sin ir a la ficha de
+                // prospecto.
+                { id: 'compras', label: `Compras y cobros${conversions.length > 0 ? ` (${conversions.length})` : ''}`, icon: ShoppingCart },
+                { id: 'interacciones', label: `Interacciones${interacciones.length > 0 ? ` (${interacciones.length})` : ''}`, icon: ChatCircleDots },
+                ...(avance.datos?.disponible || suspensiones.datos?.disponible ? [{ id: 'campus', label: suspensiones.datos?.suspendido ? 'Campus · suspensión' : 'Campus', icon: GraduationCap }] : []),
+              ].map(t => {
+                const Icon = t.icon;
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => setTab(t.id)}
+                    aria-pressed={tab === t.id}
+                    data-recorrido={t.id === 'campus' ? 'ficha-pestana-campus' : undefined}
+                    className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4 py-3 text-sm font-semibold border-b-2 transition-all focus:outline-none focus:ring-2 focus:ring-primary/40 rounded-sm ${
+                      tab === t.id
+                        ? 'border-primary text-primary'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    <Icon size={14} weight={tab === t.id ? 'duotone' : 'regular'} />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-4">
+              {tab === 'compras' && (
+                <Suspense fallback={<div className="text-sm text-muted-foreground">Cargando compras…</div>}>
+                  <ConversionsTab
+                    lead={lead}
+                    projectId={lead?.project_id || activeProject?.id}
+                    canManage={canManage}
+                    porQueNo={porQueNoGestionar}
+                    porQueNoBorrar={porQueNoDe('conversions.delete', 'borrar ventas')}
                   />
-                )}
-              </div>
-            )}
-            {tab === 'interacciones' && (
-              <div>
-                {interacciones.length === 0 ? (
-                  <EmptyState
-                    icon={ChatCircleDots}
-                    title="Sin interacciones registradas"
-                    description="Aún no se ha registrado ninguna llamada, email, WhatsApp o nota con este cliente."
-                    action={
-                      <Link
-                        to={`/leads/${lead.id}`}
-                        className="text-xs text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
-                      >
-                        Añadir desde la ficha completa
-                      </Link>
-                    }
-                  />
-                ) : (
-                  // Una lista de filas, como la actividad de la ficha del prospecto: el icono
-                  // en gris (el tipo ya lo dice el texto), sin una caja por suceso.
-                  <ul className="divide-y divide-border/60">
-                    {interacciones.map((item) => {
-                      const Icon = INTERACTION_ICONS[item.tipo] || Note;
-                      return (
-                        <li key={item.id} className="flex gap-3 py-3">
-                          <div className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-                            <Icon size={16} />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="mb-0.5 flex items-center justify-between gap-2">
-                              <span className="text-sm font-semibold capitalize text-foreground">{item.tipo}</span>
-                              <span className="flex-shrink-0 text-xs text-tenue">{fmtDateTime(item.fecha || item.created_at)}</span>
+                </Suspense>
+              )}
+              {tab === 'campus' && (
+                <div className="space-y-4">
+                  {/* Arriba, si está suspendido y por qué (gemela de CRM#531); debajo, su avance (#532). */}
+                  <SuspensionesMoodleBloque datos={suspensiones.datos} cargando={suspensiones.cargando} error={suspensiones.error} />
+                  {avance.datos?.disponible !== false && (
+                    <AvanceMoodleBloque
+                      datos={avance.datos}
+                      cargando={avance.cargando}
+                      error={avance.error}
+                      onActualizar={avance.actualizar}
+                    />
+                  )}
+                </div>
+              )}
+              {tab === 'interacciones' && (
+                <div>
+                  {interacciones.length === 0 ? (
+                    <EmptyState
+                      icon={ChatCircleDots}
+                      title="Sin interacciones registradas"
+                      description="Aún no se ha registrado ninguna llamada, email, WhatsApp o nota con este cliente."
+                      action={
+                        <Link
+                          to={`/leads/${lead.id}`}
+                          className="text-xs text-primary hover:underline focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
+                        >
+                          Añadir desde la ficha completa
+                        </Link>
+                      }
+                    />
+                  ) : (
+                    <div className="relative">
+                      <div className="absolute left-[18px] top-0 bottom-0 w-px bg-border" />
+                      <div className="space-y-3">
+                        {interacciones.map((item) => {
+                          const Icon = INTERACTION_ICONS[item.tipo] || Note;
+                          const colorClass = INTERACTION_COLORS[item.tipo] || INTERACTION_COLORS.nota;
+                          return (
+                            <div key={item.id} className="flex gap-3 relative">
+                              <div className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 z-10 ${colorClass}`}>
+                                <Icon size={16} weight="duotone" />
+                              </div>
+                              <div className="flex-1 bg-card border border-border rounded-lg p-3 min-w-0">
+                                <div className="flex items-center justify-between gap-2 mb-0.5">
+                                  <span className="text-xs font-bold text-foreground capitalize">{item.tipo}</span>
+                                  <span className="text-[11px] text-muted-foreground flex-shrink-0">{fmtDateTime(item.fecha || item.created_at)}</span>
+                                </div>
+                                <p className="text-sm text-muted-foreground leading-relaxed">{item.nota || '—'}</p>
+                                {item.usuario_nombre && (
+                                  <p className="text-[11px] text-muted-foreground/60 mt-1.5 flex items-center gap-1">
+                                    <User size={10} /> {item.usuario_nombre}
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                            <p className="text-sm leading-relaxed text-muted-foreground">{item.nota || '—'}</p>
-                            {item.usuario_nombre && (
-                              <p className="mt-1 flex items-center gap-1 text-xs text-tenue">
-                                <User size={12} /> {item.usuario_nombre}
-                              </p>
-                            )}
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            )}
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* ── Columna estrecha: diploma, datos y fechas ── */}
-        <div className="min-w-0 max-lg:border-t max-lg:border-border">
-          {/* Diploma y apostilla traen su propio bloque; aquí solo se les da el borde de la página. */}
-          <div className="space-y-4 border-b border-border bg-card px-4 py-4 empty:hidden lg:px-6">
-            <DiplomaDelAlumno leadId={lead?.id} />
-            {/* Campus sin Moodle (Academia IA): el diploma se genera desde aquí (10/12/2026). */}
-            <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
-          </div>
+        {/* ── Columna derecha (1/3) ── */}
+        <div className="space-y-4">
+          {/* Campus sin Moodle: el diploma se genera desde aquí (gemela de CRM#1510, Diego 10/12/2026). */}
+          <GenerarDiplomaDelCliente lead={lead as any} ventas={conversions} />
 
-          <Seccion titulo="Datos de contacto">
+          <DiplomaDelAlumno leadId={lead?.id} />
+
+          {/* Datos de contacto */}
+          <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+            <h3 className="text-sm font-bold text-foreground">Datos de contacto</h3>
             <div className="space-y-3 divide-y divide-border/60">
               <InfoRow label="Email">
                 {lead.email ? (
@@ -440,21 +504,20 @@ export default function ClientDetailPage() {
               <div className="pt-3">
                 <InfoRow label="Responsable">
                   {lead.responsable_nombre
-                    ? <span className="flex items-center gap-1.5"><User size={16} className="text-muted-foreground" />{lead.responsable_id ? <NombreGestora id={lead.responsable_id} nombre={lead.responsable_nombre} /> : lead.responsable_nombre}</span>
+                    ? <span className="flex items-center gap-1.5"><User size={13} className="text-muted-foreground" />{lead.responsable_nombre}</span>
                     : <span className="text-muted-foreground">Sin asignar</span>}
                 </InfoRow>
               </div>
             </div>
-          </Seccion>
-
-          {/* Su Apostilla de La Haya (CRM#1130): paso, si está pagada y cuánto lleva. */}
-          <div className="border-b border-border bg-card px-4 py-4 empty:hidden lg:px-6">
-            <ApostillasBloque leadId={lead.id} />
           </div>
+
+          {/* Su Apostilla de La Haya (gemela de CRM#1130): paso, si está pagada y cuánto lleva. */}
+          <ApostillasBloque leadId={lead.id} />
 
           {/* Datos fiscales del cliente (se rellenan al completar una factura y
               quedan globales; sirven para futuras facturas). */}
-          <Seccion titulo="Datos fiscales">
+          <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+            <h3 className="text-sm font-bold text-foreground">Datos fiscales</h3>
             {(lead.identificacion_fiscal || lead.direccion_fiscal || lead.ciudad_fiscal || lead.codigo_postal_fiscal || lead.pais_fiscal) ? (
               <div className="space-y-3 divide-y divide-border/60">
                 <InfoRow label="NIF / DNI / CIF">
@@ -481,9 +544,11 @@ export default function ClientDetailPage() {
                 Sin datos fiscales. Se rellenan al completar una factura del cliente y quedan guardados aquí para las siguientes.
               </p>
             )}
-          </Seccion>
+          </div>
 
-          <Seccion titulo="Fechas clave">
+          {/* Fechas clave */}
+          <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+            <h3 className="text-sm font-bold text-foreground">Fechas clave</h3>
             <div className="space-y-3 divide-y divide-border/60">
               <InfoRow label="Cliente desde">
                 {fmtDate(lead.created_at)}
@@ -510,11 +575,12 @@ export default function ClientDetailPage() {
                 </div>
               )}
             </div>
-          </Seccion>
+          </div>
 
           {/* UTMs si existen */}
           {(lead.utm_source || lead.utm_medium || lead.utm_campaign) && (
-            <Seccion titulo="Origen de tráfico">
+            <div className="bg-card border border-border rounded-xl p-4 space-y-2">
+              <h3 className="text-sm font-bold text-foreground">Origen de tráfico</h3>
               <div className="space-y-1.5">
                 {[
                   { k: 'utm_source', v: lead.utm_source },
@@ -529,16 +595,16 @@ export default function ClientDetailPage() {
                   </div>
                 ))}
               </div>
-            </Seccion>
+            </div>
           )}
 
           {/* Link to full lead */}
           <Link
             to={`/leads/${lead.id}`}
-            className="group flex w-full items-center justify-between border-b border-border px-4 py-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6"
+            className="flex items-center justify-between w-full p-3.5 rounded-xl border border-border bg-card hover:bg-muted transition-colors text-sm text-muted-foreground hover:text-foreground group focus:outline-none focus:ring-2 focus:ring-primary/40"
           >
             <span className="font-medium">Ver ficha completa en Prospectos</span>
-            <ArrowSquareOut size={16} className="group-hover:translate-x-0.5 transition-transform" />
+            <ArrowSquareOut size={15} className="group-hover:translate-x-0.5 transition-transform" />
           </Link>
         </div>
       </div>
@@ -604,6 +670,6 @@ export default function ClientDetailPage() {
           }}
         />
       </Suspense>
-    </Pantalla>
+    </div>
   );
 }

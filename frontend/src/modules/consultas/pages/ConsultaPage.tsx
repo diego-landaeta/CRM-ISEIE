@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowSquareOut, ArrowsClockwise, BookmarkSimple, CheckCircle, Checks, ClipboardText,
+  ArrowLeft, ArrowSquareOut, ArrowsClockwise, BookmarkSimple, CheckCircle, Checks, ClipboardText,
   ArrowsLeftRight, CaretRight, Copy, IdentificationCard, LinkSimple, NotePencil, Paperclip, PaperPlaneRight, SidebarSimple, Trash, UsersThree, Warning, X,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -9,9 +9,6 @@ import { toast } from '@/shared/hooks/useToast';
 import { Button } from '@/shared/components/ui/button';
 import Select from '@/shared/components/ui/Select';
 import Iniciales from '@/shared/components/ui/Iniciales';
-import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { Badge } from '@/shared/components/ui/badge';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import { cn } from '@/shared/lib/utils';
 import {
@@ -27,9 +24,10 @@ import {
   otras consultas y la actividad). Es la dirección del botón «Responder en el CRM»
   del correo al tutor.
 
-  Sistema: el alumno, su plazo y los botones van en la cabecera de la página, como
-  en cualquier ficha; debajo, las tres columnas de borde a borde, con separadores
-  finos en vez de cajas. El color, solo para el estado y la acción principal.
+  Sistema: la escala de texto del CRM (text-normal 14 · text-secundario 12 ·
+  text-tabla 11), cabeceras de 56 px alineadas en las tres columnas, controles de
+  32 px y separadores finos en vez de cajas. El color, solo para el estado y la
+  acción principal.
 */
 
 const fecha = (iso: string | null) => (iso ? new Date(iso).toLocaleString('es-ES', {
@@ -95,19 +93,6 @@ function Plazo({ c, plazoHoras, corto = false }: { c: Pick<ConsultaFila, 'estado
   );
 }
 
-/** El plazo en la cabecera, como píldora: lo primero que hay que saber de la consulta. */
-function PildoraPlazo({ c }: { c: ConsultaDetalle }) {
-  const s = semaforo(c, c.plazoHoras);
-  if (!s) return <Badge variant="secondary">{ESTADO[c.estado] || c.estado}</Badge>;
-  const variante = { verde: 'exito', ambar: 'aviso', rojo: 'destructive' } as const;
-  const texto = { verde: 'En plazo', ambar: 'Cerca del plazo', rojo: 'Fuera de plazo' }[s.color];
-  return (
-    <Badge variant={variante[s.color]} title={`Espera respuesta desde ${new Date(c.espera_desde || c.entrada_at).toLocaleString('es-ES')} · plazo ${c.plazoHoras} h`}>
-      {texto} · {horasEnTexto(s.horas)}
-    </Badge>
-  );
-}
-
 /** Un botón de solo icono, con su nombre para el lector y su tooltip. */
 function BotonIcono({ etiqueta, onClick, href, children, activo = false, className }: {
   etiqueta: string; onClick?: () => void; href?: string; children: React.ReactNode; activo?: boolean; className?: string;
@@ -136,8 +121,8 @@ function ConEnlaces({ texto, claro }: { texto: string; claro: boolean }) {
   );
 }
 
-const Cabecera = ({ children }: { children: React.ReactNode }) => (
-  <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-4">{children}</div>
+const Cabecera = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div className={cn('flex h-14 shrink-0 items-center gap-2 border-b border-border px-4', className)}>{children}</div>
 );
 
 /** Un apartado de la ficha, plegable: así la ficha no satura y cada una abre lo que necesita. */
@@ -145,7 +130,7 @@ const Seccion = ({ titulo, extra, abierta = false, children }: { titulo: string;
   <details open={abierta} className="group/seccion border-b border-border last:border-b-0">
     <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
       <CaretRight size={11} weight="bold" aria-hidden className="shrink-0 text-muted-foreground transition-transform group-open/seccion:rotate-90" />
-      <h3 className="flex-1 text-xs font-medium text-muted-foreground">{titulo}</h3>
+      <h3 className="flex-1 text-tabla uppercase text-muted-foreground">{titulo}</h3>
       {extra}
     </summary>
     <div className="px-4 pb-4">{children}</div>
@@ -403,7 +388,7 @@ function Guardadas({ lista, texto, alElegir, alCrear, alBorrar, alCerrar }: {
             <button type="button" onClick={() => alElegir(g.texto)} className="min-w-0 flex-1 rounded-md px-2.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <span className="flex items-center gap-1.5 text-secundario font-medium text-foreground">
                 {g.titulo}
-                {!g.personal && <span className="rounded-full bg-info-soft dark:bg-info/15 px-1.5 py-px text-[11px] font-medium text-info-soft-foreground">Del campus{g.campus ? ` · ${g.campus}` : ''}</span>}
+                {!g.personal && <span className="rounded-full bg-info-soft dark:bg-info/15 px-1.5 py-px text-[10px] font-medium text-info-soft-foreground">Del campus{g.campus ? ` · ${g.campus}` : ''}</span>}
               </span>
               <span className="line-clamp-2 text-secundario text-muted-foreground">{g.texto}</span>
             </button>
@@ -436,9 +421,9 @@ function Nota({ n }: { n: NotaInterna }) {
   return (
     <li className="my-3 flex justify-center">
       <div className="w-full max-w-[92%] rounded-lg border border-warning/40 bg-warning-soft dark:bg-warning/15 px-3.5 py-2.5 sm:max-w-[80%]">
-        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-xs font-medium text-warning-soft-foreground">
+        <p className="mb-1 flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-warning-soft-foreground">
           <NotePencil size={12} weight="bold" aria-hidden /> Nota interna · solo personal
-          <span className="font-normal">{n.autor_nombre || 'Alguien del equipo'} · {fecha(n.at)}</span>
+          <span className="font-normal normal-case tracking-normal">{n.autor_nombre || 'Alguien del equipo'} · {fecha(n.at)}</span>
         </p>
         <p className="whitespace-pre-wrap break-words text-normal leading-6 text-foreground">{n.texto}</p>
       </div>
@@ -498,7 +483,6 @@ function AvisoGrupoDelCurso() {
 
 export default function ConsultaPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const consultaId = Number(id);
   const { user } = useAuth() as { user: { userId?: number; id?: number } | null };
   const [c, setC] = useState<ConsultaDetalle | null>(null);
@@ -650,16 +634,15 @@ export default function ConsultaPage() {
     return Boolean(e && d.automatica && yo && Number(d.a) === Number(yo));
   }, [c?.eventos, yo]);
 
-  const volver = () => navigate('/consultas');
   if (error) {
     return (
-      <Pantalla>
-        <PageHeader title="Consulta" alVolver={volver} />
-        <div role="alert" className="border-b border-border bg-destructive-soft dark:bg-destructive/15 px-4 py-3 lg:px-6">
+      <div className="mx-auto max-w-xl space-y-3 py-6">
+        <Link to="/consultas" className="inline-flex items-center gap-1 text-normal font-medium text-primary hover:underline"><ArrowLeft size={14} aria-hidden /> Consultas</Link>
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft dark:bg-destructive/15 p-4">
           <p className="text-normal font-semibold text-foreground">No se ha podido abrir la consulta</p>
-          <p className="mt-0.5 text-secundario text-muted-foreground">{error}</p>
+          <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
         </div>
-      </Pantalla>
+      </div>
     );
   }
 
@@ -682,55 +665,65 @@ export default function ConsultaPage() {
   ) : null;
 
   // Alto fijo a la pantalla también en el móvil: se desplazan los mensajes, no la página,
-  // y la caja de respuesta queda siempre abajo, a la vista. Al alto de la ventana se le
-  // resta la cabecera y, en el móvil, además la barra de abajo (sin restarla tapaba la caja).
-  const cursoYCampus = c ? (c.curso_nombre ? `${c.curso_nombre} · ${c.campus}` : c.campus) : null;
+  // y la caja de respuesta queda siempre abajo, a la vista. De borde a borde en el móvil:
+  // deshace el p-3 del contenido de ISEIE (en MultiCRM es p-4, de ahí el -mx-4 de allí).
   return (
-    <div className="-mx-4 -mb-4 -mt-4 flex h-[calc(100dvh-121px-env(safe-area-inset-bottom))] min-h-[26rem] flex-col lg:-mx-6 lg:-mb-6 lg:-mt-6 lg:h-[calc(100dvh-66px)]">
-      <PageHeader
-        title={c ? c.alumno_nombre || 'Alumno sin nombre' : 'Consulta'}
-        persona={c ? c.alumno_nombre || 'Alumno' : null}
-        estado={c && <PildoraPlazo c={c} />}
-        detalle={cursoYCampus}
-        alVolver={volver}
-        actions={c && (
-          <>
-            <VerRecorrido id="consulta-responder" listo={!!c} />
-            {ctx?.conversacionUrl && (
-              <BotonIcono etiqueta="Abrir esta conversación en Moodle" href={ctx.conversacionUrl}><ArrowSquareOut size={16} aria-hidden /></BotonIcono>
-            )}
-            <BotonIcono etiqueta="Copiar el enlace a esta consulta" onClick={copiarEnlace} className="hidden sm:inline-grid"><Copy size={16} aria-hidden /></BotonIcono>
-            <BotonIcono etiqueta={verFicha ? 'Ocultar la ficha del alumno' : 'Ver la ficha del alumno'} onClick={() => setVerFicha((v) => !v)} activo={verFicha} className="xl:hidden">
-              <SidebarSimple size={16} aria-hidden />
-            </BotonIcono>
-            {c.estado !== 'cerrada' && (
-              <Button variant="outline" disabled={ocupado} title="Cerrar la consulta" aria-label="Cerrar la consulta" data-recorrido="consulta-cerrar" className="max-sm:w-8 max-sm:px-0"
-                onClick={() => hacer(() => consultasApi.cerrar(consultaId), 'Consulta cerrada')}>
-                <CheckCircle size={16} aria-hidden />
-                <span className="max-sm:hidden">Cerrar</span>
-              </Button>
-            )}
-          </>
-        )}
-      />
-      {/* En el móvil la cabecera solo lleva el nombre: el curso y el plazo, en una línea debajo. */}
-      {c && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-card px-4 py-1.5 text-secundario text-muted-foreground md:hidden">
-          <span className="min-w-0 flex-1 truncate">{cursoYCampus}</span>
-          <span className="shrink-0 sm:hidden"><Plazo c={c} plazoHoras={c.plazoHoras} /></span>
-        </div>
-      )}
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden border-b border-border bg-card lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
+    <div className="-mx-3 -mb-3 flex h-[calc(100dvh-5rem)] min-h-[26rem] flex-col sm:mx-0 sm:mb-0 sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-7.5rem)]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden border-y border-border bg-card sm:rounded-lg sm:border lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_20rem]">
         <Bandeja actual={consultaId} puedes={c?.puedes || 'tutor'} plazoHoras={c?.plazoHoras ?? 24} version={`${c?.estado}-${cuantos}`} />
 
         <section aria-label={c ? `Conversación con ${c.alumno_nombre || 'el alumno'}` : 'Conversación'} className="flex min-h-0 min-w-0 flex-col">
           {!c ? (
-            <div className="flex-1 space-y-4 p-6" aria-busy="true" aria-label="Cargando la consulta">
-              <div className="h-14 w-2/3 animate-pulse rounded-2xl bg-muted" />
-              <div className="ml-auto h-14 w-1/2 animate-pulse rounded-2xl bg-muted" />
-            </div>
+            <>
+              <Cabecera><span className="h-8 w-8 animate-pulse rounded-full bg-muted" /><span className="h-4 w-40 animate-pulse rounded bg-muted" /></Cabecera>
+              <div className="flex-1 space-y-4 p-6" aria-busy="true" aria-label="Cargando la consulta">
+                <div className="h-14 w-2/3 animate-pulse rounded-2xl bg-muted" />
+                <div className="ml-auto h-14 w-1/2 animate-pulse rounded-2xl bg-muted" />
+              </div>
+            </>
           ) : (
             <>
+              <Cabecera className="gap-2 sm:gap-3">
+                <Link to="/consultas" aria-label="Volver a Consultas" className="-ml-1 inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground lg:hidden">
+                  <ArrowLeft size={16} aria-hidden />
+                </Link>
+                <Iniciales nombre={c.alumno_nombre} tamano="md" />
+                {/* El nombre manda: con la bandeja y la ficha abiertas (1024-1440 px) el plazo baja
+                    a la segunda línea, y el nombre nunca se queda sin sitio. */}
+                <div className="min-w-[8rem] flex-1">
+                  <h1 className="truncate text-normal font-semibold leading-5 text-foreground">{c.alumno_nombre || 'Alumno sin nombre'}</h1>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <p className="min-w-0 truncate text-secundario text-muted-foreground">{c.curso_nombre || c.campus}{c.curso_nombre ? ` · ${c.campus}` : ''}</p>
+                    <span className="hidden shrink-0 sm:inline-flex 2xl:hidden"><Plazo c={c} plazoHoras={c.plazoHoras} /></span>
+                  </div>
+                </div>
+                <span className="hidden shrink-0 whitespace-nowrap 2xl:inline-flex"><Plazo c={c} plazoHoras={c.plazoHoras} /></span>
+                <span aria-hidden className="mx-1 hidden h-5 w-px bg-border 2xl:block" />
+                <div className="flex items-center gap-0.5">
+                  {/* «Ver recorrido», solo con la brújula donde la cabecera no tiene sitio
+                      (el nombre sigue en su aria-label y su title): en el móvil y con la ficha
+                      abierta al lado (1280-1535 px). Con el texto, «Cerrar» se salía de la
+                      pantalla a 375 px y se quedaba debajo de la ficha a 1280. */}
+                  <span className="inline-flex max-sm:[&>button]:gap-0 max-sm:[&>button]:px-2 max-sm:[&>button]:text-[0px] xl:max-2xl:[&>button]:gap-0 xl:max-2xl:[&>button]:px-2 xl:max-2xl:[&>button]:text-[0px]">
+                    <VerRecorrido id="consulta-responder" listo={!!c} compacto />
+                  </span>
+                  {ctx?.conversacionUrl && (
+                    <BotonIcono etiqueta="Abrir esta conversación en Moodle" href={ctx.conversacionUrl}><ArrowSquareOut size={16} aria-hidden /></BotonIcono>
+                  )}
+                  <BotonIcono etiqueta="Copiar el enlace a esta consulta" onClick={copiarEnlace} className="hidden sm:inline-grid"><Copy size={16} aria-hidden /></BotonIcono>
+                  <BotonIcono etiqueta={verFicha ? 'Ocultar la ficha del alumno' : 'Ver la ficha del alumno'} onClick={() => setVerFicha((v) => !v)} activo={verFicha} className="xl:hidden">
+                    <SidebarSimple size={16} aria-hidden />
+                  </BotonIcono>
+                </div>
+                {c.estado !== 'cerrada' && (
+                  <Button variant="outline" size="sm" disabled={ocupado} title="Cerrar la consulta" data-recorrido="consulta-cerrar" className="ml-1 h-8 px-2.5 text-secundario 2xl:px-3"
+                    onClick={() => hacer(() => consultasApi.cerrar(consultaId), 'Consulta cerrada')}>
+                    <CheckCircle size={14} weight="bold" className="2xl:mr-1.5" aria-hidden />
+                    <span className="hidden 2xl:inline">Cerrar</span><span className="sr-only 2xl:hidden">Cerrar la consulta</span>
+                  </Button>
+                )}
+              </Cabecera>
+
               {verFicha && (
                 <div data-recorrido="consulta-ficha" className="max-h-[55vh] overflow-y-auto border-b border-border xl:hidden">
                   <Ficha c={c} ctx={ctx} cargando={cargandoCtx} alInsertar={insertar} puedeEscribir={puedeEscribir} admin={reasignar} />
@@ -776,7 +769,7 @@ export default function ConsultaPage() {
                         {nuevoDia && (
                           <div className="my-4 flex w-full items-center gap-3" role="separator" aria-label={etiquetaDia(m.escrito_at)}>
                             <span className="h-px flex-1 bg-border" />
-                            <span className="text-xs font-medium text-muted-foreground">{etiquetaDia(m.escrito_at)}</span>
+                            <span className="text-tabla uppercase text-muted-foreground">{etiquetaDia(m.escrito_at)}</span>
                             <span className="h-px flex-1 bg-border" />
                           </div>
                         )}
@@ -806,7 +799,7 @@ export default function ConsultaPage() {
                               ))}
                             </ul>
                           )}
-                          <span className={cn('-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-xs leading-4 tabular-nums',
+                          <span className={cn('-mb-0.5 mt-0.5 flex items-center justify-end gap-1 text-[11px] leading-4 tabular-nums',
                             delTutor ? 'text-primary-foreground/80 dark:text-muted-foreground' : 'text-muted-foreground')}>
                             <time dateTime={m.escrito_at || undefined}>{hora(m.escrito_at)}</time>
                             {delTutor && m.en_el_campus && (
@@ -847,7 +840,7 @@ export default function ConsultaPage() {
                   {verGuardadas && (
                     <Guardadas lista={guardadas} texto={texto} alElegir={insertar} alCrear={crearGuardada} alBorrar={borrarGuardada} alCerrar={() => setVerGuardadas(false)} />
                   )}
-                  <div className={cn('mx-auto max-w-3xl rounded-lg border transition-shadow focus-within:ring-2',
+                  <div className={cn('mx-auto max-w-3xl rounded-lg border shadow-sm transition-shadow focus-within:ring-2',
                     modoReal === 'nota' ? 'border-warning/50 bg-warning-soft/40 focus-within:ring-warning/20 dark:border-warning/30 dark:bg-warning/[0.06]' : 'bg-background focus-within:border-ring focus-within:ring-ring/20',
                     faltaTexto ? 'border-destructive' : (modoReal === 'nota' ? '' : 'border-input'))}>
                     <label htmlFor="consulta-respuesta" className="sr-only">{modoReal === 'nota' ? 'Tu nota interna' : 'Tu respuesta'}</label>
@@ -897,7 +890,7 @@ export default function ConsultaPage() {
                       )}
                       </>}
                       <span className="ml-auto hidden whitespace-nowrap pr-2 text-secundario text-muted-foreground 2xl:inline">
-                        <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px]">Ctrl</kbd> <kbd className="rounded border border-border bg-muted px-1 font-sans text-[11px]">Intro</kbd> envía
+                        <kbd className="rounded border border-border bg-muted px-1 font-sans text-[10px]">Ctrl</kbd> <kbd className="rounded border border-border bg-muted px-1 font-sans text-[10px]">Intro</kbd> envía
                       </span>
                       {modoReal === 'respuesta' && (
                         <Button type="button" variant="ghost" size="sm" disabled={ocupado} onClick={() => enviar(true)} className="ml-auto h-8 px-2.5 text-secundario md:ml-0 lg:hidden 2xl:inline-flex" title="Enviar y cerrar (Ctrl + Mayús + Intro)">

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Plus, Trash, FloppyDisk, Users, User,
+  WhatsappLogo, Plus, Trash, FloppyDisk, Users, User,
   MagnifyingGlass, Copy, Check, ImageSquare, PencilSimple, ChatText, Question,
 } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -12,9 +12,6 @@ import { useRegistrarRecorrido } from '@/shared/lib/lanzadorRecorridos';
 import { PASOS_DE_PLANTILLAS, VISTO_PLANTILLAS } from '../components/tourDePlantillas';
 import { whatsappApi, type PlantillaWhatsapp } from '../api/whatsapp.api';
 import usePermission from '@/shared/hooks/usePermission';
-import PageHeader from '@/shared/components/ui/PageHeader';
-import { Button } from '@/shared/components/ui/button';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 
 /**
  * Las plantillas de WhatsApp, para CONSULTARLAS y para editarlas.
@@ -222,124 +219,122 @@ export default function PlantillasWhatsappPage() {
 
   if (!projectId) {
     return (
-      <Pantalla>
-        <PageHeader title="Plantillas de WhatsApp" />
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
-          Elige un proyecto concreto para ver sus plantillas.
-        </p>
-      </Pantalla>
+      <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
+        Elige un proyecto concreto para ver sus plantillas.
+      </div>
     );
   }
 
-  // Lo de los campos, como el buscador de Cobros (rediseño CRM#1441).
-  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-  const caja = 'w-full rounded-[7px] border border-border bg-card px-3 py-2 text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-
   // `color-scheme` oscuro en el tema oscuro: la lista del desplegable y las barras de desplazamiento los pinta el
   // navegador y no siguen los tokens; sin esto salian claros (#128).
-  // Rediseño CRM#1441: de borde a borde, sin tarjetas; cada día del proceso es una sección.
   return (
-    <Pantalla className="dark:[color-scheme:dark]">
-      <PageHeader
-        title="Plantillas de WhatsApp"
-        subtitle={modo === 'consulta'
-          ? 'Los mensajes del proceso, por el día que toca. Copia el que necesites o úsalo desde el chat.'
-          : 'Las compartidas las ve todo el equipo. Las tuyas, solo tú.'}
-        actions={(
-          <>
-            {/* El tutorial (#576): solo al pulsarlo, aquí o en «Recorrido» arriba (CRM#1012). */}
-            <Button variant="ghost" onClick={() => setTour(true)}
-              aria-label="Ver el tutorial" title="Ver el recorrido por esta pantalla">
-              <Question size={14} weight="bold" aria-hidden="true" /> Tutorial
-            </Button>
-            <Button variant="outline" data-tour="modo"
-              onClick={() => { setModo(modo === 'consulta' ? 'editar' : 'consulta'); setNueva(null); }}>
-              {modo === 'consulta'
-                ? <><PencilSimple size={14} weight="bold" aria-hidden="true" /> Editar</>
-                : <><MagnifyingGlass size={14} weight="bold" aria-hidden="true" /> Consultar</>}
-            </Button>
-            {modo === 'editar' && !nueva && (
-              <Button data-tour="nueva"
-                disabled={!projectId}
-                title={projectId
-                  ? 'Escribir una plantilla nueva'
-                  : 'Para escribir una hay que elegir un campus: la plantilla se guarda en uno concreto'}
-                onClick={() => setNueva({ label: '', body: '', ambito: esAdmin ? 'compartida' : 'personal' })}
-                className="disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-40">
-                <Plus size={14} weight="bold" aria-hidden="true" /> Nueva
-              </Button>
-            )}
-          </>
-        )}
-      />
+    <div className="space-y-4 max-w-4xl dark:[color-scheme:dark]">
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+            <WhatsappLogo size={26} weight="duotone" className="text-success" />
+            Plantillas de WhatsApp
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {modo === 'consulta'
+              ? 'Los mensajes del proceso, por el día que toca. Copia el que necesites o úsalo desde el chat.'
+              : 'Las compartidas las ve todo el equipo. Las tuyas, solo tú.'}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* El tutorial (#576): solo al pulsarlo, aquí o en «Recorrido» arriba (CRM#1012). */}
+          <button type="button" onClick={() => setTour(true)}
+            aria-label="Ver el tutorial" title="Ver el recorrido por esta pantalla"
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-medium hover:bg-muted/60">
+            <Question size={14} weight="bold" /> Tutorial
+          </button>
+          <button type="button" data-tour="modo"
+            onClick={() => { setModo(modo === 'consulta' ? 'editar' : 'consulta'); setNueva(null); }}
+            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-medium hover:bg-muted/60">
+            {modo === 'consulta'
+              ? <><PencilSimple size={14} weight="bold" /> Editar</>
+              : <><MagnifyingGlass size={14} weight="bold" /> Consultar</>}
+          </button>
+          {modo === 'editar' && !nueva && (
+            <button type="button" data-tour="nueva"
+              disabled={!projectId}
+              title={projectId
+                ? 'Escribir una plantilla nueva'
+                : 'Para escribir una hay que elegir un campus: la plantilla se guarda en uno concreto'}
+              onClick={() => setNueva({ label: '', body: '', ambito: esAdmin ? 'compartida' : 'personal' })}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+              <Plus size={14} weight="bold" /> Nueva
+            </button>
+          )}
+        </div>
+      </header>
 
       {modo === 'consulta' && (
         <>
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-            <label className="relative w-full sm:flex-1">
-              <span className="sr-only">Buscar plantilla</span>
-              <MagnifyingGlass size={15} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="relative flex-1">
+              <MagnifyingGlass size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar por nombre o por lo que dice el mensaje…"
-                className={`${campo} w-full pl-8`} />
-            </label>
-            <Button variant="ghost" asChild>
-              <Link to="/whatsapp/chat">
-                <ChatText size={14} weight="bold" aria-hidden="true" /> Ir al chat
-              </Link>
-            </Button>
+                className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-card text-sm" />
+            </div>
+            <Link to="/whatsapp/chat"
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-medium hover:bg-muted/60">
+              <ChatText size={14} weight="bold" /> Ir al chat
+            </Link>
           </div>
 
-          {cargando && <div className="h-40 animate-pulse bg-muted/40" aria-busy="true" aria-label="Cargando las plantillas" />}
+          {cargando && <div className="bg-card border border-border rounded-lg p-6 h-40 animate-pulse" />}
 
           {!cargando && cuantas === 0 && (
-            <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
+            <div className="bg-card border border-border rounded-lg p-8 text-center text-sm text-muted-foreground">
               {busca.trim()
                 ? 'No hay ninguna que diga eso.'
                 : 'Este proyecto no tiene plantillas todavía.'}
-            </p>
+            </div>
           )}
 
           {agrupadas.map((g) => (
-            <Seccion key={g.clave} titulo={g.titulo} detalle={g.desc} sinRelleno>
-              <ul>
-                {g.plantillas.map((t) => (
-                  <li key={t.id} className="border-t border-border/60 px-4 py-3 lg:px-6">
-                    <article className="max-w-4xl">
-                      <div className="mb-1.5 flex items-start justify-between gap-3">
-                        <h3 className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
-                          <span className="truncate">{t.label}</span>
-                          {t.pide_adjunto && (
-                            <span title="Va con una imagen detrás"
-                              className="inline-flex flex-shrink-0 items-center gap-1 rounded bg-info-soft px-1.5 py-0.5 text-[11px] font-medium text-info-soft-foreground">
-                              <ImageSquare size={11} weight="bold" /> imagen
-                            </span>
-                          )}
-                          {t.ambito === 'personal' && (
-                            <span title="Solo tuya" className="flex-shrink-0 text-tenue">
-                              <User size={13} weight="duotone" />
-                            </span>
-                          )}
-                        </h3>
-                        <Button variant="outline" size="sm" onClick={() => copiar(t)} data-tour="copiar" className="flex-shrink-0">
-                          {copiada === t.id
-                            ? <><Check size={13} weight="bold" className="text-success" /> Copiado</>
-                            : <><Copy size={13} weight="bold" /> Copiar</>}
-                        </Button>
-                      </div>
-                      {/* El texto tal cual, con los huecos a la vista: es como hay
-                          que leerlo antes de mandarlo. Quien los rellena es el chat. */}
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{t.body}</p>
-                      {t.pista && (
-                        <p className="mt-2 rounded bg-warning-soft px-2 py-1.5 text-xs text-warning-soft-foreground">
-                          {t.pista}
-                        </p>
+            <section key={g.clave} className="space-y-2">
+              <div className="flex items-baseline gap-2 pt-1">
+                <h2 className="text-sm font-semibold">{g.titulo}</h2>
+                <span className="text-[11px] text-muted-foreground">{g.desc}</span>
+              </div>
+              {g.plantillas.map((t) => (
+                <article key={t.id} className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <h3 className="text-sm font-semibold flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{t.label}</span>
+                      {t.pide_adjunto && (
+                        <span title="Va con una imagen detrás"
+                          className="inline-flex flex-shrink-0 items-center gap-1 rounded bg-info-soft px-1.5 py-0.5 text-[10px] font-semibold text-info-soft-foreground">
+                          <ImageSquare size={11} weight="bold" /> imagen
+                        </span>
                       )}
-                    </article>
-                  </li>
-                ))}
-              </ul>
-            </Seccion>
+                      {t.ambito === 'personal' && (
+                        <span title="Solo tuya" className="flex-shrink-0 text-muted-foreground">
+                          <User size={13} weight="duotone" />
+                        </span>
+                      )}
+                    </h3>
+                    <button type="button" onClick={() => copiar(t)} data-tour="copiar"
+                      className="inline-flex flex-shrink-0 items-center gap-1 h-8 px-2.5 rounded-md border border-border text-xs font-semibold hover:bg-muted/60">
+                      {copiada === t.id
+                        ? <><Check size={13} weight="bold" className="text-success" /> Copiado</>
+                        : <><Copy size={13} weight="bold" /> Copiar</>}
+                    </button>
+                  </div>
+                  {/* El texto tal cual, con los huecos a la vista: es como hay
+                      que leerlo antes de mandarlo. Quien los rellena es el chat. */}
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{t.body}</p>
+                  {t.pista && (
+                    <p className="mt-2 rounded bg-warning-soft px-2 py-1.5 text-[11px] text-warning-soft-foreground">
+                      {t.pista}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </section>
           ))}
         </>
       )}
@@ -351,7 +346,7 @@ export default function PlantillasWhatsappPage() {
               `{telefono}` mal escritos que nunca se rellenaban.
               Se inserta donde tenga el cursor, no al final: si no, hay que
               cortar y pegar para ponerlo en su sitio. */}
-          <div className="border-b border-border px-4 py-2.5 text-xs text-muted-foreground lg:px-6" data-tour="insertar">
+          <div className="text-xs text-muted-foreground" data-tour="insertar">
             <span className="mr-1">Insertar dato:</span>
             {VARIABLES.map((v) => (
               <button
@@ -359,26 +354,26 @@ export default function PlantillasWhatsappPage() {
                 type="button"
                 onClick={() => insertarVariable(`{${v.clave}}`)}
                 title={`${v.pista} — se pone al escribir el mensaje`}
-                className="mx-0.5 my-0.5 rounded border border-transparent bg-muted/60 px-1 py-0.5 font-mono text-[11px] hover:border-border hover:bg-muted"
+                className="mx-0.5 my-0.5 px-1 py-0.5 rounded bg-muted/60 hover:bg-muted font-mono text-[11px] border border-transparent hover:border-border"
               >
                 {`{${v.clave}}`}
               </button>
             ))}
-            <span className="mt-1 block text-tenue">
+            <span className="block mt-1">
               Lo que va [entre corchetes] no lo pone el CRM: lo completa la gestora antes de enviar.
             </span>
           </div>
 
           {nueva && (
-            <div className="space-y-3 border-b border-l-2 border-border border-l-primary bg-card px-4 py-3 lg:px-6">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-card border border-primary/40 rounded-lg p-4 space-y-3">
+              <div className="flex items-center gap-2">
                 <input value={nueva.label} onChange={(e) => setNueva({ ...nueva, label: e.target.value })}
                   placeholder="Nombre (p. ej. «Primer contacto»)" autoFocus
-                  className={`${campo} min-w-[12rem] flex-1`} />
+                  className="flex-1 h-9 px-3 rounded-md border border-border bg-card text-sm" />
                 {esAdmin && (
                   <select value={nueva.ambito}
                     onChange={(e) => setNueva({ ...nueva, ambito: e.target.value as 'compartida' | 'personal' })}
-                    className={campo}>
+                    className="h-9 px-2 rounded-md border border-border bg-card text-sm">
                     <option value="compartida">Para todo el equipo</option>
                     <option value="personal">Solo para mí</option>
                   </select>
@@ -388,72 +383,73 @@ export default function PlantillasWhatsappPage() {
                 data-plantilla="nueva"
                 onFocus={(e) => { ultimoFoco.current = e.currentTarget; }}
                 rows={4} placeholder="Hola {nombre}, te escribo por {producto}…"
-                className={caja} />
+                className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm leading-relaxed" />
               <div className="flex gap-2">
-                <Button onClick={crear}>Crear</Button>
-                <Button variant="ghost" onClick={() => setNueva(null)}>Cancelar</Button>
+                <button type="button" onClick={crear}
+                  className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold">Crear</button>
+                <button type="button" onClick={() => setNueva(null)}
+                  className="h-9 px-3 rounded-md border border-border text-sm">Cancelar</button>
               </div>
             </div>
           )}
 
-          {cargando && <div className="h-40 animate-pulse bg-muted/40" aria-busy="true" aria-label="Cargando las plantillas" />}
+          {cargando && <div className="bg-card border border-border rounded-lg p-6 h-40 animate-pulse" />}
 
           {!cargando && lista.length === 0 && !nueva && (
-            <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
+            <div className="bg-card border border-border rounded-lg p-8 text-center text-sm text-muted-foreground">
               Este proyecto no tiene plantillas todavía.
-            </p>
+            </div>
           )}
 
-          <ul>
+          <div className="space-y-3">
             {lista.map((t) => {
               const b = borrador[t.id] || { label: t.label, body: t.body };
               const tocada = b.label !== t.label || b.body !== t.body;
               // Las compartidas solo las toca un admin; las personales, su dueño.
               const puedo = t.ambito === 'personal' || esAdmin;
               return (
-                <li key={t.id} className="border-b border-border/60 bg-card px-4 py-3 lg:px-6">
-                  <div className="max-w-4xl">
-                    <div className="mb-2 flex items-center gap-2">
-                      <span title={t.ambito === 'compartida' ? 'La ve todo el equipo' : 'Solo tuya'}>
-                        {t.ambito === 'compartida'
-                          ? <Users size={15} weight="duotone" className="text-tenue" />
-                          : <User size={15} weight="duotone" className="text-tenue" />}
-                      </span>
-                      <input value={b.label} disabled={!puedo}
-                        onChange={(e) => setBorrador({ ...borrador, [t.id]: { ...b, label: e.target.value } })}
-                        className="h-8 min-w-0 flex-1 rounded-[7px] border border-transparent bg-transparent px-2 text-sm font-medium hover:border-border focus:border-border focus-visible:outline-none disabled:opacity-70" />
-                      {puedo && tocada && (
-                        <Button size="sm" onClick={() => guardar(t)}>
-                          <FloppyDisk size={13} weight="bold" aria-hidden="true" /> Guardar
-                        </Button>
-                      )}
-                      {puedo && (
-                        <button type="button" onClick={() => borrar(t)}
-                          title={t.ambito === 'compartida' ? 'Desaparece para todo el equipo' : 'Solo desaparece para ti'}
-                          className={`grid h-7 place-items-center rounded-[7px] border text-sm font-medium transition-colors ${
-                            porBorrar === t.id
-                              ? 'border-destructive px-2.5 text-destructive-soft-foreground'
-                              : 'w-7 border-border text-muted-foreground hover:text-destructive-soft-foreground'
-                          }`}>
-                          {porBorrar === t.id ? '¿Seguro?' : <Trash size={14} />}
-                        </button>
-                      )}
-                    </div>
-                    <textarea value={b.body} disabled={!puedo} rows={3}
-                      data-plantilla={String(t.id)}
-                      onFocus={(e) => { ultimoFoco.current = e.currentTarget; }}
-                      onChange={(e) => setBorrador({ ...borrador, [t.id]: { ...b, body: e.target.value } })}
-                      className={`${caja} disabled:opacity-70`} />
-                    {!puedo && (
-                      <p className="mt-1 text-xs text-tenue">
-                        Es compartida: solo un administrador puede cambiarla.
-                      </p>
+                <div key={t.id} className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    <span title={t.ambito === 'compartida' ? 'La ve todo el equipo' : 'Solo tuya'}>
+                      {t.ambito === 'compartida'
+                        ? <Users size={15} weight="duotone" className="text-muted-foreground" />
+                        : <User size={15} weight="duotone" className="text-muted-foreground" />}
+                    </span>
+                    <input value={b.label} disabled={!puedo}
+                      onChange={(e) => setBorrador({ ...borrador, [t.id]: { ...b, label: e.target.value } })}
+                      className="flex-1 h-8 px-2 rounded-md border border-transparent hover:border-border focus:border-border bg-transparent text-sm font-semibold disabled:opacity-70" />
+                    {puedo && tocada && (
+                      <button type="button" onClick={() => guardar(t)}
+                        className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold">
+                        <FloppyDisk size={13} weight="bold" /> Guardar
+                      </button>
+                    )}
+                    {puedo && (
+                      <button type="button" onClick={() => borrar(t)}
+                        title={t.ambito === 'compartida' ? 'Desaparece para todo el equipo' : 'Solo desaparece para ti'}
+                        className={`h-8 grid place-items-center rounded-md border text-xs font-semibold transition-colors ${
+                          porBorrar === t.id
+                            ? 'px-2.5 border-destructive text-destructive-soft-foreground'
+                            : 'w-8 border-border text-muted-foreground hover:text-destructive-soft-foreground'
+                        }`}>
+                        {porBorrar === t.id ? '¿Seguro?' : <Trash size={14} />}
+                      </button>
                     )}
                   </div>
-                </li>
+                  <textarea value={b.body} disabled={!puedo} rows={3}
+                    data-plantilla={String(t.id)}
+                    onFocus={(e) => { ultimoFoco.current = e.currentTarget; }}
+                    onChange={(e) => setBorrador({ ...borrador, [t.id]: { ...b, body: e.target.value } })}
+                    className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm leading-relaxed disabled:opacity-70" />
+                  {!puedo && (
+                    <p className="text-[11px] text-muted-foreground/70 mt-1">
+                      Es compartida: solo un administrador puede cambiarla.
+                    </p>
+                  )}
+                </div>
               );
             })}
-          </ul>
+          </div>
         </>
       )}
 
@@ -467,6 +463,6 @@ export default function PlantillasWhatsappPage() {
           alEntrar={(p) => { if (p.vista === 'editar' || p.vista === 'consulta') setModo(p.vista); }}
         />
       )}
-    </Pantalla>
+    </div>
   );
 }

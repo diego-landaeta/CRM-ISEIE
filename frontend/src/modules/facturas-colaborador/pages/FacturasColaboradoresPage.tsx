@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowClockwise, ClockCounterClockwise, FileText, FileZip, LockKey, PencilSimple, Plus,
@@ -27,11 +27,6 @@ import ConfirmacionDelPago from '../components/ConfirmacionDelPago';
 import LeyendaFacturas, { ACCION } from '../components/LeyendaFacturas';
 // El recorrido guiado de la pantalla (#611): solo con el botón (#681).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
-import FilaFiltros from '@/shared/components/ui/FilaFiltros';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
-import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
-import Persona from '@/shared/components/ui/Persona';
 
 /**
  * Finanzas › Facturas de colaboradores (#202).
@@ -135,11 +130,13 @@ export default function FacturasColaboradoresPage() {
     actions={<VerRecorrido id="facturas-colaboradores" />} />;
   if (!veElMes && !gestiona) {
     return (
-      <Pantalla>
+      <div className="p-4 sm:p-6 space-y-4">
         {cabecera}
-        <EmptyState icon={LockKey} title="No tienes acceso a las facturas de colaboradores"
-          description="Las ve administración. Si crees que deberías verlas, pídelo a un administrador." />
-      </Pantalla>
+        <div className="bg-card border border-border rounded-lg">
+          <EmptyState icon={LockKey} title="No tienes acceso a las facturas de colaboradores"
+            description="Las ve administración. Si crees que deberías verlas, pídelo a un administrador." />
+        </div>
+      </div>
     );
   }
 
@@ -148,39 +145,36 @@ export default function FacturasColaboradoresPage() {
     ['pagadas', 'Pagadas', veElMes], ['historial', 'Historial', veElMes], ['colaboradores', 'Colaboradores', gestiona],
   ] as const).filter(([, , puede]) => puede);
 
-  // Quién factura: el mismo filtro en todas las pestañas, el último de su fila.
-  const filtroQuien = (
-    <div data-recorrido="facturas-colab-tipo" className="w-56 flex-none">
-      <Select<QuienFactura> value={quien} onChange={setQuien} ariaLabel="Quién factura" options={QUIEN_FILTRO} />
-    </div>
-  );
-
   return (
     // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="p-4 sm:p-6 space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       {cabecera}
-      {/* La misma medida que `Pestanas`: una tira, que en el móvil se desliza. */}
-      <div data-recorrido="facturas-colab-pestanas" className="flex gap-0.5 overflow-x-auto border-b border-border bg-card px-1.5 sin-barra lg:px-3.5">
+      <div className="flex flex-wrap items-center gap-1">
+        <div data-recorrido="facturas-colab-pestanas" className="flex flex-wrap items-center gap-1">
         {pestanas.map(([clave, rotulo]) => (
           <button key={clave} type="button" aria-pressed={vista === clave} onClick={() => cambiar(clave)}
             data-recorrido={clave === 'por_validar' ? 'facturas-colab-por-validar' : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
-              vista === clave ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
+            className={`h-8 px-3 rounded-md border text-xs font-medium transition-colors ${
+              vista === clave ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60'
             }`}>
             {rotulo}
           </button>
         ))}
+        </div>
+        <div data-recorrido="facturas-colab-tipo" className="ml-auto w-56 flex-none">
+          <Select<QuienFactura> value={quien} onChange={setQuien} ariaLabel="Quién factura" options={QUIEN_FILTRO} />
+        </div>
       </div>
-      {vista === 'mes' ? <DelMes empresas={empresas} empresa={empresa} quien={quien} filtroQuien={filtroQuien} />
-        : vista === 'colaboradores' ? <Colaboradores empresas={empresas} empresa={empresa} quien={quien} filtroQuien={filtroQuien} />
-          : <ListaDeFacturas key={vista} vista={vista} empresas={empresas} empresa={empresa} quien={quien} filtroQuien={filtroQuien} />}
-    </Pantalla>
+      {vista === 'mes' ? <DelMes empresas={empresas} empresa={empresa} quien={quien} />
+        : vista === 'colaboradores' ? <Colaboradores empresas={empresas} empresa={empresa} quien={quien} />
+          : <ListaDeFacturas key={vista} vista={vista} empresas={empresas} empresa={empresa} quien={quien} />}
+    </div>
   );
 }
 
 /* ─────────────────────────── Del mes ─────────────────────────── */
 
-function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDelGrupo[]; empresa: number | null; quien: QuienFactura; filtroQuien: ReactNode }) {
+function DelMes({ empresas, empresa, quien }: { empresas: EmpresaDelGrupo[]; empresa: number | null; quien: QuienFactura }) {
   const [params, setParams] = useSearchParams();
   const periodo = params.get('periodo') || mesPorDefecto();
   // Con una empresa en la cabecera, esa: el desplegable no le lleva la contraria.
@@ -300,8 +294,8 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
 
   const r = datos?.resumen;
   return (
-    <div>
-      <FilaFiltros etiqueta="Filtros del mes">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
         <div className="w-48 flex-none">
           <input type="month" aria-label="Mes" value={periodo} onChange={(e) => esMes(e.target.value) && ponerPeriodo(e.target.value)} className={inputClass} />
         </div>
@@ -319,28 +313,25 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
           <Select<'' | EstadoFactura> value={estado} onChange={setEstado} ariaLabel="Estado"
             options={[{ value: '', label: 'Todos los estados' }, ...(Object.keys(ESTADO) as EstadoFactura[]).map((e) => ({ value: e, label: ESTADO[e].rotulo }))]} />
         </div>
-        {filtroQuien}
-        <Button variant="outline" size="sm" className="sm:ml-auto" onClick={bajarZip} disabled={!issuerId || bajando}
+        <Button variant="outline" size="sm" className="ml-auto" onClick={bajarZip} disabled={!issuerId || bajando}
           aria-label="Descargar el ZIP del mes"
           title={issuerId ? 'Descargar el ZIP: las facturas recibidas del mes y un Excel con el resumen, para la gestoría' : 'Elige una empresa: el ZIP es de una empresa y un mes'}>
           <FileZip size={13} className="mr-1.5" /> {bajando ? 'Preparando…' : 'ZIP'}
         </Button>
-        <Button variant="ghost" size="sm" className="px-2" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
-          <ArrowClockwise size={15} className={cargando ? 'animate-spin' : undefined} />
+        <Button variant="outline" size="sm" onClick={cargar} disabled={cargando}>
+          <ArrowClockwise size={13} weight="bold" className="mr-1.5" /> {cargando ? 'Cargando…' : 'Actualizar'}
         </Button>
-      </FilaFiltros>
+      </div>
 
-      <div data-recorrido="facturas-colab-mes" className="border-b border-border bg-card">
+      <div data-recorrido="facturas-colab-mes" className="bg-card border border-border rounded-lg overflow-hidden">
         {datos && r && (
-          <FranjaCifras etiqueta={`Facturas de ${datos.mes}`}>
-            <CifraFranja titulo={primeraMayuscula(datos.mes.replace(' de ', ' '))} cifra={`${r.recibidas} de ${r.total}`} detalle="recibidas"
-              tono={r.total > 0 && r.recibidas === r.total ? 'bien' : 'neutro'} />
-            {/* Cada moneda por su lado: «356,03 US$ y 600,00 €». */}
-            <CifraFranja titulo="Importe recibido"
-              cifra={r.por_moneda?.length ? r.por_moneda.map((s) => euros(s.importe_recibido, s.moneda)).join(' y ') : euros(r.importe_recibido || 0)} />
-            <CifraFranja titulo="Acordado"
-              cifra={r.por_moneda?.length ? r.por_moneda.map((s) => euros(s.importe_acordado, s.moneda)).join(' y ') : euros(r.importe_acordado || 0)} />
-          </FranjaCifras>
+          <div className="px-4 py-2.5 border-b border-border text-sm">
+            <strong>{primeraMayuscula(datos.mes.replace(' de ', ' '))}</strong>
+            <span className="text-muted-foreground"> · {r.recibidas} de {r.total} recibidas · {r.por_moneda
+              // Cada moneda por su lado (247): «356,03 US$ de 0,00 US$ acordados y 600,00 € de 600,00 € acordados».
+              ? r.por_moneda.map((s) => `${euros(s.importe_recibido, s.moneda)} de ${euros(s.importe_acordado, s.moneda)} acordados`).join(' y ')
+              : `${euros(r.importe_recibido)} de ${euros(r.importe_acordado)} acordados`}</span>
+          </div>
         )}
         {!datos || datos.facturas.length === 0 ? (
           // Con un filtro de área o de estado, lo que no hay es eso, no el mes entero.
@@ -353,25 +344,26 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
           )
         ) : (
           <div className="overflow-x-auto">
-            <Tabla>
-              <thead>
+            <table className="w-full text-[11px] leading-4 font-semibold tracking-[0.06em]">
+              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <Th className="px-2.5">Colaborador</Th><Th className="px-2.5">Área</Th><Th className="px-2.5">Empresa</Th>
-                  <Th numero className="px-2.5">Acordado</Th><Th className="px-2.5">Enlace</Th><Th className="px-2.5">Factura</Th>
-                  <Th numero className="px-2.5">Importe</Th><Th numero className="px-2.5">Diferencia</Th><Th className="px-2.5" />
+                  <th className="px-2 py-2">Colaborador</th><th className="px-2 py-2">Área</th><th className="px-2 py-2">Empresa</th>
+                  <th className="px-2 py-2 text-right">Acordado</th><th className="px-2 py-2">Correo</th><th className="px-2 py-2">Enlace</th><th className="px-2 py-2">Factura</th>
+                  <th className="px-2 py-2 text-right">Importe</th><th className="px-2 py-2 text-right">Diferencia</th><th className="px-2 py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {datos.facturas.map((f) => (
-                  <Fila key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
-                    <Td className="px-2.5 py-2"><Persona nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
-                    <Td className="px-2.5 py-2">{AREA_ES[f.area]}</Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap" title={f.empresa}>{empresaCorta(f.empresa)}</Td>
-                    <Td numero className="px-2.5">{euros(f.importe_esperado, f.moneda)}</Td>
-                    <Td className="px-2.5 py-2 text-xs text-muted-foreground whitespace-nowrap">
+                  <tr key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
+                    <td className="px-2 py-2 font-medium">{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></td>
+                    <td className="px-2 py-2">{AREA_ES[f.area]}</td>
+                    <td className="px-2 py-2 whitespace-nowrap" title={f.empresa}>{empresaCorta(f.empresa)}</td>
+                    <td className="px-2 py-2 text-right tabular-nums">{euros(f.importe_esperado, f.moneda)}</td>
+                    <td className="px-2 py-2 text-xs text-muted-foreground"><div className="max-w-[6.5rem] truncate" title={f.email}>{f.email}</div></td>
+                    <td className="px-2 py-2 text-xs text-muted-foreground whitespace-nowrap">
                       {f.abierto_at ? <>Abierto<br />{diaMes(f.abierto_at)}</> : f.enviado_at ? <>Enviado<br />{diaMes(f.enviado_at)}</> : '—'}
-                    </Td>
-                    <Td className="px-2.5 py-2">
+                    </td>
+                    <td className="px-2 py-2">
                       <Pildora estado={f.estado} />
                       {/* El PDF dice otra cifra que la escrita, o no se pudo leer (13/10): se dejó enviar y queda marcada. */}
                       <EtiquetaDelPdf f={f} />
@@ -393,12 +385,12 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
                           <ConfirmacionDelPago f={f} />
                         </div>
                       )}
-                    </Td>
-                    <Td numero className="px-2.5">{euros(f.importe, f.moneda)}</Td>
-                    <Td numero className={`px-2.5 ${f.diferencia && Number(f.diferencia) !== 0 ? 'text-warning-soft-foreground font-semibold' : ''}`}>
+                    </td>
+                    <td className="px-2 py-2 text-right tabular-nums">{euros(f.importe, f.moneda)}</td>
+                    <td className={`px-2 py-2 text-right tabular-nums ${f.diferencia && Number(f.diferencia) !== 0 ? 'text-warning-soft-foreground font-semibold' : ''}`}>
                       {f.diferencia === null ? '—' : euros(f.diferencia, f.moneda)}
-                    </Td>
-                    <Td className="px-2.5 py-2">
+                    </td>
+                    <td className="px-2 py-2">
                       <div className="flex justify-end gap-0.5">
                         {f.nombre_original && (
                           <Button variant="ghost" size="sm" className="px-2" title="Ver el archivo" aria-label="Ver el archivo" onClick={() => verArchivo(f)}><ACCION.archivo.Icono size={15} /></Button>
@@ -425,11 +417,11 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
                           <Button variant="ghost" size="sm" className="px-2" title="Anular" aria-label="Anular" onClick={() => setAnular(f)}><ACCION.anular.Icono size={15} /></Button>
                         )}
                       </div>
-                    </Td>
-                  </Fila>
+                    </td>
+                  </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </table>
           </div>
         )}
       </div>
@@ -465,7 +457,7 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
 
 /* ─────────────────────────── Colaboradores ─────────────────────────── */
 
-function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDelGrupo[]; empresa: number | null; quien: QuienFactura; filtroQuien: ReactNode }) {
+function Colaboradores({ empresas, empresa, quien }: { empresas: EmpresaDelGrupo[]; empresa: number | null; quien: QuienFactura }) {
   const { tipo, equipo } = filtroDeQuien(quien);
   const [estado, setEstado] = useState<'activos' | 'de_baja' | 'todos'>('activos');
   const [q, setQ] = useState('');
@@ -515,8 +507,8 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
     .map((e) => (e.importe_acordado === null ? (e.modalidad ? '—' : 'Variable') : `${euros(e.importe_acordado, e.moneda)}/mes`)).join(' · ') || '—', []);
 
   return (
-    <div>
-      <FilaFiltros etiqueta="Filtros de colaboradores">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="w-64 flex-none">
           <input autoComplete="off" aria-label="Buscar por nombre o correo" placeholder="Buscar por nombre o correo" value={q}
             onChange={(e) => setQ(e.target.value)} className={inputClass} />
@@ -531,31 +523,36 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
           <Select<'activos' | 'de_baja' | 'todos'> value={estado} onChange={setEstado} ariaLabel="Estado"
             options={[{ value: 'activos', label: 'Activos' }, { value: 'de_baja', label: 'De baja' }, { value: 'todos', label: 'Todos' }]} />
         </div>
-        {filtroQuien}
-        <Button size="sm" className="sm:ml-auto" onClick={() => setEditando('nuevo')}>
+        <Button size="sm" className="ml-auto" onClick={() => setEditando('nuevo')}>
           <Plus size={13} weight="bold" className="mr-1.5" /> {tipo === 'vendedora' ? 'Añadir vendedora' : equipo === 'redactoras' ? 'Añadir redactora' : 'Añadir colaborador'}
         </Button>
-      </FilaFiltros>
+      </div>
 
       {sinFicha.length > 0 && (
         // «Sus fichas» (CRM-ISEIE#687): las tutoras redactoras que aún no facturan por aquí.
-        <Seccion aria-label="Tutoras redactoras sin ficha" titulo={`Tutoras redactoras sin ficha (${sinFicha.length})`}
-          detalle="Sin ficha no les llega el enlace del mes ni ven «Mi factura». Las desactivadas también salen: su ficha se prepara antes de activarlas.">
+        <section aria-label="Tutoras redactoras sin ficha" className="rounded-lg border border-border bg-card p-3 space-y-2">
+          <div>
+            <h3 className="text-sm font-semibold">Tutoras redactoras sin ficha ({sinFicha.length})</h3>
+            <p className="text-xs text-muted-foreground">
+              Sin ficha no les llega el enlace del mes ni ven «Mi factura». Las desactivadas también salen: su ficha se prepara antes de activarlas.
+            </p>
+          </div>
           <ul className="divide-y divide-border">
             {sinFicha.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-2 py-1.5">
-                <Persona nombre={r.nombre} debajo={r.email} />
-                {!r.active && <span className="rounded-full px-2 py-0.5 text-[11px] font-semibold bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
+                <span className="font-medium">{r.nombre}</span>
+                <span className="text-xs text-muted-foreground truncate max-w-[16rem]" title={r.email}>{r.email}</span>
+                {!r.active && <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-warning-soft text-warning-soft-foreground">Desactivada</span>}
                 <Button size="sm" variant="outline" className="ml-auto" onClick={() => setParaRedactora(r)}>
                   <Plus size={13} weight="bold" className="mr-1.5" /> Crear su ficha
                 </Button>
               </li>
             ))}
           </ul>
-        </Seccion>
+        </section>
       )}
 
-      <div className="border-b border-border bg-card">
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
         {lista.length === 0 ? (
           // Si se está buscando o se miran los de baja, no es que no haya ninguno.
           (q.trim() || estado !== 'activos') ? (
@@ -568,33 +565,34 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
           )
         ) : (
           <div className="overflow-x-auto">
-            <Tabla>
-              <thead>
+            <table className="w-full text-[11px] leading-4 font-semibold tracking-[0.06em]">
+              <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
-                  <Th className="px-2.5">Nombre</Th><Th className="px-2.5">Área</Th><Th className="px-2.5">Empresas</Th>
-                  <Th className="px-2.5">Acordado</Th><Th className="px-2.5">Estado</Th><Th className="px-2.5" />
+                  <th className="px-3 py-2">Nombre</th><th className="px-3 py-2">Área</th><th className="px-3 py-2">Empresas</th>
+                  <th className="px-3 py-2">Acordado</th><th className="px-3 py-2">Correo</th><th className="px-3 py-2">Estado</th><th className="px-3 py-2" />
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border">
                 {lista.map((c) => (
-                  <Fila key={c.id}>
-                    <Td className="px-2.5 py-2">
-                      <Persona nombre={c.nombre} debajo={c.email}>{c.nombre}<EtiquetaVendedora tipo={c.tipo} equipo={c.equipo} /></Persona>
-                      {c.usuario_nombre && <div className="pl-10 text-xs text-muted-foreground">Usuario: {c.usuario_nombre}</div>}
-                      {c.compartido && <div className="pl-10 text-xs text-muted-foreground">También factura a otras empresas</div>}
-                    </Td>
-                    <Td className="px-2.5 py-2">{AREA_ES[c.area]}</Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap" title={c.empresas.map((e) => e.razon_social).join(' · ')}>
+                  <tr key={c.id}>
+                    <td className="px-3 py-2 font-medium">
+                      {c.nombre}<EtiquetaVendedora tipo={c.tipo} equipo={c.equipo} />
+                      {c.usuario_nombre && <div className="text-xs font-normal text-muted-foreground">Usuario: {c.usuario_nombre}</div>}
+                      {c.compartido && <div className="text-xs font-normal text-muted-foreground">También factura a otras empresas</div>}
+                    </td>
+                    <td className="px-3 py-2">{AREA_ES[c.area]}</td>
+                    <td className="px-3 py-2 whitespace-nowrap" title={c.empresas.map((e) => e.razon_social).join(' · ')}>
                       {c.empresas.map((e) => empresaCorta(e.razon_social)).join(' · ')}
-                    </Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap">{acordado(c)}</Td>
-                    <Td className="px-2.5 py-2">
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">{acordado(c)}</td>
+                    <td className="px-3 py-2 text-xs text-muted-foreground"><div className="max-w-[14rem] truncate" title={c.email}>{c.email}</div></td>
+                    <td className="px-3 py-2">
                       {/* Una baja de un mes que no ha llegado: sigue activo hasta entonces. */}
                       {c.activo && !c.baja_desde && <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-success-soft text-success-soft-foreground">Activo</span>}
                       {c.activo && c.baja_desde && <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground whitespace-nowrap">Activo · baja desde {mesEscrito(c.baja_desde)}</span>}
                       {!c.activo && <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-destructive-soft text-destructive-soft-foreground whitespace-nowrap">Baja desde {mesEscrito(c.baja_desde)}</span>}
-                    </Td>
-                    <Td className="px-2.5 py-2">
+                    </td>
+                    <td className="px-3 py-2">
                       {/* Iconos, como en «Del mes»: con la columna Correo, los botones con texto no cabían en un portátil. */}
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" title="Editar" aria-label="Editar" onClick={() => setEditando(c)}><PencilSimple size={15} /></Button>
@@ -603,11 +601,11 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
                           ? <Button variant="ghost" size="sm" title="Volver a dar de alta" aria-label="Volver a dar de alta" onClick={() => setVuelve(c)}><UserPlus size={15} /></Button>
                           : <Button variant="ghost" size="sm" title="Dar de baja" aria-label="Dar de baja" onClick={() => setBaja(c)}><UserMinus size={15} /></Button>)}
                       </div>
-                    </Td>
-                  </Fila>
+                    </td>
+                  </tr>
                 ))}
               </tbody>
-            </Tabla>
+            </table>
           </div>
         )}
       </div>

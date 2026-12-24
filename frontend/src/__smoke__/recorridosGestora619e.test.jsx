@@ -181,7 +181,7 @@ describe('lo que faltaba de Comercial, en el modelo (#619, tanda G; gemela de CR
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
+    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla, y no el de la ficha ni el de Clientes', () => {

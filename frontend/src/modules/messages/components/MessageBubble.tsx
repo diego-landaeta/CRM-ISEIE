@@ -29,7 +29,7 @@ export default function MessageBubble({ message: m, isOwn, onDelete }: Props) {
             {confirming ? (
               <button
                 onClick={() => { onDelete(); setConfirming(false); }}
-                className="w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-[11px] font-bold hover:bg-destructive/80 transition-colors"
+                className="w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-[10px] font-bold hover:bg-destructive/80 transition-colors"
                 title="Confirmar eliminar"
               >
                 ?
@@ -46,20 +46,20 @@ export default function MessageBubble({ message: m, isOwn, onDelete }: Props) {
           </div>
         )}
 
-        <div className={`px-3 py-2 text-sm leading-relaxed shadow-sm ${
+        <div className={`px-3 py-2 text-[13px] leading-relaxed shadow-sm ${
           isOwn
             ? 'bg-success text-success-foreground rounded-xl rounded-tr-sm'
             : 'bg-card border border-border text-foreground rounded-xl rounded-tl-sm'
         }`}>
           {!isOwn && (
-            <p className="text-xs font-semibold mb-0.5 text-primary">{m.sender_nombre}</p>
+            <p className="text-[11px] font-semibold mb-0.5 text-primary">{m.sender_nombre}</p>
           )}
           <p className="whitespace-pre-wrap break-words">{m.body}</p>
           {m.referenced_lead_id && (
             <LeadCard leadId={m.referenced_lead_id} isOwn={isOwn} />
           )}
           <span className={`flex items-center gap-0.5 justify-end mt-1 ${isOwn ? 'text-white/50' : 'text-muted-foreground'}`}>
-            <span className="text-xs">{formatTime(m.created_at)}</span>
+            <span className="text-[10px]">{formatTime(m.created_at)}</span>
             {isOwn && <Check size={12} weight="bold" />}
           </span>
         </div>

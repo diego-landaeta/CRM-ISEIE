@@ -50,7 +50,7 @@ export default function AlumnosNuevos({ lista }: { lista: AlumnoNuevoConCampus[]
   if (!lista.length) return null;
   const vistos = todos ? lista : lista.slice(0, VISIBLES);
   return (
-    <section aria-labelledby="mi-campus-nuevos" data-testid="alumnos-nuevos" className="bg-card">
+    <section aria-labelledby="mi-campus-nuevos" data-testid="alumnos-nuevos" className="rounded-lg border border-border bg-card">
       <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
         <h2 id="mi-campus-nuevos" className="text-normal font-semibold text-foreground">Matrículas nuevas</h2>
         <span className="rounded-full bg-success-soft dark:bg-success/15 px-2 py-0.5 text-secundario font-medium tabular-nums text-success-soft-foreground">

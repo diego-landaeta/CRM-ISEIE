@@ -28,19 +28,18 @@ export default function ConsultasDisponibles({ herramientas, verMoodle }: { herr
   }, [herramientas]);
 
   return (
-    // Rediseño CRM#1441: un bloque de borde a borde que se despliega.
-    <details className="group border-b border-border bg-card" data-testid="consultas-disponibles">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-muted/40 lg:px-6">
-        <span className="text-sm font-semibold">Consultas disponibles</span>
+    <details className="group rounded-lg border border-border bg-card" data-testid="consultas-disponibles">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4">
+        <span className="font-semibold text-sm">Consultas disponibles</span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           {herramientas.length} consultas en {grupos.length} apartados
           <CaretDown size={14} className="transition-transform group-open:rotate-180" />
         </span>
       </summary>
-      <div className="grid gap-x-8 gap-y-4 border-t border-border/60 px-4 py-4 md:grid-cols-2 lg:px-6">
+      <div className="grid gap-x-8 gap-y-4 border-t border-border p-4 md:grid-cols-2">
         {grupos.map(([nombre, consultas]) => (
           <section key={nombre} className="space-y-1.5">
-            <h3 className="flex items-baseline justify-between gap-2 text-xs font-medium text-muted-foreground">
+            <h3 className="flex items-baseline justify-between gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {nombre}
               {nombre === GRUPO_MOODLE && verMoodle && (
                 <Link to="/conexion/moodle" className="normal-case tracking-normal font-semibold text-primary hover:underline">Abrir el panel de Moodle →</Link>

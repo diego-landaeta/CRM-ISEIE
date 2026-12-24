@@ -410,7 +410,7 @@ export default function IncidenciaDialog({ incidencia, soloLectura = false, pers
                 <button type="button" onClick={onCerrar} disabled={guardando}
                   className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Cancelar</button>
                 <button type="submit" disabled={guardando}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-50">
                   <FloppyDisk size={14} weight="bold" /> {guardando ? 'Guardando…' : nueva ? 'Apuntar incidencia' : 'Guardar'}
                 </button>
               </div>

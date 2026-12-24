@@ -46,7 +46,7 @@ export default function AjustesConexion({ campus, funciones, onCerrar, onCambiad
 
           <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/20 px-5 py-3">
             <button type="button" onClick={onDesconectar} className="text-sm font-medium text-destructive hover:underline">Desconectar este Moodle</button>
-            <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border bg-card px-4 text-sm font-medium hover:bg-muted">Cerrar</button>
+            <button type="button" onClick={onCerrar} className="inline-flex h-9 items-center rounded-md border border-border bg-card px-4 text-sm font-medium hover:bg-muted">Cerrar</button>
           </div>
         </div>
       </div>

@@ -11,7 +11,6 @@ import {
 /** Para buscar un curso sin que importen mayúsculas ni tildes. */
 const sinTildes = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
 import Iniciales from '@/shared/components/ui/Iniciales';
 import { toast } from '@/shared/hooks/useToast';
@@ -254,7 +253,7 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria, nuevos = 0 }: 
 
           {curso.tareas.length > 0 && (
             <div className="mt-2">
-              <h3 className="py-1.5 text-xs font-medium text-muted-foreground">Tareas del curso</h3>
+              <h3 className="py-1.5 text-tabla uppercase text-muted-foreground">Tareas del curso</h3>
               <ul className="divide-y divide-border">
                 {curso.tareas.map((t) => (
                   <li key={t.id}>
@@ -292,9 +291,9 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria, nuevos = 0 }: 
               <table className="w-full">
                 <thead className="sr-only sm:not-sr-only">
                   <tr className="border-b border-border text-left">
-                    <th scope="col" className="py-1.5 text-xs font-medium text-muted-foreground">Alumno</th>
-                    <th scope="col" className="hidden py-1.5 text-xs font-medium text-muted-foreground sm:table-cell">Último acceso</th>
-                    <th scope="col" className="hidden py-1.5 text-xs font-medium text-muted-foreground sm:table-cell">Hecho</th>
+                    <th scope="col" className="py-1.5 text-tabla uppercase text-muted-foreground">Alumno</th>
+                    <th scope="col" className="hidden py-1.5 text-tabla uppercase text-muted-foreground sm:table-cell">Último acceso</th>
+                    <th scope="col" className="hidden py-1.5 text-tabla uppercase text-muted-foreground sm:table-cell">Hecho</th>
                     <th scope="col" className="py-1.5"><span className="sr-only">Escribir</span></th>
                   </tr>
                 </thead>
@@ -347,7 +346,7 @@ function Curso({ projectId, curso, abierto, alternar, mensajeria, nuevos = 0 }: 
 
 function PorDesarrollar({ lista }: { lista: MiCampusPendiente[] }) {
   return (
-    <section aria-labelledby="mi-campus-pendientes" data-recorrido="mi-campus-por-desarrollar" className="bg-card">
+    <section aria-labelledby="mi-campus-pendientes" data-recorrido="mi-campus-por-desarrollar" className="rounded-lg border border-border bg-card">
       <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
         <h2 id="mi-campus-pendientes" className="text-normal font-semibold text-foreground">Por desarrollar en Moodle</h2>
         <span className="rounded-full bg-muted px-2 py-0.5 text-secundario font-medium tabular-nums text-muted-foreground">{lista.length}</span>
@@ -420,7 +419,7 @@ function Resumen({ porCorregir, dudas, porDesarrollar, conCampus }: { porCorregi
   if (!conCampus || (porCorregir === 0 && dudas === 0)) {
     if (!conCampus && !desarrollar) return null;
     return (
-      <p className="flex flex-wrap items-center gap-x-2 border-b border-border px-4 py-3 text-normal text-foreground lg:px-6" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
+      <p className="flex flex-wrap items-center gap-x-2 text-normal text-foreground" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
         {conCampus && (
           <>
             <CheckCircle size={18} weight="fill" className="text-success" aria-hidden />
@@ -437,7 +436,7 @@ function Resumen({ porCorregir, dudas, porDesarrollar, conCampus }: { porCorregi
     desarrollar,
   ].filter(Boolean) as React.ReactNode[];
   return (
-    <p className="border-b border-border px-4 py-3 text-seccion font-normal text-foreground lg:px-6" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
+    <p className="text-seccion font-normal text-foreground" data-testid="resumen-mi-campus" data-recorrido="mi-campus-resumen">
       Hoy tienes {enFrase(partes)}.
     </p>
   );
@@ -601,7 +600,7 @@ export default function MiCampusPage() {
 
   return (
     // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="mx-auto max-w-6xl space-y-5 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title={<span className="inline-flex flex-wrap items-center gap-2">Mi campus <EtiquetaEnPruebas /></span>}
         subtitle={subtitulo}
@@ -613,9 +612,9 @@ export default function MiCampusPage() {
               ? <VerRecorrido id="supervision-tutores" compacto />
               : <VerRecorrido id="mi-campus" listo={vista !== 'campus' || !cargando} compacto />}
             {vista === 'campus' && (
-            <Button data-recorrido="mi-campus-actualizar" variant="ghost" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario max-sm:px-2">
-              <ArrowsClockwise size={14} className={cn('sm:mr-1.5', cargando && 'animate-spin')} aria-hidden />
-              <span className="max-sm:sr-only">{cargando ? 'Leyendo…' : 'Actualizar'}</span>
+            <Button data-recorrido="mi-campus-actualizar" variant="outline" size="sm" disabled={cargando} onClick={actualizar} className="h-8 text-secundario">
+              <ArrowsClockwise size={14} className={cn('mr-1.5', cargando && 'animate-spin')} aria-hidden />
+              {cargando ? 'Leyendo…' : 'Actualizar'}
             </Button>
             )}
           </>
@@ -626,12 +625,12 @@ export default function MiCampusPage() {
           la última se salía de la pantalla (QA de la tanda 8, CRM#1392). Cada
           una en un renglón, y la barra se desliza a lo ancho. */}
       {pestanas.length > 1 && (
-      <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="flex max-w-full overflow-x-auto border-b border-border px-2 lg:px-4">
+      <div role="tablist" aria-label="Mi campus" data-recorrido="mi-campus-pestanas" className="inline-flex max-w-full overflow-x-auto rounded-md bg-muted p-0.5">
         {pestanas.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={vista === t.id} onClick={() => irA(t.id)}
-            className={cn('-mb-px inline-flex h-11 shrink-0 items-center whitespace-nowrap border-b-2 px-3 text-sm font-medium transition-colors',
-              vista === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
-            {t.label}
+            className={cn('inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 text-secundario font-medium transition-colors',
+              vista === t.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}>
+            {t.icono} {t.label}
           </button>
         ))}
       </div>
@@ -646,7 +645,7 @@ export default function MiCampusPage() {
       ) : (<>
 
       {error && !datos && (
-        <div role="alert" className="border-b border-border bg-destructive-soft dark:bg-destructive/15 px-4 py-4 lg:px-6">
+        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft dark:bg-destructive/15 px-4 py-4">
           <p className="text-normal font-semibold text-foreground">No se ha podido leer tu campus</p>
           <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
           <Button size="sm" className="mt-3 h-8" onClick={() => cargar(true)}>Volver a intentarlo</Button>
@@ -654,7 +653,7 @@ export default function MiCampusPage() {
       )}
 
       {!datos && cargando && (
-        <div className="grid grid-cols-1 gap-5 px-4 py-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:px-6" aria-busy="true" aria-label="Leyendo tu campus">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]" aria-busy="true" aria-label="Leyendo tu campus">
           <div className="space-y-3">
             <div className="h-6 w-2/3 animate-pulse rounded bg-muted" />
             <div className="h-56 animate-pulse rounded-lg bg-muted" />
@@ -674,7 +673,7 @@ export default function MiCampusPage() {
           <Resumen porCorregir={totales.porCorregir} dudas={totales.dudas} porDesarrollar={datos.pendientes.length} conCampus={datos.campus.length > 0} />
 
           {(datos.sinConectar?.length ?? 0) > 0 && (
-            <section aria-labelledby="sin-conectar" data-recorrido="mi-campus-sin-conectar" className="border-b border-border bg-warning-soft dark:bg-transparent px-4 py-3 lg:px-6">
+            <section aria-labelledby="sin-conectar" data-recorrido="mi-campus-sin-conectar" className="rounded-lg border border-warning/40 bg-warning-soft dark:bg-transparent px-4 py-3">
               <h2 id="sin-conectar" className="flex items-center gap-2 text-normal font-semibold text-warning-soft-foreground">
                 <Warning size={15} weight="bold" aria-hidden /> Campus en los que tu cuenta de Moodle no está conectada
               </h2>
@@ -691,10 +690,10 @@ export default function MiCampusPage() {
             </section>
           )}
 
-          <div className="grid grid-cols-1 border-b border-border lg:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className={cn("min-w-0 border-border lg:border-r [&>section:last-child]:border-b-0", datos.campus.length === 0 && (datos.sinConectar?.length ?? 0) > 0 && "hidden lg:block")}>
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className={cn("min-w-0 space-y-6", datos.campus.length === 0 && (datos.sinConectar?.length ?? 0) > 0 && "hidden lg:block")}>
               {datos.campus.length === 0 && !(datos.sinConectar?.length) && (
-                <div className="px-6 py-12 text-center">
+                <div className="rounded-lg border border-dashed border-border px-6 py-12 text-center">
                   <GraduationCap size={24} className="mx-auto text-muted-foreground" aria-hidden />
                   <p className="mt-2 text-normal font-semibold text-foreground">Todavía no estás en ningún campus</p>
                   <p className="mx-auto mt-1 max-w-sm text-secundario text-muted-foreground">
@@ -705,7 +704,7 @@ export default function MiCampusPage() {
 
               {/* Lo que hay que hacer, todo junto: responder y corregir sin ir curso a curso. */}
               {(datos.campus.length > 0 || (porResponder?.length ?? 0) > 0) && (
-                <section aria-label="Por hacer" data-testid="bandeja-mi-campus" className="border-b border-border bg-card px-4 py-2 lg:px-6">
+                <section aria-label="Por hacer" data-testid="bandeja-mi-campus" className="rounded-lg border border-border bg-card px-4 py-2">
                   <PorResponder consultas={porResponder} plazoHoras={plazoHoras} error={errorConsultas} respondida={respondida} soloMoodle={soloMoodle} />
                   <div className="my-1 border-t border-border" />
                   <PorCorregir entregas={porCorregir} />
@@ -713,8 +712,8 @@ export default function MiCampusPage() {
               )}
 
               {datos.campus.map((c) => (
-                <section key={c.projectId} aria-labelledby={`campus-${c.projectId}`} className="overflow-hidden border-b border-border bg-card">
-                  <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4 lg:px-6">
+                <section key={c.projectId} aria-labelledby={`campus-${c.projectId}`} className="overflow-hidden rounded-lg border border-border bg-card">
+                  <div className="flex h-14 items-center justify-between gap-2 border-b border-border px-4">
                     <h2 id={`campus-${c.projectId}`} className="text-normal font-semibold text-foreground">
                       {c.campus} <span className="font-normal text-muted-foreground">· {plural(c.cursos.length, 'curso', 'cursos')}</span>
                     </h2>
@@ -768,7 +767,7 @@ export default function MiCampusPage() {
                   )}
                   {(c.sinResponderSinCurso?.length ?? 0) > 0 && (
                     <div className="border-t border-border px-4 py-1">
-                      <h3 className="py-1.5 text-xs font-medium text-muted-foreground">Mensajes sin responder de quien no está en tus cursos</h3>
+                      <h3 className="py-1.5 text-tabla uppercase text-muted-foreground">Mensajes sin responder de quien no está en tus cursos</h3>
                       <ul className="divide-y divide-border">
                         {c.sinResponderSinCurso!.map((m) => <MensajeSinResponder key={`m-${m.conversacionId}`} mensaje={m} />)}
                       </ul>
@@ -784,7 +783,7 @@ export default function MiCampusPage() {
               ))}
             </div>
 
-            <aside className="border-t border-border lg:sticky lg:top-0 lg:self-start lg:border-t-0 [&>section]:border-b [&>section]:border-border">
+            <aside className="space-y-5 lg:sticky lg:top-4">
               {/* #1020: solo informa (no pide nada), así que va al lado y solo si hay alguien. */}
               <AlumnosNuevos lista={nuevos} />
               <PorDesarrollar lista={datos.pendientes} />
@@ -797,6 +796,6 @@ export default function MiCampusPage() {
         </>
       )}
       </>)}
-    </Pantalla>
+    </div>
   );
 }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowSquareOut, GraduationCap, Warning } from '@phosphor-icons/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
-import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import { inputClass } from '@/shared/lib/ui';
 import { formacionesApi, type DesbloqueoMoodle, type Formacion, type VistaPreviaMoodle } from '../api/formaciones.api';
@@ -105,22 +104,22 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
   }
 
   return (
-    <div className="mt-3 space-y-3 border-t border-border/60 pt-3">
-      <div className="max-w-4xl text-sm" data-testid="moodle-vista-previa">
-        <p className="mb-2 text-sm font-medium text-foreground">
+    <div className="space-y-3">
+      <div className="rounded-md border border-border bg-muted/30 p-3 text-sm" data-testid="moodle-vista-previa">
+        <p className="mb-2 text-xs font-semibold text-muted-foreground">
           {actualizar ? 'Qué se va a actualizar en Moodle' : 'Qué se va a crear en Moodle'}
         </p>
-        {cargando && <p className="text-sm text-muted-foreground">Mirando el campus…</p>}
+        {cargando && <p className="text-xs text-muted-foreground">Mirando el campus…</p>}
         {error && (
-          <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" role="alert">
-            {error}
+          <p className="flex items-center gap-1 text-xs text-destructive" role="alert">
+            <Warning size={14} aria-hidden="true" /> {error}
           </p>
         )}
         {vista && (
           <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]">
             {vista.accion === 'crear' && (
               <>
-                <dt className="text-sm text-muted-foreground">
+                <dt className="text-xs font-semibold text-muted-foreground">
                   <label htmlFor={`moodle-categoria-${formacion.id}`}>Categoría</label>
                 </dt>
                 <dd>
@@ -137,12 +136,12 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
                     </p>
                   )}
                 </dd>
-                <dt className="text-sm text-muted-foreground">
+                <dt className="text-xs font-semibold text-muted-foreground">
                   <label htmlFor={`moodle-corto-${formacion.id}`}>Nombre corto</label>
                 </dt>
                 <dd>
                   <input id={`moodle-corto-${formacion.id}`} value={nombreCorto} onChange={(e) => setNombreCorto(e.target.value)}
-                    maxLength={250} className={inputClass} disabled={enviando} autoComplete="off" />
+                    maxLength={250} className={`${inputClass} font-mono`} disabled={enviando} autoComplete="off" />
                   {vista.nombre_corto && (
                     <p className="mt-1 text-xs text-muted-foreground">
                       {vista.nombre_corto.origen === 'sku' ? 'Es el SKU del producto.' : 'Tipo + nombre + año de inicio.'}
@@ -152,18 +151,18 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
                   )}
                   {problemaCorto && <p className="mt-1 text-xs text-destructive">{problemaCorto}</p>}
                 </dd>
-                <dt className="text-sm text-muted-foreground">Visibilidad</dt>
+                <dt className="text-xs font-semibold text-muted-foreground">Visibilidad</dt>
                 <dd>Oculto a los alumnos: lo publicas tú en Moodle cuando esté listo.</dd>
               </>
             )}
             {vista.accion === 'actualizar' && (
               <>
-                <dt className="text-sm text-muted-foreground">Curso</dt>
+                <dt className="text-xs font-semibold text-muted-foreground">Curso</dt>
                 <dd>
                   {vista.cursos_unidos.map((c) => (
                     <span key={c.id}>
                       {c.url
-                        ? <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">{c.nombre || `Curso ${c.id}`} <ArrowSquareOut size={12} aria-hidden="true" /></a>
+                        ? <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline">{c.nombre || `Curso ${c.id}`} <ArrowSquareOut size={12} aria-hidden="true" /></a>
                         : (c.nombre || `Curso ${c.id}`)}
                     </span>
                   ))}
@@ -175,15 +174,15 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
             )}
             {(vista.inicio || vista.fin) && (
               <>
-                <dt className="text-sm text-muted-foreground">Fechas</dt>
+                <dt className="text-xs font-semibold text-muted-foreground">Fechas</dt>
                 <dd>{vista.inicio || '—'} → {vista.fin || '—'}</dd>
               </>
             )}
-            <dt className="text-sm text-muted-foreground">Secciones</dt>
+            <dt className="text-xs font-semibold text-muted-foreground">Secciones</dt>
             <dd>
               {distintos.size > 0 && (
-                <p className="mb-2 flex items-start gap-1.5 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground" role="status" data-testid="moodle-desbloqueo-distinto">
-                  <Warning size={16} className="mt-px shrink-0" aria-hidden="true" />
+                <p className="mb-1 flex items-start gap-1 text-xs font-medium text-warning" role="status" data-testid="moodle-desbloqueo-distinto">
+                  <Warning size={14} className="mt-px shrink-0" aria-hidden="true" />
                   {distintos.size === 1
                     ? 'En Moodle, un módulo tiene otros días de «se desbloquea» que aquí: los cambiaron allí a mano.'
                     : `En Moodle, ${distintos.size} módulos tienen otros días de «se desbloquea» que aquí: los cambiaron allí a mano.`}
@@ -199,8 +198,8 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
                         {vista.desbloqueo?.[i] ? <span className="text-xs text-muted-foreground"> · se desbloquea a los {vista.desbloqueo[i]} días</span> : null}
                         {/* El aviso de lo que hay en Moodle ya dice que se quitará: no se repite. */}
                         {distinto
-                          ? <span className="block text-xs text-warning">{textoDelDesbloqueoDistinto(distinto)}</span>
-                          : vista.quitar_desbloqueo?.[i] ? <span className="text-xs text-warning-soft-foreground"> · se quita la restricción de {vista.quitar_desbloqueo[i]} días</span> : null}
+                          ? <span className="block text-xs font-medium text-warning">{textoDelDesbloqueoDistinto(distinto)}</span>
+                          : vista.quitar_desbloqueo?.[i] ? <span className="text-xs font-medium text-warning"> · se quita la restricción de {vista.quitar_desbloqueo[i]} días</span> : null}
                       </li>
                     );
                   })}
@@ -210,15 +209,16 @@ export default function LlevarAMoodle({ formacion, campusId, pendiente, alGuarda
             </dd>
           </dl>
         )}
-        {vista?.aviso && <p className="mt-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">{vista.aviso}</p>}
+        {vista?.aviso && <p className="mt-2 text-xs text-warning-soft-foreground">{vista.aviso}</p>}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" onClick={() => setPreguntando(true)} disabled={Boolean(motivo) || enviando || cargando} title={motivo || undefined}>
-          <GraduationCap size={16} aria-hidden="true" />
+        <button type="button" onClick={() => setPreguntando(true)} disabled={Boolean(motivo) || enviando || cargando} title={motivo || undefined}
+          className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+          <GraduationCap size={14} aria-hidden="true" />
           {actualizar ? 'Actualizar en Moodle' : 'Crear en Moodle'}
-        </Button>
-        {motivo && <span className="text-sm text-muted-foreground">{motivo}</span>}
+        </button>
+        {motivo && <span className="text-xs text-muted-foreground">{motivo}</span>}
       </div>
       <ConfirmDialog
         open={preguntando}

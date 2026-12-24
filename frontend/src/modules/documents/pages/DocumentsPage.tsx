@@ -11,7 +11,6 @@ import InvoiceForm, { type InvoiceFormValues } from '../components/InvoiceForm';
 import CertificateForm from '../components/CertificateForm';
 import AuditDrawer from '../components/AuditDrawer';
 import { getAccessToken } from '@/shared/api/client';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 
 type TabKey = 'list' | 'invoice' | 'certificate';
 
@@ -96,7 +95,7 @@ function PreviewModal({ doc, onClose }: PreviewModalProps) {
             <button
               onClick={openNewTab}
               aria-label="Abrir previsualización en pestaña nueva"
-              className="inline-flex items-center gap-1.5 border border-border hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md text-xs font-medium border border-border hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
               title="Abrir en pestaña nueva"
             >
               <ArrowsOut size={13} /> <span className="hidden sm:inline">Pantalla completa</span>
@@ -257,7 +256,7 @@ export default function DocumentsPage() {
   }
 
   return (
-    <Pantalla>
+    <div className="space-y-6">
       <PageHeader
         title="Certificados"
         subtitle={`Certificados y diplomas de ${activeProject?.nombre || ''}. Las facturas se emiten en Finanzas → Facturación.`}
@@ -266,7 +265,7 @@ export default function DocumentsPage() {
             <button
               type="button"
               onClick={() => setTab('certificate')}
-              className="inline-flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Certificate size={15} /> <span className="hidden sm:inline">Nuevo</span> Certificado
             </button>
@@ -310,36 +309,36 @@ export default function DocumentsPage() {
           ) : (
             <>
               {/* Desktop table */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead>
+              <div className="hidden md:block bg-card rounded-lg border border-border overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border bg-muted/30">
                     <tr>
-                      <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Número</th>
-                      <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Tipo</th>
-                      <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Cliente / Alumno</th>
-                      <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Fecha</th>
-                      <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6"><span className="sr-only">Acciones</span></th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Número</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Tipo</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Cliente / Alumno</th>
+                      <th className="text-left px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wide">Fecha</th>
+                      <th className="px-4 py-3"><span className="sr-only">Acciones</span></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {docs.map(doc => (
-                      <tr key={doc.id} className="transition-colors hover:bg-muted/40">
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 font-mono text-xs font-semibold">{doc.number}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
-                          <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1 ${
+                      <tr key={doc.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold">{doc.number}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                             doc.type === 'invoice'
-                              ? 'bg-info-soft text-info-soft-foreground'
-                              : 'bg-warning-soft text-warning-soft-foreground'
+                              ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400'
+                              : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400'
                           }`}>
                             {doc.type === 'invoice' ? <Receipt size={11} /> : <Certificate size={11} />}
                             {TYPE_LABEL[doc.type]}
                           </span>
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">{doc.client_nombre || '—'}</td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground text-xs">
+                        <td className="px-4 py-3 text-muted-foreground">{doc.client_nombre || '—'}</td>
+                        <td className="px-4 py-3 text-muted-foreground text-xs">
                           {new Date(doc.created_at).toLocaleDateString('es-ES')}
                         </td>
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
+                        <td className="px-4 py-3">
                           <div className="flex items-center gap-1 justify-end">
                             <button
                               type="button"
@@ -376,7 +375,7 @@ export default function DocumentsPage() {
                               onClick={() => handleRegenerate(doc)}
                               disabled={regenerating === doc.id}
                               aria-label={`Regenerar PDF ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-warning-soft-foreground transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-warning/40"
+                              className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-amber-500 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
                               title="Regenerar PDF desde datos guardados"
                             >
                               <ArrowsClockwise size={14} className={regenerating === doc.id ? 'animate-spin' : ''} />
@@ -396,7 +395,7 @@ export default function DocumentsPage() {
                                 type="button"
                                 onClick={() => setAuditing(doc)}
                                 aria-label={`Ver auditoría de ${doc.number}`}
-                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-info-soft-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-info/40"
+                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-blue-500 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                                 title="Ver historial de auditoría"
                               >
                                 <ListMagnifyingGlass size={14} />
@@ -406,7 +405,7 @@ export default function DocumentsPage() {
                               type="button"
                               onClick={() => setPendingDelete(doc)}
                               aria-label={`Eliminar ${doc.number}`}
-                              className="p-1.5 rounded-md hover:bg-destructive-soft text-muted-foreground hover:text-destructive transition-colors focus:outline-none focus:ring-2 focus:ring-destructive/40"
+                              className="p-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-500 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500/40"
                               title="Eliminar"
                             >
                               <Trash size={14} />
@@ -420,23 +419,23 @@ export default function DocumentsPage() {
               </div>
 
               {/* Mobile cards */}
-              <div className="md:hidden">
+              <div className="md:hidden space-y-2">
                 {docs.map(doc => (
-                  <div key={doc.id} className="flex items-start gap-3 border-b border-border/60 py-3 px-4 lg:px-6">
+                  <div key={doc.id} className="bg-card border border-border rounded-lg p-3 flex items-start gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1 ${
+                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                           doc.type === 'invoice'
-                            ? 'bg-info-soft text-info-soft-foreground'
-                            : 'bg-warning-soft text-warning-soft-foreground'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/30 dark:text-blue-400'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400'
                         }`}>
                           {doc.type === 'invoice' ? <Receipt size={10} /> : <Certificate size={10} />}
                           {TYPE_LABEL[doc.type]}
                         </span>
-                        <span className="font-mono text-xs font-semibold">{doc.number}</span>
+                        <span className="font-mono text-[11px] font-semibold">{doc.number}</span>
                       </div>
                       <p className="text-sm truncate">{doc.client_nombre || '—'}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground">
                         {new Date(doc.created_at).toLocaleDateString('es-ES')}
                       </p>
                     </div>
@@ -472,7 +471,7 @@ export default function DocumentsPage() {
                         type="button"
                         onClick={() => setPendingDelete(doc)}
                         aria-label={`Eliminar ${doc.number}`}
-                        className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-destructive-soft text-muted-foreground hover:text-destructive"
+                        className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-500"
                       >
                         <Trash size={13} />
                       </button>
@@ -507,6 +506,6 @@ export default function DocumentsPage() {
         onConfirm={doDelete}
         onCancel={() => setPendingDelete(null)}
       />
-    </Pantalla>
+    </div>
   );
 }

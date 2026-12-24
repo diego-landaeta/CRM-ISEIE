@@ -101,7 +101,7 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
         </div>
         <div className="p-4 space-y-3 text-sm">
           <div>
-            <label htmlFor="cambiar-fecha-emision" className="text-xs text-muted-foreground">Fecha de emisión</label>
+            <label htmlFor="cambiar-fecha-emision" className="text-[11px] text-muted-foreground">Fecha de emisión</label>
             <input id="cambiar-fecha-emision" type="date" value={fechaEmision} onChange={(e) => { setFechaEmision(e.target.value); setError(null); }}
               className="w-full h-9 px-2 rounded border border-border bg-background text-sm" />
             {!chocaConAnterior && (
@@ -115,7 +115,7 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
             )}
           </div>
           <div>
-            <label htmlFor="cambiar-fecha-pago" className="text-xs text-muted-foreground">Fecha de pago</label>
+            <label htmlFor="cambiar-fecha-pago" className="text-[11px] text-muted-foreground">Fecha de pago</label>
             <input id="cambiar-fecha-pago" type="date" value={fechaPago} onChange={(e) => setFechaPago(e.target.value)}
               className="w-full h-9 px-2 rounded border border-border bg-background text-sm" />
           </div>
@@ -151,9 +151,9 @@ export default function EditarFechasDialog({ invoice, onClose, onSaved }: { invo
           )}
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button onClick={() => guardar(false)} disabled={working || (!fechaEmision && !fechaPago) || bloqueada || !!ofertaVigente}
-            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <CalendarBlank size={14} weight="bold" /> {working && !ofertaVigente ? 'Guardando…' : 'Guardar fecha'}
           </button>
         </div>

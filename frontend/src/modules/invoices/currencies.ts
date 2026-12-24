@@ -36,7 +36,7 @@ export const fmtMoneda = (importe: number | string | null | undefined, code?: st
   const n = Number(importe || 0);
   const cur = code || 'EUR';
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: cur }).format(n);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: cur }).format(n);
   } catch {
     return `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
   }

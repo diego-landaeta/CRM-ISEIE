@@ -107,7 +107,7 @@ export default function WebhooksTab({ project }: { project: Project | null | und
         <button
           onClick={() => setCreating(true)}
           aria-label="Nuevo webhook"
-          className="flex items-center gap-1 h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="flex items-center gap-1 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo webhook</span>
         </button>
@@ -158,7 +158,7 @@ function WebhookCard({ token, onEdit, onDelete }: { token: WebhookToken; onEdit:
           <button
             onClick={onDelete}
             aria-label="Eliminar webhook"
-            className="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-destructive-soft text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40"
+            className="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/40"
           >
             <Trash size={14} />
           </button>
@@ -180,7 +180,7 @@ function WebhookCard({ token, onEdit, onDelete }: { token: WebhookToken; onEdit:
           : 'No avisa a nadie por correo: las solicitudes se ven en la lista.'}
       </p>
       {Object.keys(token.field_mapping || {}).length > 0 && (
-        <pre className="text-[11px] p-2 bg-muted/30 rounded overflow-x-auto">{JSON.stringify(token.field_mapping, null, 2)}</pre>
+        <pre className="text-[10px] p-2 bg-muted/30 rounded overflow-x-auto">{JSON.stringify(token.field_mapping, null, 2)}</pre>
       )}
     </div>
   );
@@ -262,7 +262,7 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
 
           {/* El aviso sin datos (#714): la solicitud se queda en el CRM y el correo solo avisa. */}
           <div className="space-y-1">
-            <label htmlFor="webhook-aviso-emails" className="text-xs font-bold uppercase text-muted-foreground">Avisar por correo a</label>
+            <label htmlFor="webhook-aviso-emails" className="text-[11px] font-bold uppercase text-muted-foreground">Avisar por correo a</label>
             <input id="webhook-aviso-emails" value={avisos} onChange={e => setAvisos(e.target.value)} placeholder="admisiones@tucampus.com, otra@tucampus.com" className="w-full h-9 px-3 rounded-lg border border-border bg-muted/30 focus:outline-none focus:ring-2 focus:ring-primary/40" />
             <p className="text-xs text-muted-foreground">
               El aviso dice solo que ha llegado una solicitud, el curso y su número, con un botón a la ficha. <strong>Sin nombre, sin DNI y sin adjuntos</strong>: los datos y los documentos se quedan en el CRM. Separa los correos con comas; vacío, no avisa a nadie.
@@ -271,7 +271,7 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
 
           {url && (
             <div className="p-3 rounded-xl bg-muted/30 border border-border space-y-2">
-              <p className="text-xs font-bold uppercase text-muted-foreground">URL del webhook</p>
+              <p className="text-[11px] font-bold uppercase text-muted-foreground">URL del webhook</p>
               <div className="flex gap-2">
                 <code className="flex-1 p-2 bg-card rounded text-[11px] overflow-x-auto break-all">{url}</code>
                 <button
@@ -293,9 +293,9 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
                   <p className="text-xs text-muted-foreground">Estilo Make/Zapier: pulsa "Esperar payload", manda una petición de prueba al URL, y los campos aparecen para mapear con un click.</p>
                 </div>
                 {!listening ? (
-                  <button onClick={startListening} className="h-8 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40">Esperar payload</button>
+                  <button onClick={startListening} className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40">Esperar payload</button>
                 ) : (
-                  <button onClick={stopListening} className="h-9 px-3 rounded-lg bg-warning text-white text-xs font-bold whitespace-nowrap animate-pulse focus:outline-none focus:ring-2 focus:ring-warning/40">Escuchando... (cancelar)</button>
+                  <button onClick={stopListening} className="h-9 px-3 rounded-lg bg-amber-500 text-white text-xs font-bold whitespace-nowrap animate-pulse focus:outline-none focus:ring-2 focus:ring-amber-500/40">Escuchando... (cancelar)</button>
                 )}
               </div>
               {listening && <p className="text-xs text-warning mt-2">→ Manda ahora un POST de prueba al URL de arriba con tu sistema externo o curl.</p>}
@@ -309,22 +309,22 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
 
           {samplePayload && (
             <div>
-              <p className="text-xs font-bold uppercase text-muted-foreground mb-2">Payload capturado · Click en un campo para mapearlo</p>
+              <p className="text-[11px] font-bold uppercase text-muted-foreground mb-2">Payload capturado · Click en un campo para mapearlo</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="border border-border rounded-xl p-3 bg-muted/10 max-h-64 overflow-y-auto">
                   <PayloadTree obj={samplePayload} path="" onSelect={(path) => setMapPath(path)} mapping={mapping} />
                 </div>
                 <div className="border border-border rounded-xl p-3 space-y-2">
-                  <p className="text-xs font-bold uppercase text-muted-foreground">Mapping CRM</p>
+                  <p className="text-[11px] font-bold uppercase text-muted-foreground">Mapping CRM</p>
                   {MATRICULA_TARGETS.map(t => (
                     <div key={t.key} className="flex items-center gap-2 text-xs">
                       <span className="w-32 font-bold">{t.label}</span>
-                      <code className="flex-1 px-2 py-1 bg-muted/40 rounded text-[11px]">{mapping[t.key] || '(sin mapear)'}</code>
+                      <code className="flex-1 px-2 py-1 bg-muted/40 rounded text-[10px]">{mapping[t.key] || '(sin mapear)'}</code>
                       {mapping[t.key] && (
                         <button
                           onClick={() => { const m = { ...mapping }; delete m[t.key]; setMapping(m); }}
                           aria-label={`Quitar mapping de ${t.label}`}
-                          className="text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40 rounded"
+                          className="text-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/40 rounded"
                         >
                           <X size={12} />
                         </button>
@@ -338,7 +338,7 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
 
           {!samplePayload && (
             <div>
-              <p className="text-xs font-bold uppercase text-muted-foreground mb-1">Mapping manual (opcional)</p>
+              <p className="text-[11px] font-bold uppercase text-muted-foreground mb-1">Mapping manual (opcional)</p>
               <p className="text-xs text-muted-foreground mb-2">Si no quieres usar la captura, escribe el JSON directamente.</p>
               <textarea defaultValue={JSON.stringify(mapping, null, 2)} onBlur={e => { try { setMapping(JSON.parse(e.target.value || '{}')); } catch {} }} rows={5} className="w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary/40" />
             </div>
@@ -347,7 +347,7 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
           <label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} /> Activo</label>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <button onClick={onClose} className="h-9 px-4 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">Cancelar</button>
-            <button onClick={save} className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">Guardar</button>
+            <button onClick={save} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">Guardar</button>
           </div>
         </div>
       </div>
@@ -388,7 +388,7 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
         className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
         title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
       >
-        archivo{obj.nombre ? `: ${String(obj.nombre).slice(0, 60)}` : ''}{usedAs && ` ← ${usedAs}`}
+        📎 archivo{obj.nombre ? `: ${String(obj.nombre).slice(0, 60)}` : ''}{usedAs && ` ← ${usedAs}`}
       </button>
     );
   }
@@ -397,7 +397,7 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
     return (
       <button
         onClick={() => onSelect(path)}
-        className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
+        className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : ''}`}
         title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
       >
         {String(obj).slice(0, 80)}{usedAs && ` ← ${usedAs}`}
@@ -408,11 +408,11 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
     return (
       <ul className="ml-3 space-y-0.5">
         {obj.slice(0, 5).map((v, i) => (
-          <li key={i} className="text-xs">
+          <li key={i} className="text-[11px]">
             <span className="text-muted-foreground">[{i}]:</span> <PayloadTree obj={v} path={`${path}.${i}`.replace(/^\./, '')} onSelect={onSelect} mapping={mapping} />
           </li>
         ))}
-        {obj.length > 5 && <li className="text-xs text-muted-foreground italic">... +{obj.length - 5} más</li>}
+        {obj.length > 5 && <li className="text-[10px] text-muted-foreground italic">... +{obj.length - 5} más</li>}
       </ul>
     );
   }
@@ -421,7 +421,7 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
       {Object.entries(obj).map(([k, v]) => {
         const childPath = path ? `${path}.${k}` : k;
         return (
-          <li key={k} className="text-xs">
+          <li key={k} className="text-[11px]">
             <span className="font-bold text-foreground">{k}:</span> <PayloadTree obj={v} path={childPath} onSelect={onSelect} mapping={mapping} />
           </li>
         );

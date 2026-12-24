@@ -48,7 +48,7 @@ describe('Producto (#106)', () => {
     const campos = [...container.querySelectorAll('input:not([type=file]):not([type=checkbox]), textarea')];
     expect(campos.length).toBeGreaterThan(15);
     for (const c of campos) {
-      expect(c.className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+      expect(c.className).toMatch(/bg-muted\/50/);
       // Con su etiqueta enlazada (o, en las de contenido, su aria-label).
       expect(c.labels?.length > 0 || Boolean(c.getAttribute('aria-label')), c.outerHTML.slice(0, 80)).toBe(true);
     }

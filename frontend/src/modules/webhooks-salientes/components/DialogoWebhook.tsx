@@ -142,7 +142,7 @@ export default function DialogoWebhook({
                   </label>
                 ))}
               </div>
-              <p className="mt-1 px-1 text-xs text-muted-foreground">
+              <p className="mt-1 px-1 text-[11px] text-muted-foreground">
                 Al apuntar un cobro con esta forma de pago. Con tarjeta, Stripe, efectivo, Bizum o PayPal no se envía nunca.
               </p>
             </fieldset>

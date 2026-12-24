@@ -60,7 +60,7 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{name}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[10px] text-muted-foreground">
             {isOtherTyping ? (
             <span className="text-success font-medium">escribiendo...</span>
             ) : (
@@ -89,7 +89,7 @@ export default function ChatPanel({ conversation, messages, loading, currentUser
             <div key={m.id}>
               {showDate && (
                 <div className="flex justify-center my-4">
-                  <span className="text-[11px] bg-muted/60 text-muted-foreground px-3 py-1 rounded-full font-medium">
+                  <span className="text-[10px] bg-muted/60 text-muted-foreground px-3 py-1 rounded-full font-medium">
                     {new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}
                   </span>
                 </div>

@@ -44,8 +44,8 @@ describe('Secuencias de email (#106)', () => {
     await nueva();
     const plantilla = screen.getByRole('combobox', { name: 'Plantilla del paso 1' });
     expect(plantilla.closest('div.min-w-0').textContent).toMatch(/^Plantilla/);
-    // El tamaño de siempre (h-8 desde el rediseño, gemela de CRM#1441), no el pequeño (h-7) de antes.
-    expect(plantilla.className).toMatch(/\bh-8\b/);
+    // El tamaño de siempre (h-9), no el pequeño (h-7) de antes.
+    expect(plantilla.className).toMatch(/\bh-9\b/);
     expect(plantilla.className).not.toMatch(/\bh-7\b/);
     expect(document.querySelector('label[for="paso-0-plantilla"]')).toBeTruthy();
   });

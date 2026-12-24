@@ -153,8 +153,7 @@ describe('la ficha: el botón de «Hecha» para quien la lleva', () => {
 });
 
 describe('el menú: «Historial de tareas» en lugar de «Por revisar»', () => {
-  // Con el menú corto (CRM-ISEIE#1030) va como pestaña de «Hoy › Tareas»: se mira también dentro.
-  const entradas = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => [i, ...(i.children || [])]));
+  const entradas = NAV_SECTIONS.flatMap((s) => s.items);
   it('sale «Historial de tareas» con «Ver su tablero», y «Por revisar» ya no está', () => {
     const h = entradas.find((i) => i.to === '/tareas/historial');
     expect(h?.label).toBe('Historial de tareas');

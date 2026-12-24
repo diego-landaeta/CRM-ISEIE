@@ -58,7 +58,7 @@ describe('la tarjeta de la ficha, en producción', () => {
     render(<LinksDePagoCard projectId={1} leadId={3} />);
     expect(await screen.findByText('Pendiente')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Crear link de pago/ })).toBeTruthy();
-    expect(screen.queryByText(/^en pruebas$/i)).toBeNull();
+    expect(screen.queryByText('PRUEBAS')).toBeNull();
   });
 
   it('con los links apagados en el servidor: no sale ni pide nada, aunque tenga permiso', () => {
@@ -83,7 +83,7 @@ describe('Integraciones › Links de pago, en producción', () => {
     permisos.mapa = { 'integrations.view': true, 'links_pago.configurar': true };
     render(<IntegrationsPage />);
     const titulo = await screen.findByRole('heading', { name: /Links de pago/ });
-    expect(titulo.textContent).not.toMatch(/en pruebas/i);
+    expect(titulo.textContent).not.toMatch(/PRUEBAS/);
     await vi.waitFor(() => expect(get).toHaveBeenCalledWith('/integrations/stripe_links?projectId=1'));
   });
 

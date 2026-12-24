@@ -229,7 +229,7 @@ describe('el listado sigue a la cabecera', () => {
     );
     const listado = await screen.findByRole('button', { name: /Listado/ });
     expect(screen.queryByRole('button', { name: /Webhooks/ })).toBeNull();
-    expect(listado.className).toContain('border-foreground');
+    expect(listado.className).toContain('border-primary');
     expect(screen.queryByText('Elige un campus')).toBeNull();
     roles.value = ['superadmin'];
   });

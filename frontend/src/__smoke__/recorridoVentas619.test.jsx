@@ -125,7 +125,7 @@ describe('los pasos del recorrido de Ventas', () => {
     for (const p of VENTAS.pasos.filter((x) => x.donde)) {
       const n = nombreDe(p.donde);
       expect(n, `«${p.donde}» no es un data-recorrido`).toBeTruthy();
-      expect(codigo, `falta ${n}`).toMatch(new RegExp(`(data-)?recorrido="${n}"`));
+      expect(codigo, `falta ${n}`).toMatch(new RegExp(`data-recorrido="${n}"`));
     }
   });
 

@@ -101,7 +101,7 @@ export default function SelectorDeSesion({
           {/* Cerrar al pulsar fuera, que es lo que hace todo el mundo. */}
           <div className="fixed inset-0 z-40" onClick={() => setAbierto(false)} />
           <div className="absolute z-50 mt-1 w-72 max-h-80 overflow-y-auto rounded-md border border-border bg-card shadow-lg">
-            <p className="px-3 py-2 text-xs text-muted-foreground border-b border-border">
+            <p className="px-3 py-2 text-[11px] text-muted-foreground border-b border-border">
               {enlazadas} de {conDerecho.length} tienen su número enlazado
             </p>
             {visibles.map((u) => {
@@ -163,7 +163,7 @@ export default function SelectorDeSesion({
                 porque estan apagados» y «falta gente y no se sabe por que», que
                 es lo que costo la #68. */}
             {apagados > 0 && (
-              <p className="px-3 py-2 text-xs text-muted-foreground border-t border-border">
+              <p className="px-3 py-2 text-[11px] text-muted-foreground border-t border-border">
                 {apagados === 1
                   ? '1 persona más no usa el WhatsApp del CRM'
                   : `${apagados} personas más no usan el WhatsApp del CRM`}
@@ -174,14 +174,14 @@ export default function SelectorDeSesion({
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); setConBajas(true); }}
-                className="w-full text-left px-3 py-2 text-xs text-muted-foreground hover:bg-muted/50 border-t border-border"
+                className="w-full text-left px-3 py-2 text-[11px] text-muted-foreground hover:bg-muted/50 border-t border-border"
               >
                 Mostrar quien ya no trabaja aquí
               </button>
             )}
             {conBajas && bajas.length > 0 && (
               <>
-                <p className="px-3 py-2 text-xs text-muted-foreground border-t border-border">
+                <p className="px-3 py-2 text-[11px] text-muted-foreground border-t border-border">
                   Ya no trabajan aquí
                 </p>
                 {bajas.map((u) => (
@@ -194,7 +194,7 @@ export default function SelectorDeSesion({
                     <span className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/30" />
                     <span className="flex-1 min-w-0">
                       <span className="block text-sm truncate">{u.nombre}</span>
-                      <span className="block text-xs text-muted-foreground truncate">Ya no trabaja aquí · {u.role}</span>
+                      <span className="block text-[11px] text-muted-foreground truncate">Ya no trabaja aquí · {u.role}</span>
                     </span>
                   </button>
                 ))}

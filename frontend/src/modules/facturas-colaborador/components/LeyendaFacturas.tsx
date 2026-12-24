@@ -52,11 +52,11 @@ export default function LeyendaFacturas({ conEnlace = false }: {
   conEnlace?: boolean;
 }) {
   return (
-    <details open className="border-b border-border bg-card px-4 py-3 text-sm lg:px-6" data-testid="leyenda-facturas" data-recorrido="facturas-colab-leyenda">
+    <details open className="rounded-lg border border-border bg-card px-4 py-3 text-sm" data-testid="leyenda-facturas" data-recorrido="facturas-colab-leyenda">
       <summary className="cursor-pointer select-none font-semibold">Qué significa cada cosa</summary>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <section className="min-w-0 space-y-2">
-          <h3 className="text-xs font-semibold text-muted-foreground">Los botones de cada fila</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Los botones de cada fila</h3>
           <ul className="space-y-1.5">
             {(Object.keys(ACCION) as Accion[]).map((k) => {
               const { Icono, rotulo, explica } = ACCION[k];
@@ -73,7 +73,7 @@ export default function LeyendaFacturas({ conEnlace = false }: {
           <p className="text-xs text-muted-foreground">Cada botón sale solo cuando se puede usar: por ejemplo, «Marcar pagada» solo con la factura recibida.</p>
         </section>
         <section className="min-w-0 space-y-2">
-          <h3 className="text-xs font-semibold text-muted-foreground">Columna Factura</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Columna Factura</h3>
           <ul className="space-y-1.5">
             {(Object.keys(ESTADO) as EstadoFactura[]).map((e) => (
               <li key={e} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">

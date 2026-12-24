@@ -68,9 +68,9 @@ export default function EnvioFacturaDialog({ conversionId, cliente, onClose, onG
             : <p className="text-sm text-muted-foreground">Cargando…</p>}
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button type="button" onClick={onClose} disabled={guardando} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button type="button" onClick={onClose} disabled={guardando} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button type="button" onClick={guardar} disabled={guardando || !datos}
-            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
         </div>

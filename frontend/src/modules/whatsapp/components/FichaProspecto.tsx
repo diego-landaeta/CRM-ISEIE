@@ -297,7 +297,7 @@ export default function FichaProspecto({
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground mb-2">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
                     Últimas interacciones
                   </p>
                   {datos.interacciones?.length ? (
@@ -354,7 +354,7 @@ export default function FichaProspecto({
                                  resize-y focus:outline-none focus:border-primary"
                     />
                     <div className="flex items-center justify-between gap-2 mt-1.5">
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-[11px] text-muted-foreground">
                         {tipo === 'nota' ? 'La nota no cuenta como contacto' : 'Cuenta como contacto'} · Ctrl + Enter
                       </span>
                       <button

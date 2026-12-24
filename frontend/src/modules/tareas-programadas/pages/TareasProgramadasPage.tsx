@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { MagnifyingGlass, ArrowCounterClockwise, CheckCircle, WarningCircle, Clock, Power, Question } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Button } from '@/shared/components/ui/button';
-import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { tareasProgramadasApi, type TareaProgramada, type CambiosTarea, type Origen, type Modulo } from '../api/tareasProgramadas.api';
@@ -22,7 +20,7 @@ const ORIGEN: Record<Origen, string> = { pantalla: 'del CRM', servidor: 'del ser
 function Procedencia({ o, variable }: { o: Origen; variable?: string | null }) {
   return (
     <span title={o === 'servidor' && variable ? `Fijado en el servidor: ${variable} en el .env` : undefined}
-      className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-xs font-medium ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+      className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold whitespace-nowrap ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
       {o === 'servidor' ? 'fijado en el servidor' : ORIGEN[o]}
     </span>
   );
@@ -94,12 +92,12 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
   const alPulsar = (e: KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } };
 
   return (
-    <li className="border-b border-border/60 px-4 py-3 last:border-b-0 lg:px-6" data-tarea={t.nombre}>
+    <li className="py-3 border-t border-border first:border-t-0" data-tarea={t.nombre}>
       <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-[220px] flex-1">
-          <p className="text-sm font-medium">{t.titulo}</p>
+        <div className="flex-1 min-w-[220px]">
+          <p className="text-sm font-semibold">{t.titulo}</p>
           {t.frase && <p className="text-xs text-muted-foreground">{t.frase}</p>}
-          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <p className="text-xs text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5">
             {t.apagada.valor
               ? <span className="inline-flex items-center gap-1"><Power size={12} /> Apagada</span>
               : ultima
@@ -110,14 +108,14 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
             {t.corriendo && <span>· corriendo ahora</span>}
           </p>
           {t.modulo && !t.modulo.encendido && !t.apagada.valor && (
-            <p className="flex items-start gap-1 text-xs text-warning-soft-foreground" data-testid={`modulo-apagado-${t.nombre}`}>
+            <p className="text-[11px] text-warning-soft-foreground flex items-start gap-1" data-testid={`modulo-apagado-${t.nombre}`}>
               <WarningCircle size={12} weight="fill" className="mt-0.5 flex-shrink-0" /> Su módulo ({t.modulo.clave}) está apagado: no da la vuelta hasta que lo enciendan arriba.
             </p>
           )}
-          {t.cambiadoPor && <p className="text-xs text-tenue">Cambiada en el CRM por {t.cambiadoPor} {hace(t.cambiadoAt)}.</p>}
+          {t.cambiadoPor && <p className="text-[11px] text-muted-foreground">Cambiada en el CRM por {t.cambiadoPor} {hace(t.cambiadoAt)}.</p>}
         </div>
 
-        <div className="flex flex-col items-end gap-2 text-xs">
+        <div className="flex flex-col gap-2 items-end text-xs">
           <label className="inline-flex items-center gap-2">
             <Procedencia o={t.apagada.origen} variable={t.apagada.variable} />
             <span className="font-medium">{encendida ? 'Encendida' : 'Apagada'}</span>
@@ -126,7 +124,7 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               onChange={(e) => enviar({ apagada: !e.target.checked }, e.target.checked ? 'Tarea encendida' : 'Tarea apagada')} />
             {t.apagada.origen === 'pantalla' && puedeCambiar && (
               <button type="button" onClick={() => enviar({ apagada: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
-                className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+                className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>
             )}
           </label>
 
@@ -137,18 +135,18 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               <input type="number" min={1} max={t.cada.maxMinutos ?? 10080} value={minutos} onChange={(e) => setMinutos(e.target.value)} onKeyDown={alPulsar}
                 aria-invalid={!!aviso && cambioRitmo}
                 disabled={!puedeCambiar || guardando} aria-label={`${t.titulo}: cada cuántos minutos`}
-                className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                className="h-7 w-20 px-2 rounded-md border border-border bg-background tabular-nums" />
               min
             </label>
-            <span className="whitespace-nowrap text-tenue">({ritmo(t.cada.minutos)})</span>
+            <span className="text-muted-foreground whitespace-nowrap">({ritmo(t.cada.minutos)})</span>
             {t.cada.maxMinutos === 60 && (
-              <span className="whitespace-nowrap text-tenue" title="Sale a una hora fija: con un ritmo más lento podría saltarse su hora">
+              <span className="text-muted-foreground whitespace-nowrap" title="Sale a una hora fija: con un ritmo más lento podría saltarse su hora">
                 (como mucho 60, sale a su hora)
               </span>
             )}
             {t.cada.origen === 'pantalla' && puedeCambiar && (
               <button type="button" onClick={() => enviar({ cada_minutos: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
-                className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+                className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>
             )}
           </div>
 
@@ -160,12 +158,12 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
                 <input type="number" min={0} max={23} value={horas[h.variable] ?? ''} disabled={!puedeCambiar || guardando}
                   onChange={(e) => setHoras((x) => ({ ...x, [h.variable]: e.target.value }))} onKeyDown={alPulsar}
                   aria-label={`${t.titulo}: ${h.etiqueta}`}
-                  className="h-7 w-16 rounded-[7px] border border-border bg-card px-2 text-sm tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                  className="h-7 w-16 px-2 rounded-md border border-border bg-background tabular-nums" />
                 h
               </label>
               {h.origen === 'pantalla' && puedeCambiar && (
                 <button type="button" onClick={() => enviar({ horas: { [h.variable]: null } }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
-                  className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+                  className="p-1 rounded hover:bg-muted"><ArrowCounterClockwise size={12} /></button>
               )}
             </div>
           ))}
@@ -174,9 +172,10 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
             <p role="alert" className="text-destructive">{aviso}</p>
           )}
           {puedeCambiar && hayCambios && (
-            <Button size="sm" disabled={guardando || !!aviso} onClick={guardar}>
+            <button type="button" disabled={guardando || !!aviso} onClick={guardar}
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground font-semibold disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar'}
-            </Button>
+            </button>
           )}
         </div>
       </div>
@@ -224,9 +223,8 @@ export default function TareasProgramadasPage() {
   const apagadas = (tareas || []).filter((t) => t.apagada.valor).length;
   const fallando = (tareas || []).filter((t) => t.ultima && !t.ultima.ok && !t.apagada.valor).length;
 
-  // Rediseño CRM#1441: de borde a borde, sin tarjetas; los módulos y las tareas, cada uno en su sección.
   return (
-    <Pantalla>
+    <div className="space-y-5 pb-8">
       <PageHeader
         title="Módulos y tareas programadas"
         subtitle={tareas
@@ -234,13 +232,13 @@ export default function TareasProgramadasPage() {
           : 'Qué está encendido y lo que el CRM hace solo, cada cierto tiempo'}
       />
 
-      <div className="border-b border-border px-4 py-2.5 text-sm lg:px-6">
+      <div className="bg-card border border-border rounded-lg p-4 text-xs">
         <button type="button" onClick={() => setVerAyuda(!verAyuda)} aria-expanded={verAyuda}
           className="inline-flex items-center gap-1.5 text-primary hover:underline">
           <Question size={12} weight="bold" /> {verAyuda ? 'Ocultar' : 'Cómo funciona'}
         </button>
         {verAyuda && (
-          <ol className="mt-2 max-w-4xl list-inside list-decimal space-y-1.5 text-muted-foreground">
+          <ol className="list-decimal list-inside space-y-1.5 mt-2 text-muted-foreground">
             <li>Arriba, los <strong>módulos</strong>: partes enteras del CRM que se encienden o se apagan (lo que aún está en pruebas, como el cobro automático, y los interruptores como Monitask o las disputas de Stripe). Apagado, un módulo contesta «no encontrado» y sus tareas no corren. Cada cambio pide confirmación.</li>
             <li>Cada fila de abajo es una tarea que el CRM hace solo: leer correos, avisar de prospectos sin tocar, sincronizar Stripe… Dice cuándo dio su última vuelta y si fue bien.</li>
             <li>El interruptor la enciende o la apaga, y «Cada» cambia cada cuántos minutos da la vuelta. Las que mandan avisos a una hora, además, tienen su hora. Vale al momento, sin reiniciar.</li>
@@ -251,10 +249,10 @@ export default function TareasProgramadasPage() {
         )}
       </div>
 
-      {error && <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">No se han podido cargar las tareas: {error}</p>}
-      {!tareas && !error && <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
+      {error && <p role="alert" className="text-sm text-destructive">No se han podido cargar las tareas: {error}</p>}
+      {!tareas && !error && <p className="text-sm text-muted-foreground">Cargando…</p>}
       {tareas && tareas.length === 0 && (
-        <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">Este servidor no tiene tareas programadas (en pruebas automáticas o recién arrancado).</p>
+        <p className="text-sm text-muted-foreground">Este servidor no tiene tareas programadas (en pruebas automáticas o recién arrancado).</p>
       )}
 
       {modulos.length > 0 && (
@@ -265,30 +263,29 @@ export default function TareasProgramadasPage() {
       {tareas && tareas.length > 0 && (
         // El título y la búsqueda, junto a la lista que filtra (QA de CRM-ISEIE#1000):
         // arriba del todo parecía que buscaba también en los módulos.
-        <Seccion
-          titulo="Tareas programadas"
-          sinRelleno
-          accion={(
-            <div className="relative w-40 sm:w-64">
-              <MagnifyingGlass size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-tenue" aria-hidden="true" />
+        <section aria-labelledby="titulo-tareas" className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="titulo-tareas" className="text-sm font-semibold">Tareas programadas</h2>
+            <div className="relative w-full sm:max-w-sm">
+              <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar una tarea" aria-label="Buscar una tarea"
-                className="h-8 w-full rounded-[7px] border border-border bg-card pl-8 pr-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
+                className="h-9 w-full pl-8 pr-3 rounded-md border border-border bg-card text-sm" />
             </div>
-          )}
-        >
+          </div>
           {vistas.length === 0 && (
-            <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Ninguna tarea con «{busca.trim()}».</p>
+            <p className="text-sm text-muted-foreground">Ninguna tarea con «{busca.trim()}».</p>
           )}
-          {vistas.length > 0 && (
-            <ul>
-              {vistas.map((t) => (
-                <Fila key={t.nombre} t={t} puedeCambiar={puedeCambiar}
-                  onCambio={(nueva) => setTareas((xs) => (xs || []).map((x) => (x.nombre === nueva.nombre ? nueva : x)))} />
-              ))}
-            </ul>
-          )}
-        </Seccion>
+        </section>
       )}
-    </Pantalla>
+
+      {vistas.length > 0 && (
+        <ul className="bg-card border border-border rounded-lg px-4">
+          {vistas.map((t) => (
+            <Fila key={t.nombre} t={t} puedeCambiar={puedeCambiar}
+              onCambio={(nueva) => setTareas((xs) => (xs || []).map((x) => (x.nombre === nueva.nombre ? nueva : x)))} />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }

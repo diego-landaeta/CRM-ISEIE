@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowClockwise, ArrowDown, ArrowUp, Archive, ArrowCounterClockwise, Check, Lock, PencilSimple, Plus, Users, X,
 } from '@phosphor-icons/react';
@@ -8,8 +9,6 @@ import { Button } from '@/shared/components/ui/button';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { inputClass } from '@/shared/lib/ui';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import Pestanas from '@/shared/components/ui/Pestanas';
 import * as tasksApi from '../api/tasks.api';
 import { BOARD_COLORS, boardColor } from '../lib/taskUi';
 import type { Assignee, TaskArea, TaskColumn, TaskExternalProject } from '../types';
@@ -21,6 +20,12 @@ type Pestana = 'columnas' | 'areas' | 'proyectos' | 'equipos' | 'github';
 const COLORES = Object.entries(BOARD_COLORS).map(([value, c]) => ({ value, label: c.label }));
 const errorDe = (err: unknown) => (err instanceof Error && err.message) ? err.message : 'Inténtalo de nuevo.';
 const fallo = (titulo: string, err: unknown) => toast({ title: titulo, description: errorDe(err), variant: 'destructive' });
+
+// La vuelta al tablero, encima del título. En MultiCRM la pinta el propio
+// PageHeader (`backTo`); el de ISEIE no la tiene y se le pasa como `breadcrumbs`.
+const VOLVER = (
+  <Link to="/tareas" className="text-xs text-muted-foreground hover:text-foreground">← Tablero</Link>
+);
 
 /** «Bloqueada (cliente)» → «bloqueada_cliente»: la clave que guarda la tarea. */
 function claveDe(nombre: string): string {
@@ -34,28 +39,27 @@ function claveDe(nombre: string): string {
  */
 export default function TaskBoardConfigPage() {
   const { can } = usePermission();
+  const navigate = useNavigate();
   const [pestana, setPestana] = useState<Pestana>('columnas');
 
   if (!can('tasks.manage')) {
     return (
-      <Pantalla>
-        <PageHeader title="Configurar tablero" backTo="/tareas" backLabel="Tablero" />
-        <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">
+      <div className="space-y-4">
+        <PageHeader title="Configurar tablero" breadcrumbs={VOLVER} />
+        <div className="bg-card border border-border rounded-lg p-8 text-center text-sm text-muted-foreground">
           Configurar el tablero necesita el permiso «Tareas · configurar» (Configuración › Roles).
-        </p>
-      </Pantalla>
+        </div>
+      </div>
     );
   }
 
   return (
-    // De borde a borde, sin tarjetas (rediseño CRM#1441): las pestañas arriba y cada
-    // parte en franjas separadas por una línea fina.
-    <Pantalla>
+    <div className="space-y-4">
       <PageHeader
         title="Configurar tablero"
         subtitle="Columnas, áreas y proyectos propios del Equipo de Desarrollo"
-        backTo="/tareas"
-        backLabel="Tablero"
+        breadcrumbs={VOLVER}
+        actions={<Button variant="outline" size="sm" className="h-9" onClick={() => navigate('/tareas')}>Volver al tablero</Button>}
       />
       <div role="tablist" aria-label="Qué configurar" className="inline-flex max-w-full overflow-x-auto bg-muted p-0.5 rounded-md text-sm">
         {([['columnas', 'Columnas'], ['areas', 'Áreas'], ['proyectos', 'Proyectos propios'],
@@ -73,7 +77,7 @@ export default function TaskBoardConfigPage() {
       {pestana === 'proyectos' && <Proyectos />}
       {pestana === 'equipos' && can('tasks.manage_teams') && <EquiposConfig />}
       {pestana === 'github' && can('tasks.github') && <GithubConfig />}
-    </Pantalla>
+    </div>
   );
 }
 
@@ -103,14 +107,14 @@ function Estado({ cargando, error, vacio, onRetry, children }: {
 }) {
   if (error) {
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">
-        <p className="font-semibold">No se pudo cargar</p>
-        <p>{error}</p>
-        <Button size="sm" variant="outline" onClick={onRetry}><ArrowClockwise size={14} /> Reintentar</Button>
+      <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft text-destructive-soft-foreground p-6 text-center space-y-3">
+        <p className="text-sm font-semibold">No se pudo cargar</p>
+        <p className="text-xs">{error}</p>
+        <Button size="sm" variant="outline" onClick={onRetry}><ArrowClockwise size={14} className="mr-1.5" /> Reintentar</Button>
       </div>
     );
   }
-  if (cargando && vacio) return <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>;
+  if (cargando && vacio) return <p className="py-8 text-center text-sm text-muted-foreground">Cargando…</p>;
   return <>{children}</>;
 }
 
@@ -135,7 +139,7 @@ async function intercambiar<T extends { id: number; sort_order: number }>(
 }
 
 function Archivada() {
-  return <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Archivada</span>;
+  return <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Archivada</span>;
 }
 
 /** Fila editable: nombre y color, guardar o cancelar. */
@@ -156,8 +160,8 @@ function EditarNombreColor({ nombre, color, onGuardar, onCancelar, extra }: {
       <input value={n} onChange={(e) => setN(e.target.value)} maxLength={150} aria-label="Nombre" className={`${inputClass} flex-1 min-w-[10rem]`} autoFocus />
       <Select<string> value={c} onChange={setC} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
       {extra}
-      <Button type="submit" disabled={!n.trim() || guardando}><Check size={14} /> Guardar</Button>
-      <Button type="button" variant="ghost" size="icon" onClick={onCancelar} aria-label="Cancelar"><X size={14} /></Button>
+      <Button type="submit" size="sm" className="h-9" disabled={!n.trim() || guardando}><Check size={14} className="mr-1" /> Guardar</Button>
+      <Button type="button" size="sm" variant="ghost" className="h-9" onClick={onCancelar}><X size={14} /></Button>
     </form>
   );
 }
@@ -200,21 +204,21 @@ function Columnas() {
   }
 
   return (
-    <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
+    <section className="space-y-3">
+      <p className="text-sm text-muted-foreground">
         Las 4 fijas no se archivan: «En revisión» es donde el programador deja lo suyo para que lo cierre su supervisor y «Hecha» la que cierra.
         Una columna con tareas tampoco: primero hay que moverlas.
       </p>
-      <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <form onSubmit={crear} className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} placeholder="Nueva columna, p. ej. «Bloqueada»"
-          aria-label="Nombre de la columna" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
-        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
-        <Button type="submit" disabled={!claveDe(nombre)}><Plus size={14} /> Añadir</Button>
+          aria-label="Nombre de la columna" className={`${inputClass} flex-1 min-w-[12rem]`} />
+        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
+        <Button type="submit" size="sm" className="h-9" disabled={!claveDe(nombre)}><Plus size={14} className="mr-1" /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
-        <ul>
+        <ul className="bg-card border border-border rounded-lg divide-y divide-border">
           {activas.map((c, i) => (
-            <li key={c.id} className="flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2 lg:px-6">
+            <li key={c.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
               {editando === c.id ? (
                 <EditarNombreColor nombre={c.name} color={c.color} onCancelar={() => setEditando(null)}
                   onGuardar={async (n, col) => {
@@ -226,22 +230,22 @@ function Columnas() {
                   <Punto color={c.color} />
                   <span className="flex-1 text-sm font-medium">{c.name}</span>
                   {c.is_system && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground" title="Columna fija"><Lock size={12} /> Fija</span>}
-                  <Button size="icon" variant="ghost" disabled={i === 0} onClick={() => mover(i, -1)} aria-label={`Subir ${c.name}`}><ArrowUp size={14} /></Button>
-                  <Button size="icon" variant="ghost" disabled={i === activas.length - 1} onClick={() => mover(i, 1)} aria-label={`Bajar ${c.name}`}><ArrowDown size={14} /></Button>
-                  <Button size="icon" variant="ghost" onClick={() => setEditando(c.id)} aria-label={`Renombrar ${c.name}`}><PencilSimple size={14} /></Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} onClick={() => mover(i, -1)} aria-label={`Subir ${c.name}`}><ArrowUp size={14} /></Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === activas.length - 1} onClick={() => mover(i, 1)} aria-label={`Bajar ${c.name}`}><ArrowDown size={14} /></Button>
+                  <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditando(c.id)} aria-label={`Renombrar ${c.name}`}><PencilSimple size={14} /></Button>
                   {!c.is_system && (
-                    <Button size="icon" variant="ghost" onClick={() => archivar(c)} aria-label={`Archivar ${c.name}`}><Archive size={14} /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => archivar(c)} aria-label={`Archivar ${c.name}`}><Archive size={14} /></Button>
                   )}
                 </>
               )}
             </li>
           ))}
           {archivadas.map((c) => (
-            <li key={c.id} className="flex items-center gap-2 border-b border-border/60 px-4 py-2 lg:px-6 opacity-70">
+            <li key={c.id} className="flex items-center gap-2 px-3 py-2 opacity-70">
               <Punto color={c.color} />
               <span className="flex-1 text-sm">{c.name}</span>
               <Archivada />
-              <Button size="sm" variant="ghost" onClick={() => recuperar(c)}><ArrowCounterClockwise size={14} /> Recuperar</Button>
+              <Button size="sm" variant="ghost" className="h-8" onClick={() => recuperar(c)}><ArrowCounterClockwise size={14} className="mr-1" /> Recuperar</Button>
             </li>
           ))}
         </ul>
@@ -301,21 +305,21 @@ function Areas() {
   }
 
   return (
-    <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">Cada persona puede estar en una o varias áreas. Una tarea va, si se quiere, en un área.</p>
-      <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+    <section className="space-y-3">
+      <p className="text-sm text-muted-foreground">Cada persona puede estar en una o varias áreas. Una tarea va, si se quiere, en un área.</p>
+      <form onSubmit={crear} className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={100} placeholder="Nueva área, p. ej. «SEO»"
-          aria-label="Nombre del área" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
-        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
-        <Button type="submit" disabled={!nombre.trim()}><Plus size={14} /> Añadir</Button>
+          aria-label="Nombre del área" className={`${inputClass} flex-1 min-w-[12rem]`} />
+        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
+        <Button type="submit" size="sm" className="h-9" disabled={!nombre.trim()}><Plus size={14} className="mr-1" /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Todavía no hay áreas.</p>
+          <p className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">Todavía no hay áreas.</p>
         ) : (
-          <ul>
+          <ul className="bg-card border border-border rounded-lg divide-y divide-border">
             {ordenadas.map((a, i) => (
-              <li key={a.id} className={`border-b border-border/60 px-4 py-2 lg:px-6 space-y-2 ${a.is_active ? '' : 'opacity-70'}`}>
+              <li key={a.id} className={`px-3 py-2 space-y-2 ${a.is_active ? '' : 'opacity-70'}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   {editando === a.id ? (
                     <EditarNombreColor nombre={a.name} color={a.color} onCancelar={() => setEditando(null)}
@@ -329,22 +333,22 @@ function Areas() {
                       <span className="flex-1 text-sm font-medium">{a.name}</span>
                       {!a.is_active && <Archivada />}
                       <span className="text-xs text-muted-foreground tabular-nums">{de(a.id).length} personas</span>
-                      <Button size="sm" variant="ghost" onClick={() => { setMiembros(a.id); setSeleccion(new Set(de(a.id))); }}>
-                        <Users size={14} /> Personas
+                      <Button size="sm" variant="ghost" className="h-8" onClick={() => { setMiembros(a.id); setSeleccion(new Set(de(a.id))); }}>
+                        <Users size={14} className="mr-1" /> Personas
                       </Button>
-                      <Button size="icon" variant="ghost" disabled={i === 0} onClick={() => moverArea(i, -1)} aria-label={`Subir ${a.name}`}><ArrowUp size={14} /></Button>
-                      <Button size="icon" variant="ghost" disabled={i === ordenadas.length - 1} onClick={() => moverArea(i, 1)} aria-label={`Bajar ${a.name}`}><ArrowDown size={14} /></Button>
-                      <Button size="icon" variant="ghost" onClick={() => setEditando(a.id)} aria-label={`Renombrar ${a.name}`}><PencilSimple size={14} /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} onClick={() => moverArea(i, -1)} aria-label={`Subir ${a.name}`}><ArrowUp size={14} /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === ordenadas.length - 1} onClick={() => moverArea(i, 1)} aria-label={`Bajar ${a.name}`}><ArrowDown size={14} /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditando(a.id)} aria-label={`Renombrar ${a.name}`}><PencilSimple size={14} /></Button>
                       {a.is_active ? (
-                        <Button size="icon" variant="ghost" onClick={() => activar(a, false)} aria-label={`Archivar ${a.name}`}><Archive size={14} /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => activar(a, false)} aria-label={`Archivar ${a.name}`}><Archive size={14} /></Button>
                       ) : (
-                        <Button size="sm" variant="ghost" onClick={() => activar(a, true)}><ArrowCounterClockwise size={14} /> Recuperar</Button>
+                        <Button size="sm" variant="ghost" className="h-8" onClick={() => activar(a, true)}><ArrowCounterClockwise size={14} className="mr-1" /> Recuperar</Button>
                       )}
                     </>
                   )}
                 </div>
                 {miembros === a.id && (
-                  <div className="space-y-2 rounded-[7px] border border-border bg-muted/30 p-3">
+                  <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2">
                     {personas.length === 0 ? (
                       <p className="text-sm text-muted-foreground">No hay personas con tablero.</p>
                     ) : (
@@ -413,25 +417,25 @@ function Proyectos() {
   }
 
   return (
-    <section className="bg-card">
-      <p className="border-b border-border/60 px-4 py-3 text-sm text-muted-foreground lg:px-6">
+    <section className="space-y-3">
+      <p className="text-sm text-muted-foreground">
         Lo que no es un campus del CRM: Opynio, una web nueva, un cliente externo. Una tarea lleva un campus o un proyecto propio, nunca los dos.
       </p>
-      <form onSubmit={crear} className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+      <form onSubmit={crear} className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2">
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={150} placeholder="Nuevo proyecto, p. ej. «Opynio»"
           aria-label="Nombre del proyecto" className={`${inputClass} flex-1 min-w-[12rem]`} />
         <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} placeholder="https://… (opcional)"
-          aria-label="Dirección web" className={`${inputClass} flex-1 min-w-[12rem] max-sm:basis-full`} />
-        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32 max-sm:flex-1" />
-        <Button type="submit" disabled={!nombre.trim()}><Plus size={14} /> Añadir</Button>
+          aria-label="Dirección web" className={`${inputClass} flex-1 min-w-[12rem]`} />
+        <Select<string> value={color} onChange={setColor} options={COLORES} ariaLabel="Color" size="sm" className="w-32" />
+        <Button type="submit" size="sm" className="h-9" disabled={!nombre.trim()}><Plus size={14} className="mr-1" /> Añadir</Button>
       </form>
       <Estado cargando={cargando} error={error} vacio={items.length === 0} onRetry={recargar}>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">Todavía no hay proyectos propios.</p>
+          <p className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">Todavía no hay proyectos propios.</p>
         ) : (
-          <ul>
+          <ul className="bg-card border border-border rounded-lg divide-y divide-border">
             {ordenados.map((p, i) => (
-              <li key={p.id} className={`flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-2 lg:px-6 ${p.is_active ? '' : 'opacity-70'}`}>
+              <li key={p.id} className={`flex flex-wrap items-center gap-2 px-3 py-2 ${p.is_active ? '' : 'opacity-70'}`}>
                 {editando === p.id ? (
                   <EditarNombreColor
                     nombre={p.name}
@@ -453,13 +457,13 @@ function Proyectos() {
                     )}
                     <span className="flex-1" />
                     {!p.is_active && <Archivada />}
-                    <Button size="icon" variant="ghost" disabled={i === 0} onClick={() => moverProyecto(i, -1)} aria-label={`Subir ${p.name}`}><ArrowUp size={14} /></Button>
-                    <Button size="icon" variant="ghost" disabled={i === ordenados.length - 1} onClick={() => moverProyecto(i, 1)} aria-label={`Bajar ${p.name}`}><ArrowDown size={14} /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => { setEditando(p.id); setUrlEdicion(p.url || ''); }} aria-label={`Editar ${p.name}`}><PencilSimple size={14} /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === 0} onClick={() => moverProyecto(i, -1)} aria-label={`Subir ${p.name}`}><ArrowUp size={14} /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" disabled={i === ordenados.length - 1} onClick={() => moverProyecto(i, 1)} aria-label={`Bajar ${p.name}`}><ArrowDown size={14} /></Button>
+                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditando(p.id); setUrlEdicion(p.url || ''); }} aria-label={`Editar ${p.name}`}><PencilSimple size={14} /></Button>
                     {p.is_active ? (
-                      <Button size="icon" variant="ghost" onClick={() => activar(p, false)} aria-label={`Archivar ${p.name}`}><Archive size={14} /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => activar(p, false)} aria-label={`Archivar ${p.name}`}><Archive size={14} /></Button>
                     ) : (
-                      <Button size="sm" variant="ghost" onClick={() => activar(p, true)}><ArrowCounterClockwise size={14} /> Recuperar</Button>
+                      <Button size="sm" variant="ghost" className="h-8" onClick={() => activar(p, true)}><ArrowCounterClockwise size={14} className="mr-1" /> Recuperar</Button>
                     )}
                   </>
                 )}

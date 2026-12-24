@@ -7,8 +7,6 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Field from '@/shared/components/ui/Field';
 import { Button } from '@/shared/components/ui/button';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { inputClass } from '@/shared/lib/ui';
 import { consultasApi, type AlumnoSinMensajes, type Color } from '../api/consultas.api';
 import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
@@ -140,105 +138,97 @@ export default function AlumnosSinMensajesPage() {
   const deTodos = vista === 'todas';
 
   return (
-    <>
+    // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
+    // arriba no le tapa el principio.
+    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <ConsultasNav />
-      {/* Rediseño CRM#1441: de borde a borde, sin tarjetas. `Pantalla` deshace el
-          relleno del contenido y el margen de debajo de las pestañas, y pone el
-          margen de scroll de lo que señala el recorrido (#941); en el móvil, más. */}
-      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
-        <PageHeader
-          title="Alumnos sin mensajes"
-          subtitle={deTodos
-            ? 'Alumnos matriculados con los que su tutor aún no ha hablado. Los más antiguos arriba.'
-            : 'Tus alumnos matriculados con los que aún no has hablado. Los más antiguos arriba: escríbeles desde aquí.'}
-          actions={(
-            <>
-              <VerRecorrido id="consultas-alumnos" listo={!cargando} />
-              {esAdmin && deTodos && (
-                <Button variant="outline" onClick={sincronizar} disabled={sincronizando} data-recorrido="consultas-alumnos-sincronizar">
-                  <ArrowsClockwise size={14} weight="bold" aria-hidden="true" /> {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
-                </Button>
-              )}
-            </>
-          )}
-        />
-
-        {esTutor && esAdmin && (
-          <div data-recorrido="consultas-alumnos-vista" className="border-b border-border px-4 py-2.5 lg:px-6">
-            <VistaMiasTodas vista={vista} onChange={setVista} textoMias="Mis alumnos" />
+      <PageHeader
+        title="Alumnos sin mensajes"
+        subtitle={deTodos
+          ? 'Alumnos matriculados con los que su tutor aún no ha hablado. Los más antiguos arriba.'
+          : 'Tus alumnos matriculados con los que aún no has hablado. Los más antiguos arriba: escríbeles desde aquí.'}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            {esAdmin && deTodos && (
+              <Button variant="outline" size="sm" onClick={sincronizar} disabled={sincronizando} data-recorrido="consultas-alumnos-sincronizar">
+                <ArrowsClockwise size={14} weight="bold" className="mr-1.5" /> {sincronizando ? 'Sincronizando…' : 'Sincronizar ahora'}
+              </Button>
+            )}
+            <VerRecorrido id="consultas-alumnos" listo={!cargando} />
           </div>
         )}
+      />
 
-        <p data-recorrido="consultas-alumnos-colores" className="border-b border-border/60 px-4 py-2 text-xs text-muted-foreground lg:px-6">
-          Días sin contacto desde la matrícula: ámbar desde el día {dias.ambar} y rojo desde el {dias.rojo}.
-          La lista se actualiza con el campus una vez al día.
+      {esTutor && esAdmin && <div data-recorrido="consultas-alumnos-vista"><VistaMiasTodas vista={vista} onChange={setVista} textoMias="Mis alumnos" /></div>}
+
+      <p data-recorrido="consultas-alumnos-colores" className="text-xs text-muted-foreground">
+        Días sin contacto desde la matrícula: ámbar desde el día {dias.ambar} y rojo desde el {dias.rojo}.
+        La lista se actualiza con el campus una vez al día.
+      </p>
+
+      {!cargando && total > lista.length && (
+        <p className="text-xs text-muted-foreground" role="status">
+          Se ven los {lista.length} más antiguos de {total}. Los demás saldrán a medida que se contacte con estos.
         </p>
+      )}
 
-        {!cargando && total > lista.length && (
-          <p className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6" role="status">
-            Se ven los {lista.length} más antiguos de {total}. Los demás saldrán a medida que se contacte con estos.
-          </p>
-        )}
-
-        {cargando ? (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
-        ) : lista.length === 0 ? (
-          <EmptyState icon={UserCircleMinus} title="Nadie sin contactar"
-            description={deTodos ? 'Todos los alumnos matriculados tienen ya una conversación con su tutor.' : 'Ya has hablado con todos tus alumnos.'} />
-        ) : (
-          // `Tabla` lleva el `relative` y su scroll: el «Acción» solo para lectores de pantalla
-          // (`sr-only`, absoluto) no ensancha la página en un móvil de 375 (#941, tanda E).
-          <div data-recorrido="consultas-alumnos-lista" className="border-b border-border bg-card">
-            <Tabla>
-              <thead>
-                <tr>
-                  <Th>Alumno</Th>
-                  <Th>Curso</Th>
-                  <Th>Proyecto</Th>
-                  {deTodos && <Th>Tutor</Th>}
-                  <Th>Matrícula</Th>
-                  <Th>Sin contacto</Th>
-                  {!deTodos && <Th><span className="sr-only">Acción</span></Th>}
-                </tr>
-              </thead>
-              <tbody>
-                {lista.map((a) => (
-                  <Fila key={a.id} className="align-top">
-                    {/* Aquí se abre el mensaje al alumno: esta celda sí parte líneas. */}
-                    <Td className="whitespace-normal py-2">
-                      <span className="font-medium">{a.alumno_nombre || 'Alumno sin nombre'}</span>
-                      {a.alumno_email && <span className="block text-xs text-tenue">{a.alumno_email}</span>}
-                      {abierto === a.id && (
-                        <Escribir a={a} onCancelar={() => setAbierto(null)} onHecho={() => { setAbierto(null); cargar(); }} />
-                      )}
-                    </Td>
-                    <Td className="py-2">{a.curso_nombre || '—'}</Td>
-                    <Td className="py-2 text-muted-foreground">{a.campus}</Td>
-                    {deTodos && <Td className="py-2">{a.tutor || '—'}</Td>}
-                    <Td className="py-2 tabular-nums"
-                      title={a.matricula_aproximada ? 'Aproximada: el día que el CRM vio al alumno en el campus por primera vez.' : undefined}>
-                      {a.matricula_aproximada ? '≈ ' : ''}{fechaCorta(a.matriculado_desde)}
-                    </Td>
-                    <Td className="py-2"><DiasSinContacto a={a} /></Td>
-                    {!deTodos && (
-                      <Td className="py-2 pr-5 text-right">
-                        {abierto !== a.id && (
-                          <Button size="sm" variant="outline" onClick={() => setAbierto(a.id)}>Escribir al alumno</Button>
-                        )}
-                      </Td>
+      {cargando ? (
+        <p className="text-sm text-muted-foreground">Cargando…</p>
+      ) : lista.length === 0 ? (
+        <EmptyState icon={UserCircleMinus} title="Nadie sin contactar"
+          description={deTodos ? 'Todos los alumnos matriculados tienen ya una conversación con su tutor.' : 'Ya has hablado con todos tus alumnos.'} />
+      ) : (
+        // `relative`: el «Acción» solo para lectores de pantalla (`sr-only`, absoluto) se salía
+        // del scroll de la tabla y ensanchaba la página a 522 px en un móvil de 375 (#941, tanda E).
+        <div data-recorrido="consultas-alumnos-lista" className="relative overflow-x-auto rounded-lg border border-border bg-card">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <tr>
+                <th scope="col" className="px-3 py-2 font-semibold">Alumno</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Curso</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Proyecto</th>
+                {deTodos && <th scope="col" className="px-3 py-2 font-semibold">Tutor</th>}
+                <th scope="col" className="px-3 py-2 font-semibold">Matrícula</th>
+                <th scope="col" className="px-3 py-2 font-semibold">Sin contacto</th>
+                {!deTodos && <th scope="col" className="px-3 py-2"><span className="sr-only">Acción</span></th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {lista.map((a) => (
+                <tr key={a.id} className="align-top">
+                  <td className="px-3 py-2">
+                    <span className="font-semibold">{a.alumno_nombre || 'Alumno sin nombre'}</span>
+                    {a.alumno_email && <span className="block text-xs text-muted-foreground">{a.alumno_email}</span>}
+                    {abierto === a.id && (
+                      <Escribir a={a} onCancelar={() => setAbierto(null)} onHecho={() => { setAbierto(null); cargar(); }} />
                     )}
-                  </Fila>
-                ))}
-              </tbody>
-            </Tabla>
-          </div>
-        )}
-        {!deTodos && lista.length > 0 && (
-          <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
-            Lo que escribas queda en <Link to="/consultas" className="underline">Consultas</Link> como una conversación más.
-          </p>
-        )}
-      </Pantalla>
-    </>
+                  </td>
+                  <td className="px-3 py-2">{a.curso_nombre || '—'}</td>
+                  <td className="px-3 py-2">{a.campus}</td>
+                  {deTodos && <td className="px-3 py-2">{a.tutor || '—'}</td>}
+                  <td className="px-3 py-2 whitespace-nowrap"
+                    title={a.matricula_aproximada ? 'Aproximada: el día que el CRM vio al alumno en el campus por primera vez.' : undefined}>
+                    {a.matricula_aproximada ? '≈ ' : ''}{fechaCorta(a.matriculado_desde)}
+                  </td>
+                  <td className="px-3 py-2"><DiasSinContacto a={a} /></td>
+                  {!deTodos && (
+                    <td className="px-3 py-2 text-right">
+                      {abierto !== a.id && (
+                        <Button size="sm" variant="outline" onClick={() => setAbierto(a.id)}>Escribir al alumno</Button>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {!deTodos && lista.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Lo que escribas queda en <Link to="/consultas" className="underline">Consultas</Link> como una conversación más.
+        </p>
+      )}
+    </div>
   );
 }

@@ -149,8 +149,6 @@ describe('en el modelo', () => {
 describe('el menú, para quien solo supervisa', () => {
   const miCampus = (can) => NAV_SECTIONS
     .flatMap((s) => entradasDeSeccion(s, { user: yo.current, can, soloColab: false }))
-    // Con el menú corto (gemela de CRM#1441) «Mi campus» puede ir dentro de una entrada que agrupa.
-    .flatMap((it) => [it, ...(it.children || [])])
     .find((it) => it.to === '/mis-cursos/campus');
 
   it('la regla: supervisar sin cursos propios ni administración', () => {

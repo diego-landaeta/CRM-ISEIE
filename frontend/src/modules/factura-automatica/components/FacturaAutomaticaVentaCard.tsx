@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Receipt } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { facturaAutomaticaApi, type EnvioDeLaVenta } from '../api/facturaAutomatica.api';
@@ -111,9 +112,9 @@ export default function FacturaAutomaticaVentaCard({ conversionId }: { conversio
   const devuelta = p?.estado === 'revision' && esDevuelta(p.motivo_revision);
   return (
     <div className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" data-recorrido="venta-factura-automatica">
-      <h3 className="text-sm font-semibold">Factura automática</h3>
+      <h3 className="font-semibold flex items-center gap-1.5"><Receipt size={15} weight="bold" /> Factura automática</h3>
       {p ? (
-        <div className="text-xs space-y-0.5">
+        <div className="text-[12px] space-y-0.5">
           <p className="font-medium">{devuelta ? 'En pausa: corrige los datos y emítela' : (ESTADO[p.estado] || p.estado)}</p>
           {p.enviado_a && <p className="text-muted-foreground">Formulario enviado a {p.enviado_a} · {fecha(p.enviado_at)}</p>}
           {p.estado === 'pendiente' && <p className="text-muted-foreground">Plazo hasta el {fecha(p.caduca_at)}</p>}
@@ -122,18 +123,18 @@ export default function FacturaAutomaticaVentaCard({ conversionId }: { conversio
           {devuelta && puedeQuitarPausa && (
             <button type="button" onClick={quitarPausa} data-recorrido="venta-quitar-pausa"
               title="Con los datos fiscales ya corregidos, la factura sale sola con los de la ficha. Si aún faltan, te dice cuáles."
-              className="mt-1 mr-3 text-xs font-semibold text-primary hover:underline">
+              className="mt-1 mr-3 text-[12px] font-semibold text-primary hover:underline">
               Quitar la pausa
             </button>
           )}
           {puedeReenviar && ['pendiente', 'revision'].includes(p.estado) && (
-            <button type="button" onClick={reenviar} className="mt-1 text-xs font-semibold text-primary hover:underline">
+            <button type="button" onClick={reenviar} className="mt-1 text-[12px] font-semibold text-primary hover:underline">
               Reenviar el formulario
             </button>
           )}
         </div>
       ) : (
-        <p className="text-xs text-muted-foreground">Al entrar el primer cobro se le pide al alumno sus datos fiscales.</p>
+        <p className="text-[12px] text-muted-foreground">Al entrar el primer cobro se le pide al alumno sus datos fiscales.</p>
       )}
       {puedeEditar ? (
         <>
@@ -141,19 +142,19 @@ export default function FacturaAutomaticaVentaCard({ conversionId }: { conversio
           {cambiado && (
             <div className="flex justify-end">
               <button type="button" onClick={guardar} disabled={guardando}
-                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
+                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold disabled:opacity-50">
                 {guardando ? 'Guardando…' : 'Guardar'}
               </button>
             </div>
           )}
         </>
       ) : (
-        <p className="text-xs">
+        <p className="text-[12px]">
           {datos.auto ? `Se envía sola a ${datos.email_efectivo || '—'}.` : `${datos.nota}.`}
         </p>
       )}
       {datos.confirmado_por && (
-        <p className="text-xs text-muted-foreground">Elegido por {datos.confirmado_por} · {fecha(datos.confirmado_at)}</p>
+        <p className="text-[11px] text-muted-foreground">Elegido por {datos.confirmado_por} · {fecha(datos.confirmado_at)}</p>
       )}
     </div>
   );

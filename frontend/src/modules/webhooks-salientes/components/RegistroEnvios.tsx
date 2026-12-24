@@ -142,14 +142,14 @@ export default function RegistroEnvios({ webhooks, version, webhookId, onWebhook
                       <td className="px-2 py-2 whitespace-nowrap font-mono">
                         {e.evento}
                         {e.prueba && (
-                          <span className="ml-1.5 rounded bg-info-soft px-1.5 py-0.5 font-sans text-[11px] font-semibold text-info-soft-foreground">prueba</span>
+                          <span className="ml-1.5 rounded bg-info-soft px-1.5 py-0.5 font-sans text-[10px] font-semibold text-info-soft-foreground">prueba</span>
                         )}
                       </td>
                       <td className="px-2 py-2 tabular-nums">{e.payment_id ? `#${e.payment_id}` : '—'}</td>
                       <td className="px-2 py-2">
-                        <span className={cn('whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-semibold', est.clase)}>{est.texto}</span>
+                        <span className={cn('whitespace-nowrap rounded px-1.5 py-0.5 text-[10px] font-semibold', est.clase)}>{est.texto}</span>
                         {e.estado === 'pendiente' && e.proximo_intento_at && (
-                          <span className="mt-0.5 block text-xs text-muted-foreground">a las {fecha(e.proximo_intento_at)}</span>
+                          <span className="mt-0.5 block text-[10px] text-muted-foreground">a las {fecha(e.proximo_intento_at)}</span>
                         )}
                       </td>
                       <td className="px-2 py-2 tabular-nums">{e.http_status ?? '—'}</td>
@@ -171,7 +171,7 @@ export default function RegistroEnvios({ webhooks, version, webhookId, onWebhook
                     {desplegado && (
                       <tr className="border-t border-border bg-muted/30">
                         <td colSpan={10} className="px-3 py-2">
-                          <p className="mb-1 text-xs text-muted-foreground">
+                          <p className="mb-1 text-[10px] text-muted-foreground">
                             Clave de idempotencia: <code>{e.idempotency_key}</code>
                             {e.reenviado_at && ` · reenviado ${fecha(e.reenviado_at)}${e.reenviado_por_nombre ? ` por ${e.reenviado_por_nombre}` : ''}`}
                           </p>

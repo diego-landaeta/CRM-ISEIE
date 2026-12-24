@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { LinkSimple } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-import { formatDate, formatCurrency } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /**
@@ -24,7 +25,7 @@ type Cobro = {
   factura_id: number | null; factura_codigo: string | null; cuota_numero: string | null;
 };
 
-const eur = (n: number) => formatCurrency(Number(n || 0));
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
 
 function textoCobro(c: Cobro) {
   const partes = [`${eur(c.importe)} del ${formatDate(c.fecha)}`];
@@ -91,7 +92,7 @@ export default function EnlazarStripeCard({ conversionId, onEnlazado }: {
     <div className="bg-card border border-warning/40 rounded-lg p-4" data-recorrido="cargos-sin-enlazar">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
         <h3 className="font-semibold flex items-center gap-2">
-          Cargos de Stripe sin enlazar ({cargos.length})
+          <LinkSimple size={16} weight="bold" /> Cargos de Stripe sin enlazar ({cargos.length})
         </h3>
         {/* El recorrido (18/11): solo con el botón (CRM#1012). */}
         <VerRecorrido id="cargos-sin-enlazar" compacto />

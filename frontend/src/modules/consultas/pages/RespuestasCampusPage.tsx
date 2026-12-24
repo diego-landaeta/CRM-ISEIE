@@ -4,7 +4,6 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Button } from '@/shared/components/ui/button';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
 import { consultasApi, type RespuestaGuardada } from '../api/consultas.api';
@@ -70,12 +69,12 @@ export default function RespuestasCampusPage() {
   }
 
   const formulario = editando && (
-    <form onSubmit={guardar} className="space-y-3">
+    <form onSubmit={guardar} className="space-y-3 rounded-lg border border-border bg-card p-4">
       <div className="space-y-1.5">
         <label htmlFor="resp-titulo" className="text-secundario font-medium text-foreground">Nombre corto</label>
         <input id="resp-titulo" value={editando.titulo} maxLength={120} autoFocus
           onChange={(e) => setEditando({ ...editando, titulo: e.target.value })} placeholder="Por ejemplo: Plazo ampliado"
-          className={inputClass} />
+          className={cn(inputClass, 'h-9')} />
       </div>
       <div className="space-y-1.5">
         <label htmlFor="resp-texto" className="text-secundario font-medium text-foreground">Texto</label>
@@ -94,48 +93,43 @@ export default function RespuestasCampusPage() {
 
   if (!coordina) {
     return (
-      <>
+      <div className="space-y-4 pb-8">
         <ConsultasNav />
-        <Pantalla>
-          <p className="border-b border-border px-4 py-10 text-center text-secundario text-muted-foreground lg:px-6">
-            Las respuestas del campus las prepara coordinación. Las tuyas las guardas desde el chat, en «Respuestas guardadas».
-          </p>
-        </Pantalla>
-      </>
+        <p className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-secundario text-muted-foreground">
+          Las respuestas del campus las prepara coordinación. Las tuyas las guardas desde el chat, en «Respuestas guardadas».
+        </p>
+      </div>
     );
   }
 
   return (
-    <>
+    // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
+    // arriba no le tapa el principio.
+    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <ConsultasNav />
-      {/* Rediseño #1441: de borde a borde, sin tarjetas. `Pantalla` deshace el relleno y
-          pone el margen de scroll de lo que señala el recorrido (#941); en el móvil, más. */}
-      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader title="Respuestas del campus"
         subtitle={activeProject ? `Las que tienen preparadas todas las tutoras de ${activeProject.nombre}` : 'Elige un campus arriba'}
         actions={(
-          <>
+          <div className="flex flex-wrap items-center gap-2">
             {activeProject && !editando && (
-              <Button onClick={() => setEditando({ id: null, titulo: '', texto: '' })} data-recorrido="consultas-respuestas-nueva">
-                <Plus size={14} weight="bold" aria-hidden /> Nueva
+              <Button size="sm" className="h-8" onClick={() => setEditando({ id: null, titulo: '', texto: '' })} data-recorrido="consultas-respuestas-nueva">
+                <Plus size={14} weight="bold" className="mr-1.5" aria-hidden /> Nueva
               </Button>
             )}
             <VerRecorrido id="consultas-respuestas" listo={!!todas} />
-          </>
+          </div>
         )} />
 
       {!activeProject && (
-        <p className="border-b border-border px-4 py-10 text-center text-secundario text-muted-foreground lg:px-6">
+        <p className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-secundario text-muted-foreground">
           Elige un campus en el selector de arriba para ver y preparar sus respuestas.
         </p>
       )}
 
-      {activeProject && editando && !editando.id && (
-        <div className="border-b border-border bg-card px-4 py-4 lg:px-6">{formulario}</div>
-      )}
+      {activeProject && editando && !editando.id && formulario}
 
       {activeProject && todas && delCampus.length === 0 && !editando && (
-        <div data-recorrido="consultas-respuestas-lista" className="border-b border-border px-4 py-10 text-center lg:px-6">
+        <div data-recorrido="consultas-respuestas-lista" className="rounded-lg border border-dashed border-border px-6 py-10 text-center">
           <BookmarkSimple size={22} className="mx-auto text-muted-foreground" aria-hidden />
           <p className="mt-2 text-normal font-semibold text-foreground">Este campus aún no tiene respuestas preparadas</p>
           <p className="mx-auto mt-1 max-w-sm text-secundario text-muted-foreground">Las que añadas aquí les saldrán a todas sus tutoras en el chat, en «Respuestas guardadas».</p>
@@ -143,9 +137,9 @@ export default function RespuestasCampusPage() {
       )}
 
       {activeProject && delCampus.length > 0 && (
-        <ul data-recorrido="consultas-respuestas-lista" className="border-b border-border bg-card">
+        <ul data-recorrido="consultas-respuestas-lista" className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
           {delCampus.map((r) => (
-            <li key={r.id} className="border-b border-border/60 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/40 lg:px-6">
+            <li key={r.id} className="px-4 py-3">
               {editando?.id === r.id ? formulario : (
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
@@ -155,15 +149,15 @@ export default function RespuestasCampusPage() {
                   {borrando === r.id ? (
                     <span className="flex shrink-0 items-center gap-1.5">
                       <span className="text-secundario text-muted-foreground">¿Borrar?</span>
-                      <Button size="sm" variant="destructive" disabled={ocupado} onClick={() => borrar(r.id)}>Sí</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setBorrando(null)}>No</Button>
+                      <Button size="sm" variant="destructive" className="h-7" disabled={ocupado} onClick={() => borrar(r.id)}>Sí</Button>
+                      <Button size="sm" variant="ghost" className="h-7" onClick={() => setBorrando(null)}>No</Button>
                     </span>
                   ) : (
                     <span className="flex shrink-0 gap-0.5">
                       <button type="button" aria-label={`Editar «${r.titulo}»`} onClick={() => setEditando({ id: r.id, titulo: r.titulo, texto: r.texto })}
-                        className="grid h-8 w-8 place-items-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground"><PencilSimple size={15} aria-hidden /></button>
+                        className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"><PencilSimple size={15} aria-hidden /></button>
                       <button type="button" aria-label={`Borrar «${r.titulo}»`} onClick={() => setBorrando(r.id)}
-                        className="grid h-8 w-8 place-items-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-destructive"><Trash size={15} aria-hidden /></button>
+                        className="grid h-8 w-8 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive"><Trash size={15} aria-hidden /></button>
                     </span>
                   )}
                 </div>
@@ -172,7 +166,6 @@ export default function RespuestasCampusPage() {
           ))}
         </ul>
       )}
-      </Pantalla>
-    </>
+    </div>
   );
 }

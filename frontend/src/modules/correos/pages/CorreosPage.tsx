@@ -5,9 +5,6 @@ import {
 } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import FilaFiltros from '@/shared/components/ui/FilaFiltros';
-import Iniciales from '@/shared/components/ui/Iniciales';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import RangoRapido from '@/shared/components/ui/RangoRapido';
@@ -182,40 +179,17 @@ export default function CorreosPage() {
 
   return (
     /* El margen de scroll de lo que señala el recorrido (#619, tanda E). */
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-4 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Correos"
         subtitle="Lo que llega a los buzones conectados, con su texto"
-        actions={(
-          <>
-            <VerRecorrido id="correos" listo={!cargando} />
-            <div data-recorrido="correos-buzon" className="flex items-center gap-2">
-            {puedeConectar && (
-              <Button variant="outline" size="sm" title="Buzones" className="h-8 max-sm:px-2" onClick={() => setGestionando(true)}>
-                <GearSix size={16} className="sm:mr-1.5" />
-                <span className="max-sm:sr-only">Buzones{buzones.length ? ` (${buzones.length})` : ''}</span>
-                {fallando > 0 && (
-                  <span className="ml-1.5 inline-flex items-center gap-0.5 text-destructive font-semibold"
-                    title={fallando === 1 ? 'Un buzón no se puede leer' : `${fallando} buzones no se pueden leer`}>
-                    <Warning size={12} weight="fill" /> {fallando === 1 ? '1 falla' : `${fallando} fallan`}
-                  </span>
-                )}
-              </Button>
-            )}
-            {puedeTraer && (
-              <Button variant="outline" size="sm" title="Traer del buzón" className="h-8 max-sm:px-2" onClick={traerDelBuzon} disabled={trayendo}>
-                <TrayArrowDown size={16} className="sm:mr-1.5" />
-                <span className="max-sm:sr-only">{trayendo ? 'Leyendo el buzón…' : 'Traer del buzón'}</span>
-              </Button>
-            )}
-            </div>
-          </>
-        )}
+        actions={<VerRecorrido id="correos" listo={!cargando} />}
       />
 
       {/* Filtros */}
-      <FilaFiltros etiqueta="Filtros de correos">
-        <div data-recorrido="correos-buscar" className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-card min-w-0 max-sm:w-full sm:flex-[1_1_12rem] sm:max-w-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <div data-recorrido="correos-buscar" className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2 h-8 px-2.5 rounded-md border border-border bg-card w-full sm:w-auto sm:min-w-[15rem]">
           <MagnifyingGlass size={13} className="text-muted-foreground shrink-0" />
           <input
             value={busca}
@@ -233,6 +207,7 @@ export default function CorreosPage() {
         </div>
 
         <RangoRapido valor={rango} alElegir={setRango} />
+        </div>
 
         {/* El buzón: uno, o todos juntos con su etiqueta. Solo si hay más de uno. */}
         {buzones.length > 1 && (
@@ -241,22 +216,41 @@ export default function CorreosPage() {
             onChange={(e) => setBuzon(e.target.value)}
             aria-label="Buzón"
             data-recorrido="correos-elegir-buzon"
-            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm max-w-full sm:max-w-[14rem]"
+            className="h-8 px-2 rounded-md border border-border bg-card text-xs font-medium max-w-full sm:max-w-[14rem]"
           >
             <option value="">Todos los buzones</option>
             {buzones.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
           </select>
         )}
 
-        <div className="flex items-center sm:ml-auto">
-          <Button variant="ghost" size="sm" className="px-2" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
-            <ArrowClockwise size={15} className={cargando ? 'animate-spin' : undefined} />
+        <div className="sm:ml-auto flex flex-wrap items-center gap-2" data-recorrido="correos-buzon">
+          {puedeConectar && (
+            <Button variant="outline" size="sm" onClick={() => setGestionando(true)}>
+              <GearSix size={13} weight="bold" className="mr-1.5" />
+              Buzones{buzones.length ? ` (${buzones.length})` : ''}
+              {fallando > 0 && (
+                <span className="ml-1.5 inline-flex items-center gap-0.5 text-destructive font-semibold"
+                  title={fallando === 1 ? 'Un buzón no se puede leer' : `${fallando} buzones no se pueden leer`}>
+                  <Warning size={12} weight="fill" /> {fallando === 1 ? '1 falla' : `${fallando} fallan`}
+                </span>
+              )}
+            </Button>
+          )}
+          {puedeTraer && (
+            <Button variant="outline" size="sm" onClick={traerDelBuzon} disabled={trayendo}>
+              <TrayArrowDown size={13} weight="bold" className="mr-1.5" />
+              {trayendo ? 'Leyendo…' : 'Traer del buzón'}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={cargar} disabled={cargando}>
+            <ArrowClockwise size={13} weight="bold" className="mr-1.5" />
+            {cargando ? 'Cargando…' : 'Actualizar'}
           </Button>
         </div>
-      </FilaFiltros>
+      </div>
 
-      <div className="border-b border-border bg-card" data-recorrido="correos-lista">
-        <div className="border-b border-border/60 px-4 py-2 text-xs text-tenue lg:px-6">
+      <div className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="correos-lista">
+        <div className="px-4 py-2.5 border-b border-border text-sm text-muted-foreground">
           {total} {total === 1 ? 'correo recibido' : 'correos recibidos'}
         </div>
 
@@ -269,41 +263,38 @@ export default function CorreosPage() {
               : 'Aún no hay buzones conectados. Conéctalos en «Buzones» y lo que llegue aparecerá aquí.'}
           />
         ) : (
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-border">
             {filas.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => abrir(c)}
                 disabled={abriendo === c.id}
-                className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:px-6"
+                className="w-full text-left px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 hover:bg-muted/40 transition-colors"
               >
-                <Iniciales nombre={c.de_quien || c.remitente} neutro />
-                {/* Como una bandeja: quién escribe y su asunto; la hora, a la derecha. */}
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-sm font-medium">{conNombre(c.de_quien, c.remitente || '(sin remitente)')}</span>
-                    <span className="flex-none text-xs tabular-nums text-tenue">{cuando(c.cuando)}</span>
-                  </span>
-                  <span className="block truncate text-sm text-muted-foreground">{c.asunto}</span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
+                <span className="text-xs text-muted-foreground tabular-nums shrink-0 w-24">
+                  {cuando(c.cuando)}
+                </span>
+                {/* En lo que entra, lo que se lee de un vistazo es QUIÉN escribe. */}
+                <span className="text-sm truncate min-w-0 basis-full sm:basis-auto sm:min-w-[12rem] flex-1">
+                  <span className="font-medium">{conNombre(c.de_quien, c.remitente || '(sin remitente)')}</span>
+                  <span className="text-muted-foreground"> · {c.asunto}</span>
+                </span>
                 {/* El buzón por el que entró. */}
                 {c.buzon_nombre && (
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground shrink-0 max-w-full truncate"
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground font-semibold shrink-0 max-w-full truncate"
                     title={c.buzon_direccion || undefined}>
                     {c.buzon_nombre}
                   </span>
                 )}
                 {!c.buzon_id && (
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold shrink-0">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-semibold shrink-0">
                     Buzón del servidor
                   </span>
                 )}
                 {c.campus && (
-                  <span className="text-xs text-tenue shrink-0">{c.campus}</span>
+                  <span className="text-[11px] font-semibold text-muted-foreground shrink-0">{c.campus}</span>
                 )}
-                  </span>
-                </span>
               </button>
             ))}
           </div>
@@ -328,7 +319,7 @@ export default function CorreosPage() {
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3 p-4 border-b border-border">
               <div className="min-w-0">
-                <h2 className="text-base font-semibold truncate">{abierto.asunto}</h2>
+                <h2 className="font-bold truncate">{abierto.asunto}</h2>
                 <p className="text-xs text-muted-foreground break-words">
                   {abierto.remitente ? `${conNombre(abierto.de_quien, abierto.remitente)} → ` : ''}
                   {abierto.destinatarios}
@@ -353,6 +344,6 @@ export default function CorreosPage() {
           </div>
         </div>
       )}
-    </Pantalla>
+    </div>
   );
 }

@@ -8,7 +8,7 @@ export function EtiquetaVendedora({ tipo, equipo }: { tipo?: Tipo; equipo?: Equi
   const texto = tipo === 'vendedora' ? 'Vendedora' : equipo === 'redactoras' ? 'Redactora' : null;
   if (!texto) return null;
   return (
-    <span className="ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold align-middle bg-info-soft text-info-soft-foreground">
+    <span className="ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide align-middle bg-info-soft text-info-soft-foreground">
       {texto}
     </span>
   );

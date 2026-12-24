@@ -32,14 +32,14 @@ describe('CustomFieldRenderer (#106)', () => {
   it('el obligatorio con el Field común: con su nombre, no un asterisco rojo suelto', () => {
     render(<CustomFieldRenderer field={campo('text')} value="" />);
     expect(screen.getByText('(obligatorio)')).toBeTruthy();
-    expect(screen.getByLabelText(/^Mi campo/).className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+    expect(screen.getByLabelText(/^Mi campo/).className).toMatch(/bg-muted\/50/);
   });
 
   it('el área de texto con la clase común', () => {
     render(<CustomFieldRenderer field={campo('textarea')} value="" />);
     const t = screen.getByLabelText(/^Mi campo/);
     expect(t.tagName).toBe('TEXTAREA');
-    expect(t.className).toMatch(/h-8 .*h-auto/);
+    expect(t.className).toMatch(/h-9 .*h-auto/);
   });
 
   it('el desplegable, con el Field y su nombre', () => {
@@ -62,7 +62,7 @@ describe('Campos personalizados: la página (#106)', () => {
   it('nuevo campo: cada casilla con su etiqueta del Field y la clase común', async () => {
     await abrirNuevo();
     for (const nombre of [/^Etiqueta visible/, /^Clave interna/]) {
-      expect(screen.getByLabelText(nombre).className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+      expect(screen.getByLabelText(nombre).className).toMatch(/bg-muted\/50/);
     }
     // La etiqueta obligatoria lo dice con su nombre (también sale en la vista
     // previa del campo obligatorio que ya hay).

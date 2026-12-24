@@ -149,14 +149,14 @@ export default function BuscadorCurso({
                   }`}>
                   <span className="flex-1 truncate">{c.nombre}</span>
                   {aLaDerecha(c) && (
-                    <span className="text-xs text-muted-foreground tabular-nums shrink-0">{aLaDerecha(c)}</span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">{aLaDerecha(c)}</span>
                   )}
                 </button>
               ))}
               {/* Se enseñan los 60 primeros: con 787 cursos, pintarlos todos va
                   lento y nadie baja hasta el final — se afina escribiendo. */}
               {resultados.length === 60 && (
-                <p className="px-3 py-1.5 text-xs text-muted-foreground border-t border-border">
+                <p className="px-3 py-1.5 text-[11px] text-muted-foreground border-t border-border">
                   Hay más. Escribe otra palabra para afinar.
                 </p>
               )}

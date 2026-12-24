@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { GraduationCap, Info, CaretRight, X, FilePdf, DownloadSimple } from '@phosphor-icons/react';
+import { GraduationCap, Coins, Info, TrendUp, CaretRight, X, FilePdf, DownloadSimple } from '@phosphor-icons/react';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, LabelList,
 } from 'recharts';
@@ -7,8 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { tieneRol, ROLES_DE_TUTOR, soloEsTutorRedactor } from '@/shared/lib/roles';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import KpiCard from '@/shared/components/ui/KpiCard';
 import LoQueFactura from '../components/LoQueFactura';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import {
@@ -193,7 +192,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
 
   if (!esTutor) {
     return (
-      <div className="px-4 py-6 text-center text-sm text-muted-foreground lg:px-6">
+      <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
         Esta pantalla es la de los tutores. Para gestionarlos, ve a Tutores.
       </div>
     );
@@ -208,13 +207,12 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
   };
 
   return (
-    // Incrustada en otra pantalla no deshace el relleno: ya lo hace la de fuera.
-    <Pantalla className={incrustada ? 'mx-0 mt-0 lg:mx-0 lg:mt-0' : undefined}>
+    <div className="space-y-3">
       {incrustada ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">Lo que te corresponde por lo que se ha cobrado de tus formaciones</p>
           <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
-            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
+            className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
         </div>
       ) : (
         <PageHeader
@@ -222,31 +220,30 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           subtitle="Lo que te corresponde por lo que se ha cobrado de tus formaciones"
           actions={(
             <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
-              className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
+              className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           )}
         />
       )}
 
-      {/* Las tres cifras en la franja de borde a borde (pasada 3). */}
-      <FranjaCifras etiqueta="Lo que te corresponde">
-        <CifraFranja titulo="Pendiente de cobro" cifra={euros(pendiente)} tono={pendiente > 0 ? 'aviso' : 'neutro'} />
-        <CifraFranja titulo="Ya pagado este mes" cifra={euros(pagado)} />
-        <CifraFranja titulo="Total acumulado" cifra={euros(totalHistorico)} />
-      </FranjaCifras>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
+          label="Pendiente de cobro" value={euros(pendiente)} />
+        <KpiCard icon={Coins} iconBg="bg-success-soft text-success-soft-foreground"
+          label="Ya pagado este mes" value={euros(pagado)} />
+        <KpiCard icon={TrendUp} iconBg="bg-info-soft text-info-soft-foreground"
+          label="Total acumulado" value={euros(totalHistorico)} />
+      </div>
 
       {/* La cuenta que tiene que hacer para facturar. Estaba solo en la pantalla
           de quien paga, que es justo quien no la necesita. Diego, 14/09: «el
           tutor debe ver ese cuadro de él y sus recaudos». */}
       {/* Con el mes ya pagado dice «Todo pagado» en vez de no enseñar nada,
           que parecia un fallo: le paso a Sara en septiembre (Diego, 13/10). */}
-      <div className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
-        <LoQueFactura base={pendiente} titulo="Lo que tienes que facturar" comisiones={comisiones} />
-      </div>
+      <LoQueFactura base={pendiente} titulo="Lo que tienes que facturar" comisiones={comisiones} />
 
-      {/* Las dos gráficas lado a lado, sin cajas, separadas por una línea. */}
-      <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-2 [&>div]:px-4 [&>div]:py-5 lg:[&>div]:px-6 [&>div]:border-border max-lg:[&>div+div]:border-t lg:[&>div+div]:border-l">
-        <div>
-          <p className="text-sm font-medium">Cómo va mes a mes</p>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="bg-card border border-border rounded-lg p-4">
+          <p className="text-sm font-semibold">Cómo va mes a mes</p>
           <p className="text-xs text-muted-foreground mb-3">Lo que te ha correspondido en cada mes</p>
           <div className="h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -271,7 +268,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           </div>
         </div>
 
-        <div>
+        <div className="bg-card border border-border rounded-lg p-4">
           <p className="text-sm font-semibold">Qué curso te da más</p>
           <p className="text-xs text-muted-foreground mb-3">Este mes, de mayor a menor</p>
           <div className="h-56">
@@ -301,7 +298,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
         </div>
       </div>
 
-      <div className="border-b border-border px-4 py-3 flex gap-2 text-sm lg:px-6">
+      <div className="bg-card border border-border rounded-lg p-3 flex gap-2 text-sm">
         <Info size={16} weight="fill" className="text-muted-foreground shrink-0 mt-0.5" />
         <p className="text-muted-foreground leading-relaxed">
           Cobras un porcentaje de lo que <strong>se ha cobrado de verdad</strong> de tus cursos, no de lo
@@ -310,10 +307,10 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] gap-3 items-start">
         {/* Mis cursos: la lista. Pulsar uno abre su ficha al lado. */}
-        <div className="overflow-hidden border-b border-border lg:border-b-0 lg:border-r">
-          <div className="px-4 py-3 border-b border-border lg:px-6">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
+          <div className="px-4 py-3 border-b border-border">
             <span className="text-sm font-semibold">
               {cargando ? 'cargando…' : `Mis cursos · ${cursos.length}`}
             </span>
@@ -329,23 +326,23 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                 const abierto = elegido === c.product_id;
                 return (
                   <button key={c.id} type="button" onClick={() => setElegido(abierto ? null : c.product_id)}
-                    className={`w-full text-left px-4 py-3 flex items-start gap-2 transition-colors border-l-2 lg:px-6 ${
+                    className={`w-full text-left px-4 py-3 flex items-start gap-2 transition-colors border-l-2 ${
                       abierto ? 'bg-primary/10 border-l-primary' : 'hover:bg-muted/50 border-l-transparent'
                     } ${c.rige_hoy ? '' : 'opacity-60'}`}>
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-sm leading-snug">{c.formacion}</p>
-                      <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
+                      <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">
                         {c.proyecto} · {euros(c.precio)} · tu {Number(c.pct)} % · desde el {soloFecha(c.vigente_desde)}
                         {!c.rige_hoy && ' · no vigente'}
                       </p>
-                      <p className="text-xs text-muted-foreground tabular-nums">
+                      <p className="text-[11px] text-muted-foreground tabular-nums">
                         {d
                           ? `${d.alumnos.size} ${d.alumnos.size === 1 ? 'alumno' : 'alumnos'} · ${d.cobros} ${d.cobros === 1 ? 'cobro' : 'cobros'} · ${euros(d.base)} cobrados`
                           : 'sin cobros este mes'}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-semibold tabular-nums text-sm">{d ? euros(d.comision) : '—'}</p>
+                      <p className="font-bold tabular-nums text-sm">{d ? euros(d.comision) : '—'}</p>
                       <CaretRight size={13} weight="bold"
                         className={`ml-auto mt-1 text-muted-foreground transition-transform ${abierto ? 'rotate-90' : ''}`} />
                     </div>
@@ -357,7 +354,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
         </div>
 
         {/* La ficha del curso, tal como se publica. Solo para verla. */}
-        <div className="min-w-0 px-4 py-4 min-h-[16rem] lg:px-6">
+        <div className="bg-card border border-border rounded-lg p-4 min-h-[16rem]">
           {elegido == null ? (
             <EmptyState icon={GraduationCap} title="Elige uno de tus cursos"
               description="Verás su ficha completa: a quién va dirigido, objetivos, temario y metodología." />
@@ -369,7 +366,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
             <div className="space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-base leading-snug">{ficha.nombre}</h2>
+                  <h2 className="font-bold text-base leading-snug">{ficha.nombre}</h2>
                   <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
                     {ficha.proyecto} · {euros(ficha.precio)}
                     {ficha.fecha_inicio_texto ? ` · empieza el ${ficha.fecha_inicio_texto}` : ''}
@@ -387,7 +384,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                   <FilePdf size={20} weight="fill" className="text-destructive shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium truncate">{ficha.brochure.filename_original}</span>
-                    <span className="block text-xs text-muted-foreground">
+                    <span className="block text-[11px] text-muted-foreground">
                       Brochure del curso · versión {ficha.brochure.version}
                       {ficha.brochure.size_bytes ? ` · ${Math.round(ficha.brochure.size_bytes / 1024)} KB` : ''}
                     </span>
@@ -416,7 +413,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                 ['Preguntas frecuentes', ficha.faqs_texto],
               ].filter(([, v]) => v && String(v).trim()).map(([titulo, texto]) => (
                 <section key={String(titulo)}>
-                  <h3 className="text-xs font-medium text-muted-foreground mb-1">
+                  <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     {titulo}
                   </h3>
                   <p className="text-sm leading-relaxed whitespace-pre-line">{String(texto).trim()}</p>
@@ -431,9 +428,9 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           Cada cobro de sus cursos, con lo que le correspondio. Va DESPUES de
           las graficas a proposito: primero el resumen, y quien quiera
           comprobarlo tiene aqui el detalle, cobro a cobro. */}
-      <section aria-label="Historial de ventas" className="border-b border-border bg-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:px-6">
-          <h2 className="text-sm font-semibold">Historial de ventas</h2>
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-border flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="font-bold">Historial de ventas</h2>
           <p className="text-xs text-muted-foreground flex-1">
             {elegido
               ? 'Solo del curso que tienes abierto. Cierra la ficha para verlos todos.'
@@ -452,17 +449,17 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
             Todavía no se ha cobrado nada de tus cursos. Cuando un alumno pague, aparece aquí.
           </p>
         ) : (
-          <div className="overflow-x-auto lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-muted-foreground border-b border-border">
-                  <th className="py-2 px-4 font-medium">Fecha</th>
-                  <th className="py-2 px-3 font-medium">Curso</th>
-                  <th className="py-2 px-3 font-medium">Alumno</th>
-                  <th className="py-2 px-3 font-medium text-right">Se cobró</th>
-                  <th className="py-2 px-3 font-medium text-right">Tu %</th>
-                  <th className="py-2 px-3 font-medium text-right">Para ti</th>
-                  <th className="py-2 px-4 font-medium">Estado</th>
+                <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border">
+                  <th className="py-2 px-4 font-semibold">Fecha</th>
+                  <th className="py-2 px-3 font-semibold">Curso</th>
+                  <th className="py-2 px-3 font-semibold">Alumno</th>
+                  <th className="py-2 px-3 font-semibold text-right">Se cobró</th>
+                  <th className="py-2 px-3 font-semibold text-right">Tu %</th>
+                  <th className="py-2 px-3 font-semibold text-right">Para ti</th>
+                  <th className="py-2 px-4 font-semibold">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -499,12 +496,13 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
         )}
 
         {ventasVisibles.some((v) => v.estado === 'revertida') && (
-          <p className="px-4 py-2.5 text-xs text-muted-foreground border-t border-border lg:px-6">
+          <p className="px-4 py-2.5 text-[11px] text-muted-foreground border-t border-border">
             Una línea <strong>devuelta</strong> es un alumno al que se le devolvió el dinero: esa
             comisión se descuenta, porque el cobro dejó de existir.
           </p>
         )}
-      </section>
-    </Pantalla>
+      </div>
+
+    </div>
   );
 }

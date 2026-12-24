@@ -3,14 +3,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import { Pantalla, Seccion, SeccionesLadoALado } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { useStripeMonitor } from '../hooks/useStripeMonitor';
 import MetricLabel from '@/shared/components/ui/MetricLabel';
 import useCountUp from '@/shared/hooks/useCountUp';
 import {
-  ArrowUp, ArrowDown,
-  WarningCircle, CreditCard, Robot,
+  CurrencyEur, Users, TrendDown, ArrowUp, ArrowDown,
+  WarningCircle, CreditCard, Robot, type Icon,
 } from '@phosphor-icons/react';
 import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine,
@@ -19,10 +17,10 @@ import {
 type Numeric = number | null | undefined;
 
 function fmtMoney(n: Numeric): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 function fmtMoney2(n: Numeric): string {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 2 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(Number(n || 0));
 }
 function fmtNum(n: Numeric): string {
   return new Intl.NumberFormat('es-ES').format(Number(n || 0));
@@ -50,21 +48,19 @@ export default function IADashboardPage() {
   const isIaProject = activeProject?.type === 'ia';
   const hasData = metrics && metrics.mrr > 0;
 
-  // Rediseño #1030: de borde a borde, sin tarjetas. Cifras en franja y gráficas en
-  // secciones, dos a dos en el PC.
   return (
-    <Pantalla>
+    <div className="space-y-6 pb-8">
       <PageHeader
         title="Dashboard IA"
         subtitle={activeProject ? `${activeProject.nombre} — Stripe SaaS Monitor` : 'Selecciona un proyecto IA'}
       />
 
       {!activeProject ? (
-        <div className="border-b border-border bg-card">
+        <div className="bg-card border border-border rounded-lg">
           <EmptyState icon={Robot} title="Sin proyecto" description="Elige un proyecto IA del selector lateral" />
         </div>
       ) : !isIaProject && !loading ? (
-        <div className="border-b border-border bg-card">
+        <div className="bg-card border border-border rounded-lg">
           <EmptyState
             icon={Robot}
             title="Proyecto no IA"
@@ -72,17 +68,17 @@ export default function IADashboardPage() {
           />
         </div>
       ) : error ? (
-        <div className="border-b border-border bg-card px-4 py-8 text-center text-sm lg:px-6">
-          <WarningCircle size={24} className="text-destructive mx-auto mb-2" weight="regular" aria-hidden="true" />
-          <p className="text-destructive font-semibold mb-1">No se pudieron cargar las metricas</p>
+        <div className="p-8 text-center text-sm bg-card border border-border rounded-lg">
+          <WarningCircle size={28} className="text-red-500 mx-auto mb-2" weight="regular" />
+          <p className="text-red-600 font-semibold mb-1">No se pudieron cargar las metricas</p>
           <p className="text-xs text-muted-foreground">{error}</p>
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-2 border-b border-border md:grid-cols-4" aria-busy="true">
-          {[1, 2, 3, 4].map(i => <div key={i} className="h-[86px] animate-pulse border-r border-border/60 bg-muted/40 last:border-r-0" />)}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          {[1, 2, 3, 4].map(i => <div key={i} className="h-32 bg-muted/50 rounded-lg animate-pulse" />)}
         </div>
       ) : !hasData ? (
-        <div className="border-b border-border bg-card">
+        <div className="bg-card border border-border rounded-lg">
           <EmptyState
             icon={CreditCard}
             title="Sin datos de Stripe"
@@ -91,9 +87,10 @@ export default function IADashboardPage() {
         </div>
       ) : (
         <>
-          {/* Cifras principales */}
-          <FranjaCifras etiqueta="Las cifras de Stripe">
+          {/* KPI cards principales */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             <KpiHero
+              icon={CurrencyEur}
               label="MRR actual"
               term="MRR"
               numericValue={metrics.mrr}
@@ -102,6 +99,7 @@ export default function IADashboardPage() {
               tone="primary"
             />
             <KpiHero
+              icon={Users}
               label="Suscripciones activas"
               numericValue={metrics.activeSubs}
               format={fmtNum}
@@ -109,6 +107,7 @@ export default function IADashboardPage() {
               tone="success"
             />
             <KpiHero
+              icon={TrendDown}
               label="Churn rate mensual"
               term="Churn"
               numericValue={metrics.churnRate}
@@ -117,37 +116,53 @@ export default function IADashboardPage() {
               tone={metrics.churnRate > 5 ? 'destructive' : 'default'}
             />
             <KpiHero
+              icon={WarningCircle}
               label="Cobros fallidos"
               numericValue={metrics.failedPayments}
               format={fmtNum}
               tone={metrics.failedPayments > 0 ? 'warning' : 'default'}
             />
-          </FranjaCifras>
+          </div>
 
-          {/* Movimientos del mes */}
-          <FranjaCifras etiqueta="Los movimientos del mes">
-            <CifraFranja
-              titulo={<span className="inline-flex items-center gap-1"><ArrowUp size={12} weight="bold" className="text-success" aria-hidden="true" />Nuevas suscripciones (mes)</span>}
-              cifra={<span className="text-success">+{metrics.newSubs}</span>}
-            />
-            <CifraFranja
-              titulo={<span className="inline-flex items-center gap-1"><ArrowDown size={12} weight="bold" className="text-destructive" aria-hidden="true" />Cancelaciones (mes)</span>}
-              cifra={<span className="text-destructive">−{metrics.cancelledSubs}</span>}
-            />
-          </FranjaCifras>
+          {/* Movimientos del mes (cards secundarias) */}
+          <div className="grid grid-cols-2 md:grid-cols-2 gap-3 sm:gap-4">
+            <div className="bg-card p-5 rounded-lg border border-border">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-9 h-9 rounded-md bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center">
+                  <ArrowUp size={18} weight="bold" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Nuevas suscripciones (mes)</p>
+                  <p className="text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">+{metrics.newSubs}</p>
+                </div>
+              </div>
+            </div>
+            <div className="bg-card p-5 rounded-lg border border-border">
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-9 h-9 rounded-md bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 flex items-center justify-center">
+                  <ArrowDown size={18} weight="bold" />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">Cancelaciones (mes)</p>
+                  <p className="text-2xl font-semibold tabular-nums text-red-700 dark:text-red-400">−{metrics.cancelledSubs}</p>
+                </div>
+              </div>
+            </div>
+          </div>
 
-          {/* Gráficas: MRR + Churn */}
-          <SeccionesLadoALado>
+          {/* Charts: MRR + Churn */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* MRR evolution */}
-            <Seccion
-              titulo="Evolucion MRR"
-              detalle="Últimos 12 meses"
-              accion={mrrDelta && (
-                <span className={`text-xs font-semibold ${mrrDelta.growing ? 'text-success' : 'text-destructive'}`}>
-                  {mrrDelta.growing ? '↑' : '↓'} {Math.abs(mrrDelta.pct)}% vs mes anterior
-                </span>
-              )}
-            >
+            <div className="bg-card border border-border rounded-lg p-5">
+              <div className="flex items-baseline justify-between mb-1 gap-3">
+                <h3 className="font-semibold">Evolucion MRR</h3>
+                {mrrDelta && (
+                  <span className={`text-xs font-semibold ${mrrDelta.growing ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {mrrDelta.growing ? '↑' : '↓'} {Math.abs(mrrDelta.pct)}% vs mes anterior
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">Últimos 12 meses</p>
               <ResponsiveContainer width="100%" height={220} minHeight={200}>
                 <LineChart data={metrics.evolution12Months} margin={{ top: 5, right: 12, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke="#f3f4f6" />
@@ -161,18 +176,19 @@ export default function IADashboardPage() {
                   <Line type="monotone" dataKey="mrr" name="MRR" stroke="#3b82f6" strokeWidth={2} dot={{ fill: '#3b82f6', r: 3 }} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
-            </Seccion>
+            </div>
 
             {/* Churn rate evolution */}
-            <Seccion
-              titulo={<MetricLabel term="Churn">Churn rate mensual</MetricLabel>}
-              detalle="Tendencia de cancelaciones"
-              accion={churnTrend && (
-                <span className={`text-xs font-semibold ${churnTrend.improving ? 'text-success' : 'text-destructive'}`}>
-                  {churnTrend.improving ? '↓' : '↑'} {Math.abs(churnTrend.delta)} pp vs mes ant.
-                </span>
-              )}
-            >
+            <div className="bg-card border border-border rounded-lg p-5">
+              <div className="flex items-baseline justify-between mb-1 gap-3">
+                <h3 className="font-semibold"><MetricLabel term="Churn">Churn rate mensual</MetricLabel></h3>
+                {churnTrend && (
+                  <span className={`text-xs font-semibold ${churnTrend.improving ? 'text-emerald-600' : 'text-red-600'}`}>
+                    {churnTrend.improving ? '↓' : '↑'} {Math.abs(churnTrend.delta)} pp vs mes ant.
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mb-4">Tendencia de cancelaciones</p>
               <ResponsiveContainer width="100%" height={220} minHeight={200}>
                 <BarChart data={metrics.evolution12Months} margin={{ top: 5, right: 12, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="2 4" stroke="#f3f4f6" />
@@ -188,11 +204,13 @@ export default function IADashboardPage() {
                   <Bar dataKey="churnRate" name="Churn" fill="#ef4444" radius={[3, 3, 0, 0]} maxBarSize={28} />
                 </BarChart>
               </ResponsiveContainer>
-            </Seccion>
-          </SeccionesLadoALado>
+            </div>
+          </div>
 
           {/* Chart Subs activas evolution */}
-          <Seccion titulo="Suscripciones activas" detalle="Acumulado mensual de subs activas">
+          <div className="bg-card border border-border rounded-lg p-5">
+            <h3 className="font-semibold mb-1">Suscripciones activas</h3>
+            <p className="text-xs text-muted-foreground mb-4">Acumulado mensual de subs activas</p>
             <ResponsiveContainer width="100%" height={200} minHeight={180}>
               <LineChart data={metrics.evolution12Months} margin={{ top: 5, right: 12, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="#f3f4f6" />
@@ -206,16 +224,17 @@ export default function IADashboardPage() {
                 <Line type="monotone" dataKey="activeSubs" name="Subs activas" stroke="#10b981" strokeWidth={2} dot={{ fill: '#10b981', r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
-          </Seccion>
+          </div>
         </>
       )}
-    </Pantalla>
+    </div>
   );
 }
 
 type Tone = 'primary' | 'success' | 'warning' | 'destructive' | 'default';
 
 interface KpiHeroProps {
+  icon: Icon;
   label: string;
   term?: string;
   value?: string | number;
@@ -225,16 +244,14 @@ interface KpiHeroProps {
   tone?: Tone;
 }
 
-/** Una cifra de la franja, con su número animado y la variación del mes. */
-function KpiHero({ label, term, value, numericValue, format, delta, tone = 'default' }: KpiHeroProps) {
-  // Rediseño #1030: el tono ya no pinta un icono; colorea la cifra si es un aviso.
-  const colorCifra = {
-    primary: undefined,
-    success: undefined,
-    warning: 'text-warning',
-    destructive: 'text-destructive',
-    default: undefined,
-  }[tone];
+function KpiHero({ icon: Icon, label, term, value, numericValue, format, delta, tone = 'default' }: KpiHeroProps) {
+  const iconBg = {
+    primary: 'bg-primary/10 text-primary',
+    success: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
+    warning: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
+    destructive: 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-400',
+    default: 'bg-muted text-muted-foreground',
+  }[tone] || 'bg-muted text-muted-foreground';
 
   const useAnimation = typeof numericValue === 'number' && Number.isFinite(numericValue);
   const animated = useCountUp(useAnimation ? numericValue : 0);
@@ -243,15 +260,22 @@ function KpiHero({ label, term, value, numericValue, format, delta, tone = 'defa
     : value;
 
   return (
-    <CifraFranja
-      titulo={term ? <MetricLabel term={term}>{label}</MetricLabel> : label}
-      cifra={<span className={colorCifra}>{display}</span>}
-      detalle={delta && (
-        <span className={`inline-flex items-center gap-0.5 font-medium ${delta.growing ? 'text-success' : 'text-destructive'}`}>
-          {delta.growing ? <ArrowUp size={11} weight="bold" aria-hidden="true" /> : <ArrowDown size={11} weight="bold" aria-hidden="true" />}
-          {Math.abs(delta.pct)}{delta.suffix || '%'}
-        </span>
-      )}
-    />
+    <div className="bg-card p-5 rounded-lg border border-border">
+      <div className="flex items-center justify-between mb-3">
+        <div className={`w-9 h-9 rounded-md flex items-center justify-center ${iconBg}`}>
+          <Icon size={18} weight="regular" />
+        </div>
+        {delta && (
+          <span className={`text-xs font-semibold inline-flex items-center gap-0.5 ${delta.growing ? 'text-emerald-600' : 'text-red-600'}`}>
+            {delta.growing ? <ArrowUp size={11} weight="bold" /> : <ArrowDown size={11} weight="bold" />}
+            {Math.abs(delta.pct)}{delta.suffix || '%'}
+          </span>
+        )}
+      </div>
+      <p className="text-muted-foreground text-sm">
+        {term ? <MetricLabel term={term}>{label}</MetricLabel> : label}
+      </p>
+      <h3 className="text-2xl font-semibold mt-1 tabular-nums">{display}</h3>
+    </div>
   );
 }

@@ -1,14 +1,10 @@
-import Persona from '@/shared/components/ui/Persona';
 import { useEffect, useRef, useState, useCallback, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import usePermission from '@/shared/hooks/usePermission';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import Segmentado from '@/shared/components/ui/Segmentado';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import MatriculasFiltros, { SIN_FILTROS, type Filtros } from '../components/MatriculasFiltros';
@@ -246,10 +242,7 @@ export default function MatriculasPage() {
   return (
     /* El margen de scroll de lo que señala el recorrido (#619, tanda G): que la
        barra fija de arriba no tape el principio de lo señalado. */
-    // La forma nueva (pasada 2): pestañas subrayadas sin icono, cifras en la franja, filtros
-    // y lista de borde a borde. Lo que viene de otra pantalla (Diplomas, Certificaciones,
-    // Webhooks) lleva el borde de la página.
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         /* Cada pestaña con su nombre, el del menú: en Diplomas decía «Solicitud de admisión». */
         title={enDiplomas ? 'Diplomas' : enCertificaciones ? 'Certificaciones' : 'Solicitud de admisión'}
@@ -261,30 +254,30 @@ export default function MatriculasPage() {
         actions={enCertifex ? null : <VerRecorrido id="solicitud-admision" listo={!loading} />}
       />
 
-      <div data-recorrido="admision-pestanas" className="flex gap-0.5 overflow-x-auto border-b border-border bg-card px-2 lg:px-4 [&>button]:shrink-0">
+      <div data-recorrido="admision-pestanas" className="flex overflow-x-auto border-b border-border [&>button]:shrink-0">
         <button
           onClick={() => { setTab('list'); if (enCertifex) navigate('/matriculas'); }}
-          className={`-mb-px flex items-center gap-1.5 whitespace-nowrap px-2.5 py-3 text-sm font-medium border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${!enCertifex && (tab === 'list' || (tab === 'webhooks' && !verEmisiones)) ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+          className={`flex items-center gap-2 px-3 h-9 text-sm font-bold border-b-2 focus:outline-none focus:ring-2 focus:ring-primary/40 ${!enCertifex && (tab === 'list' || (tab === 'webhooks' && !verEmisiones)) ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
         >
           {/* Con `?pestana=webhooks` y sin permiso para esa pestaña se enseña el
               listado (más abajo): se marca el listado, no ninguna. */}
-          Listado
+          <GraduationCap size={14} /> Listado
         </button>
         {/* Los webhooks, como en la API: solo admin y super admin (#198). */}
         {verEmisiones && (
           <button
             onClick={() => { setTab('webhooks'); if (enCertifex) navigate('/matriculas'); }}
-            className={`-mb-px flex items-center gap-1.5 whitespace-nowrap px-2.5 py-3 text-sm font-medium border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${!enCertifex && tab === 'webhooks' ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            className={`flex items-center gap-2 px-3 h-9 text-sm font-bold border-b-2 focus:outline-none focus:ring-2 focus:ring-primary/40 ${!enCertifex && tab === 'webhooks' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
           >
-            <span className="hidden sm:inline">Webhooks de admisión</span><span className="sm:hidden">Webhooks</span>
+            <PlugsConnected size={14} /> <span className="hidden sm:inline">Webhooks de admisión</span><span className="sm:hidden">Webhooks</span>
           </button>
         )}
         {certifexPanel && verConsultas && (
           <button
             onClick={() => navigate('/matriculas/certificaciones')}
-            className={`-mb-px flex items-center gap-1.5 whitespace-nowrap px-2.5 py-3 text-sm font-medium border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${enCertificaciones ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            className={`flex items-center gap-2 px-3 h-9 text-sm font-bold border-b-2 focus:outline-none focus:ring-2 focus:ring-primary/40 ${enCertificaciones ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
           >
-            Certificaciones
+            <Certificate size={14} /> Certificaciones
           </button>
         )}
         {certifexPanel && verDiplomas && (
@@ -292,14 +285,13 @@ export default function MatriculasPage() {
             ref={pestanaDiplomas}
             aria-current={enDiplomas ? 'page' : undefined}
             onClick={() => navigate('/matriculas/diplomas')}
-            className={`-mb-px flex items-center gap-1.5 whitespace-nowrap px-2.5 py-3 text-sm font-medium border-b-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${enDiplomas ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}
+            className={`flex items-center gap-2 px-3 h-9 text-sm font-bold border-b-2 focus:outline-none focus:ring-2 focus:ring-primary/40 ${enDiplomas ? 'border-primary text-primary' : 'border-transparent text-muted-foreground'}`}
           >
-            Diplomas
+            <SealCheck size={14} /> Diplomas
           </button>
         )}
       </div>
 
-      <div className={enDiplomas || enCertificaciones || (tab === 'webhooks' && verEmisiones) ? 'px-4 py-4 lg:px-6' : undefined}>
       {enDiplomas ? (
         !verDiplomas ? (
           <EmptyState icon={SealCheck} title="Solo administración" description="Los diplomas los aprueba, envía y revoca administración. Para verlos, pide que te den «Diplomas (Certifex) · Ver»." />
@@ -314,16 +306,25 @@ export default function MatriculasPage() {
         ) : (
           <div className="space-y-4">
             {verEmisiones && (
-              <Segmentado
-                etiqueta="Certificaciones"
-                alto="h-8"
-                valor={vistaCert}
-                onCambiar={(clave) => setParams(clave === 'consultas' ? { vista: 'consultas' } : {}, { replace: true })}
-                opciones={[
-                  { clave: 'emisiones', texto: 'Emisiones', icono: <Certificate size={16} aria-hidden="true" /> },
-                  { clave: 'consultas', texto: 'Consultas de la web', icono: <ChatText size={16} aria-hidden="true" /> },
-                ]}
-              />
+              <div className="flex items-center gap-1">
+                {[
+                  { clave: 'emisiones', rotulo: 'Emisiones', icono: Certificate },
+                  { clave: 'consultas', rotulo: 'Consultas de la web', icono: ChatText },
+                ].map(({ clave, rotulo, icono: Icono }) => (
+                  <button
+                    key={clave}
+                    type="button"
+                    aria-pressed={vistaCert === clave}
+                    onClick={() => setParams(clave === 'consultas' ? { vista: 'consultas' } : {}, { replace: true })}
+                    className={`h-8 px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                      vistaCert === clave
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground'}`}
+                  >
+                    <Icono size={13} /> {rotulo}
+                  </button>
+                ))}
+              </div>
             )}
             <Suspense fallback={<SkeletonTable rows={5} columns={6} />}>
               {vistaCert === 'consultas' ? <CertifexConsultasPage embebida /> : <CertifexEmisionesPage embebida puedeEditar={can('diplomas.emit')} />}
@@ -336,20 +337,25 @@ export default function MatriculasPage() {
             description="Cada webhook de admisión se conecta al formulario de un campus. Elige uno arriba para ver o crear el suyo." />
         )
       ) : <>
-      {/* Las cinco cifras en la franja, sin un color por caja: solo avisa lo que espera
-          (pendientes) y va en verde lo ya validado. */}
-      <FranjaCifras etiqueta="Las solicitudes por estado" recorrido="admision-cifras">
-        <CifraFranja titulo="Total" cifra={stats.total || 0} />
-        {/* Lo que acaba de llegar del formulario de admisión (#199). */}
-        <CifraFranja titulo="Solicitudes" cifra={stats.solicitudes || 0} />
-        <CifraFranja titulo="Pendientes" cifra={stats.pendientes || 0} tono={stats.pendientes ? 'aviso' : 'neutro'} />
-        <CifraFranja titulo="Validadas" cifra={stats.validadas || 0} />
-        <CifraFranja titulo="Rechazadas" cifra={stats.rechazadas || 0} />
-      </FranjaCifras>
+      <div data-recorrido="admision-cifras" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+        {[
+          { label: 'Total', value: stats.total, color: '#64748b' },
+          // Lo que acaba de llegar del formulario de admisión (#199).
+          { label: 'Solicitudes', value: stats.solicitudes, color: '#2563eb' },
+          { label: 'Pendientes', value: stats.pendientes, color: '#d97706' },
+          { label: 'Validadas', value: stats.validadas, color: '#059669' },
+          { label: 'Rechazadas', value: stats.rechazadas, color: '#dc2626' },
+        ].map(k => (
+          <div key={k.label} className="bg-card border border-border rounded-xl p-3 border-b-2" style={{ borderBottomColor: k.color }}>
+            <p className="text-[11px] font-bold uppercase text-muted-foreground">{k.label}</p>
+            <p className="text-xl font-extrabold mt-0.5" style={{ color: k.color }}>{k.value || 0}</p>
+          </div>
+        ))}
+      </div>
 
       {/* Como en Prospectos: arriba el buscador, «Limpiar» y «Actualizar»; el
           resto de filtros, en el desplegable «Filtros» con sus píldoras. */}
-      <div data-recorrido="admision-filtros" className="border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <div data-recorrido="admision-filtros" className="space-y-5">
         <BarraFiltros
           busqueda={search}
           onBusqueda={setSearch}
@@ -358,11 +364,11 @@ export default function MatriculasPage() {
           onLimpiar={quitarFiltros}
           onActualizar={load}
           actualizando={loading}
-          extra={<MatriculasFiltros filtros={filtros} onCambio={setFiltros} cursos={cursos} campus={campusDelAmbito} />}
         />
+        <MatriculasFiltros filtros={filtros} onCambio={setFiltros} cursos={cursos} campus={campusDelAmbito} />
       </div>
 
-      <div data-recorrido="admision-lista" className="border-b border-border bg-card overflow-hidden lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6">
+      <div data-recorrido="admision-lista" className="bg-card border border-border rounded-2xl overflow-hidden">
         {loading ? <SkeletonTable rows={5} columns={6} /> : data.length === 0 ? (
           // Los textos de Diego (#199): sin filtros, cómo empezar; con filtros,
           // decirlo y dejar quitarlos.
@@ -370,7 +376,7 @@ export default function MatriculasPage() {
             <EmptyState icon={GraduationCap} title="Ninguna solicitud con estos filtros" description={undefined}
               action={(
                 <button type="button" onClick={quitarFiltros}
-                  className="h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
+                  className="h-9 px-3 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
                   Quitar filtros
                 </button>
               )} />
@@ -383,7 +389,7 @@ export default function MatriculasPage() {
             {/* Desktop table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-sm">
-                <thead>
+                <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground">
                   <tr>
                     {/* Las columnas de Diego (#199): Persona · Curso · Campus · Recibida · Estado · Documentos · Venta */}
                     <th className="text-left px-4 py-2.5 font-bold">Persona</th>
@@ -404,7 +410,8 @@ export default function MatriculasPage() {
                   {data.map(m => (
                     <tr key={m.id} className="border-b last:border-0 hover:bg-muted/30">
                       <td className="px-4 py-3">
-                        <Persona nombre={m.lead_nombre} debajo={m.lead_email} anchoClassName="max-w-56" />
+                        <div className="font-semibold">{m.lead_nombre || '—'}</div>
+                        <div className="text-xs text-muted-foreground">{m.lead_email}</div>
                       </td>
                       <td className="px-4 py-3 text-xs">{m.curso || '—'}</td>
                       <td className="px-4 py-3 text-xs">
@@ -416,7 +423,7 @@ export default function MatriculasPage() {
                       </td>
                       <td className="px-4 py-3 text-xs tabular-nums whitespace-nowrap">{enHoraDeMadrid(m.recibida_at)}</td>
                       <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${ESTADO_COLOR[m.estado]}`}>{ESTADO_LABEL[m.estado]}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${ESTADO_COLOR[m.estado]}`}>{ESTADO_LABEL[m.estado]}</span>
                       </td>
                       <td className="px-4 py-3"><Documentos documentos={m.documentos} /></td>
                       <td className="px-4 py-3 text-xs"><Venta conversionId={m.conversion_id} /></td>
@@ -442,16 +449,16 @@ export default function MatriculasPage() {
                 <div key={m.id} className="p-3 flex items-start gap-3 hover:bg-muted/30">
                   <div className="flex-1 min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${ESTADO_COLOR[m.estado]}`}>{ESTADO_LABEL[m.estado]}</span>
-                      <span className="text-xs text-muted-foreground tabular-nums">{enHoraDeMadrid(m.recibida_at)}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${ESTADO_COLOR[m.estado]}`}>{ESTADO_LABEL[m.estado]}</span>
+                      <span className="text-[11px] text-muted-foreground tabular-nums">{enHoraDeMadrid(m.recibida_at)}</span>
                     </div>
                     <p className="text-sm font-semibold truncate">{m.lead_nombre || '—'}</p>
-                    <p className="text-xs text-muted-foreground truncate">{m.lead_email}</p>
-                    <p className="text-xs text-muted-foreground truncate">
+                    <p className="text-[11px] text-muted-foreground truncate">{m.lead_email}</p>
+                    <p className="text-[11px] text-muted-foreground truncate">
                       {m.curso || 'Sin curso'}{m.campus_nombre ? ` · ${m.campus_nombre}` : ''}{m.empresa_nombre ? ` · ${m.empresa_nombre}` : ''}
                     </p>
-                    <p className="text-xs text-muted-foreground truncate">{m.gestora_nombre ? `Gestora: ${m.gestora_nombre}` : 'Sin gestora'}</p>
-                    <div className="flex items-center gap-3 text-xs pt-0.5">
+                    <p className="text-[11px] text-muted-foreground truncate">{m.gestora_nombre ? `Gestora: ${m.gestora_nombre}` : 'Sin gestora'}</p>
+                    <div className="flex items-center gap-3 text-[11px] pt-0.5">
                       <Documentos documentos={m.documentos} />
                       <Venta conversionId={m.conversion_id} />
                     </div>
@@ -473,7 +480,7 @@ export default function MatriculasPage() {
             {data.length < totalDeLaLista && (
               <div className="flex justify-center border-t border-border p-3">
                 <button type="button" onClick={() => load(true)} disabled={cargandoMas}
-                  className="h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary/40">
+                  className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-primary/40">
                   {cargandoMas ? 'Cargando…' : `Ver más (${data.length} de ${totalDeLaLista})`}
                 </button>
               </div>
@@ -483,7 +490,6 @@ export default function MatriculasPage() {
       </div>
 
       </>}
-      </div>
 
       {/* Los botones de estado, solo para quien puede usarlos: el servidor pide
           `matriculas.cambiar_estado` (a la gestora le daba 403; soporte lo trae
@@ -504,6 +510,6 @@ export default function MatriculasPage() {
         onConfirm={confirmRechazo}
         onCancel={() => setRechazoTarget(null)}
       />
-    </Pantalla>
+    </div>
   );
 }

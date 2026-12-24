@@ -72,7 +72,7 @@ export default function NewConversationDialog({ open, currentUserId, onSelect, o
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{u.nombre}</p>
-                <p className="text-xs text-muted-foreground truncate">{u.email} · {u.role}</p>
+                <p className="text-[11px] text-muted-foreground truncate">{u.email} · {u.role}</p>
               </div>
             </button>
           ))}

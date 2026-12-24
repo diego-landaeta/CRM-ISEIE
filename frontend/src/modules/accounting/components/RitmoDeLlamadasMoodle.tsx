@@ -78,9 +78,9 @@ function DeDondeSale({ a }: { a: AjusteDelRitmo }) {
 function Cifra({ titulo, valor, detalle, aviso = false, testid }: { titulo: string; valor: string; detalle?: string; aviso?: boolean; testid: string }) {
   return (
     <div className={`rounded-md border p-3 ${aviso ? 'border-warning/40 bg-warning-soft' : 'border-border bg-muted/30'}`} data-testid={testid}>
-      <dt className="text-xs font-semibold text-muted-foreground">{titulo}</dt>
+      <dt className="text-[11px] font-semibold text-muted-foreground">{titulo}</dt>
       <dd className={`text-xl font-semibold tabular-nums ${aviso ? 'text-warning-soft-foreground' : ''}`}>{valor}</dd>
-      {detalle && <dd className="text-xs text-muted-foreground">{detalle}</dd>}
+      {detalle && <dd className="text-[11px] text-muted-foreground">{detalle}</dd>}
     </div>
   );
 }
@@ -187,7 +187,7 @@ export default function RitmoDeLlamadasMoodle() {
                   valor={numero(estado.dbconnectionfailedUltimaHora)} aviso={estado.dbconnectionfailedUltimaHora > 0}
                   detalle={ultimoBd ? `El último, ${fechaHora(ultimoBd.at)}${ultimoBd.campus ? ` en ${ultimoBd.campus}` : ''}` : 'Ninguno desde que arrancó'} />
               </dl>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 Cuenta desde que arrancó este servidor{estado.desde ? ` (${fechaHora(estado.desde)})` : ''}. Pruebas y producción llevan cada uno la suya,
                 y lo que le llega al hosting es la suma de todos los CRM.
               </p>
@@ -227,7 +227,7 @@ export default function RitmoDeLlamadasMoodle() {
                           <p id={`${id}-ayuda`} className="text-xs text-muted-foreground">
                             {a.ayuda} <span className="whitespace-nowrap">0 = {a.cero}.</span>
                           </p>
-                          <p className="text-xs text-muted-foreground" data-testid={`${id}-origen`}><DeDondeSale a={a} /></p>
+                          <p className="text-[11px] text-muted-foreground" data-testid={`${id}-origen`}><DeDondeSale a={a} /></p>
                         </div>
                       </div>
                     );
@@ -238,12 +238,12 @@ export default function RitmoDeLlamadasMoodle() {
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
                 <button type="submit" disabled={bloqueado || !hayCambios || conError.length > 0}
                   title={puedeEditar ? undefined : SIN_PERMISO}
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                   <FloppyDisk size={14} weight="bold" aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar ritmo'}
                 </button>
                 {hayCambios && puedeEditar && (
                   <button type="button" onClick={() => setBorrador(borradorDe(datos))} disabled={guardando}
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
                     Deshacer
                   </button>
                 )}

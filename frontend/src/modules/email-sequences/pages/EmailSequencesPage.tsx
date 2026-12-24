@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import Select from '@/shared/components/ui/Select';
@@ -93,7 +92,7 @@ export default function EmailSequencesPage() {
   return (
     /* El margen de scroll de lo que señala el recorrido (#619, tanda H): que la
        barra fija de arriba no tape el principio de lo señalado. */
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Secuencias de email"
         subtitle={`${sequences.length} secuencias en ${activeProject?.nombre || 'este proyecto'}`}
@@ -104,25 +103,25 @@ export default function EmailSequencesPage() {
               data-recorrido="email-nueva"
               onClick={() => setEditing({ nombre: '', trigger_event: 'lead_created', trigger_filter: {}, steps: [{ delay_hours: 0, subject: '', body: '' }], active: true })}
               aria-label="Nueva secuencia"
-              className="flex items-center gap-1 h-8 px-3 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="flex items-center gap-1 h-9 px-3 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
-              <Plus size={14} /> <span className="hidden sm:inline">Nueva secuencia</span>
+              <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nueva secuencia</span>
             </button>
           </div>
         }
       />
 
-      {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={3} columns={3} /></div> :
+      {loading ? <SkeletonTable rows={3} columns={3} /> :
         sequences.length === 0 ? (
-          <div className="border-b border-border bg-card"><EmptyState icon={Envelope} title="Sin secuencias" description="Crea una para enviar emails de seguimiento automáticos" /></div>
+          <EmptyState icon={Envelope} title="Sin secuencias" description="Crea una para enviar emails de seguimiento automaticos" />
         ) : (
-          <div data-recorrido="email-lista" className="divide-y divide-border border-b border-border bg-card">
+          <div data-recorrido="email-lista" className="grid gap-3">
             {sequences.map(s => (
-              <div key={s.id} className="px-4 py-3 flex items-center gap-4 lg:px-6">
+              <div key={s.id} className="bg-card border border-border rounded-2xl p-4 flex items-center gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-medium">{s.nombre}</h3>
-                    {!s.active && <span className="text-[11px] px-1.5 py-px rounded-full bg-muted font-medium text-muted-foreground">Pausada</span>}
+                    <h3 className="font-bold">{s.nombre}</h3>
+                    {!s.active && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted font-bold">PAUSADA</span>}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">{TRIGGERS.find(t => t.v === s.trigger_event)?.label || s.trigger_event} - {s.steps?.length || 0} pasos - {s.active_runs || 0} activas, {s.completed_runs || 0} completadas</p>
                 </div>
@@ -132,20 +131,20 @@ export default function EmailSequencesPage() {
                     onClick={() => handleToggle(s)}
                     aria-label={s.active ? 'Pausar secuencia' : 'Reanudar secuencia'}
                     title={s.active ? 'Pausar' : 'Reanudar'}
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
                   >
                     {s.active ? <Pause size={16} /> : <Play size={16} />}
                   </button>
                   <button
                     onClick={() => setEditing(s)}
-                    className="h-8 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    className="h-9 px-3 rounded bg-muted text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
                   >
                     Editar
                   </button>
                   <button
                     onClick={() => handleDelete(s)}
                     aria-label="Eliminar secuencia"
-                    className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40"
+                    className="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-destructive-soft text-destructive focus:outline-none focus:ring-2 focus:ring-destructive/40"
                   >
                     <Trash size={14} />
                   </button>
@@ -167,7 +166,7 @@ export default function EmailSequencesPage() {
           onCancel={() => setPendingDelete(null)}
         />
       </Suspense>
-    </Pantalla>
+    </div>
   );
 }
 
@@ -216,7 +215,7 @@ function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
     <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-labelledby="seq-editor-title" className="bg-card rounded-2xl border border-border max-w-2xl w-full max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-border">
-          <h3 id="seq-editor-title" className="font-semibold">{s.id ? 'Editar' : 'Nueva'} secuencia</h3>
+          <h3 id="seq-editor-title" className="font-extrabold">{s.id ? 'Editar' : 'Nueva'} secuencia</h3>
           <button
             onClick={onClose}
             aria-label="Cerrar editor"
@@ -250,13 +249,13 @@ function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
           </FilaCampos>
 
           <div className="space-y-3 pt-2 border-t border-border">
-            <p className="px-1 text-xs font-medium text-muted-foreground">Pasos</p>
+            <p className="px-1 text-tabla uppercase text-muted-foreground">Pasos</p>
             {s.steps.map((step, i) => {
               const usingTemplate = step.template_id != null && step.template_id > 0;
               return (
-              <div key={i} className="border-l-2 border-border pl-3 py-1 space-y-2">
+              <div key={i} className="bg-muted/30 border border-border rounded-xl p-3 space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium">Paso {i + 1}</span>
+                  <span className="text-xs font-bold">Paso {i + 1}</span>
                   {/* El ancho lo pone la envoltura, no una clase encima de inputClass (#106). */}
                   <div className="w-20 flex-none">
                     <input autoComplete="off"
@@ -322,7 +321,7 @@ function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
             <button
               type="button"
               onClick={addStep}
-              className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-xs font-medium text-primary hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="flex items-center gap-1 h-9 px-3 rounded bg-muted text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <Plus size={12} /> Anadir paso
             </button>
@@ -332,14 +331,14 @@ function SequenceEditor({ seq, onSave, onClose }: SequenceEditorProps) {
             <button
               type="button"
               onClick={onClose}
-              className="h-9 px-3 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="h-9 px-4 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={guardar}
-              className="flex items-center gap-1 h-8 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="flex items-center gap-1 h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
               <FloppyDisk size={14} weight="bold" /> Guardar
             </button>

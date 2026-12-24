@@ -40,16 +40,16 @@ export default function EditorDePermisos({
   const marcadas = total.filter((k) => valores[k] === true).length;
 
   return (
-    <div>
-      <div className="-mx-4 flex flex-col gap-2 border-b border-border px-4 pb-3 sm:flex-row sm:items-center lg:-mx-6 lg:px-6">
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <MagnifyingGlass size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <input
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Buscar un permiso…"
+            placeholder="Buscar un permiso: «facturas», «borrar», «WhatsApp»…"
             aria-label="Buscar un permiso"
-            className="h-8 w-full rounded-[7px] border border-border bg-card pl-9 pr-9 text-normal focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="h-9 w-full rounded-lg border border-border bg-card pl-9 pr-9 text-normal focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           {texto && (
             <button type="button" onClick={() => setTexto('')} aria-label="Borrar la búsqueda"
@@ -67,7 +67,7 @@ export default function EditorDePermisos({
       </div>
 
       {avisos.length > 0 && !soloLectura && (
-        <div role="status" className="-mx-4 border-b border-border bg-warning-soft px-4 py-3 text-normal text-warning-soft-foreground lg:-mx-6 lg:px-6">
+        <div role="status" className="rounded-lg border border-border bg-warning-soft p-3 text-normal text-warning-soft-foreground">
           <p className="mb-1.5 flex items-center gap-1.5 font-semibold"><Warning size={16} weight="bold" /> Hay permisos que necesitan otro</p>
           <ul className="space-y-1">
             {avisos.map((a) => (
@@ -84,7 +84,7 @@ export default function EditorDePermisos({
       )}
 
       {secciones.length === 0 && (
-        <p className="p-6 text-center text-normal text-muted-foreground">
+        <p className="rounded-lg border border-dashed border-border p-6 text-center text-normal text-muted-foreground">
           Ningún permiso con «{texto}». Prueba con una palabra suelta.
         </p>
       )}
@@ -95,8 +95,8 @@ export default function EditorDePermisos({
         const abierta = buscando || abiertas[s.clave] === true;
         const idCuerpo = `permisos-${s.clave}`;
         return (
-          <section key={s.clave} className="-mx-4 border-b border-border lg:-mx-6">
-            <div className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
+          <section key={s.clave} className="overflow-hidden rounded-xl border border-border bg-card">
+            <div className="flex items-center gap-3 px-3 py-2.5">
               <button type="button" aria-expanded={abierta} aria-controls={idCuerpo}
                 onClick={() => setAbiertas((a) => ({ ...a, [s.clave]: !abierta }))}
                 className="flex min-w-0 flex-1 items-center gap-2 text-left">
@@ -116,10 +116,10 @@ export default function EditorDePermisos({
               )}
             </div>
             {abierta && (
-              <div id={idCuerpo} className="space-y-4 px-4 pb-4 pt-1 lg:px-6">
+              <div id={idCuerpo} className="space-y-4 border-t border-border px-3 py-3">
                 {s.recursos.map((r) => (
                   <div key={r.clave}>
-                    <h4 className="mb-2 text-secundario font-semibold text-muted-foreground">{r.nombre}</h4>
+                    <h4 className="mb-2 text-secundario font-semibold uppercase tracking-wide text-muted-foreground">{r.nombre}</h4>
                     <div className="grid grid-cols-1 gap-x-6 gap-y-2.5 md:grid-cols-2">
                       {r.acciones.map((a) => {
                         const bloqueada = bloqueadas.includes(a.clave);
@@ -133,7 +133,7 @@ export default function EditorDePermisos({
                             etiqueta={(
                               <span className="flex flex-wrap items-center gap-1.5">
                                 {a.nombre}
-                                {a.soloPantalla && <span className="rounded-full bg-muted px-1.5 text-secundario text-muted-foreground">solo pantalla</span>}
+                                {a.soloPantalla && <span className="rounded bg-muted px-1.5 text-secundario text-muted-foreground">solo pantalla</span>}
                                 {marca?.(a.clave)}
                               </span>
                             )}

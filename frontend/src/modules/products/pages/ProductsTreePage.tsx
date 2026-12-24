@@ -1,4 +1,3 @@
-import PageHeader from '@/shared/components/ui/PageHeader';
 import { useEffect, useState, useMemo } from 'react';
 import { useProjectContext as useProject } from '@/contexts/ProjectContext';
 import client from '@/shared/api/client';
@@ -6,34 +5,15 @@ import {
   getTree,
   type CategoryNode,
 } from '@/modules/product-categories/api/categories.api';
-import { CaretDown, CaretRight, MagnifyingGlass, Package, X } from '@phosphor-icons/react';
-import EmptyState from '@/shared/components/ui/EmptyState';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
-
-// Una línea del árbol: elegida, sobre gris; el resto, solo al pasar por encima.
-const LINEA = 'flex min-h-9 w-full items-center rounded-md text-sm transition-colors lg:min-h-8';
-const lineaDe = (elegida: boolean) => `${LINEA} ${elegida ? 'bg-muted font-medium text-foreground' : 'hover:bg-muted/50'}`;
-const BOTON_LINEA = 'min-w-0 flex-1 truncate rounded-md py-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
-/** El buscador de una columna, igual en el árbol y en la lista. */
-function Buscador({ valor, onCambiar, texto, className = '' }: {
-  valor: string; onCambiar: (v: string) => void; texto: string; className?: string;
-}) {
-  return (
-    <label className={`flex h-9 items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 lg:h-8 ${className}`}>
-      <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
-      <input
-        type="text"
-        value={valor}
-        onChange={(e) => onCambiar(e.target.value)}
-        placeholder={texto}
-        aria-label={texto.replace('…', '')}
-        className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue"
-      />
-    </label>
-  );
-}
+import {
+  CaretDown,
+  CaretRight,
+  Tree,
+  Package,
+  MagnifyingGlass,
+  X,
+} from '@phosphor-icons/react';
+import PageHeader from '@/shared/components/ui/PageHeader';
 
 interface Product {
   id: number;
@@ -70,28 +50,27 @@ function NodeItem({
 
   return (
     <div>
-      <div className={lineaDe(isSelected)} style={{ paddingLeft: `${depth * 14 + 4}px` }}>
-        {hasChildren ? (
-          <button
-            type="button"
-            onClick={() => setOpen((o) => !o)}
-            aria-expanded={open}
-            aria-label={open ? `Plegar ${node.nombre}` : `Desplegar ${node.nombre}`}
-            className="grid h-8 w-7 flex-none place-items-center text-muted-foreground hover:text-foreground"
-          >
-            {open ? <CaretDown size={12} aria-hidden="true" /> : <CaretRight size={12} aria-hidden="true" />}
-          </button>
-        ) : <span className="w-7 flex-none" />}
+      <div
+        className={`flex items-center gap-1 py-1.5 px-2 rounded text-sm cursor-pointer ${
+          isSelected ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
+        }`}
+        style={{ paddingLeft: `${depth * 14 + 8}px` }}
+        onClick={() => onSelect(isSelected ? null : node)}
+      >
         <button
           type="button"
-          onClick={() => onSelect(isSelected ? null : node)}
-          aria-pressed={isSelected}
-          className={BOTON_LINEA}
+          onClick={(e) => { e.stopPropagation(); if (hasChildren) setOpen((o) => !o); }}
+          className="flex-shrink-0 w-4 flex items-center justify-center"
         >
-          {node.nombre}
+          {hasChildren ? (
+            open ? <CaretDown size={12} /> : <CaretRight size={12} />
+          ) : null}
         </button>
+        <span className="truncate flex-1">{node.nombre}</span>
         {node.productos_count > 0 && (
-          <span className="px-2.5 text-xs tabular-nums text-tenue">{node.productos_count}</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-mono">
+            {node.productos_count}
+          </span>
         )}
       </div>
       {hasChildren && open && (
@@ -122,8 +101,6 @@ export default function ProductsTreePage() {
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [search, setSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
-  // En el móvil el árbol va plegado: abierto empujaba la lista fuera de la vista.
-  const [verArbol, setVerArbol] = useState(false);
 
   // Cargar árbol
   useEffect(() => {
@@ -159,46 +136,50 @@ export default function ProductsTreePage() {
   }, [products, productSearch]);
 
   const totalProducts = products.length;
-  const hayFiltro = !!selected;
-  const elegido = selected ? selected.nombre : 'Todos los productos';
 
   return (
-    <Pantalla>
-      <PageHeader title="Productos por categoría" />
+    <div className="container mx-auto py-6">
+      <PageHeader
+        title="Productos por categoría"
+      />
 
-      <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-[272px_minmax(0,1fr)]">
-        {/* El árbol: columna en el PC, plegado en el móvil. */}
-        <aside aria-label="Categorías" className="border-b border-border lg:sticky lg:top-14 lg:h-fit lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto lg:border-b-0">
-          <div className="flex min-h-12 items-center gap-2 px-4 lg:min-h-11 lg:pl-6 lg:pr-4">
-            <h2 className="text-sm font-semibold max-lg:hidden">Categorías</h2>
-            <button
-              type="button"
-              onClick={() => setVerArbol((v) => !v)}
-              aria-expanded={verArbol}
-              className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left text-sm font-semibold lg:hidden"
-            >
-              {verArbol ? <CaretDown size={14} aria-hidden="true" /> : <CaretRight size={14} aria-hidden="true" />}
-              Categorías
-            </button>
-            {hayFiltro && (
+      <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
+        {/* Sidebar árbol */}
+        <aside className="border rounded-lg bg-card">
+          <div className="flex items-center gap-2 p-3 border-b">
+            <Tree size={16} className="text-primary" />
+            <span className="font-medium text-sm">Categorías</span>
+            {selected && (
               <button
-                type="button"
                 onClick={() => setSelected(null)}
-                className="ml-auto flex min-h-8 items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                className="ml-auto text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
               >
-                <X size={12} aria-hidden="true" /> Quitar filtro
+                <X size={12} /> Quitar filtro
               </button>
             )}
           </div>
-          <div className={`px-3 pb-3 lg:pl-5 ${verArbol ? '' : 'max-lg:hidden'}`}>
-            <Buscador valor={search} onCambiar={setSearch} texto="Buscar categoría…" className="mb-1.5" />
-            <div className="max-lg:max-h-[50vh] max-lg:overflow-y-auto">
-            <div className={lineaDe(!hayFiltro)}>
-              <button type="button" onClick={() => setSelected(null)} aria-pressed={!hayFiltro} className={`${BOTON_LINEA} pl-2.5`}>
-                Todos los productos
-              </button>
+          <div className="p-2 border-b">
+            <div className="flex items-center gap-2">
+              <MagnifyingGlass size={14} className="text-muted-foreground" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Buscar categoría…"
+                className="flex-1 text-xs px-1 py-0.5 bg-transparent border-b focus:outline-none focus:border-primary"
+              />
             </div>
-            {loadingTree && <p className="px-2.5 py-2 text-sm text-muted-foreground">Cargando…</p>}
+          </div>
+          <div className="p-1 max-h-[600px] overflow-y-auto">
+            <div
+              className={`flex items-center gap-1 py-1.5 px-3 rounded text-sm cursor-pointer ${
+                !selected ? 'bg-primary/15 text-primary font-medium' : 'hover:bg-muted/50'
+              }`}
+              onClick={() => setSelected(null)}
+            >
+              <span className="flex-1">Todos los productos</span>
+            </div>
+            {loadingTree && <div className="text-xs text-muted-foreground p-3">Cargando…</div>}
             {!loadingTree &&
               tree.map((node) => (
                 <NodeItem
@@ -210,65 +191,74 @@ export default function ProductsTreePage() {
                   search={search}
                 />
               ))}
-            </div>
           </div>
         </aside>
 
-        {/* La lista de lo elegido. */}
-        <section aria-label="Productos" className="min-w-0 lg:border-l lg:border-border">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 lg:px-6">
-            <div className="min-w-0 flex-1 basis-48">
-              <h2 className="truncate text-sm font-semibold">{elegido}</h2>
-              <p className="text-xs text-muted-foreground">
+        {/* Listado */}
+        <main className="border rounded-lg bg-card overflow-hidden">
+          <div className="p-3 border-b flex items-center gap-3">
+            <div className="flex-1">
+              <div className="font-medium text-sm">
+                {selected ? selected.nombre : 'Todos los productos'}
+              </div>
+              <div className="text-xs text-muted-foreground">
                 {loadingProducts ? 'Cargando…' : `${totalProducts} producto${totalProducts !== 1 ? 's' : ''}`}
                 {productSearch && filteredProducts.length !== totalProducts &&
                   ` · ${filteredProducts.length} coinciden con "${productSearch}"`}
-              </p>
+              </div>
             </div>
-            <Buscador valor={productSearch} onCambiar={setProductSearch} texto="Buscar producto/SKU…" className="w-full sm:w-64" />
+            <div className="flex items-center gap-2">
+              <MagnifyingGlass size={14} className="text-muted-foreground" />
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="Buscar producto/SKU…"
+                className="text-sm px-2 py-1 bg-background border rounded focus:outline-none focus:border-primary"
+              />
+            </div>
           </div>
 
           {loadingProducts && (
-            <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando productos…</p>
+            <div className="p-8 text-center text-muted-foreground text-sm">Cargando productos…</div>
           )}
 
           {!loadingProducts && filteredProducts.length === 0 && (
-            <EmptyState icon={Package} title={selected ? 'Esta categoría no tiene productos' : 'Sin productos'} />
+            <div className="p-8 text-center text-muted-foreground text-sm">
+              {selected ? 'Esta categoría no tiene productos' : 'Sin productos'}
+            </div>
           )}
 
           {!loadingProducts && filteredProducts.length > 0 && (
-            <Tabla className="[&_tr:last-child>td]:border-b-0">
-              <thead>
+            <table className="w-full text-sm">
+              <thead className="bg-muted/30 border-b">
                 <tr>
-                  <Th className="max-lg:pl-4">Nombre</Th>
-                  <Th className="max-md:hidden">SKU</Th>
-                  <Th className="max-md:hidden">Categoría</Th>
-                  <Th numero className="max-lg:pr-4 lg:pr-6">Precio</Th>
+                  <th className="text-left px-3 py-2 font-medium">Nombre</th>
+                  <th className="text-left px-3 py-2 font-medium hidden md:table-cell">SKU</th>
+                  <th className="text-left px-3 py-2 font-medium hidden md:table-cell">Categoría</th>
+                  <th className="text-right px-3 py-2 font-medium">Precio</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.map((p) => {
-                  // En el móvil, lo de las columnas va debajo del nombre.
-                  const datos = [p.categoria_nombre, p.sku].filter(Boolean).join(' · ');
-                  return (
-                    <Fila key={p.id}>
-                      <Td className="min-w-0 whitespace-normal py-2 font-medium max-lg:pl-4">
-                        <span className="[overflow-wrap:anywhere]">{p.nombre}</span>
-                        {datos && <span className="mt-0.5 block text-xs font-normal text-tenue [overflow-wrap:anywhere] md:hidden">{datos}</span>}
-                      </Td>
-                      <Td className="text-muted-foreground max-md:hidden">{p.sku || '—'}</Td>
-                      <Td className="whitespace-normal text-muted-foreground max-md:hidden">{p.categoria_nombre || '—'}</Td>
-                      <Td numero className="max-lg:pr-4 lg:pr-6">
-                        {p.precio != null ? `${p.precio.toLocaleString('es-ES', { minimumFractionDigits: 2 })} ${p.moneda || 'EUR'}` : '—'}
-                      </Td>
-                    </Fila>
-                  );
-                })}
+                {filteredProducts.map((p) => (
+                  <tr key={p.id} className="border-b last:border-b-0 hover:bg-muted/20">
+                    <td className="px-3 py-2 font-medium">{p.nombre}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-muted-foreground hidden md:table-cell">
+                      {p.sku || '—'}
+                    </td>
+                    <td className="px-3 py-2 text-muted-foreground hidden md:table-cell">
+                      {p.categoria_nombre || '—'}
+                    </td>
+                    <td className="px-3 py-2 text-right font-mono">
+                      {p.precio != null ? `${p.precio.toLocaleString('es-ES', { minimumFractionDigits: 2 })} ${p.moneda || 'EUR'}` : '—'}
+                    </td>
+                  </tr>
+                ))}
               </tbody>
-            </Tabla>
+            </table>
           )}
-        </section>
+        </main>
       </div>
-    </Pantalla>
+    </div>
   );
 }

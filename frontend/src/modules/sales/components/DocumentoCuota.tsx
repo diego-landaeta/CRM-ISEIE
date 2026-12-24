@@ -38,7 +38,7 @@ export default function DocumentoCuota({ doc, conversionId, primera = false, onE
   const enlace = doc.factura && (
     <button type="button" onClick={() => verPdf(doc.factura?.id)} data-recorrido={primera ? 'cuota-documento' : undefined}
       title="Abrir el PDF"
-      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline text-left">
+      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline text-left">
       {doc.tipo === 'proforma' ? <FileText size={12} weight="bold" /> : <Receipt size={12} weight="bold" />}
       {doc.texto}
     </button>
@@ -48,7 +48,7 @@ export default function DocumentoCuota({ doc, conversionId, primera = false, onE
     <div className="space-y-1" data-testid={`documento-cuota-${doc.cuota_id}`} data-tipo={doc.tipo}>
       {enlace || (
         <span data-recorrido={primera ? 'cuota-documento' : undefined}
-          className={`text-xs ${doc.tipo === 'sin_factura' ? 'font-semibold text-warning-soft-foreground' : 'text-muted-foreground'}`}>
+          className={`text-[11px] ${doc.tipo === 'sin_factura' ? 'font-semibold text-warning-soft-foreground' : 'text-muted-foreground'}`}>
           {doc.texto}
         </span>
       )}
@@ -59,7 +59,7 @@ export default function DocumentoCuota({ doc, conversionId, primera = false, onE
         </button>
       )}
       {doc.accion === 'en_cola' && (
-        <p className="text-xs text-muted-foreground" data-recorrido={primera ? 'cuota-documento-accion' : undefined}>
+        <p className="text-[10px] text-muted-foreground" data-recorrido={primera ? 'cuota-documento-accion' : undefined}>
           En la cola de facturación: la emite administración.
         </p>
       )}

@@ -155,10 +155,10 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         <h3 className="font-semibold text-sm mb-4">Datos del alumno</h3>
         <div className="grid grid-cols-3 gap-3">
           <div className="col-span-3">
-            <label className="text-xs text-muted-foreground mb-1 block">Nombre completo <span className="text-destructive">*</span></label>
+            <label className="text-xs text-muted-foreground mb-1 block">Nombre completo <span className="text-red-500">*</span></label>
             <input
               {...register('alumno_nombre', { required: true })}
-              className={inp + (invalidFields.has('Nombre del alumno') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
+              className={inp + (invalidFields.has('Nombre del alumno') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
               placeholder="Iris Cristina Alvarez acosta"
             />
           </div>
@@ -172,10 +172,10 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
             </select>
           </div>
           <div className="col-span-2">
-            <label className="text-xs text-muted-foreground mb-1 block">Nº documento <span className="text-destructive">*</span></label>
+            <label className="text-xs text-muted-foreground mb-1 block">Nº documento <span className="text-red-500">*</span></label>
             <input
               {...register('alumno_dni', { required: true })}
-              className={inp + (invalidFields.has('DNI/NIE') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
+              className={inp + (invalidFields.has('DNI/NIE') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
               placeholder="N20137210"
             />
           </div>
@@ -204,10 +204,10 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         <h3 className="font-semibold text-sm mb-4">Datos del curso</h3>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
-            <label className="text-xs text-muted-foreground mb-1 block">Nombre del curso/diplomado <span className="text-destructive">*</span></label>
+            <label className="text-xs text-muted-foreground mb-1 block">Nombre del curso/diplomado <span className="text-red-500">*</span></label>
             <input
               {...register('curso_nombre', { required: true })}
-              className={inp + (invalidFields.has('Nombre del curso') ? ' border-destructive/50 ring-2 ring-destructive/20' : '')}
+              className={inp + (invalidFields.has('Nombre del curso') ? ' border-red-400 ring-2 ring-red-400/20' : '')}
               placeholder="Curso de Ventas"
             />
           </div>
@@ -229,7 +229,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
             />
           </div>
           <div>
-            <label className="text-xs text-muted-foreground mb-1 block">Fecha expedición <span className="text-destructive">*</span></label>
+            <label className="text-xs text-muted-foreground mb-1 block">Fecha expedición <span className="text-red-500">*</span></label>
             <NaturalDatePicker
               value={watch('fecha_expedicion')}
               onChange={(text) => setValue('fecha_expedicion', text, { shouldDirty: true })}
@@ -268,7 +268,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
             <div key={f.id} className="flex gap-2 items-center">
               <span className="text-xs text-muted-foreground w-16 shrink-0">Módulo {i + 1}</span>
               <input {...register(`modulos.${i}.nombre`)} className={inp} placeholder={`Nombre del módulo ${i + 1}`}/>
-              <button type="button" onClick={() => remove(i)} aria-label={`Eliminar módulo ${i + 1}`} title={`Eliminar módulo ${i + 1}`} className="text-muted-foreground hover:text-destructive transition-colors shrink-0">
+              <button type="button" onClick={() => remove(i)} aria-label={`Eliminar módulo ${i + 1}`} title={`Eliminar módulo ${i + 1}`} className="text-muted-foreground hover:text-red-500 transition-colors shrink-0">
                 <Trash size={14}/>
               </button>
             </div>
@@ -290,7 +290,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         >
           <div>
             <h3 className="font-semibold text-sm">Datos fijos · ISEIE</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Modalidad, ciudad y firmantes — se aplican por defecto</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Modalidad, ciudad y firmantes — se aplican por defecto</p>
           </div>
           <CaretDown size={14} className={`text-muted-foreground transition-transform ${fixedDataOpen ? 'rotate-180' : ''}`} />
         </button>
@@ -321,7 +321,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
           type="button"
           onClick={handlePreview}
           disabled={previewing || loading}
-          className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Eye size={16} />
           {previewing ? 'Generando…' : 'Vista previa'}
@@ -329,7 +329,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         <button
           type="submit"
           disabled={loading || previewing}
-          className="inline-flex items-center justify-center gap-2 h-9 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="inline-flex items-center justify-center gap-2 h-10 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Download size={16} />
           {loading ? 'Generando PDF…' : 'Generar Certificado PDF'}

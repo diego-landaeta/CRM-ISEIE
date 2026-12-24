@@ -5,7 +5,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { rfcApi, RfcSummary, ESTADO_LABELS, ESTADO_COLORS } from '../api/changeRequests.api';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import { Pantalla } from '@/shared/components/ui/Seccion';
 
 // Lista de solicitudes de cambio (RFCs). Cualquier user ve las suyas;
 // admin/PM/superadmin ven todas.
@@ -65,7 +64,7 @@ export default function ChangeRequestsPage() {
     : items;
 
   return (
-    <Pantalla>
+    <div className="space-y-5 pb-8">
       <PageHeader
         title="Solicitudes de cambio"
         subtitle={fullVisibility
@@ -74,8 +73,8 @@ export default function ChangeRequestsPage() {
       />
 
       {/* Crear nueva */}
-      <div className="space-y-3 border-b border-border py-4 px-4 lg:px-6">
-        <label className="text-xs font-medium text-muted-foreground block">
+      <div className="bg-card border border-border rounded-lg p-4 space-y-3">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground block">
           Nueva solicitud de cambio
         </label>
         <div className="flex gap-2 items-stretch flex-wrap sm:flex-nowrap">
@@ -86,9 +85,9 @@ export default function ChangeRequestsPage() {
               value={newProjectId == null ? 'general' : String(newProjectId)}
               onChange={(e) => setNewProjectId(e.target.value === 'general' ? null : parseInt(e.target.value))}
               title="¿A qué proyecto va dirigida esta solicitud?"
-              className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-border min-w-[140px] max-sm:flex-1"
+              className="h-10 px-2 rounded-md border border-border bg-card text-sm min-w-[140px]"
             >
-              <option value="general">General</option>
+              <option value="general">📊 General</option>
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>{p.nombre}</option>
               ))}
@@ -99,18 +98,18 @@ export default function ChangeRequestsPage() {
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && newTitle.trim().length >= 3) handleCreate(); }}
             placeholder="Título del cambio (ej. 'Cambiar logo en formulario de contacto')"
-            className="h-8 rounded-[7px] bg-card px-2.5 text-sm max-sm:order-first max-sm:basis-full sm:flex-1 border border-border"
+            className="flex-1 h-10 px-3 rounded-md border border-border bg-card text-sm"
             maxLength={300}
           />
           <button
             onClick={handleCreate}
             disabled={creating}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
+            className="h-10 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <Plus size={14} weight="bold" /> {creating ? 'Creando…' : 'Crear'}
           </button>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[11px] text-muted-foreground">
           {newProjectId == null
             ? 'Solicitud "General": el cambio aplica a la plataforma o a varios proyectos.'
             : `Esta solicitud quedará vinculada al proyecto seleccionado arriba.`}
@@ -118,20 +117,20 @@ export default function ChangeRequestsPage() {
       </div>
 
       {/* Filtros */}
-      <div className="fila-desliza flex items-center gap-2 flex-wrap border-b border-border/60 px-4 py-2.5 lg:px-6">
+      <div className="flex items-center gap-2 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por código, título o solicitante…"
-            className="h-8 rounded-[7px] bg-card px-2.5 text-sm w-full pl-9 pr-3 border border-border"
+            className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-card text-sm"
           />
         </div>
         <select
           value={estadoFilter}
           onChange={(e) => setEstadoFilter(e.target.value)}
-          className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-border"
+          className="h-9 px-2 rounded-md border border-border bg-card text-sm"
         >
           <option value="">Todos los estados</option>
           {Object.entries(ESTADO_LABELS).map(([k, v]) => (
@@ -146,7 +145,7 @@ export default function ChangeRequestsPage() {
           {[1, 2, 3].map((i) => <div key={i} className="h-20 bg-muted/40 rounded animate-pulse" />)}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="p-12 text-center">
+        <div className="bg-card border border-border rounded-lg p-12 text-center">
           <GitMerge size={36} weight="duotone" className="mx-auto text-muted-foreground mb-3" />
           <p className="text-sm text-muted-foreground">
             {search ? 'Sin resultados para tu búsqueda.' : 'Sin solicitudes todavía. Crea la primera arriba.'}
@@ -157,16 +156,16 @@ export default function ChangeRequestsPage() {
           {filtered.map((it) => (
             <li key={it.id}
               onClick={() => navigate(`/solicitudes-cambio/${it.id}`)}
-              className="hover:bg-muted/40 cursor-pointer transition-colors border-b border-border py-4 px-4 lg:px-6">
+              className="bg-card border border-border rounded-lg p-4 hover:bg-muted/40 cursor-pointer transition-colors">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-xs font-mono font-semibold text-muted-foreground">{it.codigo_rfc}</span>
-                    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
+                    <span className="text-[11px] font-mono font-bold text-muted-foreground">{it.codigo_rfc}</span>
+                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${ESTADO_COLORS[it.estado] || 'bg-muted'}`}>
                       {ESTADO_LABELS[it.estado] || it.estado}
                     </span>
                     {it.n_attachments > 0 && (
-                      <span className="text-xs text-muted-foreground">{it.n_attachments} adj.</span>
+                      <span className="text-[10px] text-muted-foreground">📎 {it.n_attachments}</span>
                     )}
                   </div>
                   <h3 className="text-sm font-semibold truncate">{it.titulo}</h3>
@@ -182,6 +181,6 @@ export default function ChangeRequestsPage() {
           ))}
         </ul>
       )}
-    </Pantalla>
+    </div>
   );
 }

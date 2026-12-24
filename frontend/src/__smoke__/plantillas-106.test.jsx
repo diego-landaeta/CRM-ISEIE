@@ -44,7 +44,7 @@ describe('Plantillas de email (#106)', () => {
   it('los cuatro campos con el Field común, enlazados y con la clase común', async () => {
     await abrirNueva();
     for (const nombre of [/^Nombre interno/, /^Asunto/, /^Cuerpo HTML/, 'Descripción interna (opcional)']) {
-      expect(screen.getByLabelText(nombre).className).toMatch(/rounded-\[7px\] border\b.*\bbg-card\b/);
+      expect(screen.getByLabelText(nombre).className).toMatch(/bg-muted\/50/);
     }
     expect(screen.getAllByText('(obligatorio)')).toHaveLength(3);
     expect(screen.queryByText('Asunto *')).toBeNull();

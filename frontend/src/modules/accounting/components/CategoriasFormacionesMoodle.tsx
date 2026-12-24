@@ -85,7 +85,7 @@ export default function CategoriasFormacionesMoodle({ projectId }: { projectId: 
           <div className="grid gap-2 sm:grid-cols-3">
             {TIPOS_FORMACION.map((t) => (
               <div key={t.value}>
-                <label htmlFor={`moodle-cat-${t.value}-${projectId}`} className="text-xs font-semibold text-muted-foreground mb-1 block">
+                <label htmlFor={`moodle-cat-${t.value}-${projectId}`} className="text-[11px] font-semibold text-muted-foreground mb-1 block">
                   Categoría para {TIPO_EN_PLURAL[t.value]}
                 </label>
                 <select id={`moodle-cat-${t.value}-${projectId}`} value={elegidas[t.value]} className={inputClass}

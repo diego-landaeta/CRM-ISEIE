@@ -4,7 +4,6 @@ import { useDossiers } from '../hooks/useDossiers';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
 import { Progress } from '@/shared/components/ui/progress';
-import { Seccion } from '@/shared/components/ui/Seccion';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/shared/components/ui/accordion';
 import { UploadSimple, FileText, DownloadSimple, WarningCircle, Eye, EyeSlash } from '@phosphor-icons/react';
 import { getDossierUrl } from '../api/dossiers.api';
@@ -87,26 +86,28 @@ export default function DossierPanel({ productId, projectId }) {
   }
 
   return (
-    <Seccion titulo="Dossier PDF" sinRelleno className="[&>div:last-child]:pb-4">
+    <div className="space-y-4">
+      <h3 className="text-lg font-semibold">Dossier PDF</h3>
+
       {activeDossier && (
-        <div className="lg:px-2">
-          <div className="flex flex-wrap items-center gap-3 p-4">
-            <FileText size={20} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-            <div className="flex-1 min-w-[10rem]">
-              <p className="font-medium truncate" title={activeDossier.filename_original}>{activeDossier.filename_original}</p>
-              <p className="text-xs text-muted-foreground">
+        <div className="rounded-lg border overflow-hidden">
+          <div className="flex items-center gap-3 p-4">
+            <FileText className="h-8 w-8 text-primary shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="font-medium truncate">{activeDossier.filename_original}</p>
+              <p className="text-sm text-muted-foreground">
                 v{activeDossier.version} &middot; {formatBytes(activeDossier.size_bytes)} &middot;
                 Subido por {activeDossier.subido_por_nombre} el {formatDate(activeDossier.created_at)}
               </p>
             </div>
             <Button variant="outline" size="sm" onClick={togglePreview} disabled={previewLoading}>
               {previewUrl
-                ? <><EyeSlash size={16} aria-hidden="true" /> Ocultar</>
-                : <><Eye size={16} aria-hidden="true" /> {previewLoading ? 'Cargando…' : 'Ver'}</>
+                ? <><EyeSlash className="mr-1 h-4 w-4" /> Ocultar</>
+                : <><Eye className="mr-1 h-4 w-4" /> {previewLoading ? 'Cargando…' : 'Ver'}</>
               }
             </Button>
             <Button variant="outline" size="sm" onClick={() => download(activeDossier.id)}>
-              <DownloadSimple size={16} aria-hidden="true" /> Descargar
+              <DownloadSimple className="mr-1 h-4 w-4" /> Descargar
             </Button>
           </div>
           {previewUrl && (
@@ -120,62 +121,63 @@ export default function DossierPanel({ productId, projectId }) {
       )}
 
       {!puedeSubir && !activeDossier && !loading && (
-        <p className="px-4 py-1 text-sm text-muted-foreground lg:px-6">Este producto todavía no tiene dossier.</p>
+        <p className="text-sm text-muted-foreground">Este producto todavía no tiene dossier.</p>
       )}
 
       {puedeSubir && <div
-        {...getRootProps({ role: 'button', 'aria-label': 'Subir un dossier en PDF (arrástralo aquí o pulsa Intro para elegirlo)' })}
-        className={`mx-4 mt-1 flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-5 text-center text-sm cursor-pointer lg:mx-6 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          isDragActive ? 'border-primary bg-info-soft' : 'border-border hover:border-primary hover:bg-muted/40'
+        {...getRootProps()}
+        className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center cursor-pointer transition-colors ${
+          isDragActive ? 'border-primary bg-primary/5' : 'border-muted-foreground/25 hover:border-primary/50'
         } ${uploading ? 'opacity-50 pointer-events-none' : ''}`}
       >
-        <input {...getInputProps({ 'aria-label': 'Elegir el PDF del dossier' })} />
-        <UploadSimple size={20} aria-hidden="true" className="mb-2 text-muted-foreground" />
+        <input {...getInputProps()} />
+        <UploadSimple className="h-10 w-10 text-muted-foreground mb-3" />
         {isDragActive ? (
-          <p className="text-primary font-medium">Suelta el PDF aquí</p>
+          <p className="text-primary font-medium">Suelta el PDF aqui</p>
         ) : (
           <>
             <p className="font-medium">Arrastra un archivo PDF o haz clic para seleccionar</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">Solo PDF, máximo 20 MB</p>
+            <p className="text-sm text-muted-foreground mt-1">Solo PDF, maximo 20 MB</p>
           </>
         )}
       </div>}
 
       {puedeSubir && pendingFile && !uploading && (
-        <div className="flex items-center gap-2 px-4 py-3 lg:px-6">
-          <FileText size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
-          <span className="flex-1 truncate text-sm" title={pendingFile.name}>{pendingFile.name}</span>
+        <div className="flex items-center gap-3 rounded-lg border bg-muted/50 p-3">
+          <FileText className="h-5 w-5 text-muted-foreground" />
+          <span className="flex-1 truncate text-sm">{pendingFile.name}</span>
           <Button size="sm" onClick={handleUpload}>Subir</Button>
           <Button size="sm" variant="ghost" onClick={() => setPendingFile(null)}>Cancelar</Button>
         </div>
       )}
 
       {uploading && (
-        <div className="space-y-1.5 px-4 py-3 lg:px-6">
-          <Progress className="h-1.5" value={uploadProgress} />
-          <p className="text-sm text-muted-foreground">Subiendo… {uploadProgress}%</p>
+        <div className="space-y-2">
+          <Progress value={uploadProgress} />
+          <p className="text-sm text-muted-foreground text-center">Subiendo... {uploadProgress}%</p>
         </div>
       )}
 
       {(error || uploadError) && (
-        <div role="alert" className="mt-3 flex items-center gap-2 bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">
-          <WarningCircle size={16} aria-hidden="true" className="shrink-0" />
+        <div className="flex items-center gap-2 text-destructive text-sm">
+          <WarningCircle className="h-4 w-4" />
           <span>{error || uploadError}</span>
         </div>
       )}
 
       {history.length > 1 && (
-        <Accordion type="single" collapsible className="px-4 lg:px-6">
-          <AccordionItem value="history" className="border-b-0">
-            <AccordionTrigger className="py-3 text-sm">Historial de versiones ({history.length})</AccordionTrigger>
+        <Accordion type="single" collapsible>
+          <AccordionItem value="history">
+            <AccordionTrigger>Historial de versiones ({history.length})</AccordionTrigger>
             <AccordionContent>
-              <div className="divide-y divide-border">
+              <div className="space-y-2">
                 {history.map((dossier) => (
-                  <div key={dossier.id} className="flex items-center gap-3 py-2">
+                  <div key={dossier.id} className="flex items-center gap-3 rounded border p-3">
+                    <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm truncate">
                         {dossier.filename_original}
-                        {dossier.active && <Badge className="ml-2" variant="exito">Activa</Badge>}
+                        {dossier.active && <Badge className="ml-2" variant="default">Activa</Badge>}
                         {!dossier.active && <Badge className="ml-2" variant="secondary">Inactiva</Badge>}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -183,9 +185,8 @@ export default function DossierPanel({ productId, projectId }) {
                         {dossier.subido_por_nombre} &middot; {formatDate(dossier.created_at)}
                       </p>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => download(dossier.id)}
-                      aria-label={`Descargar la versión ${dossier.version}`} title="Descargar">
-                      <DownloadSimple size={16} aria-hidden="true" />
+                    <Button variant="ghost" size="icon" onClick={() => download(dossier.id)}>
+                      <DownloadSimple className="h-4 w-4" />
                     </Button>
                   </div>
                 ))}
@@ -195,7 +196,7 @@ export default function DossierPanel({ productId, projectId }) {
         </Accordion>
       )}
 
-      {loading && <p className="px-4 py-2 text-sm text-muted-foreground lg:px-6">Cargando historial…</p>}
-    </Seccion>
+      {loading && <p className="text-sm text-muted-foreground">Cargando historial...</p>}
+    </div>
   );
 }

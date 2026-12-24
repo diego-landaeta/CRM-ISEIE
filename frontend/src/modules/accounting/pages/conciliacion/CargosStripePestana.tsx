@@ -175,7 +175,7 @@ export default function CargosStripePestana() {
           </select>
         </label>
         <button type="button" onClick={cargar} disabled={cargando}
-          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
           <ArrowsClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} /> Recargar
         </button>
         <ToleranciaCuota />
@@ -183,7 +183,7 @@ export default function CargosStripePestana() {
         {r && r.seguros > 0 && (
           unCampus ? (
             <button type="button" onClick={() => setPreguntarSeguros(true)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40">
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40">
               <Sparkle size={14} weight="bold" /> Enlazar todos los seguros ({r.seguros})
             </button>
           ) : (
@@ -195,7 +195,7 @@ export default function CargosStripePestana() {
       <div role="group" aria-label="Qué cargos ver" className="flex flex-wrap gap-1.5">
         {chips.map(([f, t, n]) => (
           <button key={f} type="button" onClick={() => setFiltro(f)} aria-pressed={filtro === f}
-            className={`h-8 whitespace-nowrap px-2.5 rounded-[7px] text-sm font-medium border focus:outline-none focus:ring-2 focus:ring-primary/40 ${filtro === f ? 'border-foreground/30 bg-muted text-foreground' : 'bg-card border-border hover:bg-muted'}`}>
+            className={`h-8 px-3 rounded-full text-xs font-medium border focus:outline-none focus:ring-2 focus:ring-primary/40 ${filtro === f ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:bg-muted'}`}>
             {t}{n != null ? ` · ${n}` : ''}
           </button>
         ))}
@@ -227,7 +227,7 @@ export default function CargosStripePestana() {
                 <p className="text-xs text-muted-foreground break-all">
                   {c.customer_name && c.customer_email ? `${c.customer_email} · ` : ''}{formatDate(c.fecha)} · {c.proyecto}
                 </p>
-                <p className="text-xs text-muted-foreground break-all">{c.stripe_id}{c.description ? ` · ${c.description}` : ''}</p>
+                <p className="text-[11px] text-muted-foreground break-all">{c.stripe_id}{c.description ? ` · ${c.description}` : ''}</p>
               </div>
               <div className="text-right">
                 <p className="font-semibold tabular-nums">{formatCurrency(c.importe)}</p>
@@ -245,7 +245,7 @@ export default function CargosStripePestana() {
                         <span className="tabular-nums font-medium">{formatCurrency(cp.importe)}</span> del {formatDate(cp.fecha)}
                         {' · '}<Link to={`/ventas/${cp.conversion_id}`} className="text-primary hover:underline">{cp.alumno || `Venta ${cp.conversion_id}`}</Link>
                         {cp.programa && <span className="text-muted-foreground"> · {cp.programa}</span>}
-                        <span className={`block text-xs ${cp.por === 'importe' ? 'text-warning-soft-foreground font-medium' : 'text-muted-foreground'}`}
+                        <span className={`block text-[11px] ${cp.por === 'importe' ? 'text-warning-soft-foreground font-medium' : 'text-muted-foreground'}`}
                           data-testid={cp.por === 'importe' ? 'casa-por-importe' : undefined}>
                           Casa por {POR[cp.por]}{cp.factura_codigo ? ` · factura ${cp.factura_codigo}` : ' · sin factura'}
                           {cp.otrosCargos === 1 ? ' · otro cargo también casa con él' : cp.otrosCargos > 1 ? ` · otros ${cp.otrosCargos} cargos también casan con él` : ''}
@@ -270,7 +270,7 @@ export default function CargosStripePestana() {
                       <div className="min-w-0 flex-1">
                         <Link to={`/ventas/${v.id}`} className="text-primary hover:underline">{v.alumno || `Venta ${v.id}`}</Link>
                         {v.programa && <span className="text-muted-foreground"> · {v.programa}</span>}
-                        <span className="block text-xs text-muted-foreground tabular-nums">
+                        <span className="block text-[11px] text-muted-foreground tabular-nums">
                           Total {formatCurrency(v.total)} · pendiente {formatCurrency(v.pendiente)} · casa por {POR[v.por]}
                         </span>
                       </div>

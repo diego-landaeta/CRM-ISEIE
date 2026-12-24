@@ -90,11 +90,11 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
   }
 
   return (
-    <div data-recorrido="links-pantalla-stripe">
+    <div className="space-y-4" data-recorrido="links-pantalla-stripe">
       {/* ─── Cobros de Stripe por vincular ─── */}
       {cobros.length > 0 && (
-        <section aria-labelledby="cobros-por-vincular" className="border-b border-border bg-card">
-          <header className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-2 border-b border-border">
+        <section aria-labelledby="cobros-por-vincular" className="bg-card rounded-lg border border-warning/50">
+          <header className="p-3 sm:px-4 flex flex-wrap items-center gap-2 border-b border-border">
             <WarningCircle size={18} className="text-warning" aria-hidden="true" />
             <h2 id="cobros-por-vincular" className="text-sm font-semibold">Cobros de Stripe por vincular ({cobros.length})</h2>
             <p className="basis-full text-xs text-muted-foreground">
@@ -110,8 +110,8 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
       )}
 
       {/* ─── Creados en Stripe ─── */}
-      <section aria-labelledby="links-creados-en-stripe" className="border-b border-border bg-card">
-        <header className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-2 border-b border-border">
+      <section aria-labelledby="links-creados-en-stripe" className="bg-card rounded-lg border border-border">
+        <header className="p-3 sm:px-4 flex flex-wrap items-center gap-2 border-b border-border">
           <StripeLogo size={18} className="text-muted-foreground" aria-hidden="true" />
           <h2 id="links-creados-en-stripe" className="text-sm font-semibold">Creados en Stripe{links.length ? ` (${links.length})` : ''}</h2>
           <button type="button" onClick={traer} disabled={!projectId || trayendo}
@@ -132,14 +132,14 @@ export default function LinksDeStripe({ ambito }: { ambito: Ambito }) {
         {!cargando && links.length > 0 && (
           <ul className="divide-y divide-border">
             {links.map((l) => (
-              <li key={l.id} className="px-4 py-3 lg:px-6 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-stripe-id={l.id}>
-                <span className="px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap bg-muted text-muted-foreground">Creado en Stripe</span>
-                <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${l.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
+              <li key={l.id} className="p-3 sm:px-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" data-link-stripe-id={l.id}>
+                <span className="px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap bg-muted text-muted-foreground">Creado en Stripe</span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap ${l.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
                   {l.activo ? 'Activo' : 'Desactivado'}
                 </span>
                 <span className="font-semibold tabular-nums">{l.importe != null ? dinero(l.importe, l.moneda || 'EUR') : 'Importe libre'}</span>
                 <span className="text-xs text-muted-foreground truncate max-w-[260px]" title={l.nombre || ''}>{l.nombre || '—'}</span>
-                {l.codigos_promocionales && <span className="text-xs text-muted-foreground">admite códigos promocionales</span>}
+                {l.codigos_promocionales && <span className="text-[11px] text-muted-foreground">admite códigos promocionales</span>}
                 <span className="text-xs text-muted-foreground basis-full sm:basis-auto">
                   {l.project_nombre ? `${l.project_nombre} · ` : ''}
                   {l.cobros ? `${l.cobros} cobro${l.cobros === 1 ? '' : 's'} · ${dinero(l.cobrado, 'EUR')}` : 'sin cobros'}
@@ -248,7 +248,7 @@ function CobroPendiente({ cobro, onElegir }: { cobro: CobroPorVincular; onElegir
           {resultados.map((v) => (
             <span key={v.conversion_id} className="inline-flex items-center gap-1">
               <BotonVenta v={v} />
-              <Link to={RUTA_VENTA(v.conversion_id!)} className="text-xs underline text-muted-foreground" target="_blank" rel="noopener noreferrer">ver</Link>
+              <Link to={RUTA_VENTA(v.conversion_id!)} className="text-[11px] underline text-muted-foreground" target="_blank" rel="noopener noreferrer">ver</Link>
             </span>
           ))}
         </div>

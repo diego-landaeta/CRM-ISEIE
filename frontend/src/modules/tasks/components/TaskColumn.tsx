@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from 'react';
-import { Plus } from '@phosphor-icons/react';
+import { Plus, ListChecks } from '@phosphor-icons/react';
 import { TaskCard } from './TaskCard';
 import type { Task, TaskStatus } from '../types';
 
@@ -32,7 +32,7 @@ interface TaskColumnProps {
  * se calcula por la mitad de la tarjeta que hay debajo del cursor.
  */
 export function TaskColumn({
-  status, label, dot, head: _head, tasks, dragging, canCreate, canDragTask, showAssignee, conEquipos = false, vieneDe,
+  status, label, dot, head, tasks, dragging, canCreate, canDragTask, showAssignee, conEquipos = false, vieneDe,
   onOpen, onAdd, onDragStart, onDragEnd, onDropAt,
 }: TaskColumnProps) {
   const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -66,24 +66,23 @@ export function TaskColumn({
   return (
     <section
       aria-label={label}
-      className={`snap-start flex-shrink-0 w-[85vw] sm:w-[260px] lg:w-auto lg:min-w-[220px] lg:flex-1 lg:basis-0 flex flex-col rounded-lg transition-all ${
+      className={`snap-start flex-shrink-0 w-[85vw] sm:w-[280px] flex flex-col rounded-lg transition-all ${
         dropIndex !== null ? 'ring-2 ring-primary/40 bg-muted/30' : ''
       }`}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndex(null);
       }}
     >
-      {/* Cabecera sin teñir (gemela de CRM#1441): el color de la columna queda solo en el
-          punto. El que llegue en `head` (los colores propios del tablero) ya no pinta
-          la cabecera; separar columnas con color es adorno, no significado. */}
-      <div className="mb-2 border-b border-border px-1 pb-2 pt-1 text-foreground">
-        <div className="flex h-7 items-center justify-between">
+      <div className={`rounded-lg px-3 py-2 mb-2 ${head}`}>
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className={`w-2 h-2 rounded-full ${dot}`} aria-hidden="true" />
-            <span className="text-sm font-semibold">{label}</span>
-            <span className="text-xs text-tenue tabular-nums">{tasks.length}</span>
+            <span className={`w-2.5 h-2.5 rounded-full ${dot}`} />
+            <span className="text-[13px] font-semibold">{label}</span>
           </div>
           <div className="flex items-center gap-1">
+            <span className="text-[12px] font-semibold bg-card border border-border rounded-md px-2 py-0.5 tabular-nums">
+              {tasks.length}
+            </span>
             {canCreate && status !== 'hecha' && (
               <button
                 type="button"
@@ -121,13 +120,10 @@ export function TaskColumn({
         ))}
         {dropIndex === tasks.length && tasks.length > 0 && linea}
         {tasks.length === 0 && (
-          dropIndex !== null ? (
-            <div className="rounded-md border border-dashed border-primary/50 py-6 text-center text-sm text-muted-foreground">
-              Suelta aquí
-            </div>
-          ) : (
-            <p className="px-2 py-3 text-sm text-tenue">Sin tareas</p>
-          )
+          <div className="border-2 border-dashed border-border rounded-lg p-6 text-center text-[13px] text-muted-foreground">
+            <ListChecks size={20} className="mx-auto mb-1 opacity-40" />
+            {dropIndex !== null ? 'Suelta aquí' : 'Sin tareas'}
+          </div>
         )}
       </div>
     </section>

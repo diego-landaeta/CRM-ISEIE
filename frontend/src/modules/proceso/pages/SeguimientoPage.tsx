@@ -20,10 +20,6 @@ import { X, MagnifyingGlass,
 import PageHeader from '@/shared/components/ui/PageHeader';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
-import { Pantalla } from '@/shared/components/ui/Seccion';
-import { FranjaCifras } from '@/shared/components/ui/FranjaCifras';
-import Chip from '@/shared/components/ui/Chip';
-import { Button } from '@/shared/components/ui/button';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 import usePermission from '@/shared/hooks/usePermission';
@@ -51,7 +47,6 @@ const BLOQUES = [
   { clave: 'mas_de_seis', corto: 'Más de 6 meses' },
 ] as const;
 
-/** Un bloque de antigüedad: una cifra de la franja que filtra la lista al pulsarla (rediseño CRM#1441). */
 function Contador({ etiqueta, valor, activo, onClick, tono = '' }: {
   etiqueta: string; valor: number; activo: boolean; onClick: () => void; tono?: string;
 }) {
@@ -61,14 +56,14 @@ function Contador({ etiqueta, valor, activo, onClick, tono = '' }: {
       onClick={onClick}
       aria-pressed={activo}
       className={
-        'min-w-0 px-4 py-3.5 text-left transition-colors lg:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring '
-        + (activo ? 'bg-info-soft' : 'hover:bg-muted/40')
+        'rounded-lg border p-3 text-left transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 '
+        + (activo ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted/50')
       }
     >
-      <span className={'block truncate text-xs ' + (tono || (activo ? 'text-primary' : 'text-muted-foreground'))}>
+      <div className={'text-[11px] font-semibold uppercase tracking-wide ' + (tono || 'text-muted-foreground')}>
         {etiqueta}
-      </span>
-      <span className="mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]">{valor}</span>
+      </div>
+      <div className="mt-1 text-2xl font-bold tabular-nums">{valor}</div>
     </button>
   );
 }
@@ -441,14 +436,10 @@ export default function SeguimientoPage() {
     }).catch(() => { /* el trabajo es escribirle, no apuntar la nota */ });
   }
 
-  // Rediseño CRM#1441: de borde a borde, sin tarjetas. Los campos, con la medida de
-  // los de Cobros.
-  const campo = 'h-8 max-w-full rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
-
   return (
-    // El margen de scroll, como en Ventas (#619): Pantalla ya lo pone; en el
-    // móvil la cabecera mide más.
-    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    // El margen de scroll, como en la tanda C (#619): el recorrido trae cada parte a
+    // la vista por debajo de la barra fija de arriba, no escondida detrás.
+    <div className="space-y-5 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Seguimiento de fin de mes"
         subtitle={
@@ -458,16 +449,17 @@ export default function SeguimientoPage() {
         }
         actions={(
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
+            <button
+              type="button"
               data-recorrido="seguimiento-wasapi"
               onClick={() => setWasapiAbierto(true)}
               disabled={total === 0}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-normal font-semibold hover:bg-muted disabled:opacity-50"
               title="La base entera en el fichero que carga Wasapi"
             >
-              <DownloadSimple size={16} aria-hidden="true" />
+              <DownloadSimple size={14} weight="bold" />
               Descargar para Wasapi
-            </Button>
+            </button>
             {/* El recorrido guiado de la pantalla (#619, gemela de CRM#941). */}
             <VerRecorrido id="seguimiento-fin-de-mes" listo={!cargando} />
           </div>
@@ -476,35 +468,40 @@ export default function SeguimientoPage() {
 
       {resumen && (
         <>
-          <div data-recorrido="seguimiento-antiguedad">
-            <FranjaCifras etiqueta="La base, por antigüedad">
-              {BLOQUES.map((b) => (
-                <Contador
-                  key={b.clave}
-                  etiqueta={b.corto}
-                  valor={Number((resumen as unknown as Record<string, number>)[b.clave] || 0)}
-                  activo={bloque === b.clave}
-                  onClick={() => setBloque(bloque === b.clave ? null : b.clave)}
-                />
-              ))}
-            </FranjaCifras>
+          <div data-recorrido="seguimiento-antiguedad" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {BLOQUES.map((b) => (
+              <Contador
+                key={b.clave}
+                etiqueta={b.corto}
+                valor={Number((resumen as unknown as Record<string, number>)[b.clave] || 0)}
+                activo={bloque === b.clave}
+                onClick={() => setBloque(bloque === b.clave ? null : b.clave)}
+              />
+            ))}
           </div>
 
           {/* Los que NUNCA recibieron un contacto. Van aparte porque no son
               «un seguimiento más»: son los que se perdieron sin que nadie les
               escribiera, y es lo primero que hay que tapar. */}
-          <div className="fila-desliza flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-2.5 lg:px-6">
-            <Chip
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
               data-recorrido="seguimiento-sin-contactar"
               onClick={() => setSoloSinContactar((v) => !v)}
-              activo={soloSinContactar}
               aria-pressed={soloSinContactar}
-              icono={<WarningCircle size={13} weight="bold" aria-hidden="true" />}
-              cuenta={resumen.nunca_contactados}
+              className={
+                'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-normal transition-colors '
+                + 'focus:outline-none focus:ring-2 focus:ring-primary/40 '
+                + (soloSinContactar
+                  ? 'border-primary bg-primary/10 font-semibold text-primary'
+                  : 'border-border hover:bg-muted')
+              }
             >
+              <WarningCircle size={13} weight="bold" />
               Sin contactar nunca
-            </Chip>
-            <label className="inline-flex items-center gap-1.5 text-sm">
+              <span className="tabular-nums opacity-70">{resumen.nunca_contactados}</span>
+            </button>
+            <label className="inline-flex items-center gap-1.5 text-normal">
               <input
                 type="checkbox"
                 checked={todosMarcados}
@@ -513,7 +510,7 @@ export default function SeguimientoPage() {
               />
               Marcar los {visibles.length} de la lista
             </label>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-secundario text-muted-foreground">
               {resumen.total} en total · se muestran {base.length}
               {base.length < resumen.total && ', los más olvidados primero'}
             </p>
@@ -524,23 +521,23 @@ export default function SeguimientoPage() {
       {/* LOS FILTROS. Van al servidor; ver el comentario de arriba.
           `max-w-full`: un nombre de formación largo no ensancha la pantalla a
           375 px ni saca de ella el cartel del recorrido (#619). */}
-      <div data-recorrido="seguimiento-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-        <label className="relative min-w-[220px] flex-1">
-          <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-[9px] top-1/2 -translate-y-1/2 text-tenue" />
+      <div data-recorrido="seguimiento-filtros" className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[220px] flex-1">
+          <MagnifyingGlass size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por nombre, correo, teléfono o ID de ficha…"
             aria-label="Buscar en el repaso"
-            className={`${campo} w-full pl-8 placeholder:text-tenue`}
+            className="h-9 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm"
           />
-        </label>
+        </div>
 
         <select
           value={producto}
           onChange={(e) => setProducto(e.target.value)}
           aria-label="Filtrar por formación"
-          className={campo}
+          className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm"
         >
           <option value="">Cualquier formación</option>
           {productos.map((p) => (
@@ -552,7 +549,7 @@ export default function SeguimientoPage() {
           value={estado}
           onChange={(e) => setEstado(e.target.value)}
           aria-label="Filtrar por estado"
-          className={campo}
+          className="h-9 max-w-full rounded-md border border-border bg-card px-2 text-sm"
         >
           <option value="">Cualquier estado</option>
           {ESTADOS_DEL_REPASO.map((e) => (
@@ -566,16 +563,16 @@ export default function SeguimientoPage() {
             onClick={() => {
               setBusca(''); setProducto(''); setEstado(''); setBloque(null); setSoloSinContactar(false);
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-[7px] px-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-normal text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            <X size={13} aria-hidden="true" /> Quitar filtros
+            <X size={13} /> Quitar filtros
           </button>
         )}
       </div>
 
       {cargando ? (
-        <div aria-busy="true" aria-label="Cargando el repaso">
-          {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 animate-pulse border-b border-border/60 bg-muted/40" />)}
+        <div className="space-y-2">
+          {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 rounded-lg bg-muted animate-pulse" />)}
         </div>
       ) : visibles.length === 0 ? (
         <EmptyState
@@ -588,16 +585,14 @@ export default function SeguimientoPage() {
           }
         />
       ) : (
-        // Una fila por persona, de borde a borde (rediseño CRM#1441). Quien nunca
-        // recibió un contacto lleva la raya ámbar a la izquierda.
-        <div data-recorrido="seguimiento-lista" className="bg-card">
+        <div data-recorrido="seguimiento-lista" className="space-y-2">
           {visibles.map((p, i) => (
             <div
               key={p.lead_id}
               className={
-                'w-full border-b border-border/60 px-4 py-3 transition-colors lg:px-6 '
-                + (marcados.includes(p.lead_id) ? 'bg-seleccion ' : '')
-                + (p.ultimo_contacto == null ? 'shadow-[inset_3px_0_0_hsl(var(--warning))]' : '')
+                'w-full rounded-lg border bg-card p-3 transition-colors '
+                + (marcados.includes(p.lead_id) ? 'ring-2 ring-primary/40 ' : '')
+                + (p.ultimo_contacto == null ? 'border-l-4 border-l-warning border-border' : 'border-border')
               }
             >
               <div className="flex items-start gap-3">
@@ -614,15 +609,15 @@ export default function SeguimientoPage() {
                 <button
                   type="button"
                   onClick={() => setEnFoco(i)}
-                  className="flex min-w-0 flex-1 items-start gap-3 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+                  className="flex min-w-0 flex-1 items-start gap-3 text-left focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
                 >
-                <span className="mt-0.5 flex shrink-0 flex-col items-center rounded-[7px] bg-muted px-2 py-1 text-muted-foreground">
-                  <CalendarBlank size={13} aria-hidden="true" />
+                <span className="mt-0.5 flex shrink-0 flex-col items-center rounded-md bg-muted px-2 py-1 text-muted-foreground">
+                  <CalendarBlank size={13} />
                 </span>
 
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="truncate text-sm font-medium">{p.lead_nombre || 'Sin nombre'}</span>
+                    <span className="font-semibold truncate">{p.lead_nombre || 'Sin nombre'}</span>
                     {/* EN QUÉ ESTADO ESTÁ. Diego, 23/09: «en el seguimiento del
                         mes debe señalar también por las personas su estado».
                         No es lo mismo llamar a quien está «por contactar» que a
@@ -635,7 +630,7 @@ export default function SeguimientoPage() {
                       entró {hace(p.dias_desde_entrada)}
                     </span>
                     <span className={
-                      'rounded px-1.5 py-0.5 text-xs font-medium '
+                      'rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide '
                       + (p.ultimo_contacto == null
                         ? 'bg-warning-soft text-warning-soft-foreground'
                         : 'bg-muted text-muted-foreground')
@@ -647,7 +642,7 @@ export default function SeguimientoPage() {
                   </div>
 
                   {p.producto && (
-                    <p className="truncate text-xs text-muted-foreground">{p.producto}</p>
+                    <p className="truncate text-[11px] text-muted-foreground">{p.producto}</p>
                   )}
 
                   {/* Con qué se le puede escribir. Antes había que abrir la
@@ -655,19 +650,19 @@ export default function SeguimientoPage() {
                       y en una lista que se trabaja de arriba abajo eso es un
                       viaje por cada fila. */}
                   {(p.lead_telefono || p.lead_email) && (
-                    <p className="flex flex-wrap gap-x-3 truncate text-xs text-tenue">
+                    <p className="flex flex-wrap gap-x-3 truncate text-[11px] text-muted-foreground">
                       {p.lead_telefono && <span className="tabular-nums">{p.lead_telefono}</span>}
                       {p.lead_email && <span className="truncate">{p.lead_email}</span>}
                     </p>
                   )}
                 </div>
 
-                <div className="shrink-0 text-right text-xs text-muted-foreground">
+                <div className="shrink-0 text-right text-[11px] text-muted-foreground">
                   {mezcla && p.proyecto && (
-                    <div className="inline-flex items-center gap-1"><Buildings size={11} aria-hidden="true" />{p.proyecto}</div>
+                    <div className="inline-flex items-center gap-1"><Buildings size={11} />{p.proyecto}</div>
                   )}
                   {esAdmin && p.gestora && (
-                    <div className="inline-flex items-center gap-1"><User size={11} aria-hidden="true" />{p.gestora}</div>
+                    <div className="inline-flex items-center gap-1"><User size={11} />{p.gestora}</div>
                   )}
                   <div className="tabular-nums">
                     {p.contactos === 0
@@ -701,25 +696,27 @@ export default function SeguimientoPage() {
       {/* LA PAGINACIÓN. Con 2.000 en la base, pintarlas todas deja la pantalla
           pegada y nadie baja más allá de la tercera pantalla. */}
       {totalPaginas > 1 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-          <span className="text-xs tabular-nums text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <span className="text-secundario tabular-nums text-muted-foreground">
             Página {pagina} de {totalPaginas} · {total} en total
           </span>
           <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
+            <button
+              type="button"
               disabled={pagina <= 1 || cargando}
               onClick={() => setPagina((n) => Math.max(1, n - 1))}
+              className="rounded-md border border-border px-2.5 py-1.5 text-normal font-semibold hover:bg-muted disabled:opacity-40"
             >
               Anterior
-            </Button>
-            <Button
-              variant="outline"
+            </button>
+            <button
+              type="button"
               disabled={pagina >= totalPaginas || cargando}
               onClick={() => setPagina((n) => Math.min(totalPaginas, n + 1))}
+              className="rounded-md border border-border px-2.5 py-1.5 text-normal font-semibold hover:bg-muted disabled:opacity-40"
             >
               Siguiente
-            </Button>
+            </button>
           </div>
         </div>
       )}
@@ -752,7 +749,7 @@ export default function SeguimientoPage() {
         />
       )}
 
-      <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
+      <p className="text-[11px] text-muted-foreground">
         Al apuntar un contacto, la persona <strong className="text-foreground">sale de este repaso</strong> y no vuelve
         a salir hasta dentro de un mes. Copiar el mensaje no cuenta: copiar no es escribirle.
       </p>
@@ -786,6 +783,6 @@ export default function SeguimientoPage() {
           onCerrar={() => setEnFoco(null)}
         />
       )}
-    </Pantalla>
+    </div>
   );
 }

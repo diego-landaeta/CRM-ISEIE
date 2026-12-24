@@ -1,13 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
+import { Flag, CheckCircle, X, ArrowSquareOut } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
-import { Badge } from '@/shared/components/ui/badge';
-import { Button } from '@/shared/components/ui/button';
-import Persona from '@/shared/components/ui/Persona';
-import { Seccion } from '@/shared/components/ui/Seccion';
 
 interface SpamReport {
   id: number;
@@ -24,8 +21,6 @@ interface SpamReport {
   reportado_por_email: string;
 }
 
-// Lista de reportes de spam pendientes. Solo visible al superadmin.
-// Cada reporte se puede confirmar (soft-delete el lead) o descartar.
 export default function SpamReportsSection() {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can } = usePermission();
@@ -41,7 +36,6 @@ export default function SpamReportsSection() {
       const res = await client.get<SpamReport[]>('/leads/spam-reports');
       if (res.success) setReports(res.data || []);
     } catch (err: unknown) {
-      // 403 si no es superadmin; lo absorbemos
       const e = err as { status?: number; message?: string };
       if (e?.status !== 403) toast({ title: 'Error', description: e?.message, variant: 'destructive' });
     } finally {
@@ -74,66 +68,73 @@ export default function SpamReportsSection() {
     }
   }
 
-  if (loading) {
-    return <div className="border-b border-border px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando reportes…</div>;
-  }
+  if (loading) return <div className="text-sm text-muted-foreground p-4">Cargando reportes…</div>;
 
   return (
-    // Rediseño #1441: una sección de borde a borde; cada reporte, una fila.
-    <Seccion
-      titulo={(
-        <span className="flex items-center gap-2">
-          Reportes de spam pendientes
-          {reports.length > 0 && <Badge variant="aviso">{reports.length}</Badge>}
-        </span>
-      )}
-      detalle={reports.length === 0
-        ? 'No hay reportes pendientes de revisar. Cuando una gestora reporte un lead como spam aparecerá aquí.'
-        : `${reports.length} reporte${reports.length !== 1 ? 's' : ''} esperando tu decisión`}
-      sinRelleno
-      className="pb-2"
-    >
-      {reports.length > 0 && (
-        <ul className="mt-1.5 divide-y divide-border/60 border-t border-border/60">
+    <section className="border border-warning/30 bg-warning-soft rounded-2xl p-5">
+      <div className="flex items-center gap-3 mb-3">
+        <div className="w-10 h-10 rounded-lg bg-warning-soft text-warning-soft-foreground flex items-center justify-center">
+          <Flag size={18} weight="duotone" />
+        </div>
+        <div className="flex-1">
+          <h2 className="font-semibold text-base">Reportes de spam pendientes</h2>
+          <p className="text-xs text-muted-foreground">
+            {reports.length === 0 ? 'No hay reportes pendientes de revisar' : `${reports.length} reporte${reports.length !== 1 ? 's' : ''} esperando tu decisión`}
+          </p>
+        </div>
+      </div>
+
+      {reports.length === 0 ? (
+        <p className="text-sm text-muted-foreground italic">Todo limpio. Cuando una gestora reporte un lead como spam aparecerá aquí.</p>
+      ) : (
+        <div className="space-y-2">
           {reports.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6">
-              <div className="min-w-0 flex-[1_1_16rem]">
-                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                  <Persona nombre={r.lead_nombre} debajo={`${r.lead_email || '(sin email)'}${r.lead_telefono ? ` · ${r.lead_telefono}` : ''}`}>
-                    <button type="button" onClick={() => navigate(`/leads/${r.lead_id}`)}
-                      className="max-w-full truncate rounded text-left text-sm hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <div key={r.id} className="bg-card border border-border rounded-lg p-3">
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap mb-1">
+                    <button
+                      onClick={() => navigate(`/leads/${r.lead_id}`)}
+                      className="font-semibold text-sm hover:text-primary inline-flex items-center gap-1"
+                    >
                       {r.lead_nombre}
+                      <ArrowSquareOut size={11} weight="bold" />
                     </button>
-                  </Persona>
-                  <Badge variant="secondary">{r.proyecto_nombre}</Badge>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{r.proyecto_nombre}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {r.lead_email || '(sin email)'} {r.lead_telefono ? `· ${r.lead_telefono}` : ''}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Reportado por <strong className="text-foreground">{r.reportado_por_nombre}</strong> el {new Date(r.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                  {r.motivo && <p className="text-xs mt-1.5 p-2 rounded bg-muted/50 italic">"{r.motivo}"</p>}
                 </div>
-                {r.motivo && <p className="mt-1.5 text-sm sm:pl-[42px]">«{r.motivo}»</p>}
-                <p className="mt-1 text-xs text-tenue sm:pl-[42px]">
-                  Reportado por <span className="font-medium text-foreground">{r.reportado_por_nombre}</span> el {new Date(r.created_at).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                </p>
+                <div className="flex flex-col gap-1.5 flex-shrink-0">
+                  <button
+                    onClick={() => resolve(r.id, 'confirm')}
+                    disabled={resolvingId === r.id}
+                    title="Confirmar — elimina el lead como spam"
+                    className="inline-flex items-center gap-1 px-2.5 h-7 rounded-md bg-destructive text-destructive-foreground text-[11px] font-semibold hover:bg-destructive/90 disabled:opacity-50">
+                
+                    <CheckCircle size={12} weight="bold" />
+                    Confirmar
+                  </button>
+                  <button
+                    onClick={() => resolve(r.id, 'dismiss')}
+                    disabled={resolvingId === r.id}
+                    title="Descartar — el lead sigue activo"
+                    className="inline-flex items-center gap-1 px-2.5 h-7 rounded-md border border-border bg-card text-[11px] font-medium hover:bg-muted disabled:opacity-50"
+                  >
+                    <X size={12} weight="bold" />
+                    Descartar
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-shrink-0 items-center gap-1.5">
-                <Button
-                  variant="ghost" size="sm"
-                  onClick={() => resolve(r.id, 'dismiss')}
-                  disabled={resolvingId === r.id}
-                  title="Descartar — el lead sigue activo"
-                >
-                  Descartar
-                </Button>
-                <Button
-                  variant="outline" size="sm" className="text-destructive"
-                  onClick={() => resolve(r.id, 'confirm')}
-                  disabled={resolvingId === r.id}
-                  title="Confirmar — elimina el lead como spam"
-                >
-                  Confirmar
-                </Button>
-              </div>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
-    </Seccion>
+    </section>
   );
 }

@@ -92,7 +92,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
                 className="block w-full overflow-hidden rounded-lg border border-border bg-card text-left hover:bg-muted/40">
                 <span className="block px-3 py-2">
                   <span className="block font-semibold">{g.curso}</span>
-                  <span className="block text-xs text-muted-foreground">{g.campus}</span>
+                  <span className="block text-[11px] text-muted-foreground">{g.campus}</span>
                 </span>
                 {g.filas.map((f) => (
                   <span key={f.id} data-subida={f.punto}
@@ -117,7 +117,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
         </ul>
         <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+            <thead className="bg-muted/50 text-[11px] uppercase text-muted-foreground">
               <tr>
                 <th className="px-4 py-2.5 text-left font-bold">Curso</th>
                 <th className="px-3 py-2.5 text-left font-bold">Falta</th>
@@ -133,7 +133,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
                     <tr key={f.id} onClick={() => onAbrirCurso(id)}
                       className={`cursor-pointer hover:bg-muted/40 ${i === 0 ? 'border-t border-border' : ''} ${f.atrasado ? 'bg-destructive/5' : ''}`}>
                       <td className="px-4 py-2 align-top">
-                        {i === 0 && (<><p className="font-semibold">{g.curso}</p><p className="text-xs text-muted-foreground">{g.campus}</p></>)}
+                        {i === 0 && (<><p className="font-semibold">{g.curso}</p><p className="text-[11px] text-muted-foreground">{g.campus}</p></>)}
                       </td>
                       <td className="px-3 py-2">{f.nombre}</td>
                       <td className="px-3 py-2 text-xs">{fecha(f.desde)} <span className="text-muted-foreground">({f.dias_esperando} d)</span></td>

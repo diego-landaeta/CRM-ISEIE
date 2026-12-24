@@ -78,7 +78,7 @@ export default function NotaDeVoz({ src, mia }: { src: string; mia: boolean }) {
     return (
       <div className={`wa-voz wa-voz-rota ${mia ? 'wa-voz-mia' : ''}`}>
         <a href={src} download className="wa-voz-descargar">
-          Este navegador no reproduce la nota — descárgala
+          ⬇ Este navegador no reproduce la nota — descárgala
         </a>
       </div>
     );
