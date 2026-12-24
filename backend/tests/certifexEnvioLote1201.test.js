@@ -95,6 +95,7 @@ let esperaAvisos = null; // para retener /avisos (dos lotes a la vez)
 let correoActivo = true; // el correo del servidor de Certifex
 let certifexCaido = false; // /avisos contesta 503
 let certifexSinContestar = false; // /avisos no contesta (se corta por tiempo)
+let yaLoTiene = new Map(); // #1611: lo que Certifex ya mandó (nexpediente → 'ya_enviado' | 'entregado')
 const fetchReal = globalThis.fetch;
 beforeAll(() => {
   globalThis.fetch = vi.fn(async (url, opts = {}) => {
@@ -117,11 +118,16 @@ beforeAll(() => {
       if (espera) await espera;
       if (certifexCaido) return responder({ error: 'Certifex caído' }, 503);
       if (certifexSinContestar) throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+      // Como Certifex#148: un `soloSinEnviar` que no sea booleano es 400; con true, lo que el
+      // alumno ya tiene (según Certifex, que puede saber más que este CRM) no sale.
+      const solo = p.cuerpo.soloSinEnviar;
+      if (solo !== undefined && typeof solo !== 'boolean') return responder({ error: '`soloSinEnviar` tiene que ser true o false.' }, 400);
       return responder({
         correoActivo,
-        resultados: p.cuerpo.nexpedientes.map((n) => (falloDe.has(n)
-          ? { nexpediente: n, ok: false, resultado: 'error' }
-          : { nexpediente: n, ok: true, resultado: 'enviado' })),
+        resultados: p.cuerpo.nexpedientes.map((n) => {
+          if (solo === true && yaLoTiene.has(n)) return { nexpediente: n, ok: false, omitido: yaLoTiene.get(n), error: 'Ya se le envió: no se vuelve a mandar.' };
+          return falloDe.has(n) ? { nexpediente: n, ok: false, resultado: 'error' } : { nexpediente: n, ok: true, resultado: 'enviado' };
+        }),
       });
     }
     return responder({ error: `ruta no doblada: ${p.ruta}` }, 404);
@@ -135,6 +141,7 @@ beforeEach(() => {
   correoActivo = true;
   certifexCaido = false;
   certifexSinContestar = false;
+  yaLoTiene = new Map();
   anotados.lista = [];
   brevo.enviados = [];
   registrar({ userId: 1, role: 'superadmin' });
@@ -150,7 +157,7 @@ describe('#1201 · enviar en lote desde Emitidos', () => {
     const r = await lote([exp(1), exp(2), exp(3)]);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(avisosEnviados()).toHaveLength(1);
-    expect(avisosEnviados()[0].cuerpo).toEqual({ nexpedientes: [exp(1), exp(2), exp(3)], aprobadoPor: 'u1@prueba.test' });
+    expect(avisosEnviados()[0].cuerpo).toEqual({ nexpedientes: [exp(1), exp(2), exp(3)], aprobadoPor: 'u1@prueba.test', soloSinEnviar: true });
     expect(r.body.data.resultados.filter((x) => x.ok)).toHaveLength(3);
     expect(r.body.data.omitidos).toEqual([]);
   });
@@ -242,7 +249,7 @@ describe('#1201 · enviar en lote desde Emitidos', () => {
   });
 
   it('el envío de uno («Reenviar» desde la fila) sigue igual: a nombre de quien pulsa', async () => {
-    const r = await request.post('/api/certifex/diplomas/avisos').set('Authorization', `Bearer ${SUPER}`).send({ nexpedientes: [exp(4)] });
+    const r = await request.post('/api/certifex/diplomas/avisos').set('Authorization', `Bearer ${SUPER}`).send({ nexpedientes: [exp(4)], reenviar: true });
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     expect(avisosEnviados()[0].cuerpo).toEqual({ nexpedientes: [exp(4)], aprobadoPor: 'u1@prueba.test' });
     expect(anotados.lista).toEqual([exp(4)]);
@@ -326,5 +333,99 @@ describe('#1201 · cambios tras el QA', () => {
     expect(r.status).toBe(504);
     expect(r.body.code).toBe('ENVIO_SIN_CONFIRMAR');
     expect(r.body.error).toMatch(/Puede que algunos se hayan enviado: refresca la lista antes de volver a enviar/);
+  });
+});
+
+/**
+ * #1611 · «Enviar» y el lote mandan `soloSinEnviar: true` a Certifex (Certifex#148): lo que el
+ * alumno ya recibió (desde otro CRM, el panel de Certifex o un intento que se cortó) no sale dos
+ * veces. «Reenviar» no lo manda. Lo que Certifex no manda vuelve con `omitido`: no es un error ni
+ * un envío nuevo (no se apunta).
+ */
+describe('#1611 · no reenviar lo ya enviado (soloSinEnviar)', () => {
+  const fila = (cuerpo, t = SUPER) => request.post('/api/certifex/diplomas/avisos').set('Authorization', `Bearer ${t}`).send(cuerpo);
+
+  it('«Enviar al alumno» (sin `reenviar`, o con false) manda soloSinEnviar: true', async () => {
+    expect((await fila({ nexpedientes: [exp(1)] })).status).toBe(200);
+    expect((await fila({ nexpedientes: [exp(2)], reenviar: false })).status).toBe(200);
+    expect(avisosEnviados().map((x) => x.cuerpo)).toEqual([
+      { nexpedientes: [exp(1)], aprobadoPor: 'u1@prueba.test', soloSinEnviar: true },
+      { nexpedientes: [exp(2)], aprobadoPor: 'u1@prueba.test', soloSinEnviar: true },
+    ]);
+  });
+
+  it('el lote manda soloSinEnviar: true', async () => {
+    expect((await lote([exp(1), exp(9)])).status).toBe(200);
+    expect(avisosEnviados()[0].cuerpo).toEqual({ nexpedientes: [exp(1), exp(9)], aprobadoPor: 'u1@prueba.test', soloSinEnviar: true });
+  });
+
+  it('«Reenviar» no lo manda: sale aunque Certifex ya lo tenga, y se apunta', async () => {
+    yaLoTiene = new Map([[exp(4), 'ya_enviado']]);
+    const r = await fila({ nexpedientes: [exp(4)], reenviar: true });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(avisosEnviados()[0].cuerpo).toEqual({ nexpedientes: [exp(4)], aprobadoPor: 'u1@prueba.test' });
+    expect(r.body.data.resultados).toEqual([{ nexpediente: exp(4), ok: true, resultado: 'enviado' }]);
+    expect(anotados.lista).toEqual([exp(4)]);
+  });
+
+  it('«Enviar» de uno que Certifex ya mandó: 200, vuelve con `omitido` y no se apunta como envío nuevo', async () => {
+    yaLoTiene = new Map([[exp(2), 'ya_enviado'], [exp(3), 'entregado']]);
+    const r = await fila({ nexpedientes: [exp(1), exp(2), exp(3)] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const porExp = Object.fromEntries(r.body.data.resultados.map((x) => [x.nexpediente, x.omitido ?? x.resultado]));
+    expect(porExp).toEqual({ [exp(1)]: 'enviado', [exp(2)]: 'ya_enviado', [exp(3)]: 'entregado' });
+    expect(anotados.lista).toEqual([exp(1)]);
+  });
+
+  it('en el lote, lo que Certifex no mandó va a `omitidos` con su motivo, no a los resultados', async () => {
+    yaLoTiene = new Map([[exp(2), 'ya_enviado'], [exp(3), 'entregado']]);
+    const r = await lote([exp(1), exp(2), exp(3), exp(4)]);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    // El 4 lo deja fuera el propio CRM (ya enviado según su aviso); el 2 y el 3, Certifex.
+    expect(avisosEnviados()[0].cuerpo.nexpedientes).toEqual([exp(1), exp(2), exp(3)]);
+    expect(r.body.data.resultados).toEqual([{ nexpediente: exp(1), ok: true, resultado: 'enviado' }]);
+    const motivos = Object.fromEntries(r.body.data.omitidos.map((o) => [o.nexpediente, o.motivo]));
+    expect(motivos).toEqual({ [exp(4)]: 'ya_enviado', [exp(2)]: 'ya_enviado', [exp(3)]: 'entregado' });
+    for (const o of r.body.data.omitidos) expect(o.error).toBeTruthy();
+    expect(r.body.data.correoActivo).toBe(true);
+    expect(anotados.lista).toEqual([exp(1)]);
+  });
+
+  it('un lote en el que Certifex ya los tenía todos: nada enviado, nada apuntado y sin aviso de correo apagado', async () => {
+    correoActivo = false;
+    yaLoTiene = new Map([[exp(1), 'ya_enviado'], [exp(2), 'entregado']]);
+    const r = await lote([exp(1), exp(2)]);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.resultados).toEqual([]);
+    expect(r.body.data.omitidos.map((o) => o.motivo)).toEqual(['ya_enviado', 'entregado']);
+    expect(r.body.data.correoActivo).toBeNull();
+    expect(anotados.lista).toEqual([]);
+  });
+
+  it('con el correo de Certifex apagado, lo que se intentó otra vez se aprueba (y no se apunta)', async () => {
+    correoActivo = false;
+    const r = await fila({ nexpedientes: [exp(9)] });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(avisosEnviados()[0].cuerpo.soloSinEnviar).toBe(true);
+    expect(r.body.data.correoActivo).toBe(false);
+    expect(anotados.lista).toEqual([]);
+  });
+
+  it.each([['"true"', 'true'], ['1', 1], ['null', null], ['"si"', 'si'], ['un objeto', { a: 1 }]])(
+    '`reenviar` = %s: 400 y nada llega a Certifex',
+    async (_n, valor) => {
+      const r = await fila({ nexpedientes: [exp(1)], reenviar: valor });
+      expect(r.status, JSON.stringify(r.body)).toBe(400);
+      expect(avisosEnviados()).toHaveLength(0);
+    },
+  );
+
+  it('un `soloSinEnviar` en el cuerpo no se reenvía tal cual a Certifex: lo decide el CRM', async () => {
+    const r = await fila({ nexpedientes: [exp(1)], soloSinEnviar: 'no' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(avisosEnviados()[0].cuerpo).toEqual({ nexpedientes: [exp(1)], aprobadoPor: 'u1@prueba.test', soloSinEnviar: true });
+    const r2 = await lote([exp(2)]);
+    expect(r2.status).toBe(200);
+    expect(avisosEnviados()[1].cuerpo.soloSinEnviar).toBe(true);
   });
 });
