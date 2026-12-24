@@ -75,6 +75,12 @@ describe('pedir el enlace', () => {
     abrir({ correoInicial: 'laura@empresa.com' });
     expect(screen.getByLabelText(/Correo para recuperar/)).toHaveValue('laura@empresa.com');
   });
+  it('también el que se escribe DESPUÉS de pintar la pantalla (QA del acceso, ronda 5)', () => {
+    const { rerender } = render(<OlvideLaClave correoInicial="" />);
+    rerender(<OlvideLaClave correoInicial="laura@empresa.com" />);
+    fireEvent.click(screen.getByText('¿Has olvidado tu contraseña?'));
+    expect(screen.getByLabelText(/Correo para recuperar/)).toHaveValue('laura@empresa.com');
+  });
 
   it('lo pide y avisa de que mire el correo', async () => {
     abrir({ correoInicial: 'laura@empresa.com' });

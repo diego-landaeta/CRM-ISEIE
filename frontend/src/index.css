@@ -453,3 +453,52 @@ select:not([multiple]):not([size]) {
   .rfc-print-footer { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid #ddd; font-size: 9pt; color: #888; text-align: center; }
 }
 
+/* El acceso (#1030): la forma se traza una vez al entrar y el formulario
+   aparece sin saltos. Con «reducir movimiento», todo quieto desde el principio. */
+@layer components {
+  .topo-linea {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: topo-traza 1600ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+  .topo-nudo {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: topo-nudo 420ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+  .entra-acceso { animation: entra-acceso 380ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+  .sacude-acceso { animation: sacude-acceso 320ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+  /* Unos pocos nudos laten, cada uno a su hora (el retraso lo pone el SVG). */
+  .topo-late {
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: topo-late 6.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+  }
+  /* El ratón sobre la forma mueve cada plano según su --fondo. */
+  .paralaje-acceso {
+    transform: translate3d(calc(var(--mx, 0) * var(--fondo)), calc(var(--my, 0) * var(--fondo) * 0.7), 0);
+    transition: transform 900ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .topo-linea { animation: none; stroke-dashoffset: 0; }
+    .topo-nudo { animation: none; opacity: 1; }
+    .topo-late { animation: none; }
+    .paralaje-acceso { transform: none; transition: none; }
+    .entra-acceso { animation: entra-acceso-suave 160ms ease-out both; }
+    .sacude-acceso { animation: none; }
+  }
+}
+@keyframes topo-traza { to { stroke-dashoffset: 0; } }
+@keyframes topo-nudo { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: none; } }
+@keyframes entra-acceso { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes entra-acceso-suave { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sacude-acceso {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(1px); }
+}
+@keyframes topo-late { 0% { opacity: 0.6; transform: scale(1); } 40%, 100% { opacity: 0; transform: scale(4.5); } }
