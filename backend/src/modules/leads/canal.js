@@ -174,7 +174,7 @@ const MEDIOS_DE_PAGO = /^(paid|cpc|ppc|cpm|ads?|paid[_-]?social)$/;
  *   · un anuncio, conjunto, campaña o formulario de Meta reconocido (`origenMeta`);
  *   · una fuente de Meta CON medio de pago, en las UTM o en la dirección.
  * El `fbclid` solo NO vale: Meta también lo pone en los enlaces sin pagar.
- * La migración 404 aplica esta misma regla a lo que ya estaba guardado.
+ * Solo para quien entra desde ahora: lo ya guardado se queda como estaba (Diego, 24/12).
  */
 export function afinarWhatsappDeMeta(canal, { utm_source, utm_medium, landing_url, ctwa_clid, origenMeta } = {}) {
   if (canal !== 'whatsapp') return canal;
