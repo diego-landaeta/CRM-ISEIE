@@ -229,8 +229,8 @@ describe('la contraseña de otro, desde Usuarios', () => {
   it('las reglas de «Establece tu contraseña», y repetida', async () => {
     const mal = [
       [{ password: 'Corta1', confirmPassword: 'Corta1' }, /Mínimo 8/],
-      [{ password: 'sinmayuscula1', confirmPassword: 'sinmayuscula1' }, /mayuscula/],
-      [{ password: 'SinNumero', confirmPassword: 'SinNumero' }, /numero/],
+      [{ password: 'sinmayuscula1', confirmPassword: 'sinmayuscula1' }, /mayúscula/],
+      [{ password: 'SinNumero', confirmPassword: 'SinNumero' }, /número/],
       [{ password: 'NuevaClave1', confirmPassword: 'NuevaClave2' }, /no coinciden/],
       [{ password: 'NuevaClave1' }, /Repite|Required/],
     ];

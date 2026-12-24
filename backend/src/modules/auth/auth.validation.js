@@ -11,7 +11,7 @@ export const contrasenaNueva = z
   .string()
   .min(8, 'Mínimo 8 caracteres')
   .max(200)
-  .regex(/[A-Z]/, 'Debe contener al menos una mayuscula')
+  .regex(/[A-Z]/, 'Debe contener al menos una mayúscula')
   .regex(/[0-9]/, 'Debe contener al menos un número');
 
 export const setPasswordSchema = z.object({
@@ -33,7 +33,7 @@ export const changePasswordSchema = z.object({
   newPassword: z
     .string()
     .min(8, 'Mínimo 8 caracteres')
-    .regex(/[A-Z]/, 'Debe contener al menos una mayuscula')
+    .regex(/[A-Z]/, 'Debe contener al menos una mayúscula')
     .regex(/[0-9]/, 'Debe contener al menos un número'),
   confirmPassword: z.string().min(1, 'Confirmacion requerida'),
 }).refine((data) => data.newPassword === data.confirmPassword, {
