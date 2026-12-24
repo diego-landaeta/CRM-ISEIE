@@ -470,7 +470,7 @@ export default function WooCommercePage() {
 
           {form.source_strategy === 'wc_plus_cpt' && (
             <label className="block text-xs">
-              <span className="font-medium text-muted-foreground">CPT endpoints (uno por linea - sin /wp/v2/)</span>
+              <span className="font-medium text-muted-foreground">CPT endpoints (uno por línea - sin /wp/v2/)</span>
               <textarea
                 value={form.cpt_endpoints.join('\n')}
                 onChange={e => setForm({ ...form, cpt_endpoints: e.target.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })}
@@ -508,7 +508,7 @@ export default function WooCommercePage() {
               onChange={e => setForm({ ...form, scraper_enabled: e.target.checked })}
             />
             <strong>Scraper HTML del permalink</strong>
-            <span className="text-xs text-muted-foreground">- extrae presentacion, modulos, FAQs, etc. de cada producto</span>
+            <span className="text-xs text-muted-foreground">- extrae presentación, módulos, FAQs, etc. de cada producto</span>
           </label>
 
           {form.scraper_enabled && (
@@ -664,7 +664,7 @@ export default function WooCommercePage() {
               )}
               {currentRun.status === 'running' && (
                 <p className="mt-1 text-muted-foreground">
-                  Actualizando cada 2s automaticamente. No cierres la pagina o sigue navegando — el import corre en background.
+                  Actualizando cada 2s automáticamente. No cierres la página o sigue navegando — el import corre en background.
                 </p>
               )}
             </div>
@@ -747,7 +747,7 @@ export default function WooCommercePage() {
                                     className="hover:bg-primary/20 rounded p-0.5" title="Quitar esta fuente">x</button>
                                 </span>
                               ))}
-                              <span className="text-xs text-muted-foreground italic self-center">Se concatenan con doble salto de linea</span>
+                              <span className="text-xs text-muted-foreground italic self-center">Se concatenan con doble salto de línea</span>
                             </div>
                           )}
                         <select
@@ -828,7 +828,7 @@ export default function WooCommercePage() {
                             </optgroup>
                           )}
                           {previewData.cpt && previewData.cpt.acf_fields.length > 0 && (
-                            <optgroup label={`CPT - ${previewData.cpt.slug || 'wp'} (ACF rica - horas, modulos, secciones...)`}>
+                            <optgroup label={`CPT - ${previewData.cpt.slug || 'wp'} (ACF rica - horas, módulos, secciones...)`}>
                               {previewData.cpt.acf_fields.map((f) => (
                                 <option key={f.path} value={f.path}>
                                   {f.path} {f.sample ? `= ${f.sample.slice(0, 60)}` : `(${f.type})`}
@@ -874,7 +874,7 @@ export default function WooCommercePage() {
       <div className="border-b border-border bg-card">
         <div className="px-4 pt-5 pb-2 lg:px-6"><h3 className="text-sm font-semibold">Historial de imports</h3></div>
         {loading ? <SkeletonTable rows={4} columns={6} className="border-0" /> : runs.length === 0 ? (
-          <EmptyState icon={ShoppingBag} title="Sin imports aun" description="Configura credenciales y dispara el primero" />
+          <EmptyState icon={ShoppingBag} title="Sin imports aún" description="Configura credenciales y dispara el primero" />
         ) : (
           <>
             {/* Desktop table */}
