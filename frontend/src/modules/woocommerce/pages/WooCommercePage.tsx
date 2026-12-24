@@ -9,6 +9,7 @@ import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/r
 import { toast } from '@/shared/hooks/useToast';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
+import CampoLista from '../components/CampoLista';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt' | 'wp_pages';
 type ScrapeStrategy = 'plain_text' | 'preserve_html';
@@ -471,23 +472,25 @@ export default function WooCommercePage() {
           {form.source_strategy === 'wc_plus_cpt' && (
             <label className="block text-xs">
               <span className="font-medium text-muted-foreground">CPT endpoints (uno por línea - sin /wp/v2/)</span>
-              <textarea
-                value={form.cpt_endpoints.join('\n')}
-                onChange={e => setForm({ ...form, cpt_endpoints: e.target.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })}
+              <CampoLista
+                separa="linea"
+                valores={form.cpt_endpoints}
+                alCambiar={(cpt_endpoints) => setForm({ ...form, cpt_endpoints })}
                 placeholder={'cursos\nmasters\ndiplomados'}
                 rows={4}
                 className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm font-mono"
               />
-              <p className="text-xs text-muted-foreground mt-1">Se llamara a {`{store_url}`}/wp-json/wp/v2/{`{slug}`} con el WP user/App Password.</p>
+              <p className="text-xs text-muted-foreground mt-1">Se llamará a {`{store_url}`}/wp-json/wp/v2/{`{slug}`} con el WP user/App Password.</p>
             </label>
           )}
 
           {form.source_strategy === 'wp_pages' && (
             <label className="block text-xs">
               <span className="font-medium text-muted-foreground">Parent IDs (uno por línea — IDs numéricos de las páginas padre)</span>
-              <textarea
-                value={form.cpt_endpoints.join('\n')}
-                onChange={e => setForm({ ...form, cpt_endpoints: e.target.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean) })}
+              <CampoLista
+                separa="linea"
+                valores={form.cpt_endpoints}
+                alCambiar={(cpt_endpoints) => setForm({ ...form, cpt_endpoints })}
                 placeholder={'3248\n3327\n4651'}
                 rows={5}
                 className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm font-mono"
@@ -514,7 +517,7 @@ export default function WooCommercePage() {
           {form.scraper_enabled && (
             <>
               <label className="block text-xs">
-                <span className="font-medium text-muted-foreground">Formato extraido</span>
+                <span className="font-medium text-muted-foreground">Formato extraído</span>
                 <select
                   value={form.scrape_strategy}
                   onChange={e => setForm({ ...form, scrape_strategy: e.target.value as ScrapeStrategy })}
@@ -531,18 +534,17 @@ export default function WooCommercePage() {
                   {Object.keys(form.section_keywords).map((key) => (
                     <div key={key} className="grid grid-cols-[140px_1fr] gap-2 items-start">
                       <label className="text-[11px] font-mono">{key}</label>
-                      <input
-                        value={form.section_keywords[key].join(', ')}
-                        onChange={(e) => {
-                          const arr = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
-                          setForm({ ...form, section_keywords: { ...form.section_keywords, [key]: arr } });
-                        }}
+                      <CampoLista
+                        separa="coma"
+                        aria-label={key}
+                        valores={form.section_keywords[key]}
+                        alCambiar={(lista) => setForm({ ...form, section_keywords: { ...form.section_keywords, [key]: lista } })}
                         className="h-8 px-2 rounded border border-border bg-card text-[11px] font-mono"
                       />
                     </div>
                   ))}
                   <p className="text-xs text-muted-foreground pt-1">
-                    Los keywords se buscan en los &lt;h2&gt; del HTML publico del producto (case + acento insensitive). Orden = prioridad.
+                    Los keywords se buscan en los &lt;h2&gt; del HTML público del producto (case + acento insensitive). Orden = prioridad.
                   </p>
                 </div>
               </details>

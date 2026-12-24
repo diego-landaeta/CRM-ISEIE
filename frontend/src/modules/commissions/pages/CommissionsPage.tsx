@@ -1,6 +1,5 @@
 import Persona from '@/shared/components/ui/Persona';
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Plus, CurrencyEur, ArrowRight,
 } from '@phosphor-icons/react';
@@ -16,6 +15,8 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+
+const RulesDialog = lazy(() => import('../components/RulesDialog'));
 
 type Estado = 'pendiente' | 'pagado' | 'cancelado';
 
@@ -85,11 +86,14 @@ const ESTADO_BADGE: Record<Estado, string> = {
 export default function CommissionsPage() {
   const { user } = useAuth();
   const { activeProject } = useProjectContext();
-  const navigate = useNavigate();
   const confirm = useConfirm();
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can } = usePermission();
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
+
+  // Las reglas se ponen en su ventana (gemela del 360); antes los botones llevaban a Roles, donde no están.
+  const puedeReglas = isAdmin && can('commissions.reglas');
+  const [reglasAbiertas, setReglasAbiertas] = useState(false);
 
   const [period, setPeriod] = useState('current');
   const [estadoFilter, setEstadoFilter] = useState<Estado | null>(null);
@@ -179,9 +183,10 @@ export default function CommissionsPage() {
           >
             {Object.entries(PERIODS).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}
           </select>
-          {isAdmin && (
+          {puedeReglas && (
             <button
-              onClick={() => navigate('/roles')}
+              type="button"
+              onClick={() => setReglasAbiertas(true)}
               aria-label="Nueva regla"
               className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
             >
@@ -288,16 +293,17 @@ export default function CommissionsPage() {
             <p className="text-xs text-muted-foreground mb-3">
               Define qué % cobra cada gestor por cada producto. Sin regla = 0%.
             </p>
-            {isAdmin ? (
+            {puedeReglas ? (
               <button
-                onClick={() => navigate('/roles')}
+                type="button"
+                onClick={() => setReglasAbiertas(true)}
                 className="-ml-2.5 inline-flex items-center gap-1.5 h-8 px-2.5 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
               >
                 <Plus size={13} />
                 Configurar reglas
               </button>
             ) : (
-              <p className="text-xs text-muted-foreground italic">Sólo administradores pueden definir reglas.</p>
+              <p className="text-xs text-muted-foreground italic">Las reglas las pone quien tiene el permiso de reglas de comisión.</p>
             )}
           </div>
 
@@ -320,6 +326,10 @@ export default function CommissionsPage() {
           </div>
         </div>
       </section>
+
+      <Suspense fallback={null}>
+        {reglasAbiertas && <RulesDialog onClose={() => setReglasAbiertas(false)} onSaved={loadAll} />}
+      </Suspense>
     </Pantalla>
   );
 }
