@@ -4151,6 +4151,72 @@
   "puertas": []
  },
  {
+  "id": "GET /api/conversions/:id/mover-campus/vista-previa",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/:id/mover-campus/vista-previa",
+  "relativa": "GET /:id/mover-campus/vista-previa",
+  "controlador": "vistaPrevia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "matriculas.mover_campus"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/conversions/:id/mover-campus",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "POST",
+  "ruta": "/api/conversions/:id/mover-campus",
+  "relativa": "POST /:id/mover-campus",
+  "controlador": "mover",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "matriculas.mover_campus"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/conversions/:id/movimientos-campus",
+  "tipo": "ruta",
+  "modulo": "conversions",
+  "metodo": "GET",
+  "ruta": "/api/conversions/:id/movimientos-campus",
+  "relativa": "GET /:id/movimientos-campus",
+  "controlador": "movimientos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "conversions.view"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "DELETE /api/conversions/:id",
   "tipo": "ruta",
   "modulo": "conversions",
@@ -11651,6 +11717,72 @@
     "tipo": "puede",
     "claves": [
      "matriculas.cambiar_estado"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/matriculas/:id/mover-campus/vista-previa",
+  "tipo": "ruta",
+  "modulo": "matriculas",
+  "metodo": "GET",
+  "ruta": "/api/matriculas/:id/mover-campus/vista-previa",
+  "relativa": "GET /:id/mover-campus/vista-previa",
+  "controlador": "vistaPrevia",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "matriculas.mover_campus"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "POST /api/matriculas/:id/mover-campus",
+  "tipo": "ruta",
+  "modulo": "matriculas",
+  "metodo": "POST",
+  "ruta": "/api/matriculas/:id/mover-campus",
+  "relativa": "POST /:id/mover-campus",
+  "controlador": "mover",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "matriculas.mover_campus"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "GET /api/matriculas/:id/movimientos-campus",
+  "tipo": "ruta",
+  "modulo": "matriculas",
+  "metodo": "GET",
+  "ruta": "/api/matriculas/:id/movimientos-campus",
+  "relativa": "GET /:id/movimientos-campus",
+  "controlador": "movimientos",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "matriculas.view"
     ]
    }
   ],

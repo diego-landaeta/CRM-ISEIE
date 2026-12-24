@@ -14,6 +14,7 @@ const { get, patch, openPdf } = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn()
 vi.mock('@/shared/api/client', () => ({ default: { get, post: vi.fn(), patch }, API_BASE_URL: '/crm/api' }));
 vi.mock('@/modules/invoices/api/invoices.api', () => ({ invoicesApi: { openPdf } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
+vi.mock('@/shared/hooks/usePermission', () => ({ default: () => ({ can: () => false, llevaEquipo: false }) }));
 
 import MatriculaDetail from '@/modules/matriculas/components/MatriculaDetail';
 
@@ -194,12 +195,13 @@ describe('detalles de la ficha', () => {
 
 describe('lo que salió en la revisión de la ficha', () => {
   it('el visor pide un enlace nuevo antes de abrirse (los firmados caducan a los 15 minutos)', async () => {
+    const llamadasFicha = () => get.mock.calls.filter(([url]) => url === '/matriculas/1').length;
     abrir();
-    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(llamadasFicha()).toBe(1));
     get.mockImplementation(async () => ({ success: true, data: { ...FICHA, dni_doc_url: '/api/matriculas/1/doc/dni?exp=2&sig=nueva' } }));
     fireEvent.click(screen.getByRole('button', { name: 'Ver DNI (delante)' }));
     const visor = await screen.findByRole('dialog', { name: 'Visor: DNI (delante)' });
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(llamadasFicha()).toBe(2);
     expect(visor.querySelector('img').getAttribute('src')).toBe('/crm/api/matriculas/1/doc/dni?exp=2&sig=nueva');
   });
 
