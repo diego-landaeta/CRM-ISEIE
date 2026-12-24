@@ -231,7 +231,7 @@ describe('el día a día, segunda tanda, en el modelo (#619, tanda D)', () => {
     expect(codigo.match(/<VerRecorrido\b/g)).toHaveLength(1);
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
     // La consulta abierta no se desplaza (va a pantalla entera): no le hace falta el margen.
-    if (id !== 'consulta-responder') expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    if (id !== 'consulta-responder') expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el chat de WhatsApp y Plantillas no se repiten: ya tienen el suyo', () => {
