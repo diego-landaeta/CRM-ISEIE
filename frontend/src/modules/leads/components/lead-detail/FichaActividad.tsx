@@ -5,7 +5,7 @@ import {
 } from '@phosphor-icons/react';
 import type { Interaction, Reminder } from '@/shared/types';
 import Pestanas, { PanelPestana } from '@/shared/components/ui/Pestanas';
-import { diasHasta, formatDia } from '@/shared/lib/fechas';
+import { conMayuscula, diasHasta, formatDia } from '@/shared/lib/fechas';
 import type { TimelineItem } from '../../hooks/useLeads';
 import { cuotaVencida, type ResumenDeLaFicha } from '../../hooks/useResumenDeLaFicha';
 import { diaYMes, euros, haceCuanto } from './fechasDeLaFicha';
@@ -77,7 +77,7 @@ function FilaSuceso({ s }: { s: Suceso }) {
         <div className="font-medium">{s.titulo}</div>
         {s.detalle && <div className="break-words text-muted-foreground">{s.detalle}</div>}
       </div>
-      <span className="whitespace-nowrap text-xs tabular-nums text-tenue">{s.cuando}</span>
+      <span className="whitespace-nowrap text-xs tabular-nums text-tenue">{conMayuscula(s.cuando)}</span>
     </li>
   );
 }
