@@ -107,11 +107,11 @@ export function cuandoToca(iso?: string | null, ahora: Date = new Date()): { tex
  */
 export function cuandoVence(iso?: string | null): { texto: string; urgente: boolean } {
   const dias = diasHasta(iso);
-  if (dias === null) return { texto: 'sin fecha', urgente: false };
-  if (dias < 0) return { texto: `vencido hace ${Math.abs(dias)}d`, urgente: true };
-  if (dias === 0) return { texto: 'hoy', urgente: true };
-  if (dias === 1) return { texto: 'mañana', urgente: false };
-  return { texto: `en ${dias}d`, urgente: false };
+  if (dias === null) return { texto: 'Sin fecha', urgente: false };
+  if (dias < 0) return { texto: `Vencido hace ${Math.abs(dias)}d`, urgente: true };
+  if (dias === 0) return { texto: 'Hoy', urgente: true };
+  if (dias === 1) return { texto: 'Mañana', urgente: false };
+  return { texto: `En ${dias}d`, urgente: false };
 }
 
 /**

@@ -142,7 +142,7 @@ export default function LeadsArchivedPage() {
                       {restoring === l.id ? 'Restaurando…' : 'Restaurar'}
                     </Button>
                   ) : (
-                    <span className="text-xs text-tenue">solo superadmin</span>
+                    <span className="text-xs text-tenue">Solo superadmin</span>
                   )}
                 </Td>
               </Fila>

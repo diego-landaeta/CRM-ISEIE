@@ -31,10 +31,10 @@ export interface TramoDeSalud {
 export function tramosDeSalud(r: ResumenCola | null | undefined): TramoDeSalud[] {
   if (!r) return [];
   const crudos: Array<{ clave: TramoDeSalud['clave']; etiqueta: string; valor: number; tono: TonoDeTramo }> = [
-    { clave: 'atrasados', etiqueta: 'atrasados', valor: r.atrasados || 0, tono: 'destructive' },
-    { clave: 'hoy', etiqueta: 'para hoy', valor: r.hoy || 0, tono: 'warning' },
-    { clave: 'manana', etiqueta: 'para mañana', valor: r.manana || 0, tono: 'info' },
-    { clave: 'semana', etiqueta: 'esta semana', valor: r.esta_semana || 0, tono: 'muted' },
+    { clave: 'atrasados', etiqueta: 'Atrasados', valor: r.atrasados || 0, tono: 'destructive' },
+    { clave: 'hoy', etiqueta: 'Para hoy', valor: r.hoy || 0, tono: 'warning' },
+    { clave: 'manana', etiqueta: 'Para mañana', valor: r.manana || 0, tono: 'info' },
+    { clave: 'semana', etiqueta: 'Esta semana', valor: r.esta_semana || 0, tono: 'muted' },
   ];
   const total = crudos.reduce((s, t) => s + t.valor, 0);
   return crudos.map((t) => ({

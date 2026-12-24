@@ -89,7 +89,7 @@ export default function TasaDeCierre({
         </div>
         <div className="text-right">
           <div className="text-3xl font-semibold tabular-nums">{pct(tasa.tasa)}</div>
-          <p className="text-xs text-muted-foreground">del periodo</p>
+          <p className="text-xs text-muted-foreground">Del periodo</p>
           {/* Qué significa (#39): el tramo del baremo, si lo hay; y, para una gestora, frente al equipo. */}
           {tasa.lectura && (
             <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-xs font-semibold ${CLASE_DEL_TONO[tasa.lectura.tono]}`}>
@@ -98,7 +98,7 @@ export default function TasaDeCierre({
           )}
           {tasa.equipo != null && (
             <p className="mt-1 text-xs text-muted-foreground">
-              frente al <strong className="tabular-nums">{pct(tasa.equipo)}</strong> del equipo
+              Frente al <strong className="tabular-nums">{pct(tasa.equipo)}</strong> del equipo
             </p>
           )}
         </div>

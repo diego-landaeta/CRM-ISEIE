@@ -500,7 +500,7 @@ function Registro({ configs, version, vista, proyectos }: { configs: ConfigAsign
           <tbody>
             {filas.map((d) => (
               <tr key={d.id} className="border-t border-border align-top">
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded bg-muted px-1 text-[11px]">prueba</span>}</td>
+                <td className="whitespace-nowrap px-3 py-2 tabular-nums">{fechaHora(d.created_at)}{d.prueba && <span className="ml-1 rounded bg-muted px-1 text-[11px]">Prueba</span>}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.proyecto}</div><div className="text-xs text-muted-foreground">{d.cliente || '—'}{d.cliente_email ? ` · ${d.cliente_email}` : ''}</div></td>
                 <td className="whitespace-nowrap px-3 py-2">{d.pais_destino ? <span title={`Destino de ${nombreDelPais(d.pais_destino)}`}>Destino {d.pais_destino}</span> : d.escenario === 2 ? 'Escenario 2' : 'Escenario 1'}</td>
                 <td className="px-3 py-2"><div className="font-medium">{d.responsable || '—'}{d.lead_id ? <span className="ml-1 text-xs text-muted-foreground">· lead #{d.lead_id}</span> : null}</div><div className="text-xs text-muted-foreground">{d.motivo?.texto || ''}</div></td>
@@ -629,7 +629,7 @@ export default function AsignacionLeadsPage() {
                 <span className={cn('rounded px-1.5 py-0.5 text-[11px] font-semibold', c.activo ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground')}>{c.activo ? 'Encendida' : 'Apagada'}</span>
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-                <dt className="text-muted-foreground">Activa si</dt><dd>alguna acción en los últimos {c.ventana_min} min</dd>
+                <dt className="text-muted-foreground">Activa si</dt><dd>Alguna acción en los últimos {c.ventana_min} min</dd>
                 <dt className="text-muted-foreground">Escenario 1</dt><dd>{c.escenario1.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{c.escenario1.cola}</dd>
                 <dt className="text-muted-foreground">Escenario 2</dt><dd>{c.escenario2.tipo === 'mailhook' ? 'Mailhook' : 'Webhook'} …{c.escenario2.cola}</dd>
                 <dt className="text-muted-foreground">Clave</dt><dd>…{c.clave_cola}</dd>

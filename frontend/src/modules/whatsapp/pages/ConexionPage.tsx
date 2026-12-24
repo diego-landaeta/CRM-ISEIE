@@ -334,7 +334,7 @@ export default function ConexionPage() {
                 {
                   id: 'cero',
                   titulo: 'Empezar de cero',
-                  etiqueta: 'recomendado',
+                  etiqueta: 'Recomendado',
                   pie: 'Nada del pasado: solo lo que llegue a partir de ahora. Es lo que hace falta para trabajar, y lo único que no mete tus conversaciones antiguas en el servidor de la empresa.',
                 },
                 {
@@ -345,7 +345,7 @@ export default function ConexionPage() {
                 {
                   id: 'todo',
                   titulo: 'Todo el historial',
-                  etiqueta: 'piénsatelo',
+                  etiqueta: 'Piénsatelo',
                   pie: 'TODO lo que tenga el móvil, incluido lo personal y los grupos. En un número con años de uso son decenas de miles de mensajes, tarda un buen rato y llega por tandas.',
                 },
               ] as const).map((o) => (
@@ -358,7 +358,7 @@ export default function ConexionPage() {
                     <strong className="font-semibold">{o.titulo}</strong>
                     {'etiqueta' in o && o.etiqueta && (
                       <span className={`ml-1.5 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
-                        o.etiqueta === 'recomendado'
+                        o.etiqueta === 'Recomendado'
                           ? 'bg-success-soft text-success-soft-foreground'
                           : 'bg-warning-soft text-warning-soft-foreground'}`}>
                         {o.etiqueta}

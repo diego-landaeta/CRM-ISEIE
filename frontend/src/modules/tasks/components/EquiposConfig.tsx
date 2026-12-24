@@ -158,7 +158,7 @@ function Detalle({ equipo, alCambiar }: { equipo: Team; alCambiar: () => void })
         <ul className="space-y-1">
           {equipo.cargos.map((c) => (
             <li key={c.id} className={`flex items-center gap-2 text-sm ${c.is_active ? '' : 'opacity-60'}`}>
-              <span className="w-12 tabular-nums text-xs text-muted-foreground">nivel {c.level}</span>
+              <span className="w-12 tabular-nums text-xs text-muted-foreground">Nivel {c.level}</span>
               <span className="flex-1">{c.name}</span>
               <button type="button" className="text-xs text-muted-foreground hover:text-foreground"
                 onClick={() => hecho(() => tasksApi.updateTeamRole(equipo.id, c.id, { is_active: !c.is_active }), 'No se pudo cambiar el cargo')}>

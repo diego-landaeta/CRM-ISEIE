@@ -276,7 +276,7 @@ function Adjunto({ m, alPedir, bajando }: { m: MensajeWhatsapp; alPedir: (id: nu
   if (m.tipo === 'video') return <video controls preload="metadata" src={url} className="wa-imagen" />;
   return (
     <a href={url} target="_blank" rel="noreferrer" className="wa-doc">
-      {m.nombre_archivo || 'documento'}
+      {m.nombre_archivo || 'Documento'}
     </a>
   );
 }
@@ -2332,7 +2332,7 @@ function ChatPageConWhatsapp() {
                           {Math.floor(vozSaliendo / 60)}:{String(vozSaliendo % 60).padStart(2, '0')}
                         </span>
                       </div>
-                      <span className="wa-meta">enviando…</span>
+                      <span className="wa-meta">Enviando…</span>
                     </Message.CustomContent>
                   </Message>
                 )}

@@ -233,7 +233,7 @@ export default function SalesPage() {
         <KpiSmall label="Total facturado"    value={formatMoney(kpis.total)}     hint={`${kpis.count} conversiones`} />
         <KpiSmall label="Cobrado"            value={formatMoney(kpis.pagado)}    tone="paid"    hint={counts.pagado ? `${counts.pagado} pagadas` : '—'} />
         <KpiSmall label="Pendiente de cobro" value={formatMoney(kpis.pendiente)} tone="pending" hint={counts.parcial ? `${counts.parcial} parciales` : '—'} />
-        <KpiSmall label="Sin cobrar"         value={String(counts.pendiente)}    tone="over"    hint="conversiones sin pago" />
+        <KpiSmall label="Sin cobrar"         value={String(counts.pendiente)}    tone="over"    hint="Conversiones sin pago" />
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -330,7 +330,7 @@ export default function SalesPage() {
                   <div className="flex items-start justify-between gap-3 md:block min-w-0">
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{c.lead_nombre || '—'}</div>
-                      <div className="text-xs text-muted-foreground truncate">{c.lead_email || `lead #${c.lead_id}`}</div>
+                      <div className="text-xs text-muted-foreground truncate">{c.lead_email || `Lead #${c.lead_id}`}</div>
                     </div>
                     <span className={`md:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_BADGE[status] || ''}`}>
                       {status}

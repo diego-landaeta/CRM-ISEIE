@@ -134,7 +134,7 @@ export default function SelectorDeSesion({
                       bloqueada ? 'bg-muted-foreground/30'
                       : u.conectado ? 'bg-success' : 'bg-muted-foreground/40'
                     }`}
-                    title={bloqueada ? 'sin WhatsApp' : (u.conectado ? 'enlazado' : 'sin enlazar')}
+                    title={bloqueada ? 'Sin WhatsApp' : (u.conectado ? 'Enlazado' : 'Sin enlazar')}
                   />
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm truncate">
