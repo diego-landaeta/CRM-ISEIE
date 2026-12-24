@@ -197,7 +197,7 @@ export default function LeadInfoCard({ lead, onUpdate, onLlamada, onWhatsapp }: 
                 </button>
                 {/* Por la centralita (gemela de CRM#137): solo si el campus tiene
                     Zadarma. La llamada se apunta sola al colgar, con su duración. */}
-                <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} />
+                <LlamarConZadarma leadId={lead.id} projectId={lead.project_id} nombre={lead.nombre} />
                 {/* Con el criterio del backend: si no hay numero utilizable no
                     se ofrece el boton, en vez de ofrecerlo y que el chat falle. */}
                 {telefonoParaWhatsapp(lead.telefono) && (

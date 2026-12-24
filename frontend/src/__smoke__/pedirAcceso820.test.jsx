@@ -34,7 +34,7 @@ vi.mock('@/contexts/ThemeContext', () => ({
   useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }),
   useOptionalTheme: () => 'dark',
 }));
-vi.mock('@/shared/api/client', () => ({ default: { get, post, patch } }));
+vi.mock('@/shared/api/client', () => ({ default: { get, post, patch }, getAccessToken: () => null }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast }));
 
 const acc = await import('@/modules/soporte/lib/accesos');
