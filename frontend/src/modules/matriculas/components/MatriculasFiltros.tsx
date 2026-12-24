@@ -96,20 +96,20 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div ref={anclaRef}>
+    <div className="contents">
+      <div ref={anclaRef} className="flex-none">
         <button
           type="button"
           onClick={() => setAbierto(!abierto)}
           aria-expanded={abierto}
-          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-md border text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
-            pildoras.length > 0 ? 'border-primary/40 bg-primary/10 text-primary' : 'border-border bg-card hover:bg-muted'
+          className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-[7px] border text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40 ${
+            pildoras.length > 0 ? 'border-foreground/30 bg-muted text-foreground' : 'border-border bg-card hover:bg-muted'
           }`}
         >
           <Funnel size={14} weight={pildoras.length > 0 ? 'fill' : 'bold'} />
           Filtros
           {pildoras.length > 0 && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
+            <span className="ml-1 px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[11px] font-medium leading-none">
               {pildoras.length}
             </span>
           )}
@@ -125,7 +125,7 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
           style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width, zIndex: 1000 }}
           className="bg-card border border-border rounded-lg shadow-dialog px-3 py-2.5 space-y-1.5"
         >
-          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Filtros</p>
+          <p className="text-secundario font-medium text-muted-foreground mb-2">Filtros</p>
           <Fila etiqueta="Estado">
             <select aria-label="Estado" value={filtros.estado} onChange={(e) => poner({ estado: e.target.value })} className={CAMPO}>
               <option value="">Todos los estados</option>
@@ -159,10 +159,10 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
       )}
 
       {pildoras.map((p) => (
-        <span key={p.clave} className="inline-flex items-center gap-1 h-7 pl-2.5 pr-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
+        <span key={p.clave} className="inline-flex items-center gap-1 h-7 flex-none whitespace-nowrap rounded-full border border-border bg-muted pl-2.5 pr-1 text-xs font-medium">
           {p.texto}
           <button type="button" onClick={p.quitar} aria-label={`Quitar el filtro ${p.texto}`}
-            className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-primary/20">
+            className="inline-flex h-5 w-5 items-center justify-center rounded-full hover:bg-border">
             <X size={11} weight="bold" />
           </button>
         </span>
@@ -174,7 +174,7 @@ export default function MatriculasFiltros({ filtros, onCambio, cursos, campus }:
 function Fila({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[80px_1fr] items-center gap-2">
-      <span className="text-[11px] font-medium text-muted-foreground">{etiqueta}</span>
+      <span className="text-xs font-medium text-muted-foreground">{etiqueta}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );

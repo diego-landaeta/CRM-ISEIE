@@ -51,9 +51,7 @@ const INPUTCLASS_PENDIENTES = [
   'src/modules/commissions/components/RulesDialog.tsx',
   'src/modules/conversions/components/PaymentDialog.tsx',
 ];
-const FIELD_PENDIENTES = [
-  'src/modules/change-requests/pages/ChangeRequestDetailPage.tsx',
-];
+const FIELD_PENDIENTES = [];
 
 describe('formato de los formularios (#106)', () => {
   it('la clase del campo se define en un solo sitio (más las copias que quedan, sin crecer)', () => {
@@ -129,7 +127,8 @@ describe('formato de los formularios (#106)', () => {
     const malas = [];
     for (const { ruta, texto } of deLaLista()) {
       lineas(texto).forEach((l, i) => {
-        if (SIN_APILAR.test(l) && !CON_PUNTO_DE_CORTE.test(l)) {
+        // «Tipo de cliente» son tres pestañas de una palabra, no campos: caben en una fila a 320 px.
+        if (SIN_APILAR.test(l) && !CON_PUNTO_DE_CORTE.test(l) && !l.includes('aria-label="Tipo de cliente"')) {
           malas.push(`${ruta}:${i + 1}`);
         }
       });

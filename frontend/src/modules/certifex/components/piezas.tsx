@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { IdentificationCard, LinkBreak, MagnifyingGlass } from '@phosphor-icons/react';
-import StatusDot from '@/shared/components/ui/StatusDot';
+import { CaretDown, IdentificationCard, LinkBreak, MagnifyingGlass } from '@phosphor-icons/react';
+
 import { cn } from '@/shared/lib/utils';
 import { emisionesApi, type CampusCertifex, type Candidato, type ConexionCertifex } from '../api/certifex.api';
 
@@ -77,12 +77,18 @@ export function LogoCampus({ c, size = 44 }: { c: Pick<CampusCertifex, 'codigo' 
     );
   }
   return (
-    <span className="grid flex-none place-items-center rounded-md bg-primary/10 font-semibold uppercase text-primary"
+    <span className="grid flex-none place-items-center rounded-md bg-muted font-semibold text-muted-foreground"
       style={{ width: size, height: size, fontSize: size / 3.4 }}>
-      {c.codigo.slice(0, 2)}
+      {c.codigo.slice(0, 2).toUpperCase()}
     </span>
   );
 }
+
+/**
+ * Emisiones, Consultas y Diplomas se pintan dentro de Matrículas, que les pone su margen:
+ * con esto (en `Pantalla`) lo deshacen y llegan de borde a borde, como las demás.
+ */
+export const DENTRO_DE_MATRICULAS = 'mt-0 -mb-4 border-t border-border pb-0 first:-mt-4 first:border-t-0 lg:mt-0 lg:first:-mt-4';
 
 /** Barra fina de avance, con el color de estado del CRM según lo que falta. */
 export function Barra({ valor, tono = 'primary', className }: { valor: number; tono?: 'primary' | 'success' | 'warning' | 'destructive'; className?: string }) {
@@ -111,10 +117,10 @@ export function Avance({ hechas, total }: { hechas: number; total: number }) {
  * no tiene por qué coincidir con el % de calificadas de al lado.
  */
 export function Entregas({ e }: { e?: Candidato['entregas'] }) {
-  if (!e || !e.total) return <span className="text-[11px] text-muted-foreground" title="El campus no ha mandado sus tareas entregadas">sin datos de tareas</span>;
+  if (!e || !e.total) return <span className="text-xs text-muted-foreground" title="El campus no ha mandado sus tareas entregadas">sin datos de tareas</span>;
   const todas = e.entregadas >= e.total;
   return (
-    <span className={cn('whitespace-nowrap text-[11px] tabular-nums', todas ? 'text-muted-foreground' : 'text-warning-soft-foreground')}
+    <span className={cn('whitespace-nowrap text-xs tabular-nums', todas ? 'text-muted-foreground' : 'text-warning-soft-foreground')}
       title={`${e.entregadas} de ${e.total} tareas entregadas, de las que cuenta Moodle: con todas, Certifex lo da por terminado`}>
       {e.entregadas}/{e.total} tareas
     </span>
@@ -147,13 +153,16 @@ export function avisoSinTerminar(c: Pick<Candidato, 'notaFinal' | 'actividades' 
 }
 
 export function Decision({ c }: { c: Candidato }) {
-  if (c.decision?.decision === 'aprobada') return <StatusDot tono="success">Aprobada</StatusDot>;
-  if (c.decision?.decision === 'rechazada') return <StatusDot tono="danger">Rechazada</StatusDot>;
-  return <StatusDot tono="info">Por decidir</StatusDot>;
+  if (c.decision?.decision === 'aprobada') return <Etiqueta tono="success">Aprobada</Etiqueta>;
+  if (c.decision?.decision === 'rechazada') return <Etiqueta tono="destructive">Rechazada</Etiqueta>;
+  return <Etiqueta tono="info">Por decidir</Etiqueta>;
 }
 
-/** Etiqueta suave con los tokens de estado del CRM. */
-export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warning' | 'destructive' | 'neutral'; children: React.ReactNode }) {
+/**
+ * Etiqueta suave con los tokens de estado del CRM. `partir`: una larga que, en un móvil,
+ * parte la línea en vez de salirse.
+ */
+export function Etiqueta({ tono, partir = false, children }: { tono: 'info' | 'success' | 'warning' | 'destructive' | 'neutral'; partir?: boolean; children: React.ReactNode }) {
   const c = {
     info: 'bg-info-soft text-info-soft-foreground',
     warning: 'bg-warning-soft text-warning-soft-foreground',
@@ -161,10 +170,10 @@ export function Etiqueta({ tono, children }: { tono: 'info' | 'success' | 'warni
     destructive: 'bg-destructive-soft text-destructive-soft-foreground',
     neutral: 'bg-muted text-muted-foreground',
   }[tono];
-  return <span className={cn('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap', c)}>{children}</span>;
+  return <span className={cn('inline-flex items-center px-2 py-0.5 text-xs font-medium', partir ? 'whitespace-normal break-words rounded-md' : 'whitespace-nowrap rounded-full', c)}>{children}</span>;
 }
 
-export const euros = (n: number) => n.toLocaleString('es', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
+export const euros = (n: number) => n.toLocaleString('es', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 2 });
 
 /**
  * Lo que dice el CRM de este alumno: si compró y si lo tiene pagado. Es lo que
@@ -179,6 +188,7 @@ export function EnElCrmEtiqueta({ crm }: { crm: Candidato['crm'] }) {
   return <Etiqueta tono="success">Pagado</Etiqueta>;
 }
 
+/** Pestaña subrayada, como `Pestanas`; sigue siendo un botón que se pulsa (`aria-pressed`). */
 export function Pestana({ activa, onClick, children, cuenta }: { activa: boolean; onClick: () => void; children: React.ReactNode; cuenta?: number }) {
   return (
     <button
@@ -186,15 +196,13 @@ export function Pestana({ activa, onClick, children, cuenta }: { activa: boolean
       aria-pressed={activa}
       onClick={onClick}
       className={cn(
-        'h-8 px-3 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors',
-        activa ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:bg-muted/60',
+        '-mb-px inline-flex flex-none items-center gap-1.5 whitespace-nowrap border-b-2 px-2.5 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        activa ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
       )}
     >
       {children}
       {cuenta !== undefined && (
-        <span className={cn('rounded-full px-1.5 text-[10px] font-semibold', activa ? 'bg-background/80 text-foreground' : 'bg-muted text-muted-foreground')}>
-          {cuenta}
-        </span>
+        <span className="font-medium tabular-nums text-tenue">{cuenta}</span>
       )}
     </button>
   );
@@ -203,14 +211,14 @@ export function Pestana({ activa, onClick, children, cuenta }: { activa: boolean
 export function Buscador({ id, valor, alCambiar, placeholder, autoFocus }: { id: string; valor: string; alCambiar: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
   return (
     <div className="relative">
-      <MagnifyingGlass size={14} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+      <MagnifyingGlass size={16} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
       <input
         id={id}
         value={valor}
         autoFocus={autoFocus}
         onChange={(e) => alCambiar(e.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-md border border-border bg-background pl-8 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+        className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
       />
     </div>
   );
@@ -226,8 +234,8 @@ export function AvisoDireccionPublica({ conexion }: { conexion: ConexionCertifex
   const d = conexion?.conectado ? conexion.direccionPublica : undefined;
   if (!d || d.ok) return null;
   return (
-    <div role="status" className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground">
-      <LinkBreak size={18} weight="bold" className="mt-0.5 flex-none" aria-hidden />
+    <div role="status" className="flex items-start gap-2.5 border-b border-border bg-warning-soft px-4 py-2.5 text-sm text-warning-soft-foreground lg:px-6">
+      <LinkBreak size={16} className="mt-0.5 flex-none" aria-hidden />
       <div>
         <p className="font-medium">Los enlaces a Certifex no abren desde fuera</p>
         <ul className="mt-0.5 list-disc space-y-0.5 pl-4 text-xs">
@@ -261,17 +269,21 @@ export const TITULO_SIN_DNI = 'Falta el DNI (o NIE o pasaporte) del alumno: es o
  */
 export function AvisoCasiListo() {
   return (
-    <div role="note" className="flex items-start gap-3 rounded-lg border border-info/30 bg-info-soft px-4 py-3 text-sm text-info-soft-foreground">
-      <IdentificationCard size={18} weight="bold" className="mt-0.5 flex-none" aria-hidden />
-      <div>
-        <p className="font-medium">El DNI del alumno es obligatorio en el diploma</p>
-        <p className="mt-0.5 text-xs">
+    <div role="note" className="border-b border-border bg-info-soft px-4 py-2 text-sm text-info-soft-foreground lg:px-6">
+      {/* Una línea; lo demás, al pulsarla. */}
+      <details className="group">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          <IdentificationCard size={16} className="flex-none" aria-hidden />
+          <span className="min-w-0 font-medium">El DNI del alumno es obligatorio en el diploma</span>
+          <CaretDown size={14} className="flex-none transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <p className="mt-1 max-w-[80ch] pl-6 text-sm leading-5">
           {FIRMA_EN_DIPLOMA
             ? 'La firma del alumno se coge de su solicitud de admisión o se sube en «Revisar datos antes de aprobar», y se imprime sobre «El interesado». '
             : 'La firma de la institución ya va impresa. La del alumno no va en el diploma: sobre «El interesado» sale solo su nombre. '}
           Junto al nombre se imprime su DNI (o NIE o pasaporte): sin él no se aprueba ni se emite. Si falta, ponlo con «Sin DNI · Poner».
         </p>
-      </div>
+      </details>
     </div>
   );
 }

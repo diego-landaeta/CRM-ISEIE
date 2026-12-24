@@ -63,9 +63,9 @@ export default function Entregables({
   const pct = Number(valor.modulos_pct || 0);
 
   const caja = (activo: boolean, extra = '') =>
-    `inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap transition-colors ${
+    `inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap transition-colors ${
       activo
-        ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+        ? 'border-success bg-success-soft text-success-soft-foreground'
         : 'border-border text-muted-foreground'
     } ${extra}`;
 
@@ -78,7 +78,7 @@ export default function Entregables({
     else if (video) puestas.push('Vídeo');
     if (pct) puestas.push(TRAMOS.find((t) => t.pct === pct)!.nombre);
     if (!puestas.length) {
-      return <span className="text-[10px] text-muted-foreground italic">sin entregar</span>;
+      return <span className="text-xs text-muted-foreground italic">sin entregar</span>;
     }
     return (
       <span className="inline-flex flex-wrap items-center gap-1" title={resumenEntregado(valor)}>

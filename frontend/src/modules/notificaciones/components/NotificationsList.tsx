@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCircle, Checks, ArrowRight, Info } from '@phosphor-icons/react';
+import { CheckCircle, Checks, ArrowRight } from '@phosphor-icons/react';
+import { Badge } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
 import {
   listarAvisos, marcarGrupoLeido, marcarTodasLeidas, type Aviso,
 } from '../api/avisos.api';
@@ -39,24 +41,24 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
     <li>
       <button
         onClick={() => alAbrir(n)}
-        className={`w-full text-left px-4 py-3 flex gap-3 hover:bg-muted/40 transition-colors ${sinLeer ? 'bg-primary/[0.03]' : ''}`}
+        className={`w-full text-left px-4 py-3 flex gap-3 hover:bg-muted/40 transition-colors lg:px-6 ${sinLeer ? 'bg-primary/[0.03]' : ''}`}
       >
-        <span className={`mt-1.5 w-2 h-2 rounded-full flex-shrink-0 ${sinLeer ? 'bg-primary' : 'border border-border'}`} />
+        <span aria-hidden="true" className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${sinLeer ? 'bg-primary' : 'border border-border'}`} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start sm:items-center justify-between gap-2">
-            <span className={`text-sm sm:truncate ${sinLeer ? 'font-bold' : 'font-medium'} text-foreground`}>
+            <span className={`min-w-0 text-sm sm:truncate ${sinLeer ? 'font-semibold' : 'font-medium text-muted-foreground'}`}>
               {n.title}
             </span>
-            <span className="text-[11px] text-muted-foreground flex-shrink-0 tabular-nums">{haceCuanto(n.created_at)}</span>
+            <span className="flex-shrink-0 text-xs text-tenue tabular-nums">{haceCuanto(n.created_at)}</span>
           </div>
 
           <div className="flex items-center gap-2 mt-0.5">
-            <span className="text-[10px] uppercase tracking-wide text-muted-foreground font-semibold">{n.etiqueta}</span>
+            <span className="text-xs text-tenue">{n.etiqueta}</span>
             {n.veces > 1 && (
               // El «desde» es lo que convierte «×6» en información: seis veces
               // en un día y seis en dos meses no son lo mismo.
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground tabular-nums"
+                className="rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground tabular-nums"
                 title={`${n.veces} avisos iguales, el primero ${haceCuanto(n.desde)}`}
               >
                 ×{n.veces}
@@ -64,12 +66,12 @@ function Fila({ n, alAbrir }: { n: Aviso; alAbrir: (n: Aviso) => void }) {
             )}
           </div>
 
-          {n.message && <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{n.message}</p>}
+          {n.message && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{n.message}</p>}
         </div>
 
         {n.link_path
-          ? <ArrowRight size={13} weight="bold" className="text-muted-foreground mt-1 flex-shrink-0" />
-          : !sinLeer && <CheckCircle size={13} weight="fill" className="text-success mt-1 flex-shrink-0" />}
+          ? <ArrowRight size={16} aria-hidden="true" className="mt-0.5 flex-shrink-0 text-tenue" />
+          : !sinLeer && <CheckCircle size={16} aria-hidden="true" className="mt-0.5 flex-shrink-0 text-tenue" />}
       </button>
     </li>
   );
@@ -81,19 +83,15 @@ function Seccion({
   const sinLeer = avisos.filter((n) => n.sin_leer > 0).length;
   return (
     <section>
-      <header className="flex items-center gap-2 px-4 h-10 bg-muted/30 border-b border-border">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">{titulo}</h4>
-        {sinLeer > 0 && (
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary tabular-nums">
-            {sinLeer}
-          </span>
-        )}
-        <span className="text-[11px] text-muted-foreground ml-auto hidden sm:inline">{ayuda}</span>
+      <header className="flex h-9 items-center gap-2 border-b border-border/60 bg-muted/30 px-4 lg:px-6">
+        <h3 className="text-xs font-medium text-muted-foreground">{titulo}</h3>
+        {sinLeer > 0 && <span className="text-xs font-semibold tabular-nums text-foreground">{sinLeer}</span>}
+        <span className="ml-auto hidden text-xs text-tenue sm:inline">{ayuda}</span>
       </header>
       {avisos.length === 0 ? (
-        <p className="px-4 py-5 text-sm text-muted-foreground">Nada por aquí.</p>
+        <p className="px-4 py-3.5 text-sm text-tenue lg:px-6">Nada por aquí.</p>
       ) : (
-        <ul className="divide-y divide-border">
+        <ul className="divide-y divide-border/60">
           {avisos.map((n) => <Fila key={n.grupo} n={n} alAbrir={alAbrir} />)}
         </ul>
       )}
@@ -135,43 +133,33 @@ export default function NotificationsList() {
   const sinLeer = lista.reduce((a, n) => a + n.sin_leer, 0);
 
   return (
-    <div className="bg-card border border-border rounded-xl overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 min-h-12 border-b border-border">
-        <div className="flex items-center gap-2 min-w-0">
-          <Bell size={16} weight="duotone" className="text-primary flex-shrink-0" />
-          <h3 className="text-sm font-bold whitespace-nowrap">Todas las notificaciones</h3>
-          {sinLeer > 0 && (
-            <span className="text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary flex-shrink-0 tabular-nums">
-              {sinLeer} sin leer
-            </span>
-          )}
+    // Rediseño #1441: una sección de borde a borde, sin tarjeta.
+    <div className="border-b border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-2 pt-3.5 lg:px-6">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="whitespace-nowrap text-sm font-semibold">Todas las notificaciones</h2>
+          {sinLeer > 0 && <Badge>{sinLeer} sin leer</Badge>}
         </div>
         {sinLeer > 0 && (
-          <button
-            onClick={marcarTodas} disabled={marcando}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50 flex-shrink-0"
-          >
-            <Checks size={13} weight="bold" /> {marcando ? 'Marcando…' : 'Marcar todas como leídas'}
-          </button>
+          <Button variant="ghost" size="sm" onClick={marcarTodas} disabled={marcando} className="-mr-2.5 flex-shrink-0 max-sm:-ml-2.5">
+            <Checks size={16} aria-hidden="true" /> {marcando ? 'Marcando…' : 'Marcar todas como leídas'}
+          </Button>
         )}
       </div>
 
       {fallo ? (
-        <div role="alert" className="p-6 flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
+        <div role="alert" className="flex flex-col items-center gap-3 border-t border-border/60 p-6 text-center text-sm text-muted-foreground">
           <span>No se han podido cargar las notificaciones.</span>
-          <button
-            type="button" onClick={cargar}
-            className="inline-flex items-center h-9 px-3 rounded-md border border-border bg-card text-xs font-medium text-foreground hover:bg-muted"
-          >
+          <Button variant="outline" onClick={cargar}>
             Reintentar
-          </button>
+          </Button>
         </div>
       ) : items === null ? (
-        <div className="p-6 text-center text-sm text-muted-foreground">Cargando…</div>
+        <div className="border-t border-border/60 p-6 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : lista.length === 0 ? (
-        <div className="p-8 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>
+        <div className="border-t border-border/60 p-8 text-center text-sm text-muted-foreground">No tienes notificaciones.</div>
       ) : (
-        <div className="divide-y divide-border">
+        <div className="divide-y divide-border/60 border-t border-border/60">
           <Seccion
             titulo="Para hacer" ayuda="Piden que alguien actúe"
             avisos={hacer} alAbrir={abrir}
@@ -184,8 +172,7 @@ export default function NotificationsList() {
       )}
 
       {!fallo && items !== null && lista.some((n) => n.veces > 1) && (
-        <p className="flex items-center gap-1.5 px-4 py-2 border-t border-border text-[11px] text-muted-foreground">
-          <Info size={12} weight="fill" />
+        <p className="border-t border-border/60 px-4 py-2 text-xs text-tenue lg:px-6">
           Los avisos que se repiten van juntos. El «×N» es el total, y al abrirlo se marcan todos.
         </p>
       )}

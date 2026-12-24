@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Coins, ArrowsClockwise, Warning, Info, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
+import { Coins, ArrowsClockwise, Warning, CheckCircle, ArrowCounterClockwise, CaretRight, Envelope, Bank, Copy, PaperPlaneTilt } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import KpiCard from '@/shared/components/ui/KpiCard';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
 import Entregables from '../components/Entregables';
@@ -33,6 +34,8 @@ const euros = (n: number | string) =>
   Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 
 const soloFecha = (f: string | null) => (f ? String(f).slice(0, 10) : null);
+/** «01/08/2026»: para leerla dentro de una frase. */
+const fechaLegible = (f: string | null) => (soloFecha(f) || '').split('-').reverse().join('/');
 
 const ETIQUETA_ESTADO: Record<string, string> = {
   pendiente: 'Pendiente',
@@ -203,16 +206,19 @@ export default function ComisionesTutoresPage() {
 
   if (!puede) {
     return (
-      <div className="bg-card border border-border rounded-lg p-6 text-center text-sm text-muted-foreground">
-        Esta pantalla es para administradores y gestores de colaboraciones.
-      </div>
+      <Pantalla>
+        <PageHeader title="Comisiones de tutores" />
+        <p className="border-b border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">
+          Esta pantalla es para administradores y gestores de colaboraciones.
+        </p>
+      </Pantalla>
     );
   }
 
   return (
     // El recorrido trae cada parte a la vista: en el móvil, por debajo de la barra
     // fija de arriba (h-14), no escondida detrás (#619).
-    <div className="space-y-3 [&_[data-recorrido]]:scroll-mt-20 lg:[&_[data-recorrido]]:scroll-mt-4">
+    <Pantalla>
       <PageHeader
         title="Comisiones de tutores"
         subtitle={projectId
@@ -223,22 +229,6 @@ export default function ComisionesTutoresPage() {
         actions={(
           <>
             <VerRecorrido id="comisiones-tutores" listo={!cargando} />
-            {/* El campus y el mes juntos: lo que señala el paso «El mes» (igual que el 360). */}
-            <div data-recorrido="comtutores-periodo" className="flex items-center gap-2">
-              {activeIssuer && !elegido && campus.length > 1 && (
-                <select
-                  value={soloCampus ?? ''}
-                  onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
-                  aria-label="Filtrar por campus"
-                  className="h-9 px-2 rounded-md border border-border bg-card text-sm">
-                  <option value="">Todos los campus</option>
-                  {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
-              )}
-              <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
-                aria-label="Mes"
-                className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
-            </div>
             <Button variant="outline" size="sm" onClick={calcular} disabled={trabajando} data-recorrido="comtutores-calcular">
               <ArrowsClockwise size={14} weight="bold" className="mr-1.5" />
               {trabajando ? 'Calculando…' : 'Calcular'}
@@ -247,31 +237,44 @@ export default function ComisionesTutoresPage() {
         )}
       />
 
-      <div data-recorrido="comtutores-tarjetas" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <KpiCard icon={Coins} iconBg="bg-warning-soft text-warning-soft-foreground"
-          label="Por pagar" value={euros(total.pendiente)} />
-        <KpiCard icon={CheckCircle} iconBg="bg-success-soft text-success-soft-foreground"
-          label="Ya pagado este mes" value={euros(total.pagada)} />
-        <KpiCard icon={Coins} iconBg="bg-info-soft text-info-soft-foreground"
-          label="Cobrado de sus formaciones" value={euros(total.base)} />
+      {/* El campus y el mes, en la pantalla y no en la cabecera (CRM#1390): con
+          ellos arriba no cabía el título. Es lo que señala el paso «El mes». */}
+      <div data-recorrido="comtutores-periodo" role="group" aria-label="Periodo" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+        {activeIssuer && !elegido && campus.length > 1 && (
+          <select
+            value={soloCampus ?? ''}
+            onChange={(e) => setSoloCampus(e.target.value ? Number(e.target.value) : null)}
+            aria-label="Filtrar por campus"
+            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm">
+            <option value="">Todos los campus</option>
+            {campus.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        )}
+        <label className="inline-flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground max-sm:sr-only">Mes</span>
+          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+            aria-label="Mes"
+            className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
+        </label>
       </div>
 
+      <FranjaCifras etiqueta="Las comisiones del mes" recorrido="comtutores-tarjetas">
+        <CifraFranja titulo="Por pagar" cifra={euros(total.pendiente)} tono={Number(total.pendiente) > 0 ? 'aviso' : 'neutro'} />
+        <CifraFranja titulo="Ya pagado este mes" cifra={euros(total.pagada)} />
+        <CifraFranja titulo="Cobrado de sus formaciones" cifra={euros(total.base)} />
+      </FranjaCifras>
+
       {ajustes && (
-        <div className="bg-card border border-border rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm">
-          <Info size={16} weight="fill" className="text-muted-foreground shrink-0" />
-          <span className="text-muted-foreground">
-            Se paga un porcentaje de lo <strong className="text-foreground">cobrado de verdad</strong>, nunca
-            de lo vendido. No se genera nada anterior al{' '}
-            <strong className="text-foreground tabular-nums">{soloFecha(String(ajustes.aplica_desde))}</strong>,
-            ni anterior a la fecha de inicio de cada tutor.
-          </span>
-        </div>
+        <p className="border-b border-border bg-card px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
+          Un porcentaje de lo cobrado, no de lo vendido, desde el{' '}
+          <span className="tabular-nums" title="Y nunca antes de la fecha de inicio de cada tutor">{fechaLegible(String(ajustes.aplica_desde))}</span>.
+        </p>
       )}
 
       {/* El dinero que no se puede atribuir. Se enseña a proposito: esconderlo
           haria parecer cuadrado un mes que no lo esta. */}
       {sinFormacion.length > 0 && (
-        <div data-recorrido="comtutores-sin-formacion" className="bg-warning-soft border border-warning/30 rounded-lg p-3">
+        <div data-recorrido="comtutores-sin-formacion" className="border-b border-border bg-warning-soft px-4 py-3 lg:px-6">
           <p className="font-semibold text-warning-soft-foreground flex items-center gap-1.5 text-sm">
             <Warning size={16} weight="fill" />
             {euros(total.sinAtribuir)} cobrados sin saber de qué formación son
@@ -285,17 +288,17 @@ export default function ComisionesTutoresPage() {
         </div>
       )}
 
-      <div data-recorrido="comtutores-lista" className="bg-card border border-border rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3">
+      <div data-recorrido="comtutores-lista" className="border-b border-border bg-card">
+        <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-3 lg:px-6">
           <span className="text-sm font-semibold">
-            {cargando ? 'cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
+            {cargando ? 'Cargando…' : `${resumen.length} ${resumen.length === 1 ? 'tutor' : 'tutores'} en ${mesLegible(periodo)}`}
           </span>
-          <span className="text-lg font-bold tabular-nums">{euros(total.pendiente)}</span>
+          <span className="text-sm font-semibold tabular-nums">{euros(total.pendiente)}</span>
         </div>
 
         {!cargando && resumen.length === 0 ? (
           <EmptyState icon={Coins} title={`Ninguna comisión en ${mesLegible(periodo)}`}
-            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa Calcular para crearlas a partir de los cobros. Si sigue vacío: o no hay tutores con formaciones, o sus fechas de inicio son posteriores, o los cobros no están atados al catálogo.`}
+            description={`${ultimoConComisiones ? `La última es de ${mesLegible(ultimoConComisiones)}. ` : ''}Pulsa «Calcular» para crearlas a partir de los cobros. Si sigue vacío, revisa las formaciones y fechas de inicio de los tutores.`}
             action={ultimoConComisiones ? (
               <Button type="button" variant="outline" size="sm" onClick={() => setPeriodo(ultimoConComisiones)}>
                 Ver {mesLegible(ultimoConComisiones)}
@@ -309,7 +312,7 @@ export default function ComisionesTutoresPage() {
               return (
                 <div key={`${r.periodo}-${r.tutor_id}`}>
                   {/* La primera fila: el paso «Pagar y avisar» del recorrido (#619, #188). */}
-                  <div data-recorrido={i === 0 ? 'comtutores-fila' : undefined} className="px-4 py-3 flex flex-wrap items-center gap-3">
+                  <div data-recorrido={i === 0 ? 'comtutores-fila' : undefined} className="px-4 py-3 flex flex-wrap items-center gap-3 lg:px-6">
                     {/* Con un ancho minimo, como en el 360: con `min-w-0` el nombre se
                         encogia a «L…» en cuanto la fila llevaba el boton de avisar. */}
                     <button type="button" onClick={() => setAbierto(desplegado ? null : r.tutor_id)}
@@ -350,10 +353,10 @@ export default function ComisionesTutoresPage() {
                         : <span className="italic opacity-60">sin IBAN</span>}
                     </span>
 
-                    <span className="text-base font-bold tabular-nums shrink-0">{euros(r.pendiente)}</span>
+                    <span className="text-sm font-semibold tabular-nums shrink-0">{euros(r.pendiente)}</span>
 
                     {esAdmin && can('tutores.liquidar') && Number(r.pendiente) > 0 && (
-                      <Button size="sm" disabled={trabajando} onClick={() => pagar(r)}>
+                      <Button size="sm" variant="ghost" className="text-primary" disabled={trabajando} onClick={() => pagar(r)}>
                         <CheckCircle size={14} weight="bold" className="mr-1.5" /> Marcar pagado
                       </Button>
                     )}
@@ -362,7 +365,7 @@ export default function ComisionesTutoresPage() {
                         con una fila. Lo que pide el servidor: `tutores.avisar` y
                         gestionar colaboraciones (`exigirGestion`), no liquidar. */}
                     {puede && can('tutores.avisar') && Number(r.pendiente) > 0 && (
-                      <Button size="sm" variant="outline"
+                      <Button size="sm" variant="ghost"
                         title={r.tutor_email ? `Escribir a ${r.tutor_email}` : 'Este tutor no tiene correo en su ficha'}
                         onClick={() => setAvisando(r)}>
                         <PaperPlaneTilt size={14} weight="bold" className="mr-1.5" />
@@ -381,16 +384,16 @@ export default function ComisionesTutoresPage() {
                     )}
                     {Number(r.pendiente) === 0 && r.ultima_liquidacion && (
                       <span className="text-xs text-success font-semibold shrink-0">
-                        pagado el {soloFecha(r.ultima_liquidacion)}
+                        pagado el {fechaLegible(r.ultima_liquidacion)}
                       </span>
                     )}
                   </div>
 
                   {desplegado && (
-                    <div className="px-4 pb-3 overflow-x-auto">
+                    <div className="px-4 pb-3 overflow-x-auto lg:px-6">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-left uppercase tracking-wide text-[10px] text-muted-foreground border-b border-border">
+                          <tr className="text-left text-xs text-muted-foreground border-b border-border">
                             <th className="py-1.5 pr-3 font-semibold">Cobro</th>
                             <th className="py-1.5 px-3 font-semibold">Alumno</th>
                             <th className="py-1.5 px-3 font-semibold">Formación</th>
@@ -498,6 +501,6 @@ export default function ComisionesTutoresPage() {
           onEnviado={() => { setAvisando(null); cargar(); }}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }
