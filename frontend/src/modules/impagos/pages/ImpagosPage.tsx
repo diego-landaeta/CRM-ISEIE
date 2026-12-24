@@ -7,6 +7,7 @@ import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
 import CorreoAlumnoDialog from '../components/CorreoAlumnoDialog';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
@@ -33,8 +34,8 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
   // al pasar el ratón y para el lector de pantalla.
   if (n === 0) {
     return (
-      <section className="border-b border-border" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined} title={ayuda}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-2.5">
+      <section className="border-b border-border bg-card" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined} title={ayuda}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 px-4 lg:px-6 py-2.5">
           <h2 id={id} className="flex shrink-0 items-center gap-2 text-sm font-semibold">{icono} {titulo}</h2>
           <span className="shrink-0 text-xs font-medium tabular-nums text-muted-foreground">0</span>
           <p className="min-w-0 text-sm text-muted-foreground max-sm:basis-full max-sm:pl-6">{vacio}</p>
@@ -44,21 +45,21 @@ function Seccion({ titulo, icono, n, vacio, ayuda, children, id }: { titulo: str
     );
   }
   return (
-    <section className="border-b border-border" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
-      <div className="px-4 py-3 border-b border-border">
+    <section className="border-b border-border bg-card" aria-labelledby={id} data-testid={`seccion-${id}`} data-recorrido={id === 'vencen-hoy' ? 'impagos-vencen-hoy' : id === 'suspendidos' ? 'impagos-suspendidos' : id === 'sin-suspender' ? 'impagos-sin-suspender' : undefined}>
+      <div className="px-4 lg:px-6 py-3 border-b border-border">
         <h2 id={id} className="font-semibold text-sm flex items-center gap-2">
           {icono} {titulo} <span className="ml-auto text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
         </h2>
         <p className="text-xs text-muted-foreground mt-0.5">{ayuda}</p>
       </div>
-      {n === 0 ? <p className="px-4 py-3 text-sm text-muted-foreground">{vacio}</p> : <ul className="divide-y divide-border">{children}</ul>}
+      {n === 0 ? <p className="px-4 lg:px-6 py-3 text-sm text-muted-foreground">{vacio}</p> : <ul className="divide-y divide-border">{children}</ul>}
     </section>
   );
 }
 
 function FilaCuota({ c, extra }: { c: CuotaImpago; extra?: React.ReactNode }) {
   return (
-    <li className="px-4 py-2.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
+    <li className="px-4 lg:px-6 py-2.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="min-w-0 flex-1">
         <Link to={`/leads/${c.lead_id}`} className="font-semibold text-primary hover:underline">{c.alumno}</Link>
         <span className="text-muted-foreground"> · {c.programa || 'venta'} · {c.campus}</span>
@@ -75,7 +76,7 @@ function FilaCuota({ c, extra }: { c: CuotaImpago; extra?: React.ReactNode }) {
 
 function FilaSuspension({ s, reactivado }: { s: Suspension; reactivado?: boolean }) {
   return (
-    <li className="px-4 py-2.5 text-sm">
+    <li className="px-4 lg:px-6 py-2.5 text-sm">
       <Link to={`/leads/${s.lead_id}`} className="font-semibold text-primary hover:underline">{s.alumno}</Link>
       <span className="text-muted-foreground"> · {s.campus}</span>
       <p className="text-xs text-muted-foreground">
@@ -98,9 +99,9 @@ function ComoFunciona() {
   return (
     // Plegado: la explicación se lee una vez y, abierta, ocupaba la primera pantalla
     // entera en el móvil. Cerrada, la línea de debajo del título ya dice los tres pasos.
-    <section className="border-b border-border" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
+    <section className="border-b border-border bg-card" aria-labelledby="impagos-como-t" data-recorrido="impagos-como" data-testid="impagos-como">
       <details className="group">
-      <summary className="flex cursor-pointer list-none items-start gap-2 rounded-lg px-4 py-3 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-start gap-2 px-4 lg:px-6 py-3 hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
         <CaretDown size={12} weight="bold" aria-hidden="true" className="mt-1 shrink-0 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0" />
         <span className="min-w-0">
           <h2 id="impagos-como-t" className="font-semibold text-sm">Cómo funciona</h2>
@@ -109,7 +110,7 @@ function ComoFunciona() {
           </span>
         </span>
       </summary>
-      <div className="px-4 pb-4 pt-1">
+      <div className="px-4 lg:px-6 pb-4 pt-1">
       <ol className="grid gap-3 sm:grid-cols-3">
         {PASOS_COMO.map((p) => (
           <li key={p.n} className="flex gap-2.5">
@@ -134,7 +135,7 @@ function ComoFunciona() {
 /** Qué es cada opción y cada casilla del ajuste. */
 function LeyendaAjustes() {
   return (
-    <li className="px-4 py-3 text-xs text-muted-foreground bg-muted/30" data-testid="leyenda-ajustes">
+    <li className="px-4 lg:px-6 py-3 text-xs text-muted-foreground bg-muted/30" data-testid="leyenda-ajustes">
       <p><strong className="text-foreground">Apagado:</strong> no avisa ni suspende. <strong className="text-foreground">Solo avisos:</strong> avisa a la comercial el día que vence, pero nunca suspende. <strong className="text-foreground">Suspender en Moodle:</strong> avisa y, pasados los días de margen, suspende.</p>
       <p className="mt-1"><strong className="text-foreground">Días hasta suspender:</strong> el margen desde que vence la cuota. <strong className="text-foreground">Máximo al día:</strong> cuántas suspensiones como mucho en un día, por si algo fallara. <strong className="text-foreground">Correo de facturación:</strong> el que sale en el correo que recibe el alumno, para que escriba ahí. <strong className="text-foreground">Ver el correo:</strong> cómo le llega al alumno el día que se le suspende y el día que vuelve a entrar.</p>
     </li>
@@ -181,7 +182,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
 
   if (!puedeCambiar) {
     return (
-      <li className="px-4 py-2.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
+      <li className="px-4 lg:px-6 py-2.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="font-semibold">{a.campus}</span>
         <span className="text-muted-foreground flex-1">{MODO_TEXTO[a.modo]}{a.modo !== 'apagado' ? ` · suspende a los ${a.dias_gracia} días` : ''}</span>
         {botonCorreo}
@@ -191,7 +192,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
   }
 
   return (
-    <li className="px-4 py-3 text-sm" data-testid="ajuste-campus">
+    <li className="px-4 lg:px-6 py-3 text-sm" data-testid="ajuste-campus">
       <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (modo === 'suspender' && a.modo !== 'suspender') setConfirmar(true); else guardar(); }}>
         <div className="min-w-[9rem]">
           <p className="font-semibold">{a.campus}</p>
@@ -224,7 +225,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
             className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm" />
         </div>
         <button type="submit" disabled={!cambiado || diasMal || topeMal || correoMal || guardando}
-          className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
+          className="h-8 rounded-[7px] border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground disabled:border-border disabled:bg-card disabled:text-muted-foreground">
           {guardando ? 'Guardando…' : 'Guardar'}
         </button>
         {botonCorreo}
@@ -283,7 +284,7 @@ export default function ImpagosPage() {
   const puedeAjustar = can('impagos.ajustes');
 
   return (
-    <div className="space-y-4" data-recorrido="impagos">
+    <Pantalla recorrido="impagos">
       {/* La cabecera de siempre, arriba en la barra, como en Por cobrar (pasada 1):
           antes era un segundo título dentro del contenido y la página saltaba
           al cambiar de pestaña. */}
@@ -303,8 +304,8 @@ export default function ImpagosPage() {
       <ComoFunciona />
 
       {ajustes && (
-        <section className="border-b border-border" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
-          <div className="px-4 py-3 flex flex-wrap items-center gap-2">
+        <section className="border-b border-border bg-card" aria-labelledby="impagos-ajustes" data-recorrido="impagos-campus">
+          <div className="px-4 lg:px-6 py-3 flex flex-wrap items-center gap-2">
             <h2 id="impagos-ajustes" className="font-semibold text-sm flex items-center gap-2">Campus</h2>
             {/* Con todo apagado, esto explica la pantalla entera: se lee, no va en gris (pasada 1). */}
             {encendidos.length ? (
@@ -335,18 +336,18 @@ export default function ImpagosPage() {
       )}
 
       {error && (
-        <div role="alert" className="border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 text-sm flex flex-wrap items-center gap-2">
+        <div role="alert" className="border-b border-border bg-destructive-soft text-destructive-soft-foreground px-4 py-2.5 lg:px-6 text-sm flex flex-wrap items-center gap-2">
           <span>{error}</span>
           <button type="button" onClick={cargar} className="underline font-semibold">Reintentar</button>
         </div>
       )}
-      {!datos && !error && <div className="h-40 rounded-lg bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando los impagos" />}
+      {!datos && !error && <div className="h-40 bg-muted/40 animate-pulse" aria-busy="true" aria-label="Cargando los impagos" />}
 
       {datos && (
         // Pasada 1: primero las listas con gente; las vacías, después y en una
         // línea. Así se ve de un vistazo cuántas personas hay sin leer las cinco.
         // `sort` es estable: entre las que tienen gente, el orden de siempre.
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start lg:grid-cols-2 lg:[&>*:nth-child(even)]:border-l">
           {[
             { n: datos.vencenHoy.length, nodo: (
               <Seccion key="vencen-hoy" id="vencen-hoy" titulo="Vencen hoy sin pagar" icono={<Clock size={16} className="text-muted-foreground" />} n={datos.vencenHoy.length}
@@ -398,6 +399,6 @@ export default function ImpagosPage() {
           ].sort((a, b) => Number(a.n === 0) - Number(b.n === 0)).map((s) => s.nodo)}
         </div>
       )}
-    </div>
+    </Pantalla>
   );
 }

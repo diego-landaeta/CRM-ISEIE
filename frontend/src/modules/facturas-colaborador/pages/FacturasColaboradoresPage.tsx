@@ -31,6 +31,7 @@ import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { APILADA, MOVIL } from '@/modules/accounting/lib/tablaMovil';
 import Persona from '@/shared/components/ui/Persona';
 
 /**
@@ -150,7 +151,7 @@ export default function FacturasColaboradoresPage() {
 
   // Quién factura: el mismo filtro en todas las pestañas, el último de su fila.
   const filtroQuien = (
-    <div data-recorrido="facturas-colab-tipo" className="w-56 flex-none">
+    <div data-recorrido="facturas-colab-tipo" className="w-44 flex-none">
       <Select<QuienFactura> value={quien} onChange={setQuien} ariaLabel="Quién factura" options={QUIEN_FILTRO} />
     </div>
   );
@@ -302,20 +303,20 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
   return (
     <div>
       <FilaFiltros etiqueta="Filtros del mes">
-        <div className="w-48 flex-none">
+        <div className="w-36 flex-none">
           <input type="month" aria-label="Mes" value={periodo} onChange={(e) => esMes(e.target.value) && ponerPeriodo(e.target.value)} className={inputClass} />
         </div>
         {!empresa && (
-          <div className="w-52 flex-none">
+          <div className="w-40 flex-none">
             <Select<string> value={issuerId} onChange={setIssuerId} ariaLabel="Empresa"
               options={[{ value: '', label: 'Todas las empresas' }, ...empresas.map((e) => ({ value: String(e.id), label: e.razon_social }))]} />
           </div>
         )}
-        <div className="w-44 flex-none">
+        <div className="w-36 flex-none">
           <Select<'' | Area> value={area} onChange={setArea} ariaLabel="Área"
             options={[{ value: '', label: 'Todas las áreas' }, ...AREAS.map((a) => ({ value: a, label: AREA_ES[a] }))]} />
         </div>
-        <div className="w-44 flex-none">
+        <div className="w-36 flex-none">
           <Select<'' | EstadoFactura> value={estado} onChange={setEstado} ariaLabel="Estado"
             options={[{ value: '', label: 'Todos los estados' }, ...(Object.keys(ESTADO) as EstadoFactura[]).map((e) => ({ value: e, label: ESTADO[e].rotulo }))]} />
         </div>
@@ -352,7 +353,7 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
               description="El último día del mes, a las 10:00, se prepara el mes con los colaboradores activos." />
           )
         ) : (
-          <div className="overflow-x-auto">
+          <div className={`overflow-x-auto ${APILADA}`}>
             <Tabla>
               <thead>
                 <tr>
@@ -364,12 +365,12 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
               <tbody>
                 {datos.facturas.map((f) => (
                   <Fila key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
-                    <Td className="px-2.5 py-2"><Persona nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
-                    <Td className="px-2.5 py-2">{AREA_ES[f.area]}</Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap" title={f.empresa}>{empresaCorta(f.empresa)}</Td>
-                    <Td numero className="px-2.5">{euros(f.importe_esperado, f.moneda)}</Td>
-                    <Td className="px-2.5 py-2 text-xs text-muted-foreground whitespace-nowrap">
-                      {f.abierto_at ? <>Abierto<br />{diaMes(f.abierto_at)}</> : f.enviado_at ? <>Enviado<br />{diaMes(f.enviado_at)}</> : '—'}
+                    <Td className={`px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-52 2xl:max-w-80" nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
+                    <Td className={`px-2.5 py-2 ${MOVIL.dato}`}>{AREA_ES[f.area]}</Td>
+                    <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={f.empresa}>{empresaCorta(f.empresa)}</Td>
+                    <Td numero className={`px-2.5 ${MOVIL.dato}`}><span className="sm:hidden">Acordado </span>{euros(f.importe_esperado, f.moneda)}</Td>
+                    <Td className={`px-2.5 py-2 text-xs text-muted-foreground whitespace-nowrap max-sm:[&_br]:hidden ${!f.abierto_at && !f.enviado_at ? MOVIL.fuera : ''}`}>
+                      {f.abierto_at ? <>Abierto <br />{diaMes(f.abierto_at)}</> : f.enviado_at ? <>Enviado <br />{diaMes(f.enviado_at)}</> : '—'}
                     </Td>
                     <Td className="px-2.5 py-2">
                       <Pildora estado={f.estado} />
@@ -394,11 +395,12 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
                         </div>
                       )}
                     </Td>
-                    <Td numero className="px-2.5">{euros(f.importe, f.moneda)}</Td>
-                    <Td numero className={`px-2.5 ${f.diferencia && Number(f.diferencia) !== 0 ? 'text-warning-soft-foreground font-semibold' : ''}`}>
+                    <Td numero className={`px-2.5 ${MOVIL.cifra}`}>{euros(f.importe, f.moneda)}</Td>
+                    <Td numero className={`px-2.5 ${f.diferencia && Number(f.diferencia) !== 0 ? 'text-warning-soft-foreground font-semibold max-sm:text-xs' : MOVIL.fuera}`}>
+                      <span className="sm:hidden">Diferencia </span>
                       {f.diferencia === null ? '—' : euros(f.diferencia, f.moneda)}
                     </Td>
-                    <Td className="px-2.5 py-2">
+                    <Td className={`px-2.5 py-2 ${MOVIL.acciones}`}>
                       <div className="flex justify-end gap-0.5">
                         {f.nombre_original && (
                           <Button variant="ghost" size="sm" className="px-2" title="Ver el archivo" aria-label="Ver el archivo" onClick={() => verArchivo(f)}><ACCION.archivo.Icono size={15} /></Button>
@@ -522,7 +524,7 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
             onChange={(e) => setQ(e.target.value)} className={inputClass} />
         </div>
         {!empresa && empresas.length > 1 && (
-          <div className="w-52 flex-none">
+          <div className="w-44 flex-none">
             <Select<string> value={elegida} onChange={setElegida} ariaLabel="Empresa"
               options={[{ value: '', label: 'Todas las empresas' }, ...empresas.map((e) => ({ value: String(e.id), label: e.razon_social }))]} />
           </div>
@@ -567,7 +569,7 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
               description="Da de alta a quien factura al grupo cada mes: soporte, desarrollo, WordPress, SEO, contenido…" />
           )
         ) : (
-          <div className="overflow-x-auto">
+          <div className={`overflow-x-auto ${APILADA}`}>
             <Tabla>
               <thead>
                 <tr>
@@ -578,23 +580,23 @@ function Colaboradores({ empresas, empresa, quien, filtroQuien }: { empresas: Em
               <tbody>
                 {lista.map((c) => (
                   <Fila key={c.id}>
-                    <Td className="px-2.5 py-2">
-                      <Persona nombre={c.nombre} debajo={c.email}>{c.nombre}<EtiquetaVendedora tipo={c.tipo} equipo={c.equipo} /></Persona>
+                    <Td className={`px-2.5 py-2 ${MOVIL.nombre}`}>
+                      <Persona anchoClassName="max-w-full sm:max-w-52 2xl:max-w-80" nombre={c.nombre} debajo={c.email}>{c.nombre}<EtiquetaVendedora tipo={c.tipo} equipo={c.equipo} /></Persona>
                       {c.usuario_nombre && <div className="pl-10 text-xs text-muted-foreground">Usuario: {c.usuario_nombre}</div>}
                       {c.compartido && <div className="pl-10 text-xs text-muted-foreground">También factura a otras empresas</div>}
                     </Td>
-                    <Td className="px-2.5 py-2">{AREA_ES[c.area]}</Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap" title={c.empresas.map((e) => e.razon_social).join(' · ')}>
+                    <Td className={`px-2.5 py-2 ${MOVIL.dato}`}>{AREA_ES[c.area]}</Td>
+                    <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={c.empresas.map((e) => e.razon_social).join(' · ')}>
                       {c.empresas.map((e) => empresaCorta(e.razon_social)).join(' · ')}
                     </Td>
-                    <Td className="px-2.5 py-2 whitespace-nowrap">{acordado(c)}</Td>
+                    <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.cifra}`}>{acordado(c)}</Td>
                     <Td className="px-2.5 py-2">
                       {/* Una baja de un mes que no ha llegado: sigue activo hasta entonces. */}
                       {c.activo && !c.baja_desde && <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-success-soft text-success-soft-foreground">Activo</span>}
                       {c.activo && c.baja_desde && <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground whitespace-nowrap">Activo · baja desde {mesEscrito(c.baja_desde)}</span>}
                       {!c.activo && <span className="rounded-full px-2 py-0.5 text-xs font-semibold bg-destructive-soft text-destructive-soft-foreground whitespace-nowrap">Baja desde {mesEscrito(c.baja_desde)}</span>}
                     </Td>
-                    <Td className="px-2.5 py-2">
+                    <Td className={`px-2.5 py-2 ${MOVIL.acciones}`}>
                       {/* Iconos, como en «Del mes»: con la columna Correo, los botones con texto no cabían en un portátil. */}
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="sm" title="Editar" aria-label="Editar" onClick={() => setEditando(c)}><PencilSimple size={15} /></Button>
