@@ -2593,7 +2593,9 @@ function ChatPageConWhatsapp() {
           salta al moverse por dentro —cambiar de conversacion, plantillas— ni
           con lo que ya abre pestaña nueva. Se apaga mientras hay un dialogo
           abierto: dos ventanas encima de otra son un laberinto. */}
-      <AvisoAlSalir activo={fichaDe === null && !tour} />
+      {/* Solo avisa si hay algo que perder: mientras carga (o sin WhatsApp conectado) se
+          quedaba con el toque en «Hoy» y no llevaba a ningún sitio (QA a 375 px, #1441). */}
+      <AvisoAlSalir activo={fichaDe === null && !tour && conexion !== null && chats.length > 0} />
 
       {/* La ficha del prospecto. Crear una nueva SI saca del chat, pero es una
           accion deliberada y con destino: se va a Prospectos con el telefono ya
