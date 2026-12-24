@@ -281,7 +281,7 @@ export default function InvoiceTemplateEditorPage() {
                     <input value={selected.cols?.precio ?? ''} onChange={(e) => patch(selected.id, { cols: { ...selected.cols, precio: e.target.value } })} placeholder="Precio" aria-label="Encabezado del precio" className={cn(CAMPO, 'min-w-0')} />
                     <input value={selected.cols?.total ?? ''} onChange={(e) => patch(selected.id, { cols: { ...selected.cols, total: e.target.value } })} placeholder="Total" aria-label="Encabezado del total" className={cn(CAMPO, 'min-w-0')} />
                   </div>
-                  <p className="text-xs text-muted-foreground">Dejá vacío para el nombre por defecto (ej. escribí "Precio unitario").</p>
+                  <p className="text-xs text-muted-foreground">Vacío, se usa el nombre por defecto (por ejemplo, "Precio unitario").</p>
                 </div>
               )}
             </section>
@@ -326,7 +326,7 @@ export default function InvoiceTemplateEditorPage() {
 
         {/* El lienzo: la hoja A4, a tamaño real. En el móvil se desliza dentro de su hueco. */}
         <div className="min-w-0 flex-1 bg-muted/40">
-          <p className="border-b border-border/60 px-4 py-2 text-xs text-muted-foreground lg:px-6">Arrastrá los bloques para moverlos · esquina inferior derecha para redimensionar · A4 (210×297mm). Los datos de ejemplo se reemplazan por los reales al emitir.</p>
+          <p className="border-b border-border/60 px-4 py-2 text-xs text-muted-foreground lg:px-6">Arrastra los bloques para moverlos y tira de la esquina inferior derecha para cambiar el tamaño. Los datos de ejemplo se cambian por los reales al emitir.</p>
           <div className="overflow-auto p-4 max-lg:max-h-[55dvh] lg:p-6">
             <div
               ref={canvasRef}
