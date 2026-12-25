@@ -304,7 +304,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                     <thead className="bg-muted/50 text-muted-foreground">
                       <tr>
                         {REQUIRED_FIELDS.map(f => (
-                          <th key={f.key} className="text-left px-3 py-2 font-bold whitespace-nowrap">{f.label}</th>
+                          <th key={f.key} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{f.label}</th>
                         ))}
                       </tr>
                     </thead>

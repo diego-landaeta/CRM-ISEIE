@@ -425,7 +425,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                   const esLaSiguiente = inst.id === installments.find((i) => !i.fecha_cobro)?.id;
                   return (
                     <div key={inst.id} className="p-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                      <span className="font-bold text-muted-foreground w-8 flex-shrink-0">#{inst.numero}</span>
+                      <span className="font-semibold text-muted-foreground w-8 flex-shrink-0">#{inst.numero}</span>
                       <div className="flex-1 min-w-[11rem]">
                         {pagada ? (
                           <>
@@ -614,7 +614,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
               <div className="border border-border rounded-md divide-y divide-border">
                 {draftInstallments.map((c, i) => (
                   <div key={i} className="p-2 flex items-center gap-2 text-sm">
-                    <span className="font-bold text-muted-foreground w-8">#{i + 1}</span>
+                    <span className="font-semibold text-muted-foreground w-8">#{i + 1}</span>
                     <input
                       type="number" step="0.01" value={c.importe_previsto}
                       onChange={(e) => {

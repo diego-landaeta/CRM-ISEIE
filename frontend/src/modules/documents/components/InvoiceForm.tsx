@@ -616,7 +616,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
                 {ivaExento ? '—' : fmtMoney(iva)}
               </span>
             </div>
-            <div className="flex justify-between items-baseline pt-1.5 border-t border-border font-bold text-base">
+            <div className="flex justify-between items-baseline pt-1.5 border-t border-border font-semibold text-base">
               <span>Total</span>
               <span className="text-primary">{fmtMoney(total)}</span>
             </div>

@@ -198,7 +198,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
         <StatusBadge status={lead.estado} />
         {lead.canal && <ChannelBadge channel={lead.canal} />}
         {lead.es_propuesto && (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-info-soft text-info-soft-foreground" title="Cliente existente preguntando por otro programa">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-info-soft text-info-soft-foreground" title="Cliente existente preguntando por otro programa">
             Propuesto
           </span>
         )}
@@ -206,7 +206,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
 
       {history.length > 0 && (
         <div className="rounded-lg border border-info/30 bg-info-soft p-3">
-          <p className="text-xs font-bold text-info mb-2">Historial de compra ({history.length})</p>
+          <p className="text-xs font-semibold text-info mb-2">Historial de compra ({history.length})</p>
           <div className="space-y-1.5">
             {history.map((h) => (
               <div key={h.id} className="text-[11px] bg-card border border-border rounded px-2 py-1.5 flex items-center gap-2">
@@ -518,7 +518,7 @@ function AgendaDelProceso({ leadId }) {
       <ol className="space-y-1.5">
         {pasos.map((p) => (
           <li key={p.id} className="flex items-baseline gap-2 text-xs">
-            <span className={`w-4 shrink-0 text-right font-bold tabular-nums ${p.hecho ? 'text-muted-foreground' : 'text-primary'}`}>
+            <span className={`w-4 shrink-0 text-right font-semibold tabular-nums ${p.hecho ? 'text-muted-foreground' : 'text-primary'}`}>
               {p.orden}
             </span>
             <span className={`min-w-0 flex-1 truncate ${p.hecho ? 'text-muted-foreground line-through' : ''}`}>
@@ -695,7 +695,7 @@ function EmailsTab({ leadId, onEnroll }) {
                 <p className="text-sm font-semibold truncate">{r.sequence_nombre}</p>
                 <p className="text-xs text-muted-foreground">Paso {Math.min(r.current_step + 1, totalSteps)} de {totalSteps || '?'}</p>
               </div>
-              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${statusColor}`}>{conMayuscula(r.status)}</span>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusColor}`}>{conMayuscula(r.status)}</span>
             </div>
             {r.next_send_at && r.status === 'active' && (
               <p className="text-xs text-muted-foreground flex items-center gap-1">

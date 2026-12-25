@@ -106,7 +106,7 @@ export default function MakeWebhooksPage() {
                     ? 'bg-success-soft text-success-soft-foreground'
                     : 'bg-warning-soft text-warning-soft-foreground'
                 }`}>
-                  {w.mode === 'active' ? 'ACTIVO' : 'TEST'}
+                  {w.mode === 'active' ? 'Activo' : 'Pruebas'}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-2 mt-3 text-xs">

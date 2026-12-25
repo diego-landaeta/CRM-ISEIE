@@ -135,7 +135,7 @@ export default function MakeWebhookDetailPage() {
     try {
       const res = await client.patch(`/make-webhooks/${id}`, { mode });
       if (res.success) {
-        toast({ title: `Modo ${mode === 'active' ? 'ACTIVO — creará leads' : 'TEST — solo guarda payload'}` });
+        toast({ title: `Modo ${mode === 'active' ? 'Activo: creará prospectos' : 'Pruebas: solo guarda lo que llega'}` });
         await load();
       }
     } catch (err: any) {
@@ -216,15 +216,15 @@ export default function MakeWebhookDetailPage() {
             onClick={() => changeMode('test')}
             className={`rounded-[7px] border px-3 py-2.5 text-left ${hook.mode === 'test' ? 'border-warning bg-warning-soft' : 'border-border hover:bg-muted'}`}
             >
-            <p className="font-semibold text-sm">TEST</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Solo guarda el payload para inspección. NO crea leads.</p>
+            <p className="font-semibold text-sm">Pruebas</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Solo guarda lo que llega, para mirarlo. No crea prospectos.</p>
           </button>
           <button
             onClick={() => changeMode('active')}
             className={`rounded-[7px] border px-3 py-2.5 text-left ${hook.mode === 'active' ? 'border-success bg-success-soft' : 'border-border hover:bg-muted'}`}
             >
-            <p className="font-semibold text-sm">ACTIVO</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Aplica el mapeo y crea leads en el CRM.</p>
+            <p className="font-semibold text-sm">Activo</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Aplica el mapeo y crea prospectos en el CRM.</p>
           </button>
         </div>
         {hook.mode === 'active' && Object.keys(hook.field_mapping || {}).length === 0 && (

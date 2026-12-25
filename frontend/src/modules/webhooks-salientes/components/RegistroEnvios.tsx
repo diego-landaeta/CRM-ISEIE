@@ -96,7 +96,7 @@ export default function RegistroEnvios({ webhooks, version, webhookId, onWebhook
             />
           </div>
           <button type="button" onClick={cargar} disabled={cargando} title="Actualizar"
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-bold hover:bg-muted disabled:opacity-50">
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-2.5 text-xs font-semibold hover:bg-muted disabled:opacity-50">
             <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
           </button>
         </div>
@@ -162,7 +162,7 @@ export default function RegistroEnvios({ webhooks, version, webhookId, onWebhook
                       <td className="px-2 py-2 text-right">
                         {e.estado === 'fallido' && (
                           <button type="button" onClick={() => reenviar(e)} disabled={reenviando === e.id}
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-bold hover:bg-muted disabled:opacity-50">
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
                             <PaperPlaneTilt size={12} /> {reenviando === e.id ? 'Reenviando…' : 'Reenviar'}
                           </button>
                         )}

@@ -187,7 +187,7 @@ export default function DialogoConector({
           {/* PASO 1 · cuál. */}
           {!tipo && (
             <div className="p-5 space-y-2">
-              <p className="text-xs font-bold text-muted-foreground">Traer datos de fuera al CRM</p>
+              <p className="text-xs font-semibold text-muted-foreground">Traer datos de fuera al CRM</p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {TIPOS_DE_DATOS.map(({ id, icono: Icono, que }) => (
                   <button key={id} type="button" onClick={() => elegirTipo(id)}
@@ -301,13 +301,13 @@ export default function DialogoConector({
 
           <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" onClick={onCerrar}
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">
+              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
               Cancelar
             </button>
             {tipo && (
               <button type="button" onClick={guardar} disabled={guardando || falta || !etiqueta.trim()}
                 title={falta ? 'Faltan campos obligatorios' : undefined}
-                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                 {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
               </button>
             )}

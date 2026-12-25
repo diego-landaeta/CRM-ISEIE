@@ -667,7 +667,7 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
             {data?.has_secret && (
               <span className="font-normal text-muted-foreground/80 ml-1">
                 (actualmente: <code className="bg-muted px-1 rounded text-[11px]">{data.secret_preview}</code>
-                {modo && <> · {modo === 'live' ? 'LIVE' : 'TEST'}{restringida ? ', restringida' : ', secreta'}</>}
+                {modo && <> · {modo === 'live' ? 'Real' : 'De pruebas'}{restringida ? ', restringida' : ', secreta'}</>}
                 {' '}— deja vacío para no cambiar)
               </span>
             )}
@@ -1413,12 +1413,12 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
           </p>
         </div>
         {conectado ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[11px] font-bold text-success-soft-foreground">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[11px] font-semibold text-success-soft-foreground">
             <CheckCircle size={12} weight="fill" aria-hidden />
             {estado.ultimo_aviso_at ? `Conectado · último aviso ${fmt(estado.ultimo_aviso_at)}` : 'Conectado · sin mensajes todavía'}
           </span>
         ) : (
-          <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-bold text-muted-foreground">Sin conectar</span>
+          <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">Sin conectar</span>
         )}
       </div>
       {conectado && pendiente && (
@@ -1557,33 +1557,33 @@ function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoD
 // faltan funciones. No es verde: «Mi campus» o las notas saldrían vacías.
 function StatusPill({ data, aviso = false, sinConexion = false }: { data: Integration | null; aviso?: boolean; sinConexion?: boolean }) {
   if (!data?.has_secret) return (
-    <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-muted text-muted-foreground">
+    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-muted text-muted-foreground">
       Sin configurar
     </span>
   );
   // CRM#1253: lo último que sabemos es que el campus no acepta el token, pase lo que pase con la última prueba.
   if (sinConexion) return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground whitespace-nowrap">
       <WarningCircle size={10} weight="fill" /> Sin conexión: el token no vale
     </span>
   );
   if (data.last_test_status === 'success' && aviso) return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-warning-soft text-warning-soft-foreground whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-warning-soft text-warning-soft-foreground whitespace-nowrap">
       <WarningCircle size={10} weight="fill" /> Faltan funciones
     </span>
   );
   if (data.last_test_status === 'success') return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
+    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
       <CheckCircle size={10} weight="fill" /> Conectado
     </span>
   );
   if (data.last_test_status === 'error') return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground">
+    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground">
       <WarningCircle size={10} weight="fill" /> Error
     </span>
   );
   return (
-    <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-info-soft text-info-soft-foreground">
+    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-info-soft text-info-soft-foreground">
       Guardado · sin probar
     </span>
   );

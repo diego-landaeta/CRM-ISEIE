@@ -130,7 +130,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
           <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
         </button>
         <button type="button" onClick={() => setEditando(null)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90">
+          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90">
           <Plus size={14} weight="bold" /> Nueva conexión con Claude
         </button>
       </div>

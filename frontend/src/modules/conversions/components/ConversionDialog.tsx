@@ -1242,8 +1242,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 </div>
               )}
               {form.iva_exento && <div className="text-xs text-muted-foreground">Operación exenta de IVA</div>}
-              <div className="flex justify-between font-bold text-base border-t border-border pt-1 mt-1">
-                <span>TOTAL</span><span className="tabular-nums text-primary">{calc.total.toFixed(2)} €</span>
+              <div className="flex justify-between font-semibold text-base border-t border-border pt-1 mt-1">
+                <span>Total</span><span className="tabular-nums text-primary">{calc.total.toFixed(2)} €</span>
               </div>
             </div>
 
@@ -1334,7 +1334,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {form.metodo_pago === 'fraccionado' && (
               <div className="space-y-3 p-3 rounded-lg bg-warning-soft border border-warning/30">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="px-1 text-xs font-bold text-warning-soft-foreground">
+                  <div className="px-1 text-xs font-semibold text-warning-soft-foreground">
                     Plan de cuotas
                   </div>
                   {installmentsDirty && (
@@ -1461,7 +1461,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {/* Selector de enlace de pago Stripe (CRM-140): los enlaces fijos del producto, si los links están apagados. */}
             {!puedeLinks && (productLinks.length > 0 || form.producto_contratado) && (
               <div className="p-3 rounded-lg bg-info-soft border border-info/30 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-info-soft-foreground">
+                <div className="flex items-center gap-2 text-xs font-semibold text-info-soft-foreground">
                   <LinkIcon size={12} weight="bold" /> Enlace de pago para compartir
                 </div>
                 <Select<string>

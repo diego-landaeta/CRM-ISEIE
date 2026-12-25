@@ -150,7 +150,7 @@ export default function FeedbackEncuestaPage() {
           style={{ background: fondo, borderBottom: `4px solid ${color}`, color: tintaSobre(fondo) }}>
           {datos?.logo_url
             ? <img src={datos.logo_url} alt={datos.marca || ''} className="max-h-12 max-w-[220px]" />
-            : datos?.marca && <span className="text-[18px] font-bold">{datos.marca}</span>}
+            : datos?.marca && <span className="text-[18px] font-semibold">{datos.marca}</span>}
         </header>
         <div className="p-6 sm:p-8">
           {vista && (
@@ -167,13 +167,13 @@ export default function FeedbackEncuestaPage() {
               participó, en vez de enseñarle un formulario que no guardaría. */}
           {datos && hecho && (
             <div>
-              <h1 className="text-xl font-bold">¡Gracias{datos.nombre ? `, ${datos.nombre}` : ''}!</h1>
+              <h1 className="text-xl font-semibold">¡Gracias{datos.nombre ? `, ${datos.nombre}` : ''}!</h1>
               <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">Nos lo apuntamos: nos ayuda de verdad a mejorar.</p>
             </div>
           )}
           {datos && datos.respondida && !hecho && (
             <div>
-              <h1 className="text-xl font-bold">Ya has participado{datos.nombre ? `, ${datos.nombre}` : ''}</h1>
+              <h1 className="text-xl font-semibold">Ya has participado{datos.nombre ? `, ${datos.nombre}` : ''}</h1>
               <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
                 Esta encuesta ya está contestada y solo se puede responder una vez. ¡Gracias por tu tiempo!
               </p>
@@ -182,7 +182,7 @@ export default function FeedbackEncuestaPage() {
 
           {datos && !datos.respondida && !hecho && (
             <div>
-              <h1 className="text-xl font-bold leading-snug">
+              <h1 className="text-xl font-semibold leading-snug">
                 {datos.nombre ? `${datos.nombre}, ¿nos` : '¿Nos'} ayudas con unas preguntas?
               </h1>
               <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
@@ -286,7 +286,7 @@ export default function FeedbackEncuestaPage() {
               {error && <p className="mt-4 text-[14px] text-destructive">{error}</p>}
 
               <button type="button" onClick={enviar} disabled={faltaObligatoria || enviando || vista}
-                className="mt-7 w-full rounded-lg px-5 py-3 text-[16px] font-bold transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                className="mt-7 w-full rounded-lg px-5 py-3 text-[16px] font-semibold transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
                 style={{ background: color, color: tintaBoton }}>
                 {vista ? 'Vista previa: no se envía' : (enviando ? 'Enviando…' : 'Enviar')}
               </button>

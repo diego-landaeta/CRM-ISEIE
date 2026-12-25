@@ -66,7 +66,7 @@ export default function RefundDialog({ open, conversion, onClose, onSaved }: Pro
           <div className="min-w-0 flex-1">
             <h3 className="font-semibold text-base flex items-center gap-2">
               Registrar devolución
-              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground">Fase prueba</span>
+              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground">Fase prueba</span>
             </h3>
             <p className="text-xs text-muted-foreground truncate">
               {conversion.producto_contratado} · Pagado: {pagado.toFixed(2)}€

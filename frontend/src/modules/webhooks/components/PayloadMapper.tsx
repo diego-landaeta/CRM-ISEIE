@@ -61,7 +61,7 @@ function PayloadTree({ obj, path = '', onSelect, mapping, depth = 0 }: PayloadTr
         type="button"
         onClick={() => onSelect(path)}
         className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
-        title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
+        title={usedAs ? `Mapeado a: ${usedAs}` : 'Pulsa para mapearlo'}
       >
         {String(obj).slice(0, 80)}{usedAs && ` ← ${usedAs}`}
       </button>
@@ -91,13 +91,13 @@ function PayloadTree({ obj, path = '', onSelect, mapping, depth = 0 }: PayloadTr
         const childPath = path ? `${path}.${k}` : k;
         return (
           <li key={k} className="text-xs">
-            <span className="font-bold text-foreground">{k}:</span>{' '}
+            <span className="font-medium text-foreground">{k}:</span>{' '}
             <PayloadTree obj={v} path={childPath} onSelect={onSelect} mapping={mapping} depth={depth + 1} />
           </li>
         );
       })}
       {entries.length > MAX_OBJECT_KEYS && (
-        <li className="text-xs text-muted-foreground italic">... +{entries.length - MAX_OBJECT_KEYS} keys más</li>
+        <li className="text-xs text-muted-foreground italic">... +{entries.length - MAX_OBJECT_KEYS} campos más</li>
       )}
     </ul>
   );
@@ -158,58 +158,47 @@ export default function PayloadMapper({ payload, mapping, destination = 'lead', 
 
   return (
     <div>
-      <p className="text-xs font-medium text-muted-foreground mb-2">
-        Payload capturado · click en un valor para mapearlo
-      </p>
-      <p className="text-xs text-muted-foreground mb-2 italic">
-        Tip: si necesitas <strong>concatenar</strong> dos campos (ej: Prefijo país + Teléfono) → click en ambos valores y asígnalos al mismo destino.
-      </p>
-      <div className="grid grid-cols-2 gap-3">
-        <div className="border border-border rounded-xl p-3 bg-muted/10 max-h-72 overflow-y-auto">
-          <PayloadTree obj={payload} mapping={mapping} onSelect={setMapPath} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="min-w-0">
+          <p className="mb-1.5 text-xs text-muted-foreground">Lo que ha llegado: pulsa un valor para mapearlo</p>
+          <div className="max-h-80 overflow-auto rounded-md bg-muted/50 p-3">
+            <PayloadTree obj={payload} mapping={mapping} onSelect={setMapPath} />
+          </div>
         </div>
-        <div className="border border-border rounded-xl p-3 space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">
-            Mapping → {destination === 'matricula' ? 'Solicitud de admisión' : 'Lead'}
+        <div className="min-w-0">
+          <p className="mb-1.5 text-xs text-muted-foreground">
+            Campos {destination === 'matricula' ? 'de la solicitud' : 'del prospecto'}. Dos valores en el mismo campo se juntan con un espacio.
           </p>
-          {targets.map((t) => {
-            const paths = pathsOf(mapping[t.key]);
-            return (
-              <div key={t.key} className="flex items-start gap-2 text-xs py-1">
-                <span className="w-32 font-bold pt-1 flex-shrink-0">
-                  {t.label}{t.required && <span className="text-destructive"> *</span>}
-                </span>
-                <div className="flex-1 flex flex-wrap gap-1 items-center">
-                  {paths.length === 0 && (
-                    <span className="text-muted-foreground italic">(sin mapear)</span>
-                  )}
-                  {paths.map((p) => (
-                    <span key={p} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-mono">
-                      {p}
-                      <button
-                        onClick={() => removePath(t.key, p)}
-                        className="hover:text-destructive"
-                        aria-label={`Quitar ${p}`}
-                        title="Quitar este path"
-                      >
-                        <X size={10} weight="bold" />
-                      </button>
-                    </span>
-                  ))}
+          <ul className="divide-y divide-border">
+            {targets.map((t) => {
+              const paths = pathsOf(mapping[t.key]);
+              return (
+                <li key={t.key} className="flex min-h-9 items-center gap-2 py-1 text-xs">
+                  <span className="w-36 shrink-0">
+                    {t.label}{t.required && <span className="text-destructive"> *<span className="sr-only"> (obligatorio)</span></span>}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+                    {paths.length === 0 && <span className="text-muted-foreground">Sin mapear</span>}
+                    {paths.map((p) => (
+                      <span key={p} className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted px-2 py-0.5 font-mono">
+                        <span className="truncate" title={p}>{p}</span>
+                        <button type="button" onClick={() => removePath(t.key, p)} className="shrink-0 text-muted-foreground hover:text-destructive"
+                          aria-label={`Quitar ${p}`} title="Quitar este valor">
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                   {paths.length > 1 && (
-                    <span className="text-xs text-success-soft-foreground ml-1" title="Los valores se concatenarán con un espacio">
-                      → concatenado
-                    </span>
+                    <button type="button" onClick={() => clearTarget(t.key)} aria-label={`Limpiar ${t.label}`}
+                      className="shrink-0 text-muted-foreground hover:text-destructive">
+                      Quitar todo
+                    </button>
                   )}
-                </div>
-                {paths.length > 0 && (
-                  <button onClick={() => clearTarget(t.key)} className="text-destructive mt-1" aria-label={`Limpiar ${t.label}`} title="Limpiar todo este campo">
-                    <X size={12} weight="bold" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </div>
       <PromptDialog
