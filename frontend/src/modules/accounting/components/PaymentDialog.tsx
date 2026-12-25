@@ -1,9 +1,11 @@
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { useState } from 'react';
 import { payableApi } from '../api/payable.api';
-import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
-import { X } from '@phosphor-icons/react';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 
 function fmt(n: number | string | null | undefined): string {
@@ -50,73 +52,41 @@ export default function PaymentDialog({ payable, onClose, onSaved }: Props) {
     } finally { setSaving(false); }
   }
 
-  const inputClass = 'w-full h-9 px-3 rounded-lg border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
-
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <form onSubmit={handleSubmit} className="relative bg-card rounded-lg border border-border w-full max-w-md p-6 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-semibold">Registrar pago</h2>
-              <p className="text-xs text-muted-foreground">{payable.proveedor} — {payable.concepto}</p>
-              <p className="text-xs text-warning-soft-foreground font-semibold mt-1 tabular-nums">Pendiente: {fmt(pendiente)}</p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar"
-              className="p-1.5 rounded hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              <X size={18} />
-            </button>
-          </div>
-          <div className="space-y-3">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground block mb-1">Importe</label>
-              <input required type="number" step="0.01" max={String(pendiente)} value={data.importe} onChange={e => setData({ ...data, importe: e.target.value })} className={inputClass + ' tabular-nums'} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">Fecha</label>
-                <input type="date" value={data.fecha_pago} onChange={e => setData({ ...data, fecha_pago: e.target.value })} className={inputClass} required />
-              </div>
-              <div>
-                <label className="text-xs font-medium text-muted-foreground block mb-1">Método</label>
-                <Select<string>
-                  value={data.metodo}
-                  onChange={(v) => setData({ ...data, metodo: v })}
-                  options={[
-                    { value: 'transferencia', label: 'Transferencia' },
-                    { value: 'tarjeta', label: 'Tarjeta' },
-                    { value: 'efectivo', label: 'Efectivo' },
-                    { value: 'otros', label: 'Otros' },
-                  ]}
-                  ariaLabel="Método de pago"
-                />
-              </div>
-            </div>
-            <input placeholder="Referencia (opcional)" value={data.referencia} onChange={e => setData({ ...data, referencia: e.target.value })} className={inputClass} />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              {saving ? 'Guardando...' : 'Registrar pago'}
-            </button>
-          </div>
-        </form>
+    <Dialogo
+      open
+      onClose={onClose}
+      bloqueado={saving}
+      as="form"
+      onSubmit={handleSubmit}
+      titulo="Registrar pago"
+      ayuda={<>{[payable.proveedor, payable.concepto].filter(Boolean).join(' · ')}<span className="block tabular-nums">Pendiente: {fmt(pendiente)}</span></>}
+      accion={{ texto: saving ? 'Guardando…' : 'Registrar pago', type: 'submit', disabled: saving }}
+    >
+      <Field label="Importe (€)" required htmlFor="pago-importe">
+        <input id="pago-importe" required type="number" step="0.01" max={String(pendiente)} value={data.importe} onChange={e => setData({ ...data, importe: e.target.value })} className={cn(inputClass, 'tabular-nums')} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Fecha" required htmlFor="pago-fecha">
+          <input id="pago-fecha" type="date" value={data.fecha_pago} onChange={e => setData({ ...data, fecha_pago: e.target.value })} className={inputClass} required />
+        </Field>
+        <Field label="Método">
+          <Select<string>
+            value={data.metodo}
+            onChange={(v) => setData({ ...data, metodo: v })}
+            options={[
+              { value: 'transferencia', label: 'Transferencia' },
+              { value: 'tarjeta', label: 'Tarjeta' },
+              { value: 'efectivo', label: 'Efectivo' },
+              { value: 'otros', label: 'Otros' },
+            ]}
+            ariaLabel="Método de pago"
+          />
+        </Field>
       </div>
-    </Portal>
+      <Field label="Referencia" htmlFor="pago-referencia">
+        <input id="pago-referencia" placeholder="Opcional" value={data.referencia} onChange={e => setData({ ...data, referencia: e.target.value })} className={inputClass} />
+      </Field>
+    </Dialogo>
   );
 }

@@ -1,3 +1,6 @@
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { cn } from '@/shared/lib/utils';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -15,7 +18,6 @@ import { Pantalla } from '@/shared/components/ui/Seccion';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import Portal from '@/shared/components/ui/portal';
 import Select from '@/shared/components/ui/Select';
 import {
   Plus, X, Receipt, Trash, PencilSimple, Paperclip, UploadSimple, Lightning,
@@ -723,113 +725,66 @@ function ExpenseDialog({ open, onClose, expense, activeProjectId, activeIssuer, 
   }
 
   return (
-    <Portal>
-      <div role="dialog" aria-modal="true" aria-labelledby="titulo-egreso" className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card rounded-lg border border-border w-full max-w-md mx-4 p-6 max-h-[90vh] overflow-y-auto">
-          <div className="flex items-center justify-between mb-4">
-            <h2 id="titulo-egreso" className="text-lg font-semibold">{expense ? 'Editar egreso' : 'Nuevo egreso'}</h2>
-            <button
-              onClick={onClose}
-              aria-label="Cerrar"
-              className="p-1.5 rounded-lg hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              <X size={18} weight="bold" />
+    <Dialogo
+      open={open}
+      onClose={onClose}
+      bloqueado={saving}
+      as="form"
+      onSubmit={handleSubmit}
+      titulo={expense ? 'Editar egreso' : 'Nuevo egreso'}
+      accion={{ texto: saving ? 'Guardando…' : (expense ? 'Guardar' : 'Crear egreso'), type: 'submit', disabled: saving || uploading || !opciones.length }}
+    >
+      <Field label="Concepto" required htmlFor="egreso-concepto">
+        <input id="egreso-concepto" value={form.concepto} onChange={(e) => setForm({ ...form, concepto: e.target.value })} placeholder="Alquiler de la oficina" className={inputClass} required data-autofocus />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Importe (€)" required htmlFor="egreso-importe">
+          <input id="egreso-importe" type="number" step="0.01" min="0.01" value={form.importe} onChange={(e) => setForm({ ...form, importe: e.target.value })} className={inputClass + ' tabular-nums'} required />
+        </Field>
+        <Field label="Fecha" required htmlFor="egreso-fecha">
+          <input id="egreso-fecha" type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} className={inputClass} required />
+        </Field>
+      </div>
+      <Field label="De quién es" required hint="Un gasto de toda la empresa cuenta en ella y en cada uno de sus campus.">
+        <Select<string>
+          value={form.destino}
+          onChange={(v) => setForm({ ...form, destino: v })}
+          options={opciones}
+          ariaLabel="De quién es el egreso"
+        />
+      </Field>
+      <Field label="Categoría">
+        <Select<ExpenseCategory>
+          value={form.categoria}
+          onChange={(v) => setForm({ ...form, categoria: v })}
+          options={MANUAL_CATEGORIES.map((c) => ({ value: c, label: etiquetaCategoria(c) }))}
+          ariaLabel="Categoría"
+        />
+      </Field>
+      <Field label="Comprobante" hint="Opcional. PDF o imagen, hasta 10 MB.">
+        {form.comprobante_url ? (
+          <div className="flex items-center gap-2 text-xs">
+            <Paperclip size={14} className="flex-shrink-0 text-muted-foreground" aria-hidden="true" />
+            <button type="button" onClick={() => abrirComprobante(form.comprobante_url!)}
+              className="min-w-0 flex-1 truncate text-left text-primary hover:underline">
+              {form.comprobante_key} {form.comprobante_size_bytes ? `· ${(form.comprobante_size_bytes / 1024).toFixed(0)} KB` : ''}
+            </button>
+            <button type="button" onClick={removeComprobante} aria-label="Quitar comprobante" title="Quitar comprobante"
+              className="inline-flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-destructive">
+              <X size={13} />
             </button>
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div>
-              <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">Concepto *</label>
-              <input value={form.concepto} onChange={(e) => setForm({ ...form, concepto: e.target.value })} placeholder="Alquiler oficina, salarios enero..." className={inputClass} required autoFocus />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">Importe (EUR) *</label>
-                <input type="number" step="0.01" min="0.01" value={form.importe} onChange={(e) => setForm({ ...form, importe: e.target.value })} className={inputClass + ' tabular-nums'} required />
-              </div>
-              <div>
-                <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">Fecha *</label>
-                <input type="date" value={form.fecha} onChange={(e) => setForm({ ...form, fecha: e.target.value })} className={inputClass} required />
-              </div>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">De quién es *</label>
-              <Select<string>
-                value={form.destino}
-                onChange={(v) => setForm({ ...form, destino: v })}
-                options={opciones}
-                ariaLabel="De quién es el egreso"
-              />
-              <p className="mt-1 px-1 text-xs text-muted-foreground">
-                Un gasto de toda la empresa (alquiler, gestoría…) cuenta en la empresa y en cada uno de sus campus.
-              </p>
-            </div>
-
-            <div>
-              <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">Categoría</label>
-              <Select<ExpenseCategory>
-                value={form.categoria}
-                onChange={(v) => setForm({ ...form, categoria: v })}
-                options={MANUAL_CATEGORIES.map((c) => ({ value: c, label: etiquetaCategoria(c) }))}
-                ariaLabel="Categoría"
-              />
-            </div>
-
-            {/* Comprobante (PDF/JPG/PNG/WEBP, máx 10 MB) */}
-            <div>
-              <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">
-                Comprobante <span className="text-muted-foreground/70">(opcional, PDF/JPG/PNG/WEBP)</span>
-              </label>
-              {form.comprobante_url ? (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-muted/30 text-xs">
-                  <Paperclip size={14} weight="bold" className="text-primary flex-shrink-0" />
-                  <button type="button" onClick={() => abrirComprobante(form.comprobante_url!)}
-                    className="flex-1 truncate text-left text-primary hover:underline">
-                    {form.comprobante_key} {form.comprobante_size_bytes ? `· ${(form.comprobante_size_bytes / 1024).toFixed(0)} KB` : ''}
-                  </button>
-                  <button type="button" onClick={removeComprobante} aria-label="Quitar comprobante"
-                    className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-destructive">
-                    <X size={13} weight="bold" />
-                  </button>
-                </div>
-              ) : (
-                <label className={`flex items-center gap-2 px-3 py-2 rounded-lg border border-dashed border-border bg-muted/20 text-xs cursor-pointer hover:bg-muted/40 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                  <UploadSimple size={14} weight="bold" className="text-muted-foreground" />
-                  <span className="flex-1 text-muted-foreground">
-                    {uploading ? 'Subiendo…' : 'Adjuntar comprobante (clic para seleccionar archivo)'}
-                  </span>
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleFileChange} className="hidden" disabled={uploading} />
-                </label>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-1.5 block px-1 text-secundario text-muted-foreground">Notas</label>
-              <textarea value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} rows={2} className="w-full px-3 py-2 rounded-lg border border-border bg-muted/50 text-sm outline-none resize-none focus:border-primary focus:ring-2 focus:ring-primary/20" />
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                disabled={saving || uploading || !opciones.length}
-                className="h-8 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                {saving ? 'Guardando...' : (expense ? 'Guardar' : 'Crear egreso')}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </Portal>
+        ) : (
+          <label className={`flex h-8 cursor-pointer items-center gap-2 rounded-md border border-border px-2.5 text-[13px] text-muted-foreground hover:bg-muted ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
+            <UploadSimple size={14} aria-hidden="true" />
+            {uploading ? 'Subiendo…' : 'Elegir archivo'}
+            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleFileChange} className="hidden" disabled={uploading} />
+          </label>
+        )}
+      </Field>
+      <Field label="Notas" htmlFor="egreso-notas">
+        <textarea id="egreso-notas" value={form.notas} onChange={(e) => setForm({ ...form, notas: e.target.value })} rows={2} className={cn(inputClass, 'h-auto resize-none py-2')} />
+      </Field>
+    </Dialogo>
   );
 }

@@ -2,6 +2,10 @@
 // o cualquier conversion con importe_total = 0, para que las gestoras las
 // completen con el importe real.
 
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import Persona from '@/shared/components/ui/Persona';
 import { useState, useEffect, useCallback } from 'react';
 import client from '@/shared/api/client';
@@ -13,9 +17,8 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
-import { Receipt, PencilSimple, X, FloppyDisk, ArrowSquareOut } from '@phosphor-icons/react';
+import { Receipt, PencilSimple } from '@phosphor-icons/react';
 import { useNavigate } from 'react-router-dom';
 import { rutaApp } from '@/shared/lib/rutaApp';
 
@@ -254,75 +257,35 @@ function EditDialog({ conversion, onClose, onSaved }: { conversion: Conversion; 
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-        <div role="dialog" aria-modal="true" className="relative bg-card rounded-lg border border-border w-full max-w-md flex flex-col">
-          <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-success-soft text-success-soft-foreground flex items-center justify-center flex-shrink-0">
-              <Receipt size={18} weight="regular" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-semibold text-base">Completar venta</h3>
-              <p className="text-xs text-muted-foreground truncate">{conversion.lead_nombre} · {fmtDate(conversion.fecha_conversion)}</p>
-            </div>
-            <button onClick={onClose} className="p-1 rounded hover:bg-muted text-muted-foreground"><X size={18} /></button>
-          </div>
-          <div className="p-5 space-y-3">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Programa contratado</label>
-              <input
-                value={producto}
-                onChange={(e) => setProducto(e.target.value)}
-                placeholder="Nombre del programa..."
-                className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Importe total *</label>
-                <input
-                  type="number" min="0" step="0.01" value={importeTotal}
-                  onChange={(e) => setImporteTotal(e.target.value)}
-                  className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm tabular-nums"
-                />
-              </div>
-              <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Importe pagado</label>
-                <input
-                  type="number" min="0" step="0.01" value={importePagado}
-                  onChange={(e) => setImportePagado(e.target.value)}
-                  placeholder={importeTotal || '0'}
-                  className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm tabular-nums"
-                />
-              </div>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1 block">Método de pago</label>
-              <select value={metodo} onChange={(e) => setMetodo(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm">
-                {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </div>
-            <a
-              href={rutaApp(`/leads/${conversion.lead_id}`)}
-              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-            >
-              <ArrowSquareOut size={11} weight="bold" /> Ver perfil del cliente
-            </a>
-          </div>
-          <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
-            <button onClick={onClose} disabled={saving}
-              className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
-              Cancelar
-            </button>
-            <button onClick={save} disabled={saving}
-              className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-              <FloppyDisk size={13} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        </div>
+    <Dialogo
+      open
+      onClose={onClose}
+      bloqueado={saving}
+      titulo="Completar venta"
+      ayuda={<>{conversion.lead_nombre} · {fmtDate(conversion.fecha_conversion)}</>}
+      accion={{ texto: saving ? 'Guardando…' : 'Guardar', disabled: saving, onClick: save }}
+    >
+      <Field label="Programa contratado" htmlFor="completar-programa">
+        <input id="completar-programa" value={producto} onChange={(e) => setProducto(e.target.value)} className={inputClass} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Importe total (€)" required htmlFor="completar-total">
+          <input id="completar-total" type="number" min="0" step="0.01" value={importeTotal}
+            onChange={(e) => setImporteTotal(e.target.value)} className={cn(inputClass, 'tabular-nums')} />
+        </Field>
+        <Field label="Importe pagado (€)" htmlFor="completar-pagado">
+          <input id="completar-pagado" type="number" min="0" step="0.01" value={importePagado}
+            onChange={(e) => setImportePagado(e.target.value)} placeholder="0" className={cn(inputClass, 'tabular-nums')} />
+        </Field>
       </div>
-    </Portal>
+      <Field label="Método de pago" htmlFor="completar-metodo">
+        <select id="completar-metodo" value={metodo} onChange={(e) => setMetodo(e.target.value)} className={inputClass}>
+          {PAYMENT_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </select>
+      </Field>
+      <a href={rutaApp(`/leads/${conversion.lead_id}`)} className="inline-block text-xs text-primary hover:underline">
+        Ver ficha del cliente
+      </a>
+    </Dialogo>
   );
 }
