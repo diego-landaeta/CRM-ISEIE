@@ -44,6 +44,9 @@ const TODOS = ficheros(SRC).map((ruta) => ({
 
 // Las copias que quedan en ISEIE, en módulos aún sin pasar por la #106.
 const INPUTCLASS_PENDIENTES = [
+  // Estos dos se van con la entrega de Dinero; las demás entregas aún los traen.
+  'src/modules/accounting/components/PayableDialog.tsx',
+  'src/modules/accounting/components/PaymentDialog.tsx',
   'src/modules/accounts-payable/components/PayableDialog.tsx',
   'src/modules/accounts-payable/components/PaymentDialog.tsx',
   'src/modules/commissions/components/RulesDialog.tsx',
