@@ -114,7 +114,7 @@ export default function DescartarDelRepaso({
             <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-5">
               <div>
                 <p className="text-xs font-semibold text-warning">Descartar el seguimiento</p>
-                <h2 id="descartar-titulo" className="mt-1 text-xl font-bold leading-snug">{quien}</h2>
+                <h2 id="descartar-titulo" className="mt-1 text-xl font-semibold leading-snug">{quien}</h2>
               </div>
               <button type="button" onClick={cerrar} aria-label="Cancelar"
                 className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"><X size={18} /></button>
@@ -151,7 +151,7 @@ export default function DescartarDelRepaso({
                 Cancelar
               </button>
               <button type="button" disabled={yendo || !elegido} onClick={() => confirmar('enviar')}
-                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground shadow hover:bg-primary/90 disabled:opacity-50">
+                className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow hover:bg-primary/90 disabled:opacity-50">
                 {yendo ? 'Descartando…' : 'Confirmar'}
               </button>
             </div>

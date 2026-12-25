@@ -285,7 +285,7 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'}>
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-xs font-bold text-muted-foreground">{g.nombre}</th>
+                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-xs font-semibold text-muted-foreground">{g.nombre}</th>
               </tr>
               {g.campus.map(fila)}
             </tbody>

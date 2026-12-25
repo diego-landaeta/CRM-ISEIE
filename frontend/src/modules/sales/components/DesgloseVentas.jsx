@@ -43,14 +43,14 @@ function Tarta({ titulo, datos, colores, campoN }) {
   if (!datos.length || total === 0) {
     return (
       <div className="flex-1 min-w-[260px]">
-        <h4 className="text-xs font-bold text-muted-foreground mb-2">{titulo}</h4>
+        <h4 className="text-xs font-semibold text-muted-foreground mb-2">{titulo}</h4>
         <p className="text-xs text-muted-foreground/70 py-8 text-center">Sin datos en este periodo.</p>
       </div>
     );
   }
   return (
     <div className="flex-1 min-w-[260px]">
-      <h4 className="text-xs font-bold text-muted-foreground mb-2">{titulo}</h4>
+      <h4 className="text-xs font-semibold text-muted-foreground mb-2">{titulo}</h4>
       <div className="h-[168px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>

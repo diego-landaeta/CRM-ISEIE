@@ -124,7 +124,7 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
         >
           <div className="flex items-start justify-between gap-3 px-5 py-3 border-b border-border">
             <div>
-              <h2 className="text-lg font-bold">Probar y mapear</h2>
+              <h2 className="text-lg font-semibold">Probar y mapear</h2>
               <p className="text-sm text-muted-foreground">
                 Qué trae «{conector.label}» y a qué campo del CRM va cada dato.
               </p>
@@ -156,15 +156,15 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                 {/* Cuanto hay ahi fuera. Es lo primero que se quiere saber. */}
                 <div className="grid grid-cols-3 gap-3">
                   <div className="rounded-md border border-border bg-card shadow-sm p-3">
-                    <p className="text-2xl font-bold tabular-nums">{datos?.items_count_total ?? '—'}</p>
+                    <p className="text-2xl font-semibold tabular-nums">{datos?.items_count_total ?? '—'}</p>
                     <p className="text-xs text-muted-foreground">Elementos en el origen</p>
                   </div>
                   <div className="rounded-md border border-border bg-card shadow-sm p-3">
-                    <p className="text-2xl font-bold tabular-nums">{campos.length}</p>
+                    <p className="text-2xl font-semibold tabular-nums">{campos.length}</p>
                     <p className="text-xs text-muted-foreground">Campos detectados</p>
                   </div>
                   <div className="rounded-md border border-border bg-card shadow-sm p-3">
-                    <p className="text-2xl font-bold tabular-nums">
+                    <p className="text-2xl font-semibold tabular-nums">
                       {Object.values(mapeo).filter(Boolean).length}
                     </p>
                     <p className="text-xs text-muted-foreground">Asignados al CRM</p>
@@ -185,13 +185,13 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <div>
-                      <h3 className="text-sm font-bold">De dónde sale cada campo</h3>
+                      <h3 className="text-sm font-semibold">De dónde sale cada campo</h3>
                       <p className="text-xs text-muted-foreground">
                         Lo que el servidor supo adivinar ya viene marcado. Revísalo.
                       </p>
                     </div>
                     <button type="button" onClick={() => setVerJson((v) => !v)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-bold hover:bg-muted">
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
                       <Eye size={14} /> {verJson ? 'Ocultar el JSON' : 'Ver el JSON de origen'}
                     </button>
                   </div>
@@ -247,7 +247,7 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
 
                 {verJson && muestra && (
                   <div>
-                    <h3 className="text-sm font-bold mb-1">El primer elemento, tal cual llega</h3>
+                    <h3 className="text-sm font-semibold mb-1">El primer elemento, tal cual llega</h3>
                     <pre className="text-[11px] bg-muted rounded-md p-3 overflow-x-auto max-h-64">
                       {JSON.stringify(muestra, null, 2)}
                     </pre>
@@ -268,11 +268,11 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
             </span>
             <div className="flex items-center gap-2">
               <button type="button" onClick={onCerrar}
-                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">
+                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
                 Cerrar
               </button>
               <button type="button" onClick={guardarMapeo} disabled={guardando || !!error || cargando}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                 <MagicWand size={14} /> {guardando ? 'Guardando…' : 'Guardar el mapeo'}
               </button>
             </div>

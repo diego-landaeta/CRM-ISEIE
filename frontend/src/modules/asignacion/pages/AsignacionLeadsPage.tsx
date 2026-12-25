@@ -112,12 +112,12 @@ function ClaveUnaVez({ nombre, clave, onCerrar }: { nombre: string; clave: strin
         <div key={que} className="flex flex-wrap items-center gap-2">
           <span className="w-20 text-xs font-semibold">{que}</span>
           <code className="min-w-0 flex-1 break-all rounded bg-background px-2 py-1.5 font-mono text-xs text-foreground">{v}</code>
-          <button type="button" onClick={() => copiar(v, que)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-bold text-foreground hover:bg-muted">
+          <button type="button" onClick={() => copiar(v, que)} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">
             <Copy size={14} /> Copiar
           </button>
         </div>
       ))}
-      <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-xs font-bold text-foreground hover:bg-muted">Ya la he copiado</button>
+      <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Ya la he copiado</button>
     </div>
   );
 }
@@ -254,8 +254,8 @@ function DestinosPorPais({ c, puedeEditar, onCambiado, onProbado }: {
               placeholder={tipo === 'mailhook' ? 'xxxxx@hook.eu2.make.com' : 'https://hook.eu2.make.com/…'} className={cn(inputClass, 'font-mono')} />
           </Field>
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={guardar} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-semibold hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={guardar} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar destino'}
             </button>
           </div>
@@ -342,8 +342,8 @@ function SedesPorPais({ c, puedeEditar, onCambiado }: { c: ConfigAsignacion; pue
             <input id={`asig-sede-pais-${c.id}`} value={pais} onChange={(e) => setPais(e.target.value)} maxLength={2} placeholder="IE" autoComplete="off" className={cn(inputClass, 'w-24 font-mono uppercase')} />
           </Field>
           <div className="flex justify-end gap-1.5">
-            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={anadir} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+            <button type="button" onClick={() => setAbierto(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-semibold hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={anadir} disabled={guardando || falta} className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : 'Guardar sede'}
             </button>
           </div>
@@ -426,9 +426,9 @@ function Dialogo({ config, proyectos, esSuperadmin, onCerrar, onGuardado }: {
             </label>
           </div>
           <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
-            <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">Cancelar</button>
+            <button type="button" onClick={onCerrar} className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">Cancelar</button>
             <button type="button" onClick={guardar} disabled={guardando || falta} title={falta ? 'Faltan campos obligatorios' : undefined}
-              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
             </button>
           </div>
@@ -579,7 +579,7 @@ export default function AsignacionLeadsPage() {
     <Pantalla>
       <PageHeader title="Asignación de leads" subtitle="A quién va cada formulario: a la gestora que está trabajando ahora o, si no hay nadie, al escenario de siempre."
         actions={puedeEditar ? (
-          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-bold text-primary-foreground hover:opacity-90">
+          <button type="button" onClick={() => setDialogo(null)} className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:opacity-90">
             <Plus size={15} /> Nueva
           </button>
         ) : undefined} />

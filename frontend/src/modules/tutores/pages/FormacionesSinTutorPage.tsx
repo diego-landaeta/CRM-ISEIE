@@ -249,7 +249,7 @@ export default function FormacionesSinTutorPage() {
               <Th className="hidden lg:table-cell">Último</Th>
               {/* Se llama META porque es como lo llama quien la pidió, pero
                   dice más que Meta: también cuando se busca sin anuncio. */}
-              <Th>META</Th>
+              <Th>Meta</Th>
               <Th><span className="sr-only">Asignar</span></Th>
             </tr>
           </thead>

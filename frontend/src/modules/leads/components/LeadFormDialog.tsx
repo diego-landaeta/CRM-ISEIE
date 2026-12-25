@@ -297,7 +297,7 @@ export default function LeadFormDialog({ open, onClose, lead, onSubmit }: Props)
               <div className="bg-warning-soft border border-warning/30 rounded-md p-3 flex gap-3 items-start">
                 <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-warning dark:text-warning">
+                  <p className="text-xs font-semibold text-warning dark:text-warning">
                     Ya existe {duplicates.length} lead{duplicates.length > 1 ? 's' : ''} con ese email
                   </p>
                   {duplicates.slice(0, 3).map(d => {

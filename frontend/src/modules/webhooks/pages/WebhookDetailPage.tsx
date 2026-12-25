@@ -9,6 +9,7 @@ import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { toast } from '@/shared/hooks/useToast';
+import { buttonVariants } from '@/shared/components/ui/button';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import ListenModePanel from '../components/ListenModePanel';
 import PayloadMapper from '../components/PayloadMapper';
@@ -206,7 +207,7 @@ export default function WebhookDetailPage() {
               onClick={save}
               disabled={!dirty || saving}
               aria-label="Guardar"
-              className="flex items-center gap-1 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
+              className={buttonVariants()}
             >
               <FloppyDisk size={14} /> <span className="hidden sm:inline">{saving ? 'Guardando...' : 'Guardar'}</span>
             </button>
@@ -222,8 +223,8 @@ export default function WebhookDetailPage() {
         pasos={[
           <>Ponle un <Ruta>Nombre interno</Ruta> para reconocerlo y elige en <Ruta>¿Dónde van los datos?</Ruta> si crea un <Ruta>Lead / Prospecto</Ruta> o una <Ruta>Solicitud de admisión</Ruta>.</>,
           <>Copia el <Ruta>Endpoint del webhook</Ruta> de abajo y pégalo en el formulario externo (en Elementor, <Ruta>Form › Acciones › Webhook</Ruta>; en Make, un módulo <Ruta>HTTP › Make a request</Ruta> con <code>POST</code> y <code>Content-Type: application/json</code>).</>,
-          <>Pulsa <Ruta>Esperar payload</Ruta> y manda un envío de prueba desde el formulario externo: en unos segundos aparece el JSON recibido.</>,
-          <>En <Ruta>Mapeo del payload</Ruta>, haz clic en cada campo del JSON para decir a qué dato del CRM corresponde (nombre, email, teléfono…) y pulsa <Ruta>Guardar</Ruta>.</>,
+          <>Pulsa <Ruta>Esperar envío</Ruta> y manda un envío de prueba desde el formulario externo: en unos segundos aparece el JSON recibido.</>,
+          <>En <Ruta>Mapeo de campos</Ruta>, haz clic en cada campo del JSON para decir a qué dato del CRM corresponde (nombre, email, teléfono…) y pulsa <Ruta>Guardar</Ruta>.</>,
         ]}
         alGuardar={<>El mapeo se aplica a partir de ese momento a los envíos que lleguen; los que ya habían entrado no se vuelven a procesar. El botón <Ruta>Encendido / Apagado</Ruta> apaga el webhook sin borrarlo.</>}
         comprobar={<>Manda otro envío de prueba: debe salir en el historial de abajo con el prospecto o la solicitud creada, y el contador de «procesados con éxito» sube. Si no sube, revisa el mapeo o si el formulario externo está mandando el <code>Content-Type</code> correcto.</>}
@@ -345,7 +346,6 @@ export default function WebhookDetailPage() {
       )}
 
       <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
-        <h3 className="text-sm font-semibold">Escuchar un envío de prueba</h3>
         <ListenModePanel
           webhookId={webhook.id}
           listening={listening}
@@ -356,7 +356,7 @@ export default function WebhookDetailPage() {
 
       {samplePayload && (
         <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
-          <h3 className="text-sm font-semibold">Mapeo del payload</h3>
+          <h3 className="text-sm font-semibold">Mapeo de campos</h3>
           <PayloadMapper
             payload={samplePayload}
             mapping={mapping}
@@ -364,12 +364,12 @@ export default function WebhookDetailPage() {
             onChange={patchMapping}
           />
           <p className="text-xs text-muted-foreground">
-            Los cambios en el mapeo no se guardan automáticamente — pulsa «Guardar».
+            El mapeo se guarda al pulsar «Guardar».
           </p>
         </section>
       )}
 
-      <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
+      <div className="border-b border-border bg-card">
         <EventsHistory webhookId={webhook.id} />
       </div>
 

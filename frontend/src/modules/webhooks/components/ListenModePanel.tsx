@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Ear, EarSlash } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
+import { Button } from '@/shared/components/ui/button';
 
 interface ListenModePanelProps {
   webhookId: number | null | undefined;
@@ -40,7 +41,7 @@ export default function ListenModePanel({
             setPolling(false);
             onListeningChange?.(false);
             onPayloadCaptured?.(r.data.sample_payload as Record<string, unknown>);
-            toast({ title: 'Payload recibido', description: 'Click en cualquier campo del árbol para mapearlo.' });
+            toast({ title: 'Envío recibido', description: 'Pulsa cada campo para mapearlo.' });
           }
         } catch {}
       }, 2000);
@@ -59,35 +60,21 @@ export default function ListenModePanel({
   const isListening = listening || polling;
 
   return (
-    <div className="p-4 rounded-xl border-2 border-dashed border-border bg-muted/10">
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-bold text-sm">Capturar estructura del payload</p>
-          <p className="text-xs text-muted-foreground">
-            Pulsa, manda un POST de prueba a la URL, y los campos aparecen para mapear con un click.
+    <section aria-label="Capturar los campos">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-[1_1_16rem]">
+          <h3 className="text-sm font-semibold">Capturar los campos</h3>
+          <p role="status" className={`mt-0.5 text-xs ${isListening ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`}>
+            {isListening
+              ? 'Escuchando: manda ahora un envío de prueba a la URL.'
+              : 'Manda un envío de prueba a la URL y sus campos saldrán aquí para mapearlos con un clic.'}
           </p>
         </div>
-        {!isListening ? (
-          <button
-            onClick={startListening}
-            className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap"
-          >
-            <Ear size={12} weight="bold" /> Esperar payload
-          </button>
-        ) : (
-          <button
-            onClick={stopListening}
-            className="flex items-center gap-1 px-3 py-2 rounded-lg bg-warning text-white text-xs font-bold whitespace-nowrap animate-pulse"
-          >
-            <EarSlash size={12} weight="bold" /> Escuchando... (cancelar)
-          </button>
-        )}
+        <Button type="button" variant="outline" onClick={isListening ? stopListening : startListening}>
+          {isListening ? <EarSlash size={16} aria-hidden="true" /> : <Ear size={16} aria-hidden="true" />}
+          {isListening ? 'Dejar de escuchar' : 'Esperar envío'}
+        </Button>
       </div>
-      {isListening && (
-        <p className="text-xs text-warning-soft-foreground mt-2">
-          → Manda ahora un POST de prueba a la URL desde tu sistema externo.
-        </p>
-      )}
-    </div>
+    </section>
   );
 }

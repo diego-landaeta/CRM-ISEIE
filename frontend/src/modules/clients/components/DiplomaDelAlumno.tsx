@@ -26,7 +26,7 @@ export default function DiplomaDelAlumno({ leadId }: { leadId: number | string |
   if (!filas.length) return null;
   return (
     <section aria-labelledby="ficha-diploma" className="bg-card border border-border rounded-xl p-4 space-y-3">
-      <h3 id="ficha-diploma" className="text-sm font-bold text-foreground flex items-center gap-1.5">
+      <h3 id="ficha-diploma" className="text-sm font-semibold text-foreground flex items-center gap-1.5">
         Diploma
       </h3>
       <ul className="space-y-3 divide-y divide-border/60">

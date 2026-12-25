@@ -71,7 +71,7 @@ function fecha(d: string | null | undefined) {
 export function Pastilla({ estado }: { estado: Estado }) {
   const e = ESTILO[estado] || ESTILO.sin_datos;
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${e.clase}`}>
+    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full whitespace-nowrap ${e.clase}`}>
       <e.Icono size={10} weight="fill" /> {e.etiqueta}
     </span>
   );

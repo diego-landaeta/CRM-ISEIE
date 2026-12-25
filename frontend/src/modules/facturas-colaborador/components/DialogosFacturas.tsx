@@ -24,7 +24,7 @@ export function Dialogo({ titulo, alCerrar, children, ancho = 'max-w-lg' }: {
       <div onClick={(e) => e.stopPropagation()}
         className={`bg-card border border-border rounded-lg shadow-2xl w-full ${ancho} max-h-[85vh] overflow-y-auto`}>
         <div className="flex items-center justify-between gap-3 p-4 border-b border-border">
-          <h2 className="font-bold">{titulo}</h2>
+          <h2 className="font-semibold">{titulo}</h2>
           <button type="button" onClick={alCerrar} aria-label="Cerrar" className="text-muted-foreground hover:text-foreground">
             <X size={16} weight="bold" />
           </button>

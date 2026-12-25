@@ -177,7 +177,7 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
             </div>
             <div className="flex justify-between pt-1 border-t border-border">
               <span className="text-muted-foreground">Pendiente:</span>
-              <span className="font-bold text-warning-soft-foreground tabular-nums">{formatCurrency(pendiente)}</span>
+              <span className="font-semibold text-warning-soft-foreground tabular-nums">{formatCurrency(pendiente)}</span>
             </div>
           </div>
 

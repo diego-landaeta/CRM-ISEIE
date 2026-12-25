@@ -251,7 +251,7 @@ export default function DetalleMetricaDialog({ abierto, onClose, consulta, subti
                               title={f.asesora ? `Compartida con ${f.asesora} · aquí se ve su parte` : 'Venta compartida'}
                               className="ml-1.5 inline-block px-1.5 py-0.5 rounded text-[11px] font-bold align-middle bg-indigo-soft text-indigo-soft-foreground"
                             >
-                              COMPARTIDO
+                              Compartido
                             </span>
                           )}
                         </span>

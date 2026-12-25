@@ -109,7 +109,7 @@ export default function DatosFiscalesPage() {
           style={{ background: fondo, borderBottom: `4px solid ${color}`, color: tintaSobre(fondo) }}>
           {form?.logo_url
             ? <img src={form.logo_url} alt={form.marca || ''} className="max-h-12 max-w-[220px]" />
-            : form?.marca && <span className="text-[18px] font-bold">{form.marca}</span>}
+            : form?.marca && <span className="text-[18px] font-semibold">{form.marca}</span>}
         </header>
         <div className="p-6 sm:p-8">
           {error && !form && <p className="text-[16px] leading-relaxed">{error}</p>}
@@ -117,7 +117,7 @@ export default function DatosFiscalesPage() {
 
           {form && hecho && (
             <div>
-              <h1 className="text-xl font-bold">¡Gracias{form.nombre ? `, ${form.nombre}` : ''}!</h1>
+              <h1 className="text-xl font-semibold">¡Gracias{form.nombre ? `, ${form.nombre}` : ''}!</h1>
               <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
                 Hemos guardado tus datos. Te mandaremos la factura a <strong>{d.email}</strong>.
               </p>
@@ -126,7 +126,7 @@ export default function DatosFiscalesPage() {
 
           {form && !hecho && (
             <form onSubmit={enviar} noValidate>
-              <h1 className="text-xl font-bold leading-snug">
+              <h1 className="text-xl font-semibold leading-snug">
                 {form.nombre ? `${form.nombre}, tus` : 'Tus'} datos para la factura
               </h1>
               <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
@@ -166,7 +166,7 @@ export default function DatosFiscalesPage() {
               )}
 
               <button type="submit" disabled={faltan || enviando}
-                className="mt-6 w-full rounded-lg px-5 py-3 text-[16px] font-bold disabled:opacity-50"
+                className="mt-6 w-full rounded-lg px-5 py-3 text-[16px] font-semibold disabled:opacity-50"
                 style={{ background: color, color: tintaBoton }}>
                 {enviando ? 'Guardando…' : 'Guardar mis datos'}
               </button>

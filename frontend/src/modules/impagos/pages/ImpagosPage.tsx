@@ -114,7 +114,7 @@ function ComoFunciona() {
       <ol className="grid gap-3 sm:grid-cols-3">
         {PASOS_COMO.map((p) => (
           <li key={p.n} className="flex gap-2.5">
-            <span className="shrink-0 h-6 w-6 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center justify-center" aria-hidden="true">{p.n}</span>
+            <span className="shrink-0 h-6 w-6 rounded-full bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center" aria-hidden="true">{p.n}</span>
             <div className="min-w-0">
               <p className="text-sm font-semibold">{p.titulo}</p>
               <p className="text-xs text-muted-foreground">{p.texto}</p>

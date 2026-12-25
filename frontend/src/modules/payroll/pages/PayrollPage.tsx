@@ -332,7 +332,7 @@ function PeriodsTab({ project, ambito, deUnCampus }: TabProps) {
           ariaLabel="Mes"
           className="w-36"
         />
-        {can('payroll.edit') && (<button onClick={generateAll} className="ml-auto px-3 py-1.5 rounded bg-primary text-white text-xs font-bold"><span className="sm:hidden">Calcular</span><span className="max-sm:hidden">Generar o recalcular periodos</span></button>)}
+        {can('payroll.edit') && (<button onClick={generateAll} className="ml-auto px-3 py-1.5 rounded bg-primary text-white text-xs font-semibold"><span className="sm:hidden">Calcular</span><span className="max-sm:hidden">Generar o recalcular periodos</span></button>)}
       </div>
       {loading ? <div className="px-4 py-4 lg:px-6"><SkeletonTable rows={4} columns={8} /></div> : periods.length === 0 ? (
         <div className="border-b border-border bg-card"><EmptyState icon={Calendar} title="Sin periodos" description="Genera los periodos del mes" /></div>

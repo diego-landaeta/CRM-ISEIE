@@ -234,7 +234,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
 
           {meses.length > 1 && (
             <div className="mt-4 pt-4 border-t border-border">
-              <h4 className="text-xs font-bold text-muted-foreground mb-2">
+              <h4 className="text-xs font-semibold text-muted-foreground mb-2">
                 Mes a mes · {medida.etiqueta}
               </h4>
               <div className="h-[132px] -ml-2">

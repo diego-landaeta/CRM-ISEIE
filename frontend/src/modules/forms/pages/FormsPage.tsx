@@ -154,7 +154,7 @@ export default function FormsPage() {
                     className={`flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-medium ${f.active ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}
                     title={f.active ? 'Apagar form' : 'Encender form'}
                   >
-                    <Power size={12} /> {f.active ? 'ON' : 'OFF'}
+                    <Power size={12} /> {f.active ? 'Encendido' : 'Apagado'}
                   </button>
                   <button onClick={() => setEmbedFor(f)} className="flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
                     <Code size={12} /> Embed
@@ -240,7 +240,7 @@ function FormEditor({ form, onSave, onClose }: FormEditorProps) {
 
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <button onClick={onClose} className="h-9 px-3 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted">Cancelar</button>
-            <button onClick={saveAndClose} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold"><FloppyDisk size={14} /> Guardar</button>
+            <button onClick={saveAndClose} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-semibold"><FloppyDisk size={14} /> Guardar</button>
           </div>
         </div>
       </div>

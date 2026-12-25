@@ -514,11 +514,11 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
-                  <th className="text-left px-4 py-2 font-bold">Proyecto</th>
-                  <th className="text-right px-4 py-2 font-bold">Ventas</th>
-                  <th className="text-right px-4 py-2 font-bold">Importe vendido</th>
-                  <th className="text-right px-4 py-2 font-bold">Cuotas facturadas</th>
-                  <th className="text-right px-4 py-2 font-bold">Importe cuotas</th>
+                  <th className="text-left px-4 py-2 font-semibold">Proyecto</th>
+                  <th className="text-right px-4 py-2 font-semibold">Ventas</th>
+                  <th className="text-right px-4 py-2 font-semibold">Importe vendido</th>
+                  <th className="text-right px-4 py-2 font-semibold">Cuotas facturadas</th>
+                  <th className="text-right px-4 py-2 font-semibold">Importe cuotas</th>
                 </tr>
               </thead>
               <tbody>

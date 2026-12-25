@@ -161,7 +161,7 @@ export default function DupReviewQueuePage() {
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     <Warning size={16} weight="regular" aria-hidden="true" className="text-warning" />
                     <h3 className="text-sm font-semibold">Lead nuevo #{it.lead_id}</h3>
-                    {it.reincidente && <span className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-destructive-soft text-destructive-soft-foreground">REINCIDENTE</span>}
+                    {it.reincidente && <span className="rounded px-1.5 py-0.5 text-[11px] font-medium bg-destructive-soft text-destructive-soft-foreground">Reincidente</span>}
                     <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{it.source}</span>
                     {varios && campusDe(it.project_id) && (
                       <span className="rounded border border-border px-1.5 py-0.5 text-[11px] text-muted-foreground">{campusDe(it.project_id)}</span>

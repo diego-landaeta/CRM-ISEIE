@@ -14,7 +14,7 @@ export default function MetaManual() {
           <Book size={18} weight="duotone" />
         </div>
         <div>
-          <h2 className="text-lg font-bold tracking-tight">Manual del módulo Meta Ads</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Manual del módulo Meta Ads</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
             Qué hace este módulo, cómo usarlo y qué limitaciones conocidas tiene. Última actualización: 2026-06-04.
           </p>

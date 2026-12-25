@@ -88,7 +88,7 @@ async function copiar(texto: string) {
 }
 
 function Estado({ data }: { data: EstadoGoogle }) {
-  const base = 'inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap';
+  const base = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full whitespace-nowrap';
   if (data.estado === 'conectado') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle size={10} weight="fill" /> Conectado</span>;
   if (data.estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle size={10} weight="fill" /> Error</span>;
   if (data.estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>Guardado · sin probar</span>;

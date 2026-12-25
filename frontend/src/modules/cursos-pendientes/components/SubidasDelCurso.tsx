@@ -49,7 +49,7 @@ export default function SubidasDelCurso({ cursoId, subidas, puedeMarcar, cancela
         <p className="text-xs font-medium text-muted-foreground">Subidas de contenido</p>
         <p className="text-xs text-muted-foreground">Este curso todavía no tiene su lista de subidas. Se abre sola cuando el curso pasa a «Entregado».</p>
         <button type="button" disabled={ocupado} onClick={() => hacer(() => cursosApi.abrirSubidas(cursoId), 'Lista de subidas abierta')}
-          className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted disabled:opacity-50">
+          className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
           Abrir la lista de subidas
         </button>
       </section>
@@ -101,7 +101,7 @@ function PuntoDeSubida({ s, puedeMarcar, ocupado, guardar }: {
         {s.hecho ? (
           <span className="text-xs text-muted-foreground">Hecho el {fecha(s.hecho_at)}{s.hecho_por ? ` · ${s.hecho_por}` : ''}</span>
         ) : (
-          <span className={`text-xs ${s.atrasado ? 'font-bold text-destructive' : 'text-muted-foreground'}`}>
+          <span className={`text-xs ${s.atrasado ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>
             {s.atrasado && <Warning size={11} weight="fill" className="mr-0.5 inline" />}
             Falta desde el {fecha(s.desde)} · límite {fecha(s.fecha_limite)}
             {s.atrasado && s.dias_de_retraso ? ` (${s.dias_de_retraso} d tarde)` : ''}

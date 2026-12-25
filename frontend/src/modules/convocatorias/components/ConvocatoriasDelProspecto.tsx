@@ -149,7 +149,7 @@ export default function ConvocatoriasDelProspecto({
       {abriendo && (
         <div className="mb-3 rounded-lg border border-border bg-muted/40 p-2.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-muted-foreground">Ofrecerle una beca</p>
+            <p className="text-xs font-semibold text-muted-foreground">Ofrecerle una beca</p>
             <button type="button" aria-label="Cerrar" className="text-muted-foreground hover:text-foreground" onClick={() => setAbriendo(false)}>
               <X size={12} weight="bold" />
             </button>

@@ -113,7 +113,7 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
           <p className="text-xs text-muted-foreground mb-0.5">Ventas hechas</p>
-          <p className="text-xl font-bold tabular-nums">{stats.ventas}{stats.meta_ventas != null && <span className="text-sm text-muted-foreground font-normal"> / {stats.meta_ventas}</span>}</p>
+          <p className="text-xl font-semibold tabular-nums">{stats.ventas}{stats.meta_ventas != null && <span className="text-sm text-muted-foreground font-normal"> / {stats.meta_ventas}</span>}</p>
           {stats.meta_ventas != null && stats.meta_ventas > 0 && (
             <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
               <div className={`h-full ${pctV >= 100 ? 'bg-success' : pctV >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctV}%` }} />
@@ -125,7 +125,7 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
               fecha, cuotas de ventas anteriores incluidas. Es la cifra del
               ranking. Antes ponía «Facturado» y era lo vendido en el mes. */}
           <p className="text-xs text-muted-foreground mb-0.5" title="Los cobros del mes por su fecha de cobro, con las cuotas de ventas anteriores. Es la cifra del ranking.">Cobrado</p>
-          <p className="text-xl font-bold tabular-nums">{fmt(stats.cobrado)}{stats.meta_facturacion != null && <span className="text-sm text-muted-foreground font-normal"> / {fmt(stats.meta_facturacion)}</span>}</p>
+          <p className="text-xl font-semibold tabular-nums">{fmt(stats.cobrado)}{stats.meta_facturacion != null && <span className="text-sm text-muted-foreground font-normal"> / {fmt(stats.meta_facturacion)}</span>}</p>
           {stats.meta_facturacion != null && stats.meta_facturacion > 0 && (
             <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
               <div className={`h-full ${pctF >= 100 ? 'bg-success' : pctF >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctF}%` }} />
