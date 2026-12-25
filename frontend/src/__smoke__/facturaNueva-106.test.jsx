@@ -140,8 +140,8 @@ describe('Datos fiscales para la factura (#106)', () => {
   };
 
   it('sin desplegables del navegador: la empresa y el método son los del CRM', async () => {
-    const { container } = await abrirDialogo();
-    expect(container.querySelector('select')).toBeNull();
+    await abrirDialogo();
+    expect(screen.getByRole('dialog').querySelector('select')).toBeNull();
     expect(screen.getByRole('combobox', { name: 'Empresa que emite' })).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Método de pago' })).toBeTruthy();
   });
@@ -155,8 +155,8 @@ describe('Datos fiscales para la factura (#106)', () => {
   });
 
   it('todos los campos con la clase común y su etiqueta, también las notas', async () => {
-    const { container } = await abrirDialogo();
-    const propias = [...container.querySelectorAll('input:not([type=checkbox]), textarea')]
+    await abrirDialogo();
+    const propias = [...screen.getByRole('dialog').querySelectorAll('input:not([type=checkbox]), textarea')]
       .filter((el) => !/rounded-\[7px\] border\b.*\bbg-card\b/.test(el.className));
     expect(propias).toEqual([]);
     expect(screen.getByLabelText('Notas (opcional)')).toBeTruthy();
@@ -178,8 +178,8 @@ describe('Datos fiscales para la factura (#106)', () => {
   });
 
   it('cada etiqueta enlazada a su campo, también los datos del cliente', async () => {
-    const { container } = await abrirDialogo();
-    const sueltas = [...container.querySelectorAll('label.mb-1\\.5.block.px-1')]
+    await abrirDialogo();
+    const sueltas = [...screen.getByRole('dialog').querySelectorAll('label.mb-1\\.5.block.px-1')]
       .filter((l) => !l.htmlFor || !document.getElementById(l.htmlFor))
       .map((l) => l.textContent);
     expect(sueltas).toEqual([]);

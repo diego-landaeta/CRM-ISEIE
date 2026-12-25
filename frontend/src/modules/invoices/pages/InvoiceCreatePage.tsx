@@ -15,6 +15,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { useProyectosDelAmbito } from '@/shared/hooks/useAmbito';
 
 import Field from '@/shared/components/ui/Field';
+import Dialogo from '@/shared/components/ui/Dialogo';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
 import FilaCampos from '@/shared/components/ui/FilaCampos';
@@ -940,42 +941,32 @@ export default function InvoiceCreatePage() {
 
       {/* Aviso: se va a emitir sin asociar a una venta. */}
       {avisoVenta && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4" onClick={() => setAvisoVenta(false)}>
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" />
-          <div role="dialog" className="relative bg-card rounded-xl border border-border w-full max-w-md p-5" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-semibold text-base mb-1">Este documento no está asociado a ninguna venta</h3>
-            {leadConvs.length > 0 ? (
-              <>
-                <p className="text-sm text-muted-foreground mb-3">
-                  Si lo emites así <b>no aparecerá en la ficha del cliente</b>. Elige a qué venta pertenece:
-                </p>
-                <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                  {leadConvs.map((c) => (
-                    <button key={c.id} onClick={() => { setAssocConvId(c.id); setAvisoVenta(false); }}
-                      className="w-full text-left p-2.5 rounded-md border border-border hover:bg-muted/50">
-                      <div className="text-sm font-medium truncate">{c.producto_contratado || 'Venta'}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {Number(c.importe_total || 0).toFixed(2)} € · cobrado {Number(c.importe_pagado || 0).toFixed(2)} €
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground mb-3">
-                Este cliente <b>todavía no tiene ninguna venta registrada</b>. Puedes emitirlo igualmente:
-                cuando crees la venta, el documento <b>se asociará solo</b>.
+        <Dialogo open onClose={() => setAvisoVenta(false)} capa="z-[90]" titulo="Este documento no está asociado a ninguna venta"
+          accion={{ texto: 'Emitir sin asociar', onClick: () => { setAvisoVenta(false); generar(true); } }}>
+          {leadConvs.length > 0 ? (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Si lo emites así <strong className="font-medium text-foreground">no aparecerá en la ficha del cliente</strong>. Elige a qué venta pertenece:
               </p>
-            )}
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setAvisoVenta(false)} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
-              <button onClick={() => { setAvisoVenta(false); generar(true); }}
-                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
-                Emitir sin asociar
-              </button>
-            </div>
-          </div>
-        </div>
+              <div className="divide-y divide-border">
+                {leadConvs.map((c) => (
+                  <button key={c.id} type="button" onClick={() => { setAssocConvId(c.id); setAvisoVenta(false); }}
+                    className="w-full px-1 py-2.5 text-left hover:bg-muted/50">
+                    <span className="block truncate text-sm font-medium">{c.producto_contratado || 'Venta'}</span>
+                    <span className="block text-xs text-muted-foreground">
+                      {Number(c.importe_total || 0).toFixed(2)} € · cobrado {Number(c.importe_pagado || 0).toFixed(2)} €
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Este cliente <strong className="font-medium text-foreground">todavía no tiene ninguna venta registrada</strong>. Puedes emitirlo igualmente:
+              cuando crees la venta, el documento <strong className="font-medium text-foreground">se asociará solo</strong>.
+            </p>
+          )}
+        </Dialogo>
       )}
     </Pantalla>
   );

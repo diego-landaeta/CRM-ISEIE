@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
 import { facturaAutomaticaApi, type EnvioDeLaVenta } from '../api/facturaAutomatica.api';
 import EnvioFacturaCampos, { aEnvioFactura, envioInicial, faltaConfirmar, type EnvioEnEdicion } from './EnvioFacturaCampos';
 
@@ -55,26 +56,11 @@ export default function EnvioFacturaDialog({ conversionId, cliente, onClose, onG
   }
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={() => !guardando && onClose()}>
-      <div role="dialog" aria-labelledby="envio-factura-titulo"
-        className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border">
-          <h3 id="envio-factura-titulo" className="font-semibold text-base">Envío de la factura</h3>
-          {cliente && <p className="text-xs text-muted-foreground mt-0.5">{cliente}</p>}
-        </div>
-        <div className="p-4">
-          {datos && envio
-            ? <EnvioFacturaCampos value={envio} onChange={setEnvio} emailFicha={datos.email_ficha} idBase={`envio-cola-${conversionId}`} />
-            : <p className="text-sm text-muted-foreground">Cargando…</p>}
-        </div>
-        <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button type="button" onClick={onClose} disabled={guardando} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
-          <button type="button" onClick={guardar} disabled={guardando || !datos}
-            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
-            {guardando ? 'Guardando…' : 'Guardar'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <Dialogo open onClose={onClose} bloqueado={guardando} focoEnCancelar titulo="Envío de la factura" ayuda={cliente || undefined}
+      accion={{ texto: guardando ? 'Guardando…' : 'Guardar', onClick: guardar, disabled: guardando || !datos }}>
+      {datos && envio
+        ? <EnvioFacturaCampos value={envio} onChange={setEnvio} emailFicha={datos.email_ficha} idBase={`envio-cola-${conversionId}`} />
+        : <p className="text-sm text-muted-foreground">Cargando…</p>}
+    </Dialogo>
   );
 }
