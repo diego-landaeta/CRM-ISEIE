@@ -1,3 +1,7 @@
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { useEffect, useState, useCallback } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
@@ -10,7 +14,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import Select from '@/shared/components/ui/Select';
-import { Coins, Plus, X, FloppyDisk, Calendar, Clock } from '@phosphor-icons/react';
+import { Coins, Plus, Calendar, Clock } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import type { Project, User } from '@/shared/types';
@@ -249,39 +253,32 @@ function PlanEditor({ plan, users, onSave, onClose }: PlanEditorProps) {
   const [p, setP] = useState<PayrollPlan>(plan);
   const usr = users.find(u => u.id === p.user_id);
   return (
-    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="plan-editor-title" className="bg-card rounded-2xl border border-border max-w-md w-full" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <h3 id="plan-editor-title" className="font-semibold">Plan: {usr?.nombre}</h3>
-          <button onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded hover:bg-muted"><X size={18} /></button>
-        </div>
-        <div className="p-5 space-y-3">
-          <label className="block text-xs">
-            <span className="font-medium text-muted-foreground">Fijo €/mes (opcional)</span>
-            <input type="number" step="0.01" value={p.modo_fijo ?? ''} onChange={e => setP({ ...p, modo_fijo: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-sm" />
-          </label>
-          <label className="block text-xs">
-            <span className="font-medium text-muted-foreground">€/hora (opcional)</span>
-            <input type="number" step="0.01" value={p.modo_horas ?? ''} onChange={e => setP({ ...p, modo_horas: e.target.value === '' ? null : Number(e.target.value) })} className="mt-1 h-9 w-full rounded-md border border-border bg-card px-3 text-sm" />
-          </label>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!p.modo_comisiones} onChange={e => setP({ ...p, modo_comisiones: e.target.checked })} />
-            Cobra comisiones (calculadas en módulo de comisiones)
-          </label>
-          {p.modo_fijo != null && p.modo_fijo !== '' && p.modo_horas != null && p.modo_horas !== '' && (
-          <p className="text-xs text-warning bg-warning-soft p-2 rounded">Combinacion fijo+horas es poco comun, asegurate de que es lo que quieres</p>
-          )}
-          <label className="block text-xs">
-            <span className="font-medium text-muted-foreground">Notas</span>
-            <textarea value={p.notas || ''} onChange={e => setP({ ...p, notas: e.target.value })} rows={2} className="mt-1 w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-sm" />
-          </label>
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
-            <button onClick={onClose} className="h-9 px-3 rounded-[7px] text-sm font-medium text-muted-foreground hover:bg-muted">Cancelar</button>
-            <button onClick={() => onSave(p)} className={buttonVariants()}><FloppyDisk size={14} weight="bold" /> Guardar</button>
-          </div>
-        </div>
+    <Dialogo
+      open
+      onClose={onClose}
+      titulo="Plan de nómina"
+      ayuda={usr?.nombre}
+      accion={{ texto: 'Guardar', onClick: () => onSave(p) }}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Fijo (€ al mes)" htmlFor="plan-fijo">
+          <input id="plan-fijo" type="number" step="0.01" placeholder="Opcional" value={p.modo_fijo ?? ''} onChange={e => setP({ ...p, modo_fijo: e.target.value === '' ? null : Number(e.target.value) })} className={cn(inputClass, 'tabular-nums')} />
+        </Field>
+        <Field label="Por hora (€)" htmlFor="plan-horas">
+          <input id="plan-horas" type="number" step="0.01" placeholder="Opcional" value={p.modo_horas ?? ''} onChange={e => setP({ ...p, modo_horas: e.target.value === '' ? null : Number(e.target.value) })} className={cn(inputClass, 'tabular-nums')} />
+        </Field>
       </div>
-    </div>
+      {p.modo_fijo != null && p.modo_fijo !== '' && p.modo_horas != null && p.modo_horas !== '' && (
+        <p className="text-xs text-warning-soft-foreground">Tiene fijo y horas a la vez, y no es lo habitual. Comprueba que es lo que quieres.</p>
+      )}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={!!p.modo_comisiones} onChange={e => setP({ ...p, modo_comisiones: e.target.checked })} />
+        Cobra comisiones
+      </label>
+      <Field label="Notas" htmlFor="plan-notas">
+        <textarea id="plan-notas" value={p.notas || ''} onChange={e => setP({ ...p, notas: e.target.value })} rows={2} className={cn(inputClass, 'h-auto resize-none py-2')} />
+      </Field>
+    </Dialogo>
   );
 }
 

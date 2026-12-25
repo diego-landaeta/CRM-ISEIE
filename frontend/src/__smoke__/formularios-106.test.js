@@ -44,8 +44,6 @@ const TODOS = ficheros(SRC).map((ruta) => ({
 
 // Las copias que quedan en ISEIE, en módulos aún sin pasar por la #106.
 const INPUTCLASS_PENDIENTES = [
-  'src/modules/accounting/components/PayableDialog.tsx',
-  'src/modules/accounting/components/PaymentDialog.tsx',
   'src/modules/accounts-payable/components/PayableDialog.tsx',
   'src/modules/accounts-payable/components/PaymentDialog.tsx',
   'src/modules/commissions/components/RulesDialog.tsx',
@@ -63,7 +61,9 @@ describe('formato de los formularios (#106)', () => {
       .filter(({ texto }) => /^\s*(?:export\s+)?(?:const|let)\s+inputClass\s*=/m.test(texto))
       .map(({ ruta }) => ruta)
       .sort();
-    expect(definen).toEqual(['src/shared/lib/ui.ts', ...INPUTCLASS_PENDIENTES].sort());
+    expect(definen).toContain('src/shared/lib/ui.ts');
+    // Que no crezca: si una de la lista ya no tiene copia, mejor.
+    expect(definen.filter((ruta) => ruta !== 'src/shared/lib/ui.ts' && !INPUTCLASS_PENDIENTES.includes(ruta))).toEqual([]);
   });
 
   it('el envoltorio del campo se define en un solo sitio (más las copias que quedan, sin crecer)', () => {
