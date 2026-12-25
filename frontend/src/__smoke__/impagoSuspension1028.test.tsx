@@ -272,7 +272,7 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
     expect(d.querySelector('iframe')?.getAttribute('sandbox')).toBe('');
     await act(async () => { fireEvent.click(within(d).getByRole('tab', { name: 'Al reactivar' })); });
     expect(await within(d).findByText('Tu acceso al campus vuelve a estar activo')).toBeInTheDocument();
-    fireEvent.click(within(d).getByRole('button', { name: 'Cerrar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByTestId('correo-alumno')).toBeNull();
   });
 

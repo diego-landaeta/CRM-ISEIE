@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from '@phosphor-icons/react';
+import DialogoComun from '@/shared/components/ui/Dialogo';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import { Button } from '@/shared/components/ui/button';
@@ -15,23 +15,13 @@ import {
 } from '../api/facturasColaborador.api';
 
 /** El marco de los diálogos de esta pantalla. */
-export function Dialogo({ titulo, alCerrar, children, ancho = 'max-w-lg' }: {
-  titulo: string; alCerrar: () => void; children: React.ReactNode; ancho?: string;
+export function Dialogo({ titulo, alCerrar, children, ancho = 'lg' }: {
+  titulo: string; alCerrar: () => void; children: React.ReactNode; ancho?: 'lg' | '2xl';
 }) {
   return (
-    // `!m-0`: el contenedor de la página pone margen al primer hijo (como en Certifex).
-    <div role="dialog" aria-label={titulo} className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={alCerrar}>
-      <div onClick={(e) => e.stopPropagation()}
-        className={`bg-card border border-border rounded-lg shadow-2xl w-full ${ancho} max-h-[85vh] overflow-y-auto`}>
-        <div className="flex items-center justify-between gap-3 p-4 border-b border-border">
-          <h2 className="font-semibold">{titulo}</h2>
-          <button type="button" onClick={alCerrar} aria-label="Cerrar" className="text-muted-foreground hover:text-foreground">
-            <X size={16} weight="bold" />
-          </button>
-        </div>
-        <div className="p-4">{children}</div>
-      </div>
-    </div>
+    <DialogoComun open onClose={alCerrar} titulo={titulo} ancho={ancho} cancelar={false}>
+      <div>{children}</div>
+    </DialogoComun>
   );
 }
 
@@ -174,7 +164,7 @@ export function ColaboradorDialog({ colaborador, empresas, alCerrar, alGuardar, 
   const soloSusEmpresas = Boolean(c?.compartido);
 
   return (
-    <Dialogo titulo={c ? `Editar · ${c.nombre}` : esVendedora ? 'Añadir vendedora' : area === 'redaccion' ? 'Añadir tutora redactora' : 'Añadir colaborador'} alCerrar={alCerrar} ancho="max-w-2xl">
+    <Dialogo titulo={c ? `Editar · ${c.nombre}` : esVendedora ? 'Añadir vendedora' : area === 'redaccion' ? 'Añadir tutora redactora' : 'Añadir colaborador'} alCerrar={alCerrar} ancho="2xl">
       <form onSubmit={guardar} className="space-y-4" noValidate>
         {soloSusEmpresas && (
           <p className="rounded-md bg-info-soft text-info-soft-foreground px-3 py-2 text-xs">
@@ -725,7 +715,7 @@ export function RegistroDialog({ titulo, cargar, cargarDesglose, empresas = [], 
     cargarDesglose().then(setDesglose).catch(() => setDesglose(null));
   }, [cargarDesglose]);
   return (
-    <Dialogo titulo={titulo} alCerrar={alCerrar} ancho="max-w-2xl">
+    <Dialogo titulo={titulo} alCerrar={alCerrar} ancho="2xl">
       {desglose && <DesgloseDeLaFactura d={desglose} />}
       {!lineas ? <p className="text-muted-foreground">Cargando…</p>
         : lineas.length === 0 ? <p className="text-muted-foreground">Todavía no hay movimientos.</p>

@@ -140,7 +140,7 @@ describe('#906 · cargos de Stripe sin enlazar', () => {
     await waitFor(() => expect(screen.getByRole('option', { name: 'Laura' })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Programa' }));
     fireEvent.click(screen.getByRole('button', { name: 'Máster en Psicología' }));
-    fireEvent.change(screen.getByLabelText('Vendedora'), { target: { value: '6' } });
+    fireEvent.change(screen.getByLabelText(/^Vendedora/), { target: { value: '6' } });
     const crear = screen.getAllByRole('button', { name: 'Crear la venta' }).at(-1);
     await act(async () => { fireEvent.click(crear); });
     expect(red.post).toHaveBeenCalledWith('/stripe-payments/3/crear-venta', {
