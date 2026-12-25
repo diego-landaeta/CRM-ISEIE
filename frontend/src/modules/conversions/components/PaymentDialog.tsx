@@ -1,9 +1,10 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import Portal from '@/shared/components/ui/portal';
-import { X } from '@phosphor-icons/react';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { cn } from '@/shared/lib/utils';
+import { inputClass } from '@/shared/lib/ui';
 import { conversionsApi, type Conversion, type MetodoPago } from '../api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
-import { useEscapeKey } from '@/shared/hooks/useDialogA11y';
 import { formatCurrency } from '@/shared/lib/format';
 import EmitirFacturaCobro, { QueEsCadaUna } from '@/modules/invoices/components/EmitirFacturaCobro';
 import DocumentoAlCobrar from './DocumentoAlCobrar';
@@ -48,7 +49,6 @@ interface PaymentDialogProps {
 }
 
 export default function PaymentDialog({ open, onClose, conversion, onPaid }: PaymentDialogProps) {
-  useEscapeKey(onClose, open);
   const [saving, setSaving] = useState(false);
   // El cobro recién apuntado: se queda abierto para decir qué pasa con su
   // factura y, con «Emitir desde la cola», emitirla ya (CRM#1043).
@@ -127,117 +127,69 @@ export default function PaymentDialog({ open, onClose, conversion, onPaid }: Pay
     }
   }
 
-  const inputClass = 'w-full h-9 px-3 rounded-lg border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
-
   if (cobrado) {
     return (
-      <Portal>
-        <div role="dialog" className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-          <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-          <div className="relative bg-card rounded-lg border border-border w-full max-w-md mx-4 p-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Cobro registrado</h2>
-              <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg hover:bg-muted">
-                <X size={18} weight="bold" />
-              </button>
-            </div>
-            <EmitirFacturaCobro conversionId={conversion.id} paymentId={cobrado} />
-            <QueEsCadaUna />
-            <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
-            </div>
-          </div>
-        </div>
-      </Portal>
+      <Dialogo open onClose={onClose} titulo="Cobro registrado" cancelar="Cerrar">
+        <EmitirFacturaCobro conversionId={conversion.id} paymentId={cobrado} />
+        <QueEsCadaUna />
+      </Dialogo>
     );
   }
+
   return (
-    <Portal>
-      <div role="dialog" className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card rounded-lg border border-border w-full max-w-md mx-4 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-semibold">Registrar abono</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">{conversion.producto_contratado}</p>
-            </div>
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="p-1.5 rounded-lg hover:bg-muted">
-              <X size={18} weight="bold" />
-            </button>
+    <Dialogo
+      open
+      onClose={onClose}
+      bloqueado={saving}
+      as="form"
+      onSubmit={handleSubmit}
+      titulo="Registrar abono"
+      ayuda={conversion.producto_contratado}
+      accion={{ texto: saving ? 'Guardando…' : 'Registrar abono', type: 'submit', disabled: saving }}
+    >
+      <dl className="grid grid-cols-3 gap-3 border-y border-border py-3 text-sm">
+        {([['Total:', conversion.importe_total], ['Pagado:', conversion.importe_pagado], ['Pendiente:', pendiente]] as const).map(([que, cuanto]) => (
+          <div key={que} className="min-w-0">
+            <dt className="text-xs text-muted-foreground">{que}</dt>
+            <dd className="font-medium tabular-nums">{formatCurrency(cuanto)}</dd>
           </div>
+        ))}
+      </dl>
 
-          <div className="bg-muted/50 rounded-lg p-3 mb-4 text-sm">
-            <div className="flex justify-between mb-1">
-              <span className="text-muted-foreground">Total:</span>
-              <span className="font-semibold tabular-nums">{formatCurrency(conversion.importe_total)}</span>
-            </div>
-            <div className="flex justify-between mb-1">
-              <span className="text-muted-foreground">Pagado:</span>
-              <span className="font-semibold text-success-soft-foreground tabular-nums">{formatCurrency(conversion.importe_pagado)}</span>
-            </div>
-            <div className="flex justify-between pt-1 border-t border-border">
-              <span className="text-muted-foreground">Pendiente:</span>
-              <span className="font-semibold text-warning-soft-foreground tabular-nums">{formatCurrency(pendiente)}</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Importe del abono (EUR) *</label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={pendiente}
-                value={form.importe}
-                onChange={e => setForm({ ...form, importe: e.target.value })}
-                placeholder={`Max ${formatCurrency(pendiente)}`}
-                className={inputClass}
-                autoFocus
-                required
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Fecha</label>
-              <input type="date" aria-label="Fecha del abono" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })} className={inputClass} />
-            </div>
-
-            <div>
-              <label htmlFor="abono-metodo" className="text-xs font-medium text-muted-foreground mb-1 block">Forma de pago</label>
-              <select id="abono-metodo" value={form.metodo}
-                onChange={e => setForm({ ...form, metodo: e.target.value as MetodoPago | '' })}
-                className={inputClass}>
-                {FORMAS_DE_PAGO.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </div>
-
-            {esBancario(form.metodo) && (
-              <div>
-                <label htmlFor="abono-referencia" className="text-xs font-medium text-muted-foreground mb-1 block">Referencia del banco (opcional)</label>
-                <input id="abono-referencia" value={form.referencia} maxLength={120}
-                  onChange={e => setForm({ ...form, referencia: e.target.value })}
-                  placeholder="Nº de operación o concepto" className={inputClass} />
-              </div>
-            )}
-
-            <div>
-              <label className="text-xs font-medium text-muted-foreground mb-1 block">Notas</label>
-              <input value={form.notas} onChange={e => setForm({ ...form, notas: e.target.value })} placeholder="Primer plazo, segunda cuota, etc..." className={inputClass} />
-            </div>
-
-            {/* Qué documento sale al guardar, y por qué (CRM#1338, gemela CRM-ISEIE#952). */}
-            <DocumentoAlCobrar conversionId={conversion.id} importe={Number(form.importe)} fecha={form.fecha} />
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
-              <button type="submit" disabled={saving} className="h-8 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-                {saving ? 'Guardando...' : 'Registrar abono'}
-              </button>
-            </div>
-          </form>
-        </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Importe del abono (€)" required htmlFor="abono-importe">
+          <input id="abono-importe" type="number" step="0.01" min="0.01" max={pendiente} required data-autofocus
+            value={form.importe} onChange={e => setForm({ ...form, importe: e.target.value })}
+            placeholder={`Máximo ${formatCurrency(pendiente)}`} className={cn(inputClass, 'tabular-nums')} />
+        </Field>
+        <Field label="Fecha" htmlFor="abono-fecha">
+          <input id="abono-fecha" type="date" aria-label="Fecha del abono" value={form.fecha}
+            onChange={e => setForm({ ...form, fecha: e.target.value })} className={inputClass} />
+        </Field>
       </div>
-    </Portal>
+
+      <Field label="Forma de pago" htmlFor="abono-metodo">
+        <select id="abono-metodo" value={form.metodo} className={inputClass}
+          onChange={e => setForm({ ...form, metodo: e.target.value as MetodoPago | '' })}>
+          {FORMAS_DE_PAGO.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </select>
+      </Field>
+
+      {esBancario(form.metodo) && (
+        <Field label="Referencia del banco (opcional)" htmlFor="abono-referencia">
+          <input id="abono-referencia" value={form.referencia} maxLength={120}
+            onChange={e => setForm({ ...form, referencia: e.target.value })}
+            placeholder="Nº de operación o concepto" className={inputClass} />
+        </Field>
+      )}
+
+      <Field label="Notas" htmlFor="abono-notas">
+        <input id="abono-notas" value={form.notas} onChange={e => setForm({ ...form, notas: e.target.value })}
+          placeholder="Primer plazo, segunda cuota…" className={inputClass} />
+      </Field>
+
+      {/* Qué documento sale al guardar, y por qué (CRM#1338, gemela CRM-ISEIE#952). */}
+      <DocumentoAlCobrar conversionId={conversion.id} importe={Number(form.importe)} fecha={form.fecha} />
+    </Dialogo>
   );
 }
