@@ -80,7 +80,7 @@ export default function ToleranciaCuota() {
   }
 
   return (
-    <form onSubmit={guardar} className="inline-flex items-center gap-1.5 text-sm" data-recorrido="tolerancia-cuota">
+    <form onSubmit={guardar} className="relative inline-flex items-center gap-1.5 text-sm" data-recorrido="tolerancia-cuota">
       <label htmlFor={`${id}-t`} className="text-muted-foreground" title={ayuda}>Tolerancia<span className="sr-only"> de la cuota</span></label>
       <span className="relative">
         <input id={`${id}-t`} inputMode="decimal" value={texto} onChange={(e) => setTexto(e.target.value)}

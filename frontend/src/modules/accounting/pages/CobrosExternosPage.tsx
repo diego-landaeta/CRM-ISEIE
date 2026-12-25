@@ -113,7 +113,7 @@ function EnlazarAVenta({ alEnlazar, recorrido }: { alEnlazar: (conversionId: num
     <span className="inline-flex items-center gap-1" data-recorrido={recorrido}>
       <input value={venta} onChange={(e) => setVenta(e.target.value.replace(/\D/g, ''))} placeholder="Nº venta"
         className="h-7 w-20 rounded-[7px] border border-border bg-card px-2 text-sm" aria-label="Número de venta" />
-      <Button size="sm" disabled={!id || enviando}
+      <Button size="sm" variant="outline" disabled={!id || enviando}
         onClick={async () => { setEnviando(true); try { await alEnlazar(id); setVenta(''); } finally { setEnviando(false); } }}>
         Enlazar
       </Button>
@@ -295,8 +295,7 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
         <Seccion titulo="Subir un extracto" data-recorrido="banco-subir">
         <div className="space-y-2 text-sm">
           <p className="text-xs text-muted-foreground">
-            Norma 43 (AEB43, el fichero «Cuaderno 43» de la banca online) o el CSV de movimientos. Solo se leen los abonos.
-            Subir el mismo fichero dos veces no duplica nada, ni un extracto que se solapa con otro.
+            Fichero Norma 43 («Cuaderno 43») o CSV de movimientos. Solo se leen los abonos, y subirlo dos veces no duplica nada.
           </p>
           <label className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground ${!campus || subiendo ? 'opacity-50 pointer-events-none' : 'cursor-pointer'}`}>
             <UploadSimple size={14} weight="bold" /> {subiendo ? 'Subiendo…' : 'Elegir fichero'}
@@ -365,7 +364,7 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
                 ))}
                 <EnlazarAVenta alEnlazar={(v) => confirmar(m.id, v)} />
                 <button onClick={() => descartar(m.id)}
-                  className="h-7 rounded-[7px] border border-destructive/30 px-2.5 text-xs text-destructive hover:bg-destructive-soft">
+                  className="h-7 rounded-[7px] px-2.5 text-xs text-destructive hover:bg-destructive-soft">
                   Descartar
                 </button>
               </div>

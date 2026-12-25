@@ -195,7 +195,7 @@ describe('Finanzas › Impagos y suspensiones (#1028, gemela de CRM#1439)', () =
     pagina();
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
     fireEvent.change(screen.getByLabelText('Días hasta suspender'), { target: { value: '40' } });
-    fireEvent.change(screen.getByLabelText('Correo de facturación que ve el alumno'), { target: { value: 'no-es-correo' } });
+    fireEvent.change(screen.getByLabelText('Correo de facturación'), { target: { value: 'no-es-correo' } });
     expect(screen.getByRole('alert')).toHaveTextContent('Los días, de 1 a 30.');
     expect(screen.getByRole('alert')).toHaveTextContent('Ese correo no es válido.');
     expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
@@ -263,7 +263,7 @@ describe('que se entienda: cómo funciona, qué es cada cosa y su recorrido (CRM
     respuestas({});
     pagina();
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }));
-    fireEvent.change(screen.getByLabelText('Correo de facturación que ve el alumno'), { target: { value: 'cobros@ejemplo.test' } });
+    fireEvent.change(screen.getByLabelText('Correo de facturación'), { target: { value: 'cobros@ejemplo.test' } });
     await act(async () => { fireEvent.click(screen.getByTestId('ver-correo-alumno')); });
     const d = screen.getByTestId('correo-alumno');
     expect(red.get).toHaveBeenCalledWith('/impagos/ajustes/3/correo?tipo=suspendido&correo=cobros%40ejemplo.test');

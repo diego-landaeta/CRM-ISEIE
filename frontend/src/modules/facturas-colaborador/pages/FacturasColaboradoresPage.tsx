@@ -303,7 +303,7 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
   return (
     <div>
       <FilaFiltros etiqueta="Filtros del mes">
-        <div className="w-36 flex-none">
+        <div className="w-[10.5rem] flex-none">
           <input type="month" aria-label="Mes" value={periodo} onChange={(e) => esMes(e.target.value) && ponerPeriodo(e.target.value)} className={inputClass} />
         </div>
         {!empresa && (
@@ -357,22 +357,22 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
             <Tabla>
               <thead>
                 <tr>
-                  <Th className="px-2.5">Colaborador</Th><Th className="px-2.5">Área</Th><Th className="px-2.5">Empresa</Th>
-                  <Th numero className="px-2.5">Acordado</Th><Th className="px-2.5">Enlace</Th><Th className="px-2.5">Factura</Th>
-                  <Th numero className="px-2.5">Importe</Th><Th numero className="px-2.5">Diferencia</Th><Th className="px-2.5" />
+                  <Th className="px-2 2xl:px-2.5">Colaborador</Th><Th className="px-2 2xl:px-2.5">Área</Th><Th className="px-2 2xl:px-2.5">Empresa</Th>
+                  <Th numero className="px-2 2xl:px-2.5">Acordado</Th><Th className="px-2 2xl:px-2.5">Enlace</Th><Th className="px-2 2xl:px-2.5">Factura</Th>
+                  <Th numero className="px-2 2xl:px-2.5">Importe</Th><Th numero className="px-2 2xl:px-2.5 sm:max-2xl:hidden">Diferencia</Th><Th className="px-2 2xl:px-2.5" />
                 </tr>
               </thead>
               <tbody>
                 {datos.facturas.map((f) => (
                   <Fila key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
-                    <Td className={`px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-52 2xl:max-w-80" nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
-                    <Td className={`px-2.5 py-2 ${MOVIL.dato}`}>{AREA_ES[f.area]}</Td>
-                    <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={f.empresa}>{empresaCorta(f.empresa)}</Td>
-                    <Td numero className={`px-2.5 ${MOVIL.dato}`}><span className="sm:hidden">Acordado </span>{euros(f.importe_esperado, f.moneda)}</Td>
-                    <Td className={`px-2.5 py-2 text-xs text-muted-foreground whitespace-nowrap max-sm:[&_br]:hidden ${!f.abierto_at && !f.enviado_at ? MOVIL.fuera : ''}`}>
+                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-40 2xl:max-w-80" nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
+                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.dato}`}>{AREA_ES[f.area]}</Td>
+                    <Td className={`px-2 2xl:px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={f.empresa}>{empresaCorta(f.empresa)}</Td>
+                    <Td numero className={`px-2 2xl:px-2.5 ${MOVIL.dato}`}><span className="sm:hidden">Acordado </span>{euros(f.importe_esperado, f.moneda)}</Td>
+                    <Td className={`px-2 2xl:px-2.5 py-2 text-xs text-muted-foreground whitespace-nowrap max-sm:[&_br]:hidden ${!f.abierto_at && !f.enviado_at ? MOVIL.fuera : ''}`}>
                       {f.abierto_at ? <>Abierto <br />{diaMes(f.abierto_at)}</> : f.enviado_at ? <>Enviado <br />{diaMes(f.enviado_at)}</> : '—'}
                     </Td>
-                    <Td className="px-2.5 py-2">
+                    <Td className="px-2 2xl:px-2.5 py-2">
                       <Pildora estado={f.estado} />
                       {/* El PDF dice otra cifra que la escrita, o no se pudo leer (13/10): se dejó enviar y queda marcada. */}
                       <EtiquetaDelPdf f={f} />
@@ -395,12 +395,16 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
                         </div>
                       )}
                     </Td>
-                    <Td numero className={`px-2.5 ${MOVIL.cifra}`}>{euros(f.importe, f.moneda)}</Td>
-                    <Td numero className={`px-2.5 ${f.diferencia && Number(f.diferencia) !== 0 ? 'text-warning-soft-foreground font-semibold max-sm:text-xs' : MOVIL.fuera}`}>
+                    <Td numero className={`px-2 2xl:px-2.5 ${MOVIL.cifra}`}>{euros(f.importe, f.moneda)}
+                      {f.diferencia && Number(f.diferencia) !== 0 && (
+                        <div className="hidden text-xs font-medium text-warning-soft-foreground sm:max-2xl:block" title="Diferencia con lo acordado">{Number(f.diferencia) > 0 ? '+' : ''}{euros(f.diferencia, f.moneda)}</div>
+                      )}
+                    </Td>
+                    <Td numero className={`px-2 2xl:px-2.5 sm:max-2xl:hidden ${f.diferencia && Number(f.diferencia) !== 0 ? 'text-warning-soft-foreground font-semibold max-sm:text-xs' : MOVIL.fuera}`}>
                       <span className="sm:hidden">Diferencia </span>
                       {f.diferencia === null ? '—' : euros(f.diferencia, f.moneda)}
                     </Td>
-                    <Td className={`px-2.5 py-2 ${MOVIL.acciones}`}>
+                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.acciones}`}>
                       <div className="flex justify-end gap-0.5">
                         {f.nombre_original && (
                           <Button variant="ghost" size="sm" className="px-2" title="Ver el archivo" aria-label="Ver el archivo" onClick={() => verArchivo(f)}><ACCION.archivo.Icono size={15} /></Button>

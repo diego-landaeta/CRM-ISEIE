@@ -136,8 +136,13 @@ function ComoFunciona() {
 function LeyendaAjustes() {
   return (
     <li className="px-4 lg:px-6 py-3 text-xs text-muted-foreground bg-muted/30" data-testid="leyenda-ajustes">
+      <details>
+      <summary className="cursor-pointer select-none font-medium text-foreground">Qué hace cada ajuste</summary>
+      <div className="mt-2">
       <p><strong className="text-foreground">Apagado:</strong> no avisa ni suspende. <strong className="text-foreground">Solo avisos:</strong> avisa a la comercial el día que vence, pero nunca suspende. <strong className="text-foreground">Suspender en Moodle:</strong> avisa y, pasados los días de margen, suspende.</p>
       <p className="mt-1"><strong className="text-foreground">Días hasta suspender:</strong> el margen desde que vence la cuota. <strong className="text-foreground">Máximo al día:</strong> cuántas suspensiones como mucho en un día, por si algo fallara. <strong className="text-foreground">Correo de facturación:</strong> el que sale en el correo que recibe el alumno, para que escriba ahí. <strong className="text-foreground">Ver el correo:</strong> cómo le llega al alumno el día que se le suspende y el día que vuelve a entrar.</p>
+      </div>
+      </details>
     </li>
   );
 }
@@ -193,8 +198,8 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
 
   return (
     <li className="px-4 lg:px-6 py-3 text-sm" data-testid="ajuste-campus">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); if (modo === 'suspender' && a.modo !== 'suspender') setConfirmar(true); else guardar(); }}>
-        <div className="min-w-[9rem]">
+      <form className="flex flex-wrap items-end gap-x-2 gap-y-3" onSubmit={(e) => { e.preventDefault(); if (modo === 'suspender' && a.modo !== 'suspender') setConfirmar(true); else guardar(); }}>
+        <div className="w-full sm:w-32 2xl:w-52">
           <p className="font-semibold">{a.campus}</p>
           <p className="text-xs text-muted-foreground">
             {a.modo === 'suspender' && a.desde ? `Suspende desde el ${formatDate(a.desde)}` : MODO_TEXTO[a.modo]}
@@ -204,25 +209,26 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
         <div>
           <label htmlFor={`${base}-m`} className="block text-xs text-muted-foreground mb-0.5">Qué hace</label>
           <select id={`${base}-m`} value={modo} onChange={(e) => setModo(e.target.value as Modo)}
-            className="h-9 rounded-md border border-border bg-card px-2 text-sm">
+            className="h-8 rounded-md border border-border bg-card px-2 text-sm">
             {(Object.keys(MODO_TEXTO) as Modo[]).map((m) => <option key={m} value={m}>{MODO_TEXTO[m]}</option>)}
           </select>
         </div>
         <div>
           <label htmlFor={`${base}-d`} className="block text-xs text-muted-foreground mb-0.5">Días hasta suspender</label>
           <input id={`${base}-d`} inputMode="numeric" value={diasG} onChange={(e) => setDiasG(e.target.value)} aria-invalid={diasMal || undefined}
-            className="h-9 w-20 rounded-md border border-border bg-card px-2 text-sm tabular-nums" />
+            className="h-8 w-20 rounded-md border border-border bg-card px-2 text-sm tabular-nums" />
         </div>
         <div>
           <label htmlFor={`${base}-t`} className="block text-xs text-muted-foreground mb-0.5">Máximo al día</label>
           <input id={`${base}-t`} inputMode="numeric" value={tope} onChange={(e) => setTope(e.target.value)} aria-invalid={topeMal || undefined}
-            className="h-9 w-20 rounded-md border border-border bg-card px-2 text-sm tabular-nums" />
+            className="h-8 w-20 rounded-md border border-border bg-card px-2 text-sm tabular-nums" />
         </div>
-        <div className="flex-1 min-w-[14rem]">
-          <label htmlFor={`${base}-c`} className="block text-xs text-muted-foreground mb-0.5">Correo de facturación que ve el alumno</label>
+        <div className="flex-1 min-w-[10rem]">
+          <label htmlFor={`${base}-c`} className="block text-xs text-muted-foreground mb-0.5">Correo de facturación</label>
           <input id={`${base}-c`} type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-invalid={correoMal || undefined}
-            placeholder={a.correo_sociedad ? `${a.correo_sociedad} (el de la sociedad)` : 'facturacion@…'}
-            className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm" />
+            placeholder={a.correo_sociedad || 'facturacion@…'}
+            title={a.correo_sociedad ? `Lo ve el alumno. Vacío, sale el de la sociedad: ${a.correo_sociedad}` : 'Lo ve el alumno en el correo que recibe'}
+            className="h-8 w-full rounded-md border border-border bg-card px-2 text-sm" />
         </div>
         <button type="submit" disabled={!cambiado || diasMal || topeMal || correoMal || guardando}
           className="h-8 rounded-[7px] border border-primary bg-primary px-3 text-sm font-medium text-primary-foreground disabled:border-border disabled:bg-card disabled:text-muted-foreground">
