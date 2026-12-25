@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { ArrowClockwise, FileText } from '@phosphor-icons/react';
+import { ArrowClockwise, FileText, X } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import EmptyState from '@/shared/components/ui/EmptyState';
@@ -169,7 +169,7 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
               options={[{ value: '', label: 'Todas las empresas' }, ...empresas.map((e) => ({ value: String(e.id), label: e.razon_social }))]} />
           </div>
         )}
-        <div className="w-36 flex-none">
+        <div className="w-[10.5rem] flex-none">
           <input type="month" aria-label="Mes" value={periodo} title="Vacío: todos los meses"
             onChange={(e) => (e.target.value === '' || esMes(e.target.value)) && setPeriodo(e.target.value)} className={inputClass} />
         </div>
@@ -181,7 +181,7 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
               { value: 'no_cuadra', label: 'No cuadra' },
             ]} />
         </div>
-        {periodo && <Button variant="ghost" size="sm" onClick={() => setPeriodo('')}>Todos los meses</Button>}
+        {periodo && <Button variant="ghost" size="sm" className="px-2" onClick={() => setPeriodo('')} aria-label="Todos los meses" title="Todos los meses"><X size={14} /></Button>}
         {filtroQuien}
         {conCasillas && marcadas.size > 0 && (
           <Button size="sm" className="sm:ml-auto" onClick={() => setPagar(filas.filter((f) => marcadas.has(f.id)))}>

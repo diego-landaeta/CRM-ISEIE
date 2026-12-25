@@ -68,7 +68,7 @@ export default function MiFacturaPage() {
                   <p className="text-xs text-muted-foreground">
                     {m.recibida
                       ? `Recibida · ${m.recibida.numero_recepcion} · ${euros(m.recibida.importe, m.moneda)}`
-                      : m.importe_acordado !== null ? `Acordado: ${euros(m.importe_acordado, m.moneda)}` : 'Sin importe acordado'}
+                      : m.importe_acordado !== null ? `Acordado${m.cobro ? ' (base, sin IVA ni IRPF)' : ''}: ${euros(m.importe_acordado, m.moneda)}` : 'Sin importe acordado'}
                   </p>
                 </div>
                 <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${ESTADO[m.estado].clase}`}>
@@ -116,6 +116,7 @@ export default function MiFacturaPage() {
               {!m.recibida && m.estado !== 'sin_factura' && m.estado !== 'anulada' && m.estado !== 'caducado' && (
                 <div className={abierta === m.id ? 'border-t border-border/60 px-4 py-4 lg:px-6' : 'hidden'}>
                   <SubirFactura
+                    sinCabecera
                     factura={m}
                     alSubir={async (archivo, importe, numero, desglose) => {
                       const r = await facturasColaboradorApi.subirMia(m.id!, archivo, importe, numero, desglose);

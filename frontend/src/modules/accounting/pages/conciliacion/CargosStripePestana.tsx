@@ -46,6 +46,11 @@ const POR: Record<Por, string> = {
   pagador: 'otro pagador de la ficha',
   cuota: 'una cuota pendiente del mismo importe (otra persona en la tarjeta: compruébalo)',
 };
+/** El mismo nombre con otra tilde, mayúscula o espacio de más es el mismo alumno. */
+const mismoNombre = (a?: string | null, b?: string | null) => {
+  const n = (s?: string | null) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  return !!n(a) && n(a) === n(b);
+};
 const nombreMes = (m: string) => {
   const [a, n] = m.split('-').map(Number);
   const t = new Date(a, n - 1, 1).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
@@ -153,7 +158,7 @@ export default function CargosStripePestana() {
         title="Cargos de Stripe"
         subtitle="Lo cobrado en Stripe que no está en ningún cobro del CRM, por campus y por mes: enlázalo con su cobro, apúntalo en la venta del alumno o crea la venta."
         actions={r && r.seguros > 0 && unCampus ? (
-          <Button onClick={() => setPreguntarSeguros(true)}>Enlazar todos los seguros ({r.seguros})</Button>
+          <Button onClick={() => setPreguntarSeguros(true)} aria-label={`Enlazar todos los seguros (${r.seguros})`}>Enlazar <span className="mx-1 max-sm:hidden">todos los</span> seguros ({r.seguros})</Button>
         ) : undefined}
       />
 
@@ -207,18 +212,17 @@ export default function CargosStripePestana() {
 
       <ul className="divide-y divide-border/60 border-b border-border bg-card empty:hidden">
         {filas.map((c) => (
-          <li key={c.id} className="grid gap-x-8 gap-y-2.5 px-4 py-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-6">
-            <div className="flex items-start gap-x-4">
+          <li key={c.id} className="grid grid-cols-1 gap-x-8 gap-y-3 px-4 py-3.5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:px-6">
+            <div className="flex min-w-0 items-start gap-x-4">
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium break-words">{c.customer_name || c.customer_email || 'Cliente sin nombre'}</p>
-                <p className="text-xs text-muted-foreground break-all">
-                  {c.customer_name && c.customer_email ? `${c.customer_email} · ` : ''}{formatDate(c.fecha)} · {c.proyecto}
-                </p>
-                <p className="text-xs text-muted-foreground break-all">{c.stripe_id}{c.description ? ` · ${c.description}` : ''}</p>
+                <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]" title={c.customer_name || c.customer_email || undefined}>{c.customer_name || c.customer_email || 'Cliente sin nombre'}</p>
+                <p className="text-xs text-muted-foreground">{formatDate(c.fecha)} · {c.proyecto}</p>
+                {c.customer_name && c.customer_email && <p className="truncate text-xs text-muted-foreground" title={c.customer_email}>{c.customer_email}</p>}
+                <p className="truncate text-xs text-muted-foreground" title={`${c.stripe_id}${c.description ? ` · ${c.description}` : ''}`}>{c.description ? `${c.description} · ` : ''}{c.stripe_id}</p>
               </div>
               <div className="flex-none text-right">
                 <p className="text-sm font-semibold tabular-nums">{formatCurrency(c.importe)}</p>
-                {c.seguro && <span className="inline-block mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-success-soft text-success-soft-foreground">Seguro</span>}
+                {c.seguro && <span className="inline-block mt-0.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-success-soft text-success-soft-foreground">Seguro</span>}
               </div>
             </div>
 
@@ -228,10 +232,10 @@ export default function CargosStripePestana() {
                   <p className="text-xs font-medium text-muted-foreground">{c.cobros.length === 1 ? 'Su cobro en el CRM' : `${c.cobros.length} cobros posibles: elige el suyo`}</p>
                   {c.cobros.map((cp) => (
                     <div key={cp.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
                         <span className="tabular-nums font-medium">{formatCurrency(cp.importe)}</span> del {formatDate(cp.fecha)}
-                        {' · '}<Link to={`/ventas/${cp.conversion_id}`} className="text-primary hover:underline">{cp.alumno || `Venta ${cp.conversion_id}`}</Link>
-                        {cp.programa && <span className="text-muted-foreground"> · {cp.programa}</span>}
+                        {' · '}<Link to={`/ventas/${cp.conversion_id}`} className="text-primary hover:underline">{cp.programa && mismoNombre(cp.alumno, c.customer_name) ? cp.programa : cp.alumno || `Venta ${cp.conversion_id}`}</Link>
+                        {cp.programa && !mismoNombre(cp.alumno, c.customer_name) && <span className="text-muted-foreground"> · {cp.programa}</span>}
                         <span className={`block text-xs ${cp.por === 'importe' ? 'text-warning-soft-foreground font-medium' : 'text-muted-foreground'}`}
                           data-testid={cp.por === 'importe' ? 'casa-por-importe' : undefined}>
                           Casa por {POR[cp.por]}{cp.factura_codigo ? ` · factura ${cp.factura_codigo}` : ' · sin factura'}
@@ -249,31 +253,32 @@ export default function CargosStripePestana() {
                   <p className="text-xs font-medium text-muted-foreground">Sin cobro que case. {c.ventas.every((v) => v.por === 'cuota')
                     ? (c.ventas.length === 1 ? 'Venta probable, por su cuota pendiente:' : 'Ventas probables, por su cuota pendiente:')
                     : (c.ventas.length === 1 ? 'Venta del alumno:' : 'Ventas del alumno:')}</p>
-                  {c.ventas.map((v) => (
+                  {c.ventas.map((v, i) => (
                     <div key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                      <div className="min-w-0 flex-1">
-                        <Link to={`/ventas/${v.id}`} className="text-primary hover:underline">{v.alumno || `Venta ${v.id}`}</Link>
-                        {v.programa && <span className="text-muted-foreground"> · {v.programa}</span>}
+                      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+                        <Link to={`/ventas/${v.id}`} className="text-primary hover:underline">{v.programa && mismoNombre(v.alumno, c.customer_name) ? v.programa : v.alumno || `Venta ${v.id}`}</Link>
+                        {v.programa && !mismoNombre(v.alumno, c.customer_name) && <span className="text-muted-foreground"> · {v.programa}</span>}
                         <span className="block text-xs text-muted-foreground tabular-nums">
                           Total {formatCurrency(v.total)} · pendiente {formatCurrency(v.pendiente)} · casa por {POR[v.por]}
                         </span>
                       </div>
-                      <Button variant="outline" size="sm" onClick={() => setApuntar({ cargo: c, venta: v })} disabled={ocupado === c.id}>Apuntar el cobro en esa venta</Button>
+                      <div className="flex items-center gap-1.5 sm:flex-row-reverse">
+                        <Button variant="outline" size="sm" onClick={() => setApuntar({ cargo: c, venta: v })} disabled={ocupado === c.id} aria-label="Apuntar el cobro en esa venta">Apuntar el cobro</Button>
+                        {i === c.ventas.length - 1 && (
+                          <Button variant="ghost" size="sm" onClick={() => setCrear(c)} disabled={ocupado === c.id} title="Es otra compra: crear la venta">Crear otra venta</Button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </>
               )}
 
-              {c.cobros.length === 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {c.ventas.length === 0 && (
-                    <p className="text-xs text-muted-foreground flex-1 min-w-[12rem]">
-                      {c.ficha ? `${c.ficha.nombre} tiene ficha, pero ninguna venta.` : 'Este alumno no tiene ficha ni venta en el CRM.'}
-                    </p>
-                  )}
-                  <Button variant={c.ventas.length === 0 ? 'outline' : 'ghost'} size="sm" className={c.ventas.length === 0 ? undefined : '-ml-2.5'} onClick={() => setCrear(c)} disabled={ocupado === c.id}>
-                    {c.ventas.length === 0 ? 'Crear la venta' : 'Es otra compra: crear la venta'}
-                  </Button>
+              {c.cobros.length === 0 && c.ventas.length === 0 && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <p className="basis-full text-xs text-muted-foreground sm:flex-1 sm:basis-0">
+                    {c.ficha ? `${c.ficha.nombre} tiene ficha, pero ninguna venta.` : 'Este alumno no tiene ficha ni venta en el CRM.'}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => setCrear(c)} disabled={ocupado === c.id}>Crear la venta</Button>
                 </div>
               )}
             </div>

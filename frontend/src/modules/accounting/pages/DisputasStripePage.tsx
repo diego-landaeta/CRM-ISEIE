@@ -383,7 +383,7 @@ export default function DisputasStripePage() {
                   <th className="px-3 py-2 font-medium">Cliente</th>
                   <th className="px-3 py-2 font-medium text-right">Importe</th>
                   <th className="px-3 py-2 font-medium">Estado</th>
-                  <th className="px-3 py-2 font-medium">Responder antes de</th>
+                  <th className="px-3 py-2 font-medium">Plazo</th>
                   <th className="px-3 py-2 font-medium">{vista === 'empresa' ? 'Campus · venta' : 'Venta'}</th>
                   <th className="px-3 py-2 font-medium">Lo lleva</th>
                   <th className="px-3 py-2 font-medium"><span className="sr-only">Stripe</span></th>
@@ -396,7 +396,7 @@ export default function DisputasStripePage() {
                     <tr key={`${d.project_id}-${d.dispute_id}`} className="border-t border-border align-top">
                       {/* La fecha va con el importe y el motivo con el estado: con nueve columnas, «Gestionar» y «Stripe» quedaban fuera a 1280. */}
                       <td className={`px-3 py-2 ${MOVIL.nombre}`}>
-                        <Persona nombre={d.customer_name || d.customer_email} debajo={d.customer_name ? d.customer_email : undefined} anchoClassName="max-w-full sm:max-w-48" />
+                        <Persona nombre={d.customer_name || d.customer_email} debajo={d.customer_name ? d.customer_email : undefined} anchoClassName="max-w-full sm:max-w-40 2xl:max-w-64" />
                       </td>
                       <td className={`px-3 py-2 text-right tabular-nums whitespace-nowrap ${MOVIL.cifra}`}>
                         {dinero(d.amount, d.currency)}
@@ -407,7 +407,7 @@ export default function DisputasStripePage() {
                         <span className="mt-0.5 block max-w-48 text-xs text-muted-foreground">{MOTIVOS[d.reason || ''] || d.reason || '—'}</span>
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap"><Plazo f={d.evidence_due_by} /></td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 sm:min-w-40">
                         {vista === 'empresa' && <span className="block">{d.proyecto}</span>}
                         {d.conversion_id
                           ? <Link to={`/ventas/${d.conversion_id}`} className="text-primary hover:underline">Venta {d.conversion_id}{d.formacion ? ` · ${d.formacion}` : ''}</Link>
@@ -459,5 +459,5 @@ export default function DisputasStripePage() {
       )}
       {verAvisos && <DisputasAvisosDialog puedeCambiar={can('stripe.avisos_disputas')} onClose={() => setVerAvisos(false)} />}
     </Pantalla>
-  );;
+  );
 }
