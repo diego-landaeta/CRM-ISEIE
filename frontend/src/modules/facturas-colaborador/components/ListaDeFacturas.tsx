@@ -173,7 +173,8 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
           <input type="month" aria-label="Mes" value={periodo} title="Vacío: todos los meses"
             onChange={(e) => (e.target.value === '' || esMes(e.target.value)) && setPeriodo(e.target.value)} className={inputClass} />
         </div>
-        <div className="w-36 flex-none">
+        {periodo && <Button variant="ghost" size="sm" className="px-2" onClick={() => setPeriodo('')} aria-label="Todos los meses" title="Todos los meses"><X size={14} /></Button>}
+        <div className="w-40 flex-none">
           <Select<string> value={estado} onChange={setEstado} ariaLabel="Estado"
             options={[
               { value: '', label: 'Todos los estados' },
@@ -181,7 +182,6 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
               { value: 'no_cuadra', label: 'No cuadra' },
             ]} />
         </div>
-        {periodo && <Button variant="ghost" size="sm" className="px-2" onClick={() => setPeriodo('')} aria-label="Todos los meses" title="Todos los meses"><X size={14} /></Button>}
         {filtroQuien}
         {conCasillas && marcadas.size > 0 && (
           <Button size="sm" className="sm:ml-auto" onClick={() => setPagar(filas.filter((f) => marcadas.has(f.id)))}>
@@ -235,12 +235,12 @@ export default function ListaDeFacturas({ vista, empresas, empresa, quien: quien
                     <Td className={`px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-52 2xl:max-w-80" nombre={f.colaborador_nombre}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
                     <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={f.empresa}>{empresaCorta(f.empresa)}</Td>
                     <Td className={`px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`}>{nombreDelMes(f.periodo)}</Td>
-                    <Td className="px-2.5 py-2">
+                    <Td className="px-2.5 py-2 max-sm:!flex max-sm:basis-full max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2">
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${ESTADO[f.estado].clase}`}>{ESTADO[f.estado].rotulo}</span>
                       {/* «No cuadra» (el PDF dice otra cifra que la escrita) o «PDF sin leer» (13/10). */}
                       <EtiquetaDelPdf f={f} />
                       {f.numero_recepcion && (
-                        <div className="text-xs text-muted-foreground mt-0.5 whitespace-nowrap">{f.numero_recepcion}<br />{fechaHora(f.subida_at)}</div>
+                        <div className="text-xs text-muted-foreground mt-0.5 whitespace-nowrap">{f.numero_recepcion}<span className="sm:hidden"> · </span><br className="max-sm:hidden" />{fechaHora(f.subida_at)}</div>
                       )}
                     </Td>
                     <Td numero className={`px-2.5 ${MOVIL.cifra}`}>{euros(f.importe, f.moneda)}</Td>

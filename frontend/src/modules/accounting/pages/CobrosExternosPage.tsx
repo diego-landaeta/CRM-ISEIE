@@ -289,6 +289,15 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
     }
   }
 
+  // El último extracto, a la vista; los anteriores, plegados.
+  const lineaExtracto = (x: (typeof extractos)[number]) => (
+    <p key={x.id}>
+      {formatDateShort(x.created_at)} · {x.nombre_fichero || x.formato.toUpperCase()} {x.cuenta ? `(${x.cuenta})` : ''} ·
+      {' '}{x.abonos_nuevos} {Number(x.abonos_nuevos) === 1 ? 'abono nuevo' : 'abonos nuevos'}, {x.enlazados} registrados, {x.a_revisar} a revisar
+      {x.subido_por_nombre ? ` · ${x.subido_por_nombre}` : ''}
+    </p>
+  );
+
   return (
     <div>
       {puedeEditar && (
@@ -304,15 +313,15 @@ function PestanaBanco({ qs, campus, puedeEditar }: { qs: (e?: Record<string, str
           </label>
           {!campus && <p className="text-xs text-warning-soft-foreground">Elige un campus arriba: el extracto se sube a un campus.</p>}
           {!!extractos.length && (
-            <ul className="space-y-0.5 pt-2 text-xs text-muted-foreground">
-              {extractos.slice(0, 5).map((x) => (
-                <li key={x.id}>
-                  {formatDateShort(x.created_at)} · {x.nombre_fichero || x.formato.toUpperCase()} {x.cuenta ? `(${x.cuenta})` : ''} ·
-                  {' '}{x.abonos_nuevos} {Number(x.abonos_nuevos) === 1 ? 'abono nuevo' : 'abonos nuevos'}, {x.enlazados} registrados, {x.a_revisar} a revisar
-                  {x.subido_por_nombre ? ` · ${x.subido_por_nombre}` : ''}
-                </li>
-              ))}
-            </ul>
+            <div className="pt-2 text-xs text-muted-foreground">
+              {lineaExtracto(extractos[0])}
+              {extractos.length > 1 && (
+                <details>
+                  <summary className="mt-1 cursor-pointer select-none font-medium text-foreground">Ver los anteriores</summary>
+                  <div className="mt-1 space-y-1">{extractos.slice(1, 5).map(lineaExtracto)}</div>
+                </details>
+              )}
+            </div>
           )}
         </div>
         </Seccion>

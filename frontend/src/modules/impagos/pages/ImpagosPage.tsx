@@ -223,7 +223,7 @@ function AjusteFila({ a, puedeCambiar, onGuardado }: { a: AjusteCampus; puedeCam
           <input id={`${base}-t`} inputMode="numeric" value={tope} onChange={(e) => setTope(e.target.value)} aria-invalid={topeMal || undefined}
             className="h-8 w-20 rounded-md border border-border bg-card px-2 text-sm tabular-nums" />
         </div>
-        <div className="flex-1 min-w-[10rem]">
+        <div className="flex-1 min-w-[12rem] sm:min-w-[10rem]">
           <label htmlFor={`${base}-c`} className="block text-xs text-muted-foreground mb-0.5">Correo de facturación</label>
           <input id={`${base}-c`} type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} aria-invalid={correoMal || undefined}
             placeholder={a.correo_sociedad || 'facturacion@…'}
