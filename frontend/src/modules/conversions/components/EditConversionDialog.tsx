@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { X, PencilSimple } from '@phosphor-icons/react';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { cn } from '@/shared/lib/utils';
+import { inputClass } from '@/shared/lib/ui';
 import { conversionsApi, type Conversion } from '../api/conversions.api';
 import { toast } from '@/shared/hooks/useToast';
 import { formatCurrency } from '@/shared/lib/format';
@@ -117,103 +120,49 @@ export default function EditConversionDialog({ conversion, onClose, onSaved }: P
   const pagado = Number(conversion.importe_pagado || 0);
 
   return (
-    <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
-      <div role="dialog" className="relative bg-card sm:rounded-lg border border-border w-full max-w-lg flex flex-col max-h-[90vh]">
-        <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-          <div className="w-9 h-9 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-            <PencilSimple size={18} weight="regular" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-base">Editar conversión</h3>
-            <p className="text-xs text-muted-foreground">
-              Corrige importe, producto, fechas o método de pago.
-              {pagado > 0 && <span className="block mt-0.5">Ya cobrado: <strong>{formatCurrency(pagado)}</strong> (el nuevo total no puede ser menor).</span>}
-            </p>
-          </div>
-          <button onClick={onClose} className="p-1 text-muted-foreground hover:text-foreground"><X size={18} /></button>
-        </div>
-
-        <div className="p-5 space-y-3 overflow-y-auto">
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground mb-1 block">Producto contratado *</label>
-            <input
-              value={producto}
-              onChange={(e) => setProducto(e.target.value)}
-              className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1 block">Importe total (€)</label>
-              <input
-                type="number" step="0.01" min={0}
-                value={importeTotal}
-                onChange={(e) => setImporteTotal(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm tabular-nums"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Pagado: {formatCurrency(pagado)} · Pendiente actual: {formatCurrency((Number(importeTotal) || 0) - pagado)}
-              </p>
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1 block">Método de pago</label>
-              <select
-                value={metodoPago}
-                onChange={(e) => setMetodoPago(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
-              >
-                {METODOS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1 block">Fecha de la venta</label>
-              <input
-                type="date" value={fechaConversion}
-                onChange={(e) => setFechaConversion(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1 block">Fecha compromiso pago</label>
-              <input
-                type="date" value={fechaCompromiso}
-                onChange={(e) => setFechaCompromiso(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
-              />
-            </div>
-          </div>
-
-          <FechaInicioCurso id="editar-venta-fecha-inicio" value={fechaInicio} onChange={setFechaInicio}
-            required={exigeFechaInicio || Boolean((conversion.fecha_inicio || '').slice(0, 10))}
-            hint="Opcional: el producto no tiene curso de Moodle." />
-
-          <div>
-            <label className="text-xs font-semibold text-muted-foreground mb-1 block">Notas</label>
-            <textarea
-              value={notas} onChange={(e) => setNotas(e.target.value)}
-              rows={3}
-              placeholder="Beca 30%, acuerdo especial, etc."
-              className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
-          <button onClick={onClose} disabled={saving}
-            className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
-            Cancelar
-          </button>
-          <button onClick={handleSave} disabled={saving}
-            className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-            {saving ? 'Guardando…' : 'Guardar cambios'}
-          </button>
-        </div>
+    <Dialogo
+      open
+      onClose={onClose}
+      bloqueado={saving}
+      ancho="lg"
+      titulo="Editar conversión"
+      ayuda={pagado > 0
+        ? <>Ya cobrado: <span className="font-medium text-foreground tabular-nums">{formatCurrency(pagado)}</span>. El nuevo total no puede ser menor.</>
+        : 'Corrige el importe, el producto, las fechas o el método de pago.'}
+      accion={{ texto: saving ? 'Guardando…' : 'Guardar cambios', onClick: handleSave, disabled: saving }}
+    >
+      <Field label="Producto contratado" required htmlFor="editar-venta-producto">
+        <input id="editar-venta-producto" value={producto} onChange={(e) => setProducto(e.target.value)} className={inputClass} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-3">
+        <Field label="Importe total (€)" htmlFor="editar-venta-importe"
+          hint={`Pagado: ${formatCurrency(pagado)} · Pendiente: ${formatCurrency((Number(importeTotal) || 0) - pagado)}`}>
+          <input id="editar-venta-importe" type="number" step="0.01" min={0} value={importeTotal}
+            onChange={(e) => setImporteTotal(e.target.value)} className={cn(inputClass, 'tabular-nums')} />
+        </Field>
+        <Field label="Método de pago" htmlFor="editar-venta-metodo">
+          <select id="editar-venta-metodo" value={metodoPago} onChange={(e) => setMetodoPago(e.target.value)} className={inputClass}>
+            {METODOS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+          </select>
+        </Field>
       </div>
-    </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Fecha de la venta" htmlFor="editar-venta-fecha">
+          <input id="editar-venta-fecha" type="date" value={fechaConversion} onChange={(e) => setFechaConversion(e.target.value)} className={inputClass} />
+        </Field>
+        <Field label="Fecha compromiso pago" htmlFor="editar-venta-compromiso">
+          <input id="editar-venta-compromiso" type="date" value={fechaCompromiso} onChange={(e) => setFechaCompromiso(e.target.value)} className={inputClass} />
+        </Field>
+      </div>
+
+      <FechaInicioCurso id="editar-venta-fecha-inicio" value={fechaInicio} onChange={setFechaInicio}
+        required={exigeFechaInicio || Boolean((conversion.fecha_inicio || '').slice(0, 10))}
+        hint="Opcional: el producto no tiene curso de Moodle." />
+
+      <Field label="Notas" htmlFor="editar-venta-notas">
+        <textarea id="editar-venta-notas" value={notas} onChange={(e) => setNotas(e.target.value)} rows={3}
+          placeholder="Beca 30 %, acuerdo especial…" className={cn(inputClass, 'h-auto resize-none py-2')} />
+      </Field>
+    </Dialogo>
   );
 }

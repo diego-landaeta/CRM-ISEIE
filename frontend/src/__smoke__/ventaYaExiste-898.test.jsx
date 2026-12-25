@@ -34,7 +34,8 @@ describe('aviso de venta ya existente', () => {
   it('enseña el total y lo pendiente, y primero «Apuntar el cobro en esa venta»', () => {
     render(<MemoryRouter><VentaYaExisteAviso venta={VENTA} onCancelar={vi.fn()} onCrearIgualmente={vi.fn()} /></MemoryRouter>);
     expect(screen.getByText('Este alumno ya tiene una venta de este programa')).toBeInTheDocument();
-    expect(screen.getByText(/total 900,00\s€, pendiente 600,00\s€/)).toBeInTheDocument();
+    expect(screen.getByText(/300,00\s€ de 900,00\s€/)).toBeInTheDocument();
+    expect(screen.getByText(/^600,00\s€$/)).toBeInTheDocument();
     const botones = screen.getAllByRole('button').map((b) => b.textContent);
     expect(botones.indexOf('Apuntar el cobro en esa venta')).toBeLessThan(botones.indexOf('Crear otra venta igualmente'));
     expect(screen.getByText('Ver esa venta').getAttribute('href')).toBe('/ventas/41');
