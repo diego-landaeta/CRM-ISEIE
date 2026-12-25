@@ -132,7 +132,7 @@ export default function LeadEmailDialog({
             <EnvelopeSimple size={16} weight="duotone" className="text-primary shrink-0" />
             <div className="min-w-0">
               <h2 id="lead-email-title" className="font-semibold text-sm">Enviar email</h2>
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-xs text-muted-foreground truncate">
                 {leadName ? `${leadName} · ` : ''}{leadEmail || 'Sin email'}
               </p>
             </div>
@@ -172,7 +172,7 @@ export default function LeadEmailDialog({
                 disabled={renderingTemplate || sending || !leadEmail}
               />
               {renderingTemplate && (
-                <p className="text-[10px] text-muted-foreground mt-1">Aplicando plantilla…</p>
+                <p className="text-xs text-muted-foreground mt-1">Aplicando plantilla…</p>
               )}
             </div>
           )}
@@ -200,7 +200,7 @@ export default function LeadEmailDialog({
               disabled={sending || !leadEmail}
               className="w-full px-3 py-2 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all disabled:opacity-50 font-mono leading-relaxed"
             />
-            <p className="text-[10px] text-muted-foreground mt-1 tabular-nums">
+            <p className="text-xs text-muted-foreground mt-1 tabular-nums">
               {body.length} / 50000
             </p>
           </div>
@@ -211,7 +211,7 @@ export default function LeadEmailDialog({
             type="button"
             onClick={onClose}
             disabled={sending}
-            className="inline-flex items-center justify-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -219,7 +219,7 @@ export default function LeadEmailDialog({
             type="button"
             onClick={send}
             disabled={sending || !leadEmail || !subject.trim() || !body.trim()}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <PaperPlaneTilt size={14} weight="bold" />
             {sending ? 'Enviando…' : 'Enviar'}

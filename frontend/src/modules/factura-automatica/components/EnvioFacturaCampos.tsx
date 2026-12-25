@@ -106,14 +106,14 @@ export default function EnvioFacturaCampos({
           ))}
         </div>
       </div>
-      <p className="text-[12px] text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {value.auto
           ? 'La factura sale sola cuando el alumno da sus datos fiscales (o a los 7 días con su ficha) y le llega en PDF a este correo.'
           : <><strong className="text-warning-soft-foreground">No se le escribe al alumno.</strong> La factura sale igual con los datos de su ficha y queda «Por enviar»: se manda con el botón «Enviar factura».</>}
       </p>
 
       <div className="space-y-1">
-        <label htmlFor={`${idBase}-email`} className="block text-[12px] font-semibold">
+        <label htmlFor={`${idBase}-email`} className="block text-xs font-semibold">
           Enviar a este correo <span className="font-normal text-muted-foreground">(el formulario de datos fiscales{value.auto ? ' y el PDF' : ''})</span>
         </label>
         {value.editando ? (
@@ -124,7 +124,7 @@ export default function EnvioFacturaCampos({
               placeholder="nombre@dominio.com"
               className={`${inputClass} flex-1 min-w-[12rem]`} />
             <button type="button" onClick={confirmar}
-              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-1">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold inline-flex items-center gap-1">
               <CheckCircle size={14} weight="bold" /> Confirmar
             </button>
           </div>
@@ -134,23 +134,23 @@ export default function EnvioFacturaCampos({
               {correo || <span className="text-muted-foreground whitespace-normal">{textoSinCorreo}</span>}
             </output>
             {value.confirmado
-              ? <span className="text-[11px] font-semibold text-success inline-flex items-center gap-1"><CheckCircle size={12} weight="bold" /> Confirmado</span>
+              ? <span className="text-xs font-semibold text-success inline-flex items-center gap-1"><CheckCircle size={12} weight="bold" /> Confirmado</span>
               : (
                 <button type="button" onClick={confirmar}
-                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold inline-flex items-center gap-1">
+                  className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold inline-flex items-center gap-1">
                   <CheckCircle size={13} weight="bold" /> Confirmar
                 </button>
               )}
             <button type="button" onClick={editar}
-              className="h-8 px-3 rounded-md border border-border bg-card text-[12px] font-semibold hover:bg-muted inline-flex items-center gap-1">
+              className="h-8 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:bg-muted inline-flex items-center gap-1">
               <PencilSimple size={13} weight="bold" /> Editar
             </button>
           </div>
         )}
         {value.editando && sinCorreoVale && !borrador.trim() && (
-          <p className="text-[11px] text-muted-foreground">{textoSinCorreo}.</p>
+          <p className="text-xs text-muted-foreground">{textoSinCorreo}.</p>
         )}
-        {error && <p role="alert" className="text-[12px] text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
       </div>
     </fieldset>
   );

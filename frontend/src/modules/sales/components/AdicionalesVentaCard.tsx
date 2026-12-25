@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PlusCircle, Stamp } from '@phosphor-icons/react';
+import { PlusCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { adicionalesApi, type AdicionalesDeLaVenta, type Adicional } from '../api/adicionales.api';
 
+import { formatCurrency } from '@/shared/lib/format';
 /*
   «Adicionales» en la ficha de la venta (CRM#1298 / CRM-ISEIE#913, Diego 30/11).
 
@@ -21,7 +22,7 @@ import { adicionalesApi, type AdicionalesDeLaVenta, type Adicional } from '../ap
   Sin adicional en el catálogo del campus y sin ninguno en la venta, no se pinta.
 */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => formatCurrency(n || 0);
 
 const METODOS: Array<{ v: string; t: string }> = [
   { v: 'transferencia', t: 'Transferencia' },
@@ -116,12 +117,12 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
   return (
     <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-labelledby={`${idBase}-titulo`}
       data-recorrido="venta-adicionales-ficha">
-      <h3 id={`${idBase}-titulo`} className="font-semibold flex items-center gap-1.5">
-        <Stamp size={15} weight="bold" /> Adicionales
+      <h3 id={`${idBase}-titulo`} className="text-sm font-semibold">
+        Adicionales
       </h3>
 
       {adicionales.length === 0 && !anadiendo && (
-        <p className="text-[12px] text-muted-foreground">Esta venta no lleva adicionales.</p>
+        <p className="text-xs text-muted-foreground">Esta venta no lleva adicionales.</p>
       )}
 
       {adicionales.length > 0 && (
@@ -132,7 +133,7 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
                 <span className="font-semibold">{a.descripcion}</span>
                 <span className="tabular-nums font-semibold">{eur(a.importe)}</span>
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {a.cobro_aparte
                   ? 'Se añadió con la venta ya facturada: se cobra y se factura aparte.'
                   : 'Va dentro de la venta: lo paga el primer cobro y sale como línea aparte en su factura.'}
@@ -145,13 +146,13 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
                 {a.cobro_aparte && (a.pendiente_de_cobro || 0) > 0 && puedeCobrar && (
                   <button type="button" disabled={ocupado}
                     onClick={() => setCobrando({ a, fecha: hoyEnMadrid(), metodo: 'transferencia', referencia: '' })}
-                    className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold disabled:opacity-50">
+                    className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
                     Registrar su cobro
                   </button>
                 )}
                 {puedeEditar && a.facturado === 0 && (
                   <button type="button" disabled={ocupado} onClick={() => setQuitando(a)}
-                    className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted disabled:opacity-50">
+                    className="h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">
                     Quitar de la venta
                   </button>
                 )}
@@ -163,28 +164,28 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
 
       {apostilla && !yaTiene && puedeEditar && anadiendo == null && (
         <button type="button" onClick={() => setAnadiendo(String(apostilla.precio || ''))}
-          className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline">
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
           <PlusCircle size={14} weight="bold" /> Añadir {apostilla.nombre}
         </button>
       )}
 
       {anadiendo != null && apostilla && (
         <div className="space-y-2 rounded-md border border-border p-3">
-          <label className="block text-[12px]" htmlFor={`${idBase}-precio`}>
+          <label className="block text-xs" htmlFor={`${idBase}-precio`}>
             <span className="text-muted-foreground">Precio de {apostilla.nombre} (€)</span>
             <input id={`${idBase}-precio`} type="number" step="0.01" min="0" value={anadiendo}
               onChange={(e) => setAnadiendo(e.target.value)}
               className="mt-1 block h-8 w-40 rounded-md border border-border bg-background px-2 text-sm tabular-nums" />
           </label>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Se suma al total de la venta (sin descuento) y comisiona como el resto. Si la venta ya tiene facturas,
             se cobra y se factura aparte. Su ficha se abre sola en «Apostillas».
           </p>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setAnadiendo(null)} disabled={ocupado}
-              className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted disabled:opacity-50">Cancelar</button>
+              className="h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">Cancelar</button>
             <button type="button" onClick={anadir} disabled={ocupado}
-              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold disabled:opacity-50">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
               {ocupado ? 'Añadiendo…' : 'Añadir a la venta'}
             </button>
           </div>
@@ -193,15 +194,15 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
 
       {cobrando && (
         <div className="space-y-2 rounded-md border border-border p-3" role="group" aria-label="Cobro de la apostilla">
-          <p className="text-[12px] font-semibold">Cobro de {cobrando.a.descripcion}: {eur(cobrando.a.pendiente_de_cobro || 0)}</p>
+          <p className="text-xs font-semibold">Cobro de {cobrando.a.descripcion}: {eur(cobrando.a.pendiente_de_cobro || 0)}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <label className="block text-[12px]" htmlFor={`${idBase}-fecha`}>
+            <label className="block text-xs" htmlFor={`${idBase}-fecha`}>
               <span className="text-muted-foreground">Fecha del cobro</span>
               <input id={`${idBase}-fecha`} type="date" value={cobrando.fecha}
                 onChange={(e) => setCobrando({ ...cobrando, fecha: e.target.value })}
                 className="mt-1 block h-8 w-full rounded-md border border-border bg-background px-2 text-sm" />
             </label>
-            <label className="block text-[12px]" htmlFor={`${idBase}-metodo`}>
+            <label className="block text-xs" htmlFor={`${idBase}-metodo`}>
               <span className="text-muted-foreground">Forma de pago</span>
               <select id={`${idBase}-metodo`} value={cobrando.metodo}
                 onChange={(e) => setCobrando({ ...cobrando, metodo: e.target.value })}
@@ -210,7 +211,7 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
               </select>
             </label>
           </div>
-          <label className="block text-[12px]" htmlFor={`${idBase}-ref`}>
+          <label className="block text-xs" htmlFor={`${idBase}-ref`}>
             <span className="text-muted-foreground">Referencia (opcional): nº de operación o enlace del cobro</span>
             <input id={`${idBase}-ref`} value={cobrando.referencia} maxLength={200}
               onChange={(e) => setCobrando({ ...cobrando, referencia: e.target.value })}
@@ -218,9 +219,9 @@ export default function AdicionalesVentaCard({ conversionId, onCambio }: Props) 
           </label>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setCobrando(null)} disabled={ocupado}
-              className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted disabled:opacity-50">Cancelar</button>
+              className="h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">Cancelar</button>
             <button type="button" onClick={cobrar} disabled={ocupado}
-              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold disabled:opacity-50">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
               {ocupado ? 'Registrando…' : 'Registrar el cobro'}
             </button>
           </div>

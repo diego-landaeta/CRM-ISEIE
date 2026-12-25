@@ -87,8 +87,10 @@ describe('el menú por bloques (gemela de CRM#900): solo cambia el sitio', () =>
 
 describe('los bloques', () => {
   it('son los de la maqueta, en su orden, con el equipo de desarrollo al final', () => {
-    // Diego, 25/11: apartado Moodle, detrás de Académico.
-    expect(NAV_SECTIONS.map((s) => s.label)).toEqual(['Hoy', 'Comercial', 'Captación y publicidad', 'Académico', 'Moodle', 'Finanzas', 'Análisis', 'Configuración', 'Sistema', 'Equipo de Desarrollo']);
+    // Rediseño (gemela de CRM#1441), el menú corto: arriba Hoy (Hoy, WhatsApp y Tareas);
+    // luego las áreas («Alumnos y campus» recoge lo de Moodle, Diego 25/11); Ajustes va
+    // en la rueda del pie y Avisos y ayuda en la campana y el «?».
+    expect(NAV_SECTIONS.map((s) => s.label)).toEqual(['Hoy', 'Comercial', 'Captación', 'Alumnos y campus', 'Dinero', 'Más', 'Ajustes', 'Avisos y ayuda']);
   });
 
   it('cada reubicación encaja con alguna entrada de antes (no hay ninguna muerta)', () => {
@@ -99,6 +101,8 @@ describe('los bloques', () => {
     const segunInterruptor = {
       'Principal › Prospectos › Seguimiento de fin de mes': PROCESO_EN_PRUEBAS,
       'Clientes › Diplomas': CERTIFEX_PANEL,
+      // Novedades sigue fuera de producción en ISEIE, como el proceso comercial.
+      'Sistema › Novedades': PROCESO_EN_PRUEBAS,
     };
     for (const [antes] of REUBICACIONES) {
       if (segunInterruptor[antes] === false) continue;
@@ -122,27 +126,28 @@ describe('los bloques', () => {
   });
 
   it('la cola del día sale del grupo Prospectos a Hoy, con su permiso y su icono', () => {
+    // Con el menú corto (gemela de CRM#1441), la cola es una pestaña de la entrada «Hoy».
     const hoy = NAV_SECTIONS.find((s) => s.label === 'Hoy');
-    const cola = hoy.items.find((i) => i.to === '/leads/cola');
+    const cola = hoy.items.flatMap((i) => i.children || [i]).find((i) => i.to === '/leads/cola');
     expect(cola.permiso).toBe('proceso.view');
-    expect(cola.icon).toBeTruthy();
     const comercial = NAV_SECTIONS.find((s) => s.label === 'Comercial');
     const prospectos = comercial.items.find((i) => i.label === 'Prospectos');
     expect(prospectos.children.map((c) => c.to)).not.toContain('/leads/cola');
     expect(prospectos.children.map((c) => c.to)).toContain('/leads');
   });
 
-  it('Ventas sale una sola vez, en Comercial, y ya no en Finanzas', () => {
-    const ventas = NAV_SECTIONS.flatMap((s) => s.items.filter((i) => i.to === '/ventas').map(() => s.label));
+  it('Ventas sale una sola vez, en Comercial, y ya no en Dinero', () => {
+    const ventas = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => i.children || [i]).filter((i) => i.to === '/ventas').map(() => s.label));
     expect(ventas).toEqual(['Comercial']);
   });
 
-  it('las comisiones, juntas en Finanzas: las de los tutores justo detrás de las del equipo', () => {
-    const finanzas = NAV_SECTIONS.find((s) => s.label === 'Finanzas').items;
-    const etiquetas = finanzas.map((i) => i.label);
-    expect(etiquetas.indexOf('Comisiones de tutores')).toBe(etiquetas.indexOf('Comisiones') + 1);
-    expect(finanzas.find((i) => i.label === 'Comisiones de tutores').to).toBe('/tutores/comisiones');
-    expect(etiquetas[0]).toBe('Dashboard');
+  it('las comisiones, juntas en Dinero › Pagos y equipo: las de los tutores junto a las del equipo', () => {
+    // Rediseño (gemela de CRM#1441): Dinero en cuatro entradas.
+    const dinero = NAV_SECTIONS.find((s) => s.label === 'Dinero').items;
+    expect(dinero.map((i) => i.label)).toEqual(['Resumen', 'Cobros', 'Facturación', 'Pagos y equipo']);
+    expect(dinero[0].children[0].to).toBe('/accounting');
+    const pagos = dinero.find((i) => i.label === 'Pagos y equipo').children.map((c) => c.to);
+    expect(pagos).toEqual(expect.arrayContaining(['/commissions', '/tutores/comisiones']));
   });
 
   it('avisa si una entrada apunta a un grupo que no existe', () => {

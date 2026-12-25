@@ -64,6 +64,11 @@ export default {
           DEFAULT: 'hsl(var(--muted))',
           foreground: 'hsl(var(--muted-foreground))',
         },
+        // El gris de las etiquetas («Teléfono», «hace 2 días»): un punto por debajo del secundario.
+        tenue: 'hsl(var(--tenue))',
+        lienzo: 'hsl(var(--lienzo))',
+        seleccion: 'hsl(var(--seleccion))',
+        lateral: 'hsl(var(--lateral))',
         accent: {
           DEFAULT: 'hsl(var(--accent))',
           foreground: 'hsl(var(--accent-foreground))',
@@ -82,6 +87,8 @@ export default {
       textColor: {
         warning: { DEFAULT: 'hsl(var(--warning-soft-foreground))' },
         destructive: { DEFAULT: 'hsl(var(--destructive-text))' },
+        // El azul de la acción como letra (enlaces): en oscuro, más claro (#1030).
+        primary: { DEFAULT: 'hsl(var(--primary-text))' },
       },
       borderRadius: {
         '2xl': 'calc(var(--radius) + 4px)',
@@ -91,31 +98,34 @@ export default {
         sm: 'calc(var(--radius) - 4px)',
       },
 
-      // La escala del apartado de administración (#50).
+      // UNA SOLA ESCALA DE LETRA (rediseño): cinco tamaños en todo el CRM. Había
+      // veintitrés, y dos textos del mismo papel salían distintos en pantallas vecinas.
+      // La jerarquía la dan el peso y el gris, no más tamaños.
       //
-      // Sustituye a micro/meta/body, que salieron de medir lo que había —10,
-      // 11 y 13px— y no de una decisión. Esta viene decidida y es más calmada:
-      // 12 y 14 en vez de 10, 11 y 13. Denso no quiere decir diminuto.
+      //   11 px  text-[11px]  contadores y píldoras
+      //   12 px  text-xs      lo que acompaña: ayudas, fechas, pies
+      //   13 px  text-sm      el texto: filas, botones, campos, pestañas
+      //   15 px  text-base    títulos de pantalla y de diálogo
+      //   20 px  text-xl      las cifras
       //
-      // Cada nombre dice para qué es, así que no hay que elegir tamaño en cada
-      // pantalla: se elige el papel del texto.
-      //
-      // Sigue sin tocarse `xs`, `sm` ni `base`: redefinirlos movería las 83
-      // pantallas a la vez y eso no hay quien lo revise.
+      // Los nombres mayores (`lg`, `2xl`…) caen en el de su papel: así una pantalla
+      // escrita con ellos no se sale de la escala.
       fontSize: {
-        // 20px · el título de la pantalla
-        titulo: ['1.25rem', { lineHeight: '1.75rem', fontWeight: '600' }],
-        // 16px · el título de un bloque dentro de la pantalla
-        seccion: ['1rem', { lineHeight: '1.5rem', fontWeight: '600' }],
-        // 14px · el texto de siempre
-        normal: ['0.875rem', { lineHeight: '1.25rem' }],
-        // 12px · lo que acompaña: ayudas, metadatos, pies
+        xs: ['0.75rem', { lineHeight: '1rem' }],
+        sm: ['0.8125rem', { lineHeight: '1.25rem' }],
+        base: ['0.9375rem', { lineHeight: '1.375rem' }],
+        lg: ['0.9375rem', { lineHeight: '1.375rem' }],
+        xl: ['1.25rem', { lineHeight: '1.75rem' }],
+        '2xl': ['1.25rem', { lineHeight: '1.75rem' }],
+        '3xl': ['1.25rem', { lineHeight: '1.75rem' }],
+        '4xl': ['1.25rem', { lineHeight: '1.75rem' }],
+        // Los nombres por papel, en la misma escala.
+        titulo: ['0.9375rem', { lineHeight: '1.375rem', fontWeight: '600' }],
+        seccion: ['0.8125rem', { lineHeight: '1.25rem', fontWeight: '600' }],
+        normal: ['0.8125rem', { lineHeight: '1.25rem' }],
         secundario: ['0.75rem', { lineHeight: '1rem' }],
-        // 11px · cabecera de tabla. Va con `uppercase`; el espaciado y el peso
-        // ya vienen puestos, que a este tamaño en mayúsculas hacen falta.
-        tabla: ['0.6875rem', { lineHeight: '1rem', letterSpacing: '0.06em', fontWeight: '600' }],
-        // 28px · las cifras que se miran de lejos. Siempre con tabular-nums.
-        cifra: ['1.75rem', { lineHeight: '2.25rem', fontWeight: '600' }],
+        tabla: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }],
+        cifra: ['1.25rem', { lineHeight: '1.75rem', fontWeight: '600' }],
       },
 
       // El ritmo de la pantalla (#32).

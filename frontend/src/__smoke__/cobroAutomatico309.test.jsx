@@ -66,8 +66,8 @@ describe('«Cobrar automáticamente con Stripe en las fechas de las cuotas»', (
     expect(screen.getByRole('button', { name: 'Generar los 3 links' })).toBeTruthy();
     fireEvent.click(casilla);
     const boton = screen.getByRole('button', { name: 'Activar y generar el link de la cuota 1' });
-    expect(screen.getByText('link que guarda la tarjeta')).toBeTruthy();
-    expect(screen.getAllByText('la cobra Stripe')).toHaveLength(2);
+    expect(screen.getByText('Link que guarda la tarjeta')).toBeTruthy();
+    expect(screen.getAllByText('La cobra Stripe')).toHaveLength(2);
     fireEvent.click(boton);
     await vi.waitFor(() => expect(post).toHaveBeenCalledWith('/links-pago/plan', { conversionId: 8, cobroAutomatico: true }));
     expect(await screen.findByText(/Cobro automático activado/)).toBeTruthy();

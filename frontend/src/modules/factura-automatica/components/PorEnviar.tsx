@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PaperPlaneTilt, FilePdf, X, WhatsappLogo, EnvelopeSimple } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import { FilePdf } from '@phosphor-icons/react';
+import Dialogo, { PieDialogo } from '@/shared/components/ui/Dialogo';
 import Field from '@/shared/components/ui/Field';
 import usePermission from '@/shared/hooks/usePermission';
 import { inputClass } from '@/shared/lib/ui';
@@ -9,6 +9,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { formatDateNumeric } from '@/shared/lib/format';
 import { invoicesApi } from '@/modules/invoices/api/invoices.api';
 import type { FacturaSola } from '../api/facturaAutomatica.api';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 
 /*
   «POR ENVIAR» (Diego, 25/11; ISEIE con FACTURA_ENVIO_REVISION_ADMIN).
@@ -72,7 +73,7 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
   return (
     <section className="bg-card border border-border rounded-lg overflow-hidden" data-recorrido="fa-por-enviar">
       <h2 className="px-4 py-2.5 border-b border-border font-semibold text-sm flex items-center gap-2">
-        <PaperPlaneTilt size={15} weight="bold" aria-hidden="true" /> Por enviar
+        Por enviar
         <span className="text-xs font-normal text-muted-foreground">· {facturas.length}</span>
       </h2>
       <p className="px-4 pt-2 text-xs text-muted-foreground">
@@ -84,15 +85,15 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
         <ul className="divide-y divide-border/60">
           {facturas.map((f) => (
             <li key={f.id} className="px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span className="font-mono text-[12px] font-semibold">{f.codigo}</span>
-              <span className="text-[12px] text-muted-foreground">{formatDateNumeric(f.fecha)} · {f.campus}</span>
+              <span className="font-mono text-xs font-semibold">{f.codigo}</span>
+              <span className="text-xs text-muted-foreground">{formatDateNumeric(f.fecha)} · {f.campus}</span>
               {f.conversion_id
                 ? <Link to={rutaVenta(f.conversion_id)} className="hover:underline">{f.cliente_nombre || '—'}</Link>
                 : <span>{f.cliente_nombre || '—'}</span>}
               <span className="tabular-nums font-semibold">{euros(f.total)}</span>
               {puedeEnviar && (
                 <button type="button" onClick={() => abrir(f)}
-                  className="ml-auto inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold">
+                  className={buttonVariants({ className: 'ml-auto' })}>
                   Verificar y enviar
                 </button>
               )}
@@ -102,48 +103,36 @@ export default function PorEnviar({ facturas, rutaVenta, onEnviada }: Props) {
       )}
 
       {abierta && (
-        <Portal>
-          <div role="dialog" aria-modal="true" aria-labelledby="por-enviar-titulo" className="fixed inset-0 !m-0 z-[70] flex items-center justify-center p-4">
-            <div className="fixed inset-0 !m-0 bg-black/50" onClick={() => setAbierta(null)} />
-            <div className="relative bg-card rounded-lg border border-border w-full max-w-md p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 id="por-enviar-titulo" className="font-semibold">Verificar y enviar · {abierta.codigo}</h3>
-                <button type="button" aria-label="Cerrar" onClick={() => setAbierta(null)}><X size={18} /></button>
-              </div>
-              <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
-                <dt className="text-muted-foreground">Cliente</dt><dd>{abierta.cliente_nombre || '—'}</dd>
-                <dt className="text-muted-foreground">Documento</dt><dd>{abierta.cliente_nif || <span className="text-warning-soft-foreground">sin documento</span>}</dd>
-                <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums font-semibold">{euros(abierta.total)}</dd>
-                <dt className="text-muted-foreground">Fecha</dt><dd>{formatDateNumeric(abierta.fecha)} · {abierta.campus}</dd>
-              </dl>
-              <button type="button" onClick={() => invoicesApi.openPdf(abierta.id).catch((e: unknown) => toast({ title: 'No se pudo abrir el PDF', description: (e as Error)?.message, variant: 'destructive' }))}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-xs font-semibold">
-                <FilePdf size={14} aria-hidden="true" /> Ver el PDF
-              </button>
-              <Field label="Correo (si se envía por correo)" htmlFor="por-enviar-email">
-                <input id="por-enviar-email" type="email" autoComplete="off" className={inputClass}
-                  value={email} onChange={(e) => setEmail(e.target.value)} />
-              </Field>
-              <p className="text-xs text-muted-foreground">
-                Si algún dato está mal, corrígelo antes en la factura (Facturas) o en la venta.
-              </p>
-              <div className="flex flex-wrap justify-end gap-2">
-                <button type="button" onClick={() => setAbierta(null)} className="h-9 px-3 rounded-md border border-border text-sm">Cancelar</button>
-                <button type="button" disabled={enviando} onClick={porWhatsapp}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border text-sm font-semibold disabled:opacity-50">
-                  <WhatsappLogo size={16} aria-hidden="true" /> Enviar por WhatsApp
-                </button>
-                <button type="button" disabled={enviando} onClick={enviar}
-                  className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
-                  <EnvelopeSimple size={16} aria-hidden="true" /> {enviando ? 'Enviando…' : 'Enviar por correo desde el CRM'}
-                </button>
-              </div>
-              <p className="text-[11px] text-muted-foreground">
-                Por WhatsApp: se descarga el PDF para que se lo mandes y la factura queda marcada como «Enviada por WhatsApp».
-              </p>
-            </div>
-          </div>
-        </Portal>
+        <Dialogo open onClose={() => setAbierta(null)} bloqueado={enviando} capa="z-[70]" ancho="lg"
+          titulo={`Verificar y enviar · ${abierta.codigo}`}
+          pie={(
+            <PieDialogo>
+              <Button type="button" variant="outline" onClick={() => setAbierta(null)} disabled={enviando}>Cancelar</Button>
+              <Button type="button" variant="outline" disabled={enviando} onClick={porWhatsapp}>Enviar por WhatsApp</Button>
+              <Button type="button" disabled={enviando} onClick={enviar}>{enviando ? 'Enviando…' : 'Enviar por correo desde el CRM'}</Button>
+            </PieDialogo>
+          )}>
+          <dl className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-sm">
+            <dt className="text-muted-foreground">Cliente</dt><dd>{abierta.cliente_nombre || '—'}</dd>
+            <dt className="text-muted-foreground">Documento</dt><dd>{abierta.cliente_nif || <span className="text-warning-soft-foreground">Sin documento</span>}</dd>
+            <dt className="text-muted-foreground">Total</dt><dd className="tabular-nums font-semibold">{euros(abierta.total)}</dd>
+            <dt className="text-muted-foreground">Fecha</dt><dd>{formatDateNumeric(abierta.fecha)} · {abierta.campus}</dd>
+          </dl>
+          <button type="button" onClick={() => invoicesApi.openPdf(abierta.id).catch((e: unknown) => toast({ title: 'No se pudo abrir el PDF', description: (e as Error)?.message, variant: 'destructive' }))}
+            className={buttonVariants({ variant: 'outline' })}>
+            <FilePdf size={14} aria-hidden="true" /> Ver el PDF
+          </button>
+          <Field label="Correo (si se envía por correo)" htmlFor="por-enviar-email">
+            <input id="por-enviar-email" type="email" autoComplete="off" className={inputClass}
+              value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <p className="text-xs text-muted-foreground">
+            Si algún dato está mal, corrígelo antes en la factura (Facturas) o en la venta.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Por WhatsApp: se descarga el PDF para que se lo mandes y la factura queda marcada como «Enviada por WhatsApp».
+          </p>
+        </Dialogo>
       )}
     </section>
   );

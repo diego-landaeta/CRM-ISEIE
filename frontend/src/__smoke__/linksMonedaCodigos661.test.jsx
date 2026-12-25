@@ -128,7 +128,7 @@ describe('el asistente', () => {
     await vi.waitFor(() => expect(post).toHaveBeenCalledWith('/links-pago', expect.objectContaining({
       productId: 5, importe: 20000, moneda: 'MXN', codigos_promo: true,
     })));
-    expect(await within(d).findByText(/admite códigos promocionales/)).toBeTruthy();
+    expect(await within(d).findByText(/Admite códigos promocionales/)).toBeTruthy();
   });
 
   it('en cuotas no hay códigos y se dice que van en euros', async () => {
@@ -193,6 +193,6 @@ describe('la lista de links', () => {
   it('el código que usó el alumno, con lo que descontó; y si un link vivo los admite', async () => {
     render(<MemoryRouter><LinksDePagoPage /></MemoryRouter>);
     expect((await screen.findByTitle('Código promocional que usó el alumno')).textContent.replace(/\s+/g, ' ')).toMatch(/BF20 −4\.?000,00\s?(MX\$|MXN)/);
-    expect(screen.getByText('admite códigos')).toBeTruthy();
+    expect(screen.getByText('Admite códigos')).toBeTruthy();
   });
 });

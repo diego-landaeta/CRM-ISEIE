@@ -3,6 +3,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { GlobeHemisphereWest, Warning } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
 // De dónde compran. El país sale del prefijo del teléfono, no de pais_fiscal:
 // ese campo tiene 'España' por defecto en casi todos los registros y daría un
 // 99% España con teléfonos latinoamericanos.
@@ -25,9 +26,7 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
-}).format(Number(n) || 0);
+const eur = (n) => formatCurrencyShort(Number(n) || 0);
 const num = (n) => new Intl.NumberFormat('es-ES').format(Number(n) || 0);
 
 function Aviso({ activo, payload }) {
@@ -93,9 +92,9 @@ export default function VentasPorPais({ projectId = null, from = null, to = null
     };
   }, [filas]);
 
-  if (cargando) return <div className="bg-card border border-border rounded-lg p-6 h-[360px] animate-pulse" />;
+  if (cargando) return <div className="h-[360px] animate-pulse border-b border-border bg-muted/40" />;
   if (error) {
-    return <div className="bg-card border border-border rounded-lg p-6 text-sm text-red-600 dark:text-red-400">{error}</div>;
+    return <div className="border-b border-border bg-card px-4 py-4 text-sm text-destructive lg:px-6">{error}</div>;
   }
   if (!conPais.length && !sinTelefono) return null;
 
@@ -106,12 +105,12 @@ export default function VentasPorPais({ projectId = null, from = null, to = null
   const tinta = oscuro ? '#9a9a9a' : '#6b6b6b';
 
   return (
-    <div className="bg-card border border-border rounded-lg p-4 sm:p-5">
+    <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
           <GlobeHemisphereWest size={18} weight="duotone" className="text-muted-foreground" />
           <div>
-            <h3 className="text-base font-bold">De dónde compran</h3>
+            <h3 className="text-sm font-semibold">De dónde compran</h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               País deducido del prefijo del teléfono · {conPais.length} países
             </p>
@@ -175,9 +174,9 @@ export default function VentasPorPais({ projectId = null, from = null, to = null
       </div>
 
       {sinTelefono && (
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-2.5">
-          <Warning size={15} weight="fill" className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-900 dark:text-amber-300">
+        <div className="mt-3 flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft p-2.5">
+          <Warning size={15} weight="fill" className="text-warning-soft-foreground shrink-0 mt-0.5" />
+          <div className="text-xs text-warning-soft-foreground">
             <strong>{num(sinTelefono.ventas)} ventas ({eur(sinTelefono.vendido)})</strong> sin teléfono, así que no
             se les puede asignar país. Son{' '}
             <strong>{total ? Math.round((sinTelefono.vendido / total) * 100) : 0}%</strong> de lo vendido:

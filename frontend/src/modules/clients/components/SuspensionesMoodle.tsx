@@ -49,7 +49,7 @@ export function EtiquetaSuspendido({ datos }: { datos: SuspensionesMoodle | null
   const todo = { cuenta: suspendidos.some((c) => c.cuenta), cursos: suspendidos.flatMap((c) => c.cursos) };
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-destructive-soft px-2 py-0.5 text-[11px] font-bold text-destructive-soft-foreground"
+      className="inline-flex items-center gap-1 rounded-full bg-destructive-soft px-2 py-0.5 text-[11px] font-semibold text-destructive-soft-foreground"
       title={suspendidos[0]?.motivoTexto || undefined}
     >
       <Prohibit size={11} weight="bold" aria-hidden /> {loSuspendido(todo)} en Moodle
@@ -122,9 +122,9 @@ export default function SuspensionesMoodleBloque({
   }
   const varios = new Set((datos?.historial || []).map((h) => h.projectId)).size > 1;
   return (
-    <section aria-label="Estado en Moodle" className="space-y-3 rounded-xl border border-border p-4">
+    <section aria-label="Estado en Moodle" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-sm font-bold text-foreground">Estado en Moodle</h4>
+        <h4 className="text-sm font-semibold text-foreground">Estado en Moodle</h4>
         <EtiquetaEnPruebas />
       </div>
       {error ? (

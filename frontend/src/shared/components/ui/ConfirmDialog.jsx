@@ -5,10 +5,10 @@ import { X, WarningCircle, Question, Info, CheckCircle } from '@phosphor-icons/r
 
 const TONE_STYLES = {
   default: { icon: Question, iconBg: 'bg-primary/10 text-primary', confirmBg: 'bg-primary hover:bg-primary/90' },
-  destructive: { icon: WarningCircle, iconBg: 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400', confirmBg: 'bg-red-600 hover:bg-red-700' },
-  warning: { icon: WarningCircle, iconBg: 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400', confirmBg: 'bg-amber-600 hover:bg-amber-700' },
-  success: { icon: CheckCircle, iconBg: 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400', confirmBg: 'bg-emerald-600 hover:bg-emerald-700' },
-  info: { icon: Info, iconBg: 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400', confirmBg: 'bg-blue-600 hover:bg-blue-700' },
+  destructive: { icon: WarningCircle, iconBg: 'bg-destructive-soft text-destructive-soft-foreground', confirmBg: 'bg-destructive hover:bg-destructive/90' },
+  warning: { icon: WarningCircle, iconBg: 'bg-warning-soft text-warning-soft-foreground', confirmBg: 'bg-warning hover:bg-warning/90' },
+  success: { icon: CheckCircle, iconBg: 'bg-success-soft text-success-soft-foreground', confirmBg: 'bg-success hover:bg-success/90' },
+  info: { icon: Info, iconBg: 'bg-info-soft text-info-soft-foreground', confirmBg: 'bg-info hover:bg-info/90' },
 };
 
 // Doble clic (#1238). Con el diálogo abriéndose o cerrándose en el primer clic,
@@ -97,14 +97,14 @@ export default function ConfirmDialog({
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm"
+        <div className="fixed inset-0 !m-0 bg-black/40"
           onPointerDown={(e) => { pulsadoEnFondo.current = e.target === e.currentTarget; }}
           onClick={clicEnFondo} />
         <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId} className="relative bg-card sm:rounded-lg border border-border w-full max-w-md flex flex-col max-h-[100dvh] sm:max-h-[92vh]">
           {/* Con mucho que leer (el temario de Diplomas, #954, gemela de CRM#1340), se desliza el texto y los botones quedan a la vista. */}
           <div className="px-5 pt-5 pb-3 min-h-0 overflow-y-auto">
             <div className="flex items-start gap-3">
-              <div className={`w-10 h-10 rounded-md flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
                 <Icon size={20} weight="regular" />
               </div>
               <div className="min-w-0 flex-1">
@@ -116,13 +116,13 @@ export default function ConfirmDialog({
               </button>
             </div>
           </div>
-          <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
+          <div className="flex justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" data-autofocus onClick={cancelar} disabled={loading}
-              className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               {cancelLabel}
             </button>
             <button type="button" onClick={confirmar} disabled={loading || confirmDisabled}
-              className={`inline-flex items-center h-9 px-4 rounded-md text-white text-sm font-semibold disabled:opacity-50 ${style.confirmBg}`}>
+              className={`inline-flex items-center h-8 px-3 rounded-md text-white text-sm font-medium disabled:opacity-50 ${style.confirmBg}`}>
               {loading ? 'Procesando…' : confirmLabel}
             </button>
           </div>

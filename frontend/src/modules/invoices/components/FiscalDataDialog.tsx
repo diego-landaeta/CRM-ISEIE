@@ -1,10 +1,11 @@
 import { useEffect, useId, useState } from 'react';
-import { X, FloppyDisk } from '@phosphor-icons/react';
 import { invoicesApi } from '../api/invoices.api';
 import type { LeadFiscalData, InvoiceItem } from '../api/invoices.api';
 import { emitirPreguntandoSiPasa } from '../lib/masQueLoCobrado';
 import { toast } from '@/shared/hooks/useToast';
 
+import Dialogo, { PieDialogo } from '@/shared/components/ui/Dialogo';
+import { Button } from '@/shared/components/ui/button';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
@@ -183,164 +184,156 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto" onClick={onClose}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-2xl max-h-[95vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border flex items-start justify-between">
-          <div>
-            <h3 className="font-semibold text-base">{isProforma ? 'Datos para el presupuesto' : 'Datos fiscales para la factura'}</h3>
-            <p className="text-xs text-muted-foreground">{isProforma ? 'El presupuesto no es un documento fiscal (sin valor contable)' : 'Se guardarán en el cliente para próximas facturas'}</p>
-          </div>
-          <button onClick={onClose} className="p-1 text-muted-foreground hover:text-foreground"><X size={16} /></button>
-        </div>
-
-        {loading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">Cargando datos del cliente…</div>
-        ) : (
-          <div className="p-4 space-y-3 text-sm">
-            {issuers.length > 0 && (
-              <Section title="Emisor">
-                <Field label="Empresa que emite" htmlFor="datos-fiscales-empresa" hint="Esta factura se emite desde esta empresa. Solo las administradoras gestionan el listado en Configuración.">
-                  <Select<number | null>
-                    id="datos-fiscales-empresa"
-                    value={issuerId ?? null}
-                    onChange={(v) => { if (v) setIssuerId(v); }}
-                    ariaLabel="Empresa que emite"
-                    options={issuers.map((iss) => ({ value: iss.id, label: `${iss.razon_social} — ${iss.nif}${iss.es_default ? ' (por defecto)' : ''}` }))}
-                  />
-                </Field>
-              </Section>
-            )}
-            <Section title="Cliente">
-              <CampoTexto label="Nombre" value={nombre} onChange={setNombre} required />
-              <FilaCampos>
-                <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} error={errorNif} />
-                <CampoTexto label="Código postal" value={cp} onChange={setCp} />
-              </FilaCampos>
-              <CampoTexto label="Dirección fiscal" value={direccion} onChange={setDireccion} />
-              <FilaCampos>
-                <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} />
-                <CampoTexto label="País" value={pais} onChange={(v) => { setPais(v); setLlevaIva(!!v.toLowerCase().match(/españa|espana|spain|^es$/)); }} />
-              </FilaCampos>
-              {/* Email y teléfono SOLO si el lead los tiene */}
-              {lead?.email && <CampoTexto label="Email (opcional)" value={email} onChange={setEmail} />}
-              {lead?.telefono && <CampoTexto label="Teléfono (opcional)" value={telefono} onChange={setTelefono} />}
-            </Section>
-
-            <Section title="IVA">
-              <div className="flex flex-wrap gap-3 items-center text-sm">
-                <label className="inline-flex items-center gap-1.5">
-                  <input type="checkbox" checked={llevaIva} onChange={(e) => setLlevaIva(e.target.checked)} />
-                  Lleva IVA (21%)
-                </label>
-                {llevaIva && (
-                  <label className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" checked={ivaIncluido} onChange={(e) => setIvaIncluido(e.target.checked)} />
-                    Precio incluye IVA
-                  </label>
-                )}
-                {!llevaIva && <span className="text-muted-foreground">Operación exenta</span>}
-              </div>
-            </Section>
-
-            <Section title="Conceptos">
-              <div className="space-y-2">
-                {/* En el móvil cada concepto va en dos filas (la descripción arriba;
-                    la cantidad y el precio debajo) en vez de estrujarse (#106). */}
-                {items.map((it, idx) => (
-                  <div key={idx} className="grid grid-cols-6 sm:grid-cols-12 gap-2 items-center">
-                    <input autoComplete="off" value={it.descripcion} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, descripcion: e.target.value } : x))}
-                      placeholder="Descripción" aria-label={`Concepto ${idx + 1}`} className={`${inputClass} col-span-6 sm:col-span-7 min-w-0`} />
-                    <input autoComplete="off" type="number" value={it.cantidad} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, cantidad: Number(e.target.value) } : x))}
-                      placeholder="Cant" aria-label={`Cantidad del concepto ${idx + 1}`} className={`${inputClass} col-span-2 min-w-0`} />
-                    <input autoComplete="off" type="number" step="0.01" value={it.precio_unitario} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, precio_unitario: Number(e.target.value) } : x))}
-                      placeholder="€" aria-label={`Precio del concepto ${idx + 1}`} className={`${inputClass} col-span-3 sm:col-span-2 min-w-0`} />
-                    <button onClick={() => setItems(items.filter((_, i) => i !== idx))} className="col-span-1 text-muted-foreground hover:text-red-500 text-xs">×</button>
-                  </div>
-                ))}
-                <button onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])}
-                  className="text-xs text-primary hover:underline">+ añadir concepto</button>
-              </div>
-            </Section>
-
-            <Section title="Pago">
-              <Field label="Método de pago" required htmlFor="datos-fiscales-metodo">
-                <Select<string>
-                  id="datos-fiscales-metodo"
-                  value={metodoPago}
-                  onChange={(v) => setMetodoPago(v as 'transferencia')}
-                  ariaLabel="Método de pago"
-                  options={[
-                    { value: 'transferencia', label: 'Transferencia bancaria' },
-                    { value: 'deposito', label: 'Depósito bancario' },
-                    { value: 'tarjeta', label: 'Tarjeta' },
-                    { value: 'tarjeta_stripe', label: 'Tarjeta (Stripe)' },
-                    { value: 'efectivo', label: 'Efectivo' },
-                    { value: 'bizum', label: 'Bizum' },
-                    { value: 'paypal', label: 'PayPal' },
-                    { value: 'fraccionado', label: 'Pago fraccionado' },
-                    { value: 'otro', label: 'Otro' },
-                  ]}
-                />
-              </Field>
-              <Field label="Pie de pago (instrucciones / IBAN / etc)" htmlFor="datos-fiscales-pie">
-                <textarea autoComplete="off" id="datos-fiscales-pie" value={piePago} onChange={(e) => setPiePago(e.target.value)} rows={3}
-                  placeholder="Ej: IBAN ES12 3456 …  /  Pago a 30 días"
-                  className={`${inputClass} h-auto py-2 resize-none`} />
-              </Field>
-            </Section>
-
-            <Field label="Notas (opcional)" htmlFor="datos-fiscales-notas">
-              <textarea autoComplete="off" id="datos-fiscales-notas" value={notas} onChange={(e) => setNotas(e.target.value)} rows={2}
-                className={`${inputClass} h-auto py-2 resize-none`} />
-            </Field>
-          </div>
-        )}
-
-        <div className="p-3 border-t border-border flex flex-wrap items-center justify-end gap-2 bg-muted/20">
+    <Dialogo open onClose={onClose} bloqueado={saving} ancho="2xl"
+      titulo={isProforma ? 'Datos para el presupuesto' : 'Datos fiscales para la factura'}
+      ayuda={isProforma ? 'El presupuesto no es un documento fiscal (sin valor contable)' : 'Se guardarán en el cliente para próximas facturas'}
+      pie={(
+        <PieDialogo>
           {!loading && faltanParaEmitir.length > 0 && (
-            <p role="status" className="mr-auto px-1 text-xs text-muted-foreground">
+            <p role="status" className="w-full text-xs text-muted-foreground">
               Para {isProforma ? 'generarlo' : 'emitirla'}, falta en «Cliente»: {faltanParaEmitir.join(' · ')}.
             </p>
           )}
           {!loading && faltanParaEmitir.length === 0 && faltanParaSalir.length > 0 && (
-            <p role="status" data-testid="falta-para-salir" className="mr-auto px-1 text-secundario text-muted-foreground">
+            <p role="status" data-testid="falta-para-salir" className="w-full text-xs text-muted-foreground">
               Se emite igual. Falta {faltanParaSalir.join(' · ')}: hasta completarlo no se podrá descargar ni enviar («Completar datos» en Facturación).
             </p>
           )}
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
           {!isProforma && (
-            <button onClick={() => save(true)} disabled={saving || !nombre.trim()}
-              title="Guarda la factura como borrador (sin número fiscal) aunque falten datos; se completa y emite desde Facturación"
-              className="h-9 px-3 rounded-md border border-amber-400 text-amber-700 dark:text-amber-400 bg-card text-sm font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/30 disabled:opacity-50">
+            <Button type="button" variant="outline" onClick={() => save(true)} disabled={saving || !nombre.trim()}
+              title="Guarda la factura como borrador (sin número fiscal) aunque falten datos; se completa y emite desde Facturación">
               {saving ? '…' : 'Guardar borrador'}
-            </button>
+            </Button>
           )}
-          <button onClick={() => save(false)} disabled={saving || !required}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-            <FloppyDisk size={14} weight="bold" /> {saving ? (isProforma ? 'Generando…' : 'Emitiendo…') : (isProforma ? 'Generar presupuesto' : 'Emitir factura')}
-          </button>
+          <Button type="button" onClick={() => save(false)} disabled={saving || !required}>
+            {saving ? (isProforma ? 'Generando…' : 'Emitiendo…') : (isProforma ? 'Generar presupuesto' : 'Emitir factura')}
+          </Button>
+        </PieDialogo>
+      )}>
+      {loading ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">Cargando datos del cliente…</p>
+      ) : (
+        <div className="space-y-4 text-sm">
+          {issuers.length > 0 && (
+            <Section title="Emisor">
+              <Field label="Empresa que emite" htmlFor="datos-fiscales-empresa" hint="Esta factura se emite desde esta empresa. Solo las administradoras gestionan el listado en Configuración.">
+                <Select<number | null>
+                  id="datos-fiscales-empresa"
+                  value={issuerId ?? null}
+                  onChange={(v) => { if (v) setIssuerId(v); }}
+                  ariaLabel="Empresa que emite"
+                  options={issuers.map((iss) => ({ value: iss.id, label: `${iss.razon_social} — ${iss.nif}${iss.es_default ? ' (por defecto)' : ''}` }))}
+                />
+              </Field>
+            </Section>
+          )}
+          <Section title="Cliente">
+            <CampoTexto label="Nombre" value={nombre} onChange={setNombre} required foco />
+            <FilaCampos>
+              <CampoTexto label="NIF / DNI / CIF" value={nif} onChange={setNif} error={errorNif} />
+              <CampoTexto label="Código postal" value={cp} onChange={setCp} />
+            </FilaCampos>
+            <CampoTexto label="Dirección fiscal" value={direccion} onChange={setDireccion} />
+            <FilaCampos>
+              <CampoTexto label="Ciudad" value={ciudad} onChange={setCiudad} />
+              <CampoTexto label="País" value={pais} onChange={(v) => { setPais(v); setLlevaIva(!!v.toLowerCase().match(/españa|espana|spain|^es$/)); }} />
+            </FilaCampos>
+            {/* Email y teléfono SOLO si el lead los tiene */}
+            {lead?.email && <CampoTexto label="Email (opcional)" value={email} onChange={setEmail} />}
+            {lead?.telefono && <CampoTexto label="Teléfono (opcional)" value={telefono} onChange={setTelefono} />}
+          </Section>
+
+          <Section title="IVA">
+            <div className="flex flex-wrap gap-3 items-center text-sm">
+              <label className="inline-flex items-center gap-1.5">
+                <input type="checkbox" checked={llevaIva} onChange={(e) => setLlevaIva(e.target.checked)} />
+                Lleva IVA (21%)
+              </label>
+              {llevaIva && (
+                <label className="inline-flex items-center gap-1.5">
+                  <input type="checkbox" checked={ivaIncluido} onChange={(e) => setIvaIncluido(e.target.checked)} />
+                  Precio incluye IVA
+                </label>
+              )}
+              {!llevaIva && <span className="text-muted-foreground">Operación exenta</span>}
+            </div>
+          </Section>
+
+          <Section title="Conceptos">
+            <div className="space-y-2">
+              {/* En el móvil cada concepto va en dos filas (la descripción arriba;
+                  la cantidad y el precio debajo) en vez de estrujarse (#106). */}
+              {items.map((it, idx) => (
+                <div key={idx} className="grid grid-cols-6 sm:grid-cols-12 gap-2 items-center">
+                  <input autoComplete="off" value={it.descripcion} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, descripcion: e.target.value } : x))}
+                    placeholder="Descripción" aria-label={`Concepto ${idx + 1}`} className={`${inputClass} col-span-6 sm:col-span-7 min-w-0`} />
+                  <input autoComplete="off" type="number" value={it.cantidad} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, cantidad: Number(e.target.value) } : x))}
+                    placeholder="Cant" aria-label={`Cantidad del concepto ${idx + 1}`} className={`${inputClass} col-span-2 min-w-0`} />
+                  <input autoComplete="off" type="number" step="0.01" value={it.precio_unitario} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, precio_unitario: Number(e.target.value) } : x))}
+                    placeholder="€" aria-label={`Precio del concepto ${idx + 1}`} className={`${inputClass} col-span-3 sm:col-span-2 min-w-0`} />
+                  <button type="button" onClick={() => setItems(items.filter((_, i) => i !== idx))} aria-label={`Quitar el concepto ${idx + 1}`} className="col-span-1 text-muted-foreground hover:text-destructive text-xs">×</button>
+                </div>
+              ))}
+              <button type="button" onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])}
+                className="text-xs text-primary hover:underline">+ añadir concepto</button>
+            </div>
+          </Section>
+
+          <Section title="Pago">
+            <Field label="Método de pago" required htmlFor="datos-fiscales-metodo">
+              <Select<string>
+                id="datos-fiscales-metodo"
+                value={metodoPago}
+                onChange={(v) => setMetodoPago(v as 'transferencia')}
+                ariaLabel="Método de pago"
+                options={[
+                  { value: 'transferencia', label: 'Transferencia bancaria' },
+                  { value: 'deposito', label: 'Depósito bancario' },
+                  { value: 'tarjeta', label: 'Tarjeta' },
+                  { value: 'tarjeta_stripe', label: 'Tarjeta (Stripe)' },
+                  { value: 'efectivo', label: 'Efectivo' },
+                  { value: 'bizum', label: 'Bizum' },
+                  { value: 'paypal', label: 'PayPal' },
+                  { value: 'fraccionado', label: 'Pago fraccionado' },
+                  { value: 'otro', label: 'Otro' },
+                ]}
+              />
+            </Field>
+            <Field label="Pie de pago (instrucciones / IBAN / etc)" htmlFor="datos-fiscales-pie">
+              <textarea autoComplete="off" id="datos-fiscales-pie" value={piePago} onChange={(e) => setPiePago(e.target.value)} rows={3}
+                placeholder="Ej: IBAN ES12 3456 …  /  Pago a 30 días"
+                className={`${inputClass} h-auto py-2 resize-none`} />
+            </Field>
+          </Section>
+
+          <Field label="Notas (opcional)" htmlFor="datos-fiscales-notas">
+            <textarea autoComplete="off" id="datos-fiscales-notas" value={notas} onChange={(e) => setNotas(e.target.value)} rows={2}
+              className={`${inputClass} h-auto py-2 resize-none`} />
+          </Field>
         </div>
-      </div>
-    </div>
+      )}
+    </Dialogo>
   );
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border border-border rounded-md p-3 space-y-2">
-      <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">{title}</p>
+      <p className="text-tabla text-muted-foreground">{title}</p>
       {children}
     </div>
   );
 }
 
-function CampoTexto({ label, value, onChange, required, error }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; error?: string | null }) {
+function CampoTexto({ label, value, onChange, required, error, foco }: { label: string; value: string; onChange: (v: string) => void; required?: boolean; error?: string | null; foco?: boolean }) {
   // Un id propio para que la etiqueta enfoque su campo (#106).
   const id = useId();
   return (
     <Field label={label} required={required} htmlFor={id} error={error || undefined}>
       <input autoComplete="off"
         id={id}
+        data-autofocus={foco || undefined}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={(required && !value) || error ? true : undefined}

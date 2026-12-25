@@ -2,17 +2,17 @@ import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Plus, MagnifyingGlass, Package, SquaresFour, List as ListIcon,
-  Tag, CurrencyEur, BookOpen,
+  Tag, CurrencyEur,
 } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-import { rutaPermitida } from '@/shared/components/layout/Sidebar';
-import { RUTA_FORMACIONES } from '../lib/rutasFormacion';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 const ProductFormDialog = lazy(() => import('../components/ProductFormDialog'));
 
@@ -20,7 +20,7 @@ function formatMoney(n: any, currency = 'EUR') {
   const value = Number(n || 0);
   try {
     // Con centimos: el precio del catalogo es el que se pone en la venta.
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
   } catch { return `${value.toFixed(2)} ${currency}`; }
 }
 
@@ -31,7 +31,7 @@ function EtiquetaPais({ pais }: { pais?: string | null }) {
   return (
     <span
       title={`De la web de ${nombreDelPais(e)}`}
-      className="flex-shrink-0 text-[10px] font-bold text-sky-800 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-300 px-1.5 py-0.5 rounded"
+      className="flex-shrink-0 text-[11px] font-medium text-info-soft-foreground bg-info-soft px-1.5 py-px rounded-full"
     >
       {e}
     </span>
@@ -43,7 +43,9 @@ export default function ProductsPage() {
   const { can } = usePermission();
   const projectId = activeProject?.id;
 
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  // En lista por defecto (rediseño, gemela de CRM#1441): una fila por producto se lee
+  // de un vistazo; la cuadrícula sigue a un clic.
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
   // Filtro por web de catálogo (migración 355): '' todas, 'general' sin país, 'IE'…
   const [webFiltro, setWebFiltro] = useState('');
@@ -94,7 +96,7 @@ export default function ProductsPage() {
   }, [products, search, webFiltro]);
 
   return (
-    <div className="space-y-6">
+    <Pantalla>
       <PageHeader
         title="Catálogo"
         subtitle={(
@@ -105,31 +107,21 @@ export default function ProductsPage() {
         actions={(
           <>
           <div className="flex shrink-0 items-center gap-2">
-          {/* Gemela de CRM#1113: la formación entera (datos, módulos y tutoras) en una ficha.
-              La entrada sale con su permiso (`rutaPermitida`, SIN_ENTRADA del Sidebar). */}
-          {rutaPermitida(RUTA_FORMACIONES, can) && (
-            <Link
-              to={RUTA_FORMACIONES}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <BookOpen size={14} weight="bold" />
-              Formaciones
-            </Link>
-          )}
           <button
             type="button"
             onClick={() => setFormOpen(true)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
+            aria-label="Nuevo producto"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
           >
-            <Plus size={14} weight="bold" />
-            Nuevo producto
+            <Plus size={14} />
+            <span className="hidden sm:inline">Nuevo producto</span>
           </button>
         </div>
           </>
         )}
       />
 
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         <div className="relative flex-1 max-w-md">
           <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -137,7 +129,7 @@ export default function ProductsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Buscar por nombre o SKU…"
-            className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-sm placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
+            className="w-full h-8 pl-9 pr-3 rounded-[7px] border border-border bg-card text-sm placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
           />
         </div>
         {paisesCatalogo.length > 0 && (
@@ -145,25 +137,25 @@ export default function ProductsPage() {
             aria-label="Web del catálogo"
             value={webFiltro}
             onChange={(e) => setWebFiltro(e.target.value)}
-            className="h-10 px-3 rounded-lg border border-border bg-card text-sm self-start"
+            className="h-8 px-2.5 rounded-[7px] border border-border bg-card text-sm self-start"
           >
             <option value="">Todas las webs</option>
             <option value={CATALOGO_GENERAL}>Web principal (sin país)</option>
             {paisesCatalogo.map((c) => <option key={c} value={c}>{c} · {nombreDelPais(c)}</option>)}
           </select>
         )}
-        <div className="flex items-center gap-1 p-0.5 rounded-md border border-border bg-card self-start">
+        <div className="flex items-center gap-0.5 self-start">
           <button
             onClick={() => setView('grid')}
             title="Vista de cuadrícula"
-            className={`p-1.5 rounded transition-colors ${view === 'grid' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`p-1.5 rounded-[7px] transition-colors ${view === 'grid' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
           >
             <SquaresFour size={14} weight={view === 'grid' ? 'fill' : 'regular'} />
           </button>
           <button
             onClick={() => setView('list')}
             title="Vista de lista"
-            className={`p-1.5 rounded transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+            className={`p-1.5 rounded-[7px] transition-colors ${view === 'list' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}
           >
             <ListIcon size={14} />
           </button>
@@ -171,13 +163,11 @@ export default function ProductsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">Cargando…</div>
+        <div className="border-b border-border bg-card p-10 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-12 text-center">
-          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-4">
-            <Package size={26} weight="duotone" className="text-muted-foreground" />
-          </div>
-          <h3 className="font-semibold mb-1.5">
+        <div className="border-b border-border bg-card px-4 py-12 text-center lg:px-6">
+          <Package size={26} className="mx-auto mb-4 text-muted-foreground" aria-hidden />
+          <h3 className="font-medium mb-1.5">
             {products.length === 0 ? 'Sin productos todavía' : 'Sin resultados para tu búsqueda'}
           </h3>
           <p className="text-sm text-muted-foreground max-w-sm mx-auto mb-4">
@@ -189,76 +179,81 @@ export default function ProductsPage() {
             <button
               type="button"
               onClick={() => setFormOpen(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border text-sm font-medium hover:bg-muted transition-colors"
             >
-              <Plus size={14} weight="bold" />
+              <Plus size={14} />
               Crear primer producto
             </button>
           )}
         </div>
       ) : view === 'grid' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 gap-3 border-b border-border bg-card px-4 py-4 sm:grid-cols-2 lg:grid-cols-3 lg:px-6 xl:grid-cols-4">
           {filtered.map((p) => (
             <Link
               key={p.id}
               to={`/products/${p.id}`}
-              className="rounded-2xl border border-border bg-card p-4 hover:border-primary/40 transition-colors flex flex-col gap-2"
+              className="rounded-lg border border-border bg-card p-4 hover:border-primary/40 transition-colors flex flex-col gap-2"
             >
               <div className="aspect-video rounded-md bg-muted overflow-hidden flex items-center justify-center">
                 {p.image_url ? (
                   <img src={p.image_url} alt={p.nombre} className="w-full h-full object-cover" />
                 ) : (
-                  <Package size={32} weight="duotone" className="text-muted-foreground/50" />
+                  <Package size={32} className="text-muted-foreground/50" />
                 )}
               </div>
               <div className="flex items-start justify-between gap-2 mt-1">
-                <div className="font-semibold text-sm leading-tight truncate flex-1">{p.nombre}</div>
+                <div className="font-medium text-sm leading-tight truncate flex-1">{p.nombre}</div>
                 <EtiquetaPais pais={p.pais_catalogo} />
                 {p.active === false && (
-                  <span className="text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">inactivo</span>
+                  <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-px rounded-full">Inactivo</span>
                 )}
               </div>
               {p.sku && (
-                <div className="text-[11px] text-muted-foreground inline-flex items-center gap-1">
-                  <Tag size={11} weight="duotone" />
+                <div className="text-xs text-muted-foreground inline-flex items-center gap-1">
+                  <Tag size={11} />
                   {p.sku}
                 </div>
               )}
               <div className="flex items-center justify-between text-xs mt-auto pt-2 border-t border-border">
                 <span className="inline-flex items-center gap-1 text-muted-foreground">
-                  <CurrencyEur size={11} weight="bold" />
-                  <span className="font-semibold text-foreground tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</span>
+                  <CurrencyEur size={11} />
+                  <span className="font-medium text-foreground tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</span>
                 </span>
                 {p.modalidad && (
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{p.modalidad}</span>
+                  <span className="text-xs text-muted-foreground">{conMayuscula(p.modalidad)}</span>
                 )}
               </div>
             </Link>
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+        // Sin caja (rediseño, gemela de CRM#1441): filas de borde a borde con una raya fina.
+        <div className="divide-y divide-border border-b border-border bg-card" role="list" aria-label="Productos">
           {filtered.map((p) => (
             <Link
               key={p.id}
               to={`/products/${p.id}`}
-              className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
+              role="listitem"
+              className={`flex items-center gap-3 px-4 py-3 lg:px-6 hover:bg-muted/40 transition-colors ${p.active === false ? 'opacity-60' : ''}`}
             >
               <div className="w-10 h-10 rounded-md bg-muted overflow-hidden flex items-center justify-center flex-shrink-0">
                 {p.image_url
                   ? <img src={p.image_url} alt={p.nombre} className="w-full h-full object-cover" />
-                  : <Package size={18} weight="duotone" className="text-muted-foreground/60" />}
+                  : <Package size={18} className="text-muted-foreground/60" />}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                  <span className="truncate">{p.nombre}</span>
+                  <h3 className="truncate text-sm font-medium" title={p.nombre}>{p.nombre}</h3>
                   <EtiquetaPais pais={p.pais_catalogo} />
+                  {p.active === false && (
+                    <span className="flex-shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-px rounded-full">Inactivo</span>
+                  )}
                 </div>
-                <div className="text-[11px] text-muted-foreground truncate">
+                <div className="mt-0.5 truncate text-xs text-muted-foreground">
                   {p.sku ? `${p.sku} · ` : ''}{p.modalidad || 'sin modalidad'}
                 </div>
               </div>
-              <div className="text-sm font-semibold tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</div>
+              <div className="text-sm font-medium tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</div>
             </Link>
           ))}
         </div>
@@ -267,6 +262,6 @@ export default function ProductsPage() {
       <Suspense fallback={null}>
         <ProductFormDialog open={formOpen} onClose={() => setFormOpen(false)} product={null} onSubmit={handleCreateProduct} />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }

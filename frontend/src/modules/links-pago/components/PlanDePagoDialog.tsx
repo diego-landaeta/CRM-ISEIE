@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CalendarCheck, CheckCircle, Copy, ArrowSquareOut, WarningCircle, LinkSimple, Lightning } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import { CheckCircle, Copy, ArrowSquareOut, WarningCircle, LinkSimple, Lightning } from '@phosphor-icons/react';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
+import Dialogo, { PieDialogo } from '@/shared/components/ui/Dialogo';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import usePermission from '@/shared/hooks/usePermission';
 import { generarPlan, verPlan, cambiarCobroAutomatico, type PlanDePago } from '../api/linksPago.api';
@@ -131,136 +132,121 @@ export default function PlanDePagoDialog({ conversionId, onClose }: { conversion
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[80] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={generando ? undefined : onClose} />
-        <div role="dialog" aria-modal="true" aria-labelledby="plan-pago-titulo" data-recorrido="links-plan"
-          className="relative bg-card sm:rounded-lg border border-border w-full max-w-xl flex flex-col max-h-[100dvh] overflow-y-auto">
-          <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-            <div className="w-9 h-9 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-              <CalendarCheck size={18} weight="regular" aria-hidden="true" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 id="plan-pago-titulo" className="font-semibold text-base">Plan de pago</h3>
-              <p className="text-xs text-muted-foreground">
-                Un link de pago por cada cuota pendiente. Al pagar uno, se salda esa cuota de la venta.
-              </p>
-            </div>
-            {/* El recorrido del plan (CRM#1012): solo al pulsarlo, dentro de la ventana. */}
-            <VerRecorrido id="plan-de-pago" compacto dentroDe='[data-recorrido="links-plan"]' />
+    <Dialogo open onClose={onClose} bloqueado={generando} ancho="xl" titulo="Plan de pago"
+      ayuda={(
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>Un link de pago por cada cuota pendiente. Al pagar uno, se salda esa cuota de la venta.</span>
+          {/* El recorrido del plan (CRM#1012): solo al pulsarlo, dentro de la ventana. */}
+          <VerRecorrido id="plan-de-pago" compacto dentroDe='[role="dialog"]:has([data-recorrido="links-plan"])' />
+        </span>
+      )}
+      pie={(
+        <PieDialogo>
+          <Button type="button" variant="outline" onClick={onClose} disabled={generando}>
+            Cerrar
+          </Button>
+          {conLink.length > 0 && (
+            <Button type="button" variant="outline" onClick={copiarTodos} data-recorrido="links-plan-copiar">
+              <Copy size={14} weight="bold" aria-hidden="true" /> Copiar todos
+            </Button>
+          )}
+          {(sinLink.length > 0 || activarAhora) && (
+            <Button type="button" onClick={generar} disabled={generando} data-recorrido="links-plan-generar">
+              {activarAhora ? <Lightning size={14} weight="fill" aria-hidden="true" /> : <LinkSimple size={14} weight="bold" aria-hidden="true" />}
+              {generando ? 'Generando…'
+                : activarAhora ? `Activar y generar el link de la cuota ${cuotas[0]?.numero}`
+                  : `Generar ${sinLink.length === 1 ? 'el link' : `los ${sinLink.length} links`}`}
+            </Button>
+          )}
+        </PieDialogo>
+      )}>
+      <div className="space-y-4" data-recorrido="links-plan">
+        {cargando && <p className="text-sm text-muted-foreground">Cargando las cuotas…</p>}
+
+        {plan?.venta && (
+          <div className="border-b border-border pb-3 text-sm" data-recorrido="links-plan-venta">
+            <p className="font-semibold">{plan.venta.lead_nombre || 'Sin nombre'} · {plan.venta.producto_nombre || 'sin curso'}</p>
+            <p className="text-xs text-muted-foreground">
+              Venta n.º {plan.venta.id} · total {dinero(plan.venta.importe_total)} · cobrado {dinero(plan.venta.cobrado)} · pendiente {dinero(plan.venta.pendiente)}
+            </p>
           </div>
+        )}
 
-          <div className="p-5 space-y-4">
-            {cargando && <p className="text-sm text-muted-foreground">Cargando las cuotas…</p>}
+        {!cargando && plan && !cuotas.length && (
+          <p className="text-sm flex items-start gap-1.5 text-warning-soft-foreground" data-recorrido="links-plan-sin-cuotas">
+            <WarningCircle size={16} weight="fill" className="flex-shrink-0 mt-0.5" aria-hidden="true" />
+            Esta venta no tiene cuotas pendientes. Si va a plazos, crea antes su plan de cuotas en la ficha de la venta
+            («Plan de cuotas»); si es un solo pago, usa «Crear link de pago».
+          </p>
+        )}
 
-            {plan?.venta && (
-              <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-sm" data-recorrido="links-plan-venta">
-                <p className="font-semibold">{plan.venta.lead_nombre || 'Sin nombre'} · {plan.venta.producto_nombre || 'sin curso'}</p>
-                <p className="text-xs text-muted-foreground">
-                  Venta n.º {plan.venta.id} · total {dinero(plan.venta.importe_total)} · cobrado {dinero(plan.venta.cobrado)} · pendiente {dinero(plan.venta.pendiente)}
-                </p>
-              </div>
-            )}
-
-            {!cargando && plan && !cuotas.length && (
-              <p className="text-sm flex items-start gap-1.5 text-warning-soft-foreground" data-recorrido="links-plan-sin-cuotas">
-                <WarningCircle size={16} weight="fill" className="flex-shrink-0 mt-0.5" aria-hidden="true" />
-                Esta venta no tiene cuotas pendientes. Si va a plazos, crea antes su plan de cuotas en la ficha de la venta
-                («Plan de cuotas»); si es un solo pago, usa «Crear link de pago».
-              </p>
-            )}
-
-            {cuotas.length > 0 && (
-              <ul className="divide-y divide-border border border-border rounded-md" data-recorrido="links-plan-cuotas">
-                {cuotas.map((c) => (
-                  <li key={c.id} className="px-3 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold">Cuota {c.numero} · {dinero(c.importe)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        Vence el {fecha(c.vence)}
-                        {c.link_id ? ` · link n.º ${c.link_id} (${c.link_estado === 'abierto' ? 'abierto por el alumno' : 'sin pagar'})${c.link_guarda_tarjeta ? ' · guarda la tarjeta' : ''}`
-                          : autoActivo ? (problemaDe(c.id) ? ` · Stripe no la cobrará: ${problemaDe(c.id)}` : ' · la cobra Stripe sola') : ' · sin link todavía'}
-                      </p>
-                    </div>
-                    {c.link_url ? (
-                      <div className="flex gap-1.5">
-                        <button type="button" onClick={() => copiarLink(c.link_url as string)}
-                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted">
-                          <Copy size={13} weight="bold" aria-hidden="true" /> Copiar
-                        </button>
-                        <a href={c.link_url} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted">
-                          <ArrowSquareOut size={13} weight="bold" aria-hidden="true" /> Abrir
-                        </a>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] text-muted-foreground">{autoActivo ? 'sin link' : activarAhora ? (c.id === cuotas[0]?.id ? 'link que guarda la tarjeta' : 'la cobra Stripe') : 'se crea al generar'}</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {autoActivo && auto && (
-              <CobroAutomaticoDetalle estado={auto} onQuitar={puedeAuto ? quitarAuto : undefined} quitando={quitando} />
-            )}
-
-            {!autoActivo && cuotas.length > 0 && auto && puedeAuto && (auto.disponible ? (
-              <label className="flex items-start gap-2.5 p-3 rounded-lg bg-info-soft border border-info/30 cursor-pointer" data-recorrido="links-plan-cobro-auto">
-                <input type="checkbox" checked={cobroAuto} onChange={(e) => setCobroAuto(e.target.checked)} className="mt-0.5 h-4 w-4" />
-                <span className="min-w-0 text-info-soft-foreground">
-                  <span className="flex items-center gap-1.5 text-sm font-semibold">
-                    <Lightning size={13} weight="fill" aria-hidden="true" /> Cobrar automáticamente con Stripe en las fechas de las cuotas
-                  </span>
-                  <span className="block text-[12px]">
-                    El alumno paga la cuota {cuotas[0]?.numero} con su link y, al pagar, guarda su tarjeta y acepta los cobros siguientes.
-                    Stripe cobra cada una de las demás en la fecha que tiene en el plan de la venta (la que pactaste con él).
-                    Si cambias una fecha o un importe en la venta, se cambia en Stripe.
-                  </span>
-                </span>
-              </label>
-            ) : (
-              <p className="text-[11px] text-muted-foreground flex items-start gap-1.5" data-recorrido="links-plan-cobro-auto-no">
-                <Lightning size={12} aria-hidden="true" className="mt-0.5 flex-shrink-0" />
-                <span>Cobro automático con Stripe: {auto.motivo_no_disponible}</span>
-              </p>
+        {cuotas.length > 0 && (
+          <ul className="divide-y divide-border" data-recorrido="links-plan-cuotas">
+            {cuotas.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">Cuota {c.numero} · {dinero(c.importe)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Vence el {fecha(c.vence)}
+                    {c.link_id ? ` · link n.º ${c.link_id} (${c.link_estado === 'abierto' ? 'abierto por el alumno' : 'sin pagar'})${c.link_guarda_tarjeta ? ' · guarda la tarjeta' : ''}`
+                      : autoActivo ? (problemaDe(c.id) ? ` · Stripe no la cobrará: ${problemaDe(c.id)}` : ' · la cobra Stripe sola') : ' · sin link todavía'}
+                  </p>
+                </div>
+                {c.link_url ? (
+                  <div className="flex gap-1.5">
+                    <button type="button" onClick={() => copiarLink(c.link_url as string)}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                      <Copy size={13} weight="bold" aria-hidden="true" /> Copiar
+                    </button>
+                    <a href={c.link_url} target="_blank" rel="noopener noreferrer"
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+                      <ArrowSquareOut size={13} weight="bold" aria-hidden="true" /> Abrir
+                    </a>
+                  </div>
+                ) : (
+                  <span className="text-xs text-muted-foreground">{autoActivo ? 'Sin link' : activarAhora ? (c.id === cuotas[0]?.id ? 'Link que guarda la tarjeta' : 'La cobra Stripe') : 'Se crea al generar'}</span>
+                )}
+              </li>
             ))}
+          </ul>
+        )}
 
-            {aviso && (
-              <p className="text-sm flex items-center gap-1.5 font-semibold text-success-soft-foreground" role="status">
-                <CheckCircle size={16} weight="fill" aria-hidden="true" /> {aviso}
-              </p>
-            )}
-            {error && (
-              <p className="text-sm flex items-start gap-1.5 text-destructive" role="alert">
-                <WarningCircle size={16} weight="fill" className="flex-shrink-0 mt-0.5" aria-hidden="true" /> {error}
-              </p>
-            )}
-          </div>
+        {autoActivo && auto && (
+          <CobroAutomaticoDetalle estado={auto} onQuitar={puedeAuto ? quitarAuto : undefined} quitando={quitando} />
+        )}
 
-          <div className="px-5 py-3 border-t border-border flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={onClose} disabled={generando}
-              className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
-              Cerrar
-            </button>
-            {conLink.length > 0 && (
-              <button type="button" onClick={copiarTodos} data-recorrido="links-plan-copiar"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
-                <Copy size={14} weight="bold" aria-hidden="true" /> Copiar todos
-              </button>
-            )}
-            {(sinLink.length > 0 || activarAhora) && (
-              <button type="button" onClick={generar} disabled={generando} data-recorrido="links-plan-generar"
-                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60">
-                {activarAhora ? <Lightning size={14} weight="fill" aria-hidden="true" /> : <LinkSimple size={14} weight="bold" aria-hidden="true" />}
-                {generando ? 'Generando…'
-                  : activarAhora ? `Activar y generar el link de la cuota ${cuotas[0]?.numero}`
-                    : `Generar ${sinLink.length === 1 ? 'el link' : `los ${sinLink.length} links`}`}
-              </button>
-            )}
-          </div>
-        </div>
+        {!autoActivo && cuotas.length > 0 && auto && puedeAuto && (auto.disponible ? (
+          <label className="flex items-start gap-2.5 p-3 rounded-lg bg-info-soft border border-info/30 cursor-pointer" data-recorrido="links-plan-cobro-auto">
+            <input type="checkbox" checked={cobroAuto} onChange={(e) => setCobroAuto(e.target.checked)} className="mt-0.5 h-4 w-4" />
+            <span className="min-w-0 text-info-soft-foreground">
+              <span className="flex items-center gap-1.5 text-sm font-semibold">
+                <Lightning size={13} weight="fill" aria-hidden="true" /> Cobrar automáticamente con Stripe en las fechas de las cuotas
+              </span>
+              <span className="block text-xs">
+                El alumno paga la cuota {cuotas[0]?.numero} con su link y, al pagar, guarda su tarjeta y acepta los cobros siguientes.
+                Stripe cobra cada una de las demás en la fecha que tiene en el plan de la venta (la que pactaste con él).
+                Si cambias una fecha o un importe en la venta, se cambia en Stripe.
+              </span>
+            </span>
+          </label>
+        ) : (
+          <p className="text-xs text-muted-foreground flex items-start gap-1.5" data-recorrido="links-plan-cobro-auto-no">
+            <Lightning size={12} aria-hidden="true" className="mt-0.5 flex-shrink-0" />
+            <span>Cobro automático con Stripe: {auto.motivo_no_disponible}</span>
+          </p>
+        ))}
+
+        {aviso && (
+          <p className="text-sm flex items-center gap-1.5 font-semibold text-success-soft-foreground" role="status">
+            <CheckCircle size={16} weight="fill" aria-hidden="true" /> {aviso}
+          </p>
+        )}
+        {error && (
+          <p className="text-sm flex items-start gap-1.5 text-destructive" role="alert">
+            <WarningCircle size={16} weight="fill" className="flex-shrink-0 mt-0.5" aria-hidden="true" /> {error}
+          </p>
+        )}
       </div>
-    </Portal>
+    </Dialogo>
   );
 }

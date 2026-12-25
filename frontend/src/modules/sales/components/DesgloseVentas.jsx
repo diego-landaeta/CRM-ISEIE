@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import { ChartPieSlice } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
+import { formatCurrencyShort } from '@/shared/lib/format';
 // De qué se compone lo vendido, en dos repartos: qué se vende (máster, curso,
 // diplomado, servicio) y de dónde viene el dinero (matrícula o cuota del plan).
 //
@@ -22,9 +22,7 @@ function usaTemaOscuro() {
   return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
 }
 
-const eur = (n) => new Intl.NumberFormat('es-ES', {
-  style: 'currency', currency: 'EUR', maximumFractionDigits: 0,
-}).format(Number(n) || 0);
+const eur = (n) => formatCurrencyShort(Number(n) || 0);
 
 function Aviso({ activo, payload, total }) {
   if (!activo || !payload?.length) return null;
@@ -45,14 +43,14 @@ function Tarta({ titulo, datos, colores, campoN }) {
   if (!datos.length || total === 0) {
     return (
       <div className="flex-1 min-w-[260px]">
-        <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">{titulo}</h4>
+        <h4 className="text-xs font-semibold text-muted-foreground mb-2">{titulo}</h4>
         <p className="text-xs text-muted-foreground/70 py-8 text-center">Sin datos en este periodo.</p>
       </div>
     );
   }
   return (
     <div className="flex-1 min-w-[260px]">
-      <h4 className="text-xs font-bold uppercase tracking-wide text-muted-foreground mb-2">{titulo}</h4>
+      <h4 className="text-xs font-semibold text-muted-foreground mb-2">{titulo}</h4>
       <div className="h-[168px]">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -128,10 +126,10 @@ export default function DesgloseVentas({ projectId, from, to, responsableId = nu
     () => (data?.porCobro || []).map((d) => ({ ...d, n: d.cobros })), [data]);
 
   return (
-    <div className="bg-card border border-border rounded-lg p-4">
+    <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <ChartPieSlice size={16} weight="duotone" className="text-primary" />
+          
           De qué se compone
         </h3>
         {data?.totales ? (

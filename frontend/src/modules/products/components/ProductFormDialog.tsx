@@ -260,7 +260,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
               <input autoComplete="off" id="producto-nombre" {...register('nombre')} placeholder={`Nombre del ${productoLabel.toLowerCase()}`} className={inputClass} />
             </Field>
             <Field label="SKU / código" htmlFor="producto-sku" error={textoError(errors.sku)}>
-              <input autoComplete="off" id="producto-sku" {...register('sku')} placeholder="opcional" className={inputClass} />
+              <input autoComplete="off" id="producto-sku" {...register('sku')} placeholder="Opcional" className={inputClass} />
             </Field>
           </FilaCampos>
 
@@ -276,11 +276,11 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* CRM-149: Imagen del producto */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <ImageIcon size={12} /> Imagen
             </div>
             {!isEdit ? (
-              <p className="text-[11px] text-muted-foreground italic px-1">
+              <p className="text-xs text-muted-foreground italic px-1">
                 Crea el {productoLabel.toLowerCase()} primero y luego edítalo para añadir la imagen.
               </p>
             ) : (
@@ -325,14 +325,14 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
                       if (f) handleImageUpload(f);
                     }}
                   />
-                  <p className="text-[10px] text-muted-foreground">PNG, JPG, WEBP o SVG · máx. 5 MB</p>
+                  <p className="text-xs text-muted-foreground">PNG, JPG, WEBP o SVG · máx. 5 MB</p>
                 </div>
               </div>
             )}
           </div>
 
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <CurrencyEur size={12} /> Precio y venta
             </div>
             <FilaCampos columnas={3}>
@@ -359,8 +359,8 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
                   )}
                 />
               </Field>
-              <Field label="Duración" htmlFor="producto-duracion" hint="ej: 8 sesiones">
-                <input autoComplete="off" id="producto-duracion" {...register('duracion')} placeholder="opcional" className={inputClass} />
+              <Field label="Duración" htmlFor="producto-duracion" hint="Ej: 8 sesiones">
+                <input autoComplete="off" id="producto-duracion" {...register('duracion')} placeholder="Opcional" className={inputClass} />
               </Field>
             </FilaCampos>
             <Field label="URL de información / landing" htmlFor="producto-url-info" error={textoError(errors.url_info)}>
@@ -409,7 +409,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
                 </Field>
                 <Field label="Plazo para desarrollarlo (días)" htmlFor="producto-plazo-desarrollo">
                   <input autoComplete="off" id="producto-plazo-desarrollo" value={plazoDias} onChange={(e) => setPlazoDias(e.target.value)}
-                    type="number" min="1" max="365" placeholder="en blanco: el de serie" className={inputClass} />
+                    type="number" min="1" max="365" placeholder="En blanco: el de serie" className={inputClass} />
                 </Field>
               </FilaCampos>
             )}
@@ -417,15 +417,15 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* === Datos del programa (importados del scraper / WC) === */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="text-[11px] font-bold uppercase text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Datos del programa <span className="font-normal normal-case opacity-70">(importados de WP/WC, editables)</span>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
               <Field label="Horas" htmlFor="producto-horas">
-                <input autoComplete="off" id="producto-horas" {...register('horas')} placeholder="ej: 1500 horas" className={inputClass} />
+                <input autoComplete="off" id="producto-horas" {...register('horas')} placeholder="Ej: 1500 horas" className={inputClass} />
               </Field>
               <Field label="Nº módulos" htmlFor="producto-num-modulos" error={textoError(errors.num_modulos)}>
-                <input autoComplete="off" id="producto-num-modulos" {...register('num_modulos')} type="number" min="0" placeholder="ej: 10" className={inputClass} />
+                <input autoComplete="off" id="producto-num-modulos" {...register('num_modulos')} type="number" min="0" placeholder="Ej: 10" className={inputClass} />
               </Field>
               <Field label="Modalidad" htmlFor="producto-modalidad">
                 <input autoComplete="off" id="producto-modalidad" {...register('modalidad')} placeholder="Online, Presencial..." className={inputClass} />
@@ -438,12 +438,12 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* === Convocatoria: plazas y cierre (#86) === */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="text-[11px] font-bold uppercase text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Convocatoria <span className="font-normal normal-case opacity-70">(las plazas salen en las plantillas del proceso comercial)</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
               <Field label="Plazas de la convocatoria" htmlFor="producto-plazas-totales" error={textoError(errors.plazas_totales)}>
-                <input autoComplete="off" id="producto-plazas-totales" {...register('plazas_totales')} type="number" min="0" placeholder="en blanco: sin cuenta de plazas" className={inputClass} />
+                <input autoComplete="off" id="producto-plazas-totales" {...register('plazas_totales')} type="number" min="0" placeholder="En blanco: sin cuenta de plazas" className={inputClass} />
               </Field>
               <Field label="Ya ocupadas antes del CRM" htmlFor="producto-plazas-ocupadas-previas" error={textoError(errors.plazas_ocupadas_previas)}>
                 <input autoComplete="off" id="producto-plazas-ocupadas-previas" {...register('plazas_ocupadas_previas')} type="number" min="0" placeholder="0" className={inputClass} />
@@ -455,7 +455,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
             {/* Las ocupadas y las libres no se teclean: las cuenta el servidor desde
                 las ventas. Se enseñan aquí para que se vea el efecto de lo de arriba. */}
             {product && product.plazas_totales != null && (
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 Ahora mismo: <strong className="text-foreground">{product.plazas_ocupadas}</strong> ocupadas
                 {' · '}
                 <strong className={Number(product.plazas_libres) <= 0 ? 'text-destructive' : 'text-foreground'}>
@@ -468,7 +468,7 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
 
           {/* === Secciones extraídas (texto) === */}
           <div className="p-3 bg-muted/20 rounded-md border border-border space-y-3">
-            <div className="text-[11px] font-bold uppercase text-muted-foreground">
+            <div className="text-xs font-medium text-muted-foreground">
               Contenido del programa <span className="font-normal normal-case opacity-70">(extraído del HTML público — se usa para diplomados/recibos)</span>
             </div>
             {[
@@ -486,8 +486,8 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
               <details key={f.name} className="border border-border rounded-md bg-card">
                 <summary className="cursor-pointer px-3 py-2 text-xs font-medium hover:bg-muted/40 flex items-center justify-between">
                   <span>{f.label}</span>
-                  <span className="text-[10px] text-muted-foreground">
-                    {(product?.[f.name]?.length || 0) > 0 ? `${product[f.name].length} chars` : 'vacío'}
+                  <span className="text-xs text-muted-foreground">
+                    {(product?.[f.name]?.length || 0) > 0 ? `${product[f.name].length} chars` : 'Vacío'}
                   </span>
                 </summary>
                 <div className="px-3 pb-3">
@@ -504,8 +504,8 @@ export default function ProductFormDialog({ open, onClose, product, onSubmit }: 
           </div>
 
           <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={onClose} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
-            <button type="submit" disabled={isSubmitting} className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 shadow disabled:opacity-50">
+            <button type="button" onClick={onClose} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
+            <button type="submit" disabled={isSubmitting} className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 shadow disabled:opacity-50">
               {isSubmitting ? 'Guardando...' : isEdit ? 'Guardar cambios' : `Crear ${productoLabel.toLowerCase()}`}
             </button>
           </div>

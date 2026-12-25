@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowSquareOut, ArrowsClockwise, CheckCircle, GraduationCap, MinusCircle, Warning } from '@phosphor-icons/react';
+import { ArrowSquareOut, ArrowsClockwise, CheckCircle, MinusCircle, Warning } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
 import { formatDateTime } from '@/shared/lib/format';
 import {
@@ -234,7 +234,7 @@ export default function CursosMoodleDelTutor({ tutorId, className = 'mt-6 border
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h3 id={titulo} className="flex items-center gap-1.5 text-sm font-bold">
-            <GraduationCap size={14} weight="bold" aria-hidden /> Cursos en Moodle
+            Cursos en Moodle
           </h3>
           <p className="mt-0.5 text-secundario text-muted-foreground">
             Campus a campus, dónde está matriculada y con qué rol. Qué roles cuentan como tutora se elige en Integraciones › Moodle de cada campus.

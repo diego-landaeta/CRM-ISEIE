@@ -14,6 +14,8 @@ import { AVISO_FECHA_PASADA, ayudaFechaInicio } from './FechaInicioCurso';
 */
 
 interface Props {
+  /** Etiqueta y valor en dos columnas, como los datos de la ficha de la venta. */
+  enRejilla?: boolean;
   conversionId: number;
   /** DATE de la venta («2026-12-01») o null si se creó sin ella. */
   value: string | null | undefined;
@@ -21,7 +23,7 @@ interface Props {
   onSaved?: (nueva: string | null) => void;
 }
 
-export default function FechaInicioEditable({ conversionId, value, canEdit, onSaved }: Props) {
+export default function FechaInicioEditable({ conversionId, value, canEdit, onSaved, enRejilla = false }: Props) {
   const actual = (value || '').slice(0, 10);
   const [editando, setEditando] = useState(false);
   const [nueva, setNueva] = useState(actual);
@@ -52,24 +54,24 @@ export default function FechaInicioEditable({ conversionId, value, canEdit, onSa
           <input id={`fecha-inicio-${conversionId}`} type="date" value={nueva}
             onChange={(e) => setNueva(e.target.value)} className={`${inputClass} w-auto min-w-0 flex-1`} />
           <button type="button" onClick={guardar} disabled={guardando}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
             {guardando ? 'Guardando…' : 'Guardar'}
           </button>
           <button type="button" onClick={() => { setNueva(actual); setEditando(false); }} disabled={guardando}
-            className="h-9 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50">
+            className="h-8 px-3 rounded-md border border-border bg-card text-xs font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
         </div>
-        {nueva && <p className="text-[11px] text-muted-foreground">{ayudaFechaInicio(nueva)}</p>}
+        {nueva && <p className="text-xs text-muted-foreground">{ayudaFechaInicio(nueva)}</p>}
       </div>
     );
   }
 
   return (
-    <div className="flex justify-between gap-3">
-      <span className="text-muted-foreground">Inicio del curso</span>
+    <div className={enRejilla ? 'grid grid-cols-[112px_1fr] gap-x-3' : 'flex justify-between gap-3'}>
+      <span className={enRejilla ? 'text-tenue' : 'text-muted-foreground'}>Inicio del curso</span>
       <span className="flex items-center gap-2 min-w-0">
-        <span className={actual ? 'font-medium' : 'text-muted-foreground'}>
+        <span className={actual ? (enRejilla ? undefined : 'font-medium') : 'text-muted-foreground'}>
           {actual ? formatDate(actual) : 'Sin fecha: se matricula al pagar'}
         </span>
         {canEdit && (

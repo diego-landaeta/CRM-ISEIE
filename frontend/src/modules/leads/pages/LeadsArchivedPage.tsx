@@ -1,11 +1,19 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowCounterClockwise, Users, MagnifyingGlass } from '@phosphor-icons/react';
+import { MagnifyingGlass, Trash } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/shared/hooks/useToast';
 import { useConfirm } from '@/shared/components/ui/useConfirm';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import Persona from '@/shared/components/ui/Persona';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import SkeletonTable from '@/shared/components/ui/SkeletonTable';
+import StatusBadge from '@/shared/components/ui/StatusBadge';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 interface ArchivedLead {
   id: number;
@@ -68,81 +76,80 @@ export default function LeadsArchivedPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Con PageHeader, como las demás pantallas de Prospectos: el título va en
-          la barra de arriba (03/12/2026, las pantallas iguales en los dos CRM). */}
+    <Pantalla>
       <PageHeader
         title="Papelera de prospectos"
         subtitle={`Prospectos eliminados de ${activeProject?.nombre || '—'}. Solo superadmin puede restaurarlos.`}
-        actions={(
-          <button onClick={() => navigate('/leads')} className="h-9 inline-flex items-center gap-1.5 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors">
-            <ArrowLeft size={14} weight="bold" /> Volver a Prospectos
-          </button>
-        )}
+        detalle={!loading && leads.length > 0 ? `${leads.length} ${leads.length === 1 ? 'eliminado' : 'eliminados'}` : null}
+        alVolver={() => navigate('/leads')}
       />
 
-      <div className="relative max-w-md">
-        <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Buscar por nombre, email, teléfono o ID de ficha…"
-          className="w-full h-10 pl-9 pr-3 rounded-lg border border-border bg-card text-sm placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-        />
-      </div>
-
-      <div className="rounded-lg border border-border bg-card overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.5fr_1fr_1fr_1.2fr_0.6fr] gap-4 px-5 py-3 border-b border-border bg-muted/40 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          <div>Prospecto</div>
-          <div>Estado al borrar</div>
-          <div>Responsable</div>
-          <div>Eliminado</div>
-          <div className="text-right">Acción</div>
-        </div>
-
-        {loading ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">Cargando papelera…</div>
-        ) : leads.length === 0 ? (
-          <div className="flex flex-col items-center justify-center text-center py-16 px-6">
-            <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mb-4">
-              <Users size={26} weight="duotone" className="text-muted-foreground" />
-            </div>
-            <h3 className="font-semibold text-foreground mb-1.5">Papelera vacía</h3>
-            <p className="text-sm text-muted-foreground max-w-sm">
-              Los leads que elimines aparecerán aquí durante 90 días antes del borrado definitivo.
-            </p>
-          </div>
-        ) : (
-          <div className="divide-y divide-border">
-            {leads.map((l) => (
-              <div key={l.id} className="px-4 md:px-5 py-3 md:grid md:grid-cols-[1.5fr_1fr_1fr_1.2fr_0.6fr] md:gap-4 md:items-center text-sm">
-                <div className="min-w-0">
-                  <div className="font-medium truncate">{l.nombre}</div>
-                  <div className="text-[11px] text-muted-foreground truncate">{l.email || l.telefono || '—'}</div>
-                </div>
-                <div className="text-xs text-muted-foreground mt-1 md:mt-0">{l.status}</div>
-                <div className="text-xs text-muted-foreground truncate">{l.responsable_nombre || 'Sin asignar'}</div>
-                <div className="text-xs text-muted-foreground tabular-nums">{fmtDate(l.deleted_at)}</div>
-                <div className="text-right">
-                  {isSuperadmin ? (
-                    <button
-                      onClick={() => handleRestore(l)}
-                      disabled={restoring === l.id}
-                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline disabled:opacity-50"
-                    >
-                      <ArrowCounterClockwise size={12} weight="bold" />
-                      {restoring === l.id ? 'Restaurando…' : 'Restaurar'}
-                    </button>
-                  ) : (
-                    <span className="text-[11px] text-muted-foreground italic">solo superadmin</span>
-                  )}
-                </div>
-              </div>
-            ))}
+      <FilaFiltros
+        buscador={(
+          <div className="relative w-full sm:max-w-sm">
+            <MagnifyingGlass size={16} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Buscar en la papelera"
+              placeholder="Buscar por nombre, email, teléfono o ID de ficha…"
+              className="h-8 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm outline-none placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-ring/40"
+            />
           </div>
         )}
-      </div>
-    </div>
+      >
+        {leads.length > 0 && <span className="text-sm text-tenue">Se borran del todo a los 90 días.</span>}
+      </FilaFiltros>
+
+      {loading ? (
+        <SkeletonTable rows={6} columns={5} className="rounded-none border-x-0 border-t-0" />
+      ) : leads.length === 0 ? (
+        <EmptyState
+          icon={Trash}
+          title="Papelera vacía"
+          description="Los leads que elimines aparecerán aquí durante 90 días antes del borrado definitivo."
+        />
+      ) : (
+        <Tabla>
+          <thead>
+            <tr>
+              <Th className="max-lg:first:pl-4">Prospecto</Th>
+              <Th className="max-md:hidden">Estado al borrar</Th>
+              <Th className="max-md:hidden">Responsable</Th>
+              <Th className="max-md:hidden">Eliminado</Th>
+              <Th className="pr-4 text-right lg:pr-6">Acción</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {leads.map((l) => (
+              <Fila key={l.id}>
+                {/* En el móvil, lo de las otras columnas va debajo del nombre. */}
+                <Td className="w-full max-w-0 py-2 max-lg:first:pl-4 md:w-auto md:max-w-[280px]">
+                  <Persona nombre={l.nombre} debajo={l.email || l.telefono || '—'} />
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-normal pl-[38px] text-xs text-tenue md:hidden">
+                    <StatusBadge status={l.status} />
+                    <span>{l.responsable_nombre || 'Sin asignar'}</span>
+                    <span className="tabular-nums">{fmtDate(l.deleted_at)}</span>
+                  </div>
+                </Td>
+                <Td className="max-md:hidden"><StatusBadge status={l.status} /></Td>
+                <Td className="text-muted-foreground max-md:hidden">{l.responsable_nombre || 'Sin asignar'}</Td>
+                <Td className="tabular-nums text-muted-foreground max-md:hidden">{fmtDate(l.deleted_at)}</Td>
+                <Td className="pr-4 text-right lg:pr-6">
+                  {isSuperadmin ? (
+                    <Button variant="outline" size="sm" onClick={() => handleRestore(l)} disabled={restoring === l.id} aria-label={`Restaurar a ${l.nombre}`}>
+                      {restoring === l.id ? 'Restaurando…' : 'Restaurar'}
+                    </Button>
+                  ) : (
+                    <span className="text-xs text-tenue">Solo superadmin</span>
+                  )}
+                </Td>
+              </Fila>
+            ))}
+          </tbody>
+        </Tabla>
+      )}
+    </Pantalla>
   );
 }

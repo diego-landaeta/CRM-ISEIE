@@ -17,7 +17,8 @@ vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
 const { NAV_SECTIONS, canSeeItem } = await import('@/shared/components/layout/Sidebar');
 
-const entrada = (to) => NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.to === to && !i.projectType);
+// Con el menú corto (CRM-ISEIE#1030, gemela de CRM#1441) es una pestaña de su bloque: se busca también dentro.
+const entrada = (to) => NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => i.children || [i])).find((i) => i.to === to && !i.projectType);
 // Como el `can` de verdad para una gestora: el mapa de Roles no tiene `factura_manager`.
 const can = (lista) => (k) => lista.includes(k);
 const seVe = (item, roles, user, permisos = []) => canSeeItem(item, roles, false, user, can(permisos));

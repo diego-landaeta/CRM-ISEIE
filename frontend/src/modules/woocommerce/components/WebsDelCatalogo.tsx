@@ -8,13 +8,14 @@
 // (`backend/src/modules/leads/programa.js`).
 
 import { useCallback, useEffect, useState } from 'react';
-import { Globe, Plus, Trash, ArrowsClockwise, FloppyDisk, Warning } from '@phosphor-icons/react';
+import { Plus, Trash, ArrowsClockwise, FloppyDisk, Warning } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { nombreDelPais } from '@/shared/lib/paises';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 export interface WebCatalogo {
   id: number;
@@ -136,7 +137,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
   }
 
   async function quitar(w: WebCatalogo) {
-    if (!confirm(`¿Quitar ${w.host}? Sus ${w.productos} programa(s) pasan a inactivos (no se borran).`)) return;
+    if (!confirm(`¿Quitar ${w.host}? ${Number(w.productos) === 1 ? 'Su programa pasa a inactivo (no se borra)' : `Sus ${w.productos} programas pasan a inactivos (no se borran)`}.`)) return;
     try {
       await client.delete(`/woocommerce/webs-catalogo/${w.id}?projectId=${projectId}`);
       toast({ title: 'Web quitada', description: w.host });
@@ -147,11 +148,10 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
   }
 
   return (
-    <section className="bg-card border border-border rounded-2xl p-5 w-full space-y-4" aria-label="Otras webs del catálogo">
+    <section className="w-full space-y-4 border-b border-border bg-card px-4 py-5 lg:px-6" aria-label="Otras webs del catálogo">
       <div className="flex items-start gap-2">
-        <Globe size={20} weight="duotone" className="text-primary mt-0.5 flex-shrink-0" />
         <div>
-          <h3 className="font-bold">Otras webs del catálogo (por país)</h3>
+          <h3 className="text-sm font-semibold">Otras webs del catálogo (por país)</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             La web de arriba{principal ? <> (<code>{principal}</code>)</> : null} es la principal, sin país.
             Aquí van las webs del mismo campus en otros países o idiomas, para que el CRM reconozca el programa
@@ -160,39 +160,42 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
         </div>
       </div>
 
-      <ol className="text-xs text-muted-foreground list-decimal ml-5 space-y-1 bg-muted/30 border border-border rounded-lg p-3">
+      <details className="text-xs text-muted-foreground">
+        <summary className="w-fit cursor-pointer hover:text-foreground">Cómo añadir una web</summary>
+        <ol className="ml-5 mt-2 list-decimal space-y-1">
         <li>Escribe la dirección de la web (por ejemplo <code>https://ie.iseie.com</code>) y su país en dos letras (<code>IE</code>). Tiene que ser WordPress + WooCommerce; no hace falta ninguna clave: se lee su catálogo público.</li>
         <li>Pulsa <strong>Añadir web</strong> y después <strong>Importar ahora</strong>. Sus programas entran en el Catálogo con la etiqueta del país (por ejemplo «IE»).</li>
         <li>Para que el prospecto salga con «País de entrada», en <strong>Configuración › Países por subdominio</strong> añade el prefijo (<code>ie → IE</code>). Si falta, aquí se avisa.</li>
         <li>Desde Make, manda la <code>landing_url</code> de la ficha del programa: el CRM casa primero por esa dirección y, si no, por el nombre del programa en su idioma.</li>
         <li>Vuelve a pulsar <strong>Importar ahora</strong> cuando la web tenga programas nuevos.</li>
-      </ol>
+        </ol>
+      </details>
 
       {cargando ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : webs.length === 0 ? (
         <p className="text-sm text-muted-foreground">Ninguna web más todavía.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border">
           {webs.map((w) => {
             const aviso = avisoPaisDeEntrada(w);
             const paisEditado = paises[w.id];
             return (
-              <li key={w.id} className="border border-border rounded-xl p-3 space-y-2" data-testid={`web-catalogo-${w.id}`}>
+              <li key={w.id} className="space-y-2 py-3" data-testid={`web-catalogo-${w.id}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <a href={w.store_url} target="_blank" rel="noreferrer" className="font-semibold text-sm hover:underline">{w.host}</a>
                   {w.nombre && <span className="text-xs text-muted-foreground">· {w.nombre}</span>}
                   {w.pais
-                    ? <span className="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300 text-[10px] font-bold">{w.pais} · {nombreDelPais(w.pais)}</span>
-                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-bold">sin país</span>}
-                  <span className="text-xs text-muted-foreground">{w.productos} programa(s)</span>
+                    ? <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-semibold">{w.pais} · {nombreDelPais(w.pais)}</span>
+                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-semibold">Sin país</span>}
+                  <span className="text-xs text-muted-foreground">{w.productos} {Number(w.productos) === 1 ? 'programa' : 'programas'}</span>
                   <span className="flex-1" />
                   {puedeImportar && (
                     <button
                       type="button"
                       onClick={() => importar(w)}
                       disabled={w.ultimo_estado === 'importando'}
-                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
+                      className={buttonVariants({ variant: 'outline' })}
                     >
                       <ArrowsClockwise size={13} className={w.ultimo_estado === 'importando' ? 'animate-spin' : ''} />
                       {w.ultimo_estado === 'importando' ? 'Importando…' : 'Importar ahora'}
@@ -203,32 +206,32 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                       type="button"
                       onClick={() => quitar(w)}
                       aria-label={`Quitar ${w.host}`}
-                      className="inline-flex items-center h-8 px-2 rounded-md border border-border text-xs text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                      className="inline-flex items-center h-8 px-2 rounded-md border border-border text-xs text-destructive hover:bg-destructive-soft"
                     >
                       <Trash size={13} />
                     </button>
                   )}
                 </div>
 
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {w.ultimo_estado === 'ok' && (
                     <>Última importación: {fecha(w.ultima_importacion_at)} · {w.total_leidos} leídos · {w.total_creados} nuevos · {w.total_actualizados} actualizados{w.total_retirados ? ` · ${w.total_retirados} retirados` : ''}</>
                   )}
-                  {w.ultimo_estado === 'error' && <span className="text-red-600">Error en la última importación ({fecha(w.ultima_importacion_at)})</span>}
+                  {w.ultimo_estado === 'error' && <span className="text-destructive">Error en la última importación ({fecha(w.ultima_importacion_at)})</span>}
                   {w.ultimo_estado === 'importando' && <>Importando…</>}
                   {!w.ultimo_estado && <>Sin importar todavía.</>}
-                  {w.ultimo_error && <span className="block text-red-600 break-words">{w.ultimo_error}</span>}
+                  {w.ultimo_error && <span className="block text-destructive break-words">{w.ultimo_error}</span>}
                 </div>
 
                 {aviso && (
-                  <p className="text-[11px] flex items-start gap-1 text-amber-700 dark:text-amber-300">
+                  <p className="text-xs flex items-start gap-1 text-warning-soft-foreground">
                     <Warning size={13} className="flex-shrink-0 mt-px" /> {aviso}
                   </p>
                 )}
 
                 {puedeEditar && (
                   <div className="flex items-center gap-2">
-                    <label className="text-[11px] text-muted-foreground" htmlFor={`pais-web-${w.id}`}>País</label>
+                    <label className="text-xs text-muted-foreground" htmlFor={`pais-web-${w.id}`}>País</label>
                     <input
                       id={`pais-web-${w.id}`}
                       value={paisEditado ?? w.pais ?? ''}
@@ -251,7 +254,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
 
       {puedeEditar && (
         <div className="pt-3 border-t border-border space-y-2">
-          <h4 className="text-xs font-bold uppercase text-muted-foreground">Añadir una web</h4>
+          <h4 className="text-xs font-medium text-muted-foreground">Añadir una web</h4>
           <div className="flex flex-wrap gap-2">
             <input
               aria-label="Dirección de la web"
@@ -265,7 +268,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
               value={nueva.pais}
               onChange={(e) => setNueva({ ...nueva, pais: e.target.value.toUpperCase().slice(0, 2) })}
               placeholder="IE"
-              className={cn(inputClass, 'w-20 uppercase', !paisValido && 'border-red-400')}
+              className={cn(inputClass, 'w-20 uppercase', !paisValido && 'border-destructive/50')}
             />
             <input
               aria-label="Nombre (opcional)"
@@ -278,13 +281,13 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
               type="button"
               onClick={anadir}
               disabled={guardando || !nueva.store_url.trim() || !paisValido}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50"
             >
               <Plus size={14} weight="bold" /> Añadir web
             </button>
           </div>
-          {!paisValido && <p className="text-[11px] text-red-600">País: código de dos letras (IE, FR…), o vacío para «sin país».</p>}
-          {paisNueva && paisValido && <p className="text-[11px] text-muted-foreground">{nombreDelPais(paisNueva)}</p>}
+          {!paisValido && <p className="text-xs text-destructive">País: código de dos letras (IE, FR…), o vacío para «sin país».</p>}
+          {paisNueva && paisValido && <p className="text-xs text-muted-foreground">{nombreDelPais(paisNueva)}</p>}
         </div>
       )}
     </section>

@@ -92,8 +92,8 @@ export default function DatosFiscalesPage() {
     }
   }
 
-  const recuadro = 'mt-1 block w-full rounded-lg border border-[#d8dee6] bg-white px-3 py-2.5 text-base focus:outline-none focus:ring-2';
-  const etiqueta = 'block text-sm font-semibold text-[#1d2530]';
+  const recuadro = 'mt-1 block w-full rounded-lg border border-[#d8dee6] bg-white px-3 py-2.5 text-[16px] focus:outline-none focus:ring-2';
+  const etiqueta = 'block text-[14px] font-semibold text-[#1d2530]';
   const campo = (k: keyof Datos, texto: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <label className={etiqueta}>
       {texto}
@@ -109,16 +109,16 @@ export default function DatosFiscalesPage() {
           style={{ background: fondo, borderBottom: `4px solid ${color}`, color: tintaSobre(fondo) }}>
           {form?.logo_url
             ? <img src={form.logo_url} alt={form.marca || ''} className="max-h-12 max-w-[220px]" />
-            : form?.marca && <span className="text-lg font-bold">{form.marca}</span>}
+            : form?.marca && <span className="text-[18px] font-semibold">{form.marca}</span>}
         </header>
         <div className="p-6 sm:p-8">
-          {error && !form && <p className="text-base leading-relaxed">{error}</p>}
-          {!form && !error && <p className="text-sm text-[#5b6572]">Cargando…</p>}
+          {error && !form && <p className="text-[16px] leading-relaxed">{error}</p>}
+          {!form && !error && <p className="text-[14px] text-[#5b6572]">Cargando…</p>}
 
           {form && hecho && (
             <div>
-              <h1 className="text-xl font-bold">¡Gracias{form.nombre ? `, ${form.nombre}` : ''}!</h1>
-              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">
+              <h1 className="text-xl font-semibold">¡Gracias{form.nombre ? `, ${form.nombre}` : ''}!</h1>
+              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
                 Hemos guardado tus datos. Te mandaremos la factura a <strong>{d.email}</strong>.
               </p>
             </div>
@@ -126,10 +126,10 @@ export default function DatosFiscalesPage() {
 
           {form && !hecho && (
             <form onSubmit={enviar} noValidate>
-              <h1 className="text-xl font-bold leading-snug">
+              <h1 className="text-xl font-semibold leading-snug">
                 {form.nombre ? `${form.nombre}, tus` : 'Tus'} datos para la factura
               </h1>
-              <p className="mt-2 text-base leading-relaxed text-[#3b4450]">
+              <p className="mt-2 text-[16px] leading-relaxed text-[#3b4450]">
                 Hemos recibido tu pago. Dinos a nombre de quién hacemos la factura; con estos datos
                 haremos también la de tus próximas cuotas.
               </p>
@@ -139,7 +139,7 @@ export default function DatosFiscalesPage() {
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {(['particular', 'empresa'] as const).map((t) => (
                     <button key={t} type="button" onClick={() => poner('tipo', t)}
-                      className="rounded-lg border px-3 py-2.5 text-base font-semibold"
+                      className="rounded-lg border px-3 py-2.5 text-[16px] font-semibold"
                       style={d.tipo === t
                         ? { borderColor: color, background: color, color: tintaBoton }
                         : { borderColor: '#d8dee6', background: '#ffffff', color: '#1d2530' }}>
@@ -162,11 +162,11 @@ export default function DatosFiscalesPage() {
               </div>
 
               {aviso && (
-                <p role="alert" className="mt-5 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground">{aviso}</p>
+                <p role="alert" className="mt-5 rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-[14px] text-destructive-soft-foreground">{aviso}</p>
               )}
 
               <button type="submit" disabled={faltan || enviando}
-                className="mt-6 w-full rounded-lg px-5 py-3 text-base font-bold disabled:opacity-50"
+                className="mt-6 w-full rounded-lg px-5 py-3 text-[16px] font-semibold disabled:opacity-50"
                 style={{ background: color, color: tintaBoton }}>
                 {enviando ? 'Guardando…' : 'Guardar mis datos'}
               </button>

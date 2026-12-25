@@ -55,7 +55,7 @@ export default function LinkDeCuotaCancelada({ conversionId, cuotaId, nombre }: 
     return (
       <span className="inline-flex flex-wrap items-center gap-1.5" data-testid={`link-cuota-${cuotaId}`}>
         {link.url && (
-          <a href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-[11px] underline">
+          <a href={link.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 text-xs underline">
             Link de la cuota <ArrowSquareOut size={11} aria-hidden="true" />
           </a>
         )}
@@ -69,7 +69,7 @@ export default function LinkDeCuotaCancelada({ conversionId, cuotaId, nombre }: 
         className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border bg-card text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
         <LinkSimple size={12} weight="bold" aria-hidden="true" /> {creando ? 'Creando…' : 'Mandar link de pago'}
       </button>
-      {error && <span role="alert" className="text-[11px] text-destructive">{error}</span>}
+      {error && <span role="alert" className="text-xs text-destructive">{error}</span>}
     </span>
   );
 }

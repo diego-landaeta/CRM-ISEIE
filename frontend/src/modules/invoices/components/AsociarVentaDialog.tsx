@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { LinkSimple, MagnifyingGlass } from '@phosphor-icons/react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice, LeadConversion } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
-const fmt = (n: number | string | null) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const fmt = (n: number | string | null) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 interface ClienteHit { id: number; nombre: string; email?: string | null; telefono?: string | null; identificacion_fiscal?: string | null }
 
@@ -92,71 +96,63 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
   }
 
   return (
-    <div className="fixed inset-0 z-[80] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border">
-          <h3 className="font-semibold text-base">Asociar a una venta — Factura Nº {invoice.codigo || ''}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">Vincula esta factura a una venta del cliente <strong>{elegido?.nombre || invoice.cliente_nombre}</strong>.</p>
-        </div>
-        <div className="p-4 space-y-2 text-sm">
-          {sinCliente && !elegido && (
-            <div className="space-y-2">
-              <p className="text-amber-600 text-xs">Esta factura no tiene cliente vinculado: búscalo por NIF, correo o nombre y elige su venta.</p>
-              <label htmlFor="asociar-venta-buscar" className="block text-xs font-medium">Buscar al cliente</label>
-              <div className="relative">
-                <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <input id="asociar-venta-buscar" autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)}
-                  placeholder="NIF, correo o nombre"
-                  className="w-full h-9 pl-8 pr-3 rounded-md border border-border bg-background text-sm" />
-              </div>
-              {buscando ? <p className="text-muted-foreground text-xs">Buscando…</p>
-                : hits === null ? null
-                : hits.length === 0 ? <p className="text-amber-600 text-xs">Ningún cliente con ventas coincide con «{busca.trim()}».</p>
-                : (
-                  <ul className="border border-border rounded-md divide-y divide-border" aria-label="Clientes encontrados">
-                    {hits.map((h) => (
-                      <li key={h.id}>
-                        <button type="button" onClick={() => elegir(h)} className="block w-full text-left px-3 py-2 hover:bg-muted/40">
-                          <span className="font-medium">{h.nombre}</span>
-                          <span className="block text-[11px] text-muted-foreground">
-                            {[h.identificacion_fiscal, h.email, h.telefono].filter(Boolean).join(' · ')}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+    <Dialogo open onClose={onClose} bloqueado={working} focoEnCancelar={!sinCliente}
+      titulo={`Asociar a una venta — Factura Nº ${invoice.codigo || ''}`}
+      ayuda={<>Vincula esta factura a una venta del cliente <strong className="font-medium text-foreground">{elegido?.nombre || invoice.cliente_nombre}</strong>.</>}
+      accion={{ texto: working ? 'Asociando…' : 'Asociar', onClick: guardar, disabled: working || !sel || sel === invoice.conversion_id }}>
+      {sinCliente && !elegido && (
+        <div className="space-y-3">
+          <p className="text-sm text-warning-soft-foreground">Esta factura no tiene cliente vinculado: búscalo por NIF, correo o nombre y elige su venta.</p>
+          <Field label="Buscar al cliente" htmlFor="asociar-venta-buscar">
+            <div className="relative">
+              <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+              <input id="asociar-venta-buscar" data-autofocus autoComplete="off" value={busca} onChange={(e) => setBusca(e.target.value)}
+                placeholder="NIF, correo o nombre" className={cn(inputClass, 'pl-8')} />
             </div>
-          )}
-          {sinCliente && elegido && (
-            <p className="text-xs">
-              Cliente: <strong>{elegido.nombre}</strong>{' '}
-              <button type="button" onClick={cambiarCliente} className="underline text-primary">Cambiar</button>
-            </p>
-          )}
-          {leadId && (loading ? <p className="text-muted-foreground text-xs">Cargando ventas…</p>
-            : ventas.length === 0 ? <p className="text-amber-600 text-xs">El cliente no tiene ventas registradas.</p>
-            : ventas.map((v) => (
-              <label key={v.id} className={`flex items-start gap-2 p-2 rounded border cursor-pointer ${sel === v.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40'}`}>
+          </Field>
+          {buscando ? <p className="text-sm text-muted-foreground">Buscando…</p>
+            : hits === null ? null
+            : hits.length === 0 ? <p className="text-sm text-warning-soft-foreground">Ningún cliente con ventas coincide con «{busca.trim()}».</p>
+            : (
+              <ul className="divide-y divide-border rounded-md border border-border text-sm" aria-label="Clientes encontrados">
+                {hits.map((h) => (
+                  <li key={h.id}>
+                    <button type="button" onClick={() => elegir(h)} className="block w-full px-3 py-2 text-left hover:bg-muted/40">
+                      <span className="font-medium">{h.nombre}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {[h.identificacion_fiscal, h.email, h.telefono].filter(Boolean).join(' · ')}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+        </div>
+      )}
+      {sinCliente && elegido && (
+        <p className="text-sm">
+          <span className="text-muted-foreground">Cliente:</span> <strong className="font-medium">{elegido.nombre}</strong>{' '}
+          <button type="button" onClick={cambiarCliente} className="text-primary underline">Cambiar</button>
+        </p>
+      )}
+      {leadId && (loading ? <p className="text-sm text-muted-foreground">Cargando ventas…</p>
+        : ventas.length === 0 ? <p className="text-sm text-warning-soft-foreground">El cliente no tiene ventas registradas.</p>
+        : (
+          <div role="radiogroup" aria-label="Ventas del cliente" className="space-y-2 text-sm">
+            {ventas.map((v) => (
+              <label key={v.id} className={cn('flex cursor-pointer items-start gap-2 rounded-md border p-2', sel === v.id ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/40')}>
                 <input type="radio" name="venta" checked={sel === v.id} onChange={() => setSel(v.id)} className="mt-1" />
                 <span>
                   <span className="font-medium">{v.producto_contratado || v.producto_nombre || 'Venta'}</span>
-                  <span className="block text-[11px] text-muted-foreground">
+                  <span className="block text-xs text-muted-foreground">
                     {fmt(v.importe_total)} · {v.fecha_conversion ? String(v.fecha_conversion).slice(0, 10) : 's/f'}
                     {invoice.conversion_id === v.id ? ' · (actual)' : ''}
                   </span>
                 </span>
               </label>
-            )))}
-        </div>
-        <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
-          <button onClick={guardar} disabled={working || !sel || sel === invoice.conversion_id}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-            <LinkSimple size={14} weight="bold" /> {working ? 'Asociando…' : 'Asociar'}
-          </button>
-        </div>
-      </div>
-    </div>
+            ))}
+          </div>
+        ))}
+    </Dialogo>
   );
 }

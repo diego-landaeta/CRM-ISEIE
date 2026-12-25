@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Target, PencilSimple, X, Check } from '@phosphor-icons/react';
+import { PencilSimple, X, Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 
+import { formatCurrency } from '@/shared/lib/format';
+import { conMayuscula } from '@/shared/lib/fechas';
 interface MyStats {
   user_id: number;
   nombre?: string;
@@ -28,7 +30,7 @@ interface Props {
 }
 
 function fmt(n: number) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0);
+  return formatCurrency(n || 0);
 }
 
 function currentPeriodo() {
@@ -90,7 +92,7 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
   }
 
   if (loading) {
-    return <div className={`bg-card border border-border rounded-lg p-4 h-32 animate-pulse ${className}`} />;
+    return <div className={`h-32 animate-pulse rounded-md bg-muted/40 ${className}`} />;
   }
   if (!stats) return null;
 
@@ -100,22 +102,21 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
 
   return (
     // `data-recorrido`: el paso «Mi meta del mes» del recorrido de Ventas (#619, gemela de CRM#941).
-    <div data-recorrido="mi-meta" className={`bg-card border border-border rounded-lg p-4 ${className}`}>
+    <div data-recorrido="mi-meta" className={`py-4 ${className}`}>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Target size={16} weight="duotone" className="text-emerald-600" />
+        <h3 className="text-sm font-semibold">
           Mi meta del mes
         </h3>
-        <span className="text-[11px] text-muted-foreground">{periodo}</span>
+        <span className="text-xs text-muted-foreground">{conMayuscula(periodo)}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-3">
         <div>
-          <p className="text-[11px] text-muted-foreground mb-0.5">Ventas hechas</p>
-          <p className="text-xl font-bold tabular-nums">{stats.ventas}{stats.meta_ventas != null && <span className="text-sm text-muted-foreground font-normal"> / {stats.meta_ventas}</span>}</p>
+          <p className="text-xs text-muted-foreground mb-0.5">Ventas hechas</p>
+          <p className="text-xl font-semibold tabular-nums">{stats.ventas}{stats.meta_ventas != null && <span className="text-sm text-muted-foreground font-normal"> / {stats.meta_ventas}</span>}</p>
           {stats.meta_ventas != null && stats.meta_ventas > 0 && (
             <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
-              <div className={`h-full ${pctV >= 100 ? 'bg-emerald-500' : pctV >= 50 ? 'bg-amber-500' : 'bg-red-400'}`} style={{ width: `${pctV}%` }} />
+              <div className={`h-full ${pctV >= 100 ? 'bg-success' : pctV >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctV}%` }} />
             </div>
           )}
         </div>
@@ -123,11 +124,11 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
           {/* LO COBRADO, no lo vendido (12/11/2026): los cobros del mes por su
               fecha, cuotas de ventas anteriores incluidas. Es la cifra del
               ranking. Antes ponía «Facturado» y era lo vendido en el mes. */}
-          <p className="text-[11px] text-muted-foreground mb-0.5" title="Los cobros del mes por su fecha de cobro, con las cuotas de ventas anteriores. Es la cifra del ranking.">Cobrado</p>
-          <p className="text-xl font-bold tabular-nums">{fmt(stats.cobrado)}{stats.meta_facturacion != null && <span className="text-sm text-muted-foreground font-normal"> / {fmt(stats.meta_facturacion)}</span>}</p>
+          <p className="text-xs text-muted-foreground mb-0.5" title="Los cobros del mes por su fecha de cobro, con las cuotas de ventas anteriores. Es la cifra del ranking.">Cobrado</p>
+          <p className="text-xl font-semibold tabular-nums">{fmt(stats.cobrado)}{stats.meta_facturacion != null && <span className="text-sm text-muted-foreground font-normal"> / {fmt(stats.meta_facturacion)}</span>}</p>
           {stats.meta_facturacion != null && stats.meta_facturacion > 0 && (
             <div className="mt-1.5 h-1.5 rounded-full bg-muted overflow-hidden">
-              <div className={`h-full ${pctF >= 100 ? 'bg-emerald-500' : pctF >= 50 ? 'bg-amber-500' : 'bg-red-400'}`} style={{ width: `${pctF}%` }} />
+              <div className={`h-full ${pctF >= 100 ? 'bg-success' : pctF >= 50 ? 'bg-warning' : 'bg-destructive'}`} style={{ width: `${pctF}%` }} />
             </div>
           )}
         </div>
@@ -152,12 +153,12 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
         </div>
       ) : (
         <div className="flex items-center justify-between pt-2 border-t border-border">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {hasMeta
               ? (stats.meta_set_by ? `Meta puesta por ${stats.meta_set_by}` : 'Meta personal')
               : 'Sin meta configurada para este mes'}
           </p>
-          <button onClick={() => setEditing(true)} className="text-[11px] text-primary font-semibold hover:underline flex items-center gap-1">
+          <button onClick={() => setEditing(true)} className="text-xs text-primary font-semibold hover:underline flex items-center gap-1">
             <PencilSimple size={11} weight="bold" /> {hasMeta ? 'Editar' : 'Poner meta'}
           </button>
         </div>

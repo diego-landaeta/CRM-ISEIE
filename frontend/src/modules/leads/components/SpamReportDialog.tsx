@@ -68,7 +68,7 @@ export default function SpamReportDialog({ open, onClose, leadId, leadNombre, on
           </p>
 
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label className="block text-xs font-bold text-muted-foreground mb-1.5">
               Motivo <span className="text-destructive normal-case font-semibold">(obligatorio)</span>
             </label>
             <textarea
@@ -79,7 +79,7 @@ export default function SpamReportDialog({ open, onClose, leadId, leadNombre, on
               className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none"
               maxLength={500}
             />
-            <p className="text-[10px] text-muted-foreground mt-1 text-right tabular-nums">{motivo.length} / 500</p>
+            <p className="text-xs text-muted-foreground mt-1 text-right tabular-nums">{motivo.length} / 500</p>
           </div>
         </div>
 
@@ -93,7 +93,7 @@ export default function SpamReportDialog({ open, onClose, leadId, leadNombre, on
             type="button"
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className="h-9 px-4 rounded-md bg-destructive hover:bg-destructive/90 text-destructive-foreground text-sm font-semibold transition-colors disabled:opacity-50"
+            className="h-8 px-4 rounded-md bg-destructive hover:bg-destructive/90 text-destructive-foreground text-sm font-semibold transition-colors disabled:opacity-50"
           >
             {submitting ? 'Enviando…' : 'Reportar spam'}
           </button>
