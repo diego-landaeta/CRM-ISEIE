@@ -131,7 +131,7 @@ export default function ListaDePermisos({
                               {f.bloqueo ? (
                                 <LockSimple size={14} weight="bold" className="mr-1.5 inline-block align-[-2px] text-muted-foreground" aria-label="Bloqueado" />
                               ) : (
-                                <span className={cn('mr-1.5 inline-block w-4 text-center font-bold', f.tiene ? 'text-success' : 'text-muted-foreground')} aria-label={f.tiene ? 'Puede' : 'No puede'}>
+                                <span className={cn('mr-1.5 inline-block w-4 text-center font-semibold', f.tiene ? 'text-success' : 'text-muted-foreground')} aria-label={f.tiene ? 'Puede' : 'No puede'}>
                                   {f.tiene ? '✓' : '–'}
                                 </span>
                               )}

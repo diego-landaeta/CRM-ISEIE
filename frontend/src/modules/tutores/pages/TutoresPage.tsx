@@ -966,7 +966,7 @@ export default function TutoresPage() {
             <>
               <div className="flex flex-wrap items-center gap-2 mb-3">
                 <div className="min-w-0">
-                  <p className="font-bold truncate">{elegido.nombre}</p>
+                  <p className="font-semibold truncate">{elegido.nombre}</p>
                   <p className="text-xs text-muted-foreground truncate">
                     {elegido.email}{elegido.dni_nif ? ` · ${elegido.dni_nif}` : ''}
                   </p>
@@ -1106,7 +1106,7 @@ export default function TutoresPage() {
 
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div>
-                <h2 className="font-bold text-base">Nuevo tutor</h2>
+                <h2 className="font-semibold text-base">Nuevo tutor</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Sus datos, su contraseña y los cursos por los que cobra.
                 </p>
@@ -1307,7 +1307,7 @@ export default function TutoresPage() {
             {/* max-w-lg: con max-w-md, las tres fechas no cabían y «Hasta» salía
                 cortada, con el calendario encima (visto en la prueba a mano). */}
             <div className="flex items-start justify-between gap-3">
-              <h2 className="font-bold">Formación de {elegido.nombre}</h2>
+              <h2 className="font-semibold">Formación de {elegido.nombre}</h2>
               <button type="button" onClick={() => setPopupColab(false)} aria-label="Cerrar" className="text-muted-foreground hover:text-foreground">
                 <X size={16} weight="bold" />
               </button>
@@ -1395,7 +1395,7 @@ export default function TutoresPage() {
                 del título y Cancelar junto a Guardar. */}
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div className="min-w-0">
-                <h2 id="editar-tutor-titulo" className="font-bold text-base">Editar tutor</h2>
+                <h2 id="editar-tutor-titulo" className="font-semibold text-base">Editar tutor</h2>
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{elegido.nombre}</p>
               </div>
               <button type="button" onClick={() => setPopupDatos(false)} aria-label="Cerrar"
@@ -1513,7 +1513,7 @@ export default function TutoresPage() {
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col">
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div className="min-w-0">
-                <h2 id="editar-formacion-titulo" className="font-bold text-base">Editar formación</h2>
+                <h2 id="editar-formacion-titulo" className="font-semibold text-base">Editar formación</h2>
                 <p className="text-xs text-muted-foreground mt-0.5 truncate">{editColab.formacion}</p>
               </div>
               <button type="button" onClick={() => setEditColab(null)} aria-label="Cerrar"
@@ -1567,7 +1567,7 @@ export default function TutoresPage() {
           <div className="bg-card border border-border rounded-lg w-full max-w-sm p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-bold">Nueva contraseña</h3>
+              <h3 className="font-semibold">Nueva contraseña</h3>
               <button type="button" onClick={() => setPopupClave(false)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground">
                 <X size={16} weight="bold" />
@@ -1615,7 +1615,7 @@ export default function TutoresPage() {
           <div className="bg-card border border-border rounded-lg w-full max-w-sm p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-bold">Retirar a {elegido.nombre}</h3>
+              <h3 className="font-semibold">Retirar a {elegido.nombre}</h3>
               <button type="button" onClick={() => setPopupRetiro(false)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground">
                 <X size={16} weight="bold" />

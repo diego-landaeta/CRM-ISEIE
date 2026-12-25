@@ -164,7 +164,7 @@ export default function ConsultasDelTutor({ tutorId, puedeGestionar, ...resto }:
     <section {...resto} className="mt-6 border-t border-border pt-4 space-y-4" aria-labelledby={`consultas-tutor-${tutorId}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 id={`consultas-tutor-${tutorId}`} className="font-bold text-sm">Consultas de alumnos</h3>
+          <h3 id={`consultas-tutor-${tutorId}`} className="font-semibold text-sm">Consultas de alumnos</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             En qué campus atiende las consultas y si está dado de alta en el campus de cada uno.
             Sin matrícula en el campus no recibe consultas de ese campus.

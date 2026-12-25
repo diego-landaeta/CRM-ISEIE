@@ -108,7 +108,7 @@ export default function LoQueFactura({
     if (!pagado) return null;
     return (
       <div role="status" className={`rounded-md border border-border bg-muted/30 p-3 ${className}`}>
-        <p className="text-xs font-bold text-muted-foreground mb-1">{titulo}</p>
+        <p className="text-xs font-semibold text-muted-foreground mb-1">{titulo}</p>
         <p className="text-xs flex items-start gap-1.5">
           {pagado.pagadas > 0 && (
             <CheckCircle size={14} weight="fill" className="text-success shrink-0 mt-px" aria-hidden="true" />
@@ -121,7 +121,7 @@ export default function LoQueFactura({
   const f = loQueFactura(base);
   return (
     <div className={`rounded-md border border-border bg-muted/30 p-3 ${className}`}>
-      <p className="text-xs font-bold text-muted-foreground mb-2">{titulo}</p>
+      <p className="text-xs font-semibold text-muted-foreground mb-2">{titulo}</p>
       <dl className="space-y-1 text-xs max-w-xs">
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">Comisión</dt>
@@ -137,7 +137,7 @@ export default function LoQueFactura({
         </div>
         <div className="flex justify-between gap-4 border-t border-border pt-1 mt-1">
           <dt className="font-semibold">Total a facturar</dt>
-          <dd className="tabular-nums font-bold text-sm">{euros(f.total)}</dd>
+          <dd className="tabular-nums font-semibold text-sm">{euros(f.total)}</dd>
         </div>
       </dl>
       <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
