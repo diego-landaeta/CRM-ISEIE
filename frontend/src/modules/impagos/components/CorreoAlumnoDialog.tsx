@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { X, WarningCircle } from '@phosphor-icons/react';
-import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { WarningCircle } from '@phosphor-icons/react';
+import Dialogo from '@/shared/components/ui/Dialogo';
 import { impagosApi, errorDe, type CorreoAlumno } from '../api/impagos.api';
 
 /*
@@ -30,12 +30,9 @@ const PESTANAS: { tipo: Tipo; texto: string }[] = [
 ];
 
 export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const id = useId();
   const [tipo, setTipo] = useState<Tipo>('suspendido');
   const [datos, setDatos] = useState<CorreoAlumno | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useModalAccesible(ref, { onClose: onCerrar });
   const caja = useRef<HTMLDivElement>(null);
   const [escala, setEscala] = useState(1);
   useLayoutEffect(() => {
@@ -61,31 +58,18 @@ export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar
     : 'En cuanto ya no le quedan cuotas vencidas (paga o se acuerda otra fecha) y vuelve a entrar al campus.';
 
   return (
-    <div className="fixed inset-0 !m-0 z-[80] flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/40" onClick={onCerrar} />
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} data-testid="correo-alumno"
-        className="relative bg-card sm:rounded-lg border border-border w-full max-w-2xl max-h-[92vh] flex flex-col">
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
-          <div className="min-w-0">
-            <h2 id={`${id}-t`} className="text-base font-semibold flex items-center gap-2">
-              El correo que recibe el alumno
-            </h2>
-            <p className="text-xs text-muted-foreground">{campus} · así le llega, con un nombre de ejemplo</p>
-          </div>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar"
-            className="p-1 rounded-md text-muted-foreground hover:bg-muted"><X size={16} /></button>
-        </div>
-
-        <div className="px-4 pt-3 flex gap-1.5" role="tablist" aria-label="Qué correo">
+    <Dialogo open onClose={onCerrar} ancho="2xl" titulo="El correo que recibe el alumno" ayuda={`${campus} · así le llega, con un nombre de ejemplo`} cancelar={false}>
+      <div className="space-y-3" data-testid="correo-alumno">
+        <div className="-mx-4 flex gap-1 border-b border-border px-4 sm:-mx-6 sm:px-6" role="tablist" aria-label="Qué correo">
           {PESTANAS.map((p) => (
             <button key={p.tipo} type="button" role="tab" aria-selected={tipo === p.tipo} onClick={() => setTipo(p.tipo)}
-              className={`h-8 px-3 rounded-md text-xs font-semibold border ${tipo === p.tipo ? 'border-foreground/30 bg-muted text-foreground' : 'border-border hover:bg-muted'}`}>
+              className={`-mb-px h-9 border-b-2 px-2 text-sm ${tipo === p.tipo ? 'border-foreground font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
               {p.texto}
             </button>
           ))}
         </div>
 
-        <div className="px-4 py-3 space-y-2 overflow-y-auto">
+        <div className="space-y-2">
           <dl className="text-xs grid grid-cols-[auto_1fr] gap-x-3 gap-y-1" data-testid="correo-cabecera">
             <dt className="text-muted-foreground">Cuándo</dt><dd>{cuando}</dd>
             <dt className="text-muted-foreground">De</dt><dd>{datos?.de || campus}</dd>
@@ -118,6 +102,6 @@ export default function CorreoAlumnoDialog({ projectId, campus, correo, onCerrar
           )}
         </div>
       </div>
-    </div>
+    </Dialogo>
   );
 }

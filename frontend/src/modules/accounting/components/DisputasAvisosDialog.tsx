@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
-import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { toast } from '@/shared/hooks/useToast';
 
 /*
@@ -45,13 +46,11 @@ const errorDe = (e: unknown, def: string) => {
 };
 
 export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeCambiar: boolean; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
   const tituloId = useId();
   const [a, setA] = useState<Ajustes | null>(null);
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
-  useModalAccesible(ref, { onClose, bloqueado: guardando });
 
   const cargar = useCallback(async () => {
     setError(null);
@@ -84,22 +83,11 @@ export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeC
   }
 
   return (
-    <div className="fixed inset-0 !m-0 z-[80] flex items-end sm:items-center justify-center sm:p-4">
-      <div className="fixed inset-0 !m-0 bg-black/60 backdrop-blur-sm" onClick={() => !guardando && onClose()} />
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={tituloId}
-        className="relative bg-card sm:rounded-lg border border-border w-full max-w-lg max-h-[92vh] flex flex-col">
-        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border">
-          <div>
-            <h2 id={tituloId} className="text-base font-semibold">A quién avisan las disputas</h2>
-            <p className="text-xs text-muted-foreground">Al entrar una, cuando quedan pocos días sin responder y al resolverse.</p>
-          </div>
-          <button type="button" onClick={onClose} disabled={guardando} aria-label="Cerrar"
-            className="p-1 rounded-md hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40">
-            <X size={16} weight="bold" />
-          </button>
-        </div>
-
-        <div className="overflow-y-auto px-4 py-3 space-y-4 text-sm">
+    <Dialogo open onClose={onClose} bloqueado={guardando} ancho="lg" titulo="A quién avisan las disputas"
+      ayuda="Al entrar una, cuando quedan pocos días sin responder y al resolverse."
+      cancelar={a && puedeCambiar ? 'Cancelar' : false}
+      accion={a && puedeCambiar ? { texto: guardando ? 'Guardando…' : 'Guardar', onClick: guardar, disabled: guardando || sinCambios || malos.length > 0 } : undefined}>
+      <div className="space-y-4 text-sm">
           {error && (
             <div role="alert" className="border border-destructive/40 bg-destructive-soft text-destructive-soft-foreground rounded-md p-3 flex flex-wrap items-center gap-2">
               <span>{error}</span>
@@ -115,7 +103,7 @@ export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeC
                 El segundo aviso sale a {a.diasDelSegundoAviso} días del vencimiento si nadie la ha marcado como respondida.
               </p>
 
-              <p className={`rounded-md p-2 ${a.correoActivo ? 'bg-success-soft text-success-soft-foreground' : 'bg-warning-soft text-warning-soft-foreground'}`}>
+              <p className={a.correoActivo ? 'text-muted-foreground' : 'text-warning-soft-foreground'}>
                 {a.correoActivo
                   ? 'El correo de las disputas está encendido.'
                   : 'El correo de las disputas está apagado: de momento solo sale la campana. '}
@@ -125,12 +113,12 @@ export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeC
               </p>
 
               <div>
-                <label htmlFor={`${tituloId}-correos`} className="font-medium">Dirección: correos que reciben las de todas las empresas</label>
+                <label htmlFor={`${tituloId}-correos`} className="mb-1.5 block text-xs text-muted-foreground">Dirección: correos que reciben las de todas las empresas</label>
                 <textarea id={`${tituloId}-correos`} value={texto} onChange={(e) => setTexto(e.target.value)} rows={4}
                   readOnly={!puedeCambiar} data-autofocus aria-describedby={`${tituloId}-ayuda`}
                   aria-invalid={malos.length > 0 || undefined}
                   placeholder={puedeCambiar ? 'Uno por línea' : 'Ninguno'}
-                  className="mt-1 block w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm read-only:bg-muted/40" />
+                  className={cn(inputClass, 'h-auto resize-none py-2 read-only:bg-muted/40')} />
                 <p id={`${tituloId}-ayuda`} className={`text-xs mt-1 ${malos.length ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
                   {malos.length
                     ? `No parece${malos.length === 1 ? '' : 'n'} un correo: ${malos.join(', ')}`
@@ -144,19 +132,7 @@ export default function DisputasAvisosDialog({ puedeCambiar, onClose }: { puedeC
               </div>
             </>
           )}
-        </div>
-
-        {a && puedeCambiar && (
-          <div className="flex justify-end gap-2 px-4 py-3 border-t border-border">
-            <button type="button" onClick={onClose} disabled={guardando}
-              className="h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted">Cerrar</button>
-            <button type="button" onClick={guardar} disabled={guardando || sinCambios || malos.length > 0}
-              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
-              {guardando ? 'Guardando…' : 'Guardar'}
-            </button>
-          </div>
-        )}
       </div>
-    </div>
+    </Dialogo>
   );
 }
