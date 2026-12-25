@@ -328,7 +328,7 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border border-border rounded-md p-3 space-y-2">
-      <p className="text-xs font-bold text-muted-foreground">{title}</p>
+      <p className="text-xs font-semibold text-muted-foreground">{title}</p>
       {children}
     </div>
   );

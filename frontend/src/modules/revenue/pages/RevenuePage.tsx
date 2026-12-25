@@ -176,7 +176,7 @@ export default function RevenuePage() {
                     <tr key={c.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
                       <td className="px-5 py-3"><Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={c.lead_nombre || c.lead} /></td>
                       <td className="px-5 py-3 text-muted-foreground">{c.producto_contratado || '—'}</td>
-                      <td className="px-5 py-3 font-bold">{fmt(c.importe_total)} &euro;</td>
+                      <td className="px-5 py-3 font-semibold">{fmt(c.importe_total)} &euro;</td>
                       <td className="px-5 py-3">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
                           {c.tipo_pago === 'pago_completo' ? 'Completo' : c.tipo_pago === 'abono_parcial' ? 'Parcial' : c.tipo_pago || '—'}

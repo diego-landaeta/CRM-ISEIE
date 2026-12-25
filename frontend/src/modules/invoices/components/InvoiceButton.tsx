@@ -182,7 +182,7 @@ export default function InvoiceButton({ projectId, leadId, conversionId, items, 
               <>
                 <h3 className="font-semibold text-base mb-1">¿Emitir una proforma?</h3>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Esta venta <b>no tiene ningún pago</b>. Se emitirá una <b>PROFORMA</b> (documento sin validez fiscal) que reserva el número y se <b>convertirá en factura</b> automáticamente cuando registres el pago.
+                  Esta venta <b>no tiene ningún pago</b>. Se emitirá una <b>proforma</b> (documento sin validez fiscal) que reserva el número y se <b>convertirá en factura</b> automáticamente cuando registres el pago.
                 </p>
                 <div className="flex justify-end gap-2">
                   <button onClick={() => setChoiceOpen(false)} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">No</button>

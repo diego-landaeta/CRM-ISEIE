@@ -155,7 +155,7 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
                       {/* El aviso es icono + texto, no color a secas. */}
                       {f.vencidas > 0 && (
                         <span title={`${f.vencidas} cuotas vencidas`}
-                          className="inline-flex items-center gap-0.5 text-xs font-bold text-warning-soft-foreground shrink-0">
+                          className="inline-flex items-center gap-0.5 text-xs font-semibold text-warning-soft-foreground shrink-0">
                           <Warning size={11} weight="fill" />{f.vencidas}
                         </span>
                       )}
@@ -166,9 +166,9 @@ export default function ClientesVentas({ projectId = null, from = null, to = nul
                       {f.compartida && (
                         <span
                           title={f.asesoras ? `Compartida con ${f.asesoras}` : 'Venta compartida entre dos gestoras'}
-                          className="inline-block px-1.5 py-0.5 rounded text-[11px] font-bold whitespace-nowrap shrink-0 bg-indigo-soft text-indigo-soft-foreground"
+                          className="inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap shrink-0 bg-indigo-soft text-indigo-soft-foreground"
                         >
-                          COMPARTIDO
+                          Compartido
                         </span>
                       )}
                     </div>

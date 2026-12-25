@@ -387,7 +387,7 @@ function DisputeDialog({ payment, onClose, onUpdated }: { payment: Payment; onCl
           {dueBy && (
             <div className={`p-3 rounded-lg border ${overdue ? 'bg-destructive-soft border-destructive/30 text-destructive-soft-foreground' : daysLeft! <= 2 ? 'bg-warning-soft border-warning/30 text-warning-soft-foreground' : 'bg-info-soft border-info/30 text-info-soft-foreground'}`}>
               <p className="font-semibold text-xs">Fecha límite para responder a Stripe:</p>
-              <p className="text-lg font-bold tabular-nums">{fmtDate(payment.dispute_evidence_due_by)}</p>
+              <p className="text-lg font-semibold tabular-nums">{fmtDate(payment.dispute_evidence_due_by)}</p>
               <p className="text-xs">{overdue ? 'VENCIDO — Stripe ya decidió o pronto lo hará' : `Quedan ${daysLeft} días (${hoursLeft}h)`}</p>
             </div>
           )}
@@ -558,7 +558,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                     <div className="text-xs text-muted-foreground truncate">{l.email || 'Sin email'}</div>
                   </div>
                   <span className={`text-[11px] px-1.5 py-0.5 rounded font-semibold shrink-0 ml-2 ${l.status === 'convertido' ? 'bg-success/15 text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
-                    {l.status === 'convertido' ? 'CLIENTE' : 'PROSPECTO'}
+                    {l.status === 'convertido' ? 'Cliente' : 'Prospecto'}
                   </span>
                 </button>
               ))}

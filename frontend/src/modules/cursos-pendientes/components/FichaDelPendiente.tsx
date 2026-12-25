@@ -119,7 +119,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
               <h2 className="text-base font-semibold">{c.nombre}</h2>
               <p className="text-xs text-muted-foreground">
                 {c.campus} · {TIPOS[c.tipo]} · <strong>{ESTADOS[c.estado]}</strong>
-                {c.retrasado && <span className="ml-2 inline-flex items-center gap-1 font-bold text-destructive"><Warning size={12} weight="fill" /> Retrasado</span>}
+                {c.retrasado && <span className="ml-2 inline-flex items-center gap-1 font-semibold text-destructive"><Warning size={12} weight="fill" /> Retrasado</span>}
               </p>
             </div>
             <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><X size={16} /></button>
@@ -151,7 +151,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                     {cambiaFecha && (
                       <button type="button" disabled={ocupado || (hayFecha && !motivo.trim())}
                         onClick={() => hacer(() => cursosApi.modificar(c.id, { fecha_comprometida: fechaNueva, ...(hayFecha ? { motivo } : {}) }).then(() => setMotivo('')), 'Fecha guardada')}
-                        className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-bold text-primary-foreground disabled:opacity-50">
+                        className="inline-flex h-7 items-center rounded-md bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground disabled:opacity-50">
                         Guardar fecha
                       </button>
                     )}
@@ -181,7 +181,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
               <button type="button" disabled={ocupado || !c.fecha_comprometida}
                 onClick={() => hacer(() => cursosApi.modificar(c.id, { estado: 'en_desarrollo' }), 'En desarrollo')}
                 title={c.fecha_comprometida ? undefined : 'Pon primero la fecha comprometida'}
-                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">
+                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
                 Pasar a «En desarrollo»
               </button>
             )}
@@ -190,7 +190,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
             {puedeActuar && c.estado === 'en_desarrollo' && (
               <button type="button" disabled={ocupado}
                 onClick={() => hacer(() => cursosApi.modificar(c.id, { estado: 'entregado' }), 'Entregado: administración ya lo sabe')}
-                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted disabled:opacity-50">
+                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50">
                 Marcar entregado
               </button>
             )}
@@ -201,7 +201,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                 <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Qué falta (obligatorio)" className={inputClass} aria-label="Motivo de la devolución" />
                 <button type="button" disabled={ocupado || !motivo.trim()}
                   onClick={() => hacer(() => cursosApi.modificar(c.id, { estado: 'en_desarrollo', motivo }).then(() => setMotivo('')), 'Devuelto al tutor')}
-                  className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold hover:bg-muted disabled:opacity-50">
+                  className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-50">
                   Devolver
                 </button>
               </section>
@@ -217,7 +217,7 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                 )}
                 <button type="button" disabled={ocupado || !url.trim()}
                   onClick={() => hacer(() => cursosApi.publicar(c.id, { url: url.trim(), ...(sinComprobar ? { sin_comprobar: true } : {}) }), 'Publicado')}
-                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50">
+                  className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground disabled:opacity-50">
                   Marcar publicado
                 </button>
               </section>
@@ -249,12 +249,12 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
                             <button type="button" disabled={ocupado || !['publicado', 'cerrado'].includes(c.estado)}
                               title={c.estado === 'publicado' ? undefined : 'Solo con el curso publicado'}
                               onClick={() => marcar(a, { estado: 'habilitada' })}
-                              className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-bold hover:bg-muted disabled:opacity-40">
+                              className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted disabled:opacity-40">
                               <CheckCircle size={11} weight="bold" /> Habilitada
                             </button>
                           )}
                           <button type="button" disabled={ocupado} onClick={() => marcar(a, { avisada: !a.avisada })}
-                            className="inline-flex h-6 items-center rounded-md border border-border px-2 text-[11px] font-bold hover:bg-muted disabled:opacity-40">
+                            className="inline-flex h-6 items-center rounded-md border border-border px-2 text-[11px] font-semibold hover:bg-muted disabled:opacity-40">
                             {a.avisada ? 'Quitar «avisada»' : 'Avisada'}
                           </button>
                         </span>
@@ -276,15 +276,15 @@ export default function FichaDelPendiente({ id, esTutora, supervisa, onCerrar, o
             {supervisa && abierto && (
               <section className="rounded-md border border-border p-3">
                 {!cancelando ? (
-                  <button type="button" onClick={() => setCancelando(true)} className="text-xs font-bold text-destructive hover:underline">Cancelar este pendiente</button>
+                  <button type="button" onClick={() => setCancelando(true)} className="text-xs font-semibold text-destructive hover:underline">Cancelar este pendiente</button>
                 ) : (
                   <div className="space-y-2">
                     <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo de la cancelación (obligatorio)" className={inputClass} aria-label="Motivo de la cancelación" />
                     <div className="flex gap-2">
                       <button type="button" disabled={ocupado || !motivo.trim()}
                         onClick={() => hacer(() => cursosApi.modificar(c.id, { estado: 'cancelado', motivo }).then(() => { setMotivo(''); setCancelando(false); }), 'Cancelado')}
-                        className="inline-flex h-7 items-center rounded-md bg-destructive px-2.5 text-[11px] font-bold text-destructive-foreground disabled:opacity-50">Cancelar pendiente</button>
-                      <button type="button" onClick={() => setCancelando(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-bold">Volver</button>
+                        className="inline-flex h-7 items-center rounded-md bg-destructive px-2.5 text-[11px] font-semibold text-destructive-foreground disabled:opacity-50">Cancelar pendiente</button>
+                      <button type="button" onClick={() => setCancelando(false)} className="inline-flex h-7 items-center rounded-md border border-border px-2.5 text-[11px] font-semibold">Volver</button>
                     </div>
                   </div>
                 )}

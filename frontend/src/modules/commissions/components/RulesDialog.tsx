@@ -257,11 +257,11 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
                       defaultValue={r.pct}
                       aria-label={`Porcentaje de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`}
                       onBlur={e => { if (Number(e.target.value) !== Number(r.pct)) handleEditPct(r, e.target.value); }}
-                      className="w-20 h-9 px-2 rounded-lg border border-border bg-card text-sm text-right font-bold"
+                      className="w-20 h-9 px-2 rounded-lg border border-border bg-card text-sm text-right font-semibold"
                       id={`regla-pct-${r.id}`}
                       onKeyDown={e => { if (e.key === 'Enter') handleEditPct(r, e.currentTarget.value); }}
                     />
-                    <span className="text-sm font-bold">%</span>
+                    <span className="text-sm font-semibold">%</span>
                     <button type="button" onClick={() => handleDelete(r.id)} aria-label={`Eliminar la regla de ${r.user_nombre} en ${r.product_nombre || 'todas las ventas'}`} title="Eliminar regla" className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded hover:bg-destructive-soft text-destructive sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100">
                       <Trash size={14} />
                     </button>

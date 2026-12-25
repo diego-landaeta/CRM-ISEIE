@@ -151,7 +151,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
       <div className="flex items-start gap-2">
         <Globe size={20} weight="duotone" className="text-primary mt-0.5 flex-shrink-0" />
         <div>
-          <h3 className="font-bold">Otras webs del catálogo (por país)</h3>
+          <h3 className="font-semibold">Otras webs del catálogo (por país)</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             La web de arriba{principal ? <> (<code>{principal}</code>)</> : null} es la principal, sin país.
             Aquí van las webs del mismo campus en otros países o idiomas, para que el CRM reconozca el programa
@@ -183,8 +183,8 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
                   <a href={w.store_url} target="_blank" rel="noreferrer" className="font-semibold text-sm hover:underline">{w.host}</a>
                   {w.nombre && <span className="text-xs text-muted-foreground">· {w.nombre}</span>}
                   {w.pais
-                    ? <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-bold">{w.pais} · {nombreDelPais(w.pais)}</span>
-                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-bold">Sin país</span>}
+                    ? <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-semibold">{w.pais} · {nombreDelPais(w.pais)}</span>
+                    : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-semibold">Sin país</span>}
                   <span className="text-xs text-muted-foreground">{w.productos} programa(s)</span>
                   <span className="flex-1" />
                   {puedeImportar && (

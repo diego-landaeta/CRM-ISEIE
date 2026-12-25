@@ -124,9 +124,9 @@ function FilaCurso({ curso }: { curso: CursoDelAlumno }) {
 
 function BloqueCampus({ c }: { c: CampusDelAlumno }) {
   return (
-    <section aria-label={`Campus ${c.campus}`} className="rounded-xl border border-border p-4 space-y-3" data-recorrido="avance-campus">
+    <section aria-label={`Campus ${c.campus}`} className="space-y-3 border-t border-border pt-4" data-recorrido="avance-campus">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h4 className="text-sm font-bold text-foreground">{c.campus}</h4>
+        <h4 className="text-sm font-semibold text-foreground">{c.campus}</h4>
         {c.alumno && (
           <p className="text-xs text-muted-foreground">
             En el campus: {haceCuanto(c.alumno.ultimoAcceso).toLowerCase()}

@@ -335,11 +335,11 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
             <table className="w-full text-sm max-sm:block sm:[&_td:first-child]:pl-4 sm:[&_th:first-child]:pl-4 sm:[&_td:last-child]:pr-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 lg:[&_td:last-child]:pr-6">
               <thead className="max-sm:hidden bg-muted/50 text-muted-foreground sticky top-0">
                 <tr>
-                  <th className="text-left px-2 py-1.5 font-bold">Fecha del pago</th>
-                  <th className="text-left px-2 py-1.5 font-bold">Cliente</th>
-                  <th className="text-left px-2 py-1.5 font-bold">Gestora</th>
-                  <th className="text-left px-2 py-1.5 font-bold">Origen</th>
-                  <th className="text-right px-2 py-1.5 font-bold">Importe</th>
+                  <th className="text-left px-2 py-1.5 font-semibold">Fecha del pago</th>
+                  <th className="text-left px-2 py-1.5 font-semibold">Cliente</th>
+                  <th className="text-left px-2 py-1.5 font-semibold">Gestora</th>
+                  <th className="text-left px-2 py-1.5 font-semibold">Origen</th>
+                  <th className="text-right px-2 py-1.5 font-semibold">Importe</th>
                   <th className="px-2 py-1.5"></th>
                 </tr>
               </thead>
@@ -418,7 +418,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                           onClick={() => generarDeLaFila(c.payment_id, c.posible_duplicada || null)}
                           data-recorrido="cola-generar"
                           disabled={generando === c.payment_id}
-                          className={`h-6 px-2 rounded font-semibold whitespace-nowrap disabled:opacity-40 ${
+                          className={`h-7 px-2.5 rounded-md text-xs font-medium whitespace-nowrap disabled:opacity-40 ${
                             c.es_el_siguiente
                               ? 'bg-primary text-primary-foreground'
                               : 'border border-border hover:bg-muted'
@@ -445,7 +445,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
 
       {(estado.proformas_pendientes?.length || 0) > 0 && (
         <div className="mt-4 border-t border-border pt-4">
-          <h4 className="text-xs font-bold text-warning-soft-foreground mb-2">
+          <h4 className="text-xs font-semibold text-warning-soft-foreground mb-2">
             Proformas esperando visto bueno ({estado.proformas_pendientes!.length})
           </h4>
           <div className="space-y-1.5">
@@ -457,7 +457,7 @@ export default function FacturacionAlDiaCard({ projectId, titulo, ocultarSiVacia
                     {pf.creada_por ? `${pf.creada_por} · ` : ''}{fecha(pf.created_at)}
                   </p>
                 </div>
-                <span className="text-xs font-bold tabular-nums">{fmt(pf.total)}</span>
+                <span className="text-xs font-semibold tabular-nums">{fmt(pf.total)}</span>
                 {puedeFacturar && (
                   <button
                     type="button"

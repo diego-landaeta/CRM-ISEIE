@@ -213,11 +213,11 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
       {/* Resumen del periodo */}
       <div className="flex items-end justify-between mb-3 px-1">
         <div>
-          <div className="text-3xl font-bold tabular-nums leading-none">{loading ? '—' : fmtNum(totalCursos)}</div>
+          <div className="text-3xl font-semibold tabular-nums leading-none">{loading ? '—' : fmtNum(totalCursos)}</div>
           <div className="text-xs text-muted-foreground mt-1">
             {esFacturado
               ? (totalCursos === 1 ? 'Venta facturada' : 'Ventas facturadas')
-              : (totalCursos === 1 ? `${etiqueta.singular.toLowerCase()} vendido` : `${etiqueta.plural.toLowerCase()} vendidos`)}
+              : (totalCursos === 1 ? `${etiqueta.singular} vendido` : `${etiqueta.plural} vendidos`)}
           </div>
         </div>
         <div className="text-right">
