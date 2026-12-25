@@ -3,6 +3,11 @@ import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import client from '@/shared/api/client';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
+import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import Casilla from '@/shared/components/ui/Casilla';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
 import { PlugsConnected, Plus, Copy, Trash, X } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
@@ -55,6 +60,8 @@ const MATRICULA_TARGETS = [
   { key: 'firma', label: 'Firma (archivo)' },
 ];
 
+const CAMPO = 'h-9 w-full rounded-md border border-border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
 export default function WebhooksTab({ project }: { project: Project | null | undefined }) {
   const [tokens, setTokens] = useState<WebhookToken[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,24 +108,21 @@ export default function WebhooksTab({ project }: { project: Project | null | und
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">Crea webhooks para recibir solicitudes de admisión desde formularios externos. Cada solicitud aparece en esta sección en estado <strong>solicitud_admision</strong>. Dedupe automático por DNI o email.</p>
-        <button
-          onClick={() => setCreating(true)}
-          aria-label="Nuevo webhook"
-          className="flex items-center gap-1 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40"
-        >
-          <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo webhook</span>
-        </button>
+    // Rediseño #1441: de borde a borde, una fila por webhook y un solo botón azul.
+    <div>
+      <div className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+        <p className="min-w-0 text-xs text-muted-foreground">Lo que llega del formulario entra en el listado como «Solicitud admisión», sin repetir DNI ni correo.</p>
+        <Button onClick={() => setCreating(true)} aria-label="Nuevo webhook" className="shrink-0">
+          <Plus size={16} aria-hidden="true" /> <span className="hidden sm:inline">Nuevo webhook</span>
+        </Button>
       </div>
 
       {loading ? <SkeletonTable rows={3} columns={3} /> : tokens.length === 0 ? (
         <EmptyState icon={PlugsConnected} title="Sin webhooks" description="Crea uno para recibir solicitudes desde tu formulario de admisión externo" />
       ) : (
-        <div className="space-y-2">
+        <ul>
           {tokens.map(t => <WebhookCard key={t.id} token={t} onEdit={() => setEditing(t)} onDelete={() => handleDelete(t)} />)}
-        </div>
+        </ul>
       )}
 
       {(creating || editing) && (
@@ -139,50 +143,64 @@ export default function WebhooksTab({ project }: { project: Project | null | und
   );
 }
 
+/** La dirección del webhook con su botón de copiar: en la fila y en el editor. */
+function DireccionDelWebhook({ url, etiqueta }: { url: string; etiqueta: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <code className="min-w-0 flex-1 break-all rounded-md bg-muted px-2.5 py-1.5 text-xs">{url}</code>
+      <Button
+        type="button" variant="outline" size="icon" className="shrink-0"
+        onClick={async () => { const ok = await copyToClipboard(url); toast({ title: ok ? 'Copiado' : 'Usa Ctrl+C', variant: ok ? undefined : 'destructive' }); }}
+        aria-label={etiqueta} title={etiqueta}
+      >
+        <Copy size={16} />
+      </Button>
+    </div>
+  );
+}
+
 function WebhookCard({ token, onEdit, onDelete }: { token: WebhookToken; onEdit: () => void; onDelete: () => void }) {
   const url = apiPublicUrl(`/webhook-tokens/receive/${token.token}`);
+  const usos = token.uses_count || 0;
+  const mapeo = Object.entries(token.field_mapping || {});
   return (
-    <div className="bg-card border border-border rounded-2xl p-4 space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <p className="font-bold text-sm">{token.notas || 'Webhook admisión'}</p>
-          <p className="text-xs text-muted-foreground">{token.uses_count || 0} usos · última vez: {token.last_used_at ? new Date(token.last_used_at).toLocaleString('es-ES') : 'nunca'}{!token.active && ' · INACTIVO'}</p>
+    <li className="space-y-2 border-b border-border bg-card px-4 py-3 lg:px-6">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-medium">{token.notas || 'Webhook admisión'}</h3>
+            {!token.active && <Badge variant="secondary">Inactivo</Badge>}
+          </div>
+          <p className="mt-0.5 text-xs text-muted-foreground">{usos} {usos === 1 ? 'uso' : 'usos'} · {token.last_used_at ? `Último: ${new Date(token.last_used_at).toLocaleString('es-ES')}` : 'Sin usar todavía'}</p>
         </div>
-        <div className="flex gap-1">
-          <button
-            onClick={onEdit}
-            className="h-9 px-3 rounded bg-muted text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40"
-          >
-            Editar
-          </button>
-          <button
-            onClick={onDelete}
-            aria-label="Eliminar webhook"
-            className="h-9 w-9 inline-flex items-center justify-center rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/40"
-          >
-            <Trash size={14} />
-          </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button variant="outline" onClick={onEdit}>Editar</Button>
+          <Button variant="ghost" size="icon" onClick={onDelete} aria-label="Eliminar webhook" title="Eliminar webhook"
+            className="hover:bg-destructive-soft hover:text-destructive">
+            <Trash size={16} />
+          </Button>
         </div>
       </div>
-      <div className="flex gap-2">
-        <code className="flex-1 p-2 bg-muted/40 rounded text-[11px] overflow-x-auto break-all">{url}</code>
-        <button
-          onClick={async () => { const ok = await copyToClipboard(url); toast({ title: ok ? 'Copiado' : 'Usa Ctrl+C', variant: ok ? undefined : 'destructive' }); }}
-          aria-label="Copiar URL del webhook"
-          className="p-2 rounded bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-        >
-          <Copy size={12} />
-        </button>
-      </div>
+      <DireccionDelWebhook url={url} etiqueta="Copiar URL del webhook" />
       <p className="text-xs text-muted-foreground">
         {(token.aviso_emails || []).length > 0
-          ? <>Avisa por correo, sin datos, a: <strong className="text-foreground">{(token.aviso_emails || []).join(', ')}</strong></>
-          : 'No avisa a nadie por correo: las solicitudes se ven en la lista.'}
+          ? <>Avisa por correo, sin datos, a <span className="font-medium text-foreground">{(token.aviso_emails || []).join(', ')}</span></>
+          : 'No avisa a nadie por correo'}
       </p>
-      {Object.keys(token.field_mapping || {}).length > 0 && (
-        <pre className="text-[10px] p-2 bg-muted/30 rounded overflow-x-auto">{JSON.stringify(token.field_mapping, null, 2)}</pre>
+      {mapeo.length > 0 && (
+        <details className="text-xs">
+          <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">{mapeo.length === 1 ? '1 campo mapeado' : `${mapeo.length} campos mapeados`}</summary>
+          <dl className="mt-1.5 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            {mapeo.map(([campo, ruta]) => (
+              <div key={campo} className="flex min-w-0 gap-2">
+                <dt className="shrink-0 text-muted-foreground">{MATRICULA_TARGETS.find((t) => t.key === campo)?.label || campo}</dt>
+                <dd className="min-w-0 truncate font-mono" title={String(ruta)}>{String(ruta)}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -217,7 +235,7 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
             setSamplePayload(r.data.sample_payload);
             setListening(false);
             if (pollRef.current) clearInterval(pollRef.current);
-            toast({ title: 'Payload recibido', description: 'Mapea los campos clickeando.' });
+            toast({ title: 'Envío recibido', description: 'Pulsa cada campo para mapearlo.' });
           }
         } catch {}
       }, 2000);
@@ -243,118 +261,101 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
   const url = token?.token ? apiPublicUrl(`/webhook-tokens/receive/${token.token}`) : null;
 
   return (
-    // Solo el fondo cierra: un clic en la ventanita de «Mapear» (que va dentro, por el
-    // árbol de React) subía hasta aquí y cerraba el editor sin mapear (#198).
-    <div className="fixed inset-0 !m-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="webhook-editor-title" className="bg-card rounded-2xl border border-border max-w-3xl w-full max-h-[92vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <h3 id="webhook-editor-title" className="font-extrabold">{token ? 'Editar' : 'Nuevo'} webhook de admisión</h3>
-          <button
-            onClick={onClose}
-            aria-label="Cerrar editor"
-            className="p-1.5 rounded hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <div className="p-5 space-y-4 text-sm">
-          <input value={notas} onChange={e => setNotas(e.target.value)} placeholder="Nombre / Descripción (ej: Form admisión web 2026)" className="w-full h-9 px-3 rounded-lg border border-border bg-muted/30 focus:outline-none focus:ring-2 focus:ring-primary/40" />
+    <>
+      <Dialogo
+        open
+        onClose={onClose}
+        titulo={`${token ? 'Editar' : 'Nuevo'} webhook de admisión`}
+        ancho="4xl"
+        accion={{ texto: 'Guardar', onClick: save }}
+        cuerpoClassName="text-sm"
+      >
+        <Field label="Nombre" htmlFor="webhook-nombre">
+          <input id="webhook-nombre" value={notas} onChange={e => setNotas(e.target.value)} placeholder="Formulario de admisión de la web" className={CAMPO} />
+        </Field>
 
-          {/* El aviso sin datos (#714): la solicitud se queda en el CRM y el correo solo avisa. */}
-          <div className="space-y-1">
-            <label htmlFor="webhook-aviso-emails" className="text-[11px] font-bold uppercase text-muted-foreground">Avisar por correo a</label>
-            <input id="webhook-aviso-emails" value={avisos} onChange={e => setAvisos(e.target.value)} placeholder="admisiones@tucampus.com, otra@tucampus.com" className="w-full h-9 px-3 rounded-lg border border-border bg-muted/30 focus:outline-none focus:ring-2 focus:ring-primary/40" />
-            <p className="text-xs text-muted-foreground">
-              El aviso dice solo que ha llegado una solicitud, el curso y su número, con un botón a la ficha. <strong>Sin nombre, sin DNI y sin adjuntos</strong>: los datos y los documentos se quedan en el CRM. Separa los correos con comas; vacío, no avisa a nadie.
-            </p>
+        {/* El aviso sin datos (#714): la solicitud se queda en el CRM y el correo solo avisa. */}
+        <Field label="Avisar por correo a" htmlFor="webhook-aviso-emails"
+          hint="El correo solo dice que ha llegado una solicitud, sin nombre, DNI ni adjuntos. Separa varios con comas; vacío, no avisa a nadie.">
+          <input id="webhook-aviso-emails" value={avisos} onChange={e => setAvisos(e.target.value)} placeholder="admisiones@tucampus.com, otra@tucampus.com" className={CAMPO} />
+        </Field>
+
+        {url && (
+          <div>
+            <p className="mb-1.5 text-xs text-muted-foreground">URL del webhook</p>
+            <DireccionDelWebhook url={url} etiqueta="Copiar URL" />
           </div>
+        )}
 
-          {url && (
-            <div className="p-3 rounded-xl bg-muted/30 border border-border space-y-2">
-              <p className="text-[11px] font-bold uppercase text-muted-foreground">URL del webhook</p>
-              <div className="flex gap-2">
-                <code className="flex-1 p-2 bg-card rounded text-[11px] overflow-x-auto break-all">{url}</code>
-                <button
-                  onClick={async () => { const ok = await copyToClipboard(url); toast({ title: ok ? 'Copiado' : 'Usa Ctrl+C', variant: ok ? undefined : 'destructive' }); }}
-                  aria-label="Copiar URL"
-                  className="p-2 rounded bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                >
-                  <Copy size={12} />
-                </button>
+        {token?.id && (
+          <section aria-label="Capturar los campos" className="border-t border-border pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <div className="min-w-0 flex-[1_1_16rem]">
+                <h3 className="text-sm font-semibold">Capturar los campos</h3>
+                <p className={`mt-0.5 text-xs ${listening ? 'text-warning-soft-foreground' : 'text-muted-foreground'}`} role="status">
+                  {listening ? 'Escuchando: manda ahora un envío de prueba a la URL.' : 'Manda un envío de prueba a la URL y sus campos saldrán aquí para mapearlos con un clic.'}
+                </p>
               </div>
+              <Button type="button" variant="outline" onClick={listening ? stopListening : startListening}>
+                {listening ? 'Dejar de escuchar' : 'Esperar envío'}
+              </Button>
             </div>
-          )}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Los documentos pueden llegar como archivo, enlace o imagen en texto: JPG, PNG, WEBP o PDF, hasta 10 MB cada uno
+              y 19 MB en total (los enlaces no cuentan). La firma se guarda con el fondo transparente.
+            </p>
+          </section>
+        )}
 
-          {token?.id && (
-            <div className="p-4 rounded-xl border-2 border-dashed border-border bg-muted/10">
-              <div className="flex items-center justify-between mb-2">
-                <div>
-                  <p className="font-bold text-sm">Capturar estructura del payload</p>
-                  <p className="text-xs text-muted-foreground">Estilo Make/Zapier: pulsa "Esperar payload", manda una petición de prueba al URL, y los campos aparecen para mapear con un click.</p>
-                </div>
-                {!listening ? (
-                  <button onClick={startListening} className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-primary/40">Esperar payload</button>
-                ) : (
-                  <button onClick={stopListening} className="h-9 px-3 rounded-lg bg-amber-500 text-white text-xs font-bold whitespace-nowrap animate-pulse focus:outline-none focus:ring-2 focus:ring-amber-500/40">Escuchando... (cancelar)</button>
-                )}
-              </div>
-              {listening && <p className="text-xs text-warning mt-2">→ Manda ahora un POST de prueba al URL de arriba con tu sistema externo o curl.</p>}
-              <p className="text-xs text-muted-foreground mt-2">
-                Los documentos (DNI, foto, título, firma) pueden llegar como archivo adjunto, como enlace a la imagen
-                o como imagen en texto. JPG, PNG, WEBP o PDF, hasta 10 MB cada uno; el envío entero, hasta 19 MB
-                (los enlaces no cuentan: cada uno se descarga aparte). La firma se guarda con el fondo transparente.
-              </p>
-            </div>
-          )}
-
-          {samplePayload && (
-            <div>
-              <p className="text-[11px] font-bold uppercase text-muted-foreground mb-2">Payload capturado · Click en un campo para mapearlo</p>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="border border-border rounded-xl p-3 bg-muted/10 max-h-64 overflow-y-auto">
+        {samplePayload && (
+          <section aria-label="Mapeo de campos" className="border-t border-border pt-4">
+            <h3 className="mb-2 text-sm font-semibold">Mapeo de campos</h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="min-w-0">
+                <p className="mb-1.5 text-xs text-muted-foreground">Lo que ha llegado: pulsa un campo para mapearlo</p>
+                <div className="max-h-80 overflow-auto rounded-md bg-muted/50 p-3">
                   <PayloadTree obj={samplePayload} path="" onSelect={(path) => setMapPath(path)} mapping={mapping} />
                 </div>
-                <div className="border border-border rounded-xl p-3 space-y-2">
-                  <p className="text-[11px] font-bold uppercase text-muted-foreground">Mapping CRM</p>
+              </div>
+              <div className="min-w-0">
+                <p className="mb-1.5 text-xs text-muted-foreground">Campos del CRM</p>
+                <ul className="max-h-80 divide-y divide-border overflow-y-auto">
                   {MATRICULA_TARGETS.map(t => (
-                    <div key={t.key} className="flex items-center gap-2 text-xs">
-                      <span className="w-32 font-bold">{t.label}</span>
-                      <code className="flex-1 px-2 py-1 bg-muted/40 rounded text-[10px]">{mapping[t.key] || '(sin mapear)'}</code>
+                    <li key={t.key} className="flex min-h-8 items-center gap-2 text-xs">
+                      <span className="w-40 shrink-0">{t.label}</span>
+                      {mapping[t.key]
+                        ? <code className="min-w-0 flex-1 truncate" title={mapping[t.key]}>{mapping[t.key]}</code>
+                        : <span className="flex-1 text-muted-foreground">Sin mapear</span>}
                       {mapping[t.key] && (
                         <button
+                          type="button"
                           onClick={() => { const m = { ...mapping }; delete m[t.key]; setMapping(m); }}
-                          aria-label={`Quitar mapping de ${t.label}`}
-                          className="text-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/40 rounded"
+                          aria-label={`Quitar el mapeo de ${t.label}`}
+                          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-destructive-soft hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <X size={12} />
+                          <X size={14} />
                         </button>
                       )}
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             </div>
-          )}
+          </section>
+        )}
 
-          {!samplePayload && (
-            <div>
-              <p className="text-[11px] font-bold uppercase text-muted-foreground mb-1">Mapping manual (opcional)</p>
-              <p className="text-xs text-muted-foreground mb-2">Si no quieres usar la captura, escribe el JSON directamente.</p>
-              <textarea defaultValue={JSON.stringify(mapping, null, 2)} onBlur={e => { try { setMapping(JSON.parse(e.target.value || '{}')); } catch {} }} rows={5} className="w-full px-3 py-2 rounded-lg border border-border bg-muted/30 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-primary/40" />
-            </div>
-          )}
+        {!samplePayload && (
+          <Field label="Mapeo a mano (opcional)" htmlFor="webhook-mapeo" hint="En JSON, si no quieres capturar un envío de prueba.">
+            <textarea id="webhook-mapeo" defaultValue={JSON.stringify(mapping, null, 2)} onBlur={e => { try { setMapping(JSON.parse(e.target.value || '{}')); } catch {} }} rows={5} className={`${CAMPO} h-auto py-2 font-mono text-xs`} />
+          </Field>
+        )}
 
-          <label className="flex items-center gap-2"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} /> Activo</label>
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
-            <button onClick={onClose} className="h-9 px-4 rounded-lg text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">Cancelar</button>
-            <button onClick={save} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary/40">Guardar</button>
-          </div>
-        </div>
-      </div>
+        <Casilla marcada={active} onCambiar={setActive} etiqueta="Activo" />
+      </Dialogo>
       <PromptDialog
         open={!!mapPath}
-        title="Mapear campo del payload"
-        message={mapPath ? <>Selecciona a qué campo del CRM mapear <code className="font-mono text-foreground">{mapPath}</code>.</> : null}
+        title="Mapear campo"
+        message={mapPath ? <>¿A qué campo del CRM va <code className="font-mono text-foreground">{mapPath}</code>?</> : null}
         options={MATRICULA_TARGETS.map(t => ({ value: t.key, label: t.label }))}
         confirmLabel="Mapear"
         onConfirm={(target: string) => {
@@ -365,7 +366,7 @@ function WebhookEditor({ token, onSave, onClose }: EditorProps) {
         }}
         onCancel={() => setMapPath(null)}
       />
-    </div>
+    </>
   );
 }
 
@@ -386,9 +387,9 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
       <button
         onClick={() => onSelect(path)}
         className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
-        title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
+        title={usedAs ? `Mapeado a: ${usedAs}` : 'Pulsa para mapearlo'}
       >
-        📎 archivo{obj.nombre ? `: ${String(obj.nombre).slice(0, 60)}` : ''}{usedAs && ` ← ${usedAs}`}
+        Archivo{obj.nombre ? `: ${String(obj.nombre).slice(0, 60)}` : ''}{usedAs && ` ← ${usedAs}`}
       </button>
     );
   }
@@ -397,8 +398,8 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
     return (
       <button
         onClick={() => onSelect(path)}
-        className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : ''}`}
-        title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
+        className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
+        title={usedAs ? `Mapeado a: ${usedAs}` : 'Pulsa para mapearlo'}
       >
         {String(obj).slice(0, 80)}{usedAs && ` ← ${usedAs}`}
       </button>
@@ -408,11 +409,11 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
     return (
       <ul className="ml-3 space-y-0.5">
         {obj.slice(0, 5).map((v, i) => (
-          <li key={i} className="text-[11px]">
+          <li key={i} className="text-xs">
             <span className="text-muted-foreground">[{i}]:</span> <PayloadTree obj={v} path={`${path}.${i}`.replace(/^\./, '')} onSelect={onSelect} mapping={mapping} />
           </li>
         ))}
-        {obj.length > 5 && <li className="text-[10px] text-muted-foreground italic">... +{obj.length - 5} más</li>}
+        {obj.length > 5 && <li className="text-xs text-muted-foreground italic">... +{obj.length - 5} más</li>}
       </ul>
     );
   }
@@ -421,8 +422,8 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
       {Object.entries(obj).map(([k, v]) => {
         const childPath = path ? `${path}.${k}` : k;
         return (
-          <li key={k} className="text-[11px]">
-            <span className="font-bold text-foreground">{k}:</span> <PayloadTree obj={v} path={childPath} onSelect={onSelect} mapping={mapping} />
+          <li key={k} className="text-xs">
+            <span className="font-medium text-foreground">{k}:</span> <PayloadTree obj={v} path={childPath} onSelect={onSelect} mapping={mapping} />
           </li>
         );
       })}

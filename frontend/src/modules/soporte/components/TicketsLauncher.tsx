@@ -16,17 +16,17 @@ import {
 } from '../lib/tickets';
 
 const TONE_BG = {
-  amber:   'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
-  blue:    'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300',
-  emerald: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
+  amber:   'bg-warning-soft text-warning-soft-foreground',
+  blue:    'bg-info-soft text-info-soft-foreground',
+  emerald: 'bg-success-soft text-success-soft-foreground',
   zinc:    'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-  red:     'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300',
-  violet:  'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300',
+  red:     'bg-destructive-soft text-destructive-soft-foreground',
+  violet:  'bg-indigo-soft text-indigo-soft-foreground',
 };
 
 const KIND_ICON = { bug: Bug, feature: Lightning, question: Question, access: Key };
 
-export default function TicketsLauncher() {
+export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState('list'); // 'list' | 'create'
   // Arranca vacio y se carga en el efecto: los tickets ya no estan en el
@@ -68,7 +68,8 @@ export default function TicketsLauncher() {
 
   return (
     <Portal>
-      <button
+      {/* En Soporte lo abren los botones de la propia pantalla: ahí no flota ninguno. */}
+      {!sinBoton && <button
         onClick={() => { setOpen((v) => !v); setView('list'); }}
         title="Tickets de soporte"
         aria-label="Abrir panel de tickets"
@@ -81,11 +82,11 @@ export default function TicketsLauncher() {
       >
         {open ? <X size={18} weight="bold" /> : <Ticket size={20} weight="regular" />}
         {!open && unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center border-2 border-card">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-warning text-white text-[10px] font-semibold flex items-center justify-center border-2 border-card">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
-      </button>
+      </button>}
 
       {open && (
         <>
@@ -108,7 +109,7 @@ export default function TicketsLauncher() {
                 )}
                 <div>
                   <h2 className="text-sm font-semibold">{view === 'list' ? 'Tickets de soporte' : 'Nuevo ticket'}</h2>
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {view === 'list'
                       ? `${tickets.length} ${tickets.length === 1 ? 'ticket' : 'tickets'}`
                       : 'Cuéntanos lo que pasa: cuanto más detalle, mejor.'}
@@ -153,14 +154,14 @@ function TicketsList({ tickets, onCreate }) {
           <Ticket size={28} weight="duotone" className="text-primary" />
         </div>
         <div className="max-w-[260px]">
-          <h3 className="font-semibold text-sm mb-1">Sin tickets aun</h3>
+          <h3 className="font-semibold text-sm mb-1">Sin tickets aún</h3>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Cuando algo no funcione o quieras pedir una mejora, crea un ticket. El equipo responde por aqui.
+            Cuando algo no funcione o quieras pedir una mejora, crea un ticket. El equipo responde por aquí.
           </p>
         </div>
         <button
           onClick={onCreate}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
         >
           <Plus size={14} weight="bold" /> Crear primer ticket
         </button>
@@ -213,15 +214,15 @@ function TicketCard({ ticket }) {
     <article className="bg-background border border-border rounded-lg p-3 hover:border-primary/30 transition-colors">
       <header className="flex items-center gap-2 mb-1.5 flex-wrap">
         <KindIcon size={14} weight="duotone" className="text-muted-foreground" />
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{kind.label}</span>
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>
-        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
+        <span className="text-xs font-semibold text-muted-foreground">{kind.label}</span>
+        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${TONE_BG[status.tone]}`}>{status.label}</span>
+        <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${TONE_BG[severity.tone]}`}>{severity.label}</span>
         {administra && (
           <div className="ml-auto flex items-center gap-0.5">
             <button onClick={cycleStatus} title="Avanzar estado" aria-label="Cambiar estado" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-muted">
               <ClockCounterClockwise size={12} />
             </button>
-            <button onClick={handleDelete} title="Eliminar" aria-label="Eliminar ticket" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30">
+            <button onClick={handleDelete} title="Eliminar" aria-label="Eliminar ticket" className="h-6 w-6 inline-flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive-soft">
               <Trash size={12} />
             </button>
           </div>
@@ -241,13 +242,13 @@ function TicketCard({ ticket }) {
             <img key={i} src={a.dataUrl} alt={a.name} width={48} height={48} loading="lazy" decoding="async" className="w-12 h-12 rounded object-cover border border-border" />
           ))}
           {ticket.attachments.length > 4 && (
-            <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-[10px] font-bold text-muted-foreground">
+            <div className="w-12 h-12 rounded bg-muted flex items-center justify-center text-[11px] font-semibold text-muted-foreground">
               +{ticket.attachments.length - 4}
             </div>
           )}
         </div>
       )}
-      <div className="flex items-center gap-2 mt-2 text-[10px] text-muted-foreground/70">
+      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground/70">
         <span>{new Date(ticket.createdAt).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
         {ticket.projectName && <><span>·</span><span>{ticket.projectName}</span></>}
         {ticket.url && <><span>·</span><span className="truncate max-w-[120px]" title={ticket.url}>{ticket.url}</span></>}

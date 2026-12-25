@@ -1,40 +1,43 @@
-import { useState, lazy, Suspense } from 'react';
-import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
+import { useState, useRef, useId, lazy, Suspense } from 'react';
 import { useProjectContext } from '@/contexts/ProjectContext';
+import usePermission from '@/shared/hooks/usePermission';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import Select from '@/shared/components/ui/Select';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
-import { Plus, PencilSimple, Trash, ArrowUp, ArrowDown, ListChecks, Users, Package, UserCheck } from '@phosphor-icons/react';
+import { Plus, PencilSimple, Trash, CaretUp, CaretDown, ListChecks, X } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import useFieldDefinitions from '../hooks/useFieldDefinitions';
 import * as api from '../api/fields.api';
 import type { FieldDefinition, FieldEntity, FieldType, FieldOptions } from '../api/fields.api';
 import CustomFieldRenderer from '../components/CustomFieldRenderer';
+import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import Pestanas, { type Pestana } from '@/shared/components/ui/Pestanas';
+import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
+import Portal from '@/shared/components/ui/portal';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
-interface TabDef {
-  key: FieldEntity;
-  label: string;
-  Icon: PhosphorIcon;
-}
-
-const TABS: ReadonlyArray<TabDef> = [
-  { key: 'lead',    label: 'Prospectos', Icon: Users },
-  { key: 'client',  label: 'Clientes',   Icon: UserCheck },
-  { key: 'product', label: 'Productos',  Icon: Package },
+const TABS: Pestana<FieldEntity>[] = [
+  { clave: 'lead',    texto: 'Prospectos' },
+  { clave: 'client',  texto: 'Clientes' },
+  { clave: 'product', texto: 'Productos' },
 ];
 
 const TYPES: ReadonlyArray<{ v: FieldType; label: string }> = [
   { v: 'text',     label: 'Texto' },
-  { v: 'number',   label: 'Numero' },
+  { v: 'number',   label: 'Número' },
   { v: 'date',     label: 'Fecha' },
   { v: 'select',   label: 'Lista (opciones)' },
-  { v: 'boolean',  label: 'Si/No' },
+  { v: 'boolean',  label: 'Sí/No' },
   { v: 'textarea', label: 'Texto largo' },
 ];
+
+/** Las flechas de ordenar: pequeñas, una encima de otra. */
+const FLECHA = 'grid h-5 w-6 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 max-sm:h-7 max-sm:w-8';
 
 interface EditingField {
   id?: number;
@@ -59,9 +62,16 @@ function toSnake(label: string): string {
 
 export default function FieldDefinitionsPage() {
   const { activeProject } = useProjectContext();
+  // Ver los campos y configurarlos son dos permisos: sin el segundo, el servidor da 403 (gemela del 360).
+  const { can } = usePermission();
+  const puedeEditar = can('field_defs.edit');
   const [entity, setEntity] = useState<FieldEntity>('lead');
   const [editing, setEditing] = useState<EditingField | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<FieldDefinition | null>(null);
+  // CRM#1424: un doble clic en «Crear» mandaba dos altas. El ref para el segundo
+  // clic (llega antes de que se pinte el botón desactivado); el estado, para verlo.
+  const [guardando, setGuardando] = useState(false);
+  const guardandoAhora = useRef(false);
 
   const { fields, loading, refetch } = useFieldDefinitions(activeProject?.id, entity);
 
@@ -83,7 +93,7 @@ export default function FieldDefinitionsPage() {
   }
 
   async function save(): Promise<void> {
-    if (!editing) return;
+    if (!editing || guardandoAhora.current) return;
     if (!editing.label.trim()) {
       toast({ title: 'Falta la etiqueta', description: 'Escríbela en «Etiqueta visible»: es lo que se ve en el formulario.', variant: 'destructive' }); return;
     }
@@ -92,6 +102,8 @@ export default function FieldDefinitionsPage() {
       toast({ title: 'Clave no válida', description: 'En «Clave interna»: empieza por una letra minúscula y usa solo a-z, 0-9 y _.', variant: 'destructive' });
       return;
     }
+    guardandoAhora.current = true;
+    setGuardando(true);
     try {
       if (editing.id) {
         await api.updateField(editing.id, {
@@ -119,6 +131,9 @@ export default function FieldDefinitionsPage() {
       refetch();
     } catch (err: any) {
       toast({ title: 'No se pudo guardar el campo', description: err?.data?.error || err.message, variant: 'destructive' });
+    } finally {
+      guardandoAhora.current = false;
+      setGuardando(false);
     }
   }
 
@@ -152,123 +167,101 @@ export default function FieldDefinitionsPage() {
     }
   }
 
-  const tabMeta = TABS.find((t) => t.key === entity);
+  const tabMeta = TABS.find((t) => t.clave === entity);
 
   return (
-    <div className="space-y-5 pb-8">
+    <Pantalla>
       <PageHeader
         title="Campos personalizados"
-        subtitle={`Configura campos extra para ${tabMeta?.label.toLowerCase() || ''} de ${activeProject?.nombre || 'este proyecto'}`}
-        actions={
-          <button
-            onClick={startCreate}
-            disabled={!activeProject?.id}
-            aria-label="Nuevo campo"
-            className="flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50 hover:opacity-90 transition-opacity"
-          >
-            <Plus size={14} weight="bold" /> <span className="hidden sm:inline">Nuevo campo</span>
-          </button>
-        }
+        subtitle={`Configura campos extra para ${tabMeta?.texto.toLowerCase() || ''} de ${activeProject?.nombre || 'este proyecto'}`}
+        actions={puedeEditar && (
+          <Button onClick={startCreate} disabled={!activeProject?.id} aria-label="Nuevo campo">
+            <Plus size={16} aria-hidden="true" /> <span className="hidden sm:inline">Nuevo campo</span>
+          </Button>
+        )}
       />
 
-      <nav className="flex border-b border-border" role="tablist" aria-label="Entidad">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            role="tab"
-            aria-selected={entity === t.key}
-            onClick={() => { setEntity(t.key); setEditing(null); }}
-            className={`flex items-center gap-2 px-3 h-9 text-sm font-bold border-b-2 transition-colors ${
-              entity === t.key
-                ? 'border-primary text-primary'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <t.Icon size={14} weight="bold" /> {t.label}
-          </button>
-        ))}
-      </nav>
+      <Pestanas<FieldEntity>
+        pestanas={TABS}
+        activa={entity}
+        onCambiar={(k) => { setEntity(k); setEditing(null); }}
+        etiqueta="Entidad"
+        className="px-4 lg:px-6"
+      />
+
+      {!puedeEditar && (
+        <p className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
+          Los crea y los cambia quien administra el CRM. Aquí ves cuáles hay y cómo salen en los formularios.
+        </p>
+      )}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground py-6">Cargando campos...</p>
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando campos…</p>
       ) : fields.length === 0 ? (
         <EmptyState
           icon={ListChecks}
-          title={`Sin campos personalizados para ${tabMeta?.label.toLowerCase()}`}
-          description="Crea campos extra para capturar datos especificos del proyecto."
-          action={
-            <button onClick={startCreate} className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-bold">
-              <Plus size={14} weight="bold" /> Crear primer campo
-            </button>
-          }
+          title={`Sin campos personalizados para ${tabMeta?.texto.toLowerCase()}`}
+          description={puedeEditar ? 'Crea campos extra para capturar datos específicos del proyecto.' : 'Todavía no hay ninguno.'}
+          action={puedeEditar && (
+            <Button variant="outline" onClick={startCreate}>
+              <Plus size={16} aria-hidden="true" /> Crear primer campo
+            </Button>
+          )}
         />
       ) : (
-        <ul className="grid gap-2">
+        <ul className="divide-y divide-border border-b border-border bg-card">
           {fields.map((f, i) => (
-            <li
-              key={f.id}
-              className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card"
-            >
-              <div className="flex flex-col gap-0.5">
-                <button
-                  onClick={() => move(f, 'up')}
-                  disabled={i === 0}
-                  aria-label="Subir"
-                  className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                >
-                  <ArrowUp size={12} weight="bold" />
-                </button>
-                <button
-                  onClick={() => move(f, 'down')}
-                  disabled={i === fields.length - 1}
-                  aria-label="Bajar"
-                  className="p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                >
-                  <ArrowDown size={12} weight="bold" />
-                </button>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-semibold text-sm">{f.label}</span>
-                  {f.required && <span className="text-[10px] px-1.5 py-0.5 rounded bg-destructive-soft text-destructive-soft-foreground font-bold">Requerido</span>}
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted font-mono">{f.type}</span>
+            <li key={f.id} className="flex items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/40 lg:px-6">
+              {puedeEditar && (
+                <div className="flex flex-none flex-col">
+                  <button type="button" onClick={() => move(f, 'up')} disabled={i === 0} aria-label="Subir" title="Subir" className={FLECHA}>
+                    <CaretUp size={14} aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => move(f, 'down')} disabled={i === fields.length - 1} aria-label="Bajar" title="Bajar" className={FLECHA}>
+                    <CaretDown size={14} aria-hidden="true" />
+                  </button>
                 </div>
-                <p className="text-xs text-muted-foreground truncate">
-                  <code>{f.field_key}</code>
-                  {f.type === 'select' && f.options?.choices && f.options.choices.length > 0 && (
-                    <> {'·'} {f.options.choices.length} opciones</>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{f.label}</span>
+                  <Badge variant="secondary">{TYPES.find((t) => t.v === f.type)?.label || f.type}</Badge>
+                  {f.required && <Badge variant="aviso">Requerido</Badge>}
+                </div>
+                <p className="truncate text-xs text-muted-foreground">
+                  <code title="Clave interna">{f.field_key}</code>
+                  {f.type === 'select' && (f.options?.choices?.length ?? 0) > 0 && (
+                    <> · {f.options?.choices?.length} opciones</>
                   )}
                 </p>
               </div>
-              <button
-                onClick={() => startEdit(f)}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Editar campo"
-              >
-                <PencilSimple size={14} />
-              </button>
-              <button
-                onClick={() => setDeleteTarget(f)}
-                className="h-9 w-9 inline-flex items-center justify-center rounded-lg hover:bg-destructive-soft text-destructive transition-colors" aria-label="Eliminar campo"
-              >
-                <Trash size={14} />
-              </button>
+              {puedeEditar && (
+                <div className="flex flex-none items-center gap-1">
+                  <Button variant="ghost" size="icon" onClick={() => startEdit(f)} aria-label="Editar campo" title="Editar campo">
+                    <PencilSimple size={16} aria-hidden="true" />
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(f)} aria-label="Eliminar campo" title="Eliminar campo" className="hover:bg-destructive-soft hover:text-destructive-soft-foreground">
+                    <Trash size={16} aria-hidden="true" />
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      {/* Preview de los campos en un formulario */}
+      {/* Cómo quedan los campos en un formulario */}
       {fields.length > 0 && (
-        <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
-          <h3 className="text-sm font-bold uppercase text-muted-foreground">Preview</h3>
-          <p className="text-xs text-muted-foreground">Asi se veran al editar un {tabMeta?.label.toLowerCase().replace(/s$/, '') || 'registro'}.</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Seccion
+          titulo="Vista previa"
+          detalle={`Así se verán al editar un ${tabMeta?.texto.toLowerCase().replace(/s$/, '') || 'registro'}.`}
+        >
+          <div className="grid max-w-3xl grid-cols-1 gap-4 pt-1 sm:grid-cols-2">
             {fields.map((f) => (
               <CustomFieldRenderer key={f.id} field={f} value="" onChange={() => {}} />
             ))}
           </div>
-        </section>
+        </Seccion>
       )}
 
       {editing && (
@@ -278,6 +271,7 @@ export default function FieldDefinitionsPage() {
           onSave={save}
           onClose={() => setEditing(null)}
           isEdit={!!editing.id}
+          guardando={guardando}
         />
       )}
 
@@ -285,14 +279,14 @@ export default function FieldDefinitionsPage() {
         <ConfirmDialog
           open={!!deleteTarget}
           title="Eliminar campo"
-          message={`Eliminar el campo "${deleteTarget?.label}"? Los valores existentes en los registros NO se borraran, pero el campo dejara de aparecer en formularios.`}
+          message={`¿Eliminar el campo "${deleteTarget?.label}"? Los valores existentes en los registros NO se borrarán, pero el campo dejará de aparecer en formularios.`}
           confirmLabel="Eliminar"
           tone="destructive"
           onConfirm={confirmDelete}
           onCancel={() => setDeleteTarget(null)}
         />
       </Suspense>
-    </div>
+    </Pantalla>
   );
 }
 
@@ -302,96 +296,120 @@ interface FieldEditorDialogProps {
   onSave: () => void | Promise<void>;
   onClose: () => void;
   isEdit: boolean;
+  guardando?: boolean;
 }
 
-function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit }: FieldEditorDialogProps) {
+function FieldEditorDialog({ field, onChange, onSave, onClose, isEdit, guardando = false }: FieldEditorDialogProps) {
   function patch(diff: Partial<EditingField>): void {
     onChange({ ...field, ...diff });
   }
 
+  // El texto se guarda tal cual se escribe: rehacerlo desde las opciones limpias se comía
+  // el salto de línea y no dejaba empezar la segunda.
+  const [textoOpciones, setTextoOpciones] = useState((field.options?.choices || []).join('\n'));
+  const aOpciones = (texto: string): FieldOptions | null => {
+    const choices = texto.split('\n').map((s) => s.trim()).filter(Boolean);
+    return choices.length ? { choices } : null;
+  };
   function setOptionsFromText(text: string): void {
-    const choices = text.split('\n').map((s) => s.trim()).filter(Boolean);
-    onChange({ ...field, options: choices.length ? { choices } : null });
+    setTextoOpciones(text);
+    patch({ options: aOpciones(text) });
   }
 
+  // En un Portal: el foco se queda dentro, Escape cierra y el fondo tapa toda la página (CRM#1424).
+  const ventana = useRef<HTMLDivElement>(null);
+  const tituloId = useId();
+  useModalAccesible(ventana, { open: true, onClose, bloqueado: guardando });
+
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-card rounded-2xl border border-border shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <header className="flex items-center justify-between p-5 border-b border-border">
-          <h3 className="font-extrabold">{isEdit ? 'Editar campo' : 'Nuevo campo'}</h3>
-          <button onClick={onClose} className="p-1.5 rounded hover:bg-muted" aria-label="Cerrar">x</button>
-        </header>
-        {/* #106: el mismo formato que el resto de formularios. Antes cada campo
-            llevaba sus clases, con alturas distintas (36 y 40 px) y la ayuda a
-            11px; ahora Field pone la etiqueta y la ayuda, e inputClass el campo. */}
-        <div className="p-5 space-y-4">
-          <Field label="Etiqueta visible" required htmlFor="campo-etiqueta">
-            <input autoComplete="off"
-              id="campo-etiqueta"
-              autoFocus
-              value={field.label}
-              onChange={(e) => patch({ label: e.target.value })}
-              placeholder="Ej: Edad del prospecto"
-              className={inputClass}
-            />
-          </Field>
-
-          {!isEdit && (
-            <Field
-              label="Clave interna (snake_case)"
-              htmlFor="campo-clave"
-              hint="Si lo dejas vacío se genera de la etiqueta. NO se puede cambiar después."
-            >
+    <Portal>
+      <div className="fixed inset-0 !m-0 z-[80] flex items-end justify-center sm:items-center sm:p-4">
+        <div className="fixed inset-0 !m-0 bg-black/40" aria-hidden="true" onClick={() => { if (!guardando) onClose(); }} />
+        <div
+          ref={ventana}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={tituloId}
+          className="relative flex max-h-[92dvh] w-full flex-col rounded-t-2xl border-t border-border bg-card sm:max-w-md sm:rounded-2xl sm:border"
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
+            <div className="flex items-start gap-3">
+              <h2 id={tituloId} className="min-w-0 flex-1 text-base font-semibold">{isEdit ? 'Editar campo' : 'Nuevo campo'}</h2>
+              <button type="button" onClick={onClose} disabled={guardando} aria-label="Cerrar" title="Cerrar"
+                className="-mr-2 -mt-1 grid h-8 w-8 flex-none place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <Field label="Etiqueta visible" required htmlFor="campo-etiqueta">
               <input autoComplete="off"
-                id="campo-clave"
-                value={field.field_key}
-                onChange={(e) => patch({ field_key: e.target.value })}
-                onBlur={() => { if (!field.field_key && field.label) patch({ field_key: toSnake(field.label) }); }}
-                placeholder={field.label ? toSnake(field.label) : 'edad_prospecto'}
-                className={`${inputClass} font-mono`}
+                id="campo-etiqueta"
+                // data-autofocus y no autoFocus: con autoFocus el foco entraba antes de que
+                // useModalAccesible apuntara de dónde venía, y al cerrar no volvía (CRM#1424).
+                data-autofocus
+                value={field.label}
+                onChange={(e) => patch({ label: e.target.value })}
+                placeholder="Ej: Edad del prospecto"
+                className={inputClass}
               />
             </Field>
-          )}
 
-          <Field label="Tipo" htmlFor="campo-tipo">
-            <Select<FieldType>
-              id="campo-tipo"
-              value={field.type}
-              onChange={(v) => patch({ type: v, options: v === 'select' ? (field.options || { choices: [] }) : null })}
-              options={TYPES.map((t) => ({ value: t.v, label: t.label }))}
-              ariaLabel="Tipo de campo"
-            />
-          </Field>
+            {!isEdit && (
+              <Field
+                label="Clave interna (snake_case)"
+                htmlFor="campo-clave"
+                hint="Si lo dejas vacío se genera de la etiqueta. NO se puede cambiar después."
+              >
+                <input autoComplete="off"
+                  id="campo-clave"
+                  value={field.field_key}
+                  onChange={(e) => patch({ field_key: e.target.value })}
+                  onBlur={() => { if (!field.field_key && field.label) patch({ field_key: toSnake(field.label) }); }}
+                  placeholder={field.label ? toSnake(field.label) : 'edad_prospecto'}
+                  className={`${inputClass} font-mono`}
+                />
+              </Field>
+            )}
 
-          {field.type === 'select' && (
-            <Field label="Opciones (una por línea)" htmlFor="campo-opciones">
-              <textarea autoComplete="off"
-                id="campo-opciones"
-                value={(field.options?.choices || []).join('\n')}
-                onChange={(e) => setOptionsFromText(e.target.value)}
-                rows={4}
-                placeholder="Opción 1&#10;Opción 2"
-                className={`${inputClass} h-auto py-2 font-mono`}
+            <Field label="Tipo" htmlFor="campo-tipo">
+              <Select<FieldType>
+                id="campo-tipo"
+                value={field.type}
+                onChange={(v) => patch({ type: v, options: v === 'select' ? (aOpciones(textoOpciones) || { choices: [] }) : null })}
+                options={TYPES.map((t) => ({ value: t.v, label: t.label }))}
+                ariaLabel="Tipo de campo"
               />
             </Field>
-          )}
 
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={field.required}
-              onChange={(e) => patch({ required: e.target.checked })}
-            />
-            Campo requerido
-          </label>
+            {field.type === 'select' && (
+              <Field label="Opciones (una por línea)" htmlFor="campo-opciones">
+                <textarea autoComplete="off"
+                  id="campo-opciones"
+                  value={textoOpciones}
+                  onChange={(e) => setOptionsFromText(e.target.value)}
+                  rows={4}
+                  placeholder="Opción 1&#10;Opción 2"
+                  className={`${inputClass} h-auto py-2 font-mono`}
+                />
+              </Field>
+            )}
+
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={field.required}
+                onChange={(e) => patch({ required: e.target.checked })}
+              />
+              Campo requerido
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 border-t border-border px-4 py-3 sm:px-6 max-sm:[&>button]:h-10 max-sm:[&>button]:flex-1">
+            <Button variant="outline" onClick={onClose} disabled={guardando}>Cancelar</Button>
+            <Button onClick={() => { onSave(); }} disabled={guardando}>
+              {guardando ? 'Guardando…' : isEdit ? 'Guardar' : 'Crear'}
+            </Button>
+          </div>
         </div>
-        <footer className="p-4 border-t border-border flex gap-2 justify-end">
-          <button onClick={onClose} className="h-9 px-4 rounded-lg text-sm font-bold">Cancelar</button>
-          <button onClick={onSave} className="h-9 px-4 rounded-lg bg-primary text-primary-foreground text-sm font-bold">
-            {isEdit ? 'Guardar' : 'Crear'}
-          </button>
-        </footer>
       </div>
-    </div>
+    </Portal>
   );
 }

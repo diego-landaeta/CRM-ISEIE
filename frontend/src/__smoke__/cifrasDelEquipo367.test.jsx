@@ -100,3 +100,36 @@ describe('una gestora', () => {
     expect(textoDe(container)).toMatch(/4\.?243 € cobrados · 26,5 cobros · 12 ventas nuevas/);
   });
 });
+// Pasada 1 del rediseño: en Hoy, «CifrasDeHoy» ya da lo cobrado y las ventas
+// nuevas al lado; «Cómo voy» con `sinTotales` no las repite.
+describe('con sinTotales (Hoy)', () => {
+  it('quien manda ve «El equipo este mes» sin las cifras, y la tasa sigue', async () => {
+    const { container } = render(<ComoVoy sinTotales />);
+    await waitFor(() => expect(screen.getByLabelText('Cómo va el equipo este mes')).toBeTruthy());
+    const t = textoDe(container);
+    expect(t).toMatch(/El equipo este mes/);
+    expect(t).not.toMatch(/cobrados/);
+    expect(t).not.toMatch(/ventas nuevas/);
+    expect(t).toMatch(/Tasa media de las gestoras 13,4 %/);
+  });
+
+  it('con lo facturado, que no sale en otro sitio, no quita nada', async () => {
+    const { container } = render(<ComoVoy medida="facturado" sinTotales />);
+    await waitFor(() => expect(textoDe(container)).toMatch(/facturados/));
+    expect(textoDe(container)).toMatch(/18\.048 € cobrados · 82 cobros/);
+  });
+
+  it('una gestora ve su puesto y sus prospectos, sin repetir cobros ni ventas', async () => {
+    respuestas.puesto = {
+      ...OCTUBRE(), tabla: null, sin_gestora: null, total: null,
+      puesto: 2, nombre: 'Gestora Dos', ...cifras({ leads: 90, ventas: 12, cobrado: 4243.04, cobros: 26.5, tasa: 13.3 }),
+    };
+    const { container } = render(<ComoVoy sinTotales />);
+    await waitFor(() => expect(screen.getByLabelText('Cómo voy este mes')).toBeTruthy());
+    const t = textoDe(container);
+    expect(t).toMatch(/en lo cobrado este mes/);
+    expect(t).toMatch(/90 prospectos/);
+    expect(t).not.toMatch(/cobrados · 26,5 cobros/);
+    expect(t).not.toMatch(/12 ventas nuevas/);
+  });
+});

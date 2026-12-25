@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowSquareOut, Article, CaretRight, ChatsCircle, ClipboardText, Cube, EyeSlash, File, Folder,
+  ArrowSquareOut, Article, CaretRight, ChatsCircle, ClipboardText, Cube, EyeSlash, File, Folder,
   LinkSimple, ListChecks, Lock, Notebook, Question, VideoCamera,
 } from '@phosphor-icons/react';
 import type { Icon } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
 import { cn } from '@/shared/lib/utils';
 import { EtiquetaEnPruebas } from '@/shared/components/ui/EnPruebas';
 import { tutoresApi, type ActividadDelCurso, type CursoCompleto } from '../api/tutores.api';
@@ -57,8 +59,8 @@ function Actividad({ a, projectId, cursoId }: { a: ActividadDelCurso; projectId:
   const porCorregir = a.tarea?.porCorregir ?? 0;
   const enElCrm = a.tarea?.corregibleEnElCrm;
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <span aria-hidden className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-md',
+    <li className="flex items-center gap-3 border-b border-border/60 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-muted/40 lg:px-6">
+      <span aria-hidden className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-[7px]',
         porCorregir > 0 ? 'bg-warning-soft dark:bg-warning/15 text-warning-soft-foreground' : 'bg-muted text-muted-foreground')}>
         <Icono size={16} weight={porCorregir > 0 ? 'bold' : 'regular'} />
       </span>
@@ -74,13 +76,13 @@ function Actividad({ a, projectId, cursoId }: { a: ActividadDelCurso; projectId:
       </span>
       {a.tarea && enElCrm ? (
         <Link to={`/mis-cursos/campus/tarea/${projectId}/${cursoId}/${a.tarea.id}`}
-          className={cn('inline-flex h-8 shrink-0 items-center rounded-md px-3 text-secundario font-medium',
+          className={cn('inline-flex h-7 shrink-0 items-center rounded-[7px] px-2.5 text-sm font-medium',
             porCorregir > 0 ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border bg-card text-foreground hover:bg-muted')}>
           {porCorregir > 0 ? 'Corregir' : 'Ver'}
         </Link>
       ) : (
         <a href={a.url || undefined} target="_blank" rel="noopener noreferrer" aria-label={`Abrir «${a.nombre || tipo}» en Moodle`}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-secundario font-medium text-foreground hover:bg-muted">
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-2.5 text-sm font-medium text-foreground hover:bg-muted">
           <span className="hidden sm:inline">Moodle</span> <ArrowSquareOut size={13} aria-hidden />
         </a>
       )}
@@ -118,54 +120,55 @@ export default function CursoCompletoPage() {
   }, [datos]);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <div className="flex items-start gap-3">
-        <Link to="/mis-cursos/campus" aria-label="Volver a Mi campus" title="Volver a Mi campus"
-          className="-ml-1 mt-0.5 inline-grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
-          <ArrowLeft size={16} aria-hidden />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-titulo font-semibold text-foreground">{datos?.curso.nombre || (cargando ? 'Cargando el curso…' : 'Curso')}</h1>
+    // Rediseño #1441: de borde a borde, sin tarjetas. Cabecera con volver y Moodle;
+    // cada tema, un bloque plegable separado por líneas finas y sus actividades en filas.
+    <Pantalla>
+      <PageHeader
+        title={(
+          <span className="inline-flex min-w-0 items-center gap-2">
+            <span className="truncate">{datos?.curso.nombre || (cargando ? 'Cargando el curso…' : 'Curso')}</span>
             <EtiquetaEnPruebas />
-          </div>
-          {datos && (
-            <p className="text-secundario text-muted-foreground">
-              {datos.secciones.length} temas · {resumen.actividades} actividades · {datos.curso.alumnos} alumnos
-              {resumen.porCorregir > 0 && <> · <span className="font-medium text-warning">{resumen.porCorregir} por corregir</span></>}
-              {resumen.ocultas > 0 && <> · {resumen.ocultas} ocultas</>}
-            </p>
-          )}
-        </div>
-        {datos && (
-          <a href={datos.curso.url} target="_blank" rel="noopener noreferrer"
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-secundario font-medium text-foreground hover:bg-muted">
-            <span className="hidden sm:inline">Abrir en Moodle</span> <ArrowSquareOut size={14} aria-hidden />
-          </a>
+          </span>
         )}
-      </div>
+        backTo="/mis-cursos/campus"
+        backLabel="Mi campus"
+        detalle={datos && (
+          <>
+            {datos.secciones.length} temas · {resumen.actividades} actividades · {datos.curso.alumnos} alumnos
+            {resumen.porCorregir > 0 && <> · <span className="font-medium text-warning">{resumen.porCorregir} por corregir</span></>}
+            {resumen.ocultas > 0 && <> · {resumen.ocultas} ocultas</>}
+          </>
+        )}
+        actions={datos && (
+          <Button asChild variant="outline">
+            <a href={datos.curso.url} target="_blank" rel="noopener noreferrer" aria-label="Abrir en Moodle">
+              <span className="hidden sm:inline">Abrir en Moodle</span> <ArrowSquareOut size={14} aria-hidden />
+            </a>
+          </Button>
+        )}
+      />
 
       {error && (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive-soft dark:bg-destructive/15 p-4">
-          <p className="text-normal font-semibold text-foreground">No se ha podido abrir el curso</p>
-          <p className="mt-1 text-secundario text-muted-foreground">{error}</p>
-          <Button size="sm" className="mt-3 h-8" onClick={cargar}>Volver a intentarlo</Button>
+        <div role="alert" className="border-b border-border bg-destructive-soft px-4 py-3 lg:px-6">
+          <p className="text-sm font-semibold text-destructive-soft-foreground">No se ha podido abrir el curso</p>
+          <p className="mt-0.5 text-xs text-destructive-soft-foreground">{error}</p>
+          <Button size="sm" className="mt-2" onClick={cargar}>Volver a intentarlo</Button>
         </div>
       )}
 
       {!datos && cargando && (
-        <div className="space-y-3" aria-busy="true" aria-label="Leyendo el curso">
-          {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse rounded-lg bg-muted" />)}
+        <div aria-busy="true" aria-label="Leyendo el curso">
+          {[0, 1, 2].map((i) => <div key={i} className="h-28 animate-pulse border-b border-border/60 bg-muted/40" />)}
         </div>
       )}
 
       {datos && datos.secciones.length === 0 && (
-        <p className="rounded-lg border border-dashed border-border px-6 py-10 text-center text-secundario text-muted-foreground">Este curso todavía no tiene temas ni actividades.</p>
+        <p className="border-b border-border px-4 py-10 text-center text-secundario text-muted-foreground lg:px-6">Este curso todavía no tiene temas ni actividades.</p>
       )}
 
       {datos?.secciones.map((s) => (
-        <details key={s.id} open={s.actividades.length > 0} className="group overflow-hidden rounded-lg border border-border bg-card">
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        <details key={s.id} open={s.actividades.length > 0} className="group border-b border-border bg-card">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 lg:px-6 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
             <CaretRight size={13} weight="bold" aria-hidden className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
             <span className="min-w-0 flex-1">
               <span className={cn('block truncate text-normal font-semibold', s.visible ? 'text-foreground' : 'text-muted-foreground')}>
@@ -177,18 +180,18 @@ export default function CursoCompletoPage() {
               </span>
             </span>
             {s.actividades.some((a) => (a.tarea?.porCorregir ?? 0) > 0) && (
-              <span className="shrink-0 rounded-full bg-warning-soft dark:bg-warning/15 px-2 py-0.5 text-tabla font-medium text-warning-soft-foreground">Por corregir</span>
+              <span className="inline-flex h-[22px] shrink-0 items-center rounded-[6px] bg-warning-soft px-2 text-xs font-medium text-warning-soft-foreground dark:bg-warning/15">Por corregir</span>
             )}
           </summary>
           {s.actividades.length > 0 ? (
-            <ul className="divide-y divide-border border-t border-border px-4">
+            <ul className="border-t border-border/60">
               {s.actividades.map((a) => <Actividad key={a.cmid} a={a} projectId={projectId} cursoId={cursoId} />)}
             </ul>
           ) : (
-            <p className="border-t border-border px-4 py-3 text-secundario text-muted-foreground">Sin actividades en este tema.</p>
+            <p className="border-t border-border/60 px-4 py-3 text-secundario text-muted-foreground lg:px-6">Sin actividades en este tema.</p>
           )}
         </details>
       ))}
-    </div>
+    </Pantalla>
   );
 }

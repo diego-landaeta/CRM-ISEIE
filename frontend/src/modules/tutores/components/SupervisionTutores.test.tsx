@@ -133,7 +133,7 @@ describe('supervisión de tutores', () => {
     pintar('/mis-cursos/campus?vista=supervision&tutor=12');
     const pestanas = await screen.findByRole('tablist');
     expect(within(pestanas).queryByRole('tab', { name: 'Lo que redacta' })).toBeNull();
-    expect(screen.getByText('no la ha dicho todavía')).toBeTruthy();
+    expect(screen.getByText('No la ha dicho todavía')).toBeTruthy();
   });
 
   it('lo que redacta: por la ruta de supervisión y sin el enlace para matricularla (eso es de coordinación)', async () => {

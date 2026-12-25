@@ -102,7 +102,7 @@ describe('Mi campus (#408)', () => {
     pintar();
     const lista = await screen.findByTestId('por-responder');
     expect(await within(lista).findByText(/Cuándo se entrega la tarea final/)).toBeInTheDocument();
-    expect(within(lista).getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/consultas/31');
+    expect(within(lista).getByTitle('Abrir la conversación entera')).toHaveAttribute('href', '/consultas/31');
     expect(within(lista).getByRole('button', { name: 'Responder' })).toBeInTheDocument();
   });
 

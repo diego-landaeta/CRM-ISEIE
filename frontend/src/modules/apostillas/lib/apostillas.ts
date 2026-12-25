@@ -68,7 +68,7 @@ const ORIGEN: Record<string, string> = { venta: 'De una venta', stripe: 'De un l
 export const textoDelOrigen = (o: string) => ORIGEN[o] || o;
 
 export const eur = (n: number | null | undefined) =>
-  new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 }).format(Number(n || 0));
+  new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', maximumFractionDigits: 2 }).format(Number(n || 0));
 
 /** «2026-11» → «nov. 2026». */
 export function mesTexto(mes: string): string {

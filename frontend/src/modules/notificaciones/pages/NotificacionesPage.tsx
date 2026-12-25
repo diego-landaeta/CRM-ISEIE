@@ -1,25 +1,17 @@
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import SpamReportsSection from '../components/SpamReportsSection';
 import NotificationsList from '../components/NotificationsList';
 import QueAvisosQuiero from '../components/QueAvisosQuiero';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { toast } from '@/shared/hooks/useToast';
-import {
-  Bell, BellRinging, BellSlash, EnvelopeSimple, DeviceMobile, ChatCircle,
-  CheckCircle, WarningCircle, MoonStars, Lightning, ShieldCheck,
-} from '@phosphor-icons/react';
+import { CaretDown, Lightning, WarningCircle } from '@phosphor-icons/react';
+import { Badge } from '@/shared/components/ui/badge';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { useNotifications } from '../hooks/useNotifications';
 import { useAuth } from '@/contexts/AuthContext';
 import { soloEsTutor, soloEsTutorRedactor, soloEsColaborador } from '@/shared/lib/roles';
-import { KIND_META, type NotificationKind, type NotificationChannel } from '../lib/preferences';
-
-const CHANNEL_META: Record<NotificationChannel, { label: string; Icon: typeof Bell; help: string }> = {
-  inApp: { label: 'En la app', Icon: ChatCircle, help: 'Toast + campana' },
-  push: { label: 'Push', Icon: DeviceMobile, help: 'Notificación del sistema' },
-  email: { label: 'Email', Icon: EnvelopeSimple, help: 'Vía Brevo (pendiente backend)' },
-};
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * De qué te avisa el navegador, con ejemplos que le pasan a quien lee (#1420).
@@ -37,7 +29,6 @@ export default function NotificacionesPage() {
     permission, isSupported, isPushSupported, isSubscribed,
     prefs, requestPermission, subscribe, unsubscribe, showLocal, updatePrefs,
   } = useNotifications();
-  const [savingPrefs, setSavingPrefs] = useState(false);
 
   async function handleEnable() {
     const result = await requestPermission();
@@ -70,20 +61,6 @@ export default function NotificacionesPage() {
     toast({ title: 'Notificación enviada', description: 'Si no la ves, revisa permisos del navegador.' });
   }
 
-  function toggleKind(kind: NotificationKind) {
-    setSavingPrefs(true);
-    updatePrefs({ ...prefs, enabled: { ...prefs.enabled, [kind]: !prefs.enabled[kind] } });
-    setTimeout(() => setSavingPrefs(false), 300);
-  }
-
-  function toggleChannel(kind: NotificationKind, channel: NotificationChannel) {
-    const current = prefs.channels[kind] || [];
-    const next = current.includes(channel)
-      ? current.filter(c => c !== channel)
-      : [...current, channel];
-    updatePrefs({ ...prefs, channels: { ...prefs.channels, [kind]: next } });
-  }
-
   function toggleDoNotDisturb() {
     updatePrefs({ ...prefs, doNotDisturb: !prefs.doNotDisturb });
     toast({ title: prefs.doNotDisturb ? 'Modo "no molestar" desactivado' : 'Modo "no molestar" activado' });
@@ -92,32 +69,31 @@ export default function NotificacionesPage() {
   // ─── Estados UI ──────────────────────────────────────────────────────────
   if (!isSupported) {
     return (
-      <div className="space-y-6 pb-8">
+      <Pantalla>
         <PageHeader title="Centro de notificaciones" />
         <EmptyState
           icon={WarningCircle}
           title="Tu navegador no soporta notificaciones"
           description="Las notificaciones del navegador requieren un browser moderno con soporte de Notifications API. Edge, Chrome y Firefox actualizados funcionan."
         />
-      </div>
+      </Pantalla>
     );
   }
 
+  const activas = permission === 'granted' && isSubscribed;
+  const bloqueado = permission === 'denied';
+
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Centro de notificaciones"
         subtitle="Tus avisos, y cuáles quieres recibir."
-        actions={
-          <button
-            type="button"
-            onClick={handleTest}
-            disabled={permission !== 'granted'}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50 transition-colors"
-          >
-            <Lightning size={14} weight="bold" /> Probar
-          </button>
-        }
+        actions={(
+          <Button variant="ghost" onClick={handleTest} disabled={permission !== 'granted'}
+            aria-label="Probar" title="Mandar una notificación de prueba a este navegador">
+            <Lightning size={16} aria-hidden="true" /> <span className="max-sm:hidden">Probar</span>
+          </Button>
+        )}
       />
 
       {/* Listado completo de notificaciones (lo que abre "Ver todas"). */}
@@ -126,88 +102,48 @@ export default function NotificacionesPage() {
       {/* Reportes de spam pendientes (solo superadmin) */}
       <SpamReportsSection />
 
-      {/* Estado del permiso */}
-      <section
-        className={`border rounded-2xl p-5 flex items-start gap-4 ${
-          permission === 'granted'
-          ? 'bg-success-soft border-success/30'
-            : permission === 'denied'
-              ? 'bg-destructive-soft border-destructive/30'
-              : 'bg-card border-border'
-        }`}
+      {/* El permiso de este navegador: su estado en una píldora y, al lado, lo que se puede hacer. */}
+      <Seccion
+        titulo={(
+          <span className="flex flex-wrap items-center gap-2">
+            Notificaciones en este navegador
+            {activas ? <Badge variant="exito">Activas</Badge>
+              : bloqueado ? <Badge variant="destructive">Bloqueadas</Badge>
+                : <Badge variant="secondary">Sin activar</Badge>}
+          </span>
+        )}
+        accion={activas ? (
+          <>
+            <Button variant={prefs.doNotDisturb ? 'secondary' : 'outline'} size="sm" aria-pressed={prefs.doNotDisturb} onClick={toggleDoNotDisturb}>
+              {prefs.doNotDisturb ? 'No molestar (ON)' : 'No molestar'}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleDisable}>Desactivar</Button>
+          </>
+        ) : bloqueado ? null : (
+          <Button size="sm" onClick={handleEnable}>Activar notificaciones</Button>
+        )}
       >
-        <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
-          permission === 'granted'
-          ? 'bg-success-soft text-success-soft-foreground'
-            : permission === 'denied'
-              ? 'bg-destructive-soft text-destructive-soft-foreground'
-              : 'bg-primary/15 text-primary'
-        }`}>
-          {permission === 'granted' && isSubscribed
-            ? <BellRinging size={24} weight="duotone" />
-            : permission === 'denied'
-              ? <BellSlash size={24} weight="duotone" />
-              : <Bell size={24} weight="duotone" />}
-        </div>
-        <div className="min-w-0 flex-1">
-          {permission === 'granted' && isSubscribed ? (
+        <p className="max-w-3xl text-sm text-muted-foreground">
+          {activas ? (
             <>
-              <h2 className="font-semibold text-base">Notificaciones activas</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Tu navegador entregará alertas según las preferencias configuradas abajo.
-                {!isPushSupported && (
-                  <> Push no está disponible en este navegador — solo recibirás avisos in-app.</>
-                )}
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={handleDisable}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted"
-                >
-                  <BellSlash size={14} weight="bold" /> Desactivar
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleDoNotDisturb}
-                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-md text-sm font-medium border ${
-                    prefs.doNotDisturb
-                      ? 'bg-primary text-primary-foreground border-primary'
-                      : 'bg-card border-border hover:bg-muted'
-                  }`}
-                >
-                  <MoonStars size={14} weight="bold" /> {prefs.doNotDisturb ? 'No molestar (ON)' : 'No molestar'}
-                </button>
-              </div>
+              Tu navegador entregará alertas según las preferencias configuradas abajo.
+              {!isPushSupported && (
+                <> Push no está disponible en este navegador — solo recibirás avisos in-app.</>
+              )}
             </>
-          ) : permission === 'denied' ? (
+          ) : bloqueado ? (
             <>
-              <h2 className="font-semibold text-base">Permiso bloqueado en el navegador</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                Has denegado el permiso anteriormente. Para reactivarlo: clic en el icono de candado/ajustes
-                de la barra de URL → Permisos del sitio → Notificaciones → Permitir.
-              </p>
+              Has denegado el permiso anteriormente. Para reactivarlo: clic en el icono de candado/ajustes
+              de la barra de URL → Permisos del sitio → Notificaciones → Permitir.
             </>
           ) : (
             <>
-              <h2 className="font-semibold text-base">Activa las notificaciones</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                El navegador te avisa cuando {ejemplosDeAvisos(user)},
-                aunque tengas el CRM en otra pestaña. Solo de los tipos que tengas encendidos abajo.
-              </p>
-              <div className="flex flex-wrap gap-2 mt-3">
-                <button
-                  type="button"
-                  onClick={handleEnable}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90"
-                >
-                  <BellRinging size={14} weight="bold" /> Activar notificaciones
-                </button>
-              </div>
+              El navegador te avisa cuando {ejemplosDeAvisos(user)},
+              aunque tengas el CRM en otra pestaña. Solo de los tipos que tengas encendidos abajo.
             </>
           )}
-        </div>
-      </section>
+        </p>
+      </Seccion>
 
       {/* Qué avisos quiero — apagar por tipo (#111).
 
@@ -217,45 +153,44 @@ export default function NotificacionesPage() {
           concedido, que no tiene nada que ver con la campana de dentro. */}
       <QueAvisosQuiero />
 
-      {/* Estado backend */}
-      <section className="bg-muted/40 border border-border rounded-xl p-5">
-        <div className="flex items-start gap-3">
-          <ShieldCheck size={18} weight="regular" className="text-muted-foreground flex-shrink-0 mt-0.5" />
-          <div className="text-sm text-muted-foreground space-y-2">
-            <p className="font-semibold text-foreground">Por dónde te llegan los avisos</p>
-            <ul className="text-xs space-y-1 list-disc ml-4">
-              <li>
-                <strong>En el CRM:</strong> funcionan. Lo repetido va en una sola fila con su
-                «×N», y lo que pide hacer algo va separado de lo que solo hay que saber.
-                La campana de arriba (
-                <Bell size={11} weight="bold" className="inline mx-0.5" />) enseña además los recordatorios
-                vencidos, los cobros atrasados y los prospectos recientes.
-              </li>
-              <li>
-                <strong>En el navegador:</strong> {permission === 'granted'
-                  ? 'tienes el permiso dado. Todavía no llegan con el CRM cerrado: esa parte está por hacer.'
-                  : 'falta tu permiso. Lo das arriba, en «Activa las notificaciones».'}
-              </li>
-              <li>
-                <strong>Por correo:</strong> todavía no hay un correo por cada aviso. Los correos de
-                seguimiento a prospectos (
-                <Link to="/secuencias-email" className="text-primary font-medium hover:underline">secuencias</Link>) sí
-                funcionan.
-              </li>
-            </ul>
-            {/* Decia «se guardan en este navegador. Cuando exista
-                /api/notification-preferences, se sincronizaran con tu cuenta».
-                Las dos cosas dejaron de ser verdad al hacer el #111: se guardan
-                por usuario y el endpoint existe. Un pie que miente sobre donde
-                van tus datos es peor que no ponerlo. */}
-            <p className="text-xs italic pt-1">
-              Lo que apagues arriba se guarda en tu cuenta, no en este navegador, y es
-              lo mismo que se apaga en <strong>Mis avisos por correo</strong>: un aviso
-              apagado lo está en los dos sitios.
-            </p>
-          </div>
+      {/* Por dónde llegan los avisos: plegado, para quien lo busque. */}
+      <details className="group border-b border-border bg-card px-4 text-sm text-muted-foreground lg:px-6">
+        <summary className="flex h-11 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+          Por dónde te llegan los avisos
+          <CaretDown size={16} aria-hidden="true" className="text-tenue transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="max-w-3xl space-y-2 pb-4">
+          <ul className="ml-4 list-disc space-y-1">
+            <li>
+              <strong>En el CRM:</strong> funcionan. Lo repetido va en una sola fila con su
+              «×N», y lo que pide hacer algo va separado de lo que solo hay que saber.
+              La campana de arriba enseña además los recordatorios
+              vencidos, los cobros atrasados y los prospectos recientes.
+            </li>
+            <li>
+              <strong>En el navegador:</strong> {permission === 'granted'
+                ? 'tienes el permiso dado. Todavía no llegan con el CRM cerrado: esa parte está por hacer.'
+                : 'falta tu permiso. Lo das arriba, en «Notificaciones en este navegador».'}
+            </li>
+            <li>
+              <strong>Por correo:</strong> todavía no hay un correo por cada aviso. Los correos de
+              seguimiento a prospectos (
+              <Link to="/secuencias-email" className="text-primary font-medium hover:underline">secuencias</Link>) sí
+              funcionan.
+            </li>
+          </ul>
+          {/* Decia «se guardan en este navegador. Cuando exista
+              /api/notification-preferences, se sincronizaran con tu cuenta».
+              Las dos cosas dejaron de ser verdad al hacer el #111: se guardan
+              por usuario y el endpoint existe. Un pie que miente sobre donde
+              van tus datos es peor que no ponerlo. */}
+          <p>
+            Lo que apagues arriba se guarda en tu cuenta, no en este navegador, y es
+            lo mismo que se apaga en <strong>Mis avisos por correo</strong>: un aviso
+            apagado lo está en los dos sitios.
+          </p>
         </div>
-      </section>
-    </div>
+      </details>
+    </Pantalla>
   );
 }

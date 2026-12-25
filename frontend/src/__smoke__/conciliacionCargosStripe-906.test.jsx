@@ -67,7 +67,8 @@ describe('#906 · la pestaña en el contenedor de Conciliación (#905)', () => {
   it('su dirección pide `stripe.edit`; la entrada «Conciliación» sale con el permiso de cualquiera de sus pestañas', () => {
     expect(rutaPermitida('/accounting/conciliacion/cargos-stripe', (k) => k === 'stripe.edit')).toBe(true);
     expect(rutaPermitida('/accounting/conciliacion/cargos-stripe', (k) => k === 'facturas.gestionar')).toBe(false);
-    const entrada = NAV_SECTIONS.flatMap((s) => s.items).find((i) => i.to === '/accounting/conciliacion');
+    // Con el menú corto (gemela de CRM#1441) es una pestaña de una entrada de Dinero.
+    const entrada = NAV_SECTIONS.flatMap((s) => s.items.flatMap((i) => i.children || [i])).find((i) => i.to === '/accounting/conciliacion');
     expect([].concat(entrada.permiso)).toEqual(expect.arrayContaining(['facturas.gestionar', 'stripe.edit']));
     expect(rutaPermitida('/accounting/conciliacion', (k) => k === 'stripe.edit')).toBe(true);
     expect(rutaPermitida('/accounting/conciliacion', () => false)).toBe(false);

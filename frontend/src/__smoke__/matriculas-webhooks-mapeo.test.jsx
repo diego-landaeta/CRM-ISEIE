@@ -53,7 +53,11 @@ describe('mapear la muestra del webhook de admisión', () => {
 
   it('pulsar el fondo oscuro sigue cerrando el editor', async () => {
     const editor = await abrirEditor();
-    fireEvent.click(editor.parentElement);
+    // El diálogo común no hace caso al fondo en los primeros 300 ms (doble clic, #1238).
+    await new Promise((r) => { setTimeout(r, 320); });
+    const fondo = editor.previousElementSibling;
+    fireEvent.pointerDown(fondo);
+    fireEvent.click(fondo);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Editar webhook de admisión' })).toBeNull());
   });
 });

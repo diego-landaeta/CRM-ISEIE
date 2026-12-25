@@ -13,7 +13,7 @@ export default function ConversionFunnel({ stats, total }) {
     return (
       <div className="bg-card border border-border rounded-lg p-6">
         <h3 className="font-semibold mb-1">Embudo de conversión</h3>
-        <p className="text-[11px] text-muted-foreground">Aún no hay leads suficientes para mostrar el embudo.</p>
+        <p className="text-xs text-muted-foreground">Aún no hay leads suficientes para mostrar el embudo.</p>
       </div>
     );
   }
@@ -26,9 +26,9 @@ export default function ConversionFunnel({ stats, total }) {
       <div className="mb-4 flex items-baseline justify-between gap-2">
         <div>
           <h3 className="font-semibold">Embudo de conversión</h3>
-          <p className="text-[11px] text-muted-foreground mt-0.5">Cómo avanzan los leads por las etapas</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Cómo avanzan los leads por las etapas</p>
         </div>
-        <span className="text-[10px] font-bold text-muted-foreground uppercase">Total {total}</span>
+        <span className="text-xs font-medium text-muted-foreground">Total {total}</span>
       </div>
 
       <div className="space-y-2">
@@ -43,7 +43,7 @@ export default function ConversionFunnel({ stats, total }) {
           return (
             <div key={stage.key} className="space-y-1">
               {dropOff !== null && dropOff > 0 && (
-                <div className="flex items-center gap-1 pl-1 text-[10px] text-muted-foreground">
+                <div className="flex items-center gap-1 pl-1 text-xs text-muted-foreground">
                   <span className="inline-block w-2 h-2 rounded-full bg-muted-foreground/30" />
                   <span>{dropOff}% no avanza a la siguiente etapa</span>
                 </div>
@@ -55,7 +55,7 @@ export default function ConversionFunnel({ stats, total }) {
                     className="h-full transition-all duration-300 flex items-center px-2"
                     style={{ width: `${widthPct}%`, background: stage.color }}
                   >
-                    <span className="text-[11px] font-bold text-white drop-shadow-sm tabular-nums">
+                    <span className="text-xs font-bold text-white drop-shadow-sm tabular-nums">
                       {stage.count}
                     </span>
                   </div>
@@ -71,7 +71,7 @@ export default function ConversionFunnel({ stats, total }) {
 
       <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs">
         <span className="text-muted-foreground">Tasa de conversión</span>
-        <span className="font-bold tabular-nums text-violet-600 dark:text-violet-400">
+        <span className="font-bold tabular-nums text-indigo-soft-foreground">
           {total > 0 ? Math.round((Number(stats?.convertido || 0) / total) * 100) : 0}%
           <ArrowRight size={10} weight="bold" className="inline ml-1 opacity-60" />
         </span>

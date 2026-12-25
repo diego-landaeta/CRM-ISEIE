@@ -152,7 +152,8 @@ describe('los recorridos de las novedades del 18/11, tanda B (#611)', () => {
     expect(r.pasos.filter((p) => p.donde).length).toBeGreaterThanOrEqual(r.pasos.length - 2);
     const codigo = fs.readFileSync(path.join(SRC, r.pantalla[0]), 'utf8');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    // Pantalla ya lleva el margen de scroll de lo que señala el recorrido.
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla\b/);
   });
 
   it('cada uno, con el permiso con el que el servidor deja ver su pantalla', () => {

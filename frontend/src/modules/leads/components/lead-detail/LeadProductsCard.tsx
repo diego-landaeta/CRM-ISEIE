@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Package, X, PencilSimple, Check, MagnifyingGlass, Star } from '@phosphor-icons/react';
+import { Plus, X, PencilSimple, Check, MagnifyingGlass, Star } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
@@ -30,6 +30,8 @@ interface Props {
   leadId: number;
   projectId: number;
   isAdmin: boolean;
+  /** Cuántos programas tiene, al cargar: la ficha esconde la sección si no hay ninguno. */
+  alCargar?: (n: number) => void;
 }
 
 const VIA_LABEL: Record<string, string> = {
@@ -40,7 +42,7 @@ const VIA_LABEL: Record<string, string> = {
   wc: 'WooCommerce',
 };
 
-export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) {
+export default function LeadProductsCard({ leadId, projectId, isAdmin, alCargar }: Props) {
   // Lo que dice el servidor (#423): sale si salía antes Y tiene el permiso.
   const { can, veGestoras } = usePermission();
   const [items, setItems] = useState<ProductItem[]>([]);
@@ -53,8 +55,8 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
   function load() {
     setLoading(true);
     client.get<ProductItem[]>(`/leads/${leadId}/products`)
-      .then((r: any) => setItems(r?.data || []))
-      .catch(() => setItems([]))
+      .then((r: any) => { const d = r?.data || []; setItems(d); alCargar?.(d.length); })
+      .catch(() => { setItems([]); alCargar?.(0); })
       .finally(() => setLoading(false));
   }
 
@@ -101,12 +103,12 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
     <div className="bg-card border border-border rounded-lg p-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold flex items-center gap-2">
-          <Package size={16} weight="duotone" className="text-blue-600" />
+          
           Programas de interés
-          <span className="text-[11px] font-normal text-muted-foreground">({items.length})</span>
+          <span className="text-xs font-normal text-muted-foreground">({items.length})</span>
         </h3>
         {!addOpen && (
-          <button onClick={() => setAddOpen(true)} className="text-[11px] font-semibold text-primary hover:underline flex items-center gap-1">
+          <button onClick={() => setAddOpen(true)} className="text-xs font-semibold text-primary hover:underline flex items-center gap-1">
             <Plus size={12} weight="bold" /> Añadir programa
           </button>
         )}
@@ -131,7 +133,7 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
       ) : (
         <ul className="space-y-2 mt-2">
           {items.map((it) => (
-            <li key={it.id != null ? `lp-${it.id}` : 'principal'} className={`border border-border rounded-md p-2.5 ${it.is_principal ? 'bg-amber-50/40 dark:bg-amber-950/20' : ''}`}>
+            <li key={it.id != null ? `lp-${it.id}` : 'principal'} className={`border border-border rounded-md p-2.5 ${it.is_principal ? 'bg-warning-soft' : ''}`}>
               {editingId === it.id && it.id ? (
                 <EditForm
                   item={it}
@@ -144,26 +146,26 @@ export default function LeadProductsCard({ leadId, projectId, isAdmin }: Props) 
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold flex items-center gap-1.5">
-                      {it.is_principal && <Star size={12} weight="fill" className="text-amber-500" />}
+                      {it.is_principal && <Star size={12} weight="fill" className="text-warning-soft-foreground" />}
                       <span className="truncate" title={it.product_nombre}>{nombreConCatalogo(it.product_nombre, it.product_pais)}</span>
                     </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                    <p className="text-xs text-muted-foreground mt-0.5">
                       Gestor: {it.responsable_id ? <NombreGestora id={it.responsable_id} nombre={it.responsable_nombre || 'sin asignar'} /> : 'sin asignar'}
                       {it.status && ` · ${it.status}`}
                       {!it.is_principal && it.added_via !== 'manual' && (
-                        <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-muted">
+                        <span className="ml-1 text-[11px] px-1.5 py-0.5 rounded-full bg-muted">
                           {VIA_LABEL[it.added_via] || it.added_via}
                         </span>
                       )}
                     </p>
-                    {it.notas && <p className="text-[11px] text-muted-foreground italic mt-1 line-clamp-2">{it.notas}</p>}
+                    {it.notas && <p className="text-xs text-muted-foreground italic mt-1 line-clamp-2">{it.notas}</p>}
                   </div>
                   {!it.is_principal && isAdmin && can('leads.edit') && it.id != null && (
                     <div className="flex gap-1 flex-shrink-0">
                       <button onClick={() => setEditingId(it.id!)} title="Editar gestor/notas" className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
                         <PencilSimple size={12} />
                       </button>
-                      <button onClick={() => removeItem(it)} title="Quitar del lead" className="p-1 rounded hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-600">
+                      <button onClick={() => removeItem(it)} title="Quitar del lead" className="p-1 rounded hover:bg-destructive-soft text-muted-foreground hover:text-destructive">
                         <X size={12} weight="bold" />
                       </button>
                     </div>
@@ -205,7 +207,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
   return (
     <div className="bg-muted/30 border border-border rounded-md p-3 space-y-2 mb-3">
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Programa *</label>
+        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Programa *</label>
         <div className="relative mb-1">
           <MagnifyingGlass size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar…"
@@ -218,7 +220,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
         </select>
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Gestor (opcional)</label>
+        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Gestor (opcional)</label>
         <select value={responsableId} onChange={(e) => setResponsableId(e.target.value ? Number(e.target.value) : '')}
           className="w-full h-8 px-2 rounded border border-border bg-card text-xs">
           <option value="">— Sin asignar —</option>
@@ -226,7 +228,7 @@ function AddForm({ products, gestores, onCancel, onAdded, leadId }: { products: 
         </select>
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Notas (opcional)</label>
+        <label className="text-xs font-semibold text-muted-foreground mb-1 block">Notas (opcional)</label>
         <textarea value={notas} onChange={(e) => setNotas(e.target.value)} rows={2}
           className="w-full px-2 py-1 rounded border border-border bg-card text-xs resize-none" />
       </div>

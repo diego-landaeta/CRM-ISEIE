@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  ArrowClockwise, DownloadSimple, MagnifyingGlass, WarningCircle,
-  ArrowSquareOut, Info, CheckCircle, XCircle,
+  ArrowClockwise, DownloadSimple, MagnifyingGlass, ClockCounterClockwise,
+  ArrowSquareOut, Info, XCircle,
 } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { toast } from '@/shared/hooks/useToast';
 import client from '@/shared/api/client';
 import { lista } from '@/shared/lib/lista';
 import { registroApi, type SucesoDelRegistro, type Fuente } from '../api/registro.api';
+import Chip from '@/shared/components/ui/Chip';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
+import Persona from '@/shared/components/ui/Persona';
+import Segmentado from '@/shared/components/ui/Segmentado';
+import { Badge, type BadgeVariant } from '@/shared/components/ui/badge';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { inputClass } from '@/shared/lib/ui';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /**
  * El registro del sistema (#111).
@@ -34,15 +45,24 @@ function cuandoBonito(iso: string): string {
   return `${d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' })} ${hora}`;
 }
 
-/** El color de cada fuente, para reconocerla sin leer. */
-const COLOR: Record<string, string> = {
-  ficha: 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  documento: 'bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300',
-  usuario: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
-  tarea: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  webhook: 'bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300',
-  error: 'bg-red-100 text-red-800 dark:bg-red-950/40 dark:text-red-300',
+/** La píldora de cada fuente, para reconocerla sin leer. */
+const PILDORA: Record<string, BadgeVariant> = {
+  ficha: 'default',
+  documento: 'secondary',
+  usuario: 'exito',
+  tarea: 'aviso',
+  webhook: 'outline',
+  error: 'destructive',
 };
+
+const VISTAS: { clave: Vista; texto: string }[] = [
+  { clave: 'general', texto: 'General' },
+  { clave: 'todos', texto: 'Todos' },
+];
+
+// Los avisos: una tira de borde a borde.
+const AVISO = 'border-b border-border px-4 py-2.5 text-sm lg:px-6';
+const BOTON_FILA = 'inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export default function RegistroPage() {
   const [vista, setVista] = useState<Vista>('general');
@@ -87,7 +107,10 @@ export default function RegistroPage() {
         setError(r.error || 'No se pudo leer el registro');
       }
     } catch (e: any) {
-      setError(e?.message || 'No se pudo leer el registro');
+      // #1424: en palabras. Sin respuesta o un 5xx salía «Error 502» a secas.
+      const status = e?.status as number | undefined;
+      const porQue = !status || status >= 500 ? 'el servidor no respondió' : (e?.message || `error ${status}`);
+      setError(`No se pudo leer el registro: ${porQue}. «Actualizar» lo vuelve a intentar.`);
     } finally {
       setCargando(false);
     }
@@ -130,106 +153,74 @@ export default function RegistroPage() {
 
   const hayFiltro = Boolean(desde || hasta || usuarioId || elegidas.length || busca.trim());
   const delaVista = fuentes.filter((f) => (vista === 'todos' ? true : !f.sistema));
+  const tituloDe = (n: string) => fuentes.find((f) => f.nombre === n)?.titulo || n;
 
   return (
-    <div className="space-y-4">
+    <Pantalla>
       <PageHeader
         title="Registro"
         subtitle="Qué ha pasado en el sistema, y quién lo hizo."
-        actions={
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={cargar} disabled={cargando}
-              className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-border hover:bg-muted disabled:opacity-50">
-              <ArrowClockwise size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
-            </button>
-            <button type="button" onClick={descargar} disabled={bajando || !filas.length}
-              className="inline-flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50">
-              <DownloadSimple size={15} /> {bajando ? 'Preparando…' : 'Descargar CSV'}
-            </button>
-          </div>
-        }
-      />
-
-      {/* Las dos vistas */}
-      <div className="inline-flex rounded-lg border border-border overflow-hidden">
-        {(['general', 'todos'] as Vista[]).map((v) => (
-          <button key={v} type="button" onClick={() => cambiarVista(v)}
-            className={`px-4 py-1.5 text-sm font-medium transition-colors ${
-              vista === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>
-            {v === 'general' ? 'General' : 'Todos'}
-          </button>
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground -mt-2">
-        {vista === 'general'
+        detalle={vista === 'general'
           ? 'Lo que ha hecho una persona: cambios en fichas, documentos y accesos.'
           : 'Todo, incluidos los sucesos del sistema: tareas programadas, webhooks y errores.'}
-      </p>
+        actions={(
+          <>
+            <Button variant="outline" size="icon" onClick={cargar} disabled={cargando} aria-label="Actualizar" title="Actualizar">
+              <ArrowClockwise size={16} aria-hidden="true" className={cargando ? 'animate-spin' : ''} />
+            </Button>
+            <Button onClick={descargar} disabled={bajando || !filas.length} aria-label="Descargar CSV">
+              <DownloadSimple size={16} aria-hidden="true" />
+              <span className="max-sm:hidden">{bajando ? 'Preparando…' : 'Descargar CSV'}</span>
+              <span className="sm:hidden" aria-hidden="true">{bajando ? '…' : 'CSV'}</span>
+            </Button>
+          </>
+        )}
+      />
 
-      {/* Los filtros */}
-      <div className="rounded-xl border border-border bg-card p-3 space-y-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-            Desde
-            <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)}
-              className="text-sm px-2 py-1.5 rounded-md border border-border bg-background" />
+      <FilaFiltros
+        etiqueta="Filtros del registro"
+        buscador={(
+          <label className="flex h-8 w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-ring/40 sm:h-8 sm:w-60">
+            <MagnifyingGlass size={16} aria-hidden="true" className="shrink-0 text-tenue" />
+            <input value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar"
+              placeholder="Un nombre, un campo, un error…"
+              className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-tenue" />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-            Hasta
-            <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)}
-              className="text-sm px-2 py-1.5 rounded-md border border-border bg-background" />
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-            Usuario
-            <select value={usuarioId} onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
-              className="text-sm px-2 py-1.5 rounded-md border border-border bg-background min-w-[160px]">
-              <option value="">Cualquiera</option>
-              {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-muted-foreground flex-1 min-w-[200px]">
-            Buscar
-            <span className="relative">
-              <MagnifyingGlass size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <input value={busca} onChange={(e) => setBusca(e.target.value)}
-                placeholder="Un nombre, un campo, un error…"
-                className="w-full text-sm pl-7 pr-2 py-1.5 rounded-md border border-border bg-background" />
-            </span>
-          </label>
-          {hayFiltro && (
-            <button type="button"
-              onClick={() => { setDesde(''); setHasta(''); setUsuarioId(''); setElegidas([]); setBusca(''); }}
-              className="text-xs text-muted-foreground hover:text-foreground underline py-2">
-              Quitar filtros
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          {delaVista.map((f) => (
-            <button key={f.nombre} type="button" disabled={!f.disponible}
-              onClick={() => alternarFuente(f.nombre)}
-              title={f.disponible ? undefined : 'Falta la migración de esta fuente'}
-              className={`text-xs px-2.5 py-1 rounded-full font-medium transition-colors ${
-                elegidas.includes(f.nombre) ? COLOR[f.nombre] : 'bg-muted text-muted-foreground hover:bg-muted/70'
-              } ${f.disponible ? '' : 'opacity-40 cursor-not-allowed line-through'}`}>
-              {f.titulo}
-            </button>
-          ))}
-        </div>
-      </div>
+        )}
+      >
+        <Segmentado etiqueta="Qué se ve" opciones={VISTAS} valor={vista} onCambiar={cambiarVista} />
+        <EntreFechas desde={desde} hasta={hasta}
+          onDesde={setDesde}
+          onHasta={setHasta} />
+        <select value={usuarioId} aria-label="Usuario" onChange={(e) => setUsuarioId(e.target.value ? Number(e.target.value) : '')}
+            className={`${inputClass} w-auto max-w-44 text-foreground`}>
+            <option value="">Cualquier usuario</option>
+            {usuarios.map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+          </select>
+        {delaVista.map((f) => (
+          <Chip key={f.nombre} activo={elegidas.includes(f.nombre)} aria-pressed={elegidas.includes(f.nombre)}
+            disabled={!f.disponible}
+            onClick={() => alternarFuente(f.nombre)}
+            title={f.disponible ? undefined : 'Falta la migración de esta fuente'}
+            className={f.disponible ? undefined : 'cursor-not-allowed line-through opacity-50'}>
+            {f.titulo}
+          </Chip>
+        ))}
+        {hayFiltro && (
+          <Button variant="ghost" size="sm"
+            onClick={() => { setDesde(''); setHasta(''); setUsuarioId(''); setElegidas([]); setBusca(''); }}>
+            Quitar filtros
+          </Button>
+        )}
+      </FilaFiltros>
 
       {/* Una fuente que no se puede leer se DICE. Sin esto, «no pasó nada» y
           «falta una migración» se leen igual. */}
       {sinTabla.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-200/60 dark:border-amber-800/40 bg-amber-50 dark:bg-amber-950/30 px-3 py-2 text-sm">
-          <WarningCircle size={16} weight="fill" className="text-amber-600 mt-0.5 shrink-0" />
-          <span>
-            No se está mirando{' '}
-            <strong>{sinTabla.map((n) => fuentes.find((f) => f.nombre === n)?.titulo || n).join(', ')}</strong>:
-            falta aplicar su migración. Lo demás sí está completo.
-          </span>
-        </div>
+        <p role="status" className={`${AVISO} bg-warning-soft text-warning-soft-foreground`}>
+          No se está mirando <strong>{sinTabla.map(tituloDe).join(', ')}</strong>:
+          falta aplicar su migración. Lo demás sí está completo.
+        </p>
       )}
 
       {/* Una consulta que revienta NO es un dia tranquilo.
@@ -238,103 +229,97 @@ export default function RegistroPage() {
           Cero filas es justo lo que se espera ver a veces, por eso no lo vio
           nadie. Ahora se dice. */}
       {fallaron.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg border border-red-200/60 dark:border-red-800/40 bg-red-50 dark:bg-red-950/30 px-3 py-2 text-sm">
-          <XCircle size={16} weight="fill" className="text-red-600 mt-0.5 shrink-0" />
-          <span>
-            No se ha podido leer{' '}
-            <strong>{fallaron.map((n) => fuentes.find((f) => f.nombre === n)?.titulo || n).join(', ')}</strong>.
-            Lo que ves está <strong>incompleto</strong>: falta lo de esa fuente, no es que no haya pasado nada.
-          </span>
-        </div>
+        <p role="status" className={`${AVISO} bg-destructive-soft text-destructive-soft-foreground`}>
+          No se ha podido leer <strong>{fallaron.map(tituloDe).join(', ')}</strong>.
+          Lo que ves está <strong>incompleto</strong>: falta lo de esa fuente, no es que no haya pasado nada.
+        </p>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg border border-red-200/60 dark:border-red-800/40 bg-red-50 dark:bg-red-950/30 px-3 py-2 text-sm">
-          <XCircle size={16} weight="fill" className="text-red-600 shrink-0" /> {error}
-        </div>
+        <p role="alert" className={`${AVISO} bg-destructive-soft text-destructive-soft-foreground`}>{error}</p>
       )}
 
-      {/* La lista */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden">
-        {cargando && !filas.length ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">Leyendo el registro…</p>
-        ) : !filas.length ? (
-          <div className="p-8 text-center space-y-1">
-            <p className="text-sm font-medium">No hay nada que enseñar</p>
-            <p className="text-xs text-muted-foreground">
-              {hayFiltro
-                ? 'Con estos filtros no sale nada. Prueba a quitar alguno.'
-                : 'Todavía no ha pasado nada que deje rastro.'}
-            </p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/50 text-xs text-muted-foreground">
-                <tr>
-                  <th className="text-left font-medium px-3 py-2 w-[110px]">Cuándo</th>
-                  <th className="text-left font-medium px-3 py-2 w-[110px]">Dónde</th>
-                  <th className="text-left font-medium px-3 py-2 w-[140px]">Quién</th>
-                  <th className="text-left font-medium px-3 py-2">Qué pasó</th>
-                  <th className="w-[40px]" />
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((f) => (
-                  <tr key={f.id}
-                    className={`border-t border-border align-top ${f.ok ? '' : 'bg-red-50/50 dark:bg-red-950/10'}`}>
-                    <td className="px-3 py-2 text-xs text-muted-foreground whitespace-nowrap"
-                      title={new Date(f.cuando).toLocaleString('es-ES')}>
-                      {cuandoBonito(f.cuando)}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${COLOR[f.fuente] || 'bg-muted'}`}>
-                        {fuentes.find((x) => x.nombre === f.fuente)?.titulo || f.fuente}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2 text-xs">
-                      {f.usuario || <span className="text-muted-foreground italic">el sistema</span>}
-                    </td>
-                    <td className="px-3 py-2">
-                      <span className="flex items-start gap-1.5">
-                        {!f.ok && <XCircle size={14} weight="fill" className="text-red-600 mt-0.5 shrink-0" />}
-                        <span>{f.resumen}</span>
-                      </span>
-                      {abierta === f.id && f.detalle && (
-                        <pre className="mt-1.5 text-[11px] bg-muted rounded-md p-2 overflow-x-auto">
-                          {JSON.stringify(f.detalle, null, 2)}
-                        </pre>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-right whitespace-nowrap">
-                      {f.detalle && (
-                        <button type="button" title="Ver el detalle"
-                          onClick={() => setAbierta((p) => (p === f.id ? null : f.id))}
-                          className="text-muted-foreground hover:text-foreground">
-                          <Info size={15} />
-                        </button>
-                      )}
-                      {f.enlace && (
-                        <Link to={f.enlace.replace(/^\/crm/, '')} title="Ir a la ficha"
-                          className="ml-1 inline-block text-muted-foreground hover:text-foreground">
-                          <ArrowSquareOut size={15} />
-                        </Link>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      {cargando && !filas.length ? (
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Leyendo el registro…</p>
+      ) : !filas.length && error ? (
+        // #1424: con el aviso de arriba, la lista no dice que esté vacía.
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Sin datos hasta que se pueda leer.</p>
+      ) : !filas.length ? (
+        <EmptyState
+          icon={ClockCounterClockwise}
+          title="No hay nada que enseñar"
+          description={hayFiltro
+            ? 'Con estos filtros no sale nada. Prueba a quitar alguno.'
+            : 'Todavía no ha pasado nada que deje rastro.'}
+        />
+      ) : (
+        <Tabla className="border-b border-border bg-card [&_tr:last-child>td]:border-b-0">
+          <thead>
+            <tr>
+              <Th className="max-md:hidden">Cuándo</Th>
+              <Th className="max-md:hidden">Quién</Th>
+              <Th className="w-full max-md:!pl-4">Qué pasó</Th>
+              <Th className="max-md:hidden">Dónde</Th>
+              <Th className="pr-4 lg:pr-6"><span className="sr-only">Acciones</span></Th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f) => {
+              return (
+                <Fila key={f.id} className="align-top">
+                  <Td className="py-2.5 tabular-nums text-muted-foreground max-md:hidden" title={new Date(f.cuando).toLocaleString('es-ES')}>
+                    {cuandoBonito(f.cuando)}
+                  </Td>
+                  <Td className="max-w-52 py-1.5 max-md:hidden">
+                    {f.usuario
+                      ? <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={f.usuario} />
+                      : <span className="block py-1 text-muted-foreground">El sistema</span>}
+                  </Td>
+                  <Td className="min-w-0 whitespace-normal py-2.5 max-md:!pl-4">
+                    <span className="flex items-start gap-1.5">
+                      {!f.ok && <XCircle size={16} weight="fill" aria-label="Falló" className="mt-0.5 shrink-0 text-destructive" />}
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{f.resumen}</span>
+                    </span>
+                    {/* En el móvil, quién, cuándo y dónde van debajo. */}
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground md:hidden">
+                      <Badge variant={PILDORA[f.fuente] || 'secondary'}>{tituloDe(f.fuente)}</Badge>
+                      <span>{`${f.usuario || 'el sistema'} · ${cuandoBonito(f.cuando)}`}</span>
+                    </span>
+                    {abierta === f.id && f.detalle && (
+                      <pre className="mt-2 whitespace-pre-wrap rounded-md bg-muted p-2 text-xs [overflow-wrap:anywhere]">
+                        {JSON.stringify(f.detalle, null, 2)}
+                      </pre>
+                    )}
+                  </Td>
+                  <Td className="py-2 max-md:hidden">
+                    <Badge variant={PILDORA[f.fuente] || 'secondary'}>{tituloDe(f.fuente)}</Badge>
+                  </Td>
+                  <Td className="py-1 pr-4 text-right lg:pr-6">
+                    {f.detalle && (
+                      <button type="button" title="Ver el detalle" aria-label="Ver el detalle" aria-expanded={abierta === f.id}
+                        onClick={() => setAbierta((p) => (p === f.id ? null : f.id))} className={BOTON_FILA}>
+                        <Info size={16} aria-hidden="true" />
+                      </button>
+                    )}
+                    {f.enlace && (
+                      <Link to={f.enlace.replace(/^\/crm/, '')} title="Ir a la ficha" aria-label="Ir a la ficha" className={BOTON_FILA}>
+                        <ArrowSquareOut size={16} aria-hidden="true" />
+                      </Link>
+                    )}
+                  </Td>
+                </Fila>
+              );
+            })}
+          </tbody>
+        </Tabla>
+      )}
 
       {filas.length > 0 && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-          <CheckCircle size={13} /> {filas.length} sucesos, los más recientes primero.
+        <p className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
+          {filas.length} sucesos, los más recientes primero.
           {filas.length >= 100 && ' Hay más: afina con los filtros o descarga el CSV.'}
         </p>
       )}
-    </div>
+    </Pantalla>
   );
 }

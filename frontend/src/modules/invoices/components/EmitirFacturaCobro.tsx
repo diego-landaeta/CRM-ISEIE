@@ -44,7 +44,7 @@ const fechaCorta = (s: string) => {
 /** Qué es cada documento, en dos frases: lo que la gestora no sabía distinguir. */
 export function QueEsCadaUna() {
   return (
-    <p className="text-[11px] leading-snug text-muted-foreground" data-testid="que-es-cada-una">
+    <p className="text-xs leading-snug text-muted-foreground" data-testid="que-es-cada-una">
       <b>Factura del cobro</b>: la del dinero que ya ha entrado; cada cobro lleva la suya.
       {' '}<b>Proforma</b>: solo para lo que aún no se ha cobrado; es una factura de la serie que,
       {' '}al pagar, pasa a ser la factura (mismo número) y, si no paga, se anula con su abono.
@@ -58,7 +58,7 @@ export function AvisoCobroEnCola() {
     <div role="note" data-testid="aviso-cobro-en-cola"
       className="rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-left">
       <p className="text-sm font-semibold text-warning-soft-foreground">La factura de este cobro la emite administración</p>
-      <p className="mt-0.5 text-[13px] leading-snug text-warning-soft-foreground">
+      <p className="mt-0.5 text-sm leading-snug text-warning-soft-foreground">
         El cobro queda en la <b>cola de facturación</b> y de ahí sale su factura, con su número.
         {' '}No hace falta que hagas una proforma: la proforma es solo para lo que aún no se ha cobrado.
       </p>
@@ -218,28 +218,28 @@ export default function EmitirFacturaCobro({ conversionId, paymentId = null, onE
         Ya se ha cobrado <b>{euros(cobro.importe)}</b>{fechaCorta(cobro.fecha) ? ` el ${fechaCorta(cobro.fecha)}` : ''}.
         {' '}Su factura espera en la <b>cola de facturación</b>; puedes emitirla ya, con su número.
       </p>
-      <label className="mt-2 block text-[11px] font-medium text-muted-foreground" htmlFor={`numero-cobro-${cobro.payment_id}`}>
+      <label className="mt-2 block text-xs font-medium text-muted-foreground" htmlFor={`numero-cobro-${cobro.payment_id}`}>
         Número de la factura
       </label>
       <input id={`numero-cobro-${cobro.payment_id}`} value={numero} inputMode="numeric" autoComplete="off"
         onChange={(e) => setNumero(e.target.value.replace(/[^0-9]/g, ''))}
         className="mt-1 h-9 w-full rounded-md border border-border bg-background px-3 text-sm tabular-nums" />
-      {sugerido && <p className="mt-1 text-[11px] text-muted-foreground">El siguiente disponible es el {sugerido}.</p>}
+      {sugerido && <p className="mt-1 text-xs text-muted-foreground">El siguiente disponible es el {sugerido}.</p>}
       {avisoHuecoAntes(serie, numero) && (
         <div className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-[11px] font-semibold text-warning-soft-foreground"
           data-testid="hueco-antes">
-          <p>⚠ {avisoHuecoAntes(serie, numero)}</p>
+          <p>{avisoHuecoAntes(serie, numero)}</p>
           <button type="button" onClick={() => setNumero(String(huecoQueRellenar(serie, numero)))}
             className="mt-1 h-6 rounded border border-warning/40 px-2 text-[11px] font-semibold hover:bg-warning/10">
             Poner {huecoQueRellenar(serie, numero)}
           </button>
         </div>
       )}
-      <p className="mt-1.5 text-[11px] text-warning-soft-foreground">
-        ⚠ {NUMERO_LO_DA_EL_CRM}
+      <p className="mt-1.5 text-xs text-warning-soft-foreground">
+        {NUMERO_LO_DA_EL_CRM}
       </p>
       {cobro.es_el_siguiente === false && (
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           Hay cobros anteriores esperando en la cola: te preguntará si la emites fuera de orden.
         </p>
       )}

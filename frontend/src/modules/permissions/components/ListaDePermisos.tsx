@@ -131,7 +131,7 @@ export default function ListaDePermisos({
                               {f.bloqueo ? (
                                 <LockSimple size={14} weight="bold" className="mr-1.5 inline-block align-[-2px] text-muted-foreground" aria-label="Bloqueado" />
                               ) : (
-                                <span className={cn('mr-1.5 inline-block w-4 text-center font-bold', f.tiene ? 'text-success' : 'text-muted-foreground')} aria-label={f.tiene ? 'Puede' : 'No puede'}>
+                                <span className={cn('mr-1.5 inline-block w-4 text-center font-semibold', f.tiene ? 'text-success' : 'text-muted-foreground')} aria-label={f.tiene ? 'Puede' : 'No puede'}>
                                   {f.tiene ? '✓' : '–'}
                                 </span>
                               )}
@@ -161,7 +161,7 @@ export default function ListaDePermisos({
                                   <button key={v} type="button" role="radio" aria-checked={eleccion === v} disabled={ocupado || Boolean(motivo)}
                                     title={motivo || undefined}
                                     onClick={() => eleccion !== v && onElegir(a.clave, v)}
-                                    className={cn('px-2.5 py-1 font-semibold disabled:opacity-40', eleccion === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+                                    className={cn('px-2.5 py-1 font-semibold disabled:opacity-40', eleccion === v ? 'bg-muted text-foreground' : 'hover:bg-muted')}>
                                     {t}
                                   </button>
                                 );
