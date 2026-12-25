@@ -316,7 +316,7 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
           <Select<'' | Area> value={area} onChange={setArea} ariaLabel="Área"
             options={[{ value: '', label: 'Todas las áreas' }, ...AREAS.map((a) => ({ value: a, label: AREA_ES[a] }))]} />
         </div>
-        <div className="w-36 flex-none">
+        <div className="w-40 flex-none">
           <Select<'' | EstadoFactura> value={estado} onChange={setEstado} ariaLabel="Estado"
             options={[{ value: '', label: 'Todos los estados' }, ...(Object.keys(ESTADO) as EstadoFactura[]).map((e) => ({ value: e, label: ESTADO[e].rotulo }))]} />
         </div>
@@ -365,8 +365,8 @@ function DelMes({ empresas, empresa, quien, filtroQuien }: { empresas: EmpresaDe
               <tbody>
                 {datos.facturas.map((f) => (
                   <Fila key={f.id} className={f.estado === 'anulada' ? 'opacity-60' : ''}>
-                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-40 2xl:max-w-80" nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}<EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></Persona></Td>
-                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.dato}`}>{AREA_ES[f.area]}</Td>
+                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.nombre}`}><Persona anchoClassName="max-w-full sm:max-w-40 2xl:max-w-80" nombre={f.colaborador_nombre} debajo={f.email}>{f.colaborador_nombre}</Persona></Td>
+                    <Td className={`px-2 2xl:px-2.5 py-2 ${MOVIL.dato}`}><span className="sm:block">{AREA_ES[f.area]}</span><span className="[&>*]:!ml-0 max-sm:ml-1.5"><EtiquetaVendedora tipo={f.tipo} equipo={f.equipo} /></span></Td>
                     <Td className={`px-2 2xl:px-2.5 py-2 whitespace-nowrap ${MOVIL.dato}`} title={f.empresa}>{empresaCorta(f.empresa)}</Td>
                     <Td numero className={`px-2 2xl:px-2.5 ${MOVIL.dato}`}><span className="sm:hidden">Acordado </span>{euros(f.importe_esperado, f.moneda)}</Td>
                     <Td className={`px-2 2xl:px-2.5 py-2 text-xs text-muted-foreground whitespace-nowrap max-sm:[&_br]:hidden ${!f.abierto_at && !f.enviado_at ? MOVIL.fuera : ''}`}>

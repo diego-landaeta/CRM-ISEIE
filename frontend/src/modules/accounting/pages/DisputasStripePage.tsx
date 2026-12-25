@@ -402,19 +402,20 @@ export default function DisputasStripePage() {
                         {dinero(d.amount, d.currency)}
                         <span className="block text-xs font-normal text-muted-foreground">{fecha(d.stripe_created_at)}</span>
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 max-sm:min-w-0 max-sm:flex-1">
                         <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${e.tono}`}>{e.texto}</span>
                         <span className="mt-0.5 block max-w-48 text-xs text-muted-foreground">{MOTIVOS[d.reason || ''] || d.reason || '—'}</span>
                       </td>
-                      <td className="px-3 py-2 whitespace-nowrap"><Plazo f={d.evidence_due_by} /></td>
-                      <td className="px-3 py-2 sm:min-w-40">
-                        {vista === 'empresa' && <span className="block">{d.proyecto}</span>}
+                      <td className="px-3 py-2 whitespace-nowrap max-sm:text-right"><Plazo f={d.evidence_due_by} /></td>
+                      <td className="px-3 py-2 max-sm:basis-full max-sm:text-xs sm:min-w-40">
+                        {vista === 'empresa' && <><span className="sm:block">{d.proyecto}</span><span className="sm:hidden" aria-hidden="true"> · </span></>}
                         {d.conversion_id
                           ? <Link to={`/ventas/${d.conversion_id}`} className="text-primary hover:underline">Venta {d.conversion_id}{d.formacion ? ` · ${d.formacion}` : ''}</Link>
                           : <span className="text-xs text-muted-foreground">{d.stripe_payment_id ? 'Pago sin venta asociada' : 'Pago no está en el CRM'}</span>}
                         {d.lead_id && <Link to={`/leads/${d.lead_id}`} className="block text-xs text-primary hover:underline">Ficha del cliente</Link>}
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2 max-sm:text-xs">
+                        <span className="text-muted-foreground sm:hidden">Lo lleva</span>
                         <span className={`block ${d.responsable ? '' : 'text-muted-foreground'}`}>{d.responsable || 'Nadie'}</span>
                         {d.respondida_at && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-success-soft-foreground bg-success-soft rounded-full px-1.5 mt-0.5 whitespace-nowrap">

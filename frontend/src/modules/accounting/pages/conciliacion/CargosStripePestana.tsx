@@ -158,7 +158,7 @@ export default function CargosStripePestana() {
         title="Cargos de Stripe"
         subtitle="Lo cobrado en Stripe que no está en ningún cobro del CRM, por campus y por mes: enlázalo con su cobro, apúntalo en la venta del alumno o crea la venta."
         actions={r && r.seguros > 0 && unCampus ? (
-          <Button onClick={() => setPreguntarSeguros(true)} aria-label={`Enlazar todos los seguros (${r.seguros})`}>Enlazar <span className="mx-1 max-sm:hidden">todos los</span> seguros ({r.seguros})</Button>
+          <Button onClick={() => setPreguntarSeguros(true)} aria-label={`Enlazar todos los seguros (${r.seguros})`}><span>Enlazar <span className="max-sm:hidden">todos los </span>seguros ({r.seguros})</span></Button>
         ) : undefined}
       />
 
