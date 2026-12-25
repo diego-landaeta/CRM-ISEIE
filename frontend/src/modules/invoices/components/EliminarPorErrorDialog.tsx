@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { Trash, X } from '@phosphor-icons/react';
+import { useId, useState } from 'react';
 import { invoicesApi } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 const fmt = (n: number | string | null | undefined) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
@@ -33,6 +36,7 @@ export default function EliminarPorErrorDialog({ invoice, onClose, onEliminada, 
   /** Abre «Anular» con esta factura; sin él, no sale el botón. */
   onAnular?: () => void;
 }) {
+  const id = useId();
   const [motivo, setMotivo] = useState('');
   const [working, setWorking] = useState(false);
   // Lo que se sabe aquí, o lo que contestó el servidor (p. ej. «no es la última»).
@@ -60,61 +64,38 @@ export default function EliminarPorErrorDialog({ invoice, onClose, onEliminada, 
     } finally { setWorking(false); }
   }
 
+  // Si no se puede eliminar, la acción es anularla (si quien lo mira puede y tiene sentido).
+  const anularla = onAnular && invoice.tipo !== 'rectificativa' && !invoice.anulada_at
+    ? { texto: 'Anularla', onClick: () => onAnular(), tono: 'peligro' as const }
+    : undefined;
+
   return (
-    <div className="fixed inset-0 z-[85] bg-black/50 flex items-center justify-center p-4" onClick={() => !working && onClose()}>
-      <div role="dialog" aria-labelledby="eliminar-error-titulo"
-        className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border">
-          <h3 id="eliminar-error-titulo" className="font-semibold text-base flex items-center gap-2 text-destructive">
-            <Trash size={18} weight="bold" /> Eliminar la factura {invoice.codigo || ''}
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">{invoice.cliente_nombre} · {fmt(invoice.total)}</p>
+    <Dialogo open onClose={onClose} bloqueado={working} focoEnCancelar capa="z-[85]"
+      titulo={`Eliminar la factura ${invoice.codigo || ''}`}
+      ayuda={`${invoice.cliente_nombre} · ${fmt(invoice.total)}`}
+      accion={pega ? anularla : { texto: working ? 'Eliminando…' : 'Eliminar', onClick: eliminar, disabled: working || !valido, tono: 'peligro' }}>
+      {pega ? (
+        <div role="alert" className="space-y-1 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
+          <p className="font-medium">No se puede eliminar</p>
+          <p>{pega}</p>
+          <p>Al anularla sigue en la serie con su número y sale su abono, que la deja a cero.</p>
         </div>
-        <div className="p-4 space-y-3 text-sm">
-          {pega ? (
-            <div role="alert" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-xs text-warning-soft-foreground space-y-1">
-              <p className="font-semibold">No se puede eliminar</p>
-              <p>{pega}</p>
-              <p>Al anularla sigue en la serie con su número y sale su abono, que la deja a cero.</p>
-            </div>
-          ) : (
-            <>
-              <p className="text-xs text-muted-foreground">
-                Es una factura <strong>emitida</strong>. Bórrala solo si se emitió por error: no se ha enviado,
-                no tiene cobro y es la última de su serie. Si la factura era buena, no la borres: anúlala.
-                La venta se queda y podrás volver a facturarla. No se puede deshacer.
-              </p>
-              <label className="space-y-1 block">
-                <span className="text-xs font-medium">Por qué se emitió por error</span>
-                <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={500}
-                  placeholder="Por ejemplo: duplicada, a quien no era, emitida antes de tiempo…"
-                  className="w-full px-2 py-1.5 rounded-md border border-border bg-background text-sm resize-none" />
-              </label>
-              {!valido && motivo.length > 0 && (
-                <p className="text-xs text-destructive">Escribe el motivo (al menos 3 letras).</p>
-              )}
-              <p className="text-xs text-muted-foreground">Queda en el Registro: quién, cuándo, el número y el motivo.</p>
-            </>
-          )}
-        </div>
-        <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} disabled={working} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
-          {pega ? (
-            onAnular && invoice.tipo !== 'rectificativa' && !invoice.anulada_at && (
-              <button onClick={onAnular}
-                className="h-8 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 inline-flex items-center gap-1.5">
-                <X size={14} weight="bold" /> Anularla
-              </button>
-            )
-          ) : (
-            <button onClick={eliminar} disabled={working || !valido}
-              title={valido ? undefined : 'Indica el motivo para poder eliminar'}
-              className="h-8 px-3 rounded-md bg-destructive text-white text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-              <Trash size={14} weight="bold" /> {working ? 'Eliminando…' : 'Eliminar'}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Es una factura <strong className="font-medium text-foreground">emitida</strong>. Bórrala solo si se emitió por error: no se ha enviado,
+            no tiene cobro y es la última de su serie. Si la factura era buena, no la borres: anúlala.
+            La venta se queda y podrás volver a facturarla. No se puede deshacer.
+          </p>
+          <Field label="Por qué se emitió por error" htmlFor={`${id}-motivo`} hint="Indica el motivo para poder eliminar."
+            error={!valido && motivo.length > 0 ? 'Escribe el motivo (al menos 3 letras).' : undefined}>
+            <textarea id={`${id}-motivo`} value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={500}
+              placeholder="Por ejemplo: duplicada, a quien no era, emitida antes de tiempo…"
+              className={cn(inputClass, 'h-auto resize-none py-2')} />
+          </Field>
+          <p className="text-sm text-muted-foreground">Queda en el Registro: quién, cuándo, el número y el motivo.</p>
+        </>
+      )}
+    </Dialogo>
   );
 }

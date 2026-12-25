@@ -1,8 +1,11 @@
-import { useState } from 'react';
-import { ArrowUUpLeft } from '@phosphor-icons/react';
+import { useId, useState } from 'react';
 import { invoicesApi, esFacturaEmitida } from '../api/invoices.api';
 import type { Invoice } from '../api/invoices.api';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 const fmt = (n: number | string | null | undefined) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
@@ -50,6 +53,7 @@ export function devolverAColaEstado(inv: ParaDecidir): 'si' | 'no_es_la_ultima' 
 export default function DevolverAColaDialog({ invoice, onClose, onDevuelta }: {
   invoice: Invoice; onClose: () => void; onDevuelta: () => void;
 }) {
+  const id = useId();
   const [motivo, setMotivo] = useState('');
   const [working, setWorking] = useState(false);
   const [pega, setPega] = useState<string | null>(
@@ -86,55 +90,33 @@ export default function DevolverAColaDialog({ invoice, onClose, onDevuelta }: {
   }
 
   return (
-    <div className="fixed inset-0 z-[85] bg-black/50 flex items-center justify-center p-4" onClick={() => !working && onClose()}>
-      <div role="dialog" aria-labelledby="devolver-cola-titulo"
-        className="bg-card rounded-lg shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-        <div className="p-4 border-b border-border">
-          <h3 id="devolver-cola-titulo" className="font-semibold text-base flex items-center gap-2">
-            Devolver a la cola de facturación
-          </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">{invoice.codigo} · {invoice.cliente_nombre} · {fmt(invoice.total)}</p>
+    <Dialogo open onClose={onClose} bloqueado={working} focoEnCancelar capa="z-[85]"
+      titulo="Devolver a la cola de facturación"
+      ayuda={`${invoice.codigo} · ${invoice.cliente_nombre} · ${fmt(invoice.total)}`}
+      cancelar={pega ? 'Cerrar' : 'Cancelar'}
+      accion={pega ? undefined : { texto: working ? 'Devolviendo…' : 'Devolver a la cola', onClick: devolver, disabled: working || !valido, tono: 'peligro' }}>
+      {pega ? (
+        <div role="alert" className="space-y-1 rounded-md border border-warning/40 bg-warning-soft p-3 text-sm text-warning-soft-foreground">
+          <p className="font-medium">No se puede devolver a la cola</p>
+          <p>{pega}</p>
         </div>
-        <div className="p-4 space-y-3 text-sm">
-          {pega ? (
-            <div role="alert" className="rounded-md border border-warning/40 bg-warning-soft p-3 text-xs text-warning-soft-foreground space-y-1">
-              <p className="font-semibold">No se puede devolver a la cola</p>
-              <p>{pega}</p>
-            </div>
-          ) : (
-            <>
-              <p className="text-xs text-muted-foreground">
-                Para una factura <strong>mal emitida</strong> que todavía no se ha enviado al cliente. Se borra y su
-                número queda libre; la venta y el cobro no se tocan: el cobro vuelve a «Pendientes de facturar» y la
-                factura buena sale con el mismo número. Si la factura automática está encendida, la de esa venta queda
-                en pausa hasta que corrijas los datos fiscales en la venta. No se puede deshacer.
-              </p>
-              <label className="space-y-1 block">
-                <span className="text-xs font-medium">Qué estaba mal</span>
-                <textarea value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={500}
-                  placeholder="Por ejemplo: datos fiscales vacíos, a nombre de quien no era, importe equivocado…"
-                  className="w-full px-2 py-1.5 rounded-md border border-border bg-background text-sm resize-none" />
-              </label>
-              {!valido && motivo.length > 0 && (
-                <p className="text-xs text-destructive">Escribe el motivo (al menos 3 letras).</p>
-              )}
-              <p className="text-xs text-muted-foreground">Queda en el Registro: quién, cuándo, la factura, el importe, el cobro y el motivo.</p>
-            </>
-          )}
-        </div>
-        <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} disabled={working} className="h-8 px-3 rounded-md border border-border bg-card text-sm">
-            {pega ? 'Cerrar' : 'Cancelar'}
-          </button>
-          {!pega && (
-            <button onClick={devolver} disabled={working || !valido}
-              title={valido ? AYUDA_DEVOLVER_A_COLA : 'Indica el motivo para poder devolverla a la cola'}
-              className="h-9 px-3 rounded-md bg-warning text-warning-foreground text-sm font-semibold hover:bg-warning/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-              <ArrowUUpLeft size={14} weight="bold" /> {working ? 'Devolviendo…' : 'Devolver a la cola'}
-            </button>
-          )}
-        </div>
-      </div>
-    </div>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            Para una factura <strong className="font-medium text-foreground">mal emitida</strong> que todavía no se ha enviado al cliente. Se borra y su
+            número queda libre; la venta y el cobro no se tocan: el cobro vuelve a «Pendientes de facturar» y la
+            factura buena sale con el mismo número. Si la factura automática está encendida, la de esa venta queda
+            en pausa hasta que corrijas los datos fiscales en la venta. No se puede deshacer.
+          </p>
+          <Field label="Qué estaba mal" htmlFor={`${id}-motivo`} hint="Indica el motivo para poder devolverla a la cola."
+            error={!valido && motivo.length > 0 ? 'Escribe el motivo (al menos 3 letras).' : undefined}>
+            <textarea id={`${id}-motivo`} value={motivo} onChange={(e) => setMotivo(e.target.value)} rows={3} maxLength={500}
+              placeholder="Por ejemplo: datos fiscales vacíos, a nombre de quien no era, importe equivocado…"
+              className={cn(inputClass, 'h-auto resize-none py-2')} />
+          </Field>
+          <p className="text-sm text-muted-foreground">Queda en el Registro: quién, cuándo, la factura, el importe, el cobro y el motivo.</p>
+        </>
+      )}
+    </Dialogo>
   );
 }
