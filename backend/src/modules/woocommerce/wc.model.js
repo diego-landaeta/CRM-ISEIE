@@ -20,9 +20,13 @@ async function descifrarCampo(row, campo, vacio) {
   const claro = row[campo];
   if (!claro) return vacio;
   const enc = encrypt(claro);
+  // Solo si la columna en claro sigue siendo exactamente la que se acaba de
+  // leer: si entre el SELECT y este UPDATE alguien guardó una clave nueva
+  // (upsertCreds), no la pisamos con la vieja (condición de carrera, hallazgo
+  // de Diego en la revisión de CRM-ISEIE#844).
   await query(
-    `UPDATE wc_credentials SET ${encCol} = $1, ${ivCol} = $2, ${tagCol} = $3, ${campo} = '' WHERE project_id = $4`,
-    [enc.encrypted, enc.iv, enc.authTag, row.project_id]
+    `UPDATE wc_credentials SET ${encCol} = $1, ${ivCol} = $2, ${tagCol} = $3, ${campo} = '' WHERE project_id = $4 AND ${campo} = $5`,
+    [enc.encrypted, enc.iv, enc.authTag, row.project_id, claro]
   );
   return claro;
 }
@@ -34,6 +38,15 @@ async function conSecretosEnClaro(row) {
     consumer_secret: await descifrarCampo(row, 'consumer_secret', ''),
     wp_app_password: await descifrarCampo(row, 'wp_app_password', null),
   };
+}
+
+// Para el scheduler de auto-sync (CRM-ISEIE#844): la misma fila que antes se
+// leía cruda ahí mismo, pero ya con los secretos descifrados (y migrados si
+// aún estaban en claro). Antes el scheduler hacía su propio SELECT y el
+// consumer_secret le llegaba siempre vacío tras cifrar (hallazgo de Diego).
+export async function listaParaAutoSync() {
+  const { rows } = await query(`SELECT * FROM wc_credentials WHERE active = true AND auto_sync_enabled = true`);
+  return Promise.all(rows.map(conSecretosEnClaro));
 }
 
 // Mapping default basado en Fono (scraper-based) - funciona out-of-the-box
@@ -67,6 +80,13 @@ export async function getCreds(projectId) {
   return rows[0] ? await conSecretosEnClaro(rows[0]) : null;
 }
 export async function upsertCreds(projectId, data) {
+  // Si la fila ya existe y todavía tiene el secreto sin cifrar (de antes de
+  // CRM-ISEIE#844), forzamos aquí la migración perezosa (lee y cifra) ANTES
+  // de construir el UPSERT: si no, cuando el body no trae un secreto nuevo,
+  // el UPDATE de abajo vacía la columna en claro sin que nadie la haya
+  // cifrado antes, y el secreto se pierde del todo (hallazgo de Diego).
+  await getCreds(projectId);
+
   const nuevoSecreto = data.consumer_secret ? encrypt(data.consumer_secret) : null;
   const nuevaAppPassword = data.wp_app_password ? encrypt(data.wp_app_password) : null;
   const { rows } = await query(

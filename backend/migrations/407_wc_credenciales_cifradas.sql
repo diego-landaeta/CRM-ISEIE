@@ -1,5 +1,5 @@
 -- ============================================================
--- 400 — wc_credentials: columnas para cifrar consumer_secret y
+-- 407 — wc_credentials: columnas para cifrar consumer_secret y
 -- wp_app_password en vez de guardarlos en claro (CRM-ISEIE#844).
 --
 -- Las columnas viejas (consumer_secret, wp_app_password) se dejan: el modelo

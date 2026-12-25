@@ -1,5 +1,5 @@
 -- ============================================================
--- 401 — wc_credentials: estado de «Probar conexión» (CRM-ISEIE#844,
+-- 408 — wc_credentials: estado de «Probar conexión» (CRM-ISEIE#844,
 -- gemela de CRM#1212). La tarjeta de Credenciales enseña el resultado de la
 -- última prueba sin tener que volver a llamar a la tienda.
 -- Idempotente.
