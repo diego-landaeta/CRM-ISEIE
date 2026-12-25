@@ -74,7 +74,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
       {cargando && !datos ? (
         <p className="p-6 text-center text-sm text-muted-foreground">Cargando…</p>
       ) : !cursos.length ? (
-        <div className="rounded-lg border border-border bg-card">
+        <div className="border-t border-border">
           <EmptyState
             icon={CheckCircle}
             title={soloAtrasadas ? 'No hay subidas atrasadas' : 'No falta nada por subir'}
@@ -85,18 +85,18 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
         <>
         {/* En el móvil, una tarjeta por curso: con cinco columnas, «Retraso» —lo
             que más importa— quedaba cortada dentro de la tabla (QA de /testeo del 18/11). */}
-        <ul className="space-y-2 sm:hidden" aria-label="Subidas pendientes">
+        <ul className="divide-y divide-border border-y border-border sm:hidden" aria-label="Subidas pendientes">
           {cursos.map(([id, g]) => (
             <li key={id}>
               <button type="button" onClick={() => onAbrirCurso(id)}
-                className="block w-full overflow-hidden rounded-lg border border-border bg-card text-left hover:bg-muted/40">
+                className="block w-full text-left hover:bg-muted/40">
                 <span className="block px-3 py-2">
                   <span className="block font-semibold">{g.curso}</span>
                   <span className="block text-xs text-muted-foreground">{g.campus}</span>
                 </span>
                 {g.filas.map((f) => (
                   <span key={f.id} data-subida={f.punto}
-                    className={`flex items-start gap-3 border-t border-border px-3 py-2 text-sm ${f.atrasado ? 'bg-destructive/5' : ''}`}>
+                    className={`flex items-start gap-3 border-t border-border px-3 py-2 text-sm `}>
                     <span className="block min-w-0 flex-1">
                       <span className="block">{f.nombre}</span>
                       <span className="block text-xs text-muted-foreground">
@@ -115,7 +115,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
             </li>
           ))}
         </ul>
-        <div className="hidden overflow-x-auto rounded-lg border border-border bg-card sm:block">
+        <div className="hidden overflow-x-auto border-y border-border sm:block">
           <table className="w-full text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr>
@@ -131,7 +131,7 @@ export default function ControlDeSubidas({ projectId, issuerId, onAbrirCurso }: 
                 <Fragment key={id}>
                   {g.filas.map((f, i) => (
                     <tr key={f.id} onClick={() => onAbrirCurso(id)}
-                      className={`cursor-pointer hover:bg-muted/40 ${i === 0 ? 'border-t border-border' : ''} ${f.atrasado ? 'bg-destructive/5' : ''}`}>
+                      className={`cursor-pointer hover:bg-muted/40 ${i === 0 ? 'border-t border-border' : ''} `}>
                       <td className="px-4 py-2 align-top">
                         {i === 0 && (<><p className="font-semibold">{g.curso}</p><p className="text-xs text-muted-foreground">{g.campus}</p></>)}
                       </td>

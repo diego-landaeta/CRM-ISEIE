@@ -7,6 +7,8 @@ import { CalendarBlank,
   PencilSimple, Trash,
 } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
+import { buttonVariants } from '@/shared/components/ui/button';
+import { cn } from '@/shared/lib/utils';
 import Select from '@/shared/components/ui/Select';
 import StatusBadge from '@/shared/components/ui/StatusBadge';
 import ChannelBadge from '@/shared/components/ui/ChannelBadge';
@@ -150,18 +152,18 @@ export default function LeadDrawer({ leadId, open, onClose }: Props) {
           <footer className="p-4 border-t border-border flex gap-2">
             <button
               onClick={() => { onClose(); navigate(`/leads/${leadId}`); }}
-              className="flex-1 h-10 px-3 rounded-lg border border-border text-sm font-medium bg-secondary hover:bg-muted transition-colors flex items-center justify-center gap-2"
+              className={cn(buttonVariants({ variant: 'outline' }), 'flex-1')}
             >
-              <ArrowSquareOut size={14} weight="bold" />
+              <ArrowSquareOut size={14} aria-hidden="true" />
               Ver ficha completa
             </button>
             {lead?.email && (
               <a
                 href={`mailto:${lead.email}`}
-                className="flex-1 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                className={cn(buttonVariants(), 'flex-1')}
               >
                 <EnvelopeSimple size={14} weight="bold" />
-                Email rápido
+                Escribir correo
               </a>
             )}
           </footer>
@@ -205,11 +207,11 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
       </div>
 
       {history.length > 0 && (
-        <div className="rounded-lg border border-info/30 bg-info-soft p-3">
-          <p className="text-xs font-semibold text-info mb-2">Historial de compra ({history.length})</p>
-          <div className="space-y-1.5">
+        <div>
+          <p className="mb-1 text-xs font-semibold text-muted-foreground">Historial de compra ({history.length})</p>
+          <div className="divide-y divide-border/60 border-y border-border/60">
             {history.map((h) => (
-              <div key={h.id} className="text-[11px] bg-card border border-border rounded px-2 py-1.5 flex items-center gap-2">
+              <div key={h.id} className="flex items-center gap-2 py-1.5 text-xs">
                 <span className="font-semibold flex-1 truncate">{h.producto_contratado}</span>
                 <span className="text-muted-foreground tabular-nums">
                   {Number(h.importe_total).toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -260,10 +262,10 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
 
       <button
         onClick={onEnroll}
-        className="w-full h-10 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors flex items-center justify-center gap-2"
+        className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}
       >
-        <Plus size={14} weight="bold" />
-        Enrolar en secuencia
+        <Plus size={14} aria-hidden="true" />
+        Añadir a una secuencia de correos
       </button>
 
       <Suspense fallback={null}>
@@ -316,10 +318,11 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
 
   async function add(e) {
     e.preventDefault();
-    if (!nota.trim()) return;
+    // La nota es opcional: sin ella se guarda de qué fue. Antes ni guardaba ni avisaba.
+    const texto = nota.trim() || `${conMayuscula(tipo)} apuntada desde la ficha`;
     setLoading(true);
     try {
-      await client.post(`/leads/${leadId}/interactions`, { tipo, nota });
+      await client.post(`/leads/${leadId}/interactions`, { tipo, nota: texto });
       setNota('');
       toast({ title: 'Interacción registrada' });
       onRefetch();
@@ -370,7 +373,7 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={add} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
+      <form onSubmit={add} className="space-y-2 border-b border-border pb-4">
         <div className="flex gap-2">
           <Select<string>
             value={tipo}
@@ -388,11 +391,11 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
           <input
             value={nota}
             onChange={(e) => setNota(e.target.value)}
-            placeholder="Notas..."
+            placeholder="Nota (opcional)"
             className="flex-1 h-9 px-3 rounded-md border border-border bg-card text-xs"
           />
-          <button type="submit" disabled={loading} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
-            +
+          <button type="submit" disabled={loading} className={buttonVariants()}>
+            Añadir
           </button>
         </div>
       </form>
@@ -410,7 +413,7 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   {isEditing ? (
-                    <div className="space-y-2 p-2 rounded-md border border-primary/30 bg-muted/30">
+                    <div className="space-y-2">
                       <div className="flex gap-2">
                         <Select<string>
                           value={editTipo}
@@ -434,11 +437,11 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
                       </div>
                       <div className="flex justify-end gap-1">
                         <button onClick={cancelEdit} disabled={editLoading}
-                          className="h-7 px-2 rounded border border-border bg-card text-[11px] hover:bg-muted disabled:opacity-50">
+                          className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                           Cancelar
                         </button>
                         <button onClick={saveEdit} disabled={editLoading}
-                          className="h-7 px-2 rounded bg-primary text-primary-foreground text-[11px] font-semibold disabled:opacity-50">
+                          className={buttonVariants({ size: 'sm' })}>
                           {editLoading ? 'Guardando…' : 'Guardar'}
                         </button>
                       </div>
@@ -446,12 +449,12 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
                   ) : (
                     <>
                       <p className="text-sm">{it.nota}</p>
-                      <p className="text-xs text-muted-foreground">{fmtDateTime(it.fecha || it.created_at)} · {it.tipo}</p>
+                      <p className="text-xs text-muted-foreground">{fmtDateTime(it.fecha || it.created_at)} · {conMayuscula(it.tipo)}</p>
                     </>
                   )}
                 </div>
                 {!isEditing && (
-                  <div className="flex items-start gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-start gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100">
                     <button onClick={() => startEdit(it)} title="Editar"
                       aria-label="Editar interacción"
                       className="p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground">
@@ -507,7 +510,7 @@ function AgendaDelProceso({ leadId }) {
   const pendientes = pasos.filter((p) => !p.hecho && p.estado !== 'saltado');
 
   return (
-    <div className="rounded-lg border border-border bg-muted/20 p-3">
+    <div className="border-b border-border pb-4">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <CalendarBlank size={13} weight="bold" />
         Del proceso de ventas
@@ -596,7 +599,7 @@ function RecordatoriosTab({ leadId, reminders, onRefetch }) {
           que hay, y ponerlo debajo de una caja vacia hacia que nadie lo viera. */}
       {PROCESO_EN_PRUEBAS && <AgendaDelProceso leadId={leadId} />}
 
-      <form onSubmit={add} className="space-y-2 p-3 rounded-lg border border-border bg-muted/30">
+      <form onSubmit={add} className="space-y-2 border-b border-border pb-4">
         <input
           type="datetime-local"
           value={fecha}
@@ -609,8 +612,8 @@ function RecordatoriosTab({ leadId, reminders, onRefetch }) {
           placeholder="Qué recordar (opcional)"
           className="w-full h-9 px-3 rounded-md border border-border bg-card text-xs"
         />
-        <button type="submit" disabled={loading || !fecha} className="w-full h-9 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
-          + Programar recordatorio
+        <button type="submit" disabled={loading || !fecha} className={cn(buttonVariants(), 'w-full')}>
+          Programar recordatorio
         </button>
       </form>
       {reminders.length === 0 ? (
@@ -643,6 +646,8 @@ function RecordatoriosTab({ leadId, reminders, onRefetch }) {
   );
 }
 
+const ESTADO_SECUENCIA: Record<string, string> = { active: 'Activa', completed: 'Completada', stopped: 'Detenida' };
+
 function EmailsTab({ leadId, onEnroll }) {
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -671,15 +676,15 @@ function EmailsTab({ leadId, onEnroll }) {
     <div className="space-y-4">
       <button
         onClick={onEnroll}
-        className="w-full h-10 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 transition-colors flex items-center justify-center gap-2"
+        className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}
       >
-        <Plus size={14} weight="bold" />
-        Enrolar en secuencia
+        <Plus size={14} aria-hidden="true" />
+        Añadir a una secuencia de correos
       </button>
 
       {loading && <p className="text-sm text-muted-foreground text-center py-4">Cargando…</p>}
       {!loading && runs.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-6">No está enrolado en ninguna secuencia.</p>
+        <p className="text-sm text-muted-foreground text-center py-6">No está en ninguna secuencia.</p>
       )}
       {runs.map((r) => {
         const totalSteps = Array.isArray(r.steps) ? r.steps.length : 0;
@@ -689,13 +694,13 @@ function EmailsTab({ leadId, onEnroll }) {
           stopped: 'bg-muted text-muted-foreground',
         }[r.status] || 'bg-muted';
         return (
-          <div key={r.id} className="p-3 rounded-lg border border-border bg-muted/30 space-y-2">
+          <div key={r.id} className="space-y-1.5 border-b border-border/60 pb-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold truncate">{r.sequence_nombre}</p>
                 <p className="text-xs text-muted-foreground">Paso {Math.min(r.current_step + 1, totalSteps)} de {totalSteps || '?'}</p>
               </div>
-              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusColor}`}>{conMayuscula(r.status)}</span>
+              <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${statusColor}`}>{ESTADO_SECUENCIA[r.status] || conMayuscula(r.status)}</span>
             </div>
             {r.next_send_at && r.status === 'active' && (
               <p className="text-xs text-muted-foreground flex items-center gap-1">

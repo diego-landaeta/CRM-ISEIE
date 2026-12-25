@@ -308,7 +308,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
     <>
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Numero de factura (peek + override) */}
-      <section className="bg-gradient-to-r from-primary/5 to-transparent border border-primary/20 rounded-lg p-4 flex items-center justify-between gap-4">
+      <section className="border-b border-border pb-4 flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
           <label className="text-xs text-muted-foreground mb-1 block">Número de factura</label>
           <div className="flex items-center gap-2">

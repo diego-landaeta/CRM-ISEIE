@@ -376,7 +376,7 @@ export default function LeadsPipelinePage() {
               aria-pressed={contactFilter === f.k}
               onClick={() => setFilter(f.k)}
               className={`h-7 shrink-0 rounded px-2.5 font-medium whitespace-nowrap transition-colors ${
-                contactFilter === f.k ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                contactFilter === f.k ? 'bg-card text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               {f.label}
