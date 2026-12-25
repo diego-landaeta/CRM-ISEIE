@@ -434,7 +434,7 @@ export default function ColaDelDiaPage() {
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar por nombre, correo o teléfono…"
+            placeholder="Buscar por nombre, correo, teléfono o ID de ficha…"
             aria-label="Buscar en la cola"
             className="h-9 w-full rounded-md border border-border bg-card pl-8 pr-3 text-sm"
           />
@@ -733,8 +733,8 @@ export default function ColaDelDiaPage() {
       )}
 
       <p className="text-[11px] text-muted-foreground">
-        Un contacto con la persona <strong className="text-foreground">cierra el paso que toca</strong> si ya ha
-        llegado su día, y solo uno por día: apuntar varios no adelanta los siguientes. Para mover una fecha o
+        Registrar un contacto con la persona <strong className="text-foreground">tacha el paso que toca</strong>,
+        uno por día como mucho: apuntar varios el mismo día no adelanta los siguientes. Para mover una fecha o
         saltarse un paso, entra en su ficha.
       </p>
 

@@ -2,7 +2,7 @@
  * Las llamadas a Monitask (#236). Solo LECTURA de la API: no crea ni borra nada
  * en la cuenta. Aislado aquí para que, si Monitask cambia algo, se toque un sitio.
  *
- *   autorizar   https://app.monitask.com/identity/connect/authorize  (authorization code + PKCE)
+ *   autorizar   https://app.monitask.com/identity/connect/authorize  (authorization code)
  *   token       https://app.monitask.com/identity/connect/token      (código → tokens, y renovar)
  *   API         https://external.monitask.com/api/v1/external/...
  *                 GET /users                                  las personas de la cuenta
@@ -10,7 +10,11 @@
  *                 GET /timeEntry/getByDateRange?userId&start&end   las entradas de tiempo
  *                 GET /activity/getByDateRange?userId&start&end    la actividad (%)
  *
- * Las capturas de pantalla (/screenshots) NO se piden nunca: la issue lo prohíbe.
+ *                 GET /screenshots/getByDateRange?userId&start&end  las capturas (fecha y dirección)
+ *
+ * Las capturas solo se piden cuando alguien con permiso abre el día de una persona
+ * (Diego, 23/12/2026); no se guardan. OJO: la dirección que da Monitask abre TODA la
+ * carpeta de capturas de la cuenta durante horas. No puede salir del servidor.
  *
  * Las direcciones son las de Monitask. `MONITASK_API_URL` solo puede cambiar la de la
  * API y solo a otra de monitask.com: el token de la cuenta no puede salir hacia otro sitio
@@ -47,6 +51,15 @@ export class ErrorMonitask extends Error {
   }
 }
 
+/**
+ * SIN PKCE de serie (23/12/2026). Las aplicaciones que crea Monitask no lo usan: al
+ * autorizar ignoran el `code_challenge` (hasta uno roto) y luego rechazan el canje con
+ * `invalid_grant` porque llega un `code_verifier` que no esperan. La vuelta sigue
+ * protegida por el `state` de un solo uso y el Client Secret, que no sale del servidor.
+ * `MONITASK_PKCE=1` lo vuelve a mandar, por si Monitask lo activa.
+ */
+export const usaPkce = (env = process.env) => ['1', 'true'].includes(String(env.MONITASK_PKCE || '').trim());
+
 /** La dirección a la que se manda a quien pulsa «Conectar con Monitask». */
 export function urlDeAutorizacion({ clientId, redirectUri, state, codeChallenge, env = process.env }) {
   const p = new URLSearchParams({
@@ -55,8 +68,10 @@ export function urlDeAutorizacion({ clientId, redirectUri, state, codeChallenge,
     redirect_uri: redirectUri,
     scope: alcances(env),
     state,
-    code_challenge: codeChallenge,
-    code_challenge_method: 'S256',
+    // Siempre pide la cuenta: con la sesión de otra empresa abierta, Monitask entraba con ella
+    // sin preguntar y las horas de una acababan en la otra (23/12/2026).
+    prompt: 'login',
+    ...(codeChallenge ? { code_challenge: codeChallenge, code_challenge_method: 'S256' } : {}),
   });
   return `${URL_AUTORIZAR}?${p}`;
 }
@@ -94,7 +109,7 @@ export function cambiarCodigo({ clientId, secreto, code, redirectUri, codeVerifi
     redirect_uri: redirectUri,
     client_id: clientId,
     client_secret: secreto,
-    code_verifier: codeVerifier,
+    ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
   });
 }
 
@@ -138,6 +153,8 @@ export async function pedir(token, ruta, params = {}, env = process.env) {
 export const usuarios = (token, env) => pedir(token, '/users', {}, env);
 export const proyectos = (token, env) => pedir(token, '/projects', {}, env);
 export const entradas = (token, { userId, desdeMs, hastaMs }, env) => pedir(token, '/timeEntry/getByDateRange',
+  { userId, start: fechaApi(desdeMs), end: fechaApi(hastaMs) }, env);
+export const capturas = (token, { userId, desdeMs, hastaMs }, env) => pedir(token, '/screenshots/getByDateRange',
   { userId, start: fechaApi(desdeMs), end: fechaApi(hastaMs) }, env);
 export const actividad = (token, { userId, desdeMs, hastaMs }, env) => pedir(token, '/activity/getByDateRange',
   { userId, start: fechaApi(desdeMs), end: fechaApi(hastaMs) }, env);
