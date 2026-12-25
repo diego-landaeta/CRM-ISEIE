@@ -15,6 +15,7 @@ router.use(verifyToken);
 router.get('/credentials', puede('woocommerce.view'), projectAccess, ctrl.getCreds);
 router.put('/credentials', puede('woocommerce.edit'), projectAccess, ctrl.upsertCreds);
 router.delete('/credentials', puede('woocommerce.edit'), projectAccess, ctrl.deleteCreds);
+router.post('/test-connection', puede('woocommerce.edit'), projectAccess, ctrl.testConnection);
 
 router.get('/mappings', puede('woocommerce.view'), projectAccess, ctrl.listMappings);
 router.put('/mappings', puede('woocommerce.edit'), projectAccess, ctrl.setMappings);

@@ -30,6 +30,7 @@
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import { guardarPedido, mapearPedido } from '../woocommerce/wc.orders.js';
+import * as wcModel from '../woocommerce/wc.model.js';
 import { conPantalla } from '../../shared/config/modulosPantalla.js';
 import { diaDeMadrid } from '../../shared/utils/diaDeMadrid.js';
 
@@ -113,12 +114,12 @@ async function lineasDelPedido(projectId, orderId, { pedir = pedirPedido, soloGu
   // El aviso de Stripe no espera a la tienda: lo lee después quien lo enlace.
   if (soloGuardado) return PEDIDO_SIN_LEER;
 
-  const { rows: [creds] } = await query(
-    `SELECT project_id, store_url, consumer_key, consumer_secret FROM wc_credentials
-      WHERE project_id = $1 AND active = true AND COALESCE(consumer_key, '') <> '' AND COALESCE(store_url, '') <> ''`,
-    [projectId]
-  );
-  if (!creds) return null;
+  // Antes era un SELECT crudo a wc_credentials: tras cifrar, consumer_secret
+  // llegaba siempre vacío y pedirPedido fallaba la autenticación en
+  // silencio. getCreds() descifra (y migra si hacía falta) antes de
+  // devolver la fila (hallazgo de Diego, CRM-ISEIE#844).
+  const creds = await wcModel.getCreds(projectId);
+  if (!creds || !creds.active || !creds.consumer_key || !creds.store_url) return null;
   const orden = await pedir(creds, orderId);
   if (!orden || orden.id == null) return null;
   await guardarPedido(projectId, orden);

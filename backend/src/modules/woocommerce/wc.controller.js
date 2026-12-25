@@ -9,7 +9,8 @@ import { inspectSchema, resolvePath } from '../connectors/connectors.adapters.js
 import { TARGETS_CATALOG, TRANSFORMS_CATALOG } from '../connectors/connectors.targets.js';
 import { scrapeProductPage } from './html-scraper.js';
 import { fetchCptAll, mapCptItemToProduct, findSeoPageForProduct } from './wp-rest.js';
-
+import { probarWooCommerce } from '../integrations/salud.service.js';
+import { anotar, ACCIONES } from '../credentials/credentials.registro.js';
 const credsSchema = z.object({
   // No cuenta: se guarda en el campus de `?projectId=`, el que ya comprobó
   // projectAccess. Se admite porque la pantalla lo sigue mandando.
@@ -69,7 +70,9 @@ export const upsertCreds = async (req, res, next) => {
     // `?projectId=<el mío>` y `project_id: <otro>` se guardaban las
     // credenciales de otra empresa (gemela de CRM#1409).
     const projectId = req.projectId;
+    const existia = await model.existeCreds(projectId);
     const r = await model.upsertCreds(projectId, { ...parsed.data, project_id: projectId });
+    await anotar(req, existia ? ACCIONES.CAMBIAR : ACCIONES.CREAR, { servicio: 'woocommerce', projectId });
     res.json({ success: true, data: enmascarar(r) });
   } catch (e) {
     // Un campus que no existe: la base rechaza la fila (23503); 404, no un 500.
@@ -78,7 +81,30 @@ export const upsertCreds = async (req, res, next) => {
   }
 };
 export const deleteCreds = async (req, res, next) => {
-  try { await model.deleteCreds(pid(req)); res.json({ success: true }); } catch (e) { next(e); }
+  try {
+    const projectId = pid(req);
+    await model.deleteCreds(projectId);
+    await anotar(req, ACCIONES.BORRAR, { servicio: 'woocommerce', projectId });
+    res.json({ success: true });
+  } catch (e) { next(e); }
+};
+
+/**
+ * POST /woocommerce/test-connection — una llamada real y mínima a la tienda
+ * (CRM-ISEIE#844, gemela de CRM#1212). Reusa la misma comprobación que «Comprobar
+ * ahora» en Integraciones (salud.service.js), así el mensaje de error es el mismo
+ * en los dos sitios.
+ */
+export const testConnection = async (req, res, next) => {
+  try {
+    const projectId = pid(req);
+    const creds = await model.getCreds(projectId);
+    if (!creds) throw new AppError('Credenciales WC no configuradas', 400, 'NO_CREDS');
+    const resultado = await probarWooCommerce(creds);
+    await model.registrarPrueba(projectId, resultado);
+    await anotar(req, ACCIONES.PROBAR, { servicio: 'woocommerce', projectId });
+    res.json({ success: true, data: resultado });
+  } catch (e) { next(e); }
 };
 
 export const listMappings = async (req, res, next) => {

@@ -4,10 +4,13 @@ import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye } from '@phosphor-icons/react';
+import { ShoppingBag, FloppyDisk, ArrowsClockwise, Eye, PlugsConnected, Trash, CheckCircle, WarningCircle } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import WebsDelCatalogo from '../components/WebsDelCatalogo';
+import AvisoDePedidos from '../components/AvisoDePedidos';
+import usePermission from '@/shared/hooks/usePermission';
+import { useConfirm } from '@/shared/components/ui/useConfirm';
 
 type SourceStrategy = 'wc_only' | 'wc_plus_cpt' | 'wp_pages';
 type ScrapeStrategy = 'plain_text' | 'preserve_html';
@@ -26,6 +29,13 @@ interface WooCredentials {
   scraper_enabled?: boolean;
   scrape_strategy?: ScrapeStrategy;
   section_keywords?: Record<string, string[]>;
+  last_sync_at?: string | null;
+  last_test_status?: 'ok' | 'error' | null;
+  last_test_message?: string | null;
+  last_test_at?: string | null;
+  sync_orders?: boolean;
+  orders_last_sync_at?: string | null;
+  webhook_secret?: string | null;
 }
 
 interface WooForm {
@@ -61,6 +71,20 @@ const DEFAULT_SECTION_KEYWORDS: Record<string, string[]> = {
 };
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'MXN', 'COP', 'ARS', 'CLP', 'PEN', 'BOB', 'VES', 'BRL', 'JPY', 'CHF'];
+
+function fecha(d: string | null | undefined): string {
+  if (!d) return 'Nunca';
+  return new Date(d).toLocaleString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+// El estado de la tienda, de un vistazo: lo que dejó la última «Probar conexión».
+function EstadoWc({ creds }: { creds: WooCredentials | null }) {
+  const base = 'inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap';
+  if (!creds) return <span className={`${base} bg-muted text-muted-foreground`}>Sin conectar</span>;
+  if (creds.last_test_status === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle size={10} weight="fill" /> Conectado</span>;
+  if (creds.last_test_status === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle size={10} weight="fill" /> Error</span>;
+  return <span className={`${base} bg-info-soft text-info-soft-foreground`}>Guardado · sin probar</span>;
+}
 
 type RunStatus = 'success' | 'error' | 'running' | string;
 
@@ -125,6 +149,10 @@ const formVacio = (): WooForm => ({
 
 export default function WooCommercePage() {
   const { activeProject } = useProjectContext() as any;
+  const { can } = usePermission();
+  const puedeEditar = can('woocommerce.edit');
+  const puedePedidos = can('woocommerce.pedidos');
+  const confirm = useConfirm();
   const [creds, setCreds] = useState<WooCredentials | null>(null);
   const [form, setForm] = useState<WooForm>(formVacio);
   const [testUrl, setTestUrl] = useState('');
@@ -237,6 +265,43 @@ export default function WooCommercePage() {
   // Mientras guarda, el botón se apaga: con el servidor lento, el doble clic
   // mandaba dos veces lo mismo. Y sin red el aviso decía solo «Error».
   const [saving, setSaving] = useState(false);
+  const [probando, setProbando] = useState(false);
+  const [quitando, setQuitando] = useState(false);
+  async function probarConexion(): Promise<void> {
+    if (!activeProject?.id || probando) return;
+    setProbando(true);
+    try {
+      const res = await client.post(`/woocommerce/test-connection?projectId=${activeProject.id}`);
+      if (res.success) {
+        const data = res.data as { ok: boolean; message: string };
+        toast(data.ok
+          ? { title: 'Conexión correcta', description: data.message }
+          : { title: 'La tienda no responde bien', description: data.message, variant: 'destructive' });
+      }
+      await load();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally { setProbando(false); }
+  }
+  async function quitarCreds(): Promise<void> {
+    if (!activeProject?.id || quitando) return;
+    const ok = await confirm({
+      title: 'Quitar las credenciales de WooCommerce',
+      message: 'Los productos ya importados se quedan en el catálogo, pero dejarán de actualizarse y no podrás volver a importar hasta configurar las credenciales de nuevo.',
+      confirmLabel: 'Quitar', cancelLabel: 'Cancelar', tone: 'destructive',
+    });
+    if (!ok) return;
+    setQuitando(true);
+    try {
+      await client.delete(`/woocommerce/credentials?projectId=${activeProject.id}`);
+      toast({ title: 'Credenciales eliminadas' });
+      setCreds(null);
+      setForm(formVacio());
+      await load();
+    } catch (err: any) {
+      toast({ title: 'No se han podido quitar', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally { setQuitando(false); }
+  }
   async function saveCreds(): Promise<void> {
     if (!activeProject?.id || saving) return;
     setSaving(true);
@@ -337,7 +402,17 @@ export default function WooCommercePage() {
       <PageHeader title="WooCommerce" subtitle="Importar productos desde tu tienda" />
 
       <div className="bg-card border border-border rounded-2xl p-5 w-full space-y-3">
-        <h3 className="font-bold">Credenciales</h3>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="font-bold">Credenciales</h3>
+          <EstadoWc creds={creds} />
+        </div>
+        {creds && (
+          <p className="text-[11px] text-muted-foreground -mt-2">
+            Última prueba: <strong>{fecha(creds.last_test_at)}</strong>
+            {creds.last_test_message && <span> · {creds.last_test_message}</span>}
+            {creds.last_sync_at && <> · última importación: <strong>{fecha(creds.last_sync_at)}</strong></>}
+          </p>
+        )}
         <PasoAPaso
           id="woocommerce"
           abiertoAlEmpezar={!creds}
@@ -610,9 +685,25 @@ export default function WooCommercePage() {
         </div>
 
         <div className="flex gap-2 justify-end pt-3 border-t border-border">
+          {creds && puedeEditar && (
+            <button onClick={probarConexion} disabled={probando} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-border bg-card text-xs font-bold disabled:opacity-60 hover:bg-muted"><PlugsConnected size={14} weight="bold" /> {probando ? 'Probando…' : 'Probar conexión'}</button>
+          )}
           <button onClick={saveCreds} disabled={saving} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold disabled:opacity-60"><FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}</button>
+          {creds && puedeEditar && (
+            <button onClick={quitarCreds} disabled={quitando} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-destructive/30 bg-card text-destructive text-xs font-bold disabled:opacity-60 hover:bg-destructive-soft"><Trash size={14} weight="bold" /> {quitando ? 'Quitando…' : 'Quitar'}</button>
+          )}
         </div>
       </div>
+
+      {activeProject?.id && creds && puedePedidos && (
+        <AvisoDePedidos
+          projectId={activeProject.id}
+          syncOrders={!!creds.sync_orders}
+          webhookSecretGuardado={!!creds.webhook_secret}
+          ultimaSincronizacion={creds.orders_last_sync_at ?? null}
+          onReload={load}
+        />
+      )}
 
       {/* Otras webs del catálogo, cada una con su país (ie.iseie.com → IE, fr.iseie.com → FR). */}
       {activeProject?.id && <WebsDelCatalogo key={activeProject.id} projectId={activeProject.id} />}

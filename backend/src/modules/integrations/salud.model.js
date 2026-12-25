@@ -170,11 +170,10 @@ export async function wooCommerce(ids) {
 
 /** Para «Comprobar ahora»: la dirección y las claves de la tienda. Nunca salen de aquí. */
 export async function credencialesWoo(projectId) {
-  const { rows } = await query(
-    'SELECT store_url, consumer_key, consumer_secret, active FROM wc_credentials WHERE project_id = $1',
-    [projectId]
-  );
-  return rows[0] || null;
+  const { getCreds } = await import('../woocommerce/wc.model.js');
+  const c = await getCreds(projectId);
+  if (!c) return null;
+  return { store_url: c.store_url, consumer_key: c.consumer_key, consumer_secret: c.consumer_secret, active: c.active };
 }
 
 export async function meta(ids) {

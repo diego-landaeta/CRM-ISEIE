@@ -23154,6 +23154,32 @@
   "puertas": []
  },
  {
+  "id": "POST /api/woocommerce/test-connection",
+  "tipo": "ruta",
+  "modulo": "woocommerce",
+  "metodo": "POST",
+  "ruta": "/api/woocommerce/test-connection",
+  "relativa": "POST /test-connection",
+  "controlador": "testConnection",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "woocommerce.edit"
+    ]
+   },
+   {
+    "tipo": "alcance",
+    "nombre": "projectAccess"
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/woocommerce/mappings",
   "tipo": "ruta",
   "modulo": "woocommerce",

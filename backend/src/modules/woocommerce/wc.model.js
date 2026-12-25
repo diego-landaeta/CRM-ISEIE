@@ -1,5 +1,53 @@
 import { query } from '../../shared/config/db.js';
 import { decodificarEntidades } from '../../shared/utils/entidadesHtml.js';
+import { encrypt, decrypt } from '../../shared/utils/crypto.js';
+import { logger } from '../../shared/utils/logger.js';
+
+/**
+ * Descifra un secreto de la fila. Si la fila todavía lo tiene en claro (de
+ * antes de CRM-ISEIE#844), lo cifra en este mismo momento y lo deja migrado
+ * — sin script aparte ni toque a mano, se cura sola la primera vez que se lee.
+ */
+async function descifrarCampo(row, campo, vacio) {
+  const encCol = `${campo}_encrypted`, ivCol = `${campo}_iv`, tagCol = `${campo}_auth_tag`;
+  if (row[encCol] && row[ivCol] && row[tagCol]) {
+    try { return decrypt(row[encCol], row[ivCol], row[tagCol]); }
+    catch (err) {
+      logger.error({ err: err.message, projectId: row.project_id, campo }, 'wc_credentials: no se pudo descifrar (¿cambió ENCRYPTION_KEY?)');
+      return vacio;
+    }
+  }
+  const claro = row[campo];
+  if (!claro) return vacio;
+  const enc = encrypt(claro);
+  // Solo si la columna en claro sigue siendo exactamente la que se acaba de
+  // leer: si entre el SELECT y este UPDATE alguien guardó una clave nueva
+  // (upsertCreds), no la pisamos con la vieja (condición de carrera, hallazgo
+  // de Diego en la revisión de CRM-ISEIE#844).
+  await query(
+    `UPDATE wc_credentials SET ${encCol} = $1, ${ivCol} = $2, ${tagCol} = $3, ${campo} = '' WHERE project_id = $4 AND ${campo} = $5`,
+    [enc.encrypted, enc.iv, enc.authTag, row.project_id, claro]
+  );
+  return claro;
+}
+
+async function conSecretosEnClaro(row) {
+  if (!row) return row;
+  return {
+    ...row,
+    consumer_secret: await descifrarCampo(row, 'consumer_secret', ''),
+    wp_app_password: await descifrarCampo(row, 'wp_app_password', null),
+  };
+}
+
+// Para el scheduler de auto-sync (CRM-ISEIE#844): la misma fila que antes se
+// leía cruda ahí mismo, pero ya con los secretos descifrados (y migrados si
+// aún estaban en claro). Antes el scheduler hacía su propio SELECT y el
+// consumer_secret le llegaba siempre vacío tras cifrar (hallazgo de Diego).
+export async function listaParaAutoSync() {
+  const { rows } = await query(`SELECT * FROM wc_credentials WHERE active = true AND auto_sync_enabled = true`);
+  return Promise.all(rows.map(conSecretosEnClaro));
+}
 
 // Mapping default basado en Fono (scraper-based) - funciona out-of-the-box
 // para cualquier WP-Elementor educativo sin tocar ACF. Se aplica automaticamente
@@ -29,37 +77,55 @@ export const DEFAULT_FIELD_MAPPING = {
 
 export async function getCreds(projectId) {
   const { rows } = await query(`SELECT * FROM wc_credentials WHERE project_id = $1`, [projectId]);
-  return rows[0] || null;
+  return rows[0] ? await conSecretosEnClaro(rows[0]) : null;
 }
 export async function upsertCreds(projectId, data) {
+  // Si la fila ya existe y todavía tiene el secreto sin cifrar (de antes de
+  // CRM-ISEIE#844), forzamos aquí la migración perezosa (lee y cifra) ANTES
+  // de construir el UPSERT: si no, cuando el body no trae un secreto nuevo,
+  // el UPDATE de abajo vacía la columna en claro sin que nadie la haya
+  // cifrado antes, y el secreto se pierde del todo (hallazgo de Diego).
+  await getCreds(projectId);
+
+  const nuevoSecreto = data.consumer_secret ? encrypt(data.consumer_secret) : null;
+  const nuevaAppPassword = data.wp_app_password ? encrypt(data.wp_app_password) : null;
   const { rows } = await query(
     `INSERT INTO wc_credentials (
         project_id, store_url, consumer_key, consumer_secret,
+        consumer_secret_encrypted, consumer_secret_iv, consumer_secret_auth_tag,
         active, auto_sync_enabled, sync_interval_minutes, default_currency,
         wp_user, wp_app_password,
+        wp_app_password_encrypted, wp_app_password_iv, wp_app_password_auth_tag,
         source_strategy, cpt_endpoints,
         scraper_enabled, scrape_strategy, section_keywords,
         field_mapping
      )
      VALUES (
-        $1, $2, $3, $4,
-        COALESCE($5, true), COALESCE($6, false), COALESCE($7, 30), COALESCE($8, 'EUR'),
-        $9, $10,
-        COALESCE($11, 'wc_only'), COALESCE($12, '[]'::jsonb),
-        COALESCE($13, false), COALESCE($14, 'plain_text'), $15,
-        $16::jsonb
+        $1, $2, $3, '',
+        $4, $5, $6,
+        COALESCE($7, true), COALESCE($8, false), COALESCE($9, 30), COALESCE($10, 'EUR'),
+        $11, '',
+        $12, $13, $14,
+        COALESCE($15, 'wc_only'), COALESCE($16, '[]'::jsonb),
+        COALESCE($17, false), COALESCE($18, 'plain_text'), $19,
+        $20::jsonb
      )
      ON CONFLICT (project_id) DO UPDATE
        SET store_url = EXCLUDED.store_url,
            consumer_key = EXCLUDED.consumer_key,
-           consumer_secret = CASE WHEN EXCLUDED.consumer_secret = '' THEN wc_credentials.consumer_secret ELSE EXCLUDED.consumer_secret END,
+           consumer_secret = '',
+           consumer_secret_encrypted = CASE WHEN EXCLUDED.consumer_secret_encrypted IS NULL THEN wc_credentials.consumer_secret_encrypted ELSE EXCLUDED.consumer_secret_encrypted END,
+           consumer_secret_iv = CASE WHEN EXCLUDED.consumer_secret_encrypted IS NULL THEN wc_credentials.consumer_secret_iv ELSE EXCLUDED.consumer_secret_iv END,
+           consumer_secret_auth_tag = CASE WHEN EXCLUDED.consumer_secret_encrypted IS NULL THEN wc_credentials.consumer_secret_auth_tag ELSE EXCLUDED.consumer_secret_auth_tag END,
            active = EXCLUDED.active,
            auto_sync_enabled = EXCLUDED.auto_sync_enabled,
            sync_interval_minutes = EXCLUDED.sync_interval_minutes,
            default_currency = EXCLUDED.default_currency,
            wp_user = EXCLUDED.wp_user,
-           wp_app_password = CASE WHEN EXCLUDED.wp_app_password = '' OR EXCLUDED.wp_app_password IS NULL
-                                  THEN wc_credentials.wp_app_password ELSE EXCLUDED.wp_app_password END,
+           wp_app_password = '',
+           wp_app_password_encrypted = CASE WHEN EXCLUDED.wp_app_password_encrypted IS NULL THEN wc_credentials.wp_app_password_encrypted ELSE EXCLUDED.wp_app_password_encrypted END,
+           wp_app_password_iv = CASE WHEN EXCLUDED.wp_app_password_encrypted IS NULL THEN wc_credentials.wp_app_password_iv ELSE EXCLUDED.wp_app_password_iv END,
+           wp_app_password_auth_tag = CASE WHEN EXCLUDED.wp_app_password_encrypted IS NULL THEN wc_credentials.wp_app_password_auth_tag ELSE EXCLUDED.wp_app_password_auth_tag END,
            source_strategy = EXCLUDED.source_strategy,
            cpt_endpoints = EXCLUDED.cpt_endpoints,
            scraper_enabled = EXCLUDED.scraper_enabled,
@@ -74,18 +140,36 @@ export async function upsertCreds(projectId, data) {
      RETURNING *`,
     [
       projectId,
-      data.store_url, data.consumer_key, data.consumer_secret || '',
+      data.store_url, data.consumer_key,
+      nuevoSecreto?.encrypted ?? null, nuevoSecreto?.iv ?? null, nuevoSecreto?.authTag ?? null,
       data.active, data.auto_sync_enabled, data.sync_interval_minutes, data.default_currency,
-      data.wp_user || null, data.wp_app_password || null,
+      data.wp_user || null,
+      nuevaAppPassword?.encrypted ?? null, nuevaAppPassword?.iv ?? null, nuevaAppPassword?.authTag ?? null,
       data.source_strategy, JSON.stringify(data.cpt_endpoints || []),
       data.scraper_enabled, data.scrape_strategy,
       data.section_keywords ? JSON.stringify(data.section_keywords) : null,
       JSON.stringify(DEFAULT_FIELD_MAPPING),
     ]
   );
-  return rows[0];
+  return conSecretosEnClaro(rows[0]);
 }
 export async function deleteCreds(projectId) { await query(`DELETE FROM wc_credentials WHERE project_id = $1`, [projectId]); }
+
+// ¿Hay fila ya? Para distinguir crear/cambiar en el registro sin pagar el
+// coste de getCreds (que descifra y puede migrar la fila).
+export async function existeCreds(projectId) {
+  const { rows } = await query(`SELECT 1 FROM wc_credentials WHERE project_id = $1`, [projectId]);
+  return rows.length > 0;
+}
+
+// Deja anotado el resultado de «Probar conexión» (CRM-ISEIE#844): ni la tarjeta
+// ni el registro necesitan guardar nada más para enseñar el estado.
+export async function registrarPrueba(projectId, { ok, message }) {
+  await query(
+    `UPDATE wc_credentials SET last_test_status = $2, last_test_message = $3, last_test_at = NOW() WHERE project_id = $1`,
+    [projectId, ok ? 'ok' : 'error', message || null]
+  );
+}
 
 export async function listMappings(projectId) {
   const { rows } = await query(`SELECT * FROM wc_field_mappings WHERE project_id = $1 ORDER BY id`, [projectId]);
