@@ -29,7 +29,7 @@ export default function MessageBubble({ message: m, isOwn, onDelete }: Props) {
             {confirming ? (
               <button
                 onClick={() => { onDelete(); setConfirming(false); }}
-                className="w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-[11px] font-bold hover:bg-destructive/80 transition-colors"
+                className="w-6 h-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center text-[11px] font-semibold hover:bg-destructive/80 transition-colors"
                 title="Confirmar eliminar"
               >
                 ?

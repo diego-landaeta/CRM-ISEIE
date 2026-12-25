@@ -452,7 +452,7 @@ export function TaskModal({
           {/* Cabecera */}
           <div className="flex items-center justify-between px-5 py-3.5 border-b border-border bg-muted/30">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 {editando ? `Tarea #${task?.id ?? '…'}` : 'Nueva tarea'}
               </span>
               {editando && (
@@ -1071,7 +1071,7 @@ export function TaskModal({
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
             <div className="w-full max-w-md bg-card border border-border rounded-xl shadow-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-bold text-foreground">Devolver tarea a «En curso»</h3>
+                <h3 className="text-base font-semibold text-foreground">Devolver tarea a «En curso»</h3>
                 <button type="button" onClick={() => setMostrarDialogoDevolver(false)} className="text-muted-foreground hover:text-foreground">
                   <X size={16} />
                 </button>
