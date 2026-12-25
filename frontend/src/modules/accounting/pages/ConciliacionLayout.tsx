@@ -1,7 +1,10 @@
-import { NavLink, Navigate, Outlet } from 'react-router-dom';
+import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { LockKey } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { rutaPermitida } from '@/shared/components/layout/Sidebar';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import { soloLoSuyo } from '@/shared/lib/roles';
 import { cn } from '@/shared/lib/utils';
 import { PESTANAS_CONCILIACION } from '../lib/pestanasConciliacion';
 
@@ -12,11 +15,19 @@ import { PESTANAS_CONCILIACION } from '../lib/pestanasConciliacion';
   barra: Finanzas ya tiene la suya arriba y dos barras seguidas confunden (#79).
 */
 
+/**
+ * «Facturas y cobros» es de administración: el servidor se la niega a quien solo ve lo suyo
+ * (`alcanceComercial`), aunque tenga «Anular y abonar», que desde el 19/11 también es de las gestoras.
+ */
+const esLaDeFacturas = (ruta: string) => ruta.replace(/\/$/, '').endsWith('/conciliacion/facturas');
+export function sinFacturasYCobros(user: unknown) { return soloLoSuyo(user as Parameters<typeof soloLoSuyo>[0]); }
+
 /** Las que puede abrir quien mira. Sin el mapa de permisos aún, todas. */
 function usePestanas() {
   const { can } = usePermission();
-  const { permissions } = useAuth() as { permissions?: Record<string, boolean> | null };
-  return permissions ? PESTANAS_CONCILIACION.filter((p) => rutaPermitida(p.to, can)) : PESTANAS_CONCILIACION;
+  const { permissions, user } = useAuth() as { permissions?: Record<string, boolean> | null; user?: unknown };
+  const suyas = PESTANAS_CONCILIACION.filter((p) => !(esLaDeFacturas(p.to) && sinFacturasYCobros(user)));
+  return permissions ? suyas.filter((p) => rutaPermitida(p.to, can)) : suyas;
 }
 
 /** `/accounting/conciliacion` a secas: la primera pestaña que puede abrir. */
@@ -27,6 +38,14 @@ export function ConciliacionInicio() {
 
 export default function ConciliacionLayout() {
   const pestanas = usePestanas();
+  const { user } = useAuth() as { user?: unknown };
+  const { pathname } = useLocation();
+  if (esLaDeFacturas(pathname) && sinFacturasYCobros(user)) {
+    return (
+      <EmptyState icon={LockKey} title="No tienes acceso a esta pantalla"
+        description="La conciliación de facturas y cobros es de administración." />
+    );
+  }
   return (
     <div>
       {pestanas.length > 1 && (
