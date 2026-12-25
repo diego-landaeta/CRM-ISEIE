@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import {
-  X, ArrowClockwise, CheckCircle, XCircle, WarningCircle,
-  MagicWand, DownloadSimple, Eye,
-} from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import { CheckCircle, XCircle, WarningCircle, Eye } from '@phosphor-icons/react';
+import Dialogo, { PieDialogo } from '@/shared/components/ui/Dialogo';
+import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import { conectoresApi, type Conector, type VistaPrevia } from '../api/connectors.api';
 import { lista } from '@/shared/lib/lista';
@@ -115,170 +113,135 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" onClick={onCerrar}>
-        <div
-          role="dialog" aria-modal="true" aria-label="Probar y mapear"
-          className="w-full max-w-4xl max-h-[92vh] flex flex-col rounded-md border border-border bg-card shadow-sm"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-start justify-between gap-3 px-5 py-3 border-b border-border">
-            <div>
-              <h2 className="text-lg font-semibold">Probar y mapear</h2>
-              <p className="text-sm text-muted-foreground">
-                Qué trae «{conector.label}» y a qué campo del CRM va cada dato.
-              </p>
+    <Dialogo
+      open
+      onClose={onCerrar}
+      bloqueado={guardando}
+      ancho="4xl"
+      titulo="Probar y mapear"
+      ayuda={<>Qué trae «{conector.label}» y a qué campo del CRM va cada dato.</>}
+      pie={(
+        <PieDialogo>
+          {datos && !error && (
+            <span className="mr-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground max-sm:w-full">
+              <CheckCircle size={13} weight="fill" className="text-success" aria-hidden="true" />
+              Conectado. Nada se importa hasta que lo pidas.
+            </span>
+          )}
+          <Button type="button" variant="outline" onClick={onCerrar} disabled={guardando}>Cerrar</Button>
+          <Button type="button" onClick={guardarMapeo} disabled={guardando || !!error || cargando}>
+            {guardando ? 'Guardando…' : 'Guardar el mapeo'}
+          </Button>
+        </PieDialogo>
+      )}
+    >
+      {cargando ? (
+        <p className="p-8 text-center text-sm text-muted-foreground">
+          Conectando con el origen y trayendo una muestra…
+        </p>
+      ) : error ? (
+        <div className="rounded-md border border-destructive/30 bg-destructive-soft p-4 space-y-1">
+          <p className="flex items-center gap-2 text-sm font-semibold text-destructive-soft-foreground">
+            <XCircle size={15} weight="fill" /> No se pudo conectar
+          </p>
+
+          <p className="text-xs text-muted-foreground">{error}</p>
+          <p className="text-xs text-muted-foreground">
+            Suele ser la dirección o las credenciales. Ciérralo, edita el conector y vuelve a probar.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm text-muted-foreground">
+            <strong className="font-semibold tabular-nums text-foreground">{datos?.items_count_total ?? '—'}</strong> elementos en el origen ·{' '}
+            <strong className="font-semibold tabular-nums text-foreground">{campos.length}</strong> campos detectados ·{' '}
+            <strong className="font-semibold tabular-nums text-foreground">{Object.values(mapeo).filter(Boolean).length}</strong> asignados al CRM
+          </p>
+
+          {sinAsignar.length > 0 && (
+            <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm">
+              <WarningCircle size={15} weight="fill" className="text-warning mt-0.5 shrink-0" />                    
+              <span>
+                Falta asignar <strong>{sinAsignar.map((d) => d.label).join(', ')}</strong>.
+                Sin eso la importación no puede crear nada.
+              </span>
             </div>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar"
-              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted shrink-0">
-              <X size={16} />
-            </button>
-          </div>
+          )}
 
-          <div className="flex-1 overflow-y-auto p-5 space-y-4">
-            {cargando ? (
-              <p className="p-8 text-center text-sm text-muted-foreground">
-                Conectando con el origen y trayendo una muestra…
-              </p>
-            ) : error ? (
-              <div className="rounded-md border border-destructive/30 bg-destructive-soft p-4 space-y-1">
-                <p className="flex items-center gap-2 text-sm font-semibold text-destructive-soft-foreground">
-                  <XCircle size={15} weight="fill" /> No se pudo conectar
-                </p>
-
-                <p className="text-xs text-muted-foreground">{error}</p>
+          {/* La tabla de mapeo. Campo del CRM ← campo del origen. */}
+          <div>
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <div>
+                <h3 className="text-sm font-semibold">De dónde sale cada campo</h3>
                 <p className="text-xs text-muted-foreground">
-                  Suele ser la dirección o las credenciales. Ciérralo, edita el conector y vuelve a probar.
+                  Lo que el servidor supo adivinar ya viene marcado. Revísalo.
                 </p>
               </div>
-            ) : (
-              <>
-                {/* Cuanto hay ahi fuera. Es lo primero que se quiere saber. */}
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-md border border-border bg-card shadow-sm p-3">
-                    <p className="text-2xl font-semibold tabular-nums">{datos?.items_count_total ?? '—'}</p>
-                    <p className="text-xs text-muted-foreground">Elementos en el origen</p>
-                  </div>
-                  <div className="rounded-md border border-border bg-card shadow-sm p-3">
-                    <p className="text-2xl font-semibold tabular-nums">{campos.length}</p>
-                    <p className="text-xs text-muted-foreground">Campos detectados</p>
-                  </div>
-                  <div className="rounded-md border border-border bg-card shadow-sm p-3">
-                    <p className="text-2xl font-semibold tabular-nums">
-                      {Object.values(mapeo).filter(Boolean).length}
-                    </p>
-                    <p className="text-xs text-muted-foreground">Asignados al CRM</p>
-                  </div>
-                </div>
-
-                {sinAsignar.length > 0 && (
-                  <div className="flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-sm">
-                    <WarningCircle size={15} weight="fill" className="text-warning mt-0.5 shrink-0" />                    
-                    <span>
-                      Falta asignar <strong>{sinAsignar.map((d) => d.label).join(', ')}</strong>.
-                      Sin eso la importación no puede crear nada.
-                    </span>
-                  </div>
-                )}
-
-                {/* La tabla de mapeo. Campo del CRM ← campo del origen. */}
-                <div>
-                  <div className="flex items-center justify-between gap-3 mb-2">
-                    <div>
-                      <h3 className="text-sm font-semibold">De dónde sale cada campo</h3>
-                      <p className="text-xs text-muted-foreground">
-                        Lo que el servidor supo adivinar ya viene marcado. Revísalo.
-                      </p>
-                    </div>
-                    <button type="button" onClick={() => setVerJson((v) => !v)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
-                      <Eye size={14} /> {verJson ? 'Ocultar el JSON' : 'Ver el JSON de origen'}
-                    </button>
-                  </div>
-
-                  <div className="overflow-x-auto rounded-md border border-border">
-                    <table className="w-full text-sm">
-                      <thead className="bg-muted/50 text-xs text-muted-foreground">
-                        <tr>
-                          <th className="text-left font-medium px-3 py-2 w-[34%]">Campo del CRM</th>
-                          <th className="text-left font-medium px-3 py-2 w-[33%]">Viene de</th>
-                          <th className="text-left font-medium px-3 py-2">Ejemplo</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {destinos.map((d) => {
-                          const origen = mapeo[d.key] || '';
-                          const ejemplo = campos.find((c) => c.path === origen)?.sample;
-                          const sugerido = datos?.sugeridos?.[d.key];
-                          return (
-                            <tr key={d.key} className="border-t border-border align-middle">
-                              <td className="px-3 py-2">
-                                <span className="font-medium">{d.label}</span>
-                                {d.required && <span className="text-destructive ml-0.5">*</span>}
-                                {d.group && (
-                                  <span className="block text-xs text-muted-foreground">{d.group}</span>
-                                )}
-                              </td>
-                              <td className="px-3 py-2">
-                                <select
-                                  value={origen}
-                                  onChange={(e) => setMapeo((p) => ({ ...p, [d.key]: e.target.value }))}
-                                  aria-label={`Origen de ${d.label}`}
-                                  className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background font-mono"
-                                >
-                                  <option value="">— sin asignar —</option>
-                                  {campos.map((c) => (
-                                    <option key={c.path} value={c.path}>
-                                      {c.path}{c.path === sugerido ? '  (sugerido)' : ''}
-                                    </option>
-                                  ))}
-                                </select>
-                              </td>
-                              <td className="px-3 py-2 text-xs text-muted-foreground font-mono">
-                                {origen ? comoTexto(ejemplo) : ''}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {verJson && muestra && (
-                  <div>
-                    <h3 className="text-sm font-semibold mb-1">El primer elemento, tal cual llega</h3>
-                    <pre className="text-[11px] bg-muted rounded-md p-3 overflow-x-auto max-h-64">
-                      {JSON.stringify(muestra, null, 2)}
-                    </pre>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between gap-2 px-5 py-3 border-t border-border">
-            <span className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
-              {datos && !error && (
-                <>
-            <CheckCircle size={13} weight="fill" className="text-success" />
-                  Conectado. Nada se importa hasta que lo pidas.
-                </>
-              )}
-            </span>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={onCerrar}
-                className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
-                Cerrar
-              </button>
-              <button type="button" onClick={guardarMapeo} disabled={guardando || !!error || cargando}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-                <MagicWand size={14} /> {guardando ? 'Guardando…' : 'Guardar el mapeo'}
+              <button type="button" onClick={() => setVerJson((v) => !v)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
+                <Eye size={14} /> {verJson ? 'Ocultar el JSON' : 'Ver el JSON de origen'}
               </button>
             </div>
+
+            <div className="overflow-x-auto border-y border-border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-xs text-muted-foreground">
+                  <tr>
+                    <th className="text-left font-medium px-3 py-2 w-[34%]">Campo del CRM</th>
+                    <th className="text-left font-medium px-3 py-2 w-[33%]">Viene de</th>
+                    <th className="text-left font-medium px-3 py-2">Ejemplo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {destinos.map((d) => {
+                    const origen = mapeo[d.key] || '';
+                    const ejemplo = campos.find((c) => c.path === origen)?.sample;
+                    const sugerido = datos?.sugeridos?.[d.key];
+                    return (
+                      <tr key={d.key} className="border-t border-border align-middle">
+                        <td className="px-3 py-2">
+                          <span className="font-medium">{d.label}</span>
+                          {d.required && <span className="text-destructive ml-0.5">*</span>}
+                          {d.group && (
+                            <span className="block text-xs text-muted-foreground">{d.group}</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <select
+                            value={origen}
+                            onChange={(e) => setMapeo((p) => ({ ...p, [d.key]: e.target.value }))}
+                            aria-label={`Origen de ${d.label}`}
+                            className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background font-mono"
+                          >
+                            <option value="">— sin asignar —</option>
+                            {campos.map((c) => (
+                              <option key={c.path} value={c.path}>
+                                {c.path}{c.path === sugerido ? '  (sugerido)' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2 text-xs text-muted-foreground font-mono">
+                          {origen ? comoTexto(ejemplo) : ''}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </div>
-    </Portal>
+
+          {verJson && muestra && (
+            <div>
+              <h3 className="text-sm font-semibold mb-1">El primer elemento, tal cual llega</h3>
+              <pre className="text-[11px] bg-muted rounded-md p-3 overflow-x-auto max-h-64">
+                {JSON.stringify(muestra, null, 2)}
+              </pre>
+            </div>
+          )}
+        </>
+      )}
+    </Dialogo>
   );
 }

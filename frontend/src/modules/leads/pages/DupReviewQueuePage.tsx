@@ -8,6 +8,10 @@ import { toast } from '@/shared/hooks/useToast';
 // El recorrido guiado de la pantalla (#619, tanda G).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import Chip from '@/shared/components/ui/Chip';
 import { Button } from '@/shared/components/ui/button';
@@ -174,15 +178,12 @@ export default function DupReviewQueuePage() {
                   </p>
                   <p className="text-xs text-tenue">Llegó: {fmtDate(it.created_at)}</p>
                   <p className="mt-1 text-xs">
-                    Match por: {it.match_by_email && <span className="font-semibold">email</span>}{it.match_by_email && it.match_by_phone ? ' + ' : ''}{it.match_by_phone && <span className="font-semibold">teléfono</span>}
+                    Coincide en: {it.match_by_email && <span className="font-semibold">correo</span>}{it.match_by_email && it.match_by_phone ? ' + ' : ''}{it.match_by_phone && <span className="font-semibold">teléfono</span>}
                   </p>
                 </div>
 
-                {/* Flecha */}
-                <div className="pt-6 text-2xl text-tenue max-sm:hidden" aria-hidden="true">≈</div>
-
                 {/* Lado original */}
-                <div className="min-w-0 flex-1 max-sm:border-t max-sm:border-border/60 max-sm:pt-3">
+                <div className="min-w-0 flex-1 max-sm:border-t max-sm:border-border/60 max-sm:pt-3 sm:border-l sm:border-border/60 sm:pl-4">
                   <div className="mb-2 flex items-center gap-2">
                     <CheckCircle size={16} weight="regular" aria-hidden="true" className="text-success" />
                     <h3 className="text-sm font-semibold">Original #{it.original_lead_id || '?'}</h3>
@@ -212,7 +213,7 @@ export default function DupReviewQueuePage() {
                     <X size={14} aria-hidden="true" /> Descartar
                   </Button>
                   <button onClick={() => navigate(`/leads/${it.lead_id}`)} className="ml-auto text-xs font-medium text-primary hover:underline">
-                    Ver ficha del nuevo →
+                    Ver ficha del nuevo
                   </button>
                 </div>
               )}
@@ -235,28 +236,19 @@ export default function DupReviewQueuePage() {
         )}
       </Suspense>
 
-      {/* Dialog rechazar */}
-      {rejectFor && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setRejectFor(null)} />
-          <div className="relative w-full max-w-md space-y-3 rounded-lg border border-border bg-card p-5 shadow-lg">
-            <h3 className="font-semibold">Descartar lead #{rejectFor.lead_id}</h3>
-            <p className="text-xs text-muted-foreground">El prospecto se marcará como eliminado (soft-delete). Si es un error puedes restaurarlo después desde Papelera.</p>
-            <div>
-              <label className="mb-1 block text-xs text-muted-foreground">Motivo (opcional)</label>
-              <textarea value={rejectNotas} onChange={(e) => setRejectNotas(e.target.value)} rows={3}
-                placeholder="Ej: claramente es spam / prospecto duplicado de prueba / etc."
-                className="w-full resize-none rounded-[7px] border border-border bg-card px-3 py-2 text-sm placeholder:text-tenue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40" />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setRejectFor(null)}>Cancelar</Button>
-              <Button variant="destructive" onClick={reject} disabled={busyId === rejectFor.id}>
-                {busyId === rejectFor.id ? 'Descartando…' : 'Descartar'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Dialogo
+        open={!!rejectFor}
+        onClose={() => setRejectFor(null)}
+        bloqueado={!!rejectFor && busyId === rejectFor.id}
+        titulo={`Descartar prospecto #${rejectFor?.lead_id ?? ''}`}
+        ayuda="Va a la papelera. Desde ahí se puede recuperar."
+        accion={{ texto: rejectFor && busyId === rejectFor.id ? 'Descartando…' : 'Descartar', tono: 'peligro', disabled: !!rejectFor && busyId === rejectFor.id, onClick: reject }}
+      >
+        <Field label="Motivo" htmlFor="descartar-motivo">
+          <textarea id="descartar-motivo" value={rejectNotas} onChange={(e) => setRejectNotas(e.target.value)} rows={3}
+            placeholder="Opcional" className={cn(inputClass, 'h-auto resize-none py-2')} />
+        </Field>
+      </Dialogo>
     </Pantalla>
   );
 }
