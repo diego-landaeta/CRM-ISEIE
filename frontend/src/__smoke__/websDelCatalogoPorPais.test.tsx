@@ -49,7 +49,7 @@ describe('WebsDelCatalogo', () => {
     expect(await screen.findByText('ie.iseie.com')).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith('/woocommerce/webs-catalogo', { params: { projectId: 10 } });
     expect(screen.getByText(/IE · Irlanda/)).toBeInTheDocument();
-    expect(screen.getByText('96 programa(s)')).toBeInTheDocument();
+    expect(screen.getByText('96 programas')).toBeInTheDocument();
     expect(screen.getByText(/96 leídos/)).toBeInTheDocument();
     // El paso a paso, en la propia pantalla.
     expect(screen.getByText(/Países por subdominio/, { selector: 'strong' })).toBeInTheDocument();
