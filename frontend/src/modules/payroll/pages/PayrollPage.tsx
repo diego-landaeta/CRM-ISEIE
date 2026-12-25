@@ -168,7 +168,7 @@ function PlansTab({ project, ambito, deUnCampus }: TabProps) {
           <div data-recorrido="nominas-anadir">
           <Select<string>
             value=""
-            onChange={(v) => { if (v) setEditing({ user_id: parseInt(v), modo_fijo: '', modo_horas: '', modo_comisiones: false, active: true }); }}
+            onChange={(v) => { if (v) setEditing({ user_id: parseInt(v), modo_fijo: null, modo_horas: null, modo_comisiones: false, active: true }); }}
             options={[
               { value: '', label: 'Añadir plan a usuario...' },
               ...usersWithoutPlan.map(u => ({ value: String(u.id), label: u.nombre })),

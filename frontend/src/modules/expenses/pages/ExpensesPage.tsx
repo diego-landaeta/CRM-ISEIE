@@ -1,7 +1,7 @@
 import Dialogo from '@/shared/components/ui/Dialogo';
 import Field from '@/shared/components/ui/Field';
 import { cn } from '@/shared/lib/utils';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   expensesApi, MANUAL_CATEGORIES, AUTO_CATEGORIES, CATEGORY_LABELS,
@@ -200,9 +200,12 @@ export default function ExpensesPage() {
   useEffect(() => { load(); }, [clave, page]);
   useEffect(() => { setPage(1); }, [clave]);
 
-  // La búsqueda espera a que se deje de escribir.
+  // La búsqueda espera a que se deje de escribir. Al saltar mira los filtros de ESE momento: con los
+  // de cuando se escribió, «Quitar filtros» y elegir otro enseguida borraba el recién elegido.
+  const alDia = useRef({ q: filtros.q, poner: setFiltros });
+  alDia.current = { q: filtros.q, poner: setFiltros };
   useEffect(() => {
-    const t = setTimeout(() => { if (busqueda !== filtros.q) setFiltros({ q: busqueda }); }, 350);
+    const t = setTimeout(() => { if (busqueda !== alDia.current.q) alDia.current.poner({ q: busqueda }); }, 350);
     return () => clearTimeout(t);
   }, [busqueda]);
 
