@@ -30,6 +30,7 @@ import {
   CreditCard, EnvelopeSimple, CheckCircle, WarningCircle, Eye, EyeSlash,
   ArrowSquareOut, FloppyDisk, PlugsConnected, Trash, Question, GraduationCap,
   LinkSimple, MinusCircle, Copy,
+  Warning,
 } from '@phosphor-icons/react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────
@@ -349,7 +350,7 @@ function StripeCard({ projectId }: { projectId: number }) {
         {showHelp && (
           <div className="rounded-md border border-border bg-muted/30 p-3 text-xs space-y-3">
             <div>
-              <p className="font-semibold mb-1">📋 Resumen — qué hace y qué no</p>
+              <p className="font-semibold mb-1">Resumen — qué hace y qué no</p>
               <ul className="list-disc list-inside space-y-0.5 pl-1 text-muted-foreground">
                 <li><strong>Al guardar:</strong> sólo se valida (1 request a <code className="px-1 rounded bg-card">/v1/balance</code>) y se cifra en DB. No baja datos.</li>
                 <li><strong>Proyectos IA:</strong> el dashboard hace live fetch de MRR, suscripciones, cobros fallidos.</li>
@@ -358,7 +359,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <div>
-              <p className="font-semibold mb-1">🔑 Paso 1 — Sacar el access token</p>
+              <p className="font-semibold mb-1">Paso 1 — Sacar el access token</p>
               <ol className="list-decimal list-inside space-y-1 pl-1 text-muted-foreground">
                 <li>Entra a <a href="https://dashboard.stripe.com/apikeys" target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">dashboard.stripe.com/apikeys <ArrowSquareOut size={10} weight="bold" /></a></li>
                 <li><strong>Lo recomendado:</strong> «Create restricted key». Marca <strong>Read</strong> en <em>Charges</em> y en <em>Balance</em>, y deja todo lo demás en <em>None</em>. Sale una <code className="px-1 rounded bg-card">rk_live_…</code>.</li>
@@ -369,7 +370,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <div>
-              <p className="font-semibold mb-1">🔔 Paso 2 — Webhook</p>
+              <p className="font-semibold mb-1">Paso 2 — Webhook</p>
               <ol className="list-decimal list-inside space-y-1 pl-1 text-muted-foreground">
                 <li>En Stripe → <strong>Developers</strong> → <strong>Webhooks</strong> → <strong>"Add endpoint"</strong>.</li>
                 <li>URL del endpoint:<br/><code className="px-1 rounded bg-card text-[10px] break-all">{urlWebhook(projectId)}</code>
@@ -389,7 +390,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <div>
-              <p className="font-semibold mb-1">🔄 Paso 3 — Cómo se cruzan los datos con el CRM</p>
+              <p className="font-semibold mb-1">Paso 3 — Cómo se cruzan los datos con el CRM</p>
               <ul className="list-disc list-inside space-y-0.5 pl-1 text-muted-foreground">
                 <li><strong>Por consulta (lo normal):</strong> cada cinco minutos el CRM pide a Stripe los cargos nuevos con el access token. No hace falta nada más.</li>
                 <li><strong>Por webhook (opcional):</strong> Stripe envía el evento → el CRM verifica la firma con el Signing Secret. Solo ahorra la espera.</li>
@@ -400,7 +401,7 @@ function StripeCard({ projectId }: { projectId: number }) {
             </div>
 
             <p className="text-amber-700 dark:text-amber-400 pt-1 border-t border-border/50">
-              <strong>⚠ Seguridad:</strong> nunca compartas la <code className="px-1 rounded bg-card">sk_live_…</code> por chat o email. Si se filtra, rotala desde el dashboard de Stripe.
+              <strong><Warning size={12} weight="bold" aria-hidden="true" className="inline -mt-0.5 mr-1" />Seguridad:</strong> nunca compartas la <code className="px-1 rounded bg-card">sk_live_…</code> por chat o email. Si se filtra, rotala desde el dashboard de Stripe.
             </p>
           </div>
         )}

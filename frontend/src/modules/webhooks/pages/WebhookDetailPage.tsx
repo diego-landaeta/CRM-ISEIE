@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   ArrowLeft, Copy, FloppyDisk, Power, Users, GraduationCap, Trash,
+  Envelope,
 } from '@phosphor-icons/react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
@@ -296,7 +297,7 @@ export default function WebhookDetailPage() {
       {mailhookUrl && (
         <section className="bg-card border border-border rounded-2xl p-4 space-y-3">
           <h3 className="text-sm font-bold uppercase text-muted-foreground flex items-center gap-2">
-            📧 Endpoint del mailhook (email entrante)
+            <Envelope size={14} weight="bold" aria-hidden="true" />Endpoint del mailhook (email entrante)
           </h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{mailhookUrl}</code>

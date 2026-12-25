@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
 import client from '@/shared/api/client';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import { PlugsConnected, Plus, Copy, Trash, X } from '@phosphor-icons/react';
+import { PlugsConnected, Plus, Copy, Trash, X, Paperclip } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import { copyToClipboard } from '@/shared/lib/clipboard';
@@ -388,7 +388,7 @@ function PayloadTree({ obj, path, onSelect, mapping }: PayloadTreeProps) {
         className={`text-left px-1.5 py-0.5 rounded text-[11px] font-mono hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40 ${usedAs ? 'bg-success-soft text-success-soft-foreground' : ''}`}
         title={usedAs ? `Mapeado a: ${usedAs}` : 'Click para mapear'}
       >
-        📎 archivo{obj.nombre ? `: ${String(obj.nombre).slice(0, 60)}` : ''}{usedAs && ` ← ${usedAs}`}
+        <Paperclip size={11} weight="bold" aria-hidden="true" className="inline -mt-0.5 mr-1" />archivo{obj.nombre ? `: ${String(obj.nombre).slice(0, 60)}` : ''}{usedAs && ` ← ${usedAs}`}
       </button>
     );
   }

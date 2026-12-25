@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FloppyDisk, ArrowsClockwise } from '@phosphor-icons/react';
+import { FloppyDisk, ArrowsClockwise, PaintBrush } from '@phosphor-icons/react';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useAuth } from '@/contexts/AuthContext';
 import PageHeader from '@/shared/components/ui/PageHeader';
@@ -171,7 +171,7 @@ export default function InvoicingConfigPage() {
         subtitle={`Defaults y numeración correlativa — ${activeProject?.nombre || ''}`}
         actions={(
           <Link to={`${invBase}/facturas/plantillas`} className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
-            🎨 Diseñador de facturas
+            <PaintBrush size={14} weight="bold" aria-hidden="true" />Diseñador de facturas
           </Link>
         )}
       />
