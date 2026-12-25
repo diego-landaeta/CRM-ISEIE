@@ -18,6 +18,9 @@
        Integraciones › Moodle o, de serie, con `MOODLE_ROLES_TUTORA` (`esRolExtraDeTutora`,
        CRM-ISEIE#1001): en ISEIE las redactoras son «Gestor» (`manager`), y así lo decide cada
        campus y no este fichero (Diego, 24/11).
+       Y, de serie en todos los campus, «Tutor redactor» (`tutorredactor`, el rol que crea
+       el plugin local_crm: CRM-ISEIE#962 / CRM#1349, Campus-Moodle#32): es el de quien
+       solo redacta, sin calificar. Cuenta aquí, pero no como tutora (`esRolDeRedactora`).
 
   Aquí se COMPRUEBA, campus a campus y curso a curso, sin escribir nada en Moodle ni en
   el CRM. «Los cursos que redacta» son sus productos (colaboración activa, curso
@@ -38,7 +41,7 @@ import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 import {
   usuarioPor, usuarioPorCorreo, cuentaDelCampus, cursosDe, matriculadosDe, urlDelCampus, MoodleError,
-  esRolExtraDeTutora,
+  esRolExtraDeTutora, esRolDeRedactora,
 } from '../../shared/services/moodle.client.js';
 import { campusDelTutor, conexionDelCampus } from './tutor.campus.js';
 
@@ -48,13 +51,15 @@ export const ROL_DE_REDACTORA = 'editingteacher';
 const ROL_SIN_EDICION = 'teacher';
 
 /**
- * El estado de un curso en el que ya está matriculada, según sus roles en él. Cuenta como
- * profesora con «Profesor» o con uno de los roles añadidos del campus (ISEIE: `manager`,
+ * El estado de un curso en el que ya está matriculada, según sus roles en él. Está lista
+ * («profesora») con «Profesor», con «Tutor redactor» (`tutorredactor`, de serie en todos los
+ * campus, CRM-ISEIE#962) o con uno de los roles añadidos del campus (ISEIE: `manager`,
  * «Gestor»), los mismos que «Mi campus» ya cuenta como tutora. `fuente`: la conexión del
  * campus o un entorno (`esRolExtraDeTutora`).
  */
 export const estadoPorRoles = (roles, fuente = process.env) => {
-  if (roles.includes(ROL_DE_REDACTORA) || roles.some((r) => esRolExtraDeTutora(r, fuente))) return 'profesora';
+  if (roles.includes(ROL_DE_REDACTORA) || roles.some(esRolDeRedactora)
+    || roles.some((r) => esRolExtraDeTutora(r, fuente))) return 'profesora';
   if (roles.includes(ROL_SIN_EDICION)) return 'sin_edicion';
   return 'otro_rol';
 };

@@ -139,6 +139,10 @@ export default function RolesDeTutoraMoodle({ projectId }: { projectId: number }
           (por ejemplo «Gestor») para que quien los tenga cuente como tutora en el CRM: Mi campus, Consultas y Tutores.
           Un rol añadido nunca cuenta como alumno y no ve todos los grupos.
         </p>
+        <p className="text-xs text-muted-foreground" data-testid="moodle-roles-redactor">
+          «Tutor redactor» (<code>tutorredactor</code>, el que crea el plugin del CRM) no hace falta añadirlo: vale siempre para
+          redactar el curso, pero no para corregir ni para las consultas de los alumnos.
+        </p>
       </div>
 
       {cargando && !datos && <p className="text-xs text-muted-foreground">Cargando los roles…</p>}

@@ -824,8 +824,30 @@ export function esRolExtraDeTutora(rol, fuente = process.env) {
   return rolesAnadidos(fuente).includes(rol);
 }
 
+/**
+ * «Tutor redactor» (`tutorredactor`), el rol que crea el plugin local_crm en cada campus
+ * (Campus-Moodle#32; CRM#1349 / CRM-ISEIE#962): edita las secciones y los recursos del curso
+ * que redacta, pero no califica ni matricula. El CRM lo reconoce DE SERIE, sin
+ * `MOODLE_ROLES_TUTORA` ni nada guardado en Integraciones, y SOLO para la redacción:
+ *
+ *   · cuenta como «lista» en la redacción en Moodle (`tutor.redaccion.js`), en su ficha y en
+ *     su «Mi campus»;
+ *   · deja vincular su cuenta del campus (`tutor.campus.js`), que es lo que lee la redacción;
+ *   · es del equipo del curso: nunca cuenta como alumno (`ROLES_DE_EQUIPO`).
+ *
+ * NO es `esRolDeTutora`: no corrige desde el CRM, no le llegan las consultas de los alumnos
+ * ni sale entre las profesoras del curso. El CRM corrige con el token del campus: si este rol
+ * contara como tutora, una redactora podría calificar desde el CRM aunque en Moodle no pueda.
+ * Quien redacta y además da clase tiene los dos roles en el curso, y se suman. Si un campus
+ * quiere que cuente también como tutora, lo añade en Integraciones › Moodle, como cualquier otro.
+ */
+export const ROL_TUTOR_REDACTOR = 'tutorredactor';
+
+/** ¿Es el rol de redactora de serie («Tutor redactor»)? Ver `ROL_TUTOR_REDACTOR`. */
+export const esRolDeRedactora = (rol) => rol === ROL_TUTOR_REDACTOR;
+
 /** Roles (nombre corto) del equipo del curso: quien tiene uno de estos no es alumno. */
-export const ROLES_DE_EQUIPO = new Set(['editingteacher', 'teacher', 'manager', 'coursecreator']);
+export const ROLES_DE_EQUIPO = new Set(['editingteacher', 'teacher', 'manager', 'coursecreator', ROL_TUTOR_REDACTOR]);
 
 /**
  * ¿Es alumno del curso? Quien tiene algún rol que no es del equipo, aunque no se llame

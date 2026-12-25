@@ -48,6 +48,14 @@ function Estado({ c }: { c: CursoMoodleDelTutor }) {
       </span>
     );
   }
+  if (!c.cuenta_como_tutora && c.solo_redacta) {
+    // «Tutor redactor» (CRM-ISEIE#962): está bien dada de alta para redactar; no corrige ni atiende consultas.
+    return (
+      <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${VERDE}`}>
+        <CheckCircle size={12} weight="fill" aria-hidden /> Cuenta para redactar
+      </span>
+    );
+  }
   return c.cuenta_como_tutora ? (
     <span className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${VERDE}`}>
       <CheckCircle size={12} weight="fill" aria-hidden /> Cuenta como tutora
