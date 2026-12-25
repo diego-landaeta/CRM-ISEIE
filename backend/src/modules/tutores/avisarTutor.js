@@ -90,6 +90,20 @@ export function cuentaAFacturar(comision) {
   return { base, iva, retencion, total: dosDecimales(base + iva - retencion) };
 }
 
+/**
+ * La cuenta que pintan las pantallas (CRM#164): Comisiones de tutores y «Mis
+ * cursos». Sale de aquí, con los porcentajes, para que el frontal no la rehaga
+ * —antes estaba escrita dos veces y coincidían por las pruebas—. Sobre lo que
+ * se le debe de la fila (`pendiente`), como el correo.
+ */
+export function cuentaDeLaFila(fila) {
+  return {
+    ...cuentaAFacturar(Number(fila?.pendiente) || 0),
+    iva_pct: IVA_PCT,
+    retencion_pct: RETENCION_PCT,
+  };
+}
+
 /** Varias cuentas (una por empresa), sumadas línea a línea: el total es lo que suman las facturas. */
 export function sumarCuentas(cuentas = []) {
   const s = (k) => dosDecimales(cuentas.reduce((a, c) => a + Number(c[k] || 0), 0));

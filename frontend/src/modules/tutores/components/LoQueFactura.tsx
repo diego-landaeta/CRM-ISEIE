@@ -14,20 +14,28 @@
 
   Vive aquí, y no dentro de la pantalla de Comisiones, porque lo ven dos: quien
   paga —en la fila del cobro— y el propio tutor en «Mis cursos». Diego: «el
-  tutor debe ver ese cuadro de él y sus recaudos». Y es lo que hay que meter en
-  el correo de «Avisar tutor» cuando se haga.
+  tutor debe ver ese cuadro de él y sus recaudos».
+
+  LA CUENTA LA HACE EL SERVIDOR (CRM#164, Diego 08/12). Aquí solo se pinta: el
+  resumen de comisiones trae en cada fila la `cuenta`, hecha con
+  `cuentaAFacturar` de `avisarTutor.js`, la misma que lleva el correo de
+  «Avisar al tutor». Antes estaba escrita aquí otra vez y las dos coincidían
+  por las pruebas, no porque salieran del mismo sitio.
 */
 
 import { CheckCircle } from '@phosphor-icons/react';
+import type { CuentaDeLaFila, ResumenComision } from '../api/tutores.api';
 
-const IVA = 0.21;
-const IRPF = 0.15;
 const dos = (n: number) => Math.round(n * 100) / 100;
 
-export function loQueFactura(base: number) {
-  const iva = dos(base * IVA);
-  const retencion = dos(base * IRPF);
-  return { base: dos(base), iva, retencion, total: dos(dos(base) + iva - retencion) };
+/**
+ * La cuenta del mes en «Mis cursos»: la de la fila de ese mes del resumen.
+ * Un tutor tiene una por mes; si llegan varias (quien no es tutor y ve las de
+ * todos), ninguna es «la suya» y no se pinta ninguna.
+ */
+export function cuentaDelMes(resumen: ResumenComision[] | null | undefined, periodo: string) {
+  const delMes = (resumen || []).filter((r) => r.periodo === periodo);
+  return delMes.length === 1 ? delMes[0].cuenta ?? null : null;
 }
 
 const euros = (n: number) =>
@@ -94,16 +102,17 @@ export function textoTodoPagado(r: NonNullable<ReturnType<typeof todoPagadoDelMe
 }
 
 export default function LoQueFactura({
-  base, titulo = 'Lo que tiene que facturar', className = '', comisiones,
+  cuenta, titulo = 'Lo que tiene que facturar', className = '', comisiones,
 }: {
-  base: number;
+  /** La cuenta del servidor (`cuenta` de la fila del resumen). Se pinta tal cual. */
+  cuenta: CuentaDeLaFila | null | undefined;
   titulo?: string;
   className?: string;
   /** Las comisiones del mes. Con ellas, un mes ya pagado lo dice en vez de
    *  quedarse en blanco. Sin ellas, el comportamiento de siempre. */
   comisiones?: ComisionDelMes[];
 }) {
-  if (!(base > 0)) {
+  if (!cuenta || !(cuenta.base > 0)) {
     const pagado = todoPagadoDelMes(comisiones);
     if (!pagado) return null;
     return (
@@ -118,7 +127,7 @@ export default function LoQueFactura({
       </div>
     );
   }
-  const f = loQueFactura(base);
+  const f = cuenta;
   return (
     <div className={`rounded-md border border-border bg-muted/30 p-3 ${className}`}>
       <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">{titulo}</p>
@@ -128,11 +137,11 @@ export default function LoQueFactura({
           <dd className="tabular-nums font-semibold">{euros(f.base)}</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">+ IVA (21 %)</dt>
+          <dt className="text-muted-foreground">+ IVA ({f.iva_pct} %)</dt>
           <dd className="tabular-nums">{euros(f.iva)}</dd>
         </div>
         <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">− retención IRPF (15 %)</dt>
+          <dt className="text-muted-foreground">− retención IRPF ({f.retencion_pct} %)</dt>
           <dd className="tabular-nums">−{euros(f.retencion)}</dd>
         </div>
         <div className="flex justify-between gap-4 border-t border-border pt-1 mt-1">
@@ -141,8 +150,8 @@ export default function LoQueFactura({
         </div>
       </dl>
       <ul className="mt-2 space-y-0.5 text-[11px] text-muted-foreground">
-        <li>— Comisión sujeta a IVA (21 %).</li>
-        <li>— Retención de IRPF orientativa: cada profesional aplica la suya; el 15 % es la más común.</li>
+        <li>— Comisión sujeta a IVA ({f.iva_pct} %).</li>
+        <li>— Retención de IRPF orientativa: cada profesional aplica la suya; el {f.retencion_pct} % es la más común.</li>
       </ul>
     </div>
   );

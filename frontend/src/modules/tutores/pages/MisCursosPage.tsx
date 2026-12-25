@@ -8,7 +8,7 @@ import { tieneRol, ROLES_DE_TUTOR, soloEsTutorRedactor } from '@/shared/lib/role
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
-import LoQueFactura from '../components/LoQueFactura';
+import LoQueFactura, { cuentaDelMes } from '../components/LoQueFactura';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import {
   tutoresApi, type Colaboracion, type ResumenComision, type ComisionReal, type CursoFicha,
@@ -239,7 +239,8 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           tutor debe ver ese cuadro de él y sus recaudos». */}
       {/* Con el mes ya pagado dice «Todo pagado» en vez de no enseñar nada,
           que parecia un fallo: le paso a Sara en septiembre (Diego, 13/10). */}
-      <LoQueFactura base={pendiente} titulo="Lo que tienes que facturar" comisiones={comisiones} />
+      {/* La cuenta, la del servidor para ese mes (CRM#164): la misma del correo. */}
+      <LoQueFactura cuenta={cuentaDelMes(historico, periodo)} titulo="Lo que tienes que facturar" comisiones={comisiones} />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div className="bg-card border border-border rounded-lg p-4">
