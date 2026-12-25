@@ -51,6 +51,9 @@ function generateRefreshToken() {
   return crypto.randomBytes(40).toString('hex');
 }
 
+// Lo que sigue valiendo un token de renovación después de rotarlo (#1602).
+export const MARGEN_ROTACION_S = 30;
+
 function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
@@ -142,8 +145,10 @@ export async function refresh(refreshToken) {
   const projects = await authModel.getUserProjects(user.id, user.role);
   const activeProjectId = projects.length > 0 ? projects[0].id : null;
 
-  // Revocar token viejo y generar uno nuevo (rotacion)
-  await authModel.revokeRefreshToken(tokenHash);
+  // Rotación con margen (#1602): el viejo vale MARGEN_ROTACION_S segundos más y luego caduca.
+  // Revocarlo en el acto cerraba la sesión con dos pestañas, dos recargas seguidas o un corte
+  // de red justo al renovar. Cerrar sesión y cambiar la contraseña siguen revocando de golpe.
+  await authModel.retireRefreshToken(tokenHash, MARGEN_ROTACION_S);
   const newRefreshToken = generateRefreshToken();
   const newRefreshTokenHash = hashToken(newRefreshToken);
 
