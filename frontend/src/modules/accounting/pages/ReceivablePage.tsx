@@ -37,6 +37,8 @@ function formatEuros(n: unknown) {
 // sigue cuadrando al céntimo, que es dinero pendiente de cobro.
 const fmt = (n: number) => formatEuros(n);
 const fmt0 = fmt;
+/** Para la casilla del calendario en el móvil: «250 €», «1,2k», «988k». */
+const corto = (n: number) => (Math.abs(n) < 1000 ? fmt(n) : `${(n / 1000).toLocaleString('es-ES', { maximumFractionDigits: Math.abs(n) < 10000 ? 1 : 0 })}k`);
 function formatDate(d: string | null) { return d ? new Date(d + (String(d).length <= 10 ? 'T00:00:00' : '')).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'; }
 // Fecha local YYYY-MM-DD sin desfase de huso.
 function ymd(dt: Date) { return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
@@ -279,8 +281,12 @@ export default function ReceivablePage() {
                   <div className={`text-xs font-semibold ${esHoy ? 'text-primary' : ''}`}>{c.date.getDate()}</div>
                   {b && (
                     <div className="mt-0.5 space-y-0.5">
-                      <div className={`text-xs font-semibold tabular-nums leading-tight ${b.vencidas ? 'text-destructive' : 'text-foreground'}`}>{fmt0(b.total)}</div>
-                      <div className="text-xs text-muted-foreground">{b.count} cobro{b.count !== 1 ? 's' : ''}</div>
+                      <div className={`text-xs font-semibold tabular-nums leading-tight ${b.vencidas ? 'text-destructive' : 'text-foreground'}`}>
+                        <span className="max-sm:hidden">{fmt0(b.total)}</span>
+                        {/* En el móvil la casilla mide 38 px: de mil en adelante, abreviado; entero, al abrir el día. */}
+                        <span className="whitespace-nowrap text-[11px] sm:hidden">{corto(b.total)}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{b.count}<span className="max-sm:sr-only"> cobro{b.count !== 1 ? 's' : ''}</span></div>
                     </div>
                   )}
                 </button>
