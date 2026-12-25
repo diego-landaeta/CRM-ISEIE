@@ -378,7 +378,7 @@ export default function ExpensesPage() {
                   <th className="text-left px-5 py-2.5 font-medium">Concepto</th>
                   <th className="text-left px-5 py-2.5 font-medium">Categoría</th>
                   <th className="whitespace-nowrap text-left px-5 py-2.5 font-medium">De quién</th>
-                  <th className="text-center px-2 py-2.5 font-bold" title="Comprobante adjunto">Adjunto</th>
+                  <th className="text-center px-2 py-2.5 font-semibold" title="Comprobante adjunto">Adjunto</th>
                   <th className="text-right px-5 py-2.5 font-medium">Importe</th>
                   <th className="pl-5 pr-6 py-2.5"><span className="sr-only">Acciones</span></th>
                 </tr>
