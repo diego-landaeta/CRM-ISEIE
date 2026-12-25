@@ -8,13 +8,14 @@
 // (`backend/src/modules/leads/programa.js`).
 
 import { useCallback, useEffect, useState } from 'react';
-import { Globe, Plus, Trash, ArrowsClockwise, FloppyDisk, Warning } from '@phosphor-icons/react';
+import { Plus, Trash, ArrowsClockwise, FloppyDisk, Warning } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { nombreDelPais } from '@/shared/lib/paises';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 export interface WebCatalogo {
   id: number;
@@ -136,7 +137,7 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
   }
 
   async function quitar(w: WebCatalogo) {
-    if (!confirm(`¿Quitar ${w.host}? Sus ${w.productos} programa(s) pasan a inactivos (no se borran).`)) return;
+    if (!confirm(`¿Quitar ${w.host}? ${Number(w.productos) === 1 ? 'Su programa pasa a inactivo (no se borra)' : `Sus ${w.productos} programas pasan a inactivos (no se borran)`}.`)) return;
     try {
       await client.delete(`/woocommerce/webs-catalogo/${w.id}?projectId=${projectId}`);
       toast({ title: 'Web quitada', description: w.host });
@@ -147,11 +148,10 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
   }
 
   return (
-    <section className="bg-card border border-border rounded-2xl p-5 w-full space-y-4" aria-label="Otras webs del catálogo">
+    <section className="w-full space-y-4 border-b border-border bg-card px-4 py-5 lg:px-6" aria-label="Otras webs del catálogo">
       <div className="flex items-start gap-2">
-        <Globe size={20} weight="duotone" className="text-primary mt-0.5 flex-shrink-0" />
         <div>
-          <h3 className="font-semibold">Otras webs del catálogo (por país)</h3>
+          <h3 className="text-sm font-semibold">Otras webs del catálogo (por país)</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             La web de arriba{principal ? <> (<code>{principal}</code>)</> : null} es la principal, sin país.
             Aquí van las webs del mismo campus en otros países o idiomas, para que el CRM reconozca el programa
@@ -160,39 +160,42 @@ export default function WebsDelCatalogo({ projectId }: { projectId: number }) {
         </div>
       </div>
 
-      <ol className="text-xs text-muted-foreground list-decimal ml-5 space-y-1 bg-muted/30 border border-border rounded-lg p-3">
+      <details className="text-xs text-muted-foreground">
+        <summary className="w-fit cursor-pointer hover:text-foreground">Cómo añadir una web</summary>
+        <ol className="ml-5 mt-2 list-decimal space-y-1">
         <li>Escribe la dirección de la web (por ejemplo <code>https://ie.iseie.com</code>) y su país en dos letras (<code>IE</code>). Tiene que ser WordPress + WooCommerce; no hace falta ninguna clave: se lee su catálogo público.</li>
         <li>Pulsa <strong>Añadir web</strong> y después <strong>Importar ahora</strong>. Sus programas entran en el Catálogo con la etiqueta del país (por ejemplo «IE»).</li>
         <li>Para que el prospecto salga con «País de entrada», en <strong>Configuración › Países por subdominio</strong> añade el prefijo (<code>ie → IE</code>). Si falta, aquí se avisa.</li>
         <li>Desde Make, manda la <code>landing_url</code> de la ficha del programa: el CRM casa primero por esa dirección y, si no, por el nombre del programa en su idioma.</li>
         <li>Vuelve a pulsar <strong>Importar ahora</strong> cuando la web tenga programas nuevos.</li>
-      </ol>
+        </ol>
+      </details>
 
       {cargando ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>
       ) : webs.length === 0 ? (
         <p className="text-sm text-muted-foreground">Ninguna web más todavía.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border">
           {webs.map((w) => {
             const aviso = avisoPaisDeEntrada(w);
             const paisEditado = paises[w.id];
             return (
-              <li key={w.id} className="border border-border rounded-xl p-3 space-y-2" data-testid={`web-catalogo-${w.id}`}>
+              <li key={w.id} className="space-y-2 py-3" data-testid={`web-catalogo-${w.id}`}>
                 <div className="flex flex-wrap items-center gap-2">
                   <a href={w.store_url} target="_blank" rel="noreferrer" className="font-semibold text-sm hover:underline">{w.host}</a>
                   {w.nombre && <span className="text-xs text-muted-foreground">· {w.nombre}</span>}
                   {w.pais
                     ? <span className="px-1.5 py-0.5 rounded bg-info-soft text-info-soft-foreground text-[11px] font-semibold">{w.pais} · {nombreDelPais(w.pais)}</span>
                     : <span className="px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[11px] font-semibold">Sin país</span>}
-                  <span className="text-xs text-muted-foreground">{w.productos} programa(s)</span>
+                  <span className="text-xs text-muted-foreground">{w.productos} {Number(w.productos) === 1 ? 'programa' : 'programas'}</span>
                   <span className="flex-1" />
                   {puedeImportar && (
                     <button
                       type="button"
                       onClick={() => importar(w)}
                       disabled={w.ultimo_estado === 'importando'}
-                      className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50"
+                      className={buttonVariants({ variant: 'outline' })}
                     >
                       <ArrowsClockwise size={13} className={w.ultimo_estado === 'importando' ? 'animate-spin' : ''} />
                       {w.ultimo_estado === 'importando' ? 'Importando…' : 'Importar ahora'}
