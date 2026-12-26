@@ -20,9 +20,10 @@ import jwt from 'jsonwebtoken';
 // Ana es admin del campus 10. El 20 es de otra empresa.
 const CAMPUS_DE = { 2: [10] };
 
-// Los dos permisos que piden las rutas del plugin: el de gestionar consultas y, para
-// el código, el de editar integraciones. Ana los tiene, como un admin.
-const GESTION = { 'consultas.gestionar': true, 'integrations.edit': true };
+// Los permisos que piden las rutas del plugin: ver el estado pide `consultas.view`
+// (CRM-ISEIE#1055, para que el project manager también lo vea), el código y apagarlo piden
+// `consultas.gestionar`, y el código además `integrations.edit`. Ana los tiene, como un admin.
+const GESTION = { 'consultas.view': true, 'consultas.gestionar': true, 'integrations.edit': true };
 const MAPAS = { 1: GESTION, 2: GESTION };
 vi.mock('../src/modules/permissions/permissions.service.js', () => ({
   explicarPermisos: vi.fn(async (id) => (MAPAS[id] ? { mapa: MAPAS[id] } : null)),
