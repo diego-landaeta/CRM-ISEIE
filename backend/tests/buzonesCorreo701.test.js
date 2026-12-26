@@ -609,3 +609,107 @@ describe('la contraseña guardada no sale a otro servidor (revisión de CRM#1058
     expect(d).toMatchObject({ host: 'mail.ejemplo.com', puerto: 143, clave: 'Nueva-Para-Otro' });
   });
 });
+
+/**
+ * CRM-ISEIE#879 (gemela de CRM#1261): un buzón que deja de leerse (contraseña cambiada o
+ * servidor caído). Lo que pasa por la API va aquí, donde los buzones están activos y esta
+ * prueba ya lee todos los activos; lo demás (cuándo se avisa, a quién, los textos, las 24 h) está en buzonSinLeer879.
+ */
+describe('CRM-ISEIE#879 · el estado de la lectura en la pantalla de Buzones', () => {
+  // No están entre los buzones de mentira: el servidor rechaza su contraseña.
+  const ROTO = `roto@${dom}`;
+  const ROTO2 = `roto2@${dom}`;
+  const T = new Date();
+  const en = (m) => new Date(T.getTime() + m * 60000);
+  let id; let id2;
+  const avisos = (b) => q(
+    `SELECT id, metadata, target_user_ids FROM admin_notifications
+      WHERE type = 'buzon_sin_leer' AND metadata->>'buzon_id' = $1 ORDER BY id`, [String(b)]);
+  const abiertos = async (b) => (await avisos(b)).filter((a) => !a.metadata?.resuelta_at);
+  const espera = async (b) => (await one('SELECT proximo_intento_at FROM correo_buzones WHERE id = $1', [b])).proximo_intento_at;
+  const enPantalla = async (b) => (await request.get('/api/correos/buzones').set(como(ADMIN))).body.data.find((x) => x.id === b);
+
+  beforeAll(async () => {
+    id = (await conectar(ADMIN, { nombre: 'Roto', direccion: ROTO, clave: 'La-Vieja-879', project_id: MIO })).body.data.id;
+    id2 = (await conectar(ADMIN, { nombre: 'Roto 2', direccion: ROTO2, clave: 'La-Vieja-879', project_id: MIO })).body.data.id;
+  });
+
+  afterAll(async () => {
+    await q(`DELETE FROM admin_notifications WHERE type = 'buzon_sin_leer' AND metadata->>'buzon_id' = ANY($1::text[])`,
+      [[String(id), String(id2)]]).catch(() => {});
+  });
+
+  it('dos lecturas fallidas: la pantalla dice desde cuándo y por qué, y sale el aviso', async () => {
+    await leerBuzon({ buzonId: id, ahora: en(0) });
+    await leerBuzon({ buzonId: id, ahora: en(30) });
+    const b = await enPantalla(id);
+    expect(b).toMatchObject({
+      ultimo_resultado: 'error', tipo_fallo: 'clave', fallos_seguidos: 2,
+      ultimo_error: 'El usuario o la contraseña no son correctos.', ultima_lectura_ok_at: null,
+    });
+    expect(new Date(b.falla_desde).getTime()).toBe(en(0).getTime());
+    expect(new Date(b.proximo_intento_at).getTime()).toBe(en(30 + 60).getTime());
+    const r = await request.get('/api/correos/buzones').set(como(ADMIN));
+    expect(JSON.stringify(r.body)).not.toContain('La-Vieja-879');
+    const a = await abiertos(id);
+    expect(a).toHaveLength(1);
+    expect(a[0].target_user_ids).toEqual(expect.arrayContaining([SUPER.id, ADMIN.id]));
+    expect(a[0].target_user_ids).not.toContain(GESTORA.id);
+  });
+
+  it('la lectura programada se lo salta mientras espera (sin conectar); a mano, no', async () => {
+    conexiones.length = 0;
+    const r = await leerBuzon({ buzonId: id, programada: true, ahora: en(60) });
+    expect(r.buzones).toHaveLength(1);
+    expect(r.buzones[0]).toMatchObject({ id, motivo: 'EN_ESPERA' });
+    expect(conexiones).toHaveLength(0);
+    const s = await request.post('/api/correos/sincronizar').set(como(SUPER)).send({ buzonId: id });
+    expect(s.status).toBe(200);
+    expect(conexiones).toHaveLength(1);
+  });
+
+  it('«Probar» con lo guardado que no entra no quita la espera', async () => {
+    const p = await request.post(`/api/correos/buzones/${id}/probar`).set(como(ADMIN)).send({});
+    expect(p.status).toBe(200);
+    expect(p.body.data.ok).toBe(false);
+    expect(await espera(id)).not.toBeNull();
+  });
+
+  it('cambiar la contraseña quita la espera, y la siguiente lectura retira el aviso', async () => {
+    BUZONES_FALSOS[ROTO] = [];
+    const c = await request.patch(`/api/correos/buzones/${id}`).set(como(ADMIN)).send({ clave: CLAVE_BUENA });
+    expect(c.status).toBe(200);
+    expect(c.body.data.proximo_intento_at).toBeNull();
+    expect(JSON.stringify(c.body)).not.toContain(CLAVE_BUENA);
+    // El aviso sigue hasta que se lea bien de verdad.
+    expect(await abiertos(id)).toHaveLength(1);
+    const l = await leerBuzon({ buzonId: id, programada: true, ahora: en(61) });
+    expect(l.buzones[0].motivo).toBeUndefined();
+    expect(await abiertos(id)).toHaveLength(0);
+    expect(await enPantalla(id)).toMatchObject({
+      ultimo_resultado: 'ok', ultimo_error: null, fallos_seguidos: 0, falla_desde: null, tipo_fallo: null,
+    });
+  });
+
+  it('«Probar» que entra con lo guardado quita la espera', async () => {
+    delete BUZONES_FALSOS[ROTO];
+    await leerBuzon({ buzonId: id, ahora: en(100) });
+    await leerBuzon({ buzonId: id, ahora: en(130) });
+    expect(await espera(id)).not.toBeNull();
+    BUZONES_FALSOS[ROTO] = [];
+    // Ahora el servidor acepta la guardada (la de antes de que fallara): «Probar» entra.
+    const p = await request.post(`/api/correos/buzones/${id}/probar`).set(como(ADMIN)).send({});
+    expect(p.body.data.ok).toBe(true);
+    expect(await espera(id)).toBeNull();
+  });
+
+  it('quitar el buzón retira su aviso', async () => {
+    await leerBuzon({ buzonId: id2, ahora: en(0) });
+    await leerBuzon({ buzonId: id2, ahora: en(30) });
+    expect(await abiertos(id2)).toHaveLength(1);
+    expect((await request.delete(`/api/correos/buzones/${id2}`).set(como(ADMIN))).status).toBe(200);
+    expect(await abiertos(id2)).toHaveLength(0);
+    const [a] = await avisos(id2);
+    expect(a.metadata.resuelta).toBe('buzon_quitado');
+  });
+});

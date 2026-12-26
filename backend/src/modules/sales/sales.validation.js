@@ -41,6 +41,13 @@ export const createSaleSchema = z.object({
   // lead: si manana reasignan el prospecto, la venta seguiria contando para la
   // persona equivocada.
   vendedora_id: z.number().int().positive().optional().nullable(),
+  // ASIGNÁRMELA Y REGISTRAR LA VENTA (CRM-ISEIE#951, gemela de CRM#1337): el
+  // prospecto es de otra gestora (o de una que ya no está) y quien registra
+  // se lo lleva ella. Reasigna el lead y fija la venta a nombre de quien
+  // registra, en el mismo paso. Se valida en el controlador el permiso de
+  // registrar venta; como el destino es siempre quien hace la llamada, no
+  // hace falta el permiso de reasignar prospectos de cualquiera.
+  tomar_prospecto: z.boolean().optional(),
   // CREAR OTRA IGUALMENTE (CRM#898): el alumno ya tiene una venta de este
   // programa y quien registra dice que es otra compra. Queda apuntado quién.
   forzar: z.boolean().optional(),

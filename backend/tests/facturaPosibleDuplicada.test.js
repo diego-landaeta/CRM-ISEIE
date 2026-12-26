@@ -44,7 +44,7 @@ const como = (u) => ({ Authorization: `Bearer ${jwt.sign({ userId: u.id, role: u
 
 // Un dia relativo a hoy, en AAAA-MM-DD, con la fecha de la base (no la del PC).
 const dia = async (desplazamiento) =>
-  (await one(`SELECT (CURRENT_DATE + $1::int)::text AS d`, [desplazamiento])).d;
+  (await one(`SELECT ((NOW() AT TIME ZONE 'Europe/Madrid')::date + $1::int)::text AS d`, [desplazamiento])).d;
 
 // NIF de pega, distinto en cada pasada para no chocar con otras pruebas.
 const nif = () => dniValido();
@@ -190,10 +190,10 @@ describe('la cola y la emision automatica', () => {
     const l = await one(`INSERT INTO leads (project_id, nombre) VALUES ($1, $2) RETURNING id`, [P, nombre]);
     ids.leads.push(l.id);
     VENTA = (await one(`INSERT INTO conversions (lead_id, project_id, producto_contratado, importe_total, importe_pagado, fecha_conversion)
-                         VALUES ($1, $2, 'Curso', 1000, 70, CURRENT_DATE) RETURNING id`, [l.id, P])).id;
+                         VALUES ($1, $2, 'Curso', 1000, 70, (NOW() AT TIME ZONE 'Europe/Madrid')::date) RETURNING id`, [l.id, P])).id;
     ids.conversions.push(VENTA);
     COBRO = (await one(`INSERT INTO conversion_payments (conversion_id, importe, fecha, metodo)
-                         VALUES ($1, 70, CURRENT_DATE, 'transferencia') RETURNING id`, [VENTA])).id;
+                         VALUES ($1, 70, (NOW() AT TIME ZONE 'Europe/Madrid')::date, 'transferencia') RETURNING id`, [VENTA])).id;
     // La factura que ya se hizo a mano para este cliente, sin enganchar a la venta.
     const r = await emitir({ nombre: `${MARCA.toUpperCase()} ROSA  NUNEZ`, nifCliente: nif(), total: 70 });
     expect(r.status, JSON.stringify(r.body)).toBe(200);

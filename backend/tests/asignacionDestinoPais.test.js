@@ -49,9 +49,12 @@ async function persona(c, role, campus = []) {
   T[c] = jwt.sign({ userId: u.id, email: u.email, role, roles_extra: [], customRoleId: null }, process.env.JWT_SECRET, { expiresIn: '1h' });
 }
 const como = (c) => ({ Authorization: `Bearer ${T[c]}` });
+// Cada alta con SU teléfono (14/12): con el mismo para todas, desde la segunda todas eran
+// duplicados por teléfono, y un duplicado va a la gestora de su ficha (no a la activa).
+const telefonoDe = (uid) => `+346${String([...String(uid)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9999999, 7)).padStart(8, '0')}`;
 const entrar = (uid, landing, extra = {}) => request.post('/api/asignacion/entrada').set('Authorization', `Bearer ${clave}`)
   .send({
-    uid: `${MARCA}-${uid}`, nombre: `${MARCA} cliente ${uid}`, email: `${uid}_${m}@cliente.test`, telefono: '+34600000000',
+    uid: `${MARCA}-${uid}`, nombre: `${MARCA} cliente ${uid}`, email: `${uid}_${m}@cliente.test`, telefono: telefonoDe(uid),
     ...(landing ? { landing_url: landing } : {}), ...extra,
   });
 /** El correo del formulario tal cual lo manda la entrada de Make: acaba con «Enviado desde <sede>». */

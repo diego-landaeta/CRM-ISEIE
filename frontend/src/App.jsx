@@ -62,6 +62,8 @@ const ConexionWhatsappPage = lazy(() => import('./modules/whatsapp/pages/Conexio
 const PlantillasWhatsappPage = lazy(() => import('./modules/whatsapp/pages/PlantillasPage'));
 const BancoWhatsappPage = lazy(() => import('./modules/whatsapp/pages/BancoPage'));
 const ActividadWhatsappPage = lazy(() => import('./modules/whatsapp/pages/ActividadWhatsappPage'));
+// La app de escritorio con la que cada comercial conecta su WhatsApp (CRM#1572).
+const AppEscritorioWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AppEscritorioPage'));
 // La guia para quien usa el chat, dentro del CRM: docs/10-whatsapp.md esta
 // bien para nosotros, pero a una gestora no se le manda a un repositorio.
 const AyudaWhatsappPage = lazy(() => import('./modules/whatsapp/pages/AyudaPage'));
@@ -149,12 +151,15 @@ const FieldDefinitionsPage = lazy(() => import('./modules/field-definitions/page
 const CategoriesTreePage = lazy(() => import('./modules/product-categories/pages/CategoriesTreePage'));
 const MatriculasPage = lazy(() => import('./modules/matriculas/pages/MatriculasPage'));
 const TareasProgramadasPage = lazy(() => import('./modules/tareas-programadas/pages/TareasProgramadasPage'));
+const LecturaMensajesPage = lazy(() => import('./modules/lectura-mensajes/pages/LecturaMensajesPage'));
 const McpPage = lazy(() => import('./modules/mcp/pages/McpPage'));
 // Conexión → Moodle (#335): cursos, alumnos y recursos de cada campus, como en MultiCRM.
 const MoodlePage = lazy(() => import('./modules/moodle/pages/MoodlePage'));
 const MoodleCampusPage = lazy(() => import('./modules/moodle/pages/MoodleCampusPage'));
 // Gemela de CRM#976 (CRM#957): qué curso de Moodle es cada producto (lo lee la matrícula automática).
 const CursosDeProductosPage = lazy(() => import('./modules/moodle/pages/CursosDeProductosPage'));
+// Subir al campus (tutoras redactoras; Diego, 11/12, gemela de CRM#1514): archivos, vídeos, tareas… a cada módulo.
+const SubirContenidoPage = lazy(() => import('./modules/moodle/pages/SubirContenidoPage'));
 // Gemela de CRM#1113 (CRM-ISEIE#767): crear y editar una formación con sus módulos.
 const FormacionesPage = lazy(() => import('./modules/products/pages/FormacionesPage'));
 const FormacionEditorPage = lazy(() => import('./modules/products/pages/FormacionEditorPage'));
@@ -295,7 +300,11 @@ function App() {
           <Route path="/accounting/integrations" element={<IntegrationsPage />} />
           <Route path="/accounting/pendiente-facturar" element={<PendienteFacturarPage />} />
           <Route path="/accounting/pagos-stripe" element={<StripePaymentsPage />} />
-          <Route path="/accounting/cobros-externos" element={<CobrosExternosPage />} />
+          {/* «PayPal y banco» tras su permiso, como en el menú (QA de ISEIE#813 / CRM#1168): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /cobros-externos/estado, y el servidor daba 403. Así no se monta, y sin
+              `cobros_externos.view` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/accounting/cobros-externos" element={<ConPermiso permiso="cobros_externos.view"><CobrosExternosPage /></ConPermiso>} />
           {/* Disputas de Stripe (#396): solo lectura, por empresa y por campus. */}
           <Route path="/accounting/disputas" element={<DisputasStripePage />} />
           {/* Conciliación (CRM#905): lo cobrado y facturado sin enlazar, una pestaña por
@@ -335,11 +344,15 @@ function App() {
           <Route path="/matriculas" element={<MatriculasPage />} />
           {/* Conexión → MCP y Conectores, como en MultiCRM. Quién puede usar el MCP lo decide el servidor. */}
           <Route path="/conexion/mcp" element={<McpPage />} />
+          {/* Conexión → Lectura de mensajes con IA: el Claude que lee los chats de una empresa cada mañana. */}
+          <Route path="/conexion/lectura-mensajes" element={<LecturaMensajesPage />} />
           {/* Conexión → Moodle (#335). Solo super admin y admin: lo corta el servidor. */}
           <Route path="/conexion/moodle" element={<MoodlePage />} />
           <Route path="/conexion/moodle/:campusId" element={<MoodleCampusPage />} />
           {/* Moodle › Conexión del campus (apartado Moodle, Diego 25/11): la tarjeta Moodle de Integraciones. */}
           <Route path="/moodle/conexion" element={<Navigate to="/accounting/integrations?seccion=moodle" replace />} />
+          {/* Subir al campus (plugin local_crm 1.19.0): quien tiene «Subir contenido a los módulos». */}
+          <Route path="/moodle/subir" element={<ConPermiso permiso="moodle.subir_contenido"><SubirContenidoPage /></ConPermiso>} />
           <Route path="/conexion/conectores" element={<ConnectorsPage />} />
           {/* Conexión → Webhooks (gemela de CRM#755): el resumen por función y, en
               pestañas, las pantallas que estaban sueltas. Cada una la corta el
@@ -371,10 +384,15 @@ function App() {
               conversar y este para buscar, auditar y llevarse una copia. */}
           <Route path="/whatsapp/banco" element={<BancoWhatsappPage />} />
           <Route path="/whatsapp/actividad" element={<ActividadWhatsappPage />} />
+          <Route path="/whatsapp/app-escritorio" element={<AppEscritorioWhatsappPage />} />
           <Route path="/whatsapp/ayuda" element={<AyudaWhatsappPage />} />
-          <Route path="/tutores" element={<TutoresPage />} />
-          <Route path="/tutores/comisiones" element={<ComisionesTutoresPage />} />
-          <Route path="/tutores/sin-tutor" element={<FormacionesSinTutorPage />} />
+          <Route path="/tutores" element={<ConPermiso permiso="tutores.gestionar"><TutoresPage /></ConPermiso>} />
+          <Route path="/tutores/comisiones" element={<ConPermiso permiso="tutores.gestionar"><ComisionesTutoresPage /></ConPermiso>} />
+          {/* «Sin tutor» tras su permiso, como en el menú (QA de ISEIE#808 / CRM#1160): al
+              entrar por la dirección, mientras llegan los permisos la pantalla se montaba y
+              pedía /tutores/formaciones-sin-tutor, y el servidor daba 403. Así no se monta, y
+              sin `tutores.gestionar` sale «No tienes acceso» (AppLayout). */}
+          <Route path="/tutores/sin-tutor" element={<ConPermiso permiso="tutores.gestionar"><FormacionesSinTutorPage /></ConPermiso>} />
           {/* «Mis cursos» es una pestaña de «Mi campus» (#1392, como en el 360). La dirección
               vieja sigue viva para los enlaces de los correos. */}
           <Route path="/mis-cursos" element={<Navigate to="/mis-cursos/campus?vista=cursos" replace />} />
@@ -445,9 +463,15 @@ function App() {
           <Route path="/perfil" element={<ProfilePage />} />
           <Route path="/configuracion" element={<SettingsPage />} />
           {/* Equipo de Desarrollo (#210): sin aprobar para producción, solo en /staging. */}
-          <Route path="/tareas" element={<TasksPage />} />
+          {/* «Mi tablero» tras `tasks.view_own`, como en el menú y como el historial (QA de ISEIE#808 /
+              CRM#1160): sus efectos pedían /tasks, /tasks/teams, /tasks/columns… antes de su propio
+              «Tu rol no tiene acceso», y a la gestora que entraba por la dirección el servidor le daba 403. */}
+          <Route path="/tareas" element={<ConPermiso permiso="tasks.view_own"><TasksPage /></ConPermiso>} />
           {/* «Por revisar» pasó a «Historial de tareas» (CRM-ISEIE#419): el enlace viejo lleva al nuevo. */}
-          <Route path="/tareas/historial" element={<TasksHistoryPage />} />
+          {/* Tras `tasks.view_own`, como en el menú (QA de ISEIE#813 / CRM#1168): todo /api/tasks
+              pide tablero (view_own o view_all) y, al entrar por la dirección mientras llegaban los
+              permisos, la pantalla pedía /tasks/teams y /tasks/historial y el servidor daba 403. */}
+          <Route path="/tareas/historial" element={<ConPermiso permiso="tasks.view_own"><TasksHistoryPage /></ConPermiso>} />
           <Route path="/tareas/revisar" element={<Navigate to="/tareas/historial" replace />} />
           <Route path="/tareas/configurar" element={<TaskBoardConfigPage />} />
         </Route>

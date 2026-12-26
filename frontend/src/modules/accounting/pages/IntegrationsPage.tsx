@@ -10,9 +10,12 @@ import RolesDeTutoraMoodle from '../components/RolesDeTutoraMoodle';
 import usePermission from '@/shared/hooks/usePermission';
 import MonitaskCard from '@/modules/monitask/components/MonitaskCard';
 import GoogleCredencialCard from '../components/GoogleCredencialCard';
+import ZadarmaCard from '@/modules/zadarma/components/ZadarmaCard';
+import RitmoDeLlamadasMoodle from '../components/RitmoDeLlamadasMoodle';
 import { toast } from '@/shared/hooks/useToast';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import { usePluginMoodle } from '@/shared/lib/pluginMoodle';
+import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import { SOLO_EN_PRUEBAS } from '@/shared/lib/enPruebas';
 import { useLinksPagoEncendidos } from '@/shared/lib/linksPago';
 import { ReglasDeLosLinks, WebhookDeLaCuentaBloque } from '@/modules/links-pago/components/ConfigLinksPago';
@@ -130,7 +133,7 @@ export default function IntegrationsPage() {
   const [marcada, setMarcada] = useState<Seccion | null>(null);
   const irA = (_campusId: number | null, seccion: Seccion) => setMarcada(seccion);
   useEffect(() => {
-    if (!marcada || (marcada !== 'monitask' && !pid)) return undefined;
+    if (!marcada || (!['monitask', 'zadarma'].includes(marcada) && !pid)) return undefined;
     const t = setTimeout(() => document.getElementById(`integracion-${marcada}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }), 150);
     return () => clearTimeout(t);
   }, [marcada, pid]);
@@ -138,6 +141,8 @@ export default function IntegrationsPage() {
   // La salud de las conexiones de cada campus (CRM#533): superadmin y admin.
   const { can } = usePermission();
   const verSalud = can('integrations.salud');
+  // Zadarma (gemela de CRM#137): solo si el servidor lo tiene encendido (ZADARMA_EN_PRODUCCION).
+  const zadarma = useFuncionEncendida('zadarma');
   // Links de pago (CRM#680): si el servidor los tiene encendidos (`/auth/me`) y
   // quien mira puede poner la clave o las reglas.
   const linksPago = useLinksPagoEncendidos()
@@ -185,6 +190,8 @@ export default function IntegrationsPage() {
       <div id="integracion-monitask" className={anillo('monitask')}>
         <MonitaskCard />
       </div>
+      {/* Zadarma (la centralita): por empresa, como Monitask (Diego, 23/12). Aquí hay una sola. */}
+      {zadarma && <div id="integracion-zadarma" className={anillo('zadarma')}><ZadarmaCard projectId={pid} /></div>}
 
       {!pid ? (
         <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
@@ -210,6 +217,9 @@ export default function IntegrationsPage() {
           <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
             <MoodleCard projectId={pid} />
           </div>
+          {/* El ritmo de las llamadas a los Moodle (CRM-ISEIE#868, gemela de CRM#1244): de
+              todo el CRM, no de este campus. */}
+          <div id="integracion-moodle-ritmo"><RitmoDeLlamadasMoodle /></div>
           {/* Google Analytics 4 y Search Console del campus (CRM-ISEIE#899, gemela de
               CRM#1099): la cuenta de servicio y la propiedad, donde las leen sus módulos. */}
           <div id="integracion-ga4" className={anillo('ga4')}><GoogleCredencialCard key={`ga4-${pid}`} projectId={pid} servicio="ga4" /></div>

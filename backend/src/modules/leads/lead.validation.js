@@ -4,7 +4,7 @@ import { leerFiltroPais } from './pais.js';
 export const webhookLeadSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido').max(200),
   // Email opcional: Make ya filtra spam y a veces el lead llega sólo por WhatsApp/telefono
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).optional().or(z.literal('')),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).optional().or(z.literal('')),
   telefono: z.string().max(50).optional(),
   // Quien se contacta por usuario y no da numero. Convive con el telefono.
   whatsapp_usuario: z.string().max(120).optional().or(z.literal('')),
@@ -32,6 +32,11 @@ export const webhookLeadSchema = z.object({
   gclid: z.string().max(500).optional(),
   fbclid: z.string().max(500).optional(),
   ttclid: z.string().max(500).optional(),
+  // Para la API de conversiones de Meta (CRM#1571): la cookie _fbp, la IP y el
+  // navegador. Si no vienen, la IP y el navegador salen de los campos de Elementor.
+  fbp: z.string().max(255).optional(),
+  client_ip: z.string().max(100).optional(),
+  user_agent: z.string().max(2000).optional(),
   // La campaña, el conjunto y el anuncio de Meta (puerta 8, #487; gemela de CRM#806): los
   // manda Make con los formularios instantáneos. Con nombre propio o como los llama Meta.
   meta_campaign_id: z.coerce.string().max(50).optional(),
@@ -95,6 +100,8 @@ export const listLeadsSchema = z.object({
     .optional(),
   productId: z.coerce.number().int().positive().optional(),
   search: z.string().max(100).optional(),
+  // Buscar también por NIF (asociar una factura sin cliente a su venta, 21/12/2026).
+  porNif: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(500).default(20),
   includeConverted: z.coerce.boolean().optional(),
@@ -190,7 +197,7 @@ export const createLeadManualSchema = z.object({
   project_id: z.number().int().positive('project_id requerido'),
   nombre: z.string().min(1, 'Nombre requerido').max(200),
   // Email opcional ahora (un lead puede venir solo por WhatsApp con teléfono)
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).optional().nullable().or(z.literal('')),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).optional().nullable().or(z.literal('')),
   telefono: z.string().max(50).optional().nullable().or(z.literal('')),
   whatsapp_usuario: z.string().max(120).optional().nullable().or(z.literal('')),
   producto_interes_id: z.number().int().positive().optional().nullable(),
@@ -208,8 +215,8 @@ export const createLeadManualSchema = z.object({
 );
 
 export const updateLeadSchema = z.object({
-  nombre: z.string().min(1, 'Nombre no puede estar vacio').max(200).optional(),
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).nullable().optional().or(z.literal('')),
+  nombre: z.string().min(1, 'Nombre no puede estar vacío').max(200).optional(),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).nullable().optional().or(z.literal('')),
   telefono: z.string().max(50).nullable().optional(),
   notas: z.string().max(2000).nullable().optional(),
   producto_interes_id: z.number().int().positive().nullable().optional(),

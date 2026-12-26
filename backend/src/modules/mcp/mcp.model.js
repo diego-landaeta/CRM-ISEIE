@@ -1,7 +1,9 @@
 import { query, getClient } from '../../shared/config/db.js';
+import { veTodoElCrm } from '../../shared/utils/ambito.js';
 import { personasDentro } from '../../shared/utils/roles.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora } from '../conversions/parteDeGestora.js';
+import { FACTURA_REAL } from '../invoices/clase.sql.js';
 import { registrarCambio } from '../permissions/permissions.model.js';
 import { getReceivable } from '../accounting/accounting.model.js';
 import { RIGE_HOY, formacionesSinTutor } from '../tutores/tutor.model.js';
@@ -42,18 +44,22 @@ export async function findUserById(id) {
 }
 
 /**
- * Los campus de una persona. Super admin: todos los activos. El resto: los de
+ * Los campus de una persona. Super admin: todos los activos. Con `pantalla`
+ * (una pantalla del CRM, no Claude), también soporte, con el mismo criterio que
+ * el resto del CRM (`veTodoElCrm`): sin eso se quedaba sin «Actividad
+ * comercial» ni Moodle (16/12/2026). Por el MCP, soporte sigue con lo suyo.
+ * El resto: los de
  * `user_projects` — igual que `getUserProjects` en auth, que es lo que ven en
  * el selector de proyecto. Los de prueba no entran: un curso inventado con
  * ventas falsas no es una respuesta.
  */
-export async function proyectosDeLaPersona(user, { conPruebas = false } = {}) {
+export async function proyectosDeLaPersona(user, { conPruebas = false, pantalla = false } = {}) {
   const cols = `p.id, p.nombre, p.type AS tipo, p.sociedad_emisora_id AS sociedad_id, s.razon_social AS sociedad_nombre`;
   // `conPruebas`: para una pantalla en la que se ha ELEGIDO un campus o una
   // empresa (migración 148: «un proyecto de pruebas solo se ve si lo eliges»).
   // Claude no lo pasa nunca.
   const pruebas = conPruebas ? '' : 'AND NOT COALESCE(p.es_prueba, false)';
-  if (user.role === 'superadmin') {
+  if (user.role === 'superadmin' || (pantalla && veTodoElCrm(user))) {
     const { rows } = await query(
       `SELECT ${cols}
          FROM projects p
@@ -581,7 +587,7 @@ function filtrosVentas({ projectIds, responsableId, vendedoraId, facturada, desd
   // ni proformas ni canceladas).
   if (facturada === true || facturada === false) {
     f.cond.push(`${facturada ? '' : 'NOT '}EXISTS (SELECT 1 FROM invoices i
-       WHERE i.tipo <> 'proforma' AND i.estado <> 'cancelada'
+       WHERE ${FACTURA_REAL}
          AND (i.conversion_id = c.id OR i.payment_id IN (SELECT cp2.id FROM conversion_payments cp2 WHERE cp2.conversion_id = c.id)))`);
   }
   if (desde) f.add('c.fecha_conversion >= ?::date', desde);

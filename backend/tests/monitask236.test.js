@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest';
-import crypto from 'crypto';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -49,17 +48,16 @@ let SUPER; let ADMIN_OTRA; let GESTORA; let COL_ANA; let COL_DANI; let EMPRESA; 
 // ─── Monitask de mentira ───────────────────────────────────────────────────
 const mt = {
   usuarios: [], entradas: {}, actividad: {}, llamadas: [], pedidosDeToken: [],
-  challenge: null, refreshVivo: null, accessValido: null, vueltas: 0,
+  refreshVivo: null, accessValido: null, vueltas: 0,
   // { [userId]: estado HTTP } con el que falla la actividad de esa persona.
   fallaActividad: {},
 };
 // La segunda cuenta de Monitask (CRM-ISEIE#1064), con sus tokens aparte.
-const mt2 = { usuarios: [], challenge: null, accessValido: null, refreshVivo: null, vueltas: 0 };
+const mt2 = { usuarios: [], accessValido: null, refreshVivo: null, vueltas: 0 };
 const respuesta = (body, status = 200) => ({
   ok: status >= 200 && status < 300, status,
   json: async () => body, text: async () => JSON.stringify(body),
 });
-const b64url = (buf) => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const nuevosTokens = () => {
   mt.vueltas += 1;
   mt.accessValido = `acc-${mt.vueltas}`;
@@ -78,8 +76,8 @@ function fetchFalso(url, opts = {}) {
     mt.pedidosDeToken.push(b);
     if (b.client_id === CLIENT_ID2) {
       if (b.client_secret !== SECRETO2) return respuesta({ error: 'invalid_client' }, 400);
-      const pkce2 = b64url(crypto.createHash('sha256').update(b.code_verifier || '').digest());
-      if (b.grant_type === 'authorization_code' && (b.code !== 'COD-2' || pkce2 !== mt2.challenge)) return respuesta({ error: 'invalid_grant' }, 400);
+      // Como Monitask: su aplicación no usa PKCE y un verificador de más es invalid_grant.
+      if (b.grant_type === 'authorization_code' && (b.code !== 'COD-2' || b.code_verifier)) return respuesta({ error: 'invalid_grant' }, 400);
       if (b.grant_type === 'refresh_token' && b.refresh_token !== mt2.refreshVivo) return respuesta({ error: 'invalid_grant' }, 400);
       mt2.vueltas += 1;
       mt2.accessValido = `b-acc-${mt2.vueltas}`;
@@ -88,8 +86,7 @@ function fetchFalso(url, opts = {}) {
     }
     if (b.client_id !== CLIENT_ID || b.client_secret !== SECRETO) return respuesta({ error: 'invalid_client' }, 400);
     if (b.grant_type === 'authorization_code') {
-      const pkce = b64url(crypto.createHash('sha256').update(b.code_verifier || '').digest());
-      if (b.code !== 'COD-1' || b.redirect_uri !== REDIRECT || pkce !== mt.challenge) return respuesta({ error: 'invalid_grant' }, 400);
+      if (b.code !== 'COD-1' || b.redirect_uri !== REDIRECT || b.code_verifier) return respuesta({ error: 'invalid_grant' }, 400);
       return nuevosTokens();
     }
     if (b.grant_type === 'refresh_token') {
@@ -242,16 +239,16 @@ describe('#236 · conectar por OAuth', () => {
     expect(decrypt(c.secreto_cifrado, c.secreto_iv, c.secreto_tag)).toBe(SECRETO);
   });
 
-  it('«Conectar» da la dirección de Monitask con PKCE', async () => {
+  it('«Conectar» da la dirección de Monitask, sin PKCE', async () => {
     const r = await api.post('/api/monitask/conexion/autorizar').set(como(SUPER));
     expect(r.status).toBe(200);
     const u = new URL(r.body.data.url);
     expect(`${u.origin}${u.pathname}`).toBe('https://app.monitask.com/identity/connect/authorize');
     expect(u.searchParams.get('client_id')).toBe(CLIENT_ID);
     expect(u.searchParams.get('redirect_uri')).toBe(REDIRECT);
-    expect(u.searchParams.get('code_challenge_method')).toBe('S256');
+    expect(u.searchParams.has('code_challenge')).toBe(false);
+    expect(u.searchParams.has('code_challenge_method')).toBe(false);
     state = u.searchParams.get('state');
-    mt.challenge = u.searchParams.get('code_challenge');
     expect(state).toMatch(/^[A-Za-z0-9_-]{40,}$/);
   });
 
@@ -534,7 +531,6 @@ describe('#1064 · una conexión de Monitask por sociedad', () => {
     const u = new URL(a.body.data.url);
     expect(u.searchParams.get('client_id')).toBe(CLIENT_ID2);
     state2 = u.searchParams.get('state');
-    mt2.challenge = u.searchParams.get('code_challenge');
     const antes1 = await conexion();
     const r = await api.get(`/api/monitask/oauth/callback?code=COD-2&state=${state2}`);
     expect(r.headers.location).toContain('monitask=conectado');

@@ -44,6 +44,7 @@ const { default: supertest } = await import('supertest');
 const { default: app } = await import('../src/app.js');
 const { default: pool } = await import('../src/shared/config/db.js');
 const { diaDe } = await import('../src/modules/certifex/certifex.diplomas.js');
+const { olvidarCapacidades } = await import('../src/modules/certifex/certifex.cliente.js');
 const { horasDeTexto, encaja, modalidadDe, programaValido } = await import('../src/modules/certifex/certifex.programa.js');
 
 const request = supertest(app);
@@ -130,6 +131,8 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
     const { rows: [lead] } = await pool.query(
       `INSERT INTO leads (project_id, nombre, email) VALUES ($1, 'Alumna Diploma', 'ALUMNA.DIPLOMA@prueba.test') RETURNING id`, [proyectoBase]);
     // Foto de a quién le toca el aviso, tomada ANTES de disparar el webhook (ver nota abajo).
+    const { rows: habia } = await pool.query('SELECT id FROM users');
+    const yaEstaban = new Set(habia.map((u) => u.id));
     const { rows: sas } = await pool.query(
       `SELECT id FROM users WHERE active AND (role = 'superadmin' OR roles_extra && ARRAY['superadmin']::user_role[])`);
     const { rows: delCampus } = await pool.query(
@@ -137,7 +140,7 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
          JOIN projects p ON p.id = up.project_id AND NOT COALESCE(p.es_prueba, false)
         WHERE u.active AND (u.role = 'admin' OR u.roles_extra && ARRAY['admin']::user_role[])
           AND (regexp_replace(lower(p.nombre), '[^a-z0-9]', '', 'g') LIKE 'iseie%' OR regexp_replace(lower(p.slug), '[^a-z0-9]', '', 'g') LIKE 'iseie%')`);
-    const esperados = [...new Set([...sas, ...delCampus].map((x) => x.id))].sort();
+    const esperados = [...new Set([...sas, ...delCampus].map((x) => x.id))];
     try {
       const r = await entregar(solicitud());
       expect(r.status).toBe(201);
@@ -158,7 +161,12 @@ describe('POST /api/certifex/solicitudes (desde el servidor de Certifex)', () =>
       // fijó ANTES del webhook (arriba): compararlo contra una foto tomada después deja
       // una ventana en la que otra prueba en paralelo suma o quita un admin de un campus
       // iseie%, y el conteo no cuadra sin que haya ningún bug (CRM-ISEIE#967).
-      expect([...a.targetUserIds].sort()).toEqual(esperados);
+      // Y tampoco cuenta quien se crea o se borra entre la foto y el aviso (25/12): de los
+      // que ya estaban y siguen, exactamente los esperados.
+      const { rows: quedan } = await pool.query('SELECT id FROM users WHERE active');
+      const siguen = new Set(quedan.map((u) => u.id));
+      const deSiempre = (l) => l.filter((u) => yaEstaban.has(u) && siguen.has(u)).sort((x, y) => x - y);
+      expect(deSiempre(a.targetUserIds)).toEqual(deSiempre(esperados));
       expect(a.broadcast).toBeUndefined();
     } finally {
       await pool.query('UPDATE certifex_solicitudes SET lead_id = NULL WHERE lead_id = $1', [lead.id]);
@@ -473,7 +481,7 @@ describe('avisos: el correo al alumno solo sale si alguien lo aprueba', () => {
     const r = await sa(request.post('/api/certifex/diplomas/avisos')).send({ nexpedientes: ['ctf-2026-000001-aaaa'], aprobadoPor: 'otra@persona.test' });
     expect(r.status).toBe(200);
     expect(pedidas[0].ruta).toBe('/avisos');
-    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: saUser.email });
+    expect(pedidas[0].cuerpo).toEqual({ nexpedientes: ['CTF-2026-000001-AAAA'], aprobadoPor: saUser.email, soloSinEnviar: true });
     // Con el correo apagado en Certifex, la pantalla tiene que poder decirlo.
     expect(r.body.data.correoActivo).toBe(false);
   });
@@ -560,7 +568,7 @@ describe('sin Certifex configurado', () => {
         await sa(request.post('/api/certifex/diplomas/aprobar-emitir')).send({ matriculaIds: [7] }),
       ]) {
         expect(r.status).toBe(503);
-        expect(r.body.error).toMatch(/Certifex no esta conectado/);
+        expect(r.body.error).toMatch(/Certifex no está conectado/);
       }
       expect(pedidas).toHaveLength(0);
     } finally {
@@ -1117,7 +1125,83 @@ describe('editar: revisar los datos con los que se trabaja antes de aprobar', ()
     expect(no.body.data).toMatchObject({ proyecto: null, formaciones: [] });
     expect(no.body.data.motivo).toMatch(/Ningún proyecto del CRM corresponde al campus NOEXISTE/);
     expect((await sa(request.get('/api/certifex/diplomas/formaciones?centro=../x'))).status).toBe(400);
-    expect(pedidas).toHaveLength(0);
+    // El catálogo sale de la base del CRM. A Certifex solo se le pregunta (de lectura) si imprime
+    // el título cambiado a mano (`tituloAlEmitir`, #1124); si no contesta, el catálogo sale igual.
+    expect(pedidas.filter((p) => p.ruta !== '/yo')).toHaveLength(0);
+  });
+});
+
+// ───────────────────────────────────────────────────────────── el título del diploma (#1124)
+
+describe('el título del diploma, cambiado antes de emitir (#1124)', () => {
+  // Se puede cambiar solo si el Certifex conectado lo imprime: lo dice en `/yo` (`capacidades`).
+  const id = base + 75;
+  let imprimeTitulo = false;
+  const fila = (extra = {}) => candidato(id, '2026-12-10T10:00:00Z', {
+    centro: 'ZTITULO', titular: { nombre: 'Lucía Prueba Gil', email: `titulo.${base}@prueba.test`, dni: DNI },
+    curso: { ref: 9301, nombre: 'Curso de Moodle con nombre viejo' }, ...extra,
+  });
+  const conCandidato = (p) => {
+    if (p.ruta === '/yo') return { status: 200, body: { nombre: 'CRM local', centros: ['ZTITULO'], capacidades: imprimeTitulo ? ['revertir', 'titulacion'] : ['revertir'] } };
+    if (p.ruta === '/decisiones') return { status: 200, body: { resultados: p.cuerpo.decisiones.map((d) => ({ matriculaId: d.matriculaId, ok: true })) } };
+    if (p.ruta === '/emitir') return { status: 200, body: { resultados: p.cuerpo.items.map((i) => ({ matriculaId: i.matriculaId, ok: true, nexpediente: 'CTF-2026-000075-AAAA' })) } };
+    return { status: 200, body: { filas: [fila()], total: 1, pagina: 1, tam: 200 } };
+  };
+  const conCertifex = async (imprime) => { imprimeTitulo = imprime; olvidarCapacidades(); responder = conCandidato; };
+  const editar = (cuerpo) => sa(request.post('/api/certifex/diplomas/editar')).send(cuerpo);
+  const filaCrm = async () => (await pool.query('SELECT * FROM certifex_solicitudes WHERE matricula_id = $1', [id])).rows[0];
+  afterAll(() => olvidarCapacidades());
+
+  it('si el Certifex conectado no lo imprime: no se puede cambiar, y el catálogo lo dice', async () => {
+    await conCertifex(false);
+    const r = await editar({ matriculaId: id, titulo: 'Máster en Psicología Clínica' });
+    expect(r.status).toBe(400);
+    expect(r.body.code).toBe('TITULO_NO_DISPONIBLE');
+    expect(await filaCrm()).toBeUndefined();
+    const f = await sa(request.get('/api/certifex/diplomas/formaciones?centro=ZTITULO'));
+    expect(f.body.data.tituloAlEmitir).toBe(false);
+  });
+
+  it('si lo imprime: se guarda limpio, con quién, y sale en lo revisado', async () => {
+    await conCertifex(true);
+    const f = await sa(request.get('/api/certifex/diplomas/formaciones?centro=ZTITULO'));
+    expect(f.body.data.tituloAlEmitir).toBe(true);
+    const r = await editar({ matriculaId: id, titulo: '  Máster en   Psicología Clínica ' });
+    expect(r.status).toBe(200);
+    expect(r.body.data.edicion).toMatchObject({ tituloEditado: 'Máster en Psicología Clínica', por: expect.any(String) });
+    expect(await filaCrm()).toMatchObject({ titulo_editado: 'Máster en Psicología Clínica', curso_nombre: 'Curso de Moodle con nombre viejo' });
+  });
+
+  it('un título corto o largo no se guarda', async () => {
+    await conCertifex(true);
+    expect((await editar({ matriculaId: id, titulo: 'ab' })).status).toBe(400);
+    expect((await editar({ matriculaId: id, titulo: 'x'.repeat(301) })).status).toBe(400);
+    expect((await filaCrm()).titulo_editado).toBe('Máster en Psicología Clínica');
+  });
+
+  it('al aprobar y emitir va en el programa (titulacion), aunque no haya programa del catálogo', async () => {
+    await conCertifex(true);
+    const e = await sa(request.post('/api/certifex/diplomas/aprobar-emitir')).send({ matriculaIds: [id] });
+    expect(e.status).toBe(200);
+    const em = pedidas.find((p) => p.ruta === '/emitir');
+    expect(em.cuerpo.items).toEqual([{ matriculaId: id, programa: { modulos: [], titulacion: 'Máster en Psicología Clínica' } }]);
+    expect(e.body.data.resultados[0]).toMatchObject({ ok: true, titulo: 'Máster en Psicología Clínica' });
+  });
+
+  it('con el título guardado y un Certifex que ya no lo imprime: no se emite sin él, y se dice por qué', async () => {
+    await conCertifex(false);
+    const e = await sa(request.post('/api/certifex/diplomas/emitir')).send({ matriculaIds: [id] });
+    expect(e.status).toBe(200);
+    expect(pedidas.find((p) => p.ruta === '/emitir')).toBeUndefined();
+    expect(e.body.data.resultados[0]).toMatchObject({ ok: false, fase: 'emitir_bloqueado', codigo: 'TITULO_NO_DISPONIBLE' });
+  });
+
+  it('null (o vacío) lo quita siempre, aunque el Certifex no lo imprima: vuelve al nombre del curso', async () => {
+    await conCertifex(false);
+    const r = await editar({ matriculaId: id, titulo: '' });
+    expect(r.status).toBe(200);
+    expect((await filaCrm()).titulo_editado).toBeNull();
+    expect(r.body.data.edicion).toBeNull();
   });
 });
 
@@ -1226,7 +1310,7 @@ describe('cada admin, solo sus campus', () => {
     ];
     for (const r of await Promise.all(acciones)) {
       expect(r.status).toBe(404);
-      expect(r.body.error).toMatch(/no encontrad|no esta en Certifex/i);
+      expect(r.body.error).toMatch(/no encontrad|no está en Certifex/i);
     }
     const prohibidas = ['/decisiones', '/emitir', '/avisos', '/avisos-rechazo', '/revocar', '/corregir', '/solicitudes/nombre'];
     expect(pedidas.some((p) => prohibidas.includes(p.ruta))).toBe(false);

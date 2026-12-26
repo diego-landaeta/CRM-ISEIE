@@ -900,7 +900,7 @@ export default function TutoresPage() {
               onChange={(e) => { setVerRetirados(e.target.checked); setElegido(null); }} />
             Ver también los retirados
           </label>
-          <div data-recorrido="tutores-lista" className="max-h-[calc(100vh-268px)] overflow-y-auto divide-y divide-border">
+          <div data-recorrido="tutores-lista" className="lg:max-h-[calc(100vh-268px)] lg:overflow-y-auto divide-y divide-border">
             {falloLista && (
               <div role="alert" className="px-3 py-3 text-sm space-y-2">
                 <p className="text-destructive font-medium">No se ha podido cargar la lista de tutores.</p>

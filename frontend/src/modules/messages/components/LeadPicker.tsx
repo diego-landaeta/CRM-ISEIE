@@ -68,7 +68,7 @@ export default function LeadPicker({ open, onSelect, onClose }: Props) {
             autoFocus
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Buscar por nombre, email..."
+            placeholder="Buscar por nombre, email o ID de ficha…"
             className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-muted/50 border-0 text-xs placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
           />
         </div>

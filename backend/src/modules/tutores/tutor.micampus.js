@@ -40,6 +40,7 @@ import {
 } from '../../shared/services/moodle.client.js';
 import { conexionDelCampus } from './tutor.campus.js';
 import { peticionCerrada } from '../../shared/services/moodle.limitador.js';
+import { nuevasEnLosCursos } from '../matricula-moodle/matricula-moodle.model.js';
 
 const CACHE_MS = 2 * 60 * 1000;
 /** Lo leído con algún fallo se guarda menos: al volver a entrar se intenta otra vez. */
@@ -501,6 +502,51 @@ async function sinLasYaAtendidas(tutorId, datos) {
   };
 }
 
+/** Los días que sale como nuevo un alumno que el CRM ha matriculado solo (#1020). */
+export const DIAS_ALUMNOS_NUEVOS = 7;
+
+/**
+ * Los alumnos que la matrícula automática ha metido en sus cursos estos días (#1020).
+ * Salen de la base (`matriculas_moodle`), no de Moodle: se leen en cada visita, fuera de
+ * la copia de dos minutos. Cada campus lleva `alumnosNuevos` (quién, en qué curso, cuándo
+ * entró y cuándo empieza) y cada alumno de sus cursos, `nuevoDesde` si es uno de ellos.
+ * Si falla la lectura, el campus sale sin ellos: «Mi campus» no se cae por esto.
+ */
+export async function conAlumnosNuevos(datos, { dias = DIAS_ALUMNOS_NUEVOS, leer = nuevasEnLosCursos } = {}) {
+  const campus = await Promise.all(datos.campus.map(async (c) => {
+    let filas = [];
+    try {
+      filas = await leer(c.projectId, c.cursos.map((k) => k.id), { dias });
+    } catch (err) {
+      logger.warn({ projectId: c.projectId, err: err.message }, 'tutores/mi-campus: no se han podido leer los alumnos nuevos');
+    }
+    const nombreDe = new Map(c.cursos.map((k) => [Number(k.id), k.nombre]));
+    const alumnosNuevos = filas.map((f) => ({
+      matriculaId: Number(f.matricula_id),
+      alumno: f.alumno || null,
+      alumnoId: f.moodle_user_id == null ? null : Number(f.moodle_user_id),
+      cursoId: Number(f.curso_moodle_id),
+      curso: nombreDe.get(Number(f.curso_moodle_id)) || f.curso_nombre || null,
+      desde: f.hecha_at instanceof Date ? f.hecha_at.toISOString() : f.hecha_at,
+      inicio: f.fecha_inicio ? String(f.fecha_inicio).slice(0, 10) : null,
+    }));
+    const marca = new Map(alumnosNuevos.filter((n) => n.alumnoId != null)
+      .map((n) => [`${n.cursoId}:${n.alumnoId}`, n.desde]));
+    return {
+      ...c,
+      alumnosNuevos,
+      cursos: c.cursos.map((k) => (Array.isArray(k.alumnos) ? {
+        ...k,
+        alumnos: k.alumnos.map((a) => {
+          const desde = marca.get(`${k.id}:${a.id}`);
+          return desde ? { ...a, nuevoDesde: desde } : a;
+        }),
+      } : k)),
+    };
+  }));
+  return { ...datos, campus };
+}
+
 /**
  * Los campus pedidos, de entre los suyos. Sin pedir nada (o nada válido), todos: lo de
  * otra tutora o un campus que no es suyo no se lee, se ignora.
@@ -547,7 +593,8 @@ export async function miCampus(tutorId, { refrescar = false, campus: pedidos = n
   const sinConectar = (await campusSinConectar(tutorId))
     .filter((s) => !filtro || filtro.has(s.projectId))
     .filter((s) => dentro(s.projectId));
-  return sinLasYaAtendidas(tutorId, {
+  // #1020: y quién ha entrado nuevo en sus cursos esta semana (de la base, sin copia).
+  return conAlumnosNuevos(await sinLasYaAtendidas(tutorId, {
     leidoAt: new Date(leidoAt ?? Date.now()).toISOString(),
     campus,
     pendientes,
@@ -555,5 +602,5 @@ export async function miCampus(tutorId, { refrescar = false, campus: pedidos = n
     // Para el selector: todos los campus conectados de la tutora, también los no elegidos.
     todosLosCampus: suyos.map((c) => ({ projectId: c.projectId, campus: c.campus })),
     elegidos: filtro ? [...filtro] : null,
-  });
+  }));
 }

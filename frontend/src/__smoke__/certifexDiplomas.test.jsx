@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import { NAV_SECTIONS } from '@/shared/components/layout/Sidebar';
-import { CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
+import { CERTIFEX_PANEL_AL_COMPILAR as CERTIFEX_PANEL } from '@/shared/lib/certifexPanel';
 
 /*
   Certifex · Diplomas (#272), traído de MultiCRM el 15/10 (paridad).

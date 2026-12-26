@@ -87,7 +87,9 @@ describe('«Mi tablero» (Diego, 26/10/2026)', () => {
     expect(VISTA_INICIAL).toBe('mias');
     expect(vistaInicialDe({ role: 'colaborador' })).toEqual({ ver: 'mias', periodo: 'todo' });
     expect(vistaInicialDe({ role: 'gestor', roles_extra: ['tutor'] })).toEqual({ ver: 'mias', periodo: 'todo' });
-    expect(vistaInicialDe({ role: 'admin' })).toEqual({ ver: 'todo', periodo: 'mes' });
+    // Diego, 21/12/2026: el admin entra en «Mis tareas» y cambia con el selector.
+    expect(vistaInicialDe({ role: 'admin' })).toEqual({ ver: 'mias', periodo: 'todo' });
+    expect(vistaInicialDe({ role: 'soporte' })).toEqual({ ver: 'mias', periodo: 'todo' });
     expect(vistaInicialDe({ role: 'superadmin', roles_extra: ['colaborador', 'soporte'] })).toEqual({ ver: 'todo', periodo: 'mes' });
     expect(vistaInicialDe(null)).toEqual({ ver: 'mias', periodo: 'todo' });
     expect(filtroDeVista('mias')).toEqual({ ver: 'mias' });

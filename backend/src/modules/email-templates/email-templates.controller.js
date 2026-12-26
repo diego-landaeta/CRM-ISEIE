@@ -70,7 +70,7 @@ const previewSchema = z.object({ leadId: z.number().int().positive().optional() 
 export async function preview(req, res, next) {
   try {
     const parsed = previewSchema.safeParse(req.body);
-    if (!parsed.success) throw new AppError('leadId invalido', 400, 'VALIDATION_ERROR');
+    if (!parsed.success) throw new AppError('leadId no válido', 400, 'VALIDATION_ERROR');
     const tpl = await Service.getById(Number(req.params.id), req.projectId);
 
     // Construir contexto. Si hay leadId real, lo cargamos; si no, datos demo.
@@ -81,8 +81,11 @@ export async function preview(req, res, next) {
     };
     if (parsed.data.leadId) {
       const { rows } = await query(
-        `SELECT l.nombre, l.email, l.telefono, l.producto_interes, p.nombre AS project_nombre
+        // El curso de interés va por `producto_interes_id`: la columna de texto
+        // `producto_interes` ya no existe y la vista previa daba un 500 (16/12/2026).
+        `SELECT l.nombre, l.email, l.telefono, pr.nombre AS producto_interes, p.nombre AS project_nombre
          FROM leads l JOIN projects p ON p.id = l.project_id
+         LEFT JOIN products pr ON pr.id = l.producto_interes_id
          WHERE l.id = $1 AND l.project_id = $2`,
         [parsed.data.leadId, req.projectId]
       );

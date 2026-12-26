@@ -110,9 +110,17 @@ describe('#1034 · la regla, sola', () => {
     expect(motivoParaNoEliminarPorError(emitida, { ultimoDeLaSerie: 5, tieneAbono: true })).toMatch(/abono/);
     expect(motivoParaNoEliminarPorError({ ...emitida, tipo: 'rectificativa' }, { ultimoDeLaSerie: 5 })).toMatch(/abono/);
   });
-  it('un borrador o una proforma no van por aquí', () => {
+  it('un borrador va por la papelera; una proforma, igual si no tiene número', () => {
     expect(motivoParaNoEliminarPorError({ ...emitida, estado: 'borrador', numero: null })).toMatch(/papelera/);
-    expect(motivoParaNoEliminarPorError({ ...emitida, tipo: 'proforma' })).toMatch(/papelera/);
+    expect(motivoParaNoEliminarPorError({ ...emitida, tipo: 'proforma', estado: 'borrador', numero: null })).toMatch(/papelera/);
+  });
+
+  // CRM#1324: la proforma toma número de la serie fiscal (Diego, 19/11); con
+  // número ya no va por la papelera, sino por esta misma regla, como una emitida.
+  it('una proforma CON número va por aquí, como una emitida', () => {
+    expect(motivoParaNoEliminarPorError({ ...emitida, tipo: 'proforma' }, { ultimoDeLaSerie: 5 })).toBeNull();
+    expect(motivoParaNoEliminarPorError({ ...emitida, tipo: 'proforma' }, { ultimoDeLaSerie: 6 })).toMatch(/última.*Anúlala/s);
+    expect(motivoParaNoEliminarPorError({ ...emitida, tipo: 'proforma', payment_id: 7 }, { ultimoDeLaSerie: 5 })).toMatch(/cobro/);
   });
 });
 

@@ -1,4 +1,6 @@
-import type { CategoriaMoodle, DesbloqueoDistinto, OrigenCategoria, TipoFormacion } from '../api/formaciones.api';
+import type {
+  CategoriaMoodle, DesbloqueoDistinto, DesbloqueoDistintoDelModulo, DesbloqueoMoodle, OrigenCategoria, TipoFormacion,
+} from '../api/formaciones.api';
 
 /**
  * Formaciones › Moodle (CRM#1113 / CRM-ISEIE#767, fase 2): cómo se enseñan las
@@ -62,6 +64,39 @@ export function textoDelDesbloqueoDistinto(d: DesbloqueoDistinto): string {
   }
   return `En Moodle no tiene «se desbloquea»; aquí, ${dias(d.aqui ?? 0)}. Al llevarlo a Moodle se pondrán ${d.aqui}.`;
 }
+
+/**
+ * CRM#873 · El aviso de un módulo en la ficha: por su id (no cambia al reordenar) o, si el
+ * módulo aún no tiene id, por su posición. Solo si lo leído se puede saber.
+ */
+export function distintoDelModulo(
+  desbloqueo: DesbloqueoMoodle | null | undefined, moduloId: number | undefined, posicion: number,
+): DesbloqueoDistintoDelModulo | null {
+  if (!desbloqueo?.se_sabe) return null;
+  return desbloqueo.distintos.find((d) => (moduloId ? d.modulo_id === moduloId : !d.modulo_id && d.posicion === posicion)) ?? null;
+}
+
+/** ¿Se puede traer al CRM? Lo que en Moodle cuenta desde la matrícula no: aquí cuenta desde el inicio. */
+export const sePuedeTraer = (d: DesbloqueoDistinto) => d.desde_moodle !== 3;
+
+/** Cuándo se comprobó, para quien lo lee: «hace un momento», «hace 5 min», «hoy a las 10:30», «el 9 dic a las 18:05». */
+export function cuandoSeComprobo(iso: string | null | undefined, ahora: Date = new Date()): string | null {
+  if (!iso) return null;
+  const t = new Date(iso);
+  if (Number.isNaN(t.getTime())) return null;
+  const minutos = Math.floor((ahora.getTime() - t.getTime()) / 60000);
+  if (minutos < 1) return 'hace un momento';
+  if (minutos < 60) return `hace ${minutos} min`;
+  const zona = { timeZone: 'Europe/Madrid' } as const;
+  const hora = t.toLocaleTimeString('es-ES', { ...zona, hour: '2-digit', minute: '2-digit' });
+  const dia = (d: Date) => d.toLocaleDateString('es-ES', { ...zona, day: 'numeric', month: 'short' });
+  return dia(t) === dia(ahora) ? `hoy a las ${hora}` : `el ${dia(t)} a las ${hora}`;
+}
+
+/** CRM#873 · La marca del listado. */
+export const textoDeLaMarca = (n: number) => (n === 1
+  ? 'Un módulo tiene otros días de «se desbloquea» en Moodle'
+  : `${n} módulos tienen otros días de «se desbloquea» en Moodle`);
 
 /**
  * El nombre corto que se escribe: sin espacios de más. Vacío vale (se usa el propuesto).

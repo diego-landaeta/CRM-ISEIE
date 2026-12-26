@@ -13,6 +13,7 @@ import {
   conectoresApi, TIPOS, DESTINOS, CAMPOS_POR_TIPO, opcionesDeAlcance,
   type Conector, type TipoConector, type DestinoConector, type AlcanceConector, type Campus,
 } from '../api/connectors.api';
+import GuiaConector from './GuiaConector';
 
 /**
  * El primer paso de «Nuevo conector»: cuál. Diego, 29/09: «es mejor que
@@ -211,6 +212,7 @@ export default function DialogoConector({
             {tipo && avisoDelTipo(tipo) && esAlta && (
               <p className="text-xs text-muted-foreground">{avisoDelTipo(tipo)}</p>
             )}
+            {tipo && <GuiaConector tipo={tipo} nuevo={esAlta} />}
             <Field label="Para quién" required
               hint={alcance === 'campus'
                 ? 'Trae los datos a este campus.'
