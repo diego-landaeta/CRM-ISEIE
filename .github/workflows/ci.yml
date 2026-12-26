@@ -157,3 +157,47 @@ jobs:
               echo "::warning::Norma del 01/12 (CRM-ISEIE#949 / CRM#1335): antes/despues a 1280 y 375 px, claro y oscuro."
             fi
           fi
+
+
+  novedades:
+    name: Novedades · toda subida a main trae su entrada (CRM#1397/CRM-ISEIE#1004)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      # Lo que salio a produccion el 03/12 no tenia su entrada en Novedades y
+      # hubo que anadirla al dia siguiente (CRM#1387 / CRM-ISEIE#999). A
+      # diferencia de paridad y capturas-ux, este SI bloquea: para lo que
+      # nadie ve (refactor interno, CI, un typo), la etiqueta "sin-novedad".
+      - name: Exigir entrada en Novedades si toca pantallas o el servidor
+        env:
+          LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
+        run: |
+          if echo "$LABELS" | grep -q '"sin-novedad"'; then
+            echo "Etiqueta sin-novedad: se salta la comprobacion."
+            exit 0
+          fi
+
+          base="origin/${{ github.base_ref }}"
+          git fetch origin "${{ github.base_ref }}" --depth=1 || true
+          tocados=$(git diff --name-only "$base"...HEAD || true)
+
+          pantalla_o_servidor=$(echo "$tocados" | grep -E '^(frontend/src/.*/(pages|components)/|backend/src/)' || true)
+          toca_novedades=$(echo "$tocados" | grep -qE '^backend/src/modules/novedades/versiones\.js$' && echo si || echo no)
+
+          if [ -n "$pantalla_o_servidor" ] && [ "$toca_novedades" = "no" ]; then
+            echo "Esta PR toca una pantalla o el servidor y no trae su entrada en Novedades."
+            echo ""
+            echo "Archivos que lo disparan:"
+            echo "$pantalla_o_servidor"
+            echo ""
+            echo "Que hacer:"
+            echo "  1. Anadir la entrada en backend/src/modules/novedades/versiones.js."
+            echo "  2. Si es un cambio que nadie ve (refactor interno, CI, un typo, config),"
+            echo "     ponle a esta PR la etiqueta sin-novedad y relanza el check."
+            exit 1
+          fi
+
+          echo "OK."
