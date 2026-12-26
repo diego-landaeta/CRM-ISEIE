@@ -5,6 +5,7 @@ import {
 } from 'recharts';
 import { useAuth } from '@/contexts/AuthContext';
 import { tieneRol, ROLES_DE_TUTOR, soloEsTutorRedactor } from '@/shared/lib/roles';
+import { textoDeSeccion } from '@/shared/lib/entidadesHtml';
 import { Navigate } from 'react-router-dom';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import KpiCard from '@/shared/components/ui/KpiCard';
@@ -422,12 +423,12 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                 ['Para qué te prepara', ficha.para_que_te_prepara_texto],
                 ['Beneficios', ficha.beneficios_texto],
                 ['Preguntas frecuentes', ficha.faqs_texto],
-              ].filter(([, v]) => v && String(v).trim()).map(([titulo, texto]) => (
+              ].map(([titulo, v]) => [titulo, textoDeSeccion(String(v || '')).trim()]).filter(([, v]) => v).map(([titulo, texto]) => (
                 <section key={String(titulo)}>
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1">
                     {titulo}
                   </h3>
-                  <p className="text-sm leading-relaxed whitespace-pre-line">{String(texto).trim()}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-line">{texto}</p>
                 </section>
               ))}
             </div>
