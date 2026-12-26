@@ -1602,24 +1602,33 @@ export async function apuntarAnuncio(conversacionId, anuncio, cuando = null) {
 /**
  * Lleva el anuncio de la conversación al origen de su prospecto: el `ctwa_clid`
  * y, si no tenía, el anuncio de Meta (`meta_ad_id`), que es lo que cruzan los
- * informes por anuncio. Nunca pisa lo que ya había. Si el prospecto no tenía
- * fila de origen, nace con el canal «whatsapp». Se anota a qué prospecto se
+ * informes por anuncio. Nunca pisa lo que ya había. Se anota a qué prospecto se
  * llevó para no repetirlo en cada mensaje.
+ *
+ * El canal es «Meta · WhatsApp» solo si el prospecto entró CON ese anuncio: dado de
+ * alta después del clic, o como mucho un día antes. El que ya estaba y vuelve desde
+ * un anuncio conserva su origen (Diego, 24/12): cambiarlo movería los informes de
+ * los meses en que entró.
  */
 export async function anuncioAlProspecto(conversacionId) {
   const { rows: [c] } = await query(
-    `SELECT lead_id, anuncio_ctwa_clid, anuncio_id FROM wa_conversaciones
+    `SELECT lead_id, anuncio_ctwa_clid, anuncio_id, anuncio_at FROM wa_conversaciones
       WHERE id = $1 AND lead_id IS NOT NULL AND anuncio_ctwa_clid IS NOT NULL
         AND anuncio_lead_id IS DISTINCT FROM lead_id`,
     [conversacionId]);
   if (!c) return false;
   await query(
-    `INSERT INTO lead_utms (lead_id, canal_detectado, ctwa_clid, meta_ad_id)
-     VALUES ($1, 'whatsapp', $2, $3)
+    `WITH entro AS (
+       SELECT l.id, l.created_at >= $4::timestamptz - INTERVAL '24 hours' AS con_el_anuncio FROM leads l WHERE l.id = $1
+     )
+     INSERT INTO lead_utms (lead_id, canal_detectado, ctwa_clid, meta_ad_id)
+     SELECT id, (CASE WHEN con_el_anuncio THEN 'meta_whatsapp' ELSE 'whatsapp' END)::utm_channel, $2, $3 FROM entro
      ON CONFLICT (lead_id) DO UPDATE SET
+       canal_detectado = CASE WHEN lead_utms.canal_detectado IS NULL OR lead_utms.canal_detectado = 'whatsapp'
+                              THEN EXCLUDED.canal_detectado ELSE lead_utms.canal_detectado END,
        ctwa_clid  = COALESCE(NULLIF(lead_utms.ctwa_clid, ''), EXCLUDED.ctwa_clid),
        meta_ad_id = COALESCE(NULLIF(lead_utms.meta_ad_id, ''), EXCLUDED.meta_ad_id)`,
-    [c.lead_id, c.anuncio_ctwa_clid, c.anuncio_id]);
+    [c.lead_id, c.anuncio_ctwa_clid, c.anuncio_id, c.anuncio_at]);
   await query('UPDATE wa_conversaciones SET anuncio_lead_id = lead_id WHERE id = $1', [conversacionId]);
   return true;
 }

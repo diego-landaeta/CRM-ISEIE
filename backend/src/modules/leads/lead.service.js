@@ -6,7 +6,7 @@ import { normalizePhone } from '../../shared/utils/normalizePhone.js';
 import { notifyAdmins } from '../notifications/notifications.service.js';
 import * as dupQueue from './dup-queue.service.js';
 import * as leadProducts from './lead-products.service.js';
-import { deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
+import { CANAL_META_WHATSAPP, afinarWhatsappDeMeta, deducirCanal, clicsDelOrigen, utmsDeLaDireccion, navegadorDelAlta, limpiarFbp } from './canal.js';
 import { resolverPrograma } from './programa.js';
 // La campaña, el conjunto y el anuncio de Meta de cada prospecto (puerta 8, #487; gemela de CRM#806).
 import { resolverOrigenMeta, guardarOrigenMeta } from './origen-meta.js';
@@ -202,8 +202,10 @@ async function _createLeadCore(project, leadData) {
   });
   // Con un anuncio, un conjunto o una campaña de Meta reconocidos, no es «directo»
   // (un formulario instantáneo de Meta llega por Make sin UTM ni dirección).
-  const canalDetectado = leadData.canal
-    || (origenMeta && canalDeducido === 'directo' ? 'meta_ads' : canalDeducido);
+  const canalDetectado = afinarWhatsappDeMeta(
+    leadData.canal || (origenMeta && canalDeducido === 'directo' ? 'meta_ads' : canalDeducido),
+    { ...leadData, origenMeta }
+  );
 
   // Burst-merge: si el MISMO email/tel pide el MISMO producto en una ventana
   // corta (default 2min), no creamos un lead nuevo — sumamos una interacción
@@ -1036,7 +1038,9 @@ export async function createManualLead({ project_id, nombre, email, telefono, wh
   // gestora lo da de alta con origen WhatsApp, se le cruza su última pulsación
   // del botón de las 24 h anteriores: así se mide cuántos de los que pulsan pasan
   // a la conversación. No puede tumbar el alta.
-  if ((canal || '') === 'whatsapp' && lead.responsableId) {
+  // También si elige «Meta · WhatsApp»: sin cruzarla, la pulsación quedaba libre
+  // para el siguiente alta por WhatsApp, que no era suya.
+  if (['whatsapp', CANAL_META_WHATSAPP].includes(canal) && lead.responsableId) {
     try {
       await cruzarConPulsacion({ leadId: lead.id, projectId: project_id, userId: lead.responsableId });
     } catch (err) {

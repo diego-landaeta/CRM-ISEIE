@@ -40,6 +40,13 @@
 export const CANAL_DE_LAS_OTRAS_IA = 'chatgpt_ia';
 
 /**
+ * «Meta · WhatsApp» (Diego, 23/12/2026): escribió por WhatsApp, pero lo trajo un
+ * anuncio de Meta. Cuenta como Pago Meta sin perder que entró por WhatsApp.
+ */
+export const CANAL_META_WHATSAPP = 'meta_whatsapp';
+
+
+/**
  * LAS CATEGORÍAS FIJAS del informe (Diego, 25/11/2026, #48): Pago Google,
  * Pago Meta, Orgánico, IA, Directo, Referido y Otros. El canal guardado es más
  * fino (TikTok, WhatsApp, Instagram…); en el informe se agrupan aquí. Lo que no
@@ -48,7 +55,7 @@ export const CANAL_DE_LAS_OTRAS_IA = 'chatgpt_ia';
  */
 export const CATEGORIAS = [
   { clave: 'pago_google', texto: 'Pago Google', canales: ['google_ads'] },
-  { clave: 'pago_meta', texto: 'Pago Meta', canales: ['meta_ads'] },
+  { clave: 'pago_meta', texto: 'Pago Meta', canales: ['meta_ads', CANAL_META_WHATSAPP] },
   { clave: 'organico', texto: 'Orgánico', canales: ['organico'] },
   { clave: 'ia', texto: 'IA', canales: ['chatgpt_ia'] },
   { clave: 'directo', texto: 'Directo', canales: ['directo'] },
@@ -155,6 +162,28 @@ export function deducirCanal({ utm_source, utm_medium, referrer, landing_url, gc
 
   // 8 · sin pistas
   return 'directo';
+}
+
+const FUENTES_META = /^(fb|ig|an|msg|facebook|instagram|messenger|meta)$/;
+const MEDIOS_DE_PAGO = /^(paid|cpc|ppc|cpm|ads?|paid[_-]?social)$/;
+
+/**
+ * Un «whatsapp» con PRUEBA de anuncio de Meta pasa a «Meta · WhatsApp»; cualquier
+ * otro canal se queda como está. Prueba es una de estas:
+ *   · el clic de un anuncio a WhatsApp (`ctwa_clid`);
+ *   · un anuncio, conjunto, campaña o formulario de Meta reconocido (`origenMeta`);
+ *   · una fuente de Meta CON medio de pago, en las UTM o en la dirección.
+ * El `fbclid` solo NO vale: Meta también lo pone en los enlaces sin pagar.
+ * Solo para quien entra desde ahora: lo ya guardado se queda como estaba (Diego, 24/12).
+ */
+export function afinarWhatsappDeMeta(canal, { utm_source, utm_medium, landing_url, ctwa_clid, origenMeta } = {}) {
+  if (canal !== 'whatsapp') return canal;
+  const url = parametros(landing_url);
+  const limpio = (v) => String(v || '').trim().toLowerCase();
+  const fuente = limpio(utm_source) || limpio(url.get('utm_source'));
+  const medio = limpio(utm_medium) || limpio(url.get('utm_medium'));
+  const dePago = FUENTES_META.test(fuente) && MEDIOS_DE_PAGO.test(medio);
+  return limpio(ctwa_clid) || origenMeta || dePago ? CANAL_META_WHATSAPP : canal;
 }
 
 /**

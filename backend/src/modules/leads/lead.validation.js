@@ -46,7 +46,7 @@ export const webhookLeadSchema = z.object({
   adset_id: z.coerce.string().max(50).optional(),
   ad_id: z.coerce.string().max(50).optional(),
   // Make puede decidir el canal directamente (override de la deteccion automatica)
-  canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp']).optional(),
+  canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp', 'meta_whatsapp']).optional(),
   // Asignacion explicita desde Make (saltea round-robin si vienen).
   // Se acepta email o id; si vienen los dos, prioriza id.
   responsable_email: z.string().email().optional().or(z.literal('')),
@@ -92,7 +92,7 @@ export const listLeadsSchema = z.object({
   pasoProceso: z.string().max(40).optional(),
   responsableId: z.coerce.number().int().positive().optional(),
   unassigned: z.coerce.boolean().optional(),
-  canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp']).optional(),
+  canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp', 'meta_whatsapp']).optional(),
   // País de entrada (#221): código ISO de dos letras o `sin_pais`.
   paisEntrada: z.string()
     .refine((v) => leerFiltroPais(v) !== null, 'País no válido: un código de dos letras (CL, MX…) o sin_pais')
@@ -201,7 +201,7 @@ export const createLeadManualSchema = z.object({
   telefono: z.string().max(50).optional().nullable().or(z.literal('')),
   whatsapp_usuario: z.string().max(120).optional().nullable().or(z.literal('')),
   producto_interes_id: z.number().int().positive().optional().nullable(),
-  canal: z.enum(['directo', 'referido', 'meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'whatsapp']).default('directo'),
+  canal: z.enum(['directo', 'referido', 'meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'whatsapp', 'meta_whatsapp']).default('directo'),
   notas: z.string().max(2000).optional().or(z.literal('')),
   // Tolerante al null: si la ficha no tiene campos propios, alguna pantalla
   // manda custom_fields = null y eso tumbaba el guardado ENTERO — telefono
@@ -220,7 +220,7 @@ export const updateLeadSchema = z.object({
   telefono: z.string().max(50).nullable().optional(),
   notas: z.string().max(2000).nullable().optional(),
   producto_interes_id: z.number().int().positive().nullable().optional(),
-  canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp']).optional(),
+  canal: z.enum(['meta_ads', 'google_ads', 'tiktok_ads', 'organico', 'chatgpt_ia', 'directo', 'referido', 'whatsapp', 'meta_whatsapp']).optional(),
   // Tolerante al null: si la ficha no tiene campos propios, alguna pantalla
   // manda custom_fields = null y eso tumbaba el guardado ENTERO — telefono
   // incluido — con un "Expected object, received null" que no decia nada.

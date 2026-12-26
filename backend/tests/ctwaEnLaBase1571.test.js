@@ -57,12 +57,12 @@ describe('el anuncio en la conversación', () => {
 });
 
 describe('del chat al origen del prospecto', () => {
-  it('sin fila de origen: nace con el canal whatsapp, el clic y el anuncio', async () => {
+  it('sin fila de origen: nace como Meta · WhatsApp, con el clic y el anuncio', async () => {
     const lead = await nuevoLead(false);
     const id = await nuevaConv(lead);
     await apuntarAnuncio(id, ANUNCIO);
     expect(await anuncioAlProspecto(id)).toBe(true);
-    expect(await origen(lead)).toMatchObject({ canal_detectado: 'whatsapp', ctwa_clid: 'CLIC-NUEVO', meta_ad_id: '1202' });
+    expect(await origen(lead)).toMatchObject({ canal_detectado: 'meta_whatsapp', ctwa_clid: 'CLIC-NUEVO', meta_ad_id: '1202' });
     // Ya llevado: la segunda vez no hace nada.
     expect(await anuncioAlProspecto(id)).toBe(false);
   });
@@ -73,6 +73,16 @@ describe('del chat al origen del prospecto', () => {
     await anuncioAlProspecto(id);
     expect(await origen(lead)).toMatchObject({ canal_detectado: 'meta_ads', ctwa_clid: 'CLIC-NUEVO', meta_ad_id: '999' });
   });
+  it.each([['entró con el anuncio', '1 hour', 'meta_whatsapp'], ['entró hace meses y vuelve', '90 days', 'whatsapp']])(
+    'uno de «whatsapp» que %s', async (_, hace, canal) => {
+      const lead = await nuevoLead(false);
+      await pool.query('UPDATE leads SET created_at = NOW() - $2::interval WHERE id = $1', [lead, hace]);
+      await pool.query(`INSERT INTO lead_utms (lead_id, canal_detectado) VALUES ($1, 'whatsapp')`, [lead]);
+      const id = await nuevaConv(lead);
+      await apuntarAnuncio(id, ANUNCIO);
+      expect(await anuncioAlProspecto(id)).toBe(true);
+      expect(await origen(lead)).toMatchObject({ canal_detectado: canal, ctwa_clid: 'CLIC-NUEVO' });
+    });
   it('sin prospecto no hace nada', async () => {
     const id = await nuevaConv(null);
     await apuntarAnuncio(id, ANUNCIO);
