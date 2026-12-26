@@ -602,6 +602,8 @@ export const SECCIONES = [
           a('usar', 'Usar el MCP', 'Conectar su Claude al CRM con su URL personal.', ADMIN, { nunca: ['tutor', 'tutor_redactor', 'colaborador'], nuncaPrincipal: ['tutor', 'tutor_redactor', 'colaborador'], soloPrincipal: true }),
           a('administrar', 'Administrar el MCP', 'Dar o quitar el MCP a personas de sus campus y ver qué se ha consultado.', ADMIN),
           a('supervisar', 'Apagar el MCP', 'El interruptor de emergencia y rechazar conexiones ajenas.', NADIE),
+          // #891 (gemela de CRM#1277): lo que antes solo se ponía en el .env (MCP_CODIGO_*, MCP_TOKEN_*, MCP_ALERTA*…).
+          a('seguridad', 'Ajustar la seguridad del MCP', 'El código al conectar, la caducidad de las URLs, las alertas y a quién llegan, el máximo de filas y los límites de Moodle, para todo el CRM.', NADIE),
           // CRM-ISEIE#1238 (18/12/2026): cuatro cambios en prospectos desde Claude (formación, paso y próximo
           // contacto, reasignar, unir duplicados). Ningún rol lo trae: se da a mano. Cada herramienta
           // exige además el permiso de la pantalla que hace lo mismo.

@@ -11887,6 +11887,50 @@
   "puertas": []
  },
  {
+  "id": "GET /api/mcp/panel/seguridad",
+  "tipo": "ruta",
+  "modulo": "mcp",
+  "metodo": "GET",
+  "ruta": "/api/mcp/panel/seguridad",
+  "relativa": "GET /panel/seguridad",
+  "controlador": "verSeguridad",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.seguridad"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
+  "id": "PUT /api/mcp/panel/seguridad",
+  "tipo": "ruta",
+  "modulo": "mcp",
+  "metodo": "PUT",
+  "ruta": "/api/mcp/panel/seguridad",
+  "relativa": "PUT /panel/seguridad",
+  "controlador": "guardarSeguridad",
+  "publica": false,
+  "guardias": [
+   {
+    "tipo": "token"
+   },
+   {
+    "tipo": "puede",
+    "claves": [
+     "mcp.seguridad"
+    ]
+   }
+  ],
+  "puertas": []
+ },
+ {
   "id": "GET /api/mcp/oauth/recurso/mcp/u/:secreto",
   "tipo": "ruta",
   "modulo": "mcp",
