@@ -195,12 +195,12 @@ export default function UltimoLeadAsignado(
                       <span className="inline-block w-2 h-2 rounded-full bg-success mr-1.5 align-middle" aria-label={textoActiva(f.activa)} />
                     )}
                     {f.gestora}
-                    {f.activa && <span className="block text-[10px] font-normal text-success-soft-foreground">{textoActiva(f.activa)}</span>}
+                    {f.activa && <span className="block text-xs font-normal text-success-soft-foreground">{textoActiva(f.activa)}</span>}
                   </td>
                   <td className="py-2 pr-3 text-muted-foreground">
                     {f.lead_nombre || <span className="italic">—</span>}
                     {f.lead_producto && (
-                      <span className="block text-[10px] opacity-70">{f.lead_producto}</span>
+                      <span className="block text-xs opacity-70">{f.lead_producto}</span>
                     )}
                   </td>
                   <td className="py-2 pr-3 text-muted-foreground whitespace-nowrap">
@@ -212,7 +212,7 @@ export default function UltimoLeadAsignado(
                     {parada && <Clock size={11} weight="bold" className="inline mr-1 -mt-0.5" />}
                     {cuantoHace(f.horas_sin_recibir)}
                     {f.lead_entro && (
-                      <span className="block text-[10px] font-normal opacity-70">
+                      <span className="block text-xs font-normal opacity-70">
                         {new Date(f.lead_entro).toLocaleString('es-ES',
                           { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
                       </span>
@@ -232,7 +232,7 @@ export default function UltimoLeadAsignado(
           predicción. Es lo que pasó, no lo que va a pasar — y esa confusión es
           exactamente la que hundió al panel anterior. */}
       {datos?.nota && (
-        <p className="text-[11px] text-muted-foreground">{datos.nota}</p>
+        <p className="text-xs text-muted-foreground">{datos.nota}</p>
       )}
     </section>
   );

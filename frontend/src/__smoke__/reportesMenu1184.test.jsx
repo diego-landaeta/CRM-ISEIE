@@ -21,7 +21,10 @@ function destinoDeReportes(role, excepciones = {}) {
   const can = crearCan(user, resolverPermisos({ role, roles_extra: [], excepciones }).mapa);
   for (const s of NAV_SECTIONS) {
     for (const it of entradasDeSeccion(s, { user, can, soloColab: esSoloColaboraciones(user) })) {
-      if (it.label === 'Reportes') return it.to;
+      // En el menú corto del rediseño, Reportes es una pestaña de «Más › Informes».
+      for (const e of [it, ...(it.children || [])]) {
+        if (e.label === 'Reportes') return e.to;
+      }
     }
   }
   return null;

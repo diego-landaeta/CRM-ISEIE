@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, WarningCircle, GearSix, MagnifyingGlass } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
+import Chip from '@/shared/components/ui/Chip';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -14,6 +18,7 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import BarraDePasos from '../components/BarraDePasos';
 import ApostillaDialog from '../components/ApostillaDialog';
 import CifrasApostillas from '../components/CifrasApostillas';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 /*
   Clientes › Apostillas de La Haya (CRM#1130 / CRM-ISEIE#786).
@@ -126,38 +131,38 @@ export default function ApostillasPage() {
   const campo = cn(inputClass, 'h-8 px-2 w-auto');
 
   return (
-    <div className="p-4 sm:p-6 space-y-4">
+    // Rediseño #1441: de borde a borde, sin tarjetas. Ajustes y alta como bloques con
+    // su línea, filtros en una barra con Chip y la lista con Tabla.
+    <Pantalla>
       <PageHeader
         title="Apostillas de La Haya"
         subtitle="Cada apostilla vendida, en qué paso va y quién la lleva. Al alumno no se le escribe nada: los avisos son para el equipo."
         actions={(
-          <div className="flex flex-wrap gap-2">
+          <>
             <VerRecorrido id="apostillas" listo={!cargando} />
             {puedeConfigurar && (
-              <button type="button" onClick={verAjustes} data-recorrido="apostillas-aviso"
-                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md border border-border text-[12px] font-semibold hover:bg-muted">
-                <GearSix size={14} /> Aviso de atascadas
-              </button>
+              <Button variant="outline" onClick={verAjustes} data-recorrido="apostillas-aviso">
+                <GearSix size={16} aria-hidden="true" /> <span className="max-sm:sr-only">Aviso de atascadas</span>
+              </Button>
             )}
             {puedeAsociar && (
-              <button type="button" data-recorrido="apostillas-nueva" onClick={() => setNueva(nueva ? null : { projectId: '', leadId: '', formacion: '' })}
-                className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold">
-                <Plus size={14} weight="bold" /> Nueva apostilla
-              </button>
+              <Button data-recorrido="apostillas-nueva" onClick={() => setNueva(nueva ? null : { projectId: '', leadId: '', formacion: '' })}>
+                <Plus size={14} weight="bold" aria-hidden="true" /> Nueva<span className="max-sm:sr-only"> apostilla</span>
+              </Button>
             )}
-          </div>
+          </>
         )}
       />
 
       {ajustes && (
-        <section className="rounded-md border border-border bg-card p-3 space-y-2 text-sm" aria-label="Aviso de atascadas">
-          <p className="text-[12px] text-muted-foreground">
+        <section className="space-y-2 border-b border-border bg-card px-4 py-3 text-sm lg:px-6" aria-label="Aviso de atascadas">
+          <p className="text-xs text-muted-foreground">
             Si una apostilla lleva estos días en el mismo paso (sin contar Entregada ni Cancelada), le llega un aviso en la campana a su gestora
             (o a los admins si no tiene), y otro cada tantos días mientras siga igual.
           </p>
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {ajustes.map((x) => (
-              <li key={x.project_id} className="flex items-center justify-between gap-2 text-[12px]">
+              <li key={x.project_id} className="flex items-center justify-between gap-2 text-xs">
                 <span className="truncate">{x.campus}</span>
                 <select className={campo} value={x.dias_aviso} aria-label={`Días del aviso en ${x.campus}`}
                   onChange={(e) => guardarDias(x.project_id, Number(e.target.value))}>
@@ -171,32 +176,32 @@ export default function ApostillasPage() {
       )}
 
       {nueva && (
-        <section className="rounded-md border border-border bg-card p-3 space-y-2 text-sm" aria-label="Nueva apostilla">
-          <p className="text-[12px] text-muted-foreground">
+        <section className="space-y-2 border-b border-border bg-card px-4 py-3 text-sm lg:px-6" aria-label="Nueva apostilla">
+          <p className="text-xs text-muted-foreground">
             Para una apostilla cuyo cobro no está en el CRM. Las que se venden en la venta («Adicionales») se crean solas.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label className="text-[12px]"><span className="text-muted-foreground">Campus</span>
+            <label className="text-xs"><span className="text-muted-foreground">Campus</span>
               <select className={cn(campo, 'mt-1 block w-full')} value={nueva.projectId} onChange={(e) => setNueva({ ...nueva, projectId: e.target.value })}>
                 <option value="">{activeProject?.id && activeProject.id > 0 ? 'El campus de arriba' : 'Elige…'}</option>
                 {campusElegibles.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select></label>
-            <label className="text-[12px]"><span className="text-muted-foreground">N.º de ficha del cliente (opcional)</span>
+            <label className="text-xs"><span className="text-muted-foreground">N.º de ficha del cliente (opcional)</span>
               <input className={cn(campo, 'mt-1 block w-full')} inputMode="numeric" value={nueva.leadId} onChange={(e) => setNueva({ ...nueva, leadId: e.target.value })} /></label>
-            <label className="text-[12px]"><span className="text-muted-foreground">Título que se apostilla</span>
+            <label className="text-xs"><span className="text-muted-foreground">Título que se apostilla</span>
               <input className={cn(campo, 'mt-1 block w-full')} maxLength={500} value={nueva.formacion} onChange={(e) => setNueva({ ...nueva, formacion: e.target.value })} /></label>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={() => setNueva(null)} className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted">Cancelar</button>
-            <button type="button" onClick={crear} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold">Crear</button>
+            <Button variant="outline" onClick={() => setNueva(null)}>Cancelar</Button>
+            <Button onClick={crear}>Crear</Button>
           </div>
         </section>
       )}
 
       {/* CÓMO FUNCIONA (CRM#1298): de dónde sale cada apostilla y qué toca en cada paso. */}
-      <details className="rounded-md border border-border bg-card p-3 text-sm" data-recorrido="apostillas-como" open={total === 0 && !cargando}>
-        <summary className="cursor-pointer font-semibold">Cómo funciona</summary>
-        <div className="mt-2 space-y-2 text-[12px]">
+      <details className="border-b border-border bg-card px-4 py-3 text-sm lg:px-6" data-recorrido="apostillas-como">
+        <summary className="cursor-pointer text-sm font-semibold">Cómo funciona</summary>
+        <div className="mt-2 space-y-2 text-sm">
           <p className="text-muted-foreground">
             La apostilla se vende en la venta: en «Adicionales» se marca «Apostilla de La Haya» con su precio, o se añade luego
             desde la ficha de la venta. Cuenta en la venta (total, cobrado y comisión) y sale como línea aparte en la factura.
@@ -213,96 +218,95 @@ export default function ApostillasPage() {
         </div>
       </details>
 
-      <div data-recorrido="apostillas-cifras">
+      <div data-recorrido="apostillas-cifras" className="border-b border-border bg-card px-4 py-3 empty:hidden lg:px-6">
         <CifrasApostillas ambito={ambito} recarga={recarga} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" data-recorrido="apostillas-filtros">
-        <div role="tablist" aria-label="Qué apostillas" className="inline-flex rounded-md border border-border p-0.5">
+      <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6" data-recorrido="apostillas-filtros">
+        <div role="tablist" aria-label="Qué apostillas" className="flex items-center gap-1.5">
           {([['todas', 'Todas'], ['sin_asociar', 'Sin asociar']] as const).map(([k, t]) => (
-            <button key={k} type="button" role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
-              className={cn('h-7 px-3 rounded text-[12px] font-semibold', pestana === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+            <Chip key={k} role="tab" aria-selected={pestana === k} activo={pestana === k} onClick={() => setPestana(k)}>
               {t}
-            </button>
+            </Chip>
           ))}
         </div>
         <select className={campo} value={estado} aria-label="Paso" onChange={(e) => setEstado(e.target.value as EstadoApostilla | '')}>
           <option value="">Todos los pasos</option>
           {ESTADOS.map((e) => <option key={e.clave} value={e.clave}>{e.texto}</option>)}
         </select>
-        <label className="relative">
-          <MagnifyingGlass size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
-          <input className={cn(campo, 'pl-7 w-56')} placeholder="Cliente, correo o título" aria-label="Buscar"
+        <label className="relative min-w-0 flex-[1_1_10rem] sm:max-w-xs">
+          <MagnifyingGlass size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <input className={cn(campo, 'w-full pl-8')} placeholder="Cliente, correo o título" aria-label="Buscar"
             value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         {puedeGestionar && (
-          <label className="inline-flex items-center gap-1.5 text-[12px]">
+          <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
             <input type="checkbox" checked={mias} onChange={(e) => setMias(e.target.checked)} /> Solo las que gestiono
           </label>
         )}
-        <label className="inline-flex items-center gap-1.5 text-[12px]">
+        <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
           <input type="checkbox" checked={atascadas} onChange={(e) => setAtascadas(e.target.checked)} /> Solo atascadas
         </label>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="overflow-x-auto rounded-md border border-border bg-card" data-recorrido="apostillas-lista">
-        <table className="w-full text-sm">
+      {error && <p className="border-b border-border bg-destructive-soft px-4 py-2 text-sm text-destructive-soft-foreground lg:px-6">{error}</p>}
+      <div className="border-b border-border bg-card" data-recorrido="apostillas-lista">
+        <Tabla>
           <thead>
-            <tr className="text-left text-[12px] text-muted-foreground border-b border-border">
-              <th className="py-2 px-3 font-medium">Cliente</th>
-              <th className="py-2 px-3 font-medium">Campus</th>
-              <th className="py-2 px-3 font-medium">Paso y qué toca ahora</th>
-              <th className="py-2 px-3 font-medium">En el paso</th>
-              <th className="py-2 px-3 font-medium text-right">Importe</th>
-              <th className="py-2 px-3 font-medium">Pagada</th>
-              <th className="py-2 px-3 font-medium">La lleva</th>
+            <tr>
+              <Th>Cliente</Th>
+              <Th>Campus</Th>
+              <Th>Paso y qué toca ahora</Th>
+              <Th>En el paso</Th>
+              <Th numero>Importe</Th>
+              <Th>Pagada</Th>
+              <Th>La lleva</Th>
             </tr>
           </thead>
           <tbody>
             {!cargando && filas.length === 0 && (
-              <tr><td colSpan={7} className="py-6 px-3 text-center text-muted-foreground">
+              <tr><Td colSpan={7} className="py-6 text-center text-muted-foreground"><span className="block max-sm:sticky max-sm:left-4 max-sm:w-[calc(100vw-2rem)]">
                 {pestana === 'sin_asociar' ? 'Ninguna sin asociar.' : 'Todavía no hay apostillas con estos filtros.'}
-              </td></tr>
+              </span></Td></tr>
             )}
             {filas.map((a) => {
               const atascada = estaAtascada(a);
               return (
-                <tr key={a.id} className="border-b border-border last:border-0 hover:bg-muted/50 cursor-pointer" onClick={() => abrir(a.id)}>
-                  <td className="py-2 px-3">
+                <Fila key={a.id} className="cursor-pointer align-top" onClick={() => abrir(a.id)}>
+                  <Td className="whitespace-normal py-2">
                     <button type="button" className="text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); abrir(a.id); }}>
                       {a.cliente || <span className="text-muted-foreground">Sin asociar{a.cobro_email ? ` · ${a.cobro_email}` : ''}</span>}
                     </button>
-                    {a.formacion && <span className="block text-[11px] text-muted-foreground truncate max-w-[16rem]">{a.formacion}</span>}
-                  </td>
-                  <td className="py-2 px-3 text-[12px]">{a.campus}</td>
-                  <td className="py-2 px-3">
-                    <span className="block text-[12px] mb-1">{textoDelEstado(a.estado)}</span>
+                    {a.formacion && <span className="block max-w-[16rem] truncate text-xs text-tenue">{a.formacion}</span>}
+                  </Td>
+                  <Td className="py-2 text-sm">{a.campus}</Td>
+                  <Td className="whitespace-normal py-2">
+                    <span className="mb-1 block text-sm">{textoDelEstado(a.estado)}</span>
                     <BarraDePasos estado={a.estado} diasEnEstado={a.dias_en_estado} atascada={atascada} compacta />
-                    <span className="block text-[11px] text-muted-foreground mt-1 max-w-[18rem]">{queToca(a.estado)}</span>
-                  </td>
-                  <td className={cn('py-2 px-3 text-[12px] whitespace-nowrap', atascada && 'text-warning-soft-foreground font-semibold')}>
-                    {atascada && <WarningCircle size={12} weight="bold" className="inline mr-1 text-warning" />}
+                    <span className="mt-1 block max-w-[18rem] text-xs text-tenue">{queToca(a.estado)}</span>
+                  </Td>
+                  <Td className={cn('py-2 text-sm', atascada && 'text-warning-soft-foreground font-semibold')}>
+                    {atascada && <WarningCircle size={12} weight="bold" className="inline mr-1 text-warning" aria-hidden="true" />}
                     {diasTexto(a.dias_en_estado)}
-                  </td>
-                  <td className="py-2 px-3 text-right tabular-nums text-[12px]">{eur(a.importe)}</td>
-                  <td className="py-2 px-3 text-[12px]">{a.pagada ? 'Sí' : `${eur(a.cobrado)} cobrado`}</td>
-                  <td className="py-2 px-3 text-[12px]">{a.responsable || a.gestora || '—'}</td>
-                </tr>
+                  </Td>
+                  <Td numero className="py-2 text-sm">{eur(a.importe)}</Td>
+                  <Td className="py-2 text-sm">{a.pagada ? 'Sí' : `${eur(a.cobrado)} cobrado`}</Td>
+                  <Td className="py-2 text-sm">{a.responsable || a.gestora || '—'}</Td>
+                </Fila>
               );
             })}
           </tbody>
-        </table>
+        </Tabla>
       </div>
       {paginas > 1 && (
-        <div className="flex items-center justify-end gap-2 text-[12px]">
-          <button type="button" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)} className="h-8 px-3 rounded-md border border-border disabled:opacity-40">Anterior</button>
-          <span className="tabular-nums">{pagina} de {paginas} · {total} apostillas</span>
-          <button type="button" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)} className="h-8 px-3 rounded-md border border-border disabled:opacity-40">Siguiente</button>
+        <div className="flex items-center justify-end gap-2 px-4 py-3 text-sm lg:px-6">
+          <Button variant="ghost" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>Anterior</Button>
+          <span className="tabular-nums text-muted-foreground">{pagina} de {paginas} · {total} apostillas</span>
+          <Button variant="ghost" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}>Siguiente</Button>
         </div>
       )}
 
       {abierta && <ApostillaDialog id={abierta} onCerrar={() => abrir(null)} onCambio={() => setRecarga((n) => n + 1)} />}
-    </div>
+    </Pantalla>
   );
 }

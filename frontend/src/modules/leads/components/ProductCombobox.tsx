@@ -91,7 +91,7 @@ export default function ProductCombobox({ value, onChange, products, projectId, 
               >
                 <span>{p.nombre}</span>
                 {p.categoria_nombre && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{p.categoria_nombre}</span>
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{p.categoria_nombre}</span>
                 )}
               </button>
             ))}

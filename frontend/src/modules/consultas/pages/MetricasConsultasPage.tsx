@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
-import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
-import { inputClass } from '@/shared/lib/ui';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { consultasApi, haceCuanto, type Metricas, type MediaMediana, type FilaRanking } from '../api/consultas.api';
 import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
+import EntreFechas from '@/shared/components/ui/EntreFechas';
 
 /*
   Métricas de las consultas (#189, sección 7 de la especificación). La
@@ -22,53 +24,47 @@ const horas = (h: number | null) => (h == null ? '—' : h < 1 ? `${Math.round(h
 const dias = (d: number | null) => (d == null ? '—' : `${d.toLocaleString('es-ES')} días`);
 const pct = (p: number | null) => (p == null ? '—' : `${p} %`);
 
-function Cifra({ titulo, valor, detalle, destacada }: { titulo: string; valor: string; detalle?: string; destacada?: boolean }) {
-  return (
-    <div className={`rounded-lg border bg-card px-4 py-3 ${destacada ? 'border-primary' : 'border-border'}`}>
-      <p className="text-xs text-muted-foreground">{titulo}</p>
-      <p className="text-xl font-semibold tabular-nums">{valor}</p>
-      {detalle && <p className="text-xs text-muted-foreground">{detalle}</p>}
-    </div>
-  );
+// Rediseño CRM#1441: cada cifra va en una franja, sin tarjetas.
+function Cifra({ titulo, valor, detalle }: { titulo: string; valor: string; detalle?: string }) {
+  return <CifraFranja titulo={titulo} cifra={valor} detalle={detalle} />;
 }
 
 const mm = (m: MediaMediana, f: (n: number | null) => string) => ({ valor: f(m.mediana), detalle: `Mediana · media ${f(m.media)}` });
 
 function Ranking({ titulo, filas }: { titulo: string; filas: FilaRanking[] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <h2 className="px-4 py-2 text-sm font-semibold border-b border-border">{titulo}</h2>
+    <Seccion titulo={titulo} sinRelleno={filas.length > 0}>
       {filas.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">Sin consultas en estas fechas.</p>
+        <p className="text-sm text-muted-foreground">Sin consultas en estas fechas.</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <Tabla>
+          <thead>
             <tr>
-              <th scope="col" className="px-3 py-2 font-semibold">#</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Nombre</th>
-              <th scope="col" className="px-3 py-2 font-semibold text-right">Consultas</th>
-              <th scope="col" className="px-3 py-2 font-semibold text-right">1.ª respuesta (mediana)</th>
-              <th scope="col" className="px-3 py-2 font-semibold text-right">Media</th>
-              <th scope="col" className="px-3 py-2 font-semibold text-right">En plazo</th>
-              <th scope="col" className="px-3 py-2 font-semibold text-right">Pendientes</th>
+              <Th>#</Th>
+              <Th>Nombre</Th>
+              <Th numero>Consultas</Th>
+              <Th numero>1.ª respuesta (mediana)</Th>
+              <Th numero>Media</Th>
+              <Th numero>En plazo</Th>
+              <Th numero>Pendientes</Th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody>
             {filas.map((f, i) => (
-              <tr key={f.id}>
-                <td className="px-3 py-2 tabular-nums">{i + 1}</td>
-                <td className="px-3 py-2 font-semibold">{f.nombre}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{f.consultas}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{horas(f.primeraRespuestaHoras.mediana)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{horas(f.primeraRespuestaHoras.media)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{pct(f.enPlazoPct)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{f.pendientes}</td>
-              </tr>
+              <Fila key={f.id}>
+                <Td className="tabular-nums text-tenue">{i + 1}</Td>
+                <Td className="font-medium">{f.nombre}</Td>
+                <Td numero>{f.consultas}</Td>
+                <Td numero>{horas(f.primeraRespuestaHoras.mediana)}</Td>
+                <Td numero>{horas(f.primeraRespuestaHoras.media)}</Td>
+                <Td numero>{pct(f.enPlazoPct)}</Td>
+                <Td numero>{f.pendientes}</Td>
+              </Fila>
             ))}
           </tbody>
-        </table>
+        </Tabla>
       )}
-    </div>
+    </Seccion>
   );
 }
 
@@ -123,113 +119,120 @@ export default function MetricasConsultasPage() {
   const a = m?.alumnos;
   const maxDia = Math.max(1, ...(c?.porDia || []).map((d) => d.n));
 
+  // Los campos, con las medidas de los filtros (rediseño CRM#1441).
+  const campo = 'h-8 rounded-[7px] border border-border bg-card px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+
   return (
-    // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
-    // arriba no le tapa el principio.
-    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <>
       <ConsultasNav />
-      <PageHeader title="Métricas"
-        subtitle={deTodos
-          ? 'Cómo se atienden las consultas en la empresa o el campus elegido arriba.'
-          : 'Cómo atiendes tus consultas y a tus alumnos.'}
-        actions={<VerRecorrido id="consultas-metricas" listo={!cargando} />} />
+      {/* Rediseño CRM#1441: de borde a borde, sin tarjetas. `Pantalla` deshace el
+          relleno del contenido y el margen de debajo de las pestañas, y pone el
+          margen de scroll de lo que señala el recorrido (#941); en el móvil, más. */}
+      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+        <PageHeader title="Métricas"
+          subtitle={deTodos
+            ? 'Cómo se atienden las consultas en la empresa o el campus elegido arriba.'
+            : 'Cómo atiendes tus consultas y a tus alumnos.'}
+          actions={<VerRecorrido id="consultas-metricas" listo={!cargando} />} />
 
-      {esTutor && esAdmin && <div data-recorrido="consultas-metricas-vista"><VistaMiasTodas vista={vista} onChange={(v) => { setVista(v); setTutorId(null); }} textoMias="Las mías" /></div>}
+        {/* Una barra: de quién y las fechas (y el tutor, en «De todos»). */}
+        <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
+          {esTutor && esAdmin && <div data-recorrido="consultas-metricas-vista"><VistaMiasTodas vista={vista} onChange={(v) => { setVista(v); setTutorId(null); }} textoMias="Las mías" /></div>}
 
-      <div data-recorrido="consultas-metricas-filtros" className="flex flex-wrap items-end gap-3">
-        <Field label="Desde" htmlFor="metricas-desde">
-          <input id="metricas-desde" type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)} className={inputClass} />
-        </Field>
-        <Field label="Hasta" htmlFor="metricas-hasta">
-          <input id="metricas-hasta" type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)} className={inputClass} />
-        </Field>
-        {deTodos && (
-          <Field label="Tutor">
-            <Select<number | null> ariaLabel="Tutor" value={tutorId} onChange={setTutorId} className="w-56"
-              options={[{ value: null, label: 'Todos los tutores' }, ...tutores.map((t) => ({ value: t.id, label: t.nombre }))]} />
-          </Field>
-        )}
-      </div>
-
-      {cargando && !m ? (
-        <p className="text-sm text-muted-foreground">Cargando…</p>
-      ) : c && a && m ? (
-        <>
-          <section aria-label="Consultas" data-recorrido="consultas-metricas-cifras" className="space-y-2">
-            <h2 className="text-sm font-semibold">Consultas</h2>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <Cifra destacada titulo="Primera respuesta" {...mm(c.primeraRespuestaHoras, horas)} />
-              <Cifra titulo="Resolución (hasta el cierre)" {...mm(c.resolucionHoras, horas)} />
-              <Cifra titulo={`En plazo (${m.plazoHoras} h)`} valor={pct(c.enPlazoPct)} detalle={`${c.respondidas} respondidas de ${c.volumen}`} />
-              <Cifra titulo="Pendientes" valor={String(c.pendientes.total)}
-                detalle={c.pendientes.total ? `Media ${horas(c.pendientes.mediaHoras)} · la más antigua ${horas(c.pendientes.maximaHoras)}` : 'Ninguna esperando'} />
-            </div>
-          </section>
-
-          <section aria-label="Volumen" className="rounded-lg border border-border bg-card p-4 space-y-2">
-            <h2 className="text-sm font-semibold">Volumen: {c.volumen} {c.volumen === 1 ? 'consulta' : 'consultas'}</h2>
-            {c.porDia.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Sin consultas en estas fechas.</p>
-            ) : (
-              <ul className="space-y-1" aria-label="Consultas por día">
-                {c.porDia.map((d) => (
-                  <li key={d.dia} className="flex items-center gap-2 text-xs">
-                    <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{fechaCorta(d.dia)}</span>
-                    <span className="h-3 rounded bg-primary" style={{ width: `${(d.n / maxDia) * 100}%`, minWidth: '0.25rem' }} aria-hidden="true" />
-                    <span className="tabular-nums">{d.n}</span>
-                  </li>
-                ))}
-              </ul>
+          <div data-recorrido="consultas-metricas-filtros" className="flex flex-wrap items-center gap-2">
+            <EntreFechas desde={desde} hasta={hasta} acotar
+              onDesde={setDesde}
+              onHasta={setHasta}
+              idDesde="metricas-desde" idHasta="metricas-hasta" />
+            {deTodos && (
+              <Select<number | null> ariaLabel="Tutor" value={tutorId} onChange={setTutorId} className="w-56"
+                options={[{ value: null, label: 'Todos los tutores' }, ...tutores.map((t) => ({ value: t.id, label: t.nombre }))]} />
             )}
-          </section>
+          </div>
+        </div>
 
-          <section aria-label="Fuera de plazo" data-recorrido="consultas-metricas-fuera" className="rounded-lg border border-border bg-card">
-            <h2 className="px-4 py-2 text-sm font-semibold border-b border-border">Fuera de plazo ({c.fueraDePlazo.length})</h2>
-            {c.fueraDePlazo.length === 0 ? (
-              <p className="px-4 py-3 text-sm text-muted-foreground">Todas respondidas a tiempo.</p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {c.fueraDePlazo.map((f) => (
-                  <li key={f.id}>
-                    <Link to={`/consultas/${f.id}`} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm hover:bg-muted/50">
-                      <span>
-                        <span className="font-semibold">{f.alumno_nombre || 'Alumno sin nombre'}</span>
-                        <span className="text-xs text-muted-foreground"> · {f.campus}{deTodos ? ` · ${f.tutor || 'Sin tutor'}` : ''}</span>
-                      </span>
-                      <span className="text-xs tabular-nums">
-                        {f.estado === 'abierta' ? `Sin responder, ${haceCuanto(f.horas)}` : `Respondida a las ${horas(f.horas)}`}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+        {cargando && !m ? (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
+        ) : c && a && m ? (
+          <>
+            <Seccion titulo="Consultas" data-recorrido="consultas-metricas-cifras" sinRelleno>
+              <FranjaCifras etiqueta="Consultas" className="border-b-0 border-t border-t-border/60">
+                <Cifra titulo="Primera respuesta" {...mm(c.primeraRespuestaHoras, horas)} />
+                <Cifra titulo="Resolución (hasta el cierre)" {...mm(c.resolucionHoras, horas)} />
+                <Cifra titulo={`En plazo (${m.plazoHoras} h)`} valor={pct(c.enPlazoPct)} detalle={`${c.respondidas} respondidas de ${c.volumen}`} />
+                <Cifra titulo="Pendientes" valor={String(c.pendientes.total)}
+                  detalle={c.pendientes.total ? `Media ${horas(c.pendientes.mediaHoras)} · la más antigua ${horas(c.pendientes.maximaHoras)}` : 'Ninguna esperando'} />
+              </FranjaCifras>
+            </Seccion>
+
+            {/* A mano y no con `Seccion`: así se queda su `aria-label`. Las mismas medidas. */}
+            <section aria-label="Volumen" className="border-b border-border bg-card">
+              <h2 className="px-4 pb-2 pt-4 text-sm font-semibold lg:px-6">Volumen: {c.volumen} {c.volumen === 1 ? 'consulta' : 'consultas'}</h2>
+              <div className="px-4 pb-4 lg:px-6">
+                {c.porDia.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Sin consultas en estas fechas.</p>
+                ) : (
+                  <ul className="max-w-3xl space-y-1" aria-label="Consultas por día">
+                    {c.porDia.map((d) => (
+                      <li key={d.dia} className="flex items-center gap-2 text-xs">
+                        <span className="w-20 shrink-0 tabular-nums text-muted-foreground">{fechaCorta(d.dia)}</span>
+                        <span className="h-3 rounded bg-primary" style={{ width: `${(d.n / maxDia) * 100}%`, minWidth: '0.25rem' }} aria-hidden="true" />
+                        <span className="tabular-nums">{d.n}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+
+            <section aria-label="Fuera de plazo" data-recorrido="consultas-metricas-fuera" className="border-b border-border bg-card">
+              <h2 className="px-4 pb-2 pt-4 text-sm font-semibold lg:px-6">Fuera de plazo ({c.fueraDePlazo.length})</h2>
+              {c.fueraDePlazo.length === 0 ? (
+                <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Todas respondidas a tiempo.</p>
+              ) : (
+                <ul>
+                  {c.fueraDePlazo.map((f) => (
+                    <li key={f.id}>
+                      <Link to={`/consultas/${f.id}`} className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 px-4 py-2.5 text-sm transition-colors hover:bg-muted/40 lg:px-6">
+                        <span>
+                          <span className="font-medium">{f.alumno_nombre || 'Alumno sin nombre'}</span>
+                          <span className="text-xs text-muted-foreground"> · {f.campus}{deTodos ? ` · ${f.tutor || 'Sin tutor'}` : ''}</span>
+                        </span>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {f.estado === 'abierta' ? `Sin responder, ${haceCuanto(f.horas)}` : `Respondida a las ${horas(f.horas)}`}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <Seccion titulo="Alumnos" data-recorrido="consultas-metricas-alumnos" sinRelleno>
+              <FranjaCifras etiqueta="Alumnos" className="border-b-0 border-t border-t-border/60">
+                <Cifra titulo="Alumnos activos" valor={String(a.total)} />
+                <Cifra titulo="Sin mensajes" valor={String(a.sinMensajes)}
+                  detalle={a.sinMensajes ? `Llevan de media ${dias(a.sinMensajesDiasMedia)}` : undefined} />
+                <Cifra titulo="Contactados" valor={pct(a.contactadosPct)} />
+                <Cifra titulo="Hasta el primer contacto" {...mm(a.primerContactoDias, dias)} />
+              </FranjaCifras>
+              {a.matriculaAproximada && (
+                <p className="border-t border-border/60 px-4 py-2 text-xs text-muted-foreground lg:px-6">
+                  La fecha de matrícula es aproximada: el día que el CRM vio al alumno en el campus por primera vez.
+                </p>
+              )}
+            </Seccion>
+
+            {deTodos && m.ranking && (
+              // Una debajo de otra: con siete columnas, lado a lado no caben sin scroll.
+              <div data-recorrido="consultas-metricas-ranking">
+                <Ranking titulo="Ranking de tutores" filas={m.ranking.tutores} />
+                <Ranking titulo="Ranking de campus" filas={m.ranking.campus} />
+              </div>
             )}
-          </section>
-
-          <section aria-label="Alumnos" data-recorrido="consultas-metricas-alumnos" className="space-y-2">
-            <h2 className="text-sm font-semibold">Alumnos</h2>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              <Cifra titulo="Alumnos activos" valor={String(a.total)} />
-              <Cifra titulo="Sin mensajes" valor={String(a.sinMensajes)}
-                detalle={a.sinMensajes ? `Llevan de media ${dias(a.sinMensajesDiasMedia)}` : undefined} />
-              <Cifra titulo="Contactados" valor={pct(a.contactadosPct)} />
-              <Cifra titulo="Hasta el primer contacto" {...mm(a.primerContactoDias, dias)} />
-            </div>
-            {a.matriculaAproximada && (
-              <p className="text-xs text-muted-foreground">
-                La fecha de matrícula es aproximada: el día que el CRM vio al alumno en el campus por primera vez.
-              </p>
-            )}
-          </section>
-
-          {deTodos && m.ranking && (
-            <div data-recorrido="consultas-metricas-ranking" className="grid gap-4 xl:grid-cols-2">
-              <Ranking titulo="Ranking de tutores" filas={m.ranking.tutores} />
-              <Ranking titulo="Ranking de campus" filas={m.ranking.campus} />
-            </div>
-          )}
-        </>
-      ) : null}
-    </div>
+          </>
+        ) : null}
+      </Pantalla>
+    </>
   );
 }

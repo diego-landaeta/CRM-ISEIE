@@ -59,7 +59,7 @@ export default function LinkDePagoUsado({ projectId, importe, value, onChange }:
           <input id="venta-ref-inicial" autoComplete="off" value={value} onChange={(e) => onChange(acortarReferencia(e.target.value))} maxLength={500}
             placeholder="https://buy.stripe.com/…" className={inputClass} />
           <button type="button" onClick={buscar} disabled={!deStripe || buscando || !projectId}
-            className="inline-flex items-center gap-1 h-10 px-3 rounded-md border border-border bg-card text-sm font-medium whitespace-nowrap hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center gap-1 h-9 px-3 rounded-md border border-border bg-card text-sm font-medium whitespace-nowrap hover:bg-muted disabled:opacity-50">
             <MagnifyingGlass size={14} weight="bold" aria-hidden="true" /> {buscando ? 'Buscando…' : 'Buscar en Stripe'}
           </button>
         </div>

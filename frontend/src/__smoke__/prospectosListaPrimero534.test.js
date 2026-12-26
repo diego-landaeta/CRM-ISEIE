@@ -35,7 +35,7 @@ describe('Prospectos: la lista primero, los paneles en «Equipo»', () => {
   it('los paneles van dentro de «Equipo» y ninguno antes de las pestañas', () => {
     const pestanas = devuelve.indexOf('role="tablist"');
     const equipo = devuelve.indexOf("{vista === 'equipo' && (");
-    const lista = devuelve.indexOf("hidden={vista !== 'lista'}");
+    const lista = devuelve.indexOf("id=\"lista-de-prospectos\" hidden={vista !== 'lista'}");
     expect(pestanas).toBeGreaterThan(0);
     expect(equipo).toBeGreaterThan(pestanas);
     expect(lista).toBeGreaterThan(equipo);
@@ -55,14 +55,14 @@ describe('Prospectos: la lista primero, los paneles en «Equipo»', () => {
   });
 
   it('la lista se esconde, no se desmonta (no pierde página ni selección)', () => {
-    expect(devuelve).toMatch(/<div hidden=\{vista !== 'lista'\}/);
+    expect(devuelve).toMatch(/<div id="lista-de-prospectos" hidden=\{vista !== 'lista'\}/);
     expect(devuelve).toMatch(/id="lista-de-prospectos"/);
   });
 });
 
 describe('«Lo que toca» y el ranking se quedan (Diego, 18/11, PR #883)', () => {
   it('«Lo que toca hoy y mañana» sigue en Prospectos, debajo de la lista y dentro de «Lista»', () => {
-    const lista = devuelve.indexOf("hidden={vista !== 'lista'}");
+    const lista = devuelve.indexOf("id=\"lista-de-prospectos\" hidden={vista !== 'lista'}");
     const tabla = devuelve.indexOf('id="lista-de-prospectos"');
     const toca = devuelve.indexOf('<LoQueTocaHoyYManana');
     const finLista = devuelve.indexOf('{/* /LA LISTA */}');

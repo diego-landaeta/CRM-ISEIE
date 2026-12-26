@@ -1,4 +1,3 @@
-import { ClockCounterClockwise } from '@phosphor-icons/react';
 import type { ApunteDelRegistro } from '../api/permissions.api';
 
 /**
@@ -17,7 +16,7 @@ export default function RegistroDeCambios({ apuntes, conPersona = false, titulo 
 }) {
   return (
     <section className="space-y-2">
-      <h3 className="flex items-center gap-1.5 text-normal font-semibold"><ClockCounterClockwise size={16} /> {titulo}</h3>
+      <h3 className="flex items-center gap-1.5 text-normal font-semibold">{titulo}</h3>
       {apuntes.length === 0 ? (
         <p className="text-secundario text-muted-foreground">Ninguno todavía.</p>
       ) : (
