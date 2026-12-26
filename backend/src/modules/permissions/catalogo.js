@@ -550,6 +550,8 @@ export const SECCIONES = [
           a('create', 'Crear solicitudes de admisión', 'Una solicitud de admisión nueva.', COMERCIAL),
           a('edit', 'Editar solicitudes de admisión', 'Cambiar datos y subir documentos.', COMERCIAL),
           a('cambiar_estado', 'Cambiar el estado', 'Validar, rechazar o cerrar una solicitud de admisión.', ADMIN_SOPORTE),
+          // CRM-ISEIE#845: mover una matrícula (y su venta) a otro campus, hoy lo hacía soporte por SSH.
+          a('mover_campus', 'Mover a otro campus', 'Mover una matrícula y su venta a otro campus: la venta, sus cobros, la matrícula, y la factura si la tiene (con su abono).', ADMIN_SOPORTE, { requiere: ['matriculas.view'] }),
           a('delete', 'Borrar solicitudes de admisión', 'Quitar una solicitud de admisión.', ADMIN_SOPORTE),
         ],
       },

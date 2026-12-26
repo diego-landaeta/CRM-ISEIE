@@ -16,6 +16,7 @@ import FechaInicioEditable from '@/modules/conversions/components/FechaInicioEdi
 import usePermission from '@/shared/hooks/usePermission';
 import EnlazarStripeCard from '../components/EnlazarStripeCard';
 import BajaAlumnoCard from '../components/BajaAlumnoCard';
+import MoverCampusCard from '@/modules/matriculas/components/MoverCampusCard';
 import AdicionalesVentaCard from '../components/AdicionalesVentaCard';
 import ApostillasBloque from '@/modules/apostillas/components/ApostillasBloque';
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -256,6 +257,8 @@ export default function SaleDetailPage() {
         <FacturaAutomaticaVentaCard conversionId={venta.id} />
         {/* La baja o el desistimiento del alumno (25/11): no toca facturas, cobros ni Moodle. */}
         <BajaAlumnoCard conversionId={venta.id} />
+        {/* Mover a otro campus (CRM-ISEIE#845): la venta y su matrícula, juntas. */}
+        <MoverCampusCard conversionId={venta.id} onCambio={() => setRecarga((n) => n + 1)} />
         {/* La Apostilla de La Haya de la venta (gemela de CRM#1130): solo si la lleva. */}
         {/* Los adicionales de la venta (CRM#1298 / ISEIE#913): la apostilla, desglosada, con su
             importe; añadirla, quitarla o cobrarla aparte. Al cambiar, se relee la venta. */}
