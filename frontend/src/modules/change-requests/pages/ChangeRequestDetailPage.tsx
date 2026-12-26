@@ -1,20 +1,60 @@
-import { useEffect, useState, useRef, lazy, Suspense } from 'react';
+import { useEffect, useId, useState, useRef, lazy, Suspense, type ReactNode } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, PaperPlaneTilt, FloppyDisk, FilePdf, Trash, PaperclipHorizontal, DownloadSimple, ArrowCounterClockwise, CheckCircle, XCircle, ClockClockwise } from '@phosphor-icons/react';
+import { PaperPlaneTilt, FloppyDisk, FilePdf, Trash, Paperclip, DownloadSimple, ArrowCounterClockwise, CheckCircle, XCircle, ClockClockwise, Plus } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
-import { rfcApi, RfcDetail, ESTADO_LABELS, ESTADO_COLORS } from '../api/changeRequests.api';
+import { rfcApi, RfcDetail, ESTADO_LABELS } from '../api/changeRequests.api';
 import { toast } from '@/shared/hooks/useToast';
+import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import Etapas, { type Etapa } from '@/shared/components/ui/Etapas';
+import Persona from '@/shared/components/ui/Persona';
+import Segmentado from '@/shared/components/ui/Segmentado';
+import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
+import PromptDialog from '@/shared/components/ui/PromptDialog';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { MARCA } from '@/shared/config/marca';
 
 const SignaturePad = lazy(() => import('../components/SignaturePad'));
 const RfcPrintTemplate = lazy(() => import('../components/RfcPrintTemplate'));
 
 const ROL_LABELS: Record<string, string> = { ceo: 'CEO / Sponsor', pm: 'Project Manager', dev: 'Desarrollador' };
 const DECISION_LABELS: Record<string, string> = { a_favor: 'A favor', en_contra: 'En contra', diferir: 'Diferir' };
-const DECISION_COLORS: Record<string, string> = {
-  a_favor: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300',
-  en_contra: 'bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300',
-  diferir: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300',
+type Tono = 'default' | 'secondary' | 'destructive' | 'exito' | 'aviso' | 'outline';
+const DECISION_TONO: Record<string, Tono> = { a_favor: 'exito', en_contra: 'destructive', diferir: 'aviso' };
+const ESTADO_TONO: Record<string, Tono> = {
+  propuesto: 'secondary', en_analisis: 'aviso', enviado_ceo: 'default',
+  aprobado: 'exito', aprobado_inmediato: 'exito', aprobado_futuro: 'exito',
+  rechazado: 'destructive', diferido: 'aviso',
 };
+const DECIDIDOS = ['aprobado', 'aprobado_inmediato', 'aprobado_futuro', 'rechazado', 'diferido'];
+
+type Decision = 'a_favor' | 'en_contra' | 'diferir';
+type Timing = 'inmediato' | 'futuro';
+const DECISIONES: Array<{ clave: Decision; texto: string }> = [
+  { clave: 'a_favor', texto: 'A favor' },
+  { clave: 'en_contra', texto: 'En contra' },
+  { clave: 'diferir', texto: 'Diferir' },
+];
+const CUANDO: Array<{ clave: Timing; texto: string }> = [
+  { clave: 'inmediato', texto: 'Inmediata' },
+  { clave: 'futuro', texto: 'Futura' },
+];
+const RECOMENDACION: Record<string, string> = { aprobar: 'Aprobar', rechazar: 'Rechazar', diferir: 'Diferir (condicionar)' };
+const AREA = `${inputClass} h-auto resize-y py-2`;
+
+/** Por dónde va la solicitud: se pide, se analiza y la firma quien decide. */
+function etapasDe(rfc: RfcDetail): Etapa[] {
+  const decidida = DECIDIDOS.includes(rfc.estado);
+  const enviada = decidida || rfc.estado === 'enviado_ceo';
+  return [
+    { nombre: 'Solicitud', detalle: new Date(rfc.fecha_solicitud).toLocaleDateString('es-ES'), hecha: true },
+    { nombre: 'Análisis técnico', detalle: enviada ? 'Hecho' : rfc.estado === 'en_analisis' ? 'En análisis' : 'Pendiente', hecha: enviada },
+    { nombre: 'Firma del CEO', detalle: decidida ? (ESTADO_LABELS[rfc.estado] || rfc.estado) : enviada ? 'Esperando firma' : 'Pendiente', hecha: decidida },
+  ];
+}
 
 export default function ChangeRequestDetailPage() {
   const { id } = useParams();
@@ -23,6 +63,9 @@ export default function ChangeRequestDetailPage() {
   const [rfc, setRfc] = useState<RfcDetail | null>(null);
   const [draft, setDraft] = useState<Partial<RfcDetail>>({});
   const [saving, setSaving] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  // Lo que se pregunta antes de hacerlo: enviar al CEO, reabrir o quitar un adjunto.
+  const [pregunta, setPregunta] = useState<null | { que: 'enviar' } | { que: 'reabrir' } | { que: 'adjunto'; id: number; nombre: string }>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isPm = ['project_manager', 'admin', 'superadmin', 'soporte'].includes(user?.role || '');
@@ -33,9 +76,14 @@ export default function ChangeRequestDetailPage() {
 
   function load() {
     if (!id) return;
+    setFallo(null);
     rfcApi.get(parseInt(id))
       .then((r: any) => { setRfc(r?.data || null); setDraft({}); })
-      .catch((err: any) => toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' }));
+      .catch((err: any) => {
+        const motivo = err?.data?.error || err?.message || 'Error del servidor';
+        setFallo(motivo);
+        toast({ title: 'Error', description: motivo, variant: 'destructive' });
+      });
   }
 
   useEffect(() => { load(); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,13 +108,18 @@ export default function ChangeRequestDetailPage() {
     } finally { setSaving(false); }
   }
 
-  async function sendToCeo() {
+  function pedirEnvio() {
     if (!rfc) return;
     if (rfc.estado === 'enviado_ceo') {
       toast({ title: 'Ya está enviado al CEO', description: 'El CEO ya recibió el aviso. Espera su firma o reenvíale el PDF.' });
       return;
     }
-    if (!confirm(`Enviar ${rfc.codigo_rfc} al CEO para revisión? Cambiará el estado a "Enviado al CEO" y se enviará email.`)) return;
+    setPregunta({ que: 'enviar' });
+  }
+
+  async function sendToCeo() {
+    if (!rfc) return;
+    setPregunta(null);
     setSaving(true);
     try {
       const r = await rfcApi.update(rfc.id, { ...draft, estado: 'enviado_ceo' });
@@ -78,25 +131,12 @@ export default function ChangeRequestDetailPage() {
     } finally { setSaving(false); }
   }
 
-  async function approveAs(rol: 'ceo' | 'pm' | 'dev', decision: 'a_favor' | 'en_contra' | 'diferir', firmaData?: string, comentarios?: string, timing?: 'inmediato' | 'futuro') {
+  async function approveAs(rol: 'ceo' | 'pm' | 'dev', decision: Decision, firmaData?: string, comentarios?: string, timing?: Timing) {
     if (!rfc) return;
-    // Si firma CEO con a_favor y no nos dijeron timing, preguntamos
-    let resolvedTiming = timing;
-    if (rol === 'ceo' && decision === 'a_favor' && !resolvedTiming) {
-      const choice = window.prompt(
-        '¿Cuándo se realiza?\n\n' +
-        '  1 = Inmediata (empezar ahora)\n' +
-        '  2 = Futura (queda aprobada para hacer después)\n\n' +
-        'Escribe 1 o 2',
-        '2'
-      );
-      if (choice === null) return; // cancelado
-      resolvedTiming = choice.trim() === '1' ? 'inmediato' : 'futuro';
-    }
     try {
-      const r = await rfcApi.approve(rfc.id, { rol, decision, timing: resolvedTiming, firmaData, comentarios });
+      const r = await rfcApi.approve(rfc.id, { rol, decision, timing, firmaData, comentarios });
       setRfc(r.data);
-      toast({ title: 'Firma registrada', description: `${ROL_LABELS[rol]}: ${DECISION_LABELS[decision]}${resolvedTiming ? ` (${resolvedTiming})` : ''}` });
+      toast({ title: 'Firma registrada', description: `${ROL_LABELS[rol]}: ${DECISION_LABELS[decision]}${timing ? ` (${timing})` : ''}` });
     } catch (err: any) {
       toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
     }
@@ -116,7 +156,7 @@ export default function ChangeRequestDetailPage() {
   }
 
   async function deleteAttachment(aid: number) {
-    if (!confirm('Eliminar este adjunto?')) return;
+    setPregunta(null);
     try {
       await rfcApi.deleteAttachment(aid);
       load();
@@ -131,15 +171,9 @@ export default function ChangeRequestDetailPage() {
     toast({ title: 'Preparando PDF', description: 'Abriendo diálogo de impresión — elige "Guardar como PDF".' });
   }
 
-  async function handleReopen() {
+  async function handleReopen(motivo: string) {
     if (!rfc) return;
-    const motivo = window.prompt(
-      `Reabrir ${rfc.codigo_rfc}?\n\nMotivo (mínimo 3 caracteres). Se borra la firma del CEO y el RFC vuelve a "En análisis" para que el PM pueda ajustar y volver a enviar. Las firmas de PM y DEV se conservan en el historial.`
-    );
-    if (!motivo || motivo.trim().length < 3) {
-      if (motivo !== null) toast({ title: 'Motivo requerido', variant: 'destructive' });
-      return;
-    }
+    setPregunta(null);
     setSaving(true);
     try {
       const r = await rfcApi.reopen(rfc.id, motivo.trim());
@@ -150,7 +184,24 @@ export default function ChangeRequestDetailPage() {
     } finally { setSaving(false); }
   }
 
-  if (!rfc) return <div className="h-40 bg-muted/40 rounded animate-pulse" />;
+  const volver = () => navigate('/solicitudes-cambio');
+
+  if (!rfc) return (
+    <Pantalla>
+      <PageHeader title="Solicitud de cambio" alVolver={volver} />
+      {fallo ? (
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">
+          <div className="min-w-0">
+            <p className="font-semibold">No se ha podido cargar la solicitud</p>
+            <p>{fallo}</p>
+          </div>
+          <Button variant="outline" size="sm" className="text-foreground" onClick={load}>Reintentar</Button>
+        </div>
+      ) : (
+        <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando la solicitud…</p>
+      )}
+    </Pantalla>
+  );
 
   const hasChanges = Object.keys(draft).length > 0;
   const ceoApproval = rfc.approvals.find((a: any) => a.rol === 'ceo');
@@ -161,7 +212,7 @@ export default function ChangeRequestDetailPage() {
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  async function ceoQuickDecide(decision: 'a_favor' | 'en_contra' | 'diferir') {
+  async function ceoQuickDecide(decision: Decision) {
     if (!rfc) return;
     // Atajo: hace scroll y abre el formulario de firma del CEO con la decisión preseleccionada.
     scrollToCeo();
@@ -171,101 +222,86 @@ export default function ChangeRequestDetailPage() {
     }, 400);
   }
 
+  const puedeEnviar = isPm && !DECIDIDOS.includes(rfc.estado) && rfc.estado !== 'enviado_ceo';
+  const puedeReabrir = isPm && DECIDIDOS.includes(rfc.estado);
+
   return (
-    <div className="space-y-5 pb-8 print:pb-0">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-3 flex-wrap print:hidden">
-        <div>
-          <button onClick={() => navigate('/solicitudes-cambio')} className="text-xs text-muted-foreground hover:text-foreground inline-flex items-center gap-1 mb-2">
-            <ArrowLeft size={12} /> Volver
-          </button>
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-base font-mono font-bold text-muted-foreground">{rfc.codigo_rfc}</span>
-            <span className={`text-[11px] px-2 py-0.5 rounded-full font-semibold ${ESTADO_COLORS[rfc.estado] || 'bg-muted'}`}>
-              {ESTADO_LABELS[rfc.estado] || rfc.estado}
-            </span>
+    <Pantalla>
+      <PageHeader
+        title={rfc.titulo}
+        subtitle={rfc.titulo}
+        alVolver={volver}
+        estado={<Badge variant={ESTADO_TONO[rfc.estado] || 'secondary'}>{ESTADO_LABELS[rfc.estado] || rfc.estado}</Badge>}
+        actions={(
+          <>
+            <Button variant="ghost" size="icon" onClick={generatePdf} aria-label="PDF" title="Guardar como PDF">
+              <FilePdf size={16} aria-hidden="true" />
+            </Button>
+            {puedeReabrir && (
+              <Button variant="outline" onClick={() => setPregunta({ que: 'reabrir' })} disabled={saving} aria-label="Reabrir"
+                title="Volver a abrir esta RFC para ajustar y reenviar al CEO">
+                <ArrowCounterClockwise size={16} aria-hidden="true" /> <span className="max-sm:hidden">Reabrir</span>
+              </Button>
+            )}
+            {puedeEnviar && (
+              <Button variant={hasChanges ? 'outline' : 'default'} onClick={pedirEnvio} disabled={saving} aria-label="Enviar al CEO" title="Enviar al CEO">
+                <PaperPlaneTilt size={16} aria-hidden="true" /> <span className="max-sm:hidden">Enviar al CEO</span>
+              </Button>
+            )}
+            {hasChanges && (
+              <Button onClick={save} disabled={saving} aria-label={saving ? 'Guardando…' : 'Guardar cambios'} title="Guardar cambios">
+                <FloppyDisk size={16} aria-hidden="true" /> <span className="max-sm:hidden">{saving ? 'Guardando…' : 'Guardar cambios'}</span>
+              </Button>
+            )}
+          </>
+        )}
+      />
+
+      {/* Solo si soy quien decide y la solicitud espera mi firma: los botones llevan a la firma. */}
+      {ceoMustSign ? (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border bg-info-soft px-4 py-3 text-sm text-info-soft-foreground lg:px-6">
+          <div className="min-w-0 flex-[1_1_18rem]">
+            <h2 className="text-sm font-semibold">Esta RFC espera tu firma como CEO</h2>
+            <p>
+              Revisa el análisis del PM y la propuesta. Cuando firmes, el RFC queda <strong>Aprobado / Rechazado / Diferido</strong> según tu decisión.
+            </p>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight mt-2">{rfc.titulo}</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Solicitante: <strong>{rfc.solicitante_nombre}</strong> ({rfc.solicitante_email})
-            · {new Date(rfc.fecha_solicitud).toLocaleDateString('es-ES')}
-            · Proyecto: <strong>{rfc.proyecto_nombre}</strong>
-          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="text-foreground" onClick={() => ceoQuickDecide('a_favor')}>
+              <CheckCircle size={16} aria-hidden="true" className="text-success" /> A favor
+            </Button>
+            <Button variant="outline" className="text-foreground" onClick={() => ceoQuickDecide('en_contra')}>
+              <XCircle size={16} aria-hidden="true" className="text-destructive" /> Rechazar
+            </Button>
+            <Button variant="outline" className="text-foreground" onClick={() => ceoQuickDecide('diferir')}>
+              <ClockClockwise size={16} aria-hidden="true" className="text-warning" /> Diferir
+            </Button>
+          </div>
         </div>
-        <div className="flex gap-2 flex-shrink-0">
-          {hasChanges && (
-            <button onClick={save} disabled={saving}
-              className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
-              <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar cambios'}
-            </button>
-          )}
-          {isPm && !['aprobado','aprobado_inmediato','aprobado_futuro','rechazado','diferido','enviado_ceo'].includes(rfc.estado) && (
-            <button onClick={sendToCeo} disabled={saving}
-              className="h-9 px-3 rounded-md bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-1.5">
-              <PaperPlaneTilt size={14} weight="bold" /> Enviar al CEO
-            </button>
-          )}
-          {isPm && rfc.estado === 'enviado_ceo' && (
-            <span className="h-9 px-3 rounded-md bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 text-sm font-semibold inline-flex items-center gap-1.5 border border-blue-200 dark:border-blue-800">
-              <PaperPlaneTilt size={14} weight="bold" /> Enviado al CEO — esperando firma
-            </span>
-          )}
-          {isPm && ['rechazado','diferido','aprobado','aprobado_inmediato','aprobado_futuro'].includes(rfc.estado) && (
-            <button onClick={handleReopen} disabled={saving}
-              title="Volver a abrir esta RFC para ajustar y reenviar al CEO"
-              className="h-9 px-3 rounded-md border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300 text-sm font-semibold hover:bg-amber-100 dark:hover:bg-amber-950/50 disabled:opacity-50 inline-flex items-center gap-1.5">
-              <ArrowCounterClockwise size={14} weight="bold" /> Reabrir
-            </button>
-          )}
-          <button onClick={generatePdf}
-            className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted inline-flex items-center gap-1.5">
-            <FilePdf size={14} weight="bold" /> PDF
-          </button>
+      ) : isPm && rfc.estado === 'enviado_ceo' && (
+        <p className="border-b border-border bg-info-soft px-4 py-2.5 text-sm text-info-soft-foreground lg:px-6">Enviado al CEO — esperando firma</p>
+      )}
+
+      {/* De quién es y de qué proyecto. En el móvil el título de arriba se corta: aquí va entero. */}
+      <div className="border-b border-border bg-card px-4 py-3 text-sm lg:px-6">
+        <div className="mb-3 lg:hidden">
+          <p className="font-semibold [overflow-wrap:anywhere]">{rfc.titulo}</p>
+          <Badge variant={ESTADO_TONO[rfc.estado] || 'secondary'} className="mt-1 sm:hidden">{ESTADO_LABELS[rfc.estado] || rfc.estado}</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-10 gap-y-3">
+          <Persona nombre={rfc.solicitante_nombre} debajo={rfc.solicitante_email} />
+          <Dato nombre="Código" valor={rfc.codigo_rfc} />
+          <Dato nombre="Fecha" valor={new Date(rfc.fecha_solicitud).toLocaleDateString('es-ES')} />
+          <Dato nombre="Proyecto" valor={rfc.proyecto_nombre || 'General (plataforma)'} />
         </div>
       </div>
 
-      {/* BANNER CEO — visible solo si soy CEO y el RFC está pendiente de mi firma.
-          Muestra botones grandes de decisión que hacen scroll a la sección de firma. */}
-      {ceoMustSign && (
-        <div className="print:hidden border-2 border-blue-500 bg-blue-50 dark:bg-blue-950/30 rounded-lg p-4">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-blue-900 dark:text-blue-200 mb-1">
-                🖋️ Esta RFC espera tu firma como CEO
-              </h2>
-              <p className="text-sm text-blue-900/80 dark:text-blue-200/80">
-                Revisa el análisis del PM y la propuesta. Cuando firmes, el RFC queda <strong>Aprobado / Rechazado / Diferido</strong> según tu decisión.
-              </p>
-            </div>
-            <div className="flex gap-2 flex-wrap">
-              <button onClick={() => ceoQuickDecide('a_favor')}
-                className="h-10 px-4 rounded-md bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 inline-flex items-center gap-1.5">
-                <CheckCircle size={16} weight="bold" /> A favor
-              </button>
-              <button onClick={() => ceoQuickDecide('en_contra')}
-                className="h-10 px-4 rounded-md bg-red-600 text-white text-sm font-semibold hover:bg-red-700 inline-flex items-center gap-1.5">
-                <XCircle size={16} weight="bold" /> Rechazar
-              </button>
-              <button onClick={() => ceoQuickDecide('diferir')}
-                className="h-10 px-4 rounded-md bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 inline-flex items-center gap-1.5">
-                <ClockClockwise size={16} weight="bold" /> Diferir
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Etapas etapas={etapasDe(rfc)} etiqueta="Por dónde va la solicitud" />
 
       {/* SECCIÓN 1: Datos del solicitante */}
-      <Card title="1. Descripción del cambio (solicitante)">
-        <Field label="Título" disabled={!canEditSolicitante}>
-          <input
-            value={(getField('titulo') as string) || ''}
-            onChange={(e) => setField('titulo', e.target.value)}
-            disabled={!canEditSolicitante}
-            className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm disabled:opacity-60"
-          />
-        </Field>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-2">
+      <Seccion titulo="1. Descripción del cambio (solicitante)"><div className={CUERPO}>
+        <Texto label="Título" disabled={!canEditSolicitante} value={(getField('titulo') as string) || ''} onChange={(v) => setField('titulo', v)} />
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
           <Checkbox label="Modifica alcance" disabled={!canEditSolicitante}
             checked={!!getField('modifica_alcance')}
             onChange={(v) => setField('modifica_alcance', v as any)} />
@@ -288,7 +324,7 @@ export default function ChangeRequestDetailPage() {
         <TextArea label="Motivo de negocio" disabled={!canEditSolicitante}
           value={(getField('motivo_negocio') as string) || ''}
           onChange={(v) => setField('motivo_negocio', v as any)} />
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <TextArea label="Beneficios KPI / marca" disabled={!canEditSolicitante}
             value={(getField('beneficios_kpi') as string) || ''}
             onChange={(v) => setField('beneficios_kpi', v as any)} />
@@ -299,19 +335,17 @@ export default function ChangeRequestDetailPage() {
             value={(getField('beneficios_operacion') as string) || ''}
             onChange={(v) => setField('beneficios_operacion', v as any)} />
         </div>
-      </Card>
+      </div></Seccion>
 
       {/* SECCIÓN 2: Parte técnica (PM) */}
-      <Card title="2. Análisis técnico (Project Manager)" subtitle={!canEditPM ? 'Solo el PM puede editar esta sección' : undefined}>
-        <p className="text-xs text-muted-foreground -mt-2 mb-3">
-          Opciones consideradas — añade comparativas de cómo implementar el cambio.
-        </p>
+      <Seccion titulo="2. Análisis técnico (Project Manager)" detalle={!canEditPM ? 'Solo el PM puede editar esta sección' : undefined}><div className={CUERPO}>
+        <h3 className={SUBTITULO}>Opciones consideradas</h3>
         <OpcionesConsideradasEditor
           value={(getField('opciones_consideradas') as any) || []}
           onChange={(v) => setField('opciones_consideradas', v as any)}
           disabled={!canEditPM}
         />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <TextArea label="Impacto en alcance (WBS)" disabled={!canEditPM}
             value={(getField('impacto_alcance') as string) || ''}
             onChange={(v) => setField('impacto_alcance', v as any)} />
@@ -325,25 +359,25 @@ export default function ChangeRequestDetailPage() {
             value={(getField('impacto_riesgos') as string) || ''}
             onChange={(v) => setField('impacto_riesgos', v as any)} />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
-          <Field label="Recomendación PM" disabled={!canEditPM}>
-            <select disabled={!canEditPM}
-              value={(getField('recomendacion_decision') as string) || ''}
-              onChange={(e) => setField('recomendacion_decision', e.target.value as any)}
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm disabled:opacity-60">
-              <option value="">—</option>
-              <option value="aprobar">Aprobar</option>
-              <option value="rechazar">Rechazar</option>
-              <option value="diferir">Diferir (condicionar)</option>
-            </select>
-          </Field>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {canEditPM ? (
+            <Field label="Recomendación PM" htmlFor="rfc-recomendacion">
+              <select id="rfc-recomendacion"
+                value={(getField('recomendacion_decision') as string) || ''}
+                onChange={(e) => setField('recomendacion_decision', e.target.value as any)}
+                className={inputClass}>
+                <option value="">—</option>
+                {Object.entries(RECOMENDACION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </Field>
+          ) : <Dato nombre="Recomendación PM" valor={RECOMENDACION[rfc.recomendacion_decision || ''] || rfc.recomendacion_decision} />}
           <div className="md:col-span-2">
             <TextArea label="Justificación de la recomendación" disabled={!canEditPM}
               value={(getField('recomendacion_justif') as string) || ''}
               onChange={(v) => setField('recomendacion_justif', v as any)} />
           </div>
         </div>
-        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mt-4 mb-2">Plan de implementación (si se aprueba)</h4>
+        <h3 className={SUBTITULO}>Plan de implementación (si se aprueba)</h3>
         <TextArea label="Alcance / piloto" disabled={!canEditPM}
           value={(getField('plan_alcance') as string) || ''}
           onChange={(v) => setField('plan_alcance', v as any)} />
@@ -353,36 +387,22 @@ export default function ChangeRequestDetailPage() {
         <TextArea label="Responsables" disabled={!canEditPM}
           value={(getField('plan_responsables') as string) || ''}
           onChange={(v) => setField('plan_responsables', v as any)} />
-        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mt-4 mb-2">Línea base de versiones</h4>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <Field label="Versión Alcance" disabled={!canEditPM}>
-            <input type="text" disabled={!canEditPM} placeholder="ej. S-1.0"
-              value={(getField('baseline_alcance') as string) || ''}
-              onChange={(e) => setField('baseline_alcance', e.target.value as any)}
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm disabled:opacity-60" />
-          </Field>
-          <Field label="Versión Cronograma" disabled={!canEditPM}>
-            <input type="text" disabled={!canEditPM} placeholder="ej. T-1.0"
-              value={(getField('baseline_cronograma') as string) || ''}
-              onChange={(e) => setField('baseline_cronograma', e.target.value as any)}
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm disabled:opacity-60" />
-          </Field>
-          <Field label="Versión Costos" disabled={!canEditPM}>
-            <input type="text" disabled={!canEditPM} placeholder="ej. C-1.0"
-              value={(getField('baseline_costos') as string) || ''}
-              onChange={(e) => setField('baseline_costos', e.target.value as any)}
-              className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm disabled:opacity-60" />
-          </Field>
+        <h3 className={SUBTITULO}>Línea base de versiones</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Texto label="Versión Alcance" disabled={!canEditPM} placeholder="Ej. S-1.0"
+            value={(getField('baseline_alcance') as string) || ''} onChange={(v) => setField('baseline_alcance', v as any)} />
+          <Texto label="Versión Cronograma" disabled={!canEditPM} placeholder="Ej. T-1.0"
+            value={(getField('baseline_cronograma') as string) || ''} onChange={(v) => setField('baseline_cronograma', v as any)} />
+          <Texto label="Versión Costos" disabled={!canEditPM} placeholder="Ej. C-1.0"
+            value={(getField('baseline_costos') as string) || ''} onChange={(v) => setField('baseline_costos', v as any)} />
         </div>
-      </Card>
+      </div></Seccion>
 
       {/* SECCIÓN 3: Aprobaciones CCB */}
-      <div id="rfc-approvals-section" />
-      <Card title="3. Aprobaciones del CCB (firmas)">
-        <p className="text-xs text-muted-foreground mb-3">
-          Cada miembro del CCB firma su decisión. Cuando el CEO firma, el RFC pasa a su estado final (Aprobado / Rechazado / Diferido).
-        </p>
-        <div className="space-y-3">
+      <div id="rfc-approvals-section" className="scroll-mt-20" />
+      <Seccion titulo="3. Aprobaciones del CCB (firmas)" sinRelleno
+        detalle="Cada miembro del CCB firma su decisión. Cuando el CEO firma, el RFC pasa a su estado final (Aprobado / Rechazado / Diferido).">
+        <div className="mt-2 divide-y divide-border border-t border-border">
           {rfc.approvals.map((a) => (
             <ApprovalRow key={a.id} approval={a} rfcId={rfc.id}
               canSignAs={
@@ -390,86 +410,123 @@ export default function ChangeRequestDetailPage() {
                 (a.rol === 'pm' && isPm) ||
                 (a.rol === 'dev')
               }
-              onSigned={(decision, firmaData, comentarios) => approveAs(a.rol, decision, firmaData, comentarios)}
+              onSigned={(decision, firmaData, comentarios, timing) => approveAs(a.rol, decision, firmaData, comentarios, timing)}
             />
           ))}
         </div>
-      </Card>
+      </Seccion>
 
       {/* SECCIÓN 4: Adjuntos */}
-      <Card title="4. Adjuntos">
-        <input ref={fileInputRef} type="file" onChange={handleFileUpload} className="hidden" accept="image/*,application/pdf" />
-        <button onClick={() => fileInputRef.current?.click()}
-          className="h-9 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted inline-flex items-center gap-1.5">
-          <PaperclipHorizontal size={14} /> Subir foto o PDF
-        </button>
+      <Seccion titulo="4. Adjuntos" sinRelleno accion={(
+        <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
+          <Paperclip size={16} aria-hidden="true" /> Subir foto o PDF
+        </Button>
+      )}>
+        <input ref={fileInputRef} type="file" onChange={handleFileUpload} className="hidden" accept="image/*,application/pdf" aria-label="Elegir la foto o el PDF" />
         {rfc.attachments.length === 0 ? (
-          <p className="text-xs text-muted-foreground mt-3 italic">Sin adjuntos.</p>
+          <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">Sin adjuntos.</p>
         ) : (
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-2 divide-y divide-border border-t border-border">
             {rfc.attachments.map((att) => (
-              <li key={att.id} className="flex items-center justify-between gap-2 bg-muted/30 rounded p-2.5">
+              <li key={att.id} className="flex items-center gap-2 px-4 py-2 transition-colors hover:bg-muted/40 lg:px-6">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm truncate">{att.file_name}</p>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="truncate text-sm font-medium" title={att.file_name}>{att.file_name}</p>
+                  <p className="text-xs text-muted-foreground">
                     {att.mime_type} · {(att.size_bytes / 1024).toFixed(0)} KB ·{' '}
                     {new Date(att.uploaded_at).toLocaleString('es-ES')}
                   </p>
                 </div>
-                <a href={rfcApi.downloadAttachmentUrl(att.id)} target="_blank" rel="noreferrer"
-                  className="text-xs text-primary hover:underline inline-flex items-center gap-1">
-                  <DownloadSimple size={12} /> Descargar
-                </a>
-                <button onClick={() => deleteAttachment(att.id)}
-                  className="text-xs text-red-600 hover:underline inline-flex items-center gap-1">
-                  <Trash size={12} /> Eliminar
-                </button>
+                <Button asChild variant="outline" size="sm">
+                  <a href={rfcApi.downloadAttachmentUrl(att.id)} target="_blank" rel="noreferrer" aria-label={`Descargar ${att.file_name}`}>
+                    <DownloadSimple size={16} aria-hidden="true" /> <span className="max-sm:hidden">Descargar</span>
+                  </a>
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => setPregunta({ que: 'adjunto', id: att.id, nombre: att.file_name })}
+                  aria-label={`Eliminar ${att.file_name}`} title="Eliminar" className="hover:bg-destructive-soft hover:text-destructive-soft-foreground">
+                  <Trash size={16} aria-hidden="true" />
+                </Button>
               </li>
             ))}
           </ul>
         )}
-      </Card>
+      </Seccion>
 
       {/* Documento imprimible — invisible en pantalla, visible solo en @media print. */}
       <Suspense fallback={null}>
-        <RfcPrintTemplate rfc={rfc} orgName="CRM 360" />
+        <RfcPrintTemplate rfc={rfc} orgName={MARCA} />
       </Suspense>
+
+      <ConfirmDialog
+        open={pregunta?.que === 'enviar'}
+        title="Enviar al CEO"
+        message={`¿Enviar ${rfc.codigo_rfc} al CEO para revisión? Cambiará el estado a "Enviado al CEO" y se enviará email.`}
+        confirmLabel="Enviar al CEO"
+        onConfirm={sendToCeo}
+        onCancel={() => setPregunta(null)}
+      />
+      <ConfirmDialog
+        open={pregunta?.que === 'adjunto'}
+        title="Eliminar adjunto"
+        message={`¿Eliminar este adjunto?${pregunta?.que === 'adjunto' ? ` (${pregunta.nombre})` : ''}`}
+        confirmLabel="Eliminar"
+        tone="destructive"
+        onConfirm={() => { if (pregunta?.que === 'adjunto') deleteAttachment(pregunta.id); }}
+        onCancel={() => setPregunta(null)}
+      />
+      <PromptDialog
+        open={pregunta?.que === 'reabrir'}
+        title={`Reabrir ${rfc.codigo_rfc}`}
+        message={'Se borra la firma del CEO y el RFC vuelve a "En análisis" para que el PM pueda ajustar y volver a enviar. Las firmas de PM y DEV se conservan en el historial.'}
+        label="Motivo"
+        multiline
+        minLength={3}
+        confirmLabel="Reabrir"
+        onConfirm={handleReopen}
+        onCancel={() => setPregunta(null)}
+      />
+    </Pantalla>
+  );
+}
+
+const CUERPO = 'max-w-5xl space-y-4 pt-1';
+const SUBTITULO = 'pt-2 text-sm font-semibold';
+
+/** Un dato: su nombre en gris y el valor debajo. Lo que no se puede editar se lee así, no en un campo apagado. */
+function Dato({ nombre, valor }: { nombre: string; valor?: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-muted-foreground">{nombre}</p>
+      <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{valor || '—'}</p>
     </div>
   );
 }
 
-function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+interface CampoProps { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; placeholder?: string }
+
+function Texto({ label, value, onChange, disabled, placeholder }: CampoProps) {
+  const id = useId();
+  if (disabled) return <Dato nombre={label} valor={value} />;
   return (
-    <div className="bg-card border border-border rounded-lg p-4 print:break-inside-avoid">
-      <h2 className="text-base font-bold mb-1">{title}</h2>
-      {subtitle && <p className="text-[11px] text-muted-foreground mb-3">{subtitle}</p>}
-      <div className="space-y-3">{children}</div>
-    </div>
+    <Field label={label} htmlFor={id}>
+      <input id={id} type="text" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputClass} />
+    </Field>
   );
 }
 
-function Field({ label, disabled, children }: { label: string; disabled?: boolean; children: React.ReactNode }) {
+function TextArea({ label, value, onChange, disabled }: CampoProps) {
+  const id = useId();
+  if (disabled) return <Dato nombre={label} valor={value} />;
   return (
-    <div>
-      <label className={`text-[11px] font-bold uppercase tracking-wider mb-1.5 block ${disabled ? 'text-muted-foreground/60' : 'text-muted-foreground'}`}>{label}</label>
-      {children}
-    </div>
-  );
-}
-
-function TextArea({ label, value, onChange, disabled }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
-  return (
-    <Field label={label} disabled={disabled}>
-      <textarea disabled={disabled} value={value} onChange={(e) => onChange(e.target.value)} rows={2}
-        className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-y disabled:opacity-60" />
+    <Field label={label} htmlFor={id}>
+      <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={2} className={AREA} />
     </Field>
   );
 }
 
 function Checkbox({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label className={`flex items-center gap-2 text-sm cursor-pointer ${disabled ? 'opacity-60' : ''}`}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={disabled} className="w-4 h-4" />
+    <label className={`flex min-h-8 items-center gap-2 text-sm ${disabled ? '' : 'cursor-pointer'}`}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} disabled={disabled} className="h-4 w-4" />
       {label}
     </label>
   );
@@ -485,31 +542,54 @@ function OpcionesConsideradasEditor({ value, onChange, disabled }: { value: any[
   function update(i: number, patch: any) {
     onChange(value.map((v, idx) => (idx === i ? { ...v, ...patch } : v)));
   }
+  if (disabled && value.length === 0) return <p className="text-sm text-muted-foreground">Sin opciones comparadas.</p>;
   return (
-    <div className="space-y-2">
-      {value.map((op, i) => (
-        <div key={i} className="border border-border rounded-md p-3 space-y-2 bg-muted/20">
-          <div className="flex gap-2">
-            <input disabled={disabled} placeholder="Opción (A / B / C)"
-              value={op.opcion || ''} onChange={(e) => update(i, { opcion: e.target.value })}
-              className="w-20 h-9 px-2 rounded border border-border bg-card text-sm" />
-            <input disabled={disabled} placeholder="Descripción"
-              value={op.descripcion || ''} onChange={(e) => update(i, { descripcion: e.target.value })}
-              className="flex-1 h-9 px-2 rounded border border-border bg-card text-sm" />
-            {!disabled && (
-              <button onClick={() => remove(i)} className="text-red-600 px-2"><Trash size={14} /></button>
-            )}
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <input disabled={disabled} placeholder="Costo" value={op.costo || ''} onChange={(e) => update(i, { costo: e.target.value })} className="h-8 px-2 rounded border border-border bg-card text-xs" />
-            <input disabled={disabled} placeholder="Tiempo" value={op.tiempo || ''} onChange={(e) => update(i, { tiempo: e.target.value })} className="h-8 px-2 rounded border border-border bg-card text-xs" />
-            <input disabled={disabled} placeholder="Riesgos" value={op.riesgos || ''} onChange={(e) => update(i, { riesgos: e.target.value })} className="h-8 px-2 rounded border border-border bg-card text-xs" />
-            <input disabled={disabled} placeholder="Comentarios" value={op.comentarios || ''} onChange={(e) => update(i, { comentarios: e.target.value })} className="h-8 px-2 rounded border border-border bg-card text-xs" />
-          </div>
-        </div>
-      ))}
+    <div className="space-y-3">
+      {value.length > 0 && (
+        <ul className="divide-y divide-border border-y border-border">
+          {value.map((op, i) => (
+            <li key={i} className="py-3">
+              {disabled ? (
+                <>
+                  <p className="text-sm font-medium [overflow-wrap:anywhere]">{[op.opcion, op.descripcion].filter(Boolean).join(' · ') || '—'}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <Dato nombre="Costo" valor={op.costo} />
+                    <Dato nombre="Tiempo" valor={op.tiempo} />
+                    <Dato nombre="Riesgos" valor={op.riesgos} />
+                    <Dato nombre="Comentarios" valor={op.comentarios} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2">
+                    <input placeholder="Opción (A / B / C)" aria-label={`Opción ${i + 1}: letra`}
+                      value={op.opcion || ''} onChange={(e) => update(i, { opcion: e.target.value })}
+                      className={`${inputClass} !w-24 flex-none sm:!w-40`} />
+                    <input placeholder="Descripción" aria-label={`Opción ${i + 1}: descripción`}
+                      value={op.descripcion || ''} onChange={(e) => update(i, { descripcion: e.target.value })}
+                      className={`${inputClass} min-w-0 flex-1`} />
+                    <Button variant="ghost" size="icon" onClick={() => remove(i)} aria-label={`Quitar la opción ${i + 1}`} title="Quitar"
+                      className="flex-none hover:bg-destructive-soft hover:text-destructive-soft-foreground">
+                      <Trash size={16} aria-hidden="true" />
+                    </Button>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-4">
+                    {(['costo', 'tiempo', 'riesgos', 'comentarios'] as const).map((k) => {
+                      const nombre = k[0].toUpperCase() + k.slice(1);
+                      return (
+                        <input key={k} placeholder={nombre} aria-label={`Opción ${i + 1}: ${k}`}
+                          value={op[k] || ''} onChange={(e) => update(i, { [k]: e.target.value })} className={inputClass} />
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {!disabled && (
-        <button onClick={add} className="text-xs text-primary hover:underline">+ Añadir opción</button>
+        <Button variant="outline" size="sm" onClick={add}><Plus size={16} aria-hidden="true" /> Añadir opción</Button>
       )}
     </div>
   );
@@ -519,14 +599,17 @@ function ApprovalRow({ approval, rfcId, canSignAs, onSigned }: {
   approval: any;
   rfcId: number;
   canSignAs: boolean;
-  onSigned: (decision: 'a_favor' | 'en_contra' | 'diferir', firmaData?: string, comentarios?: string) => void;
+  onSigned: (decision: Decision, firmaData?: string, comentarios?: string, timing?: Timing) => void;
 }) {
   const [showForm, setShowForm] = useState(false);
-  const [decision, setDecision] = useState<'a_favor' | 'en_contra' | 'diferir'>('a_favor');
+  const [decision, setDecision] = useState<Decision>('a_favor');
+  const [cuando, setCuando] = useState<Timing>('futuro');
   const [firma, setFirma] = useState<string | null>(null);
   const [comentarios, setComentarios] = useState('');
   const [savedSignature, setSavedSignature] = useState<string | null>(null);
   const isSigned = approval.decision != null;
+  // Solo quien decide, y si es a favor, dice cuándo se hace.
+  const pideCuando = approval.rol === 'ceo' && decision === 'a_favor';
 
   // Lazy load signature when expanding a signed approval.
   useEffect(() => {
@@ -550,72 +633,69 @@ function ApprovalRow({ approval, rfcId, canSignAs, onSigned }: {
   }, [approval.rol, isSigned, canSignAs]);
 
   return (
-    <div className="border border-border rounded-md p-3 bg-muted/10">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold">{ROL_LABELS[approval.rol]}</span>
-          {isSigned && (
-            <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${DECISION_COLORS[approval.decision]}`}>
-              {DECISION_LABELS[approval.decision]}
-            </span>
-          )}
+    <div className="px-4 py-3 lg:px-6">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-[1_1_10rem]">
+          {isSigned
+            ? <Persona nombre={approval.user_nombre} sinNombre="—" debajo={ROL_LABELS[approval.rol]} />
+            : <span className="text-sm font-medium">{ROL_LABELS[approval.rol]}</span>}
         </div>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          {isSigned
+            ? <Badge variant={DECISION_TONO[approval.decision] || 'secondary'}>{DECISION_LABELS[approval.decision]}</Badge>
+            : <Badge variant="secondary">Pendiente</Badge>}
           {isSigned ? (
-            <>
-              <span className="text-muted-foreground">{approval.user_nombre || '—'}</span>
-              <button onClick={() => setShowForm(!showForm)} className="text-primary hover:underline">
-                {showForm ? 'Ocultar' : 'Ver detalle'}
-              </button>
-            </>
-          ) : canSignAs ? (
-            <button onClick={() => setShowForm(!showForm)} className="text-primary hover:underline font-semibold">
+            <Button variant="ghost" size="sm" onClick={() => setShowForm(!showForm)} aria-expanded={showForm}>
+              {showForm ? 'Ocultar' : 'Ver detalle'}
+            </Button>
+          ) : canSignAs && (
+            <Button variant="outline" size="sm" onClick={() => setShowForm(!showForm)} aria-expanded={showForm}>
               {showForm ? 'Cancelar' : 'Firmar mi decisión'}
-            </button>
-          ) : (
-            <span className="text-muted-foreground italic">Pendiente</span>
+            </Button>
           )}
         </div>
       </div>
 
       {showForm && (
-        <div className="mt-3 space-y-3 pt-3 border-t border-border">
+        <div className="max-w-xl space-y-3 pt-3">
           {isSigned ? (
             <>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Firmado por <strong>{approval.user_nombre}</strong> · {approval.firma_at && new Date(approval.firma_at).toLocaleString('es-ES')}
               </p>
               {approval.comentarios && (
-                <p className="text-sm italic">"{approval.comentarios}"</p>
+                <p className="text-sm [overflow-wrap:anywhere]">«{approval.comentarios}»</p>
               )}
               {savedSignature ? (
-                <img src={savedSignature} alt="Firma" className="max-w-xs border border-border rounded bg-white" />
+                <img src={savedSignature} alt="Firma" className="max-w-full rounded border border-border bg-white sm:max-w-xs" />
               ) : (
-                <p className="text-xs text-muted-foreground italic">Sin firma gráfica registrada.</p>
+                <p className="text-sm text-muted-foreground">Sin firma gráfica registrada.</p>
               )}
             </>
           ) : (
             <>
-              <div className="flex gap-2 flex-wrap">
-                {['a_favor', 'en_contra', 'diferir'].map((d) => (
-                  <button key={d} onClick={() => setDecision(d as any)}
-                    className={`px-3 py-1.5 rounded text-xs font-semibold border-2 ${decision === d ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted'}`}>
-                    {DECISION_LABELS[d]}
-                  </button>
-                ))}
-              </div>
-              <Suspense fallback={<div className="h-40 bg-muted/40 rounded animate-pulse" />}>
+              <Segmentado etiqueta="Tu decisión" opciones={DECISIONES} valor={decision} onCambiar={(d) => setDecision(d as Decision)} alto="h-8" />
+              {pideCuando && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <span className="text-sm text-muted-foreground">¿Cuándo se realiza?</span>
+                  <Segmentado etiqueta="¿Cuándo se realiza?" opciones={CUANDO} valor={cuando} onCambiar={(c) => setCuando(c as Timing)} alto="h-8" />
+                  <span className="basis-full text-xs text-muted-foreground">
+                    {cuando === 'inmediato' ? 'Se empieza ahora.' : 'Queda aprobada para hacer después.'}
+                  </span>
+                </div>
+              )}
+              <Suspense fallback={<div className="h-40 animate-pulse rounded bg-muted/40" />}>
                 <SignaturePad value={firma} onChange={setFirma} />
               </Suspense>
-              <textarea value={comentarios} onChange={(e) => setComentarios(e.target.value)} placeholder="Comentarios opcionales…" rows={2}
-                className="w-full px-3 py-2 rounded-md border border-border bg-card text-sm resize-none" />
-              <button
-                onClick={() => { onSigned(decision, firma || undefined, comentarios || undefined); setShowForm(false); }}
-                disabled={!firma}
-                className="h-9 px-4 rounded-md bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50">
-                Registrar firma
-              </button>
-              {!firma && <p className="text-[11px] text-muted-foreground">Dibuja tu firma para activar el botón.</p>}
+              <textarea value={comentarios} onChange={(e) => setComentarios(e.target.value)} placeholder="Comentarios opcionales…" aria-label="Comentarios" rows={2} className={AREA} />
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Button
+                  onClick={() => { onSigned(decision, firma || undefined, comentarios || undefined, pideCuando ? cuando : undefined); setShowForm(false); }}
+                  disabled={!firma}>
+                  Registrar firma
+                </Button>
+                {!firma && <p className="text-xs text-muted-foreground">Dibuja tu firma para activar el botón.</p>}
+              </div>
             </>
           )}
         </div>

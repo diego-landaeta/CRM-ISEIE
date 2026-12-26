@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CheckCircle, WarningCircle, PlugsConnected, Power, ArrowRight, CircleDashed } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
 /**
@@ -95,13 +94,12 @@ const AYUDA: Record<Estado, string> = {
 };
 
 export function Pastilla({ estado, compacta = false, texto }: { estado: Estado; compacta?: boolean; texto?: string }) {
-  const base = `inline-flex items-center gap-1 font-bold rounded-full whitespace-nowrap ${compacta ? 'text-[10px] px-2 py-0.5' : 'text-[11px] px-2.5 py-1'}`;
-  const icono = { size: compacta ? 10 : 12, weight: 'fill' as const };
-  if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}><CheckCircle {...icono} /> {texto ?? TEXTO.ok}</span>;
-  if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}><WarningCircle {...icono} /> {texto ?? TEXTO.error}</span>;
-  if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}><CircleDashed {...icono} /> {texto ?? TEXTO.sin_probar}</span>;
-  if (estado === 'apagado') return <span className={`${base} bg-muted text-muted-foreground`}><Power {...icono} /> {texto ?? TEXTO.apagado}</span>;
-  return <span className={`${base} bg-warning-soft text-warning-soft-foreground`}><PlugsConnected {...icono} /> {texto ?? TEXTO.sin}</span>;
+  const base = `inline-flex items-center gap-1 font-medium rounded-full whitespace-nowrap ${compacta ? 'text-[11px] px-2 py-px' : 'text-xs px-2.5 py-0.5'}`;
+  if (estado === 'ok') return <span className={`${base} bg-success-soft text-success-soft-foreground`}>{texto ?? TEXTO.ok}</span>;
+  if (estado === 'error') return <span className={`${base} bg-destructive-soft text-destructive-soft-foreground`}>{texto ?? TEXTO.error}</span>;
+  if (estado === 'sin_probar') return <span className={`${base} bg-info-soft text-info-soft-foreground`}>{texto ?? TEXTO.sin_probar}</span>;
+  if (estado === 'apagado') return <span className={`${base} bg-muted text-muted-foreground`}>{texto ?? TEXTO.apagado}</span>;
+  return <span className={`${base} bg-warning-soft text-warning-soft-foreground`}>{texto ?? TEXTO.sin}</span>;
 }
 
 /** El resumen de una conexión: con un campus, su estado; con varios, «Conectado en 3 de 5». */
@@ -147,8 +145,8 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
 
   const defs = useMemo(() => (datos ? CONEXIONES.filter((d) => !d.oculta?.(datos.disponibles)) : []), [datos]);
 
-  if (error) return <div className="bg-card border border-border rounded-lg p-5 text-sm text-destructive">No se pudo cargar el estado de las conexiones. Vuelve a intentarlo en un momento.</div>;
-  if (!datos) return <div className="bg-card border border-border rounded-lg p-5 text-sm text-muted-foreground">Cargando las conexiones…</div>;
+  if (error) return <div className="py-6 text-sm text-destructive">No se pudo cargar el estado de las conexiones. Vuelve a intentarlo en un momento.</div>;
+  if (!datos) return <div className="py-6 text-sm text-muted-foreground">Cargando las conexiones…</div>;
 
   const campus = datos.campus || [];
   const varios = campus.length > 1;
@@ -171,67 +169,70 @@ export default function PanelDeConexiones({ params, alElegir, agrupar, recarga =
   const faltan = tarjetas.filter((t) => t.estado === 'sin' || t.estado === 'error').length
     + equipo.filter((e) => e.estado === 'sin').length;
 
+  // Rediseño #1441 (pasada 3), como «Conexiones» en la propuesta (mocks/v2/ajustes.png): una fila
+  // por servicio —nombre, para qué sirve, su estado y el botón— agrupadas, sin tarjetas en rejilla.
+  const BOTON = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-[7px] border border-border bg-card px-3 text-sm font-medium text-foreground hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
+  // En el móvil el estado va debajo del nombre: al lado dejaba la frase en cuatro líneas de tres palabras.
+  const FILA = 'flex items-center gap-4 py-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:gap-y-1.5';
+  const ESTADO = 'shrink-0 max-sm:col-start-1 max-sm:row-start-2';
   return (
-    <section aria-labelledby="panel-conexiones-titulo" className="space-y-4" data-testid="panel-conexiones">
-      <div className="bg-card border border-border rounded-lg p-5">
+    <section aria-labelledby="panel-conexiones-titulo" className="space-y-6" data-testid="panel-conexiones">
+      <div>
         <h2 id="panel-conexiones-titulo" className="text-base font-semibold">Tus conexiones</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Aquí el CRM se conecta con las herramientas que ya usáis. Cada una dice si funciona y, si falta algo,
-          {varios ? ' pulsa su estado en la tabla de abajo para conectarla en ese campus.' : ' pulsa «Conectar» y te lleva al paso a paso.'}
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          {varios ? 'Pulsa un estado en la tabla de abajo para conectarlo en ese campus.' : '«Conectar» te lleva al paso a paso de cada una.'}
         </p>
-        <p className="text-sm mt-2 font-medium" data-testid="panel-conexiones-faltan">
+        <p className="mt-1 text-sm font-medium" data-testid="panel-conexiones-faltan">
           {faltan === 0 ? 'Todo lo que se puede conectar está conectado.' : faltan === 1 ? 'Falta 1 conexión por hacer.' : `Faltan ${faltan} conexiones por hacer.`}
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
-          <div key={grupo} className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid={`grupo-${grupo}`}>
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{grupo}</h3>
-            <ul className="space-y-3">
-              {items.map(({ def, estado, texto }) => (
-                <li key={def.clave} className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{def.nombre}</p>
-                    <p className="text-xs text-muted-foreground">{def.frase}</p>
-                    <p className="mt-1" title={AYUDA[estado]}>
-                      <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
-                    </p>
-                  </div>
-                  {!varios && uno && estado !== 'apagado' && (
-                    <button type="button" onClick={() => alElegir(uno.id, def.seccion)}
-                      className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[32px]"
-                      aria-label={`${estado === 'ok' ? 'Revisar' : 'Conectar'} ${def.nombre}`}>
-                      {estado === 'ok' ? 'Revisar' : 'Conectar'} <ArrowRight size={12} weight="bold" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        {equipo.length > 0 && (
-          <div className="bg-card border border-border rounded-lg p-4 space-y-3" data-testid="grupo-Equipo">
-            <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Equipo · de todo el CRM</h3>
-            {equipo.map((e) => (
-              <div key={e.nombre} className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{e.nombre}</p>
-                  <p className="text-xs text-muted-foreground">{e.frase}</p>
-                  <p className="mt-1" title={AYUDA[e.estado]}><Pastilla estado={e.estado} compacta /></p>
+      {porGrupo.filter((g) => g.items.length).map(({ grupo, items }) => (
+        <div key={grupo} className="space-y-2" data-testid={`grupo-${grupo}`}>
+          <h3 className="text-sm font-medium text-muted-foreground">{grupo}</h3>
+          <ul className="divide-y divide-border border-y border-border">
+            {items.map(({ def, estado, texto }) => (
+              <li key={def.clave} className={FILA}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{def.nombre}</p>
+                  <p className="text-sm text-muted-foreground">{def.frase}</p>
                 </div>
-                {e.estado !== 'apagado' && (
-                  <button type="button" onClick={() => alElegir(null, 'monitask')}
-                    className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline min-h-[32px]"
-                    aria-label={`${e.estado === 'ok' ? 'Revisar' : 'Conectar'} ${e.nombre}`}>
-                    {e.estado === 'ok' ? 'Revisar' : 'Conectar'} <ArrowRight size={12} weight="bold" />
+                <span className={ESTADO} title={AYUDA[estado]}>
+                  <Pastilla estado={estado} compacta texto={varios ? texto : undefined} />
+                </span>
+                {!varios && uno && estado !== 'apagado' && (
+                  <button type="button" onClick={() => alElegir(uno.id, def.seccion)} className={BOTON}
+                    aria-label={`${estado === 'ok' ? 'Revisar' : 'Conectar'} ${def.nombre}`}>
+                    {estado === 'ok' ? 'Revisar' : 'Conectar'}
                   </button>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
-        )}
-      </div>
+          </ul>
+        </div>
+      ))}
+      {equipo.length > 0 && (
+        <div className="space-y-2" data-testid="grupo-Equipo">
+          <h3 className="text-sm font-medium text-muted-foreground">Equipo · de todo el CRM</h3>
+          <ul className="divide-y divide-border border-y border-border">
+            {equipo.map((e) => (
+              <li key={e.nombre} className={FILA}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{e.nombre}</p>
+                  <p className="text-sm text-muted-foreground">{e.frase}</p>
+                </div>
+                <span className={ESTADO} title={AYUDA[e.estado]}><Pastilla estado={e.estado} compacta /></span>
+                {e.estado !== 'apagado' && (
+                  <button type="button" onClick={() => alElegir(null, 'monitask')} className={BOTON}
+                    aria-label={`${e.estado === 'ok' ? 'Revisar' : 'Conectar'} ${e.nombre}`}>
+                    {e.estado === 'ok' ? 'Revisar' : 'Conectar'}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {varios && (
         <TablaDeCampus campus={campus} defs={tarjetas.map((t) => t.def)} disponibles={datos.disponibles} alElegir={alElegir} agrupar={agrupar} />
@@ -268,8 +269,8 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
     </tr>
   );
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden" data-testid="tabla-conexiones">
-      <div className="px-4 py-3 border-b border-border">
+    <div className="overflow-hidden border-y border-border" data-testid="tabla-conexiones">
+      <div className="py-3 border-b border-border">
         <h3 className="text-sm font-semibold">Cada campus, conexión por conexión</h3>
         <p className="text-xs text-muted-foreground mt-0.5">Pulsa un estado para abrir ese campus justo en esa conexión.</p>
       </div>
@@ -284,7 +285,7 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'}>
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{g.nombre}</th>
+                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-xs font-semibold text-muted-foreground">{g.nombre}</th>
               </tr>
               {g.campus.map(fila)}
             </tbody>

@@ -1,18 +1,22 @@
 import { useState } from 'react';
 import { Phone, EnvelopeSimple, WhatsappLogo, Note } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import Select from '@/shared/components/ui/Select';
 import { toast } from '@/shared/hooks/useToast';
 import type { Interaction } from '@/shared/types';
+import { conMayuscula } from '@/shared/lib/fechas';
 
 type InteractionTipo = Interaction['tipo'];
 
 const ICONS: Record<InteractionTipo, typeof Phone> = { llamada: Phone, email: EnvelopeSimple, whatsapp: WhatsappLogo, nota: Note };
 const COLORS: Record<InteractionTipo, string> = {
-  llamada: 'text-blue-600 bg-blue-50 dark:bg-blue-950/30',
-  email: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30',
-  whatsapp: 'text-green-600 bg-green-50 dark:bg-green-950/30',
-  nota: 'text-amber-600 bg-amber-50 dark:bg-amber-950/30',
+  llamada: 'text-info-soft-foreground bg-info-soft',
+  email: 'text-success-soft-foreground bg-success-soft',
+  whatsapp: 'text-success-soft-foreground bg-success-soft',
+  nota: 'text-warning-soft-foreground bg-warning-soft',
 };
 
 function defaultDateTimeLocal(): string {
@@ -51,11 +55,11 @@ export default function LeadInteractionsCard({ interacciones, onOpen }: { intera
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[11px] font-medium text-muted-foreground">{inter.tipo}</span>
-                    <span className="text-[11px] text-muted-foreground">&bull; {inter.fecha ? new Date(inter.fecha).toLocaleString('es-ES') : ''}</span>
+                    <span className="text-xs font-medium text-muted-foreground">{conMayuscula(inter.tipo)}</span>
+                    <span className="text-xs text-muted-foreground">&bull; {inter.fecha ? new Date(inter.fecha).toLocaleString('es-ES') : ''}</span>
                   </div>
-                  <p className="text-[13px]">{inter.nota || <span className="text-muted-foreground italic">Sin nota</span>}</p>
-                  {inter.created_by_nombre && <p className="text-[11px] text-muted-foreground mt-1">Por {inter.created_by_nombre}</p>}
+                  <p className="text-sm">{inter.nota || <span className="text-muted-foreground italic">Sin nota</span>}</p>
+                  {inter.created_by_nombre && <p className="text-xs text-muted-foreground mt-1">Por {inter.created_by_nombre}</p>}
                 </div>
               </div>
             );
@@ -82,11 +86,13 @@ export function InteractionDialog({ open, onClose, onSubmit }: InteractionDialog
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!nota.trim() && tipo !== 'llamada') return;
+    // La nota es opcional en todos los canales: sin ella se guarda de qué fue. Antes,
+    // un WhatsApp sin nota ni se guardaba ni avisaba.
+    const texto = nota.trim() || `${conMayuscula(tipo)} apuntada desde la ficha`;
     setLoading(true);
     try {
       const fechaIso = fecha ? new Date(fecha).toISOString() : undefined;
-      await onSubmit(tipo, nota, fechaIso);
+      await onSubmit(tipo, texto, fechaIso);
       toast({ title: 'Interacción registrada' });
       setNota('');
       setTipo('llamada');
@@ -100,58 +106,35 @@ export function InteractionDialog({ open, onClose, onSubmit }: InteractionDialog
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-        <div className="relative bg-card rounded-lg border border-border shadow-[0_20px_25px_-5px_rgb(0_0_0/0.1)] w-full max-w-md p-6">
-          <h2 className="text-lg font-semibold mb-1">Nueva interacción</h2>
-          <p className="text-muted-foreground text-sm mb-5">Registra un contacto con este lead</p>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Tipo</label>
-              <Select<InteractionTipo>
-                value={tipo}
-                onChange={setTipo}
-                options={[
-                  { value: 'llamada', label: 'Llamada' },
-                  { value: 'email', label: 'Email' },
-                  { value: 'whatsapp', label: 'WhatsApp' },
-                  { value: 'nota', label: 'Nota' },
-                ]}
-                ariaLabel="Tipo de interacción"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Fecha y hora</label>
-              <input
-                type="datetime-local"
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-card"
-              />
-              <p className="text-[10px] text-muted-foreground mt-1">Por defecto es ahora. Edítala si la interacción ocurrió antes.</p>
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Nota</label>
-              <textarea
-                value={nota}
-                onChange={(e) => setNota(e.target.value)}
-                placeholder="Describe la interacción…"
-                rows={3}
-                className="w-full px-4 py-3 rounded-md border border-border bg-muted/50 text-sm outline-none resize-none transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-card placeholder:text-muted-foreground"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors">
-                Cancelar
-              </button>
-              <button type="submit" disabled={loading} className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-40">
-                {loading ? 'Guardando…' : 'Registrar'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </Portal>
+    <Dialogo
+      open={open}
+      onClose={onClose}
+      bloqueado={loading}
+      as="form"
+      onSubmit={handleSubmit}
+      titulo="Nueva interacción"
+      accion={{ texto: loading ? 'Guardando…' : 'Registrar', type: 'submit', disabled: loading }}
+    >
+      <Field label="Tipo">
+        <Select<InteractionTipo>
+          value={tipo}
+          onChange={setTipo}
+          options={[
+            { value: 'llamada', label: 'Llamada' },
+            { value: 'email', label: 'Email' },
+            { value: 'whatsapp', label: 'WhatsApp' },
+            { value: 'nota', label: 'Nota' },
+          ]}
+          ariaLabel="Tipo de interacción"
+        />
+      </Field>
+      <Field label="Fecha y hora" hint="Cámbiala si fue antes." htmlFor="interaccion-fecha">
+        <input id="interaccion-fecha" type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} className={inputClass} />
+      </Field>
+      <Field label="Nota" htmlFor="interaccion-nota">
+        <textarea id="interaccion-nota" value={nota} onChange={(e) => setNota(e.target.value)}
+          placeholder="Opcional" rows={3} className={cn(inputClass, 'h-auto resize-none py-2')} />
+      </Field>
+    </Dialogo>
   );
 }

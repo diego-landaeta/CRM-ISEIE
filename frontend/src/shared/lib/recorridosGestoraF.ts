@@ -108,7 +108,7 @@ export const RECORRIDOS_GESTORA_F: Record<IdRecorridoGestoraF, RecorridoGestoraF
       {
         donde: anclaje('forms-lista'),
         titulo: 'Los formularios',
-        texto: 'Cada uno con su plantilla, cuántos envíos ha recibido y su código. Los apagados salen en gris, con «INACTIVO».',
+        texto: 'Cada uno con su plantilla, cuántos envíos ha recibido y su código. Los apagados salen en gris, con «Inactivo».',
       },
       {
         donde: anclaje('forms-acciones'),

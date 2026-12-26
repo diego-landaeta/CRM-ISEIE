@@ -59,10 +59,12 @@ describe('la campana · prospectos recién llegados', () => {
     expect(pedido.leads[0]).toMatchObject({ projectId: 15, status: 'por_contactar' });
   });
 
-  it('y salen en la lista al abrirla', async () => {
+  // Rediseño (CRM-ISEIE#1030, gemela de CRM#1441): los avisos del proyecto van en la pestaña «Equipo».
+  it('y salen en la lista al abrirla, en «Equipo»', async () => {
     pintar();
     await waitFor(() => expect(pedido.leads.length).toBeGreaterThan(0));
     fireEvent.click(screen.getByRole('button', { name: /^Notificaciones/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Equipo/ }));
     expect(await screen.findByText(/Marta Recién Llegada/)).toBeInTheDocument();
     expect(screen.getByText(/Luis Recién Llegado/)).toBeInTheDocument();
   });

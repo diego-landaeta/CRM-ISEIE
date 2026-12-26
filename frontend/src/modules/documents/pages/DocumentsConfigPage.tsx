@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Receipt, Certificate as CertificateIcon, PencilSimple, ShieldWarning, ChartBar, X, Check, EnvelopeSimple } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { useAuth } from '@/contexts/AuthContext';
 import { documentsApi, type CrmDocument, type DocumentType } from '../api/documents.api';
 import { toast } from '@/shared/hooks/useToast';
@@ -196,80 +198,78 @@ export default function DocumentsConfigPage() {
 
   if (!isAdmin) {
     return (
-      <div className="space-y-6 pb-8">
-        <PageHeader title="Configuración de documentos" subtitle="Numeración de facturas y certificados" />
-        <div className="bg-card border border-border rounded-xl p-8 flex items-start gap-4">
-          <ShieldWarning size={28} className="text-amber-500 shrink-0" />
+      <Pantalla>
+        <PageHeader title="Configuración de documentos" backTo="/configuracion" backLabel="Configuración" subtitle="Numeración de facturas y certificados" />
+        <div className="flex items-start gap-3 border-b border-border bg-card px-4 py-6 lg:px-6">
+          <ShieldWarning size={22} className="shrink-0 text-warning" />
           <div>
-            <h2 className="font-semibold">Acceso restringido</h2>
-            <p className="text-sm text-muted-foreground mt-1">
+            <h2 className="text-sm font-semibold">Acceso restringido</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               Solo Administradores y Superadmin pueden gestionar la configuración de documentos.
             </p>
           </div>
         </div>
-      </div>
+      </Pantalla>
     );
   }
 
+  // Rediseño CRM#1441: de borde a borde, sin tarjetas; la numeración y la gráfica, cada una en su sección.
   return (
-    <div className="space-y-6 pb-8">
+    <Pantalla>
       <PageHeader
         title="Configuración de documentos"
         subtitle="Próximo número de factura/certificado por proyecto y resumen de emisión"
       />
 
       {/* Counters por proyecto */}
-      <section>
-        <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground/70 mb-3 px-1">
-          Numeración por proyecto
-        </h3>
-        <div className="grid gap-3 md:grid-cols-2">
+      <Seccion titulo="Numeración por proyecto" sinRelleno>
+        <div className="grid md:grid-cols-2 md:[&>*:nth-child(odd)]:border-r [&>*]:border-border/60">
           {projectList.map((p) => {
             const rows = counters.filter(c => c.projectId === p.id);
             return (
-              <article key={p.id} className="bg-card border border-border rounded-xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-border bg-muted/30">
-                  <h4 className="font-semibold text-sm">{p.nombre}</h4>
+              <article key={p.id} className="border-t border-border/60">
+                <div className="px-4 pb-1 pt-3 lg:px-6">
+                  <h4 className="text-xs font-medium text-muted-foreground">{p.nombre}</h4>
                 </div>
-                <div className="divide-y divide-border">
+                <div className="divide-y divide-border/60">
                   {rows.length === 0 && (
-                    <div className="px-4 py-3 text-xs text-muted-foreground">Cargando…</div>
+                    <div className="px-4 py-3 text-xs text-muted-foreground lg:px-6">Cargando…</div>
                   )}
                   {rows.map((r) => {
                     const meta = TYPES.find(t => t.key === r.type)!;
                     const Icon = meta.Icon;
                     return (
-                      <div key={`${r.projectId}-${r.type}`} className="px-4 py-3 flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <div key={`${r.projectId}-${r.type}`} className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-primary/10 text-primary">
                           <Icon size={16} weight="duotone" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-xs text-muted-foreground">{meta.label}</div>
-                          <div className="font-semibold text-sm tabular-nums">
+                          <div className="text-sm font-semibold tabular-nums">
                             {r.loading
                               ? <span className="text-muted-foreground">—</span>
                               : (r.formatted || '—')}
                           </div>
                         </div>
-                        <button
-                          type="button"
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => openEdit(r)}
                           disabled={r.loading || r.next == null}
-                          className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-medium border border-border bg-card hover:bg-muted transition-colors disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-primary/40"
                           title="Editar próximo número"
                         >
                           <PencilSimple size={12} /> Editar
-                        </button>
+                        </Button>
                       </div>
                     );
                   })}
-                  <div className="px-4 py-3 flex items-center gap-3 bg-muted/20">
-                    <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-success-soft text-success">
                       <EnvelopeSimple size={16} weight="duotone" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs text-muted-foreground">Email automático</div>
-                      <div className="text-[11px] text-muted-foreground/80">
+                      <div className="text-xs text-tenue">
                         {autoEmail[p.id]
                           ? 'Envía la factura/certificado al cliente al generarse.'
                           : 'Solo se genera el PDF; el envío será manual.'}
@@ -284,7 +284,7 @@ export default function DocumentsConfigPage() {
                         onChange={(e) => toggleAutoEmail(p.id, e.target.checked)}
                         aria-label={`Email automático para ${p.nombre}`}
                       />
-                      <div className="w-10 h-5 bg-muted rounded-full peer peer-checked:bg-emerald-500 peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
+                      <div className="w-10 h-5 bg-muted rounded-full peer peer-checked:bg-success peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all" />
                     </label>
                   </div>
                 </div>
@@ -292,14 +292,15 @@ export default function DocumentsConfigPage() {
             );
           })}
         </div>
-      </section>
+      </Seccion>
 
       {/* Histograma 12m */}
-      <section className="bg-card border border-border rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <ChartBar size={16} className="text-primary" weight="duotone" />
-          <h3 className="font-semibold text-sm">Documentos emitidos · últimos 12 meses</h3>
-        </div>
+      <Seccion titulo={(
+        <span className="inline-flex items-center gap-2">
+          <ChartBar size={16} className="text-primary" weight="duotone" aria-hidden="true" />
+          Documentos emitidos · últimos 12 meses
+        </span>
+      )}>
         <div className="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={histogram} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -312,11 +313,11 @@ export default function DocumentsConfigPage() {
               />
               <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} iconType="circle" />
               <Bar dataKey="invoice" name="Facturas" fill="hsl(var(--primary))" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="certificate" name="Certificados" fill="#C9A84C" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="certificate" name="Certificados" fill="hsl(var(--warning))" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </section>
+      </Seccion>
 
       {/* Modal de edición */}
       {editing && (
@@ -329,7 +330,7 @@ export default function DocumentsConfigPage() {
           onSave={saveOverride}
         />
       )}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -395,7 +396,7 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
             Resultado: <span className="font-semibold tabular-nums">{preview}</span>
           </div>
           {goingDown && (
-            <div className="text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded-md p-3 flex items-start gap-2">
+            <div className="text-xs text-warning-soft-foreground bg-warning-soft border border-warning/30 rounded-md p-3 flex items-start gap-2">
               <ShieldWarning size={14} className="shrink-0 mt-0.5" />
               <span>
                 Vas a retroceder el contador. Si ya existe un documento con número <strong>{preview}</strong>,
@@ -409,7 +410,7 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="inline-flex items-center justify-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
           >
             Cancelar
           </button>
@@ -417,7 +418,7 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+            className="inline-flex items-center justify-center gap-1.5 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <Check size={14} />
             {saving ? 'Guardando…' : 'Guardar'}

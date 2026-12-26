@@ -102,7 +102,7 @@ export default function LeadFlagBadge({ kind, daysInactive, pulse, className = '
       tabIndex={0}
       aria-label={def.title}
     >
-      <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold cursor-help ${def.badgeClass} ${isPulse ? 'animate-pulse' : ''}`}>
+      <span className={`inline-flex items-center gap-0.5 whitespace-nowrap px-1.5 py-0.5 rounded text-[11px] font-semibold cursor-help ${def.badgeClass} ${isPulse ? 'animate-pulse' : ''}`}>
         {def.icon}
         {labelText}
       </span>
@@ -112,7 +112,7 @@ export default function LeadFlagBadge({ kind, daysInactive, pulse, className = '
           className="absolute z-[60] left-0 top-full mt-1.5 w-72 max-w-[calc(100vw-1.5rem)] p-3 rounded-md bg-foreground text-background shadow-popover text-[11px] leading-snug normal-case font-normal pointer-events-none"
           onClick={(e) => e.stopPropagation()}
         >
-          <p className="font-bold text-white mb-1">{def.title}</p>
+          <p className="font-semibold text-white mb-1">{def.title}</p>
           <p className="text-background/80">{def.detail}</p>
           {def.example && (
             <p className="text-background/60 italic mt-1.5 border-t border-background/20 pt-1.5">{def.example}</p>

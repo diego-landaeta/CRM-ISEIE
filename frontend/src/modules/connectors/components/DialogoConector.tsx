@@ -3,7 +3,7 @@ import {
   X, Warning, ShoppingBag, Receipt, Article, Code, BracketsCurly, ArrowLeft,
   type Icon,
 } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
@@ -158,162 +158,143 @@ export default function DialogoConector({
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" onClick={onCerrar}>
-        <div
-          role="dialog" aria-modal="true" aria-label={esAlta ? 'Nuevo conector' : 'Editar conector'}
-          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-md border border-border bg-card shadow-sm"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex items-center justify-between px-5 py-3 border-b border-border">
-            <h2 className="flex items-center gap-2 font-semibold">
-              {esAlta && tipo && (
-                <button type="button" onClick={() => elegirTipo(null)} aria-label="Elegir otro tipo" title="Elegir otro tipo"
-                  className="p-1 -ml-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
-                  <ArrowLeft size={15} />
-                </button>
-              )}
-              {!tipo ? 'Nuevo conector · ¿cuál quieres crear?' : `${esAlta ? 'Nuevo' : 'Editar'} · ${nombreDelTipo(tipo)}`}
-            </h2>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar"
-              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
-              <X size={16} />
+    <Dialogo
+      open
+      onClose={onCerrar}
+      bloqueado={guardando}
+      ancho="lg"
+      etiqueta={esAlta ? 'Nuevo conector' : 'Editar conector'}
+      titulo={(
+        <span className="flex items-center gap-2">
+          {esAlta && tipo && (
+            <button type="button" onClick={() => elegirTipo(null)} aria-label="Elegir otro tipo" title="Elegir otro tipo"
+              className="-ml-1 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <ArrowLeft size={15} />
             </button>
-          </div>
-
-          {/* `space-y-3`, que es lo que usan los demas dialogos ya convertidos
-              —FiscalDataDialog, LeadFormDialog—. La gracia del #106 es que se
-              parezcan, asi que el espaciado se copia en vez de elegirse. */}
-          {/* PASO 1 · cuál. */}
-          {!tipo && (
-            <div className="p-5 space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Traer datos de fuera al CRM</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {TIPOS_DE_DATOS.map(({ id, icono: Icono, que }) => (
-                  <button key={id} type="button" onClick={() => elegirTipo(id)}
-                    className="flex items-start gap-3 rounded-md border border-border bg-card p-3 text-left transition-colors hover:border-primary hover:bg-muted">
-                    <Icono size={20} weight="duotone" className="mt-0.5 shrink-0 text-primary" />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-semibold">{nombreDelTipo(id)}</span>
-                      <span className="block text-xs text-muted-foreground">{que}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground pt-1">
-                Para consultar el CRM desde Claude, ve a <strong>Conexión → MCP</strong>.
-              </p>
-            </div>
           )}
-
-          {/* PASO 2 · el formulario de ese tipo, y solo lo suyo. */}
-          {tipo && (
-          <div className="p-5 space-y-3">
-            {tipo && avisoDelTipo(tipo) && esAlta && (
-              <p className="text-xs text-muted-foreground">{avisoDelTipo(tipo)}</p>
-            )}
-            {tipo && <GuiaConector tipo={tipo} nuevo={esAlta} />}
-            <Field label="Para quién" required
-              hint={alcance === 'campus'
-                ? 'Trae los datos a este campus.'
-                : 'Un solo conector para todos sus campus: cada dato va al campus que diga (campo «Campus» al mapear).'}>
-              <Select
-                value={para}
-                onChange={setPara}
-                options={[{ value: '', label: 'Elige campus, empresa o todo el sistema' }, ...opcionesDeAlcance(proyectos, esSuperadmin)]}
-                ariaLabel="Para quién"
-              />
-            </Field>
-            {alcance !== 'campus' && (
-              <Field label="Campus por defecto" required hint="Adónde va lo que no diga de qué campus es.">
-                <Select
-                  value={proyecto ? String(proyecto) : ''}
-                  onChange={(v: string) => setPorDefecto(v ? Number(v) : null)}
-                  options={campusDelAlcance.map((p) => ({ value: String(p.id), label: p.nombre }))}
-                  ariaLabel="Campus por defecto"
-                />
-              </Field>
-            )}
-            <Field label="Nombre" required hint="Para reconocerlo en la lista." htmlFor="conector-nombre">
-              <input
-                id="conector-nombre"
-                value={etiqueta}
-                onChange={(e) => setEtiqueta(e.target.value)}
-                placeholder="Tienda de Psiko Aprende"
-                className={inputClass}
-              />
-            </Field>
-
-            {/* El tipo ya se eligió en el primer paso (y al editar no se cambia). */}
-            <Field label="Dónde acaba" hint="A qué parte del CRM van los datos.">
-              <Select
-                value={destino}
-                onChange={setDestino}
-                options={DESTINOS.map((d) => ({ value: d.id as DestinoConector, label: d.label }))}
-                ariaLabel="Dónde acaba"
-              />
-            </Field>
-
-            <div className="space-y-3">
-              {definicion.map((c) => (
-                <Field
-                  key={c.clave}
-                  label={c.label}
-                  required={c.requerido}
-                  htmlFor={`conector-${c.clave}`}
-                  // Un secreto ya guardado manda sobre la ayuda: es lo único que
-                  // hay que saber en ese momento —que dejarlo vacío no lo borra—.
-                  hint={c.secreto && yaGuardado[c.clave]
-                    ? 'Ya hay uno guardado. Déjalo vacío para no cambiarlo.'
-                    : c.ayuda}
-                >
-                  <input
-                    id={`conector-${c.clave}`}
-                    type={c.secreto ? 'password' : 'text'}
-                    value={campos[c.clave] ?? ''}
-                    onChange={(e) => setCampos((p) => ({ ...p, [c.clave]: e.target.value }))}
-                    // La ayuda va debajo, en el Field, y no tambien aqui: antes
-                    // salia dos veces —«https://mitienda.com» de marcador y otra
-                    // vez de pista— y leer lo mismo dos veces hace dudar de si
-                    // dicen cosas distintas. El marcador se guarda para lo unico
-                    // que la pista no puede decir: que ya hay un secreto puesto.
-                    placeholder={c.secreto && yaGuardado[c.clave] ? '•••••••• guardado' : ''}
-                    autoComplete="off"
-                    // Una dirección o una clave se leen carácter a carácter: un
-                    // ck_ de un c k _ mal copiado no se ve en tipografía normal.
-                    className={cn(inputClass, 'font-mono')}
-                  />
-                </Field>
-              ))}
-            </div>
-
-            {/* El texto va en su propio <span>: si se deja suelto, el <strong>
-                pasa a ser OTRO hijo del flex y se va a una columna aparte. */}
-            <p className="flex items-start gap-2 text-[11px] text-muted-foreground bg-muted rounded-md p-2.5">
-              <Warning size={13} className="mt-0.5 shrink-0" />
-              <span>
-                Las claves se guardan en el servidor y no se vuelven a mostrar. Este conector
-                solo <strong>lee</strong>: el CRM nunca escribe en el sitio de origen.
-              </span>
-            </p>
-          </div>
-          )}
-
-          <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
-            <button type="button" onClick={onCerrar}
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">
-              Cancelar
-            </button>
-            {tipo && (
-              <button type="button" onClick={guardar} disabled={guardando || falta || !etiqueta.trim()}
-                title={falta ? 'Faltan campos obligatorios' : undefined}
-                className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-                {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
+          {!tipo ? 'Nuevo conector' : `${esAlta ? 'Nuevo' : 'Editar'} · ${nombreDelTipo(tipo)}`}
+        </span>
+      )}
+      accion={tipo ? {
+        texto: guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar',
+        disabled: guardando || falta || !etiqueta.trim(),
+        onClick: guardar,
+      } : undefined}
+    >
+      {/* PASO 1 · cuál. */}
+      {!tipo && (
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground">Traer datos de fuera al CRM</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {TIPOS_DE_DATOS.map(({ id, icono: Icono, que }) => (
+              <button key={id} type="button" onClick={() => elegirTipo(id)}
+                className="flex items-start gap-3 rounded-md border border-border p-3 text-left transition-colors hover:bg-muted">
+                <Icono size={20} className="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold">{nombreDelTipo(id)}</span>
+                  <span className="block text-xs text-muted-foreground">{que}</span>
+                </span>
               </button>
-            )}
+            ))}
           </div>
+          <p className="text-xs text-muted-foreground pt-1">
+            Para consultar el CRM desde Claude, ve a <strong>Conexión → MCP</strong>.
+          </p>
         </div>
+      )}
+
+      {/* PASO 2 · el formulario de ese tipo, y solo lo suyo. */}
+      {tipo && (
+      <div className="space-y-3">
+        {tipo && avisoDelTipo(tipo) && esAlta && (
+          <p className="text-xs text-muted-foreground">{avisoDelTipo(tipo)}</p>
+        )}
+        {tipo && <GuiaConector tipo={tipo} nuevo={esAlta} />}
+        <Field label="Para quién" required
+          hint={alcance === 'campus'
+            ? 'Trae los datos a este campus.'
+            : 'Un solo conector para todos sus campus: cada dato va al campus que diga (campo «Campus» al mapear).'}>
+          <Select
+            value={para}
+            onChange={setPara}
+            options={[{ value: '', label: 'Elige campus, empresa o todo el sistema' }, ...opcionesDeAlcance(proyectos, esSuperadmin)]}
+            ariaLabel="Para quién"
+          />
+        </Field>
+        {alcance !== 'campus' && (
+          <Field label="Campus por defecto" required hint="Adónde va lo que no diga de qué campus es.">
+            <Select
+              value={proyecto ? String(proyecto) : ''}
+              onChange={(v: string) => setPorDefecto(v ? Number(v) : null)}
+              options={campusDelAlcance.map((p) => ({ value: String(p.id), label: p.nombre }))}
+              ariaLabel="Campus por defecto"
+            />
+          </Field>
+        )}
+        <Field label="Nombre" required hint="Para reconocerlo en la lista." htmlFor="conector-nombre">
+          <input
+            id="conector-nombre"
+            value={etiqueta}
+            onChange={(e) => setEtiqueta(e.target.value)}
+            placeholder="Tienda de Psiko Aprende"
+            className={inputClass}
+          />
+        </Field>
+
+        {/* El tipo ya se eligió en el primer paso (y al editar no se cambia). */}
+        <Field label="Dónde acaba" hint="A qué parte del CRM van los datos.">
+          <Select
+            value={destino}
+            onChange={setDestino}
+            options={DESTINOS.map((d) => ({ value: d.id as DestinoConector, label: d.label }))}
+            ariaLabel="Dónde acaba"
+          />
+        </Field>
+
+        <div className="space-y-3">
+          {definicion.map((c) => (
+            <Field
+              key={c.clave}
+              label={c.label}
+              required={c.requerido}
+              htmlFor={`conector-${c.clave}`}
+              // Un secreto ya guardado manda sobre la ayuda: es lo único que
+              // hay que saber en ese momento —que dejarlo vacío no lo borra—.
+              hint={c.secreto && yaGuardado[c.clave]
+                ? 'Ya hay uno guardado. Déjalo vacío para no cambiarlo.'
+                : c.ayuda}
+            >
+              <input
+                id={`conector-${c.clave}`}
+                type={c.secreto ? 'password' : 'text'}
+                value={campos[c.clave] ?? ''}
+                onChange={(e) => setCampos((p) => ({ ...p, [c.clave]: e.target.value }))}
+                // La ayuda va debajo, en el Field, y no tambien aqui: antes
+                // salia dos veces —«https://mitienda.com» de marcador y otra
+                // vez de pista— y leer lo mismo dos veces hace dudar de si
+                // dicen cosas distintas. El marcador se guarda para lo unico
+                // que la pista no puede decir: que ya hay un secreto puesto.
+                placeholder={c.secreto && yaGuardado[c.clave] ? '•••••••• guardado' : ''}
+                autoComplete="off"
+                // Una dirección o una clave se leen carácter a carácter: un
+                // ck_ de un c k _ mal copiado no se ve en tipografía normal.
+                className={cn(inputClass, 'font-mono')}
+              />
+            </Field>
+          ))}
+        </div>
+
+        {/* El texto va en su propio <span>: si se deja suelto, el <strong>
+            pasa a ser OTRO hijo del flex y se va a una columna aparte. */}
+        <p className="flex items-start gap-2 text-[11px] text-muted-foreground bg-muted rounded-md p-2.5">
+          <Warning size={13} className="mt-0.5 shrink-0" />
+          <span>
+            Las claves se guardan en el servidor y no se vuelven a mostrar. Este conector
+            solo <strong>lee</strong>: el CRM nunca escribe en el sitio de origen.
+          </span>
+        </p>
       </div>
-    </Portal>
+      )}
+    </Dialogo>
   );
 }

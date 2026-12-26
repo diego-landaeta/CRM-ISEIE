@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Power, Ear, EarSlash, Trash, GraduationCap, Users, ArrowRight } from '@phosphor-icons/react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import type { Webhook, WebhookDestination } from '../lib/types';
+import { buttonVariants } from '@/shared/components/ui/button';
 
 interface DestMeta { Icon: PhosphorIcon; label: string; }
 
@@ -30,29 +31,30 @@ export default function WebhookCard({ webhook, onToggleActive, onToggleListen, o
   const mappedCount = Object.keys(webhook.field_mapping || {}).length;
 
   return (
+    // Rediseño #1441: una fila de borde a borde; la que escucha, con fondo ámbar suave.
     <div
-      className={`bg-card border rounded-2xl p-4 flex items-center gap-4 ${
+      className={`flex flex-wrap items-center gap-2 border-b border-border/60 px-4 py-3 last:border-b-0 transition-colors sm:flex-nowrap sm:gap-3 lg:px-6 ${
         !webhook.active
-          ? 'opacity-60 border-border'
+          ? 'opacity-60'
           : webhook.awaiting_sample
-          ? 'border-amber-400 ring-2 ring-amber-200 dark:ring-amber-900/40'
-          : 'border-border'
+          ? 'bg-warning-soft/50'
+          : 'hover:bg-muted/40'
       }`}
     >
-      <div className="flex-1 min-w-0">
+      <div className="min-w-0 flex-1 basis-full sm:basis-auto">
         <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="font-bold">{webhook.nombre}</h3>
-          <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-bold">
-            <DestIcon size={10} weight="bold" /> {dest.label}
+          <h3 className="text-sm font-medium">{webhook.nombre}</h3>
+          <span className="inline-flex h-[20px] items-center gap-1 rounded-[6px] bg-primary/10 px-1.5 text-[11px] font-medium text-primary">
+            <DestIcon size={10} weight="bold" aria-hidden="true" /> {dest.label}
           </span>
           {webhook.awaiting_sample && (
-            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 font-bold animate-pulse">
-              ● ESCUCHANDO
+            <span className="inline-flex h-[20px] items-center gap-1 rounded-[6px] bg-warning-soft px-1.5 text-[11px] font-medium text-warning-soft-foreground animate-pulse">
+              Escuchando
             </span>
           )}
-          {!webhook.active && <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted font-bold">INACTIVO</span>}
+          {!webhook.active && <span className="inline-flex h-[20px] items-center rounded-[6px] bg-muted px-1.5 text-[11px] font-medium">Inactivo</span>}
         </div>
-        <p className="text-xs text-muted-foreground mt-0.5 truncate">
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">
           {/* Los que crearon algo; los rechazados están en el historial de su ficha. */}
           {mappedCount} campos mapeados · {webhook.submissions_count || 0} procesados · <code>{webhook.embed_id}</code>
         </p>
@@ -60,42 +62,42 @@ export default function WebhookCard({ webhook, onToggleActive, onToggleListen, o
 
       {puedeEditar && <button
         onClick={() => onToggleActive(webhook)}
-        className={`flex items-center gap-1 px-3 py-1.5 rounded text-xs font-bold ${
+        className={`inline-flex h-7 items-center gap-1 rounded-[7px] px-2.5 text-xs font-medium ${
           webhook.active
-            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+            ? 'bg-success-soft text-success-soft-foreground'
             : 'bg-muted text-muted-foreground'
         }`}
         title={webhook.active ? 'Apagar webhook (no recibe más)' : 'Encender webhook'}
       >
-        <Power size={12} weight="bold" /> {webhook.active ? 'ON' : 'OFF'}
+        <Power size={12} weight="bold" /> {webhook.active ? 'Encendido' : 'Apagado'}
       </button>}
 
       {puedeEditar && webhook.active && (
         <button
           onClick={() => onToggleListen(webhook)}
-          className={`flex items-center gap-1 px-3 py-1.5 rounded text-xs font-bold ${
-            webhook.awaiting_sample ? 'bg-amber-500 text-white' : 'bg-muted'
+          className={`inline-flex h-7 items-center gap-1 rounded-[7px] px-2.5 text-xs font-medium ${
+            webhook.awaiting_sample ? 'bg-warning text-warning-foreground' : 'bg-muted'
           }`}
-          title={webhook.awaiting_sample ? 'Apagar escucha' : 'Esperar payload de prueba'}
+          title={webhook.awaiting_sample ? 'Dejar de escuchar' : 'Esperar un envío de prueba'}
         >
           {webhook.awaiting_sample ? (
-            <><EarSlash size={12} weight="bold" /> Escucha OFF</>
+            <><EarSlash size={12} weight="bold" /> Dejar de escuchar</>
           ) : (
-            <><Ear size={12} weight="bold" /> Escucha ON</>
+            <><Ear size={12} weight="bold" /> Escuchar</>
           )}
         </button>
       )}
 
       <Link
         to={`/conexion/webhooks/prospectos/${webhook.id}`}
-        className="flex items-center gap-1 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-bold hover:opacity-90 transition-opacity"
+        className={buttonVariants({ variant: 'outline' })}
       >
         Detalle <ArrowRight size={12} weight="bold" />
       </Link>
 
       {puedeBorrar && <button
         onClick={() => onDelete(webhook)}
-        className="p-2 rounded hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500"
+        className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-destructive hover:bg-destructive-soft"
         title="Eliminar webhook"
         aria-label={`Eliminar ${webhook.nombre}`}
       >

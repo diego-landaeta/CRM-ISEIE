@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Robot, Warning, X } from '@phosphor-icons/react';
+import { Warning, X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
@@ -83,7 +83,7 @@ export default function DialogoConexionClaude({
           onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between px-5 py-3 border-b border-border">
             <h2 className="flex items-center gap-2 font-semibold">
-              <Robot size={16} /> {esAlta ? 'Nueva conexión con Claude' : 'Editar conexión con Claude'}
+              {esAlta ? 'Nueva conexión con Claude' : 'Editar conexión con Claude'}
             </h2>
             <button type="button" onClick={onCerrar} aria-label="Cerrar"
               className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"><X size={16} /></button>
@@ -115,11 +115,11 @@ export default function DialogoConexionClaude({
 
           <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" onClick={onCerrar}
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">
+              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
               Cancelar
             </button>
             <button type="button" onClick={guardar} disabled={guardando || !nombre.trim() || !para || !campus}
-              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : esAlta ? 'Crear y ver mi URL' : 'Guardar'}
             </button>
           </div>

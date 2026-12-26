@@ -91,7 +91,7 @@ export default function ContactedDialog({ open, lead, onClose, onSaved }: Props)
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {(['llamada', 'whatsapp', 'email', 'nota'] as const).map((t) => (
                 <button key={t} type="button" onClick={() => setTipo(t)}
-                  className={`h-9 rounded-md border text-xs font-medium capitalize ${tipo === t ? 'bg-primary text-primary-foreground border-primary' : 'border-border bg-card hover:bg-muted'}`}>
+                  className={`h-9 rounded-md border text-xs font-medium capitalize ${tipo === t ? 'border-foreground/30 bg-muted text-foreground' : 'border-border bg-card hover:bg-muted'}`}>
                   {t}
                 </button>
               ))}
@@ -114,12 +114,12 @@ export default function ContactedDialog({ open, lead, onClose, onSaved }: Props)
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Fecha</label>
                   <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
-                    className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+                    className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
                 </div>
                 <div>
                   <label className="text-xs text-muted-foreground mb-1 block">Hora</label>
                   <input type="time" value={hora} onChange={(e) => setHora(e.target.value)}
-                    className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
+                    className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
                 </div>
               </div>
             )}
@@ -127,11 +127,11 @@ export default function ContactedDialog({ open, lead, onClose, onSaved }: Props)
         </div>
         <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
           <button onClick={handleSave} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90 disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90 disabled:opacity-50">
             {saving ? 'Guardando...' : 'Marcar contactado'}
           </button>
         </div>

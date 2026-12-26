@@ -421,14 +421,16 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
               <div className="border border-border rounded-md divide-y divide-border">
                 {installments.map(inst => {
                   const pagada = !!inst.fecha_cobro;
+                  // Solo la siguiente por cobrar lleva el botón azul (#1441).
+                  const esLaSiguiente = inst.id === installments.find((i) => !i.fecha_cobro)?.id;
                   return (
                     <div key={inst.id} className="p-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-                      <span className="font-bold text-muted-foreground w-8 flex-shrink-0">#{inst.numero}</span>
+                      <span className="font-semibold text-muted-foreground w-8 flex-shrink-0">#{inst.numero}</span>
                       <div className="flex-1 min-w-[11rem]">
                         {pagada ? (
                           <>
                             <p className="font-semibold tabular-nums">{formatCurrency(inst.importe_previsto)}</p>
-                            <p className="text-[11px] text-muted-foreground">Vence {formatDate(inst.fecha_vencimiento)}{inst.concepto ? ` · ${inst.concepto}` : ''}</p>
+                            <p className="text-xs text-muted-foreground">Vence {formatDate(inst.fecha_vencimiento)}{inst.concepto ? ` · ${inst.concepto}` : ''}</p>
                           </>
                         ) : (
                           <>
@@ -459,33 +461,33 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                               )}
                             </div>
                             {inst.concepto && (
-                              <p className="text-[11px] text-muted-foreground mt-0.5">{inst.concepto}</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">{inst.concepto}</p>
                             )}
                           </>
                         )}
                         {inst.factura_codigo && (
                           <button
                             onClick={async () => { const { invoicesApi } = await import('@/modules/invoices/api/invoices.api'); invoicesApi.openPdf(inst.factura_id!).catch(() => {}); }}
-                            className="text-[11px] font-semibold text-primary hover:underline inline-flex items-center gap-1 mt-0.5"
+                            className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 mt-0.5"
                             title="Ver la factura de esta cuota">
-                            🧾 Factura {inst.factura_codigo}{inst.factura_anulada ? ' · anulada' : ''}
+                            Factura {inst.factura_codigo}{inst.factura_anulada ? ' · anulada' : ''}
                           </button>
                         )}
                       </div>
                       {pagada ? (
                         <>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-green-700 dark:text-green-400 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-success-soft-foreground whitespace-nowrap">
                             <CheckCircle size={14} weight="fill" /> {inst.pago_metodo === 'tarjeta_stripe' ? 'Pagada por Stripe el ' : ''}{inst.fecha_cobro ? formatDate(inst.fecha_cobro) : 'Pagada'} · {formatCurrency(Number(inst.importe_cobrado || 0))}
                           </span>
                           {incidenciaDe(inst.incidencia) && (
                             <span title={inst.incidencia_nota || undefined} data-testid="incidencia-cuota"
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${incidenciaDe(inst.incidencia)!.tono === 'bad' ? 'bg-destructive-soft text-destructive-soft-foreground' : incidenciaDe(inst.incidencia)!.tono === 'warn' ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-success-soft text-success-soft-foreground'}`}>
+                              className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${incidenciaDe(inst.incidencia)!.tono === 'bad' ? 'bg-destructive-soft text-destructive-soft-foreground' : incidenciaDe(inst.incidencia)!.tono === 'warn' ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-success-soft text-success-soft-foreground'}`}>
                               {incidenciaDe(inst.incidencia)!.texto}
                             </span>
                           )}
                           <button onClick={() => handleEditPaid(inst)}
                             title="Editar pago (fecha o importe)"
-                            className="px-2 py-1 rounded-md text-[11px] font-semibold text-sky-700 hover:bg-sky-100 dark:hover:bg-sky-950/40">
+                            className="px-2 py-1 rounded-md text-[11px] font-semibold text-info-soft-foreground hover:bg-info-soft">
                             Editar
                           </button>
                           <button onClick={() => handleUnpay(inst)}
@@ -493,7 +495,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                               || (inst.factura_anulada_a_cero
                                 ? `Deshacer el pago (vuelve a pendiente). La factura ${inst.factura_codigo || ''} está anulada y se queda como está`
                                 : 'Deshacer el pago (vuelve a pendiente)')}
-                            className="px-2 py-1 rounded-md text-[11px] font-semibold text-amber-700 hover:bg-amber-100 dark:hover:bg-amber-950/40">
+                            className="px-2 py-1 rounded-md text-[11px] font-semibold text-warning-soft-foreground hover:bg-warning-soft">
                             Deshacer
                           </button>
                         </>
@@ -501,17 +503,17 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                         <>
                           {inst.posible_stripe && (
                             <span data-testid="posible-stripe" title={avisoPosibleStripe(inst.posible_stripe)}
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground text-[10px] font-semibold whitespace-nowrap">
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-warning-soft text-warning-soft-foreground text-[11px] font-semibold whitespace-nowrap">
                               <Warning size={12} weight="bold" /> ¿Ya pagada por Stripe?
                             </span>
                           )}
                           <button onClick={() => handlePayInstallment(inst)}
-                            className="px-2.5 py-1 rounded-md bg-primary text-white text-xs font-semibold hover:bg-primary/90">
+                            className={`h-8 px-2.5 rounded-md text-xs font-semibold ${esLaSiguiente ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border bg-card hover:bg-muted'}`}>
                             Marcar pagada
                           </button>
                           <button onClick={() => handleDeleteInstallment(inst)}
                             title="Eliminar cuota"
-                            className="p-1 text-muted-foreground hover:text-red-600"><Trash size={14} /></button>
+                            className="p-1 text-muted-foreground hover:text-destructive"><Trash size={14} /></button>
                         </>
                       )}
                     </div>
@@ -533,19 +535,19 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
               {/* Sin pendiente no hay nada que repartir: el borrador sale a 0 y
                   al guardar saltaba «cuota incompleta», que no dice por que. */}
               {pendiente <= 0 && (
-                <div className="border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 rounded-md p-3">
-                  <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                <div className="border border-warning/30 bg-warning-soft rounded-md p-3">
+                  <p className="text-xs font-semibold text-warning-soft-foreground">
                     Esta venta ya figura cobrada entera ({formatCurrency(Number(conversion.importe_pagado || 0))} de {formatCurrency(Number(conversion.importe_total))}), así que no queda nada que fraccionar.
                   </p>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-400 mt-1">
+                  <p className="text-xs text-warning-soft-foreground mt-1">
                     Si el alumno va a pagar a plazos, deshaz primero el cobro desde la venta, o sube aquí arriba el importe total. Las cuotas se reparten sobre lo que queda pendiente, no sobre el total.
                   </p>
                 </div>
               )}
 
               {/* Editor de importe total para aplicar descuentos/becas */}
-              <div className="border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 rounded-md p-3">
-                <label className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 mb-1 block">
+              <div className="border border-warning/30 bg-warning-soft rounded-md p-3">
+                <label className="text-xs font-semibold text-warning-soft-foreground mb-1 block">
                   ¿Aplicar descuento o beca? Modifica el importe total antes de fraccionar:
                 </label>
                 <div className="flex gap-2 items-center">
@@ -557,18 +559,18 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                   <button
                     onClick={handleSaveTotal}
                     disabled={savingTotal || Number(totalDraft) === Number(conversion.importe_total)}
-                    className="h-9 px-3 rounded-md bg-amber-600 text-white text-xs font-semibold hover:bg-amber-700 disabled:opacity-50"
+                    className="h-9 px-3 rounded-md bg-warning text-white text-xs font-semibold hover:bg-warning/90 disabled:opacity-50"
                   >
                     {savingTotal ? '...' : 'Actualizar total'}
                   </button>
                 </div>
-                <p className="text-[10px] text-amber-700 dark:text-amber-400 mt-1">
+                <p className="text-xs text-warning-soft-foreground mt-1">
                   Ejemplo: 30% de beca sobre 950€ → escribe <strong>665</strong>. Luego abajo las 6 cuotas sumarán ese nuevo total.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Nº de cuotas</label>
+                  <label className="text-xs font-semibold text-muted-foreground mb-1 block">Nº de cuotas</label>
                   <input
                     type="number" min={1} max={36} value={numCuotas}
                     onChange={(e) => setNumCuotas(Math.max(1, Math.min(36, Number(e.target.value) || 1)))}
@@ -576,14 +578,14 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Fecha primera cuota</label>
+                  <label className="text-xs font-semibold text-muted-foreground mb-1 block">Fecha primera cuota</label>
                   <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)}
                     className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm" />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="cuotas-concepto" className="text-[11px] font-semibold text-muted-foreground mb-1 block">Concepto de las cuotas (opcional)</label>
+                <label htmlFor="cuotas-concepto" className="text-xs font-semibold text-muted-foreground mb-1 block">Concepto de las cuotas (opcional)</label>
                 {/* Sin datalist: la lista del navegador tenía otro estilo y mezclaba
                     lo escrito antes en otras casillas. Como el producto de Nueva
                     venta: los de siempre en el desplegable y debajo, otro (#106). */}
@@ -606,13 +608,13 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                     className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground mt-0.5">Aparece en cada cuota. Predefinidos o texto libre.</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Aparece en cada cuota. Predefinidos o texto libre.</p>
               </div>
 
               <div className="border border-border rounded-md divide-y divide-border">
                 {draftInstallments.map((c, i) => (
                   <div key={i} className="p-2 flex items-center gap-2 text-sm">
-                    <span className="font-bold text-muted-foreground w-8">#{i + 1}</span>
+                    <span className="font-semibold text-muted-foreground w-8">#{i + 1}</span>
                     <input
                       type="number" step="0.01" value={c.importe_previsto}
                       onChange={(e) => {
@@ -632,7 +634,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                       className="h-8 px-2 rounded-md border border-border bg-muted/50 text-sm"
                     />
                     <button onClick={() => setDraftInstallments(draftInstallments.filter((_, j) => j !== i))}
-                      className="p-1 text-muted-foreground hover:text-red-600"><Trash size={12} /></button>
+                      className="p-1 text-muted-foreground hover:text-destructive"><Trash size={12} /></button>
                   </div>
                 ))}
                 <div className="p-2 flex items-center justify-between">
@@ -643,7 +645,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                     }])}
                     className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                   ><Plus size={12} weight="bold" /> Añadir cuota</button>
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     Suma: {formatCurrency(draftInstallments.reduce((s, c) => s + Number(c.importe_previsto || 0), 0))}
                   </span>
                 </div>
@@ -653,12 +655,12 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
         </div>
 
         <div className="flex justify-between items-center gap-2 p-4 border-t border-border bg-muted/20">
-          <button onClick={onClose} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+          <button onClick={onClose} className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
             Cerrar
           </button>
           {mode === 'create' && (
             <button onClick={handleGenerate}
-              className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 inline-flex items-center gap-2">
+              className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 inline-flex items-center gap-2">
               <CalendarBlank size={14} weight="bold" /> Guardar cuotas
             </button>
           )}
@@ -680,7 +682,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
             </p>
             <div className="space-y-3">
               <div>
-                <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Importe cobrado (€)</label>
+                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Importe cobrado (€)</label>
                 <input
                   type="number" step="0.01" min={0} value={payImporte}
                   onChange={(e) => setPayImporte(e.target.value)}
@@ -689,16 +691,16 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                 />
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Fecha del pago</label>
+                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Fecha del pago</label>
                 <input
                   type="date" value={payFecha}
                   onChange={(e) => setPayFecha(e.target.value)}
                   className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm"
                 />
-                <p className="text-[10px] text-muted-foreground mt-1">Por defecto hoy. Cámbialo si registras un pago pasado.</p>
+                <p className="text-xs text-muted-foreground mt-1">Por defecto hoy. Cámbialo si registras un pago pasado.</p>
               </div>
               <div>
-                <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Método de pago de esta cuota</label>
+                <label className="text-xs font-semibold text-muted-foreground mb-1 block">Método de pago de esta cuota</label>
                 <select
                   value={payMetodo}
                   onChange={(e) => setPayMetodo(e.target.value)}
@@ -717,7 +719,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
               </div>
               {(payMetodo === 'transferencia' || payMetodo === 'deposito') && (
                 <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Referencia del banco (opcional)</label>
+                  <label className="text-xs font-semibold text-muted-foreground mb-1 block">Referencia del banco (opcional)</label>
                   <input
                     value={payReferencia} maxLength={120}
                     onChange={(e) => setPayReferencia(e.target.value)}
@@ -745,12 +747,12 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
             </div>
             <div className="flex justify-end gap-2 mt-5">
               <button onClick={() => setPayingInst(null)} disabled={payingNow}
-                className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+                className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
                 Cancelar
               </button>
               <button onClick={confirmPayInstallment}
                 disabled={payingNow || (payMode === 'new' && !!payingInst.posible_stripe && !revisadoStripe)}
-                className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {payingNow ? 'Guardando…' : (payMode === 'edit' ? 'Guardar cambios' : 'Confirmar cobro')}
               </button>
             </div>

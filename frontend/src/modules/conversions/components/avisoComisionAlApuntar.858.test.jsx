@@ -11,7 +11,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 */
 
 vi.mock('@/shared/components/ui/portal', () => ({ default: ({ children }) => children }));
-vi.mock('@/shared/hooks/useDialogA11y', () => ({ useEscapeKey: () => {} }));
+vi.mock('@/shared/hooks/useDialogA11y', () => ({ useEscapeKey: () => {}, useModalAccesible: () => {} }));
 
 const addPaymentMock = vi.fn();
 vi.mock('@/modules/conversions/api/conversions.api', () => ({

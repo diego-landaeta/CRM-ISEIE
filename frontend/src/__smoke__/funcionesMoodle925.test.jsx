@@ -101,12 +101,12 @@ describe('#925 · lo que dijo la última prueba', () => {
     expect(within(tarjeta).queryByText('Conectado')).toBeNull();
     const panel = within(tarjeta).getByTestId('moodle-funciones');
     const mi = panel.querySelector('[data-grupo="mi_campus"]');
-    expect(mi.textContent).toContain('faltan 6 de 6');
+    expect(mi.textContent).toContain('Faltan 6 de 6');
     for (const f of MI_CAMPUS) expect(mi.textContent).toContain(f);
     expect(panel.querySelector('[data-grupo="base"]').textContent).toContain('2 de 2');
     // «Leer las consultas» apagado: se dicen, pero no hacen falta.
     expect(panel.querySelector('[data-grupo="consultas"]').textContent).toContain('no hacen falta');
-    expect(panel.querySelector('[data-grupo="descargas"]').textContent).toContain('sin marcar');
+    expect(panel.querySelector('[data-grupo="descargas"]').textContent).toContain('Sin marcar');
   });
 
   it('solo faltan las de Consultas y «Leer las consultas» apagado: Conectado', async () => {
@@ -130,6 +130,6 @@ describe('#925 · lo que dijo la última prueba', () => {
     fireEvent.click(within(tarjeta).getByRole('button', { name: /Probar conexión/ }));
     await waitFor(() => expect(toast).toHaveBeenCalled());
     expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Conecta, pero faltan funciones' }));
-    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: '✓ Conexión OK' }));
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Conexión OK' }));
   });
 });

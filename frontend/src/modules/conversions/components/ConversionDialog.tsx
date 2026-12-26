@@ -813,7 +813,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
           setLinksCreados({ error: errorDe(linkErr) });
         }
       }
-      toast({ title: 'Conversion registrada', description: `${form.producto_contratado} - ${form.importe_total}EUR` });
+      toast({ title: 'Conversión registrada', description: `${form.producto_contratado} - ${form.importe_total}EUR` });
       if (!FACT_V2 && !(Number(res.data.importe_pagado) > 0)) {
         // Producción (flujo clásico): registrar y cerrar, sin ventana de documento.
         // Con algo cobrado, sí: el paso de la factura de ese cobro (CRM#1043).
@@ -845,8 +845,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
 
           {docPhase === 'choose' && created ? (
             <div className="py-4 text-center space-y-5">
-              <div className="mx-auto w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/40 flex items-center justify-center">
-                <CheckCircle size={28} weight="fill" className="text-emerald-600" />
+              <div className="mx-auto w-12 h-12 rounded-full bg-success-soft flex items-center justify-center">
+                <CheckCircle size={28} weight="fill" className="text-success-soft-foreground" />
               </div>
               <div>
                 <h3 className="font-semibold text-base">Venta registrada</h3>
@@ -873,7 +873,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   {puedeCola ? <EmitirFacturaCobro conversionId={created.id} /> : <AvisoCobroEnCola />}
                   <QueEsCadaUna />
                   <button type="button" onClick={finishAndClose}
-                    className="w-full h-10 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:border-primary hover:bg-muted/50 transition-colors">
+                    className="w-full h-9 px-3 rounded-md border border-border bg-card text-xs font-semibold hover:border-primary hover:bg-muted/50 transition-colors">
                     Cerrar
                   </button>
                 </div>
@@ -883,13 +883,13 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   className="flex flex-col items-center gap-2 p-4 rounded-lg border border-border bg-card hover:border-primary hover:bg-muted/50 transition">
                   <FileText size={24} weight="duotone" className="text-primary" />
                   <span className="text-sm font-semibold">Presupuesto</span>
-                  <span className="text-[10px] text-muted-foreground">Sin valor fiscal</span>
+                  <span className="text-xs text-muted-foreground">Sin valor fiscal</span>
                 </button>
                 <button type="button" onClick={handleFacturaChoice}
                   className="flex flex-col items-center gap-2 p-4 rounded-lg border border-border bg-card hover:border-primary hover:bg-muted/50 transition">
                   <Receipt size={24} weight="duotone" className="text-primary" />
                   <span className="text-sm font-semibold">Factura</span>
-                  <span className="text-[10px] text-muted-foreground">Documento fiscal</span>
+                  <span className="text-xs text-muted-foreground">Documento fiscal</span>
                 </button>
               </div>
               <button type="button" onClick={finishAndClose} className="text-xs text-muted-foreground hover:underline">Ahora no</button>
@@ -946,7 +946,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {useMultiItem && (
               <div className="border border-border rounded-md p-3 space-y-2 bg-muted/20">
                 <div className="flex items-center justify-between">
-                  <p className="mb-1.5 px-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Productos contratados ({items.length})</p>
+                  <p className="mb-1.5 px-1 text-xs font-medium text-muted-foreground">Productos contratados ({items.length})</p>
                   <button type="button"
                     onClick={() => { setItems([]); }}
                     className="px-1 text-xs text-muted-foreground hover:text-foreground">Volver a producto único</button>
@@ -984,7 +984,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                         title="Precio unitario" placeholder="€/u" aria-label={`Precio unitario del producto ${idx + 1}`}
                         className={`${inputClass} col-span-3 min-w-0`} />
                       <button type="button" onClick={() => setItems(items.filter((_, i) => i !== idx))}
-                        className="col-span-1 text-muted-foreground hover:text-red-500 text-base">×</button>
+                        className="col-span-1 text-muted-foreground hover:text-destructive text-base">×</button>
                     </div>
                   </div>
                 ))}
@@ -1000,7 +1000,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {/* ADICIONALES (CRM#1298): la apostilla, con su precio editable. */}
             {productoApostilla && (
               <div className="border border-border rounded-md p-3 space-y-2 bg-muted/20" data-recorrido="venta-adicionales">
-                <p className="px-1 text-tabla uppercase text-muted-foreground">Adicionales</p>
+                <p className="px-1 text-tabla text-muted-foreground">Adicionales</p>
                 <label className="flex items-start gap-2 text-sm cursor-pointer">
                   <input type="checkbox" className="mt-1"
                     checked={apostilla.on}
@@ -1118,7 +1118,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       // indica al registrar cada cuota.
                       update('metodo_pago', 'fraccionado');
                     }}
-                    className={`flex-1 h-9 border-x border-border ${pagoMode === 'parcial' ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Parcial</button>
+                    className={`flex-1 h-9 border-x border-border ${pagoMode === 'parcial' ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Parcial</button>
                   <button type="button" onClick={() => {
                       setPagoMode('total');
                       setInicialStripe(null);
@@ -1131,10 +1131,10 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                         setInstallmentsDirty(false);
                       }
                     }}
-                    className={`flex-1 h-9 ${pagoMode === 'total' ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Pagó TODO</button>
+                    className={`flex-1 h-9 ${pagoMode === 'total' ? 'bg-success-soft text-success-soft-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>Pagó TODO</button>
                 </div>
                 {pagoMode === null && (
-                  <p className="text-[10px] text-amber-700 dark:text-amber-300 mt-1 font-medium">Elige si ha pagado: la forma de pago sola no registra el cobro.</p>
+                  <p className="text-xs text-warning-soft-foreground mt-1 font-medium">Elige si ha pagado: la forma de pago sola no registra el cobro.</p>
                 )}
                 {pagoMode === 'parcial' && (
                   <input autoComplete="off" type="number" step="0.01" min="0" value={form.importe_pagado} onChange={e => update('importe_pagado', e.target.value)}
@@ -1155,10 +1155,10 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                     className={`flex-1 h-9 border-l border-border ${usarLink === 'no' ? 'bg-muted text-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>No</button>
                 </div>
                 {usarLink === null && (
-                  <p className="text-[10px] text-warning-soft-foreground font-medium">Elige si se cobra con link: no siempre pagan así.</p>
+                  <p className="text-xs text-warning-soft-foreground font-medium">Elige si se cobra con link: no siempre pagan así.</p>
                 )}
                 {usarLink === 'no' && (
-                  <p className="text-[11px] text-muted-foreground">No se genera ningún link. Las cuotas quedan en el plan y cada cobro se apunta al recibirlo.</p>
+                  <p className="text-xs text-muted-foreground">No se genera ningún link. Las cuotas quedan en el plan y cada cobro se apunta al recibirlo.</p>
                 )}
                 {usarLink === 'si' && pagoMode === 'parcial' && (
                   <fieldset className="space-y-1.5" data-recorrido="venta-como-inicial">
@@ -1168,7 +1168,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       ['otro_link', 'Ya la pagó con otro link de pago.'],
                       ['transferencia', 'Ya la pagó por transferencia.'],
                     ] as Array<['link' | 'otro_link' | 'transferencia', string]>).map(([v, t]) => (
-                      <label key={v} className="flex items-start gap-2 text-[11px] leading-snug cursor-pointer">
+                      <label key={v} className="flex items-start gap-2 text-xs leading-snug cursor-pointer">
                         <input type="radio" name="venta-como-inicial" value={v} checked={comoInicial === v}
                           onChange={() => { setComoInicial(v); setInstallmentsDirty(false); }} className="mt-0.5" />
                         <span>{t}</span>
@@ -1177,7 +1177,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   </fieldset>
                 )}
                 {usarLink === 'si' && (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     Se genera un link por cada cuota pendiente{inicialPorLink ? ' (la inicial, la primera)' : ''}. Te los damos al registrar, listos para copiar.
                   </p>
                 )}
@@ -1228,7 +1228,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 </div>
               )}
               {calc.desc > 0 && (
-                <div className="flex justify-between text-xs text-emerald-600">
+                <div className="flex justify-between text-xs text-success-soft-foreground">
                   <span>Descuento {form.descuento_tipo === 'pct' ? `(${form.descuento_valor}%)` : ''}</span>
                   <span className="tabular-nums">−{calc.desc.toFixed(2)} €</span>
                 </div>
@@ -1242,8 +1242,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 </div>
               )}
               {form.iva_exento && <div className="text-xs text-muted-foreground">Operación exenta de IVA</div>}
-              <div className="flex justify-between font-bold text-base border-t border-border pt-1 mt-1">
-                <span>TOTAL</span><span className="tabular-nums text-primary">{calc.total.toFixed(2)} €</span>
+              <div className="flex justify-between font-semibold text-base border-t border-border pt-1 mt-1">
+                <span>Total</span><span className="tabular-nums text-primary">{calc.total.toFixed(2)} €</span>
               </div>
             </div>
 
@@ -1281,13 +1281,13 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                     className={`flex-1 h-9 border-l border-border ${inicialStripe === 'no' ? 'bg-muted text-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>No, aún no</button>
                 </div>
                 {inicialStripe === null && (
-                  <p className="text-[10px] text-warning-soft-foreground font-medium">Elige si ya pagó la inicial con otro link de Stripe.</p>
+                  <p className="text-xs text-warning-soft-foreground font-medium">Elige si ya pagó la inicial con otro link de Stripe.</p>
                 )}
                 {inicialStripe === 'si' && (
                   <>
                     {/* El importe, aquí mismo: arriba quedaba fuera de la vista y la
                         venta no se guardaba («Falta lo que pagó de inicial», 09/12). */}
-                    <label htmlFor="venta-stripe-inicial-importe" className="block text-[11px] text-muted-foreground">¿Cuánto pagó ya por Stripe? No se le vuelve a cobrar.</label>
+                    <label htmlFor="venta-stripe-inicial-importe" className="block text-xs text-muted-foreground">¿Cuánto pagó ya por Stripe? No se le vuelve a cobrar.</label>
                     <div className="flex gap-2">
                       <input id="venta-stripe-inicial-importe" autoComplete="off" type="number" step="0.01" min="0"
                         value={Number(form.importe_pagado) > 0 ? form.importe_pagado : ''} onChange={e => update('importe_pagado', e.target.value)}
@@ -1295,7 +1295,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       {calc.total > 0 && (
                         <button type="button" data-testid="stripe-pago-todo"
                           onClick={() => { setPagoMode('total'); setInicialStripe(null); update('metodo_pago', 'tarjeta_stripe'); setInstallments([]); setInstallmentsDirty(false); }}
-                          className="h-9 px-3 rounded-md border border-success/40 bg-success-soft text-success-soft-foreground text-xs font-semibold whitespace-nowrap">
+                          className="h-8 px-3 rounded-md border border-success/40 bg-success-soft text-success-soft-foreground text-xs font-semibold whitespace-nowrap">
                           Lo pagó todo ({calc.total.toFixed(2)} €)
                         </button>
                       )}
@@ -1308,21 +1308,21 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                         className={`flex-1 h-9 border-l border-border ${usarLink === 'no' ? 'bg-muted text-foreground' : 'bg-card text-muted-foreground hover:bg-muted/50'}`}>No</button>
                     </div>
                     {usarLink === 'si' && (
-                      <p className="text-[11px] text-muted-foreground">Se generan los enlaces (o el cobro automático) de las cuotas pendientes del plan de abajo, sin volver a cobrar la inicial.</p>
+                      <p className="text-xs text-muted-foreground">Se generan los enlaces (o el cobro automático) de las cuotas pendientes del plan de abajo, sin volver a cobrar la inicial.</p>
                     )}
                     {usarLink === 'no' && (
-                      <p className="text-[11px] text-muted-foreground">No se genera ningún enlace: las cuotas quedan en el plan y cada cobro se apunta al recibirlo.</p>
+                      <p className="text-xs text-muted-foreground">No se genera ningún enlace: las cuotas quedan en el plan y cada cobro se apunta al recibirlo.</p>
                     )}
                   </>
                 )}
                 {inicialStripe === 'no' && (
                   <fieldset className="space-y-1.5">
                     <legend className="text-xs font-semibold text-foreground">¿Cómo paga?</legend>
-                    <label className="flex items-start gap-2 text-[11px] leading-snug cursor-pointer">
+                    <label className="flex items-start gap-2 text-xs leading-snug cursor-pointer">
                       <input type="radio" name="venta-stripe-forma" checked={formaStripe === 'unico'} onChange={stripeUnLinkPorTodo} className="mt-0.5" />
                       <span>Todo de una vez: un link de pago por el total.</span>
                     </label>
-                    <label className="flex items-start gap-2 text-[11px] leading-snug cursor-pointer">
+                    <label className="flex items-start gap-2 text-xs leading-snug cursor-pointer">
                       <input type="radio" name="venta-stripe-forma" checked={formaStripe === 'cuotas'} onChange={stripeInicialConLink} className="mt-0.5" />
                       <span>Inicial + cuotas: el link cobra la inicial (escríbela en «Pago recibido hoy») y el resto va en el plan de cuotas.</span>
                     </label>
@@ -1332,16 +1332,16 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             )}
 
             {form.metodo_pago === 'fraccionado' && (
-              <div className="space-y-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900">
+              <div className="space-y-3 p-3 rounded-lg bg-warning-soft border border-warning/30">
                 <div className="flex items-center justify-between flex-wrap gap-2">
-                  <div className="px-1 text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+                  <div className="px-1 text-xs font-semibold text-warning-soft-foreground">
                     Plan de cuotas
                   </div>
                   {installmentsDirty && (
                     <button
                       type="button"
                       onClick={() => { setInstallmentsDirty(false); }}
-                      className="text-xs text-amber-700 dark:text-amber-300 underline"
+                      className="text-xs text-warning-soft-foreground underline"
                     >
                       Recalcular automáticamente
                     </button>
@@ -1375,7 +1375,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                     {/* En el móvil cada cuota va en dos líneas (importe arriba,
                         vencimiento debajo) y la cabecera sobra: los campos dicen
                         qué son. En pantalla ancha, una línea por cuota (#106). */}
-                    <div className="hidden sm:grid grid-cols-[40px_1fr_140px] gap-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1">
+                    <div className="hidden sm:grid grid-cols-[40px_1fr_140px] gap-2 text-xs font-medium text-muted-foreground px-1">
                       <span>#</span>
                       <span>Importe (EUR)</span>
                       <span>Vencimiento</span>
@@ -1414,7 +1414,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                       const diff = Math.round((pendienteFrac - suma) * 100) / 100;
                       const ok = Math.abs(diff) <= 0.05;
                       return (
-                        <div className={`text-xs font-medium pt-1 ${ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                        <div className={`text-xs font-medium pt-1 ${ok ? 'text-success-soft-foreground' : 'text-destructive'}`}>
                           Suma cuotas: {suma.toFixed(2)} € — Pendiente a fraccionar: {pendienteFrac.toFixed(2)} €
                           {pagadoInicial > 0 && <span className="text-muted-foreground"> (total {calc.total.toFixed(2)} € − {pagadoInicial.toFixed(2)} € pagado hoy)</span>}
                           {!ok && ` — Diferencia: ${diff.toFixed(2)} €`}
@@ -1438,7 +1438,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-info-soft-foreground">
                     <LinkIcon size={13} weight="bold" /> Generar link de pago de Stripe
                   </span>
-                  <span className="block text-[12px] text-info-soft-foreground">
+                  <span className="block text-xs text-info-soft-foreground">
                     {/* Fraccionado lo decide «¿Se cobra con link de pago?»: aquí, pago único. */}
                     {`Un link por lo que queda por pagar${pendienteFrac > 0 ? ` (${pendienteFrac.toFixed(2)} €)` : ''}. Al pagarlo, el cobro entra en esta venta.`}
                     {' '}Te los damos al registrar, listos para copiar, y quedan en la ficha de la venta.
@@ -1449,7 +1449,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             {puedeCobroAuto && generarLink && pagoMode !== 'total' && form.metodo_pago === 'fraccionado' && installments.length >= 1 && (
               <label className="flex items-start gap-2.5 -mt-1 p-3 rounded-lg bg-info-soft/60 border border-info/30 cursor-pointer" data-recorrido="venta-cobro-automatico">
                 <input type="checkbox" checked={cobroAutoStripe} onChange={(e) => setCobroAutoStripe(e.target.checked)} className="mt-0.5 h-4 w-4" />
-                <span className="min-w-0 text-[12px] text-info-soft-foreground">
+                <span className="min-w-0 text-xs text-info-soft-foreground">
                   <span className="block text-sm font-semibold">Cobrar automáticamente con Stripe en las fechas de las cuotas</span>
                   Solo se manda el link de la primera cuota: al pagarlo, Stripe guarda la tarjeta y cobra las demás solas en sus fechas. Si una falla, te avisamos y al alumno le llega el link de esa cuota.
                 </span>
@@ -1460,8 +1460,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
 
             {/* Selector de enlace de pago Stripe (CRM-140): los enlaces fijos del producto, si los links están apagados. */}
             {!puedeLinks && (productLinks.length > 0 || form.producto_contratado) && (
-              <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-blue-800 dark:text-blue-300">
+              <div className="p-3 rounded-lg bg-info-soft border border-info/30 space-y-2">
+                <div className="flex items-center gap-2 text-xs font-semibold text-info-soft-foreground">
                   <LinkIcon size={12} weight="bold" /> Enlace de pago para compartir
                 </div>
                 <Select<string>
@@ -1489,13 +1489,13 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                 )}
                 {activeLink && (
                   <div className="flex items-center gap-2">
-                    <code className="flex-1 truncate text-[11px] font-mono text-blue-700 dark:text-blue-300 bg-white/60 dark:bg-black/20 px-2 py-1.5 rounded">
+                    <code className="flex-1 truncate text-[11px] font-mono text-info-soft-foreground bg-white/60 dark:bg-black/20 px-2 py-1.5 rounded">
                       {activeLink}
                     </code>
                     <button
                       type="button"
                       onClick={copyActiveLink}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 flex-shrink-0"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-info text-white text-xs font-semibold hover:bg-info/90 flex-shrink-0"
                     >
                       {linkCopied ? <CheckCircle size={12} weight="bold" /> : <Copy size={12} weight="bold" />}
                       {linkCopied ? 'Copiado' : 'Copiar'}
@@ -1503,7 +1503,7 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
                   </div>
                 )}
                 {productLinks.length === 0 && form.producto_contratado && (
-                  <p className="px-1 text-xs text-blue-700/70 dark:text-blue-300/70 italic">
+                  <p className="px-1 text-xs text-info-soft-foreground italic">
                     Este producto no tiene enlaces configurados. Añádelos editando el producto.
                   </p>
                 )}
@@ -1525,8 +1525,8 @@ function FormularioConversion({ open, onClose, lead, projectId, onCreated, produ
             </Field>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={onClose} className="h-9 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
-              <button type="submit" disabled={saving} className="h-9 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              <button type="button" onClick={onClose} className="h-8 px-4 rounded-lg border border-border bg-card text-sm font-semibold hover:bg-muted">Cancelar</button>
+              <button type="submit" disabled={saving} className="h-8 px-4 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                 {saving ? 'Guardando...' : 'Registrar conversión'}
               </button>
             </div>

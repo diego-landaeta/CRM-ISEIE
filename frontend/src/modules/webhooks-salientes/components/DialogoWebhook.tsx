@@ -142,7 +142,7 @@ export default function DialogoWebhook({
                   </label>
                 ))}
               </div>
-              <p className="mt-1 px-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 px-1 text-xs text-muted-foreground">
                 Al apuntar un cobro con esta forma de pago. Con tarjeta, Stripe, efectivo, Bizum o PayPal no se envía nunca.
               </p>
             </fieldset>
@@ -191,12 +191,12 @@ export default function DialogoWebhook({
 
           <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" onClick={onCerrar}
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-bold hover:bg-muted">
+              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
               Cancelar
             </button>
             <button type="button" onClick={guardar} disabled={guardando || falta}
               title={falta ? 'Faltan campos obligatorios' : undefined}
-              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
               {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
             </button>
           </div>

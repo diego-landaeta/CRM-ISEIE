@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Headset, CheckCircle, WarningCircle, Eye, EyeSlash, FloppyDisk, PlugsConnected, Trash, Copy, Check, Question,
+  Eye, EyeSlash, FloppyDisk, PlugsConnected, Trash, Copy, Check, Question,
 } from '@phosphor-icons/react';
 import { apiPublicUrl } from '@/shared/lib/direccionesPublicas';
 import VerComoFunciona from '@/shared/components/ui/VerComoFunciona';
@@ -10,6 +10,10 @@ import {
   getEmpresas, guardarCuenta, probarCuenta, quitarCuenta, getCentralita, getExtensiones, guardarExtensiones,
   type EmpresaZadarma, type ExtensionDePersona, type ExtensionReal,
 } from '../api/zadarma.api';
+import { buttonVariants } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import Persona from '@/shared/components/ui/Persona';
 
 /**
  * Zadarma en Integraciones (CRM#137), con el mismo trato que Stripe: la clave y el
@@ -38,24 +42,10 @@ const fmt = (d: string | null) => (d
   : 'Nunca');
 
 function Estado({ data }: { data: EmpresaZadarma }) {
-  if (!data.has_secret) {
-    return <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-muted text-muted-foreground">Sin configurar</span>;
-  }
-  if (data.last_test_status === 'success') {
-    return (
-      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
-        <CheckCircle size={10} weight="fill" aria-hidden="true" /> Conectado
-      </span>
-    );
-  }
-  if (data.last_test_status === 'error') {
-    return (
-      <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground">
-        <WarningCircle size={10} weight="fill" aria-hidden="true" /> Error
-      </span>
-    );
-  }
-  return <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-info-soft text-info-soft-foreground">Guardado · sin probar</span>;
+  if (!data.has_secret) return <Badge variant="secondary">Sin configurar</Badge>;
+  if (data.last_test_status === 'success') return <Badge variant="exito">Conectado</Badge>;
+  if (data.last_test_status === 'error') return <Badge variant="destructive">Error</Badge>;
+  return <Badge>Guardado, sin probar</Badge>;
 }
 
 function CampoSecreto({ id, etiqueta, valor, setValor, actual, placeholder }: {
@@ -64,18 +54,18 @@ function CampoSecreto({ id, etiqueta, valor, setValor, actual, placeholder }: {
   const [ver, setVer] = useState(false);
   return (
     <div>
-      <label htmlFor={id} className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">
         {etiqueta}
         {actual && (
           <span className="font-normal text-muted-foreground/80 ml-1">
-            (actual: <code className="bg-muted px-1 rounded text-[10px]">{actual}</code> — vacío para no cambiar)
+            (actual: <code className="bg-muted px-1 rounded text-[11px]">{actual}</code> — vacío para no cambiar)
           </span>
         )}
       </label>
       <div className="relative">
         <input id={id} type={ver ? 'text' : 'password'} value={valor} autoComplete="off"
           onChange={(e) => setValor(e.target.value)} placeholder={actual ? 'Sin cambios' : placeholder}
-          className="w-full h-10 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono" />
+          className="w-full h-9 pl-3 pr-10 rounded-[7px] border border-border bg-card text-sm font-mono" />
         <button type="button" onClick={() => setVer((v) => !v)} aria-label={ver ? 'Ocultar' : 'Mostrar'}
           className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded
                      focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -131,13 +121,11 @@ function Extensiones({ issuerId }: { issuerId: number }) {
   }
 
   return (
-    <div className="space-y-2" data-recorrido="zadarma-extensiones">
+    <div className="space-y-3 border-t border-border/60 pt-4" data-recorrido="zadarma-extensiones">
       <div>
-        <h4 className="text-sm font-semibold">Extensión de cada persona</h4>
-        <p className="text-xs text-muted-foreground">
-          La extensión interna de la centralita con la que llama cada una (100, 101…). Vale en todos los campus de la empresa.
-          Zadarma la llama primero y, al descolgar, llama al prospecto.
-          Varias personas pueden compartirla: suena en todos los aparatos que la tengan abierta y la llamada cuenta para quien pulsó el botón.
+        <h5 className="text-sm font-semibold">Extensión de cada persona</h5>
+        <p className="text-sm text-muted-foreground">
+          La de la centralita (100, 101…). Vale en todos los campus de la empresa y se puede compartir: la llamada cuenta para quien pulsó el botón.
         </p>
       </div>
       {reales.length > 0 && !!personas?.length && (
@@ -170,26 +158,25 @@ function Extensiones({ issuerId }: { issuerId: number }) {
       ) : !personas.length ? (
         <p className="text-xs text-muted-foreground">Nadie tiene asignado un campus de esta empresa todavía (Usuarios › la ficha de cada persona).</p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border">
+        <div className="border-y border-border">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-xs text-muted-foreground">
+            <thead className="text-xs text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 text-left font-medium">Persona</th>
-                <th className="px-3 py-2 text-left font-medium w-32">Extensión</th>
+                <th className="py-2 pr-3 text-left font-medium">Persona</th>
+                <th className="w-28 py-2 text-left font-medium sm:w-48">Extensión</th>
               </tr>
             </thead>
             <tbody>
               {personas.map((p) => (
                 <tr key={p.user_id} className="border-t border-border/60">
-                  <td className="px-3 py-1.5">
-                    <span className="block">{p.nombre}</span>
-                    <span className="block text-xs text-muted-foreground">{ROL[p.role] || p.role}{p.incompleta ? ' · falta en algún campus: guarda para completarla' : ''}</span>
+                  <td className="py-2 pr-3">
+                    <Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={p.nombre} debajo={<>{ROL[p.role] || p.role}{p.incompleta ? ' · falta en algún campus: guarda para completarla' : ''}</>} />
                   </td>
-                  <td className="px-3 py-1.5">
+                  <td className="py-2">
                     {reales.length > 0 ? (
                       <select value={editadas[p.user_id] ?? ''} aria-label={`Extensión de ${p.nombre}`}
                         onChange={(e) => setEditadas((x) => ({ ...x, [p.user_id]: e.target.value }))}
-                        className="w-44 h-9 px-2 rounded-md border border-border bg-card text-sm">
+                        className="h-8 w-full max-w-44 rounded-[7px] border border-border bg-card px-2 text-sm">
                         <option value="">Sin extensión</option>
                         {editadas[p.user_id] && !reales.some((r) => r.extension === editadas[p.user_id]) && (
                           <option value={editadas[p.user_id]}>{editadas[p.user_id]} (no está en Zadarma)</option>
@@ -200,7 +187,7 @@ function Extensiones({ issuerId }: { issuerId: number }) {
                     <input inputMode="numeric" value={editadas[p.user_id] ?? ''} aria-label={`Extensión de ${p.nombre}`}
                       onChange={(e) => setEditadas((x) => ({ ...x, [p.user_id]: e.target.value.replace(/\D/g, '').slice(0, 8) }))}
                       placeholder="—"
-                      className="w-24 h-9 px-2 rounded-md border border-border bg-card text-sm font-mono tabular-nums" />
+                      className="h-8 w-24 rounded-[7px] border border-border bg-card px-2 text-sm tabular-nums" />
                     )}
                   </td>
                 </tr>
@@ -211,8 +198,8 @@ function Extensiones({ issuerId }: { issuerId: number }) {
       )}
       {personas && personas.length > 0 && (
         <button type="button" onClick={guardar} disabled={guardando || !cambiadas.length}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-          <FloppyDisk size={14} weight="bold" aria-hidden="true" />
+          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50">
+          <FloppyDisk size={14} aria-hidden="true" />
           {guardando ? 'Guardando…' : cambiadas.length ? `Guardar extensiones (${cambiadas.length})` : 'Guardar extensiones'}
         </button>
       )}
@@ -287,33 +274,30 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden" data-testid={`zadarma-empresa-${issuerId}`}>
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <Headset size={22} weight="duotone" aria-hidden="true" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-base">Zadarma (centralita) · {data.empresa}</h3>
-          <p className="text-xs text-muted-foreground">
-            Una cuenta para toda la empresa. Vale en: {data.campus.map((c) => c.nombre).join(', ')}.
-          </p>
+    <section className="py-5 first:pt-0 last:pb-0" data-testid={`zadarma-empresa-${issuerId}`} aria-label={`Zadarma de ${data.empresa}`}>
+      {/* La empresa, lo primero que se lee: cada una tiene su cuenta (Diego, 23/12). */}
+      <div className="mb-4 flex items-start gap-3">
+        <Iniciales nombre={data.empresa} />
+        <div className="min-w-0 flex-1">
+          <h4 className="text-base font-semibold">{data.empresa}</h4>
+          <p className="text-sm text-muted-foreground">{data.campus.map((c) => c.nombre).join(' · ')}</p>
         </div>
         <Estado data={data} />
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="space-y-4">
         {data.faltan.length > 0 && (
-          <p data-testid="zadarma-faltan" className="rounded-md bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+          <p data-testid="zadarma-faltan" className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
             Aún no la tienen: {data.faltan.join(', ')}. Pulsa «Guardar» para ponerla en todos, sin volver a pegar las claves.
           </p>
         )}
         <div>
           <button type="button" onClick={() => setVerPasos(!pasos)} aria-expanded={pasos}
-            className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
-            <Question size={12} weight="bold" aria-hidden="true" /> {pasos ? 'Ocultar los pasos' : 'Cómo conectarlo, paso a paso'}
+            className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+            <Question size={12} aria-hidden="true" /> {pasos ? 'Ocultar los pasos' : 'Cómo conectarlo, paso a paso'}
           </button>
           {pasos && (
-            <ol data-testid="zadarma-pasos" className="list-decimal list-inside space-y-1.5 mt-2 rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+            <ol data-testid="zadarma-pasos" className="list-decimal list-inside space-y-1.5 mt-2 text-sm text-muted-foreground">
               <li>En el panel de <a href="https://my.zadarma.com" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Zadarma</a>,
                 entra en <strong className="text-foreground">Ajustes › Integraciones y API</strong> y copia la <strong className="text-foreground">Key</strong> y
                 el <strong className="text-foreground">Secret</strong> de la API.</li>
@@ -329,10 +313,6 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
             </ol>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          La clave y el secreto están en el panel de Zadarma, en <strong className="text-foreground">Ajustes › Integraciones y API</strong>.
-          Se guardan cifrados; aquí solo se ve el principio y el final.
-        </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-recorrido="zadarma-claves">
           <CampoSecreto id={`zadarma-clave-${issuerId}`} etiqueta="Clave (Key)" valor={clave} setValor={setClave}
             actual={data.has_secret ? data.secret_preview : null} placeholder="La «Key» de la API" />
@@ -340,10 +320,10 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
             actual={data.zadarma_secret_preview} placeholder="El «Secret» de la API" />
         </div>
         <div className="max-w-xs">
-          <label htmlFor={`zadarma-zona-${issuerId}`} className="text-[11px] font-semibold text-muted-foreground mb-1 block">Zona horaria de la cuenta</label>
+          <label htmlFor={`zadarma-zona-${issuerId}`} className="mb-1 block text-sm font-medium">Zona horaria de la cuenta</label>
           <input id={`zadarma-zona-${issuerId}`} value={zona} onChange={(e) => setZona(e.target.value)} placeholder="Europe/Madrid"
-            className="w-full h-10 px-3 rounded-md border border-border bg-card text-sm" />
-          <p className="text-[11px] text-muted-foreground mt-1">Zadarma manda la hora de cada llamada en la de la cuenta.</p>
+            className="w-full h-9 px-3 rounded-[7px] border border-border bg-card text-sm" />
+          <p className="text-xs text-muted-foreground mt-1">Zadarma manda la hora de cada llamada en la de la cuenta.</p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -360,41 +340,39 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
         </div>
 
         {data.last_test_at && (
-          <div className={`text-xs p-2 rounded-md ${data.last_test_status === 'success'
+          <div className={`rounded-md px-3 py-2 text-sm ${data.last_test_status === 'success'
             ? 'bg-success-soft text-success-soft-foreground' : 'bg-destructive-soft text-destructive-soft-foreground'}`}>
             <strong>Última prueba:</strong> {fmt(data.last_test_at)} · {data.last_test_message || '(sin mensaje)'}
           </div>
         )}
 
-        <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={guardar} disabled={guardando}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-            <FloppyDisk size={14} weight="bold" aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar'}
+            className={buttonVariants()}>
+            <FloppyDisk size={14} aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar'}
           </button>
           <button type="button" onClick={probar} disabled={probando || !data.has_secret}
             title={!data.has_secret ? 'Guarda primero la clave y el secreto' : 'Probar la conexión con Zadarma'}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
-            <PlugsConnected size={14} weight="bold" aria-hidden="true" /> {probando ? 'Probando…' : 'Probar conexión'}
+            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50">
+            <PlugsConnected size={14} aria-hidden="true" /> {probando ? 'Probando…' : 'Probar conexión'}
           </button>
           {data.has_secret && (
             <button type="button" onClick={() => setQuitarAbierto(true)}
-              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft sm:ml-auto">
-              <Trash size={14} weight="bold" aria-hidden="true" /> Quitar
+              className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-3 text-sm font-medium text-destructive hover:bg-destructive-soft sm:ml-auto">
+              <Trash size={14} aria-hidden="true" /> Quitar
             </button>
           )}
         </div>
 
         {data.has_secret && (
           <>
-            <div className="rounded-md border border-border bg-muted/30 p-3 space-y-1.5" data-recorrido="zadarma-avisos">
-              <p className="text-xs font-semibold">Avisos de llamada (en el panel de Zadarma)</p>
-              <p className="text-xs text-muted-foreground">
-                En <strong className="text-foreground">Ajustes › Integraciones y API › Notificaciones</strong>, pega esta
-                dirección y marca el fin de llamada entrante (NOTIFY_END) y saliente (NOTIFY_OUT_END). Zadarma la
-                comprueba al guardarla.
+            <div className="space-y-1.5 border-t border-border/60 pt-4" data-recorrido="zadarma-avisos">
+              <h5 className="text-sm font-semibold">Avisos de llamada</h5>
+              <p className="text-sm text-muted-foreground">
+                Pega esta dirección en Zadarma, en Ajustes › Integraciones y API › Notificaciones, y marca el fin de llamada entrante (NOTIFY_END) y saliente (NOTIFY_OUT_END).
               </p>
               <div className="flex items-center gap-2 min-w-0">
-                <code className="flex-1 min-w-0 truncate text-[11px] bg-card border border-border rounded px-2 py-1.5 select-all">{urlDelAviso()}</code>
+                <code className="flex-1 min-w-0 truncate text-xs bg-muted rounded-[7px] px-2.5 py-2 select-all">{urlDelAviso()}</code>
                 <button type="button" onClick={copiar} aria-label="Copiar la dirección"
                   className="shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-md border border-border hover:bg-muted
                              focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -415,7 +393,7 @@ function TarjetaDeEmpresa({ inicial }: { inicial: EmpresaZadarma }) {
         onConfirm={borrar}
         onCancel={() => setQuitarAbierto(false)}
       />
-    </div>
+    </section>
   );
 }
 
@@ -434,17 +412,25 @@ export default function ZadarmaCard({ issuerId, projectId }: { issuerId?: number
 
   if (fallo) {
     return (
-      <p className="bg-card border border-border rounded-lg p-5 text-sm text-destructive">
+      <p className="text-sm text-destructive">
         No se pudo cargar Zadarma. <button type="button" onClick={cargar} className="underline">Reintentar</button>
       </p>
     );
   }
-  if (!empresas) return <div className="h-24 bg-muted/50 rounded-lg animate-pulse" />;
+  if (!empresas) return <div className="h-24 animate-pulse rounded-md bg-muted/50" />;
   const lista = empresas.filter((e) => (projectId ? e.campus.some((c) => c.id === projectId) : !issuerId || e.issuer_id === issuerId));
   return (
-    <div className="space-y-5">
-      <div className="flex justify-end"><VerComoFunciona id="zadarma" compacto /></div>
-      {lista.map((e) => <TarjetaDeEmpresa key={e.issuer_id} inicial={e} />)}
+    <div>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold">Zadarma</h3>
+          <p className="text-sm text-muted-foreground">Llamar desde el CRM. Una cuenta por empresa.</p>
+        </div>
+        <VerComoFunciona id="zadarma" compacto />
+      </div>
+      <div className="divide-y divide-border">
+        {lista.map((e) => <TarjetaDeEmpresa key={e.issuer_id} inicial={e} />)}
+      </div>
     </div>
   );
 }

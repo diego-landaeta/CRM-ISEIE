@@ -220,7 +220,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                 }`}
               >
                 <FileCsv size={36} weight="regular" className="text-muted-foreground mx-auto mb-3" />
-                <p className="font-semibold text-sm">Arrastra el CSV aqui o haz click</p>
+                <p className="font-semibold text-sm">Arrastra el CSV aquí o haz clic</p>
                 <p className="text-xs text-muted-foreground mt-1">Formato: cabecera obligatoria, columnas detectadas automáticamente</p>
                 <input ref={inputRef} type="file" accept=".csv,text/csv" hidden
                   onChange={(e) => handleFile(e.target.files?.[0])} />
@@ -228,7 +228,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
 
               <div className="bg-muted/30 border border-border rounded-md p-4 space-y-2">
                 <h4 className="text-sm font-semibold flex items-center gap-2">
-                  <FileCsv size={14} className="text-muted-foreground" /> Formato esperado
+                  Formato esperado
                 </h4>
                 <p className="text-xs text-muted-foreground">
                   Cabeceras detectadas automáticamente: <code className="bg-muted px-1 rounded">nombre</code>,
@@ -239,7 +239,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                   <code className="bg-muted px-1 rounded">notas</code>.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  En el siguiente paso podras mapear columnas si tu CSV usa nombres diferentes.
+                  Si tu CSV usa otros nombres, en el siguiente paso eliges qué columna es cada dato.
                 </p>
                 <button onClick={downloadTemplate}
                   className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1 mt-1">
@@ -304,7 +304,7 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
                     <thead className="bg-muted/50 text-muted-foreground">
                       <tr>
                         {REQUIRED_FIELDS.map(f => (
-                          <th key={f.key} className="text-left px-3 py-2 font-bold whitespace-nowrap">{f.label}</th>
+                          <th key={f.key} className="text-left px-3 py-2 font-semibold whitespace-nowrap">{f.label}</th>
                         ))}
                       </tr>
                     </thead>
@@ -386,25 +386,25 @@ export default function CsvImportDialog({ open, onClose, projectId, onImported }
           <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
             {step === 1 && (
               <button onClick={onClose}
-                className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                 Cerrar
               </button>
             )}
             {step === 2 && (
               <>
                 <button onClick={() => setStep(1)}
-                  className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
+                  className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
                   Atrás
                 </button>
                 <button onClick={handleImport} disabled={!allRequiredMapped}
-                  className="inline-flex items-center gap-2 h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+                  className="inline-flex items-center gap-2 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
                   <UploadSimple size={14} weight="bold" /> Importar {parsed.rows.length} prospectos
                 </button>
               </>
             )}
             {step === 4 && (
               <button onClick={onClose}
-                className="inline-flex items-center h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                className="inline-flex items-center h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
                 <Check size={14} weight="bold" className="mr-1" /> Listo
               </button>
             )}

@@ -183,7 +183,7 @@ describe('Captación y publicidad, en el modelo (#619, tanda H)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla', () => {
@@ -251,7 +251,7 @@ describe('lo que no está, se salta solo', () => {
   it('Formularios sin ninguno: se saltan la lista y sus botones', async () => {
     api.get.mockImplementation(async (url) => (String(url).startsWith('/forms') ? { success: true, data: [] } : responder(url)));
     pintar('formularios');
-    await screen.findByText('Sin forms', {}, { timeout: 5000 });
+    await screen.findByText('Sin formularios', {}, { timeout: 5000 });
     expect(await abrirYRecorrer('formularios')).toEqual(titulos('formularios', ['Los formularios', 'Encender, pegar en la web, editar']));
   });
 

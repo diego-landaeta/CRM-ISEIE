@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DownloadSimple, X } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import Pestanas from '@/shared/components/ui/Pestanas';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
+import { FranjaCifras } from '@/shared/components/ui/FranjaCifras';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import RangoRapido from '@/shared/components/ui/RangoRapido';
+import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
@@ -121,48 +127,48 @@ export default function FeedbackPanelPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <Pantalla>
       <PageHeader
         title="Feedback"
         subtitle={`${nombreAmbito} · por qué no compran: lo que contestan al correo de «¿por qué has desistido?»`}
         actions={(
-          <div className="flex flex-wrap items-center gap-2">
-            {socDelProyecto && !activeIssuerId && (
-              <button type="button" onClick={() => setSoloCampus((v) => !v)}
-                className="h-8 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
-                {soloCampus ? 'Ver toda la empresa' : `Solo ${activeProject?.nombre || 'este campus'}`}
-              </button>
-            )}
-            <RangoRapido valor={rango} alElegir={(r) => setRango(r)} desdeSiempre />
+          <>
             {puedeExportar && (
-              <button type="button" onClick={exportarCsv} disabled={exportando || cargando || !t?.respondidos}
-                title={t && !t.respondidos ? 'No hay respuestas con estos filtros' : 'Fecha, campus, gestora, motivo, puntuación y comentario'}
-                className="flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50">
-                <DownloadSimple size={14} weight="bold" /> {exportando ? 'Preparando…' : 'Exportar CSV'}
-              </button>
+              <Button type="button" variant="ghost" onClick={exportarCsv} disabled={exportando || cargando || !t?.respondidos}
+                title={t && !t.respondidos ? 'No hay respuestas con estos filtros' : 'Fecha, campus, gestora, motivo, puntuación y comentario'}>
+                <DownloadSimple size={16} aria-hidden="true" /> <span className="max-sm:sr-only">{exportando ? 'Preparando…' : 'Exportar CSV'}</span>
+              </Button>
             )}
-          </div>
+          </>
         )}
       />
 
+      <FilaFiltros etiqueta="Filtros del feedback">
+        {socDelProyecto && !activeIssuerId && (
+          <Button type="button" variant="outline" onClick={() => setSoloCampus((v) => !v)}>
+            {soloCampus ? 'Ver toda la empresa' : `Solo ${activeProject?.nombre || 'este campus'}`}
+          </Button>
+        )}
+        <RangoRapido valor={rango} alElegir={(r) => setRango(r)} desdeSiempre />
+      </FilaFiltros>
+
       {error && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm lg:px-6">
           <span>No se han podido cargar las cifras de feedback: {error}</span>
-          <button type="button" onClick={() => setIntento((n) => n + 1)}
-            className="h-8 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">Reintentar</button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>
         </div>
       )}
 
       {/* ── Enviados · respondidos · % ─────────────────────────────── */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Envíos y respuestas">
+      <FranjaCifras etiqueta="Envíos y respuestas">
         <Cifra etiqueta="Enviados" valor={t?.enviados} cargando={cargando}
           onClick={() => abrir('Enviados', { que: 'enviados' }, t?.enviados)} />
         <Cifra etiqueta="Respondidos" valor={t?.respondidos} cargando={cargando}
           onClick={() => abrir('Respondidos', { que: 'respondidos' }, t?.respondidos)} />
         <Cifra etiqueta="Tasa de respuesta" valor={t ? `${Number(t.tasa).toLocaleString('es-ES')} %` : undefined} cargando={cargando} />
-      </section>
+      </FranjaCifras>
       {t && (t.en_revision + t.bloqueados + t.sin_correo + t.fallidos) > 0 && (
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <p className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border bg-card px-4 py-2 text-sm text-muted-foreground lg:px-6">
           <span>No salieron y no cuentan como enviados:</span>
           {t.en_revision > 0 && <BotonTexto onClick={() => abrir('Esperando revisión', { que: 'revision' }, t.en_revision)}>{t.en_revision} esperando revisión</BotonTexto>}
           {t.bloqueados > 0 && <BotonTexto onClick={() => abrir('Parados por el freno de pruebas', { que: 'bloqueados' }, t.bloqueados)}>{t.bloqueados} parados por el freno de pruebas</BotonTexto>}
@@ -172,18 +178,17 @@ export default function FeedbackPanelPage() {
       )}
 
       {/* ── Por qué no compran ─────────────────────────────────────── */}
-      <section className="rounded-lg border border-border bg-card p-4">
-        <h2 className="text-base font-semibold">Por qué no compran</h2>
+      <Seccion titulo="Por qué no compran">
         {!cargando && !error && totalRespuestas === 0 && (
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {rango.from || rango.to ? 'Todavía no ha contestado nadie en estas fechas.' : 'Todavía no ha contestado nadie.'}
           </p>
         )}
-        <ul className="mt-3 space-y-2">
+        <ul className="-mx-2 space-y-1">
           {(datos?.porMotivo || []).map((m) => (
             <li key={m.clave}>
               <button type="button" onClick={() => abrir(textoMotivo(m.clave), { que: 'respondidos', motivo: m.clave }, m.n)}
-                className="w-full rounded-md px-2 py-1.5 text-left hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring/40">
+                className="w-full rounded-[7px] px-2 py-1.5 text-left hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-ring/40">
                 <span className="flex items-baseline justify-between gap-3 text-sm">
                   <span className={m.clave === 'sin_respuesta' ? 'font-semibold text-warning-soft-foreground' : ''}>
                     {textoMotivo(m.clave)}
@@ -199,13 +204,12 @@ export default function FeedbackPanelPage() {
             </li>
           ))}
         </ul>
-      </section>
+      </Seccion>
 
       {/* ── Pregunta a pregunta ────────────────────────────────────── */}
       {(datos?.preguntas || []).some((p) => (p.clave !== 'motivo' && p.respondieron > 0) || (p.escritos || []).length > 0) && (
-        <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="text-base font-semibold">Lo que contestaron, pregunta a pregunta</h2>
-          <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <Seccion titulo="Lo que contestaron, pregunta a pregunta">
+          <div className="grid grid-cols-1 gap-5 pt-1 lg:grid-cols-2">
             {/* El motivo ya tiene sus barras arriba: aquí solo lo que escribieron en «Otro motivo». */}
             {datos!.preguntas.filter((p) => p.clave !== 'motivo' || (p.escritos || []).length > 0).map((p) => (
               <div key={p.clave} className={p.tipo === 'texto' || p.clave === 'motivo' ? 'lg:col-span-2' : ''}>
@@ -240,12 +244,12 @@ export default function FeedbackPanelPage() {
                   (p.escritos || []).length === 0
                     ? <p className="mt-2 text-sm text-muted-foreground">Nadie ha escrito nada todavía.</p>
                     : (
-                      <ul className="mt-2 space-y-2">
+                      <ul className="mt-2 border-t border-border/60">
                         {p.escritos!.map((e, k) => (
-                          <li key={k} className="rounded-md bg-muted/40 px-3 py-2 text-sm">
+                          <li key={k} className="border-b border-border/60 py-2 text-sm last:border-b-0">
                             {e.nota != null && <span className="mr-1.5 font-semibold tabular-nums">{e.nota}/5</span>}
                             <span className="italic">«{e.texto}»</span>
-                            <span className="mt-1 block text-xs text-muted-foreground">
+                            <span className="mt-0.5 block text-xs text-muted-foreground">
                               <Link to={`/leads/${e.lead_id}`} className="hover:underline">{e.lead_nombre || 'Sin nombre'}</Link>
                               {e.gestora ? ` · de ${e.gestora}` : ''} · {fecha(e.fecha)}
                             </span>
@@ -257,126 +261,122 @@ export default function FeedbackPanelPage() {
               </div>
             ))}
           </div>
-        </section>
+        </Seccion>
       )}
 
       {/* ── Desglose ───────────────────────────────────────────────── */}
-      <section className="rounded-lg border border-border bg-card p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">Desglose</h2>
-          {/* flex-wrap: las cuatro no caben en un móvil de 375 px. */}
-          <div className="flex flex-wrap gap-0.5 rounded-md border border-border p-0.5 text-sm" role="tablist">
-            {([['empresa', 'Por empresa'], ['campus', 'Por campus'], ['gestora', 'Por gestora'], ['disparador', 'Por disparador']] as const).map(([k, etq]) => (
-              <button key={k} type="button" role="tab" aria-selected={pestaña === k} onClick={() => setPestaña(k)}
-                className={`rounded px-2.5 py-1 ${pestaña === k ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}>
-                {etq}
-              </button>
+      <Seccion titulo="Desglose" sinRelleno>
+        {/* overflow-x-auto en Pestanas: las cuatro no caben en un móvil de 375 px. */}
+        <Pestanas<typeof pestaña>
+          etiqueta="Desglose"
+          className="px-2 lg:px-4"
+          pestanas={[
+            { clave: 'empresa', texto: 'Por empresa' }, { clave: 'campus', texto: 'Por campus' },
+            { clave: 'gestora', texto: 'Por gestora' }, { clave: 'disparador', texto: 'Por disparador' },
+          ]}
+          activa={pestaña}
+          onCambiar={setPestaña}
+        />
+        <Tabla className="min-w-[480px]">
+          <thead>
+            <tr>
+              <Th>{{ gestora: 'Gestora', campus: 'Campus', empresa: 'Empresa', disparador: 'Cuándo se envió' }[pestaña]}</Th>
+              <Th numero>Enviados</Th>
+              <Th numero>Respondidos</Th>
+              <Th numero>%</Th>
+              {(pestaña === 'gestora' || pestaña === 'empresa') && <Th numero>Nota de atención</Th>}
+              {pestaña === 'gestora' && <Th numero>No le contestaron a tiempo</Th>}
+            </tr>
+          </thead>
+          <tbody>
+            {pestaña === 'gestora' && (datos?.porGestora || []).map((g) => {
+              // «Sin gestora» pide los que no tienen: sin esto abría los de todas (#593).
+              const extra: Record<string, string> = { gestoraId: g.gestora_id ? String(g.gestora_id) : 'sin' };
+              return (
+                <Fila key={g.gestora_id ?? 'nadie'}>
+                  <Td>{g.nombre}</Td>
+                  <Num n={g.enviados} onClick={() => abrir(`Enviados · ${g.nombre}`, { que: 'enviados', ...extra }, g.enviados)} />
+                  <Num n={g.respondidos} onClick={() => abrir(`Respondidos · ${g.nombre}`, { que: 'respondidos', ...extra }, g.respondidos)} />
+                  <Td numero>{pct(g.respondidos, g.enviados)}</Td>
+                  <Td numero>
+                    {g.notas > 0 ? <>{Number(g.nota_atencion).toLocaleString('es-ES')} <span className="text-xs text-muted-foreground">de 5 · {g.notas}</span></> : <span className="text-muted-foreground">—</span>}
+                  </Td>
+                  <Num n={g.no_le_contestaron} aviso
+                    onClick={() => abrir(`No le contestaron a tiempo · ${g.nombre}`, { que: 'respondidos', motivo: 'sin_respuesta', ...extra }, g.no_le_contestaron)} />
+                </Fila>
+              );
+            })}
+            {pestaña === 'empresa' && (datos?.porEmpresa || []).map((e) => {
+              // Una empresa abre su lista por empresa; un campus suelto, por campus.
+              const donde: Record<string, string> = e.issuer_id ? { soloEmpresa: String(e.issuer_id) } : { soloCampus: String(e.project_id) };
+              return (
+                <Fila key={`${e.issuer_id}-${e.project_id}`}>
+                  <Td>{e.nombre}{e.issuer_id ? <span className="ml-1 text-xs text-muted-foreground">· {e.campus} campus con envíos</span> : null}</Td>
+                  <Num n={e.enviados} onClick={() => abrir(`Enviados · ${e.nombre}`, { que: 'enviados', ...donde }, e.enviados)} />
+                  <Num n={e.respondidos} onClick={() => abrir(`Respondidos · ${e.nombre}`, { que: 'respondidos', ...donde }, e.respondidos)} />
+                  <Td numero>{pct(e.respondidos, e.enviados)}</Td>
+                  <Td numero>{e.nota_atencion != null ? <>{Number(e.nota_atencion).toLocaleString('es-ES')} <span className="text-xs text-muted-foreground">de 5</span></> : <span className="text-muted-foreground">—</span>}</Td>
+                </Fila>
+              );
+            })}
+            {pestaña === 'campus' && (datos?.porCampus || []).map((c) => (
+              <Fila key={c.project_id}>
+                <Td>{c.nombre}</Td>
+                <Num n={c.enviados} onClick={() => abrir(`Enviados · ${c.nombre}`, { que: 'enviados', soloCampus: String(c.project_id) }, c.enviados)} />
+                <Num n={c.respondidos} onClick={() => abrir(`Respondidos · ${c.nombre}`, { que: 'respondidos', soloCampus: String(c.project_id) }, c.respondidos)} />
+                <Td numero>{pct(c.respondidos, c.enviados)}</Td>
+              </Fila>
             ))}
-          </div>
-        </div>
-        <div className="mt-3 overflow-x-auto">
-          <table className="w-full min-w-[480px] text-sm">
-            <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              <tr>
-                <th className="py-2 text-left font-semibold">{{ gestora: 'Gestora', campus: 'Campus', empresa: 'Empresa', disparador: 'Cuándo se envió' }[pestaña]}</th>
-                <th className="py-2 text-right font-semibold">Enviados</th>
-                <th className="py-2 text-right font-semibold">Respondidos</th>
-                <th className="py-2 text-right font-semibold">%</th>
-                {(pestaña === 'gestora' || pestaña === 'empresa') && <th className="py-2 text-right font-semibold">Nota de atención</th>}
-                {pestaña === 'gestora' && <th className="py-2 text-right font-semibold">No le contestaron a tiempo</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {pestaña === 'gestora' && (datos?.porGestora || []).map((g) => {
-                // «Sin gestora» pide los que no tienen: sin esto abría los de todas (#593).
-                const extra: Record<string, string> = { gestoraId: g.gestora_id ? String(g.gestora_id) : 'sin' };
-                return (
-                  <tr key={g.gestora_id ?? 'nadie'} className="border-t border-border">
-                    <td className="py-2">{g.nombre}</td>
-                    <Num n={g.enviados} onClick={() => abrir(`Enviados · ${g.nombre}`, { que: 'enviados', ...extra }, g.enviados)} />
-                    <Num n={g.respondidos} onClick={() => abrir(`Respondidos · ${g.nombre}`, { que: 'respondidos', ...extra }, g.respondidos)} />
-                    <td className="py-2 text-right tabular-nums">{pct(g.respondidos, g.enviados)}</td>
-                    <td className="py-2 text-right tabular-nums">
-                      {g.notas > 0 ? <>{Number(g.nota_atencion).toLocaleString('es-ES')} <span className="text-xs text-muted-foreground">de 5 · {g.notas}</span></> : <span className="text-muted-foreground">—</span>}
-                    </td>
-                    <Num n={g.no_le_contestaron} aviso
-                      onClick={() => abrir(`No le contestaron a tiempo · ${g.nombre}`, { que: 'respondidos', motivo: 'sin_respuesta', ...extra }, g.no_le_contestaron)} />
-                  </tr>
-                );
-              })}
-              {pestaña === 'empresa' && (datos?.porEmpresa || []).map((e) => {
-                // Una empresa abre su lista por empresa; un campus suelto, por campus.
-                const donde: Record<string, string> = e.issuer_id ? { soloEmpresa: String(e.issuer_id) } : { soloCampus: String(e.project_id) };
-                return (
-                  <tr key={`${e.issuer_id}-${e.project_id}`} className="border-t border-border">
-                    <td className="py-2">{e.nombre}{e.issuer_id ? <span className="ml-1 text-xs text-muted-foreground">· {e.campus} campus con envíos</span> : null}</td>
-                    <Num n={e.enviados} onClick={() => abrir(`Enviados · ${e.nombre}`, { que: 'enviados', ...donde }, e.enviados)} />
-                    <Num n={e.respondidos} onClick={() => abrir(`Respondidos · ${e.nombre}`, { que: 'respondidos', ...donde }, e.respondidos)} />
-                    <td className="py-2 text-right tabular-nums">{pct(e.respondidos, e.enviados)}</td>
-                    <td className="py-2 text-right tabular-nums">{e.nota_atencion != null ? <>{Number(e.nota_atencion).toLocaleString('es-ES')} <span className="text-xs text-muted-foreground">de 5</span></> : <span className="text-muted-foreground">—</span>}</td>
-                  </tr>
-                );
-              })}
-              {pestaña === 'campus' && (datos?.porCampus || []).map((c) => (
-                <tr key={c.project_id} className="border-t border-border">
-                  <td className="py-2">{c.nombre}</td>
-                  <Num n={c.enviados} onClick={() => abrir(`Enviados · ${c.nombre}`, { que: 'enviados', soloCampus: String(c.project_id) }, c.enviados)} />
-                  <Num n={c.respondidos} onClick={() => abrir(`Respondidos · ${c.nombre}`, { que: 'respondidos', soloCampus: String(c.project_id) }, c.respondidos)} />
-                  <td className="py-2 text-right tabular-nums">{pct(c.respondidos, c.enviados)}</td>
-                </tr>
-              ))}
-              {pestaña === 'disparador' && (datos?.porDisparador || []).map((d) => (
-                <tr key={d.clave} className="border-t border-border">
-                  <td className="py-2">{datos?.disparadores[d.clave] || d.clave}</td>
-                  <Num n={d.enviados} onClick={() => abrir(`Enviados · ${datos?.disparadores[d.clave]}`, { que: 'enviados', disparador: d.clave }, d.enviados)} />
-                  <Num n={d.respondidos} onClick={() => abrir(`Respondidos · ${datos?.disparadores[d.clave]}`, { que: 'respondidos', disparador: d.clave }, d.respondidos)} />
-                  <td className="py-2 text-right tabular-nums">{pct(d.respondidos, d.enviados)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            {pestaña === 'disparador' && (datos?.porDisparador || []).map((d) => (
+              <Fila key={d.clave}>
+                <Td>{datos?.disparadores[d.clave] || d.clave}</Td>
+                <Num n={d.enviados} onClick={() => abrir(`Enviados · ${datos?.disparadores[d.clave]}`, { que: 'enviados', disparador: d.clave }, d.enviados)} />
+                <Num n={d.respondidos} onClick={() => abrir(`Respondidos · ${datos?.disparadores[d.clave]}`, { que: 'respondidos', disparador: d.clave }, d.respondidos)} />
+                <Td numero>{pct(d.respondidos, d.enviados)}</Td>
+              </Fila>
+            ))}
+          </tbody>
+        </Tabla>
+      </Seccion>
 
       {/* ── Mes a mes ──────────────────────────────────────────────── */}
       {(datos?.porMes || []).length > 0 && (
-        <section className="rounded-lg border border-border bg-card p-4">
-          <h2 className="text-base font-semibold">Mes a mes</h2>
-          <table className="mt-3 w-full text-sm">
-            <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              <tr><th className="py-2 text-left font-semibold">Mes</th><th className="py-2 text-right font-semibold">Enviados</th>
-                <th className="py-2 text-right font-semibold">Respondidos</th><th className="py-2 text-right font-semibold">%</th></tr>
+        <Seccion titulo="Mes a mes" sinRelleno>
+          <Tabla>
+            <thead>
+              <tr><Th>Mes</Th><Th numero>Enviados</Th><Th numero>Respondidos</Th><Th numero>%</Th></tr>
             </thead>
             <tbody>
               {datos!.porMes.map((m) => (
-                <tr key={m.mes} className="border-t border-border">
-                  <td className="py-2 capitalize">{MES(m.mes)}</td>
+                <Fila key={m.mes}>
+                  <Td className="capitalize">{MES(m.mes)}</Td>
                   {/* Cada número abre quiénes son, de ese mes y dentro del rango de arriba. */}
                   <Num n={m.enviados} onClick={() => abrir(`Enviados · ${MES(m.mes)}`, { que: 'enviados', ...delMes(m.mes, rango) }, m.enviados)} />
                   <Num n={m.respondidos} onClick={() => abrir(`Respondidos · ${MES(m.mes)}`, { que: 'respondidos', ...delMes(m.mes, rango) }, m.respondidos)} />
-                  <td className="py-2 text-right tabular-nums">{pct(m.respondidos, m.enviados)}</td>
-                </tr>
+                  <Td numero>{pct(m.respondidos, m.enviados)}</Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
-        </section>
+          </Tabla>
+        </Seccion>
       )}
 
       {detalle && <ListaDeDetras detalle={detalle} base={base} textoMotivo={textoMotivo}
         disparadores={datos?.disparadores || {}} onCerrar={() => setDetalle(null)} />}
-    </div>
+    </Pantalla>
   );
 }
 
+/** Una cifra de la franja; si tiene detrás personas, se pulsa y las abre. */
 function Cifra({ etiqueta, valor, cargando, onClick }: {
   etiqueta: string; valor: number | string | undefined; cargando: boolean; onClick?: () => void;
 }) {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick}
-      className={`rounded-lg border border-border bg-card p-4 text-left ${onClick ? 'hover:bg-muted/40 focus:outline-none focus:ring-2 focus:ring-ring/40' : ''}`}>
-      <span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">{etiqueta}</span>
-      <span className="mt-1 block text-3xl font-bold tabular-nums">{cargando ? '…' : (valor ?? '—')}</span>
+      className={`min-w-0 px-4 py-3.5 text-left lg:px-6 ${onClick ? 'hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : ''}`}>
+      <span className="block truncate text-xs text-muted-foreground">{etiqueta}</span>
+      <span className="mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]">{cargando ? '…' : (valor ?? '—')}</span>
     </Tag>
   );
 }
@@ -394,12 +394,12 @@ function delMes(mes: string, rango: { from?: string; to?: string }) {
 
 function Num({ n, onClick, aviso = false }: { n: number; onClick: () => void; aviso?: boolean }) {
   return (
-    <td className="py-2 text-right tabular-nums">
+    <Td numero>
       {n > 0
         ? <button type="button" onClick={onClick}
             className={`underline-offset-2 hover:underline ${aviso ? 'font-semibold text-warning-soft-foreground' : ''}`}>{n}</button>
         : <span className="text-muted-foreground">0</span>}
-    </td>
+    </Td>
   );
 }
 
@@ -462,7 +462,7 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
           {filas && filas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nadie.</p>}
           {filas && filas.length > 0 && (
             <table className="w-full min-w-[640px] text-sm">
-              <thead className="sticky top-0 bg-card text-[11px] uppercase tracking-wide text-muted-foreground">
+              <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
                 <tr>
                   <th className="px-4 py-2 text-left font-semibold">Persona</th>
                   <th className="px-2 py-2 text-left font-semibold">Campus · gestora</th>
@@ -475,11 +475,11 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
                   <tr key={f.id} className="border-t border-border align-top">
                     <td className="px-4 py-2">
                       <Link to={`/leads/${f.lead_id}`} className="font-medium hover:underline">{f.lead_nombre || 'Sin nombre'}</Link>
-                      <span className="block text-xs text-muted-foreground">{f.email || 'sin correo'}</span>
+                      <span className="block text-xs text-muted-foreground">{f.email || 'Sin correo'}</span>
                     </td>
                     <td className="px-2 py-2">
                       {f.proyecto || '—'}
-                      <span className="block text-xs text-muted-foreground">{f.gestora || 'sin gestora'}</span>
+                      <span className="block text-xs text-muted-foreground">{f.gestora || 'Sin gestora'}</span>
                     </td>
                     <td className="px-2 py-2">
                       {fecha(f.enviado_at)}
