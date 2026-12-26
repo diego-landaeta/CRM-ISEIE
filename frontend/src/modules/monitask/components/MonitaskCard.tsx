@@ -4,10 +4,14 @@ import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
 import { useFuncionEncendida } from '@/shared/lib/funcionesDelServidor';
 import {
-  Timer, Eye, EyeSlash, FloppyDisk, PlugsConnected, Trash, ArrowsClockwise, Question, CheckCircle, WarningCircle, Copy,
-  Plus, PencilSimple, Buildings,
+  Eye, EyeSlash, FloppyDisk, PlugsConnected, Trash, ArrowsClockwise, Question, Copy,
+  Plus, PencilSimple,
 } from '@phosphor-icons/react';
 import { monitaskApi, errorDe, type EstadoMonitask, type ConexionMonitask } from '../api/monitask.api';
+import { buttonVariants } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/badge';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import MenuAcciones, { OpcionMenu } from '@/shared/components/ui/MenuAcciones';
 
 /*
   MONITASK EN INTEGRACIONES (#236).
@@ -41,8 +45,8 @@ function fmt(d: string | null): string {
 type Sociedad = { id: number; razon_social: string };
 type Ocupado = null | 'guardar' | 'conectar' | 'sync' | 'quitar' | 'nombre';
 
-const BOTON = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50';
-const ENTRADA = 'w-full h-10 px-3 rounded-md border border-border bg-card text-sm';
+const BOTON = 'inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-3 text-sm font-medium hover:bg-muted disabled:opacity-50';
+const ENTRADA = 'w-full h-9 px-3 rounded-[7px] border border-border bg-card text-sm';
 
 /** El nombre de una conexión en pantalla: el suyo, el de su sociedad o «Cuenta principal». */
 function tituloDe(c: ConexionMonitask): string {
@@ -64,7 +68,7 @@ function FormNombre({ inicial, sociedades, usadas, ocupado, textoBoton, onGuarda
   return (
     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-end" data-testid="monitask-form-nombre">
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Sociedad</label>
+        <label className="mb-1 block text-sm font-medium">Sociedad</label>
         <select value={issuer} className={ENTRADA}
           onChange={(e) => {
             setIssuer(e.target.value);
@@ -80,16 +84,16 @@ function FormNombre({ inicial, sociedades, usadas, ocupado, textoBoton, onGuarda
         </select>
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Nombre en pantalla *</label>
+        <label className="mb-1 block text-sm font-medium">Nombre en pantalla *</label>
         <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} className={ENTRADA}
           placeholder="Por ejemplo, el de la sociedad" />
       </div>
       <div className="flex gap-2">
         <button disabled={ocupado || !nombre.trim()} onClick={() => onGuardar({ nombre: nombre.trim(), issuer_id: issuer ? Number(issuer) : null })}
-          className="inline-flex items-center gap-1.5 h-10 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          className={buttonVariants()}>
           {textoBoton}
         </button>
-        <button onClick={onCancelar} className="h-10 px-3 rounded-md border border-border text-sm hover:bg-muted">Cancelar</button>
+        <button onClick={onCancelar} className={BOTON}>Cancelar</button>
       </div>
     </div>
   );
@@ -181,22 +185,25 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
 
   const s = c.ultima_sync;
   return (
-    <section className="rounded-lg border border-border p-4 space-y-3" data-testid={`monitask-conexion-${c.id}`}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Buildings size={16} weight="duotone" className="text-muted-foreground" />
-        <h4 className="font-semibold text-sm">{titulo}</h4>
-        {c.issuer_nombre && c.nombre && c.nombre !== c.issuer_nombre && (
-          <span className="text-xs text-muted-foreground">Sociedad: {c.issuer_nombre}</span>
-        )}
-        {!editando && (
-          <button onClick={() => setEditando(true)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-            <PencilSimple size={12} /> Cambiar nombre o sociedad
-          </button>
-        )}
-        <span className={`ml-auto inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${c.conectada ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
-          {c.conectada ? <CheckCircle size={12} weight="bold" /> : <WarningCircle size={12} weight="bold" />}
-          {c.conectada ? 'Conectado' : 'Sin conectar'}
-        </span>
+    <section className="space-y-4 py-5" data-testid={`monitask-conexion-${c.id}`} aria-label={`Monitask de ${titulo}`}>
+      <div className="flex items-start gap-3">
+        <Iniciales nombre={titulo} />
+        <div className="min-w-0 flex-1">
+          <h4 className="text-base font-semibold">{titulo}</h4>
+          {c.issuer_nombre && c.nombre && c.nombre !== c.issuer_nombre && (
+            <p className="text-sm text-muted-foreground">Sociedad: {c.issuer_nombre}</p>
+          )}
+        </div>
+        <Badge variant={c.conectada ? 'exito' : 'secondary'}>{c.conectada ? 'Conectado' : 'Sin conectar'}</Badge>
+        <MenuAcciones flotante etiqueta={`Más acciones de ${titulo}`}>
+          <OpcionMenu icono={<PencilSimple size={16} />} onClick={() => setEditando(true)}>Cambiar nombre o sociedad</OpcionMenu>
+          {c.conectada && (
+            <OpcionMenu icono={<PlugsConnected size={16} />} onClick={() => quitar(false)} disabled={!!ocupado}>Desconectar</OpcionMenu>
+          )}
+          {(c.client_id || c.tiene_secreto || c.id !== 1) && (
+            <OpcionMenu icono={<Trash size={16} />} onClick={() => quitar(true)} disabled={!!ocupado}>Eliminar la cuenta</OpcionMenu>
+          )}
+        </MenuAcciones>
       </div>
       {editando && (
         <FormNombre inicial={{ nombre: c.nombre || c.issuer_nombre || '', issuer_id: c.issuer_id }} sociedades={sociedades}
@@ -205,29 +212,29 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
 
       <div className={`grid grid-cols-1 gap-3 ${c.id === 1 ? 'sm:grid-cols-3' : ''}`}>
         <div className={c.id === 1 ? 'sm:col-span-2' : ''}>
-          <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Client ID *</label>
+          <label className="mb-1 block text-sm font-medium">Client ID *</label>
           <input value={clientId} onChange={(e) => setClientId(e.target.value)} aria-label={`Client ID de ${titulo}`}
             className={`${ENTRADA} font-mono`} />
         </div>
         {c.id === 1 && (
           <div>
-            <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">Margen del cotejo (%)</label>
+            <label className="mb-1 block text-sm font-medium">Margen del cotejo (%)</label>
             <input value={margen} onChange={(e) => setMargen(e.target.value)} inputMode="decimal" className={ENTRADA}
               title="Vale para el cotejo de todas las cuentas" />
           </div>
         )}
       </div>
       <div>
-        <label className="text-[11px] font-semibold text-muted-foreground mb-1 block">
+        <label className="mb-1 block text-sm font-medium">
           Client Secret {c.tiene_secreto && (
-            <span className="font-normal ml-1">(guardado, termina en <code className="bg-muted px-1 rounded text-[10px]">{c.secreto_cola}</code> — deja vacío para no cambiarlo)</span>
+            <span className="font-normal ml-1">(guardado, termina en <code className="bg-muted px-1 rounded text-[11px]">{c.secreto_cola}</code> — deja vacío para no cambiarlo)</span>
           )}
         </label>
         <div className="relative">
           <input type={verSecreto ? 'text' : 'password'} value={secreto} onChange={(e) => setSecreto(e.target.value)}
             aria-label={`Client Secret de ${titulo}`} autoComplete="off"
             placeholder={c.tiene_secreto ? 'Sin cambios' : 'El secreto de la aplicación (se ve una sola vez en Monitask)'}
-            className="w-full h-10 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono" />
+            className="w-full h-9 pl-3 pr-10 rounded-[7px] border border-border bg-card text-sm font-mono" />
           <button type="button" onClick={() => setVerSecreto((v) => !v)} aria-label={verSecreto ? 'Ocultar el secreto' : 'Ver el secreto'}
             className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
             {verSecreto ? <EyeSlash size={14} /> : <Eye size={14} />}
@@ -236,11 +243,11 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
       </div>
 
       {c.cuenta_repetida_con && (
-        <p data-testid="monitask-cuenta-repetida" className="rounded-md border border-warning/30 bg-warning-soft p-2 text-xs text-warning-soft-foreground">
+        <p data-testid="monitask-cuenta-repetida" className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">
           Es la misma cuenta de Monitask que «{c.cuenta_repetida_con}». Pulsa «Volver a conectar» y entra con la de {titulo}.
         </p>
       )}
-      <div className="text-xs text-muted-foreground space-y-1">
+      <div className="space-y-1 text-sm text-muted-foreground">
         {c.conectada && c.cuenta && <p>Cuenta de Monitask: <strong className="text-foreground">{c.cuenta}</strong></p>}
         {c.conectada && (
           <p>Conectado {c.conectada_at ? `el ${fmt(c.conectada_at)}` : ''}{c.conectada_por ? ` por ${c.conectada_por}` : ''}.
@@ -256,7 +263,7 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
         {!sincronizando && (s?.errores?.length ?? 0) > 0 && (
           // Lo que no fue bien en la última vuelta (una persona, la actividad, o datos de
           // Monitask que el CRM no sabe leer). Sin esto, solo se veía «0 personas».
-          <div className="rounded-md border border-warning/30 bg-warning-soft p-2 text-warning-soft-foreground" data-testid="monitask-avisos">
+          <div className="rounded-md bg-warning-soft px-3 py-2 text-warning-soft-foreground" data-testid="monitask-avisos">
             <p className="font-semibold">Avisos de la última sincronización ({s?.errores?.length})</p>
             <ul className="list-disc list-inside">
               {(s?.errores || []).slice(0, 6).map((e, i) => (
@@ -267,27 +274,18 @@ function BloqueConexion({ c, sincronizando, sociedades, usadas, onEstado, recarg
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+      <div className="flex flex-wrap gap-2">
         <button onClick={guardar} disabled={!!ocupado || !clientId.trim() || (!c.tiene_secreto && !secreto.trim())}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
-          <FloppyDisk size={14} weight="bold" /> {ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}
+          className={buttonVariants()}>
+          <FloppyDisk size={14} /> {ocupado === 'guardar' ? 'Guardando…' : 'Guardar'}
         </button>
         <button onClick={conectar} disabled={!!ocupado || !c.client_id || !c.tiene_secreto || !c.redirect_uri}
           title={!c.tiene_secreto ? 'Guarda primero el Client ID y el secreto' : 'Ir a Monitask a dar permiso'} className={BOTON}>
-          <PlugsConnected size={14} weight="bold" /> {c.conectada ? 'Volver a conectar' : 'Conectar con Monitask'}
+          <PlugsConnected size={14} /> {c.conectada ? 'Volver a conectar' : 'Conectar con Monitask'}
         </button>
         <button onClick={sincronizar} disabled={!!ocupado || !c.conectada || sincronizando} className={BOTON}>
-          <ArrowsClockwise size={14} weight="bold" /> {sincronizando ? 'Sincronizando…' : 'Sincronizar'}
+          <ArrowsClockwise size={14} /> {sincronizando ? 'Sincronizando…' : 'Sincronizar'}
         </button>
-        {c.conectada && (
-          <button onClick={() => quitar(false)} disabled={!!ocupado} className={`${BOTON} ml-auto`}>Desconectar</button>
-        )}
-        {(c.client_id || c.tiene_secreto || c.id !== 1) && (
-          <button onClick={() => quitar(true)} disabled={!!ocupado}
-            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ${c.conectada ? '' : 'ml-auto'}`}>
-            <Trash size={14} weight="bold" /> Eliminar
-          </button>
-        )}
       </div>
     </section>
   );
@@ -369,31 +367,26 @@ export default function MonitaskCard() {
   const conectadas = lista.filter((c) => c.conectada).length;
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <Timer size={22} weight="duotone" />
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold text-base flex items-center gap-2">Monitask</h3>
-          <p className="text-xs text-muted-foreground">
-            Una cuenta por sociedad. Cada noche trae las horas, el % de actividad, los proyectos y las tareas
-            de cada persona (nunca las capturas) y las coteja con las facturas de colaboradores.
-            Se ven en <Link to="/equipo/actividad" className="text-primary hover:underline">Equipo › Actividad</Link>.
+    <div>
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold">Monitask</h3>
+          <p className="text-sm text-muted-foreground">
+            Las horas de cada persona, cada noche. Una cuenta por sociedad. Se ven en{' '}
+            <Link to="/equipo/actividad" className="text-primary hover:underline">Equipo › Actividad</Link>.
           </p>
         </div>
-        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${conectadas ? 'bg-success-soft text-success-soft-foreground' : 'bg-muted text-muted-foreground'}`}>
-          {conectadas ? <CheckCircle size={12} weight="bold" /> : <WarningCircle size={12} weight="bold" />}
+        <Badge variant={conectadas ? 'exito' : 'secondary'}>
           {conectadas ? `${conectadas} de ${lista.length} conectada${lista.length === 1 ? '' : 's'}` : 'Sin conectar'}
-        </span>
+        </Badge>
       </div>
 
-      <div className="p-5 space-y-4">
-        <button onClick={() => setAyuda((v) => !v)} className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
-          <Question size={12} weight="bold" /> {ayuda ? 'Ocultar los pasos' : 'Cómo se conecta'}
+      <div className="space-y-4">
+        <button onClick={() => setAyuda((v) => !v)} className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline">
+          <Question size={12} /> {ayuda ? 'Ocultar los pasos' : 'Cómo se conecta'}
         </button>
         {ayuda && (
-          <ol className="rounded-md border border-border bg-muted/30 p-3 text-xs space-y-1 list-decimal list-inside text-muted-foreground">
+          <ol className="space-y-1.5 text-sm list-decimal list-inside text-muted-foreground">
             <li>Cada sociedad tiene su cuenta de Monitask. Si falta la suya, pulsa <strong>Conectar otra sociedad</strong> (abajo) y elígela.</li>
             <li>En <strong>app.monitask.com/developer</strong>, entrando con la cuenta de ESA sociedad, en la aplicación de este CRM pon como <strong>Redirect Uri</strong> exactamente la dirección de abajo (es la misma para todas).</li>
             <li>Que tenga marcados, como mínimo, los scopes <strong>ExternalApi</strong> y <strong>offline_access</strong>.</li>
@@ -404,32 +397,34 @@ export default function MonitaskCard() {
         )}
 
         <div>
-          <p className="text-[11px] font-semibold text-muted-foreground mb-1">Redirect Uri (para la aplicación de Monitask de cada sociedad)</p>
+          <p className="mb-1 text-sm font-medium">Redirect Uri <span className="font-normal text-muted-foreground">(la misma para todas las sociedades)</span></p>
           {estado.redirect_uri ? (
             <div className="flex items-center gap-2">
-              <code className="flex-1 px-2 py-1.5 rounded bg-muted text-xs break-all">{estado.redirect_uri}</code>
+              <code className="flex-1 rounded-[7px] bg-muted px-2.5 py-2 text-xs break-all">{estado.redirect_uri}</code>
               <button onClick={() => copiar(estado.redirect_uri || '')} title="Copiar" aria-label="Copiar la Redirect Uri"
-                className="p-1.5 rounded border border-border hover:bg-muted"><Copy size={14} /></button>
+                className="grid h-8 w-8 flex-shrink-0 place-items-center rounded-[7px] border border-border hover:bg-muted"><Copy size={14} /></button>
             </div>
           ) : (
             <p className="text-xs text-destructive">Falta CRM_BASE_URL en el servidor: sin ella no se sabe a dónde vuelve Monitask.</p>
           )}
         </div>
 
+        <div className="divide-y divide-border border-y border-border">
         {lista.map((c) => (
           <BloqueConexion key={c.id} c={c} sincronizando={estado.sincronizando} sociedades={sociedades}
             usadas={usadas} onEstado={setEstado} recargar={cargar} />
         ))}
+        </div>
 
         {nueva ? (
-          <div className="rounded-lg border border-dashed border-border p-4 space-y-2">
+          <div className="space-y-2">
             <p className="text-sm font-semibold">Otra sociedad con su cuenta de Monitask</p>
             <FormNombre sociedades={sociedades} usadas={usadas} ocupado={creando} textoBoton="Crear"
               onGuardar={crear} onCancelar={() => setNueva(false)} />
           </div>
         ) : (
           <button onClick={() => setNueva(true)} className={BOTON} data-testid="monitask-otra-sociedad">
-            <Plus size={14} weight="bold" /> Conectar otra sociedad
+            <Plus size={14} /> Conectar otra sociedad
           </button>
         )}
       </div>

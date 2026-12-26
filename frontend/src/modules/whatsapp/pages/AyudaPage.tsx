@@ -5,6 +5,9 @@ import {
   Microphone, Paperclip, ArrowBendUpLeft, DownloadSimple, PlugsConnected,
   CheckCircle, Clock, Users, PhoneX, PhoneCall, BellRinging,
 } from '@phosphor-icons/react';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 
 // La guia de WhatsApp, dentro del CRM.
 //
@@ -18,7 +21,7 @@ import {
 function Paso({ n, titulo, children }: { n: number; titulo: string; children: React.ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="shrink-0 w-6 h-6 rounded-full bg-success text-success-foreground text-xs font-bold grid place-items-center mt-0.5">
+      <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
         {n}
       </span>
       <div className="min-w-0">
@@ -49,13 +52,13 @@ function CaminoEnElMovil() {
       {pantallas.map((p, i) => (
         <div key={p.titulo} className="flex items-center gap-3">
           <div className="w-[132px] rounded-lg border border-border bg-muted/40 overflow-hidden">
-            <div className="bg-success text-success-foreground text-[10px] font-semibold px-2 py-1.5 truncate">
+            <div className="bg-success text-success-foreground text-xs font-semibold px-2 py-1.5 truncate">
               {p.titulo}
             </div>
             <ul className="p-1.5 space-y-1">
               {p.filas.map((f) => (
                 <li key={f}
-                  className={`text-[10px] leading-tight px-1.5 py-1 rounded ${
+                  className={`text-[11px] leading-tight px-1.5 py-1 rounded ${
                     f === p.marca
                       ? 'bg-success text-success-foreground font-semibold'
                       : 'text-muted-foreground'
@@ -64,7 +67,7 @@ function CaminoEnElMovil() {
                 </li>
               ))}
             </ul>
-            <p className="text-[9px] text-muted-foreground px-2 pb-1.5 border-t border-border pt-1">{p.pie}</p>
+            <p className="text-xs text-muted-foreground px-2 pb-1.5 border-t border-border pt-1">{p.pie}</p>
           </div>
           {i < pantallas.length - 1 && (
             <span className="text-muted-foreground/50 text-lg" aria-hidden="true">→</span>
@@ -75,37 +78,38 @@ function CaminoEnElMovil() {
   );
 }
 
-function Bloque({ icono, titulo, children }: { icono: React.ReactNode; titulo: string; children: React.ReactNode }) {
+// Rediseño CRM#1441: cada bloque es una sección de borde a borde; el texto, a lo
+// ancho que se lee bien.
+function Bloque({ icono, titulo, children, className }: { icono: React.ReactNode; titulo: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className="bg-card border border-border rounded-lg p-5">
-      <h2 className="font-bold flex items-center gap-2 mb-3">
-        <span className="text-success">{icono}</span> {titulo}
-      </h2>
-      {children}
-    </section>
+    <Seccion className={className} titulo={(
+      <span className="flex items-center gap-2">
+        <span className="text-tenue" aria-hidden="true">{icono}</span> {titulo}
+      </span>
+    )}>
+      <div className="max-w-3xl">{children}</div>
+    </Seccion>
   );
 }
 
 export default function AyudaPage() {
   const navigate = useNavigate();
   return (
-    <div className="max-w-3xl space-y-4 pb-8">
-      <div className="bg-card border border-border rounded-lg p-5">
-        <h1 className="text-lg font-bold">Cómo se usa el WhatsApp del CRM</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Enlazar tu número, escribir a un prospecto, y que no te bloqueen la línea.
-          Se lee en cinco minutos.
-        </p>
-        {/* El chat abre el recorrido porque se le pide aquí (`abrirTour`): ya no
-            se abre solo al entrar (CRM#1012).
-            navigate() y no window.location: lo segundo recarga la aplicacion
-            entera y ademas depende de la ruta relativa, asi que se rompe segun
-            de donde cuelgue el CRM (/crm, /testeo). */}
-        <button type="button" onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}
-          className="mt-3 h-9 px-3 rounded-md bg-success text-success-foreground text-sm font-semibold hover:bg-success/90">
-          Ver el recorrido por el chat
-        </button>
-      </div>
+    <Pantalla>
+      <PageHeader
+        title="Cómo se usa el WhatsApp del CRM"
+        subtitle="Enlazar tu número, escribir a un prospecto, y que no te bloqueen la línea. Se lee en cinco minutos."
+        actions={(
+          /* El chat abre el recorrido porque se le pide aquí (`abrirTour`): ya no
+             se abre solo al entrar (CRM#1012).
+             navigate() y no window.location: lo segundo recarga la aplicacion
+             entera y ademas depende de la ruta relativa, asi que se rompe segun
+             de donde cuelgue el CRM (/crm, /testeo). */
+          <Button onClick={() => { reiniciarTour(); navigate('/whatsapp/chat', { state: { abrirTour: true } }); }}>
+            Ver el recorrido por el chat
+          </Button>
+        )}
+      />
 
       {/* ── Enlazar ─────────────────────────────────────────────────────── */}
       <Bloque icono={<QrCode size={20} weight="duotone" />} titulo="1 · Enlazar tu número">
@@ -126,7 +130,7 @@ export default function AyudaPage() {
           <Paso n={3} titulo="Elige qué traerte del móvil">
             Por defecto viene <strong>«Empezar de cero»</strong>, y casi siempre es lo que quieres:
             solo lo que llegue a partir de ahora. Si vienes atendiendo gente por ese número, «El
-            ultimo mes». «Todo el historial» tarda un buen rato y se trae también lo personal.
+            último mes». «Todo el historial» tarda un buen rato y se trae también lo personal.
           </Paso>
           <Paso n={4} titulo="Pulsa «Enlazar mi número»">
             Sale un código QR en pantalla. Se renueva solo cada 18 segundos, no hace falta que
@@ -153,7 +157,7 @@ export default function AyudaPage() {
       {/* ── Se desconecto ───────────────────────────────────────────────── */}
       <Bloque icono={<PlugsConnected size={20} weight="duotone" />} titulo="2 · Si se desconecta">
         <p className="text-sm text-muted-foreground mb-3">
-          Pasa, sobre todo si el móvil se queda sin internet o sin bateria mucho rato. No es que
+          Pasa, sobre todo si el móvil se queda sin internet o sin batería mucho rato. No es que
           se haya roto nada.
         </p>
         <ul className="text-sm text-muted-foreground space-y-2 leading-relaxed">
@@ -161,7 +165,7 @@ export default function AyudaPage() {
             <WarningCircle size={16} className="text-warning-soft-foreground shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Cómo se nota:</strong> arriba del chat pone «No tienes
-              WhatsApp enlazado», y la caja de escribir se pone gris. No te deja escribir al vacio.
+              WhatsApp enlazado», y la caja de escribir se pone gris. No te deja escribir al vacío.
             </span>
           </li>
           <li className="flex gap-2">
@@ -175,13 +179,13 @@ export default function AyudaPage() {
             <Clock size={16} className="text-muted-foreground shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Lo guardado no se pierde.</strong> Las conversaciones
-              siguen ahi. Lo único que para es enviar y recibir.
+              siguen ahí. Lo único que para es enviar y recibir.
             </span>
           </li>
         </ul>
         <p className="text-xs text-muted-foreground mt-3 border-t border-border pt-3">
           Ojo: el historial completo solo llega <strong>al enlazar</strong>. Al reconectar, WhatsApp no
-          lo reenvia — entran los mensajes nuevos, no los de mientras estabas caido.
+          lo reenvía — entran los mensajes nuevos, no los de mientras estabas caído.
         </p>
       </Bloque>
 
@@ -191,9 +195,9 @@ export default function AyudaPage() {
           <li className="flex gap-2">
             <PaperPlaneTilt size={16} className="shrink-0 mt-0.5" />
             <span>
-              <strong className="text-foreground">Escribir a un prospecto:</strong> el lapiz encima de la
-              lista. Busca por nombre, email o teléfono. Si esa persona ya te escribio, su
-              conversacion ya esta en la lista.
+              <strong className="text-foreground">Escribir a un prospecto:</strong> el lápiz encima de la
+              lista. Busca por nombre, email o teléfono. Si esa persona ya te escribió, su
+              conversación ya está en la lista.
             </span>
           </li>
           <li className="flex gap-2">
@@ -207,7 +211,7 @@ export default function AyudaPage() {
             <Paperclip size={16} className="shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Mandar un archivo:</strong> el clip, o <strong>pega la
-              imagen</strong> directamente en la caja, o arrastrala desde el escritorio.
+              imagen</strong> directamente en la caja, o arrástrala desde el escritorio.
             </span>
           </li>
           <li className="flex gap-2">
@@ -221,8 +225,8 @@ export default function AyudaPage() {
             <DownloadSimple size={16} className="shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">«Descargar» en vez de una foto:</strong> de las
-              conversaciones viejas no se baja todo —serian miles de archivos—. Pulsa y se trae.
-              Si WhatsApp ya lo borro, te lo dice.
+              conversaciones viejas no se baja todo —serían miles de archivos—. Pulsa y se trae.
+              Si WhatsApp ya lo borró, te lo dice.
             </span>
           </li>
           <li className="flex gap-2">
@@ -245,7 +249,7 @@ export default function AyudaPage() {
             <ChatText size={16} className="shrink-0 mt-0.5" />
             <span>
               <strong className="text-foreground">Plantillas</strong> (en el menú, debajo de Chat):
-              mensajes guardados para lo de siempre — el primer contacto, el recordatorio, el envio
+              mensajes guardados para lo de siempre — el primer contacto, el recordatorio, el envío
               del temario. Se crean una vez y se usan cuando toca.
             </span>
           </li>
@@ -269,8 +273,8 @@ export default function AyudaPage() {
           <li className="flex gap-2">
             <WarningCircle size={16} className="shrink-0 mt-0.5 text-warning-soft-foreground" />
             <span>
-              <strong className="text-foreground">Una plantilla no es permiso para el envio masivo.</strong>{' '}
-              Mandar el mismo texto identico a cincuenta personas seguidas es de las cosas que mas
+              <strong className="text-foreground">Una plantilla no es permiso para el envío masivo.</strong>{' '}
+              Mandar el mismo texto idéntico a cincuenta personas seguidas es de las cosas que más
               rápido acaban con un número bloqueado. Cambia algo, y respeta el ritmo.
             </span>
           </li>
@@ -283,7 +287,7 @@ export default function AyudaPage() {
             boton de descolgar durante diez minutos, el manual ha fallado. */}
         <p className="text-sm text-muted-foreground mb-3">
           <strong className="text-foreground">Las llamadas se hacen y se cogen desde tu móvil.</strong>{' '}
-          Por aquí no se puede hablar — WhatsApp no lo permite fuera de su aplicacion, y no es
+          Por aquí no se puede hablar — WhatsApp no lo permite fuera de su aplicación, y no es
           que falte por hacer: no existe. Lo que hace el CRM es que{' '}
           <strong className="text-foreground">no se pierda ninguna</strong>.
         </p>
@@ -292,19 +296,19 @@ export default function AyudaPage() {
             <PhoneX size={16} className="shrink-0 mt-0.5 text-destructive-soft-foreground" />
             <span>
               <strong className="text-foreground">Si te llaman y no lo coges</strong>, sale en el chat
-              como una línea con su hora — «Llamada perdida, 16:42» — y la conversacion se te marca
+              como una línea con su hora — «Llamada perdida, 16:42» — y la conversación se te marca
               sin leer. Si esa persona es un prospecto, <strong className="text-foreground">también
               queda en su ficha</strong>, junto al resto de contactos. Antes no quedaba rastro en
-              ningun sitio: ni tu sabias que te habian llamado, ni el CRM.
+              ningún sitio: ni tú sabías que te habían llamado, ni el CRM.
             </span>
           </li>
           <li className="flex gap-2">
             <BellRinging size={16} className="shrink-0 mt-0.5 text-success" />
             <span>
               <strong className="text-foreground">Mientras suena te avisa el CRM</strong>, estés donde
-              estés dentro de el — en Prospectos, en Facturacion, donde sea. Sale un cartel abajo a la
+              estés dentro de él — en Prospectos, en Facturación, donde sea. Sale un cartel abajo a la
               derecha con quien llama. <strong className="text-foreground">Cógela en el móvil</strong>:
-              el cartel esta para que te de tiempo a sacarlo, no para contestar desde aquí.
+              el cartel está para que te dé tiempo a sacarlo, no para contestar desde aquí.
             </span>
           </li>
           <li className="flex gap-2">
@@ -313,7 +317,7 @@ export default function AyudaPage() {
               <strong className="text-foreground">Para llamar tu</strong>, el botón del teléfono
               arriba en el chat — y también lo tienes en la ficha del prospecto, al lado del
               teléfono. Abre la llamada en tu móvil con ese número ya marcado, y de paso lo apunta.
-              Sin ese botón, las llamadas que salen no aparecian en ningun historial.
+              Sin ese botón, las llamadas que salen no aparecían en ningún historial.
             </span>
           </li>
           <li className="flex gap-2">
@@ -337,10 +341,15 @@ export default function AyudaPage() {
       </Bloque>
 
       {/* ── Lo que no hay que hacer ─────────────────────────────────────── */}
-      <section className="border border-warning/30 bg-warning-soft rounded-lg p-5">
-        <h2 className="font-bold flex items-center gap-2 mb-1 text-warning-soft-foreground">
-          <Prohibit size={20} weight="duotone" /> 6 · Lo que hace que bloqueen un número
-        </h2>
+      <Seccion
+        className="bg-warning-soft text-warning-soft-foreground"
+        titulo={(
+          <span className="flex items-center gap-2">
+            <Prohibit size={20} weight="duotone" aria-hidden="true" /> 6 · Lo que hace que bloqueen un número
+          </span>
+        )}
+      >
+        <div className="max-w-3xl">
         <p className="text-sm text-warning-soft-foreground mb-3 leading-relaxed">
           No es que WhatsApp descubra que usas el CRM. Es que <strong>la gente te reporte</strong>. Todo
           lo de abajo lleva a eso.
@@ -359,15 +368,16 @@ export default function AyudaPage() {
         </ul>
         <p className="text-sm text-warning-soft-foreground mt-3 pt-3 border-t border-warning/30 leading-relaxed">
           El CRM tiene topes puestos: <strong>6 mensajes por minuto, 60 por hora, 300 al día</strong>, y
-          una pausa entre uno y otro. Son por número — lo que mande un companero no te frena a ti.
+          una pausa entre uno y otro. Son por número — lo que mande un compañero no te frena a ti.
           Si te sale «vas muy rápido», espera: te esta protegiendo.
         </p>
-      </section>
+        </div>
+      </Seccion>
 
       {/* ── Privacidad ──────────────────────────────────────────────────── */}
       <Bloque icono={<WarningCircle size={20} weight="duotone" />} titulo="7 · Quien ve tus conversaciones">
         <ul className="text-sm text-muted-foreground space-y-2 leading-relaxed">
-          <li>· <strong className="text-foreground">Tus companeros, no.</strong> Cada persona ve solo su
+          <li>· <strong className="text-foreground">Tus compañeros, no.</strong> Cada persona ve solo su
             propio WhatsApp.</li>
           <li>· <strong className="text-foreground">La administración, sí.</strong> Un administrador puede
             abrir el WhatsApp de las personas de sus proyectos. Cuando lo hace, la pantalla dice
@@ -380,10 +390,10 @@ export default function AyudaPage() {
         </ul>
       </Bloque>
 
-      <p className="text-xs text-muted-foreground text-center">
+      <p className="px-4 py-6 text-center text-xs text-muted-foreground lg:px-6">
         ¿Algo no encaja con lo que ves en pantalla? Dilo — esta guía se queda vieja antes que el
         código.
       </p>
-    </div>
+    </Pantalla>
   );
 }

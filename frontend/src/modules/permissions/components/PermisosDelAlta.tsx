@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck } from '@phosphor-icons/react';
 import * as api from '../api/permissions.api';
 import type { Catalogo, VistaPreviaDeAlta } from '../api/permissions.api';
 import { clavesDeSeccion } from '../lib/permisos';
@@ -71,7 +70,7 @@ export default function PermisosDelAlta({
     <section aria-labelledby="permisos-alta-titulo" className="space-y-3">
       <div>
         <h3 id="permisos-alta-titulo" className="flex items-center gap-1.5 text-normal font-semibold">
-          <ShieldCheck size={16} weight="bold" /> Permisos
+          Permisos
         </h3>
         <p className="text-secundario text-muted-foreground">
           Lo que trae el rol{vista && catalogo ? `: podrá ${total.filter((k) => vista.mapa[k]).length} de ${total.length}` : ''}

@@ -55,22 +55,22 @@ export default function VentasSinFechaInicio({ projectId }: { projectId: number 
   if (!puede || !ventas.length) return null;
 
   return (
-    <section className="rounded-md border border-warning/40 bg-warning-soft/40" data-recorrido="cursos-producto-sin-fecha">
+    <section className="border-b border-border bg-warning-soft/40" data-recorrido="cursos-producto-sin-fecha">
       <button type="button" onClick={() => setAbierta((a) => !a)} aria-expanded={abierta}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-warning-soft-foreground">
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-sm text-warning-soft-foreground lg:px-6">
         <CalendarBlank size={15} weight="bold" aria-hidden="true" className="shrink-0" />
         <span className="min-w-0 flex-1">
           <strong className="font-semibold tabular-nums">{ventas.length}</strong>
           {ventas.length === 1 ? ' venta sin fecha de inicio' : ' ventas sin fecha de inicio'}
           <span className="hidden sm:inline">: sin ella no se programa la matrícula en Moodle</span>
         </span>
-        <span className="shrink-0 text-xs font-semibold underline">{abierta ? 'Ocultar' : 'Completar'}</span>
+        <span className="shrink-0 text-xs font-medium underline">{abierta ? 'Ocultar' : 'Completar'}</span>
         <CaretDown size={13} aria-hidden="true" className={`shrink-0 transition-transform ${abierta ? 'rotate-180' : ''}`} />
       </button>
       {abierta && (
-        <ul className="divide-y divide-border border-t border-border bg-card">
+        <ul className="border-t border-border/60 bg-card">
           {ventas.map((v) => (
-            <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-sm">
+            <li key={v.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/60 px-4 py-2.5 text-sm last:border-b-0 lg:px-6">
               <div className="min-w-0 flex-1 basis-56">
                 <Link to={`/leads/${v.lead_id}`} className="font-medium text-foreground hover:underline">{v.alumno}</Link>
                 <p className="truncate text-xs text-muted-foreground">
@@ -82,7 +82,7 @@ export default function VentasSinFechaInicio({ projectId }: { projectId: number 
                   onChange={(e) => setFechas((f) => ({ ...f, [v.id]: e.target.value }))}
                   className={`${inputClass} h-8 w-40`} />
                 <button type="button" onClick={() => guardar(v)} disabled={!fechas[v.id] || guardando === v.id}
-                  className="h-8 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                  className="inline-flex h-8 items-center rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
                   {guardando === v.id ? 'Guardando…' : 'Guardar'}
                 </button>
               </div>

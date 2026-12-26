@@ -183,7 +183,7 @@ describe('Captación y publicidad, en el modelo (#619, tanda H)', () => {
     expect(r.pasos.length).toBeLessThanOrEqual(8);
     const codigo = r.pantalla.map((f) => fs.readFileSync(path.join(SRC, f), 'utf8')).join('\n');
     expect(codigo).toMatch(new RegExp(`<VerRecorrido id="${id}"`));
-    expect(codigo).toContain('[&_[data-recorrido]]:scroll-mt-40');
+    expect(codigo).toMatch(/\[&_\[data-recorrido\]\]:scroll-mt-40|<Pantalla[\s>]/);
   });
 
   it('el botón «Recorrido» de la cabecera ofrece el de cada pantalla', () => {

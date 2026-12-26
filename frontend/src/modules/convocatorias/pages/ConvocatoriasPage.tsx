@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { GraduationCap, WarningCircle, Plus, CaretRight } from '@phosphor-icons/react';
+import { Plus, CaretRight } from '@phosphor-icons/react';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import { useAuth } from '@/contexts/AuthContext';
 // En ISEIE no hay `shared/lib/fechas`: el mismo `formatFecha` vive aquí.
 import { formatFecha } from '@/modules/leads/lib/leadFormat';
@@ -29,22 +32,12 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 const fecha = (iso?: string | null) => formatFecha(iso) ?? '—';
 
 const campo = 'h-9 rounded-md border border-border bg-card px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40';
-const boton = 'inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
+const boton = 'inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40';
 
 // ISEIE no tiene la escala de texto de MultiCRM (titulo, seccion, secundario,
 // cifra) ni el espaciado «bloque» en su tailwind.config: escritas así no
 // harían nada. Van las de Tailwind del mismo tamaño —xl, base, xs, space-y-6—
 // y, para las cifras, el `text-2xl` de los contadores de la cola.
-function Cifra({ etiqueta, valor, pie }: { etiqueta: string; valor: string; pie?: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-card p-3">
-      <p className="text-xs text-muted-foreground">{etiqueta}</p>
-      <p className="mt-0.5 text-2xl font-semibold tabular-nums">{valor}</p>
-      {pie && <p className="text-xs text-muted-foreground">{pie}</p>}
-    </div>
-  );
-}
-
 export default function ConvocatoriasPage() {
   const { activeProject, user } = useAuth();
   const projectId = activeProject?.id ?? null;
@@ -113,19 +106,13 @@ export default function ConvocatoriasPage() {
   return (
     /* El margen de scroll de lo que señala el recorrido (#619, tanda G): que la
        barra fija de arriba no tape el principio de lo señalado. */
-    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold">
-            <GraduationCap size={22} weight="duotone" className="text-primary" />
-            Convocatorias
-          </h1>
-          <p className="text-xs text-muted-foreground">
-            Las becas que se ofrecen, a quién se le ofrecieron y en qué acabaron.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <VerRecorrido id="convocatorias" listo={!cargando} />
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <PageHeader
+        title="Convocatorias"
+        subtitle="Las becas que se ofrecen, a quién se le ofrecieron y en qué acabaron."
+        actions={<VerRecorrido id="convocatorias" listo={!cargando} />}
+      />
+      <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
           <label data-recorrido="convocatorias-filtro" className="flex items-center gap-2 text-sm">
             <span className="text-muted-foreground">Convocatoria</span>
             <select
@@ -133,23 +120,21 @@ export default function ConvocatoriasPage() {
               aria-label="Filtrar por convocatoria"
               onChange={(e) => setElegida(e.target.value === '' ? '' : Number(e.target.value))}
             >
-              <option value="">— Todas —</option>
+              <option value="">Todas</option>
               {campanas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
             </select>
           </label>
-        </div>
-      </header>
+      </div>
 
-      {fallo && <p className="text-sm text-destructive">{fallo}</p>}
+      {fallo && <p role="alert" className="border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6">{fallo}</p>}
 
       {/* 1 · Lo urgente. Ofrecer una beca, prometer respuesta para el 24 y no
           contestar es peor que no haberla ofrecido. */}
-      <section data-recorrido="convocatorias-pendientes" aria-label="Le debemos respuesta" className="rounded-xl border border-border bg-card p-4">
-        <h2 className="flex items-center gap-2 text-base font-semibold">
-          <WarningCircle size={16} weight="duotone" className="text-warning" />
+      <section data-recorrido="convocatorias-pendientes" aria-label="Le debemos respuesta" className="border-b border-border bg-card px-4 py-5 lg:px-6">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
           Le debemos respuesta hoy
           {pendientes.length > 0 && (
-            <span className="rounded bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning-soft-foreground tabular-nums">
+            <span className="rounded-full bg-warning-soft px-1.5 py-px text-[11px] font-medium text-warning-soft-foreground tabular-nums">
               {pendientes.length}
             </span>
           )}
@@ -169,18 +154,18 @@ export default function ConvocatoriasPage() {
                 </Link>
                 <span className="text-muted-foreground">{p.convocatoria}</span>
                 <span className="text-xs text-muted-foreground">
-                  prometido para el {fecha(p.fecha_resultado)}
+                  Prometido para el {fecha(p.fecha_resultado)}
                 </span>
                 {/* Hoy todavía se está a tiempo; ayer ya se rompió lo
                     prometido. Pintar los dos del mismo color hace que el que
                     de verdad urge no se distinga del que solo toca. */}
-                <span className={`ml-auto rounded px-1.5 py-0.5 text-xs font-medium tabular-nums ${
+                <span className={`ml-auto rounded-full px-1.5 py-px text-[11px] font-medium tabular-nums ${
                   p.dias_de_retraso === 0
                     ? 'bg-warning-soft text-warning-soft-foreground'
                     : 'bg-destructive-soft text-destructive-soft-foreground'
                 }`}>
                   {p.dias_de_retraso === 0
-                    ? 'le toca hoy'
+                    ? 'Le toca hoy'
                     : `${p.dias_de_retraso} ${p.dias_de_retraso === 1 ? 'día' : 'días'} de retraso`}
                 </span>
                 {p.gestora && <span className="text-xs text-muted-foreground">{p.gestora}</span>}
@@ -191,60 +176,60 @@ export default function ConvocatoriasPage() {
       </section>
 
       {/* 2 · El embudo. */}
-      <section data-recorrido="convocatorias-embudo" aria-label="El embudo" className="rounded-xl border border-border bg-card p-4">
-        <h2 className="text-base font-semibold">De ofrecerla a venderla</h2>
+      <section data-recorrido="convocatorias-embudo" aria-label="El embudo" className="border-b border-border bg-card">
+        <h2 className="px-4 pt-5 pb-2 text-sm font-semibold lg:px-6">De ofrecerla a venderla</h2>
         {cargando ? (
-          <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 px-4 pb-5 lg:grid-cols-4 lg:px-6">
             {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-lg bg-muted" />)}
           </div>
         ) : !hayEmbudo(embudo) ? (
           // Cuatro ceros en fila se leen como «la beca no funciona», y lo que
           // pasa es que nadie la ha ofrecido. No es lo mismo.
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="px-4 pb-5 text-xs text-muted-foreground lg:px-6">
             Todavía no se ha ofrecido ninguna. Cuando se ofrezca la primera, aquí saldrá cuántas
             llenaron la solicitud y cuántas acabaron en venta.
           </p>
         ) : (
           <>
-            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <FranjaCifras etiqueta="El embudo, tramo a tramo" className="border-t">
               {tramos.map((t) => (
-                <Cifra
+                <CifraFranja
                   key={t.clave}
-                  etiqueta={t.etiqueta}
-                  valor={String(t.valor)}
-                  pie={t.pct == null ? undefined : `${t.pct} % de las ofrecidas`}
+                  titulo={t.etiqueta}
+                  cifra={String(t.valor)}
+                  detalle={t.pct == null ? undefined : `${t.pct} % de las ofrecidas`}
                 />
               ))}
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Cifra
-                etiqueta="De los que la pidieron, compraron"
-                valor={`${embudo!.pct_compraron_de_los_que_llenaron} %`}
-                pie="la cifra que dice si la beca cierra ventas"
+            </FranjaCifras>
+            <FranjaCifras etiqueta="Lo que dice el embudo" className="border-b-0">
+              <CifraFranja
+                titulo="De los que la pidieron, compraron"
+                cifra={`${embudo!.pct_compraron_de_los_que_llenaron} %`}
+                detalle="La cifra que dice si la beca cierra ventas"
               />
-              <Cifra
-                etiqueta="Descuento medio"
-                valor={embudo!.descuento_medio == null ? '—' : `${embudo!.descuento_medio} %`}
-                pie={embudo!.descuento_maximo == null ? undefined : `el mayor, ${embudo!.descuento_maximo} %`}
+              <CifraFranja
+                titulo="Descuento medio"
+                cifra={embudo!.descuento_medio == null ? '—' : `${embudo!.descuento_medio} %`}
+                detalle={embudo!.descuento_maximo == null ? undefined : `El mayor, ${embudo!.descuento_maximo} %`}
               />
-              <Cifra etiqueta="No la llenaron" valor={String(embudo!.no_llenaron)} />
+              <CifraFranja titulo="No la llenaron" cifra={String(embudo!.no_llenaron)} />
               {/* «Sin preguntar» no es un cero disfrazado: es trabajo que
                   queda por hacer, y contarlo como un no haría que el embudo
                   pareciera peor de lo que es. */}
-              <Cifra
-                etiqueta="Sin preguntar todavía"
-                valor={String(embudo!.sin_saber)}
-                pie="ni sí ni no: falta preguntárselo"
+              <CifraFranja
+                titulo="Sin preguntar todavía"
+                cifra={String(embudo!.sin_saber)}
+                detalle="Ni sí ni no: falta preguntárselo"
               />
-            </div>
+            </FranjaCifras>
           </>
         )}
       </section>
 
       {/* 3 · Las campañas. */}
-      <section data-recorrido="convocatorias-lista" aria-label="Las convocatorias" className="rounded-xl border border-border bg-card p-4">
+      <section data-recorrido="convocatorias-lista" aria-label="Las convocatorias" className="border-b border-border bg-card px-4 py-5 lg:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">Las convocatorias</h2>
+          <h2 className="text-sm font-semibold">Las convocatorias</h2>
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <input type="checkbox" checked={verInactivas} onChange={(e) => setVerInactivas(e.target.checked)} />
@@ -252,14 +237,14 @@ export default function ConvocatoriasPage() {
             </label>
             {esAdmin && can('convocatorias.create') && !creando && (
               <button type="button" data-recorrido="convocatorias-nueva" className={boton} onClick={() => { setCreando(true); setFallo(null); }}>
-                <Plus size={13} weight="bold" /> Nueva
+                <Plus size={13} /> Nueva
               </button>
             )}
           </div>
         </div>
 
         {creando && (
-          <div className="mt-3 rounded-lg border border-border bg-muted/40 p-3">
+          <div className="mt-3 border-l-2 border-primary py-1 pl-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
               <label className="flex flex-col gap-1 sm:col-span-2">
                 <span className="text-xs text-muted-foreground">Nombre</span>
@@ -287,7 +272,7 @@ export default function ConvocatoriasPage() {
             </div>
             <div className="mt-2 flex items-center gap-2">
               <button type="button" onClick={crear}
-                className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary/40">
+                className="inline-flex h-8 items-center rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/40">
                 Crear
               </button>
               <button type="button" className={boton} onClick={() => setCreando(false)}>Cancelar</button>
@@ -307,14 +292,14 @@ export default function ConvocatoriasPage() {
               <li key={c.id} className="flex flex-wrap items-center gap-2 py-2.5">
                 <span className="text-sm font-medium">{c.nombre}</span>
                 {!c.activa && (
-                  <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">cerrada</span>
+                  <span className="rounded-full bg-muted px-1.5 py-px text-[11px] text-muted-foreground">Cerrada</span>
                 )}
                 <span className="text-xs text-muted-foreground">
-                  topes {c.tope_nueva} % · {c.tope_habilitada} %
+                  Topes {c.tope_nueva} % · {c.tope_habilitada} %
                 </span>
                 {c.ofrecimientos != null && (
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    ofrecida {c.ofrecimientos} {c.ofrecimientos === 1 ? 'vez' : 'veces'}
+                    Ofrecida {c.ofrecimientos} {c.ofrecimientos === 1 ? 'vez' : 'veces'}
                   </span>
                 )}
                 {esAdmin && (
@@ -328,9 +313,11 @@ export default function ConvocatoriasPage() {
         )}
       </section>
 
-      <Link to="/leads/cola" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-        Ver la cola del día <CaretRight size={12} weight="bold" />
-      </Link>
-    </div>
+      <div className="px-4 py-4 lg:px-6">
+        <Link to="/leads/cola" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+          Ver la cola del día <CaretRight size={12} />
+        </Link>
+      </div>
+    </Pantalla>
   );
 }

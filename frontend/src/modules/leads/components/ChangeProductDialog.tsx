@@ -144,7 +144,7 @@ export default function ChangeProductDialog({ open, lead, onClose, onSaved }: Pr
           {slug && (
             <div className="flex items-start gap-2 p-3 rounded-md bg-info-soft border border-info/30">
               <Info size={16} className="text-info flex-shrink-0 mt-0.5" weight="duotone" />
-              <div className="text-[11px] text-info">
+              <div className="text-xs text-info">
                 <p className="font-semibold mb-0.5">El CRM va a aprender este mapeo</p>
                 <p>Landing URL del prospecto: <code className="bg-info-soft px-1 rounded">{slug}</code>. Tras guardar, futuros prospectos desde esta URL se vincularán automáticamente al producto que elijas.</p>
               </div>
@@ -158,7 +158,7 @@ export default function ChangeProductDialog({ open, lead, onClose, onSaved }: Pr
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre o SKU..."
-              className="w-full h-10 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm"
+              className="w-full h-9 pl-9 pr-3 rounded-md border border-border bg-muted/40 text-sm"
               autoFocus
             />
           </div>
@@ -171,7 +171,7 @@ export default function ChangeProductDialog({ open, lead, onClose, onSaved }: Pr
                 {search ? (
                   <>
                     <p className="italic mb-2">Sin resultados para "<strong className="text-foreground">{search}</strong>"</p>
-                    <p className="text-[10px] leading-relaxed">
+                    <p className="text-xs leading-relaxed">
                       Si este producto no existe en el catálogo, no puedes vincularlo.<br/>
                       Opciones:<br/>
                       · Importa el catálogo del otro sitio (ej. <code>mxn.fonoaprende.com</code>) como segundo origen.<br/>
@@ -199,7 +199,7 @@ export default function ChangeProductDialog({ open, lead, onClose, onSaved }: Pr
                     </span>
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate">{p.nombre}</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {p.sku ? `SKU: ${p.sku}` : 'Sin SKU'}
                         {p.precio ? ` · ${p.precio}€` : ''}
                       </p>
@@ -220,11 +220,11 @@ export default function ChangeProductDialog({ open, lead, onClose, onSaved }: Pr
           ) : <span />}
           <div className="flex gap-2">
             <button onClick={onClose} disabled={saving}
-              className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+              className="h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button onClick={handleSave} disabled={saving || !selectedId || selectedId === lead.producto_interes_id}
-              className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
               {saving ? 'Guardando...' : 'Vincular producto'}
             </button>
           </div>

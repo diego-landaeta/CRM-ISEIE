@@ -67,11 +67,11 @@ const PASOS: Paso[] = [
     enElCorto: true,
     donde: '.wa-sin-enlazar',
     titulo: 'Te falta conectar el tuyo',
-    texto: 'Todavía no hay ninguno enlazado, por eso la pantalla está vacía. Te llevo: leerás un aviso sobre lo que supone —merece la pena leerlo— y saldrá un código para escanear con el móvil. Son dos minutos. Cuando vuelvas, pulsa «Tutorial» (o «Recorrido» arriba) y te enseño el resto con tus conversaciones ya delante.',
+    texto: 'Todavía no hay ninguno enlazado, por eso la pantalla está vacía. Te llevo: leerás un aviso sobre lo que supone —merece la pena leerlo— y saldrá un código para escanear con el móvil. Son dos minutos. Cuando vuelvas, pulsa «Tutorial» en el «⋮» de arriba y te enseño el resto con tus conversaciones ya delante.',
     accion: { texto: 'Enlazar mi número', a: '/whatsapp/conexion' },
   },
   {
-    donde: '.wa-barra-lista .cs-search',
+    donde: '.wa-barra-lista .cs-search, .wa-btn-buscar',
     titulo: 'Busca por aquí',
     texto: 'Por nombre o por teléfono. Con muchas conversaciones es más rápido que bajar la lista.',
   },
@@ -86,23 +86,25 @@ const PASOS: Paso[] = [
     texto: 'El clip para adjuntar, el micrófono para una nota de voz. Antes de enviar verás lo que mandas, con su pie de foto. También puedes pegar una imagen aquí o arrastrarla.',
   },
   {
-    donde: '.wa-btn-llamar',
+    // Con el panel de la persona (pantallas anchas), el boton es el suyo.
+    donde: '.wa-btn-llamar, .wa-persona-llamar',
     titulo: 'Llamar, y las que te llegan',
     texto: 'Este botón abre la llamada en TU móvil: desde el CRM no se puede hablar, WhatsApp no lo permite. Lo que sí hace es apuntarla. Y si te llaman, sale un aviso aunque estés en otra pantalla del CRM — cógela en el móvil. Las perdidas quedan en el chat y en la ficha del prospecto.',
   },
   {
-    donde: '.wa-btn-prohibir',
+    // Con el panel de la persona va en el «⋮» de la cabecera del hilo.
+    donde: '.wa-btn-prohibir, .wa-btn-mas',
     titulo: 'Si te piden que no escribas',
-    texto: 'Márcalo aquí y el CRM no le vuelve a enviar nada, ni con plantilla. Es la regla que más protege tu línea.',
+    texto: 'Márcalo aquí («No volver a escribir», en el «⋮» si no lo ves) y el CRM no le vuelve a enviar nada, ni con plantilla. Es la regla que más protege tu línea.',
   },
   {
     donde: '.wa-btn-ampliar',
     titulo: 'Si vas a pasar la mañana aquí',
-    texto: 'Amplía y desaparece todo lo demás del CRM: menú, cabecera y selector de proyecto. Se sale con Escape o con el mismo botón. Al lado tienes «Conexión», que es donde se enlaza el número.',
+    texto: 'En este «⋮» está «Ampliar»: desaparece todo lo demás del CRM, menú, cabecera y selector de proyecto. Se sale con Escape o con «Salir». Al lado, la rueda lleva a «Conexión», que es donde se enlaza el número.',
   },
   {
     titulo: 'Un par de cosas más',
-    texto: 'Pasa el ratón por un mensaje para responderlo citándolo. Si sale con ⚠ es que no salió, y debajo tiene «Reintentar». En el menú lateral están «Plantillas» —los mensajes de siempre, que ve todo el equipo— y la cola de prospectos. Este recorrido vuelve con el «?» de arriba cuando quieras.',
+    texto: 'Pasa el ratón por un mensaje para responderlo citándolo. Si sale con ⚠ es que no salió, y debajo tiene «Reintentar». En el menú lateral están «Plantillas» —los mensajes de siempre, que ve todo el equipo— y la cola de prospectos. Este recorrido vuelve con «Tutorial», en el «⋮» de arriba, cuando quieras.',
   },
 ];
 

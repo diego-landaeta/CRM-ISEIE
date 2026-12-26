@@ -56,7 +56,7 @@ fetch('${dataUrl}').then(function(r){return r.json()}).then(function(d){
   var p=P=d.gestoras[Math.floor(Math.random()*d.gestoras.length)];
   var msg=(t.template||d.template||'Hola, quiero información: {{url}}').replace(/\{\{nombre\}\}/g,p[0]).replace(/\{\{project\}\}/g,d.project||'').replace(/\{\{url\}\}/g,location.href);
   wa='https://wa.me/'+p[1]+'?text='+encodeURIComponent(msg);
-  nm.textContent=p[0];mg.textContent=t.welcome||d.welcome||'¿Hablamos? 👋';
+  nm.textContent=p[0];mg.textContent=t.welcome||d.welcome||'¿Hablamos?';
   if(d.burbuja===false)return;
   var y=d.retraso>=0?d.retraso:3000;
   setTimeout(function(){tag.className='s'},y);

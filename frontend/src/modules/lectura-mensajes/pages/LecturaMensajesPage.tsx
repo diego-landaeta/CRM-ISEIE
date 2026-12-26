@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle, Copy, DownloadSimple, Robot, WarningCircle } from '@phosphor-icons/react';
+import { Check } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Button } from '@/shared/components/ui/button';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { EnlaceFuera } from '@/shared/components/ui/PasoAPaso';
@@ -28,10 +30,6 @@ interface Empresa {
 }
 interface Estado { fecha: string; puede_evaluar: boolean; empresas: Empresa[] }
 
-const BOTON = 'inline-flex h-9 items-center gap-2 rounded-md px-4 text-sm font-semibold disabled:opacity-50';
-const PRINCIPAL = `${BOTON} bg-primary text-primary-foreground hover:opacity-90`;
-const SECUNDARIO = `${BOTON} border border-border hover:bg-muted`;
-
 const cuando = (iso: string | null) => (iso
   ? new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null);
 
@@ -40,14 +38,19 @@ async function copiar(texto: string, que: string) {
   catch { toast({ title: 'No se pudo copiar', description: 'Selecciónalo y cópialo a mano.', variant: 'destructive' }); }
 }
 
+/** Un paso: a la izquierda qué es, a la derecha cómo se hace. Sin caja, separado por una línea. */
 function Paso({ n, titulo, hecho, children }: { n: number; titulo: string; hecho?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={`Paso ${n}: ${titulo}`} className="bg-card border border-border rounded-md p-4 space-y-3">
-      <h2 className="font-semibold flex items-center gap-2">
-        <span className="text-primary">{n}.</span> {titulo}
-        {hecho && <CheckCircle size={16} weight="fill" className="text-success" aria-label="Hecho" />}
-      </h2>
-      {children}
+    <section aria-label={`Paso ${n}: ${titulo}`} className="grid gap-x-8 gap-y-3 border-b border-border px-4 py-5 lg:grid-cols-[240px_minmax(0,1fr)] lg:px-6">
+      <div className="flex items-baseline gap-2 lg:block">
+        <h2 className="text-sm font-semibold"><span className="mr-1.5 tabular-nums text-muted-foreground">{n}</span>{titulo}</h2>
+        {hecho && (
+          <p className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success-soft-foreground lg:mt-1">
+            <Check size={12} weight="bold" aria-hidden="true" /> Hecho
+          </p>
+        )}
+      </div>
+      <div className="min-w-0 max-w-2xl space-y-3 text-sm">{children}</div>
     </section>
   );
 }
@@ -109,14 +112,13 @@ export default function LecturaMensajesPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <Pantalla>
       <PageHeader title="Lectura de mensajes con IA" subtitle="Cada mañana, Claude lee los chats de WhatsApp de una empresa y deja los pendientes en la Cola del día." />
 
-      {fallo && <p role="alert" className="text-sm text-destructive">No se pudo cargar: {fallo}</p>}
+      {fallo && <p role="alert" className="border-b border-border px-4 py-3 text-sm text-destructive-soft-foreground lg:px-6">No se pudo cargar: {fallo}</p>}
       {estado && !estado.puede_evaluar && (
-        <p className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
-          <WarningCircle size={18} className="mt-0.5 shrink-0" />
-          <span>Tu usuario no tiene el permiso <b>«Evaluar los chats de WhatsApp con IA»</b>. Actívalo en tu ficha de usuario; sin él, Claude no puede leer los chats ni guardar los pendientes.</span>
+        <p className="border-b border-border bg-warning-soft px-4 py-3 text-sm text-warning-soft-foreground lg:px-6">
+          Tu usuario no tiene el permiso <b>«Evaluar los chats de WhatsApp con IA»</b>. Actívalo en tu ficha de usuario; sin él, Claude no puede leer los chats ni guardar los pendientes.
         </p>
       )}
 
@@ -126,7 +128,7 @@ export default function LecturaMensajesPage() {
             options={[{ value: '', label: estado ? 'Elige una empresa' : 'Cargando…' },
               ...(estado?.empresas ?? []).map((e) => ({ value: String(e.id), label: e.nombre }))]} />
         </Field>
-        {empresa && <p className="text-sm text-muted-foreground">Leerá los chats de: {empresa.campus.join(', ')}.</p>}
+        {empresa && <p className="text-muted-foreground">Leerá los chats de: {empresa.campus.join(', ')}.</p>}
       </Paso>
 
       {empresa && (
@@ -135,65 +137,66 @@ export default function LecturaMensajesPage() {
             {url ? (
               <div className="space-y-2">
                 <pre className="rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-all">{url}</pre>
-                <button type="button" className={SECUNDARIO} onClick={() => copiar(url, 'URL copiada')}><Copy size={16} /> Copiar la URL</button>
+                <Button type="button" onClick={() => copiar(url, 'URL copiada')}>Copiar la URL</Button>
                 <p className="text-xs text-muted-foreground">Es una llave y solo se ve ahora. No la compartas.</p>
               </div>
             ) : (
               <div className="space-y-2">
-                <button type="button" className={empresa.conector?.con_url ? SECUNDARIO : PRINCIPAL} onClick={sacarUrl} disabled={ocupado}>
-                  <Robot size={16} /> {empresa.conector?.con_url ? 'Crear otra URL' : 'Crear la URL'}
-                </button>
+                <Button type="button" variant={empresa.conector?.con_url ? 'outline' : 'default'} onClick={sacarUrl} disabled={ocupado}>
+                  {empresa.conector?.con_url ? 'Crear otra URL' : 'Crear la URL'}
+                </Button>
                 {empresa.conector?.con_url && <p className="text-xs text-muted-foreground">Ya tienes una. Si creas otra, la anterior deja de valer.</p>}
               </div>
             )}
-            <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
+            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
               <li>En <EnlaceFuera href="https://claude.ai/settings/connectors">Claude › Ajustes › Conectores</EnlaceFuera>, pulsa <b>Agregar conector personalizado</b> y pega la URL.</li>
               <li>Vuelve aquí y autoriza la conexión en <Link to="/conexion/mcp" className="text-primary hover:underline">Conexión › MCP</Link>.</li>
             </ol>
           </Paso>
 
           <Paso n={3} titulo="Descarga las instrucciones">
-            <p className="text-sm text-muted-foreground">El archivo dice a Claude qué leer, qué guardar y qué no puede hacer. Está hecho para {empresa.nombre}.</p>
+            <p className="text-muted-foreground">El archivo dice a Claude qué leer, qué guardar y qué no puede hacer. Está hecho para {empresa.nombre}.</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={PRINCIPAL} onClick={descargar}><DownloadSimple size={16} weight="bold" /> Descargar el .md</button>
-              <button type="button" className={SECUNDARIO} onClick={() => copiar(md, 'Instrucciones copiadas')}><Copy size={16} /> Copiar</button>
+              {/* Un solo botón azul: el del paso que toca. Sin URL todavía, es «Crear la URL». */}
+              <Button type="button" variant={empresa.conector?.con_url && !url ? 'default' : 'outline'} onClick={descargar}>Descargar el .md</Button>
+              <Button type="button" variant="outline" onClick={() => copiar(md, 'Instrucciones copiadas')}>Copiar</Button>
             </div>
-            <details className="text-sm">
-              <summary className="cursor-pointer text-primary">Ver el archivo</summary>
+            <details>
+              <summary className="cursor-pointer font-medium text-primary">Ver el archivo</summary>
               <pre className="mt-2 max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">{md}</pre>
             </details>
           </Paso>
 
           <Paso n={4} titulo="Programa la tarea en Claude Code">
-            <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
+            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
               <li>En <EnlaceFuera href="https://claude.ai/code/routines">Claude Code › Tareas programadas</EnlaceFuera>, crea una tarea nueva.</li>
               <li>Pega las instrucciones y deja marcado solo el conector de {empresa.nombre}.</li>
               <li>Horario: todos los días a las <b>7:30 de Madrid</b>. El CRM hace la lista a las 7:00.</li>
             </ol>
             <div className="flex flex-wrap items-center gap-2">
               <code className="rounded-md bg-muted px-3 py-2 text-xs">{CRON}</code>
-              <button type="button" className={SECUNDARIO} onClick={() => copiar(CRON, 'Horario copiado')}><Copy size={16} /> Copiar el horario</button>
+              <Button type="button" variant="outline" onClick={() => copiar(CRON, 'Horario copiado')}>Copiar el horario</Button>
             </div>
             <p className="text-xs text-muted-foreground">Funciona con el ordenador apagado.</p>
           </Paso>
 
           <Paso n={5} titulo="Comprueba que funciona" hecho={empresa.hoy.chats > 0 && empresa.hoy.evaluados === empresa.hoy.chats}>
-            <p className="text-sm">
+            <p>
               {empresa.hoy.chats === 0 ? 'Hoy no hay chats pendientes en esta empresa.'
                 : <><b>{empresa.hoy.evaluados} de {empresa.hoy.chats}</b> chats de hoy tienen ya su pendiente escrito por la IA.</>}
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-muted-foreground">
               {empresa.ultima ? `Última vez que Claude guardó algo: ${cuando(empresa.ultima)}.` : 'Claude todavía no ha guardado nada en esta empresa.'}
             </p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={SECUNDARIO} onClick={cargar}>Volver a comprobar</button>
-              <Link to="/leads/cola?seguimiento=1" className={SECUNDARIO}>Ver mi Cola del día</Link>
+              <Button type="button" variant="outline" onClick={cargar}>Volver a comprobar</Button>
+              <Button asChild variant="outline"><Link to="/leads/cola?seguimiento=1">Ver mi Cola del día</Link></Button>
             </div>
           </Paso>
 
           <QuienLoHaPedido empresaId={empresa.id} nombre={empresa.nombre} recargar={estado} />
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }
