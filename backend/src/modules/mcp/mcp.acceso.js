@@ -147,7 +147,7 @@ export function acotarProyectos(ambito, { proyecto_id, sociedad_id } = {}) {
   }
 
   if (!ids.length) {
-    throw new AppError('No tienes ningun campus asignado en el CRM.', 403, 'MCP_SIN_PROYECTOS');
+    throw new AppError('No tienes ningún campus asignado en el CRM.', 403, 'MCP_SIN_PROYECTOS');
   }
   return ids;
 }

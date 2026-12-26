@@ -23,7 +23,7 @@ export async function unreadCount(req, res, next) {
 export async function markRead(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const result = await service.markRead(id, req.user.userId);
     res.json({ success: true, data: result });
   } catch (err) { next(err); }

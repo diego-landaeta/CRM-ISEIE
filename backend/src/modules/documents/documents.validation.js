@@ -5,7 +5,7 @@ const docTypeSchema = z.enum(['invoice', 'certificate'], {
 });
 
 // projectId puede llegar como string en query y como number en body — coercionamos.
-const projectIdSchema = z.coerce.number().int().positive('projectId invalido');
+const projectIdSchema = z.coerce.number().int().positive('projectId no válido');
 
 // Generate: el `data` interior es libre (varia entre invoice y certificate); aqui
 // solo validamos los campos de control + tipo.

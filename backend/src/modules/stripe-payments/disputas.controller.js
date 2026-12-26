@@ -34,7 +34,7 @@ async function ambito(req) {
 export async function listar(req, res, next) {
   try {
     const f = filtros.safeParse(req.query);
-    if (!f.success) throw new AppError('Filtro no valido', 400, 'VALIDATION_ERROR');
+    if (!f.success) throw new AppError('Filtro no válido', 400, 'VALIDATION_ERROR');
     const { estado, dias, desde = null, hasta = null } = f.data;
     const a = await ambito(req);
     // El resumen de arriba cuenta las abiertas del periodo elegido.
@@ -97,7 +97,7 @@ const cambios = z.object({
 export async function gestionar(req, res, next) {
   try {
     const p = cambios.safeParse(req.body || {});
-    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no validos', 400, 'VALIDATION_ERROR');
+    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no válidos', 400, 'VALIDATION_ERROR');
     const d = await disputaDelAmbito(req);
     const quien = req.user.userId;
     const { responsableId, respondida } = p.data;
@@ -126,7 +126,7 @@ const notaNueva = z.object({ texto: z.string().trim().min(1, 'Escribe la nota').
 export async function anotar(req, res, next) {
   try {
     const p = notaNueva.safeParse(req.body || {});
-    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no validos', 400, 'VALIDATION_ERROR');
+    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no válidos', 400, 'VALIDATION_ERROR');
     const d = await disputaDelAmbito(req);
     await model.anotar(d.id, req.user.userId, 'nota', p.data.texto);
     req.params.id = String(d.id);
@@ -136,7 +136,7 @@ export async function anotar(req, res, next) {
 
 /* ─── A quien mas va el correo (direccion) ───────────────────────────────── */
 
-const correoValido = z.string().trim().toLowerCase().email('Hay un correo que no es valido');
+const correoValido = z.string().trim().toLowerCase().email('Hay un correo que no es válido');
 const ajustesNuevos = z.object({ correos: z.array(correoValido).max(20, 'Como mucho 20 correos') });
 
 function ajustesParaPantalla(a) {
@@ -160,7 +160,7 @@ export async function verAjustes(req, res, next) {
 export async function guardarAjustes(req, res, next) {
   try {
     const p = ajustesNuevos.safeParse(req.body || {});
-    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no validos', 400, 'VALIDATION_ERROR');
+    if (!p.success) throw new AppError(p.error.issues[0]?.message || 'Datos no válidos', 400, 'VALIDATION_ERROR');
     const correos = [...new Set(p.data.correos)];
     res.json({ success: true, data: ajustesParaPantalla(await model.guardarAjustes(correos, req.user.userId)) });
   } catch (e) { next(e); }

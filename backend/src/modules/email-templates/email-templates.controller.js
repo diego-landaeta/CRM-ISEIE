@@ -70,7 +70,7 @@ const previewSchema = z.object({ leadId: z.number().int().positive().optional() 
 export async function preview(req, res, next) {
   try {
     const parsed = previewSchema.safeParse(req.body);
-    if (!parsed.success) throw new AppError('leadId invalido', 400, 'VALIDATION_ERROR');
+    if (!parsed.success) throw new AppError('leadId no válido', 400, 'VALIDATION_ERROR');
     const tpl = await Service.getById(Number(req.params.id), req.projectId);
 
     // Construir contexto. Si hay leadId real, lo cargamos; si no, datos demo.

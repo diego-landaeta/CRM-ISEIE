@@ -81,7 +81,7 @@ async function validarFechaNoAnteriorAlLead(leadId, fechaConversion) {
     throw new AppError(
       `La fecha de la venta (${dia(venta)}) es anterior a la fecha de entrada del prospecto ` +
       `(${dia(alta)}). Revisa la fecha del pago. Si la correcta es la de la venta, ` +
-      `la que esta mal es la de entrada: avisa a soporte para que la corrijan.`,
+      `la que está mal es la de entrada: avisa a soporte para que la corrijan.`,
       400, 'FECHA_ANTERIOR_AL_LEAD'
     );
   }
@@ -361,7 +361,7 @@ function autoInvoiceDeSiempre(conversionId, userId = null, paymentInfo = null) {
 
 export async function getById(id) {
   const conversion = await conversionModel.findById(id);
-  if (!conversion) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (!conversion) throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
   return conversion;
 }
 
@@ -379,7 +379,7 @@ export async function list(filters) {
 
 export async function update(id, fields) {
   const existing = await conversionModel.findById(id);
-  if (!existing) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (!existing) throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
 
   // Si cambian importe_total, no puede ser menor a importe_pagado
   if (fields.importe_total !== undefined && fields.importe_total < Number(existing.importe_pagado)) {
@@ -400,7 +400,7 @@ export async function addPayment(conversionId, data, { userId = null } = {}) {
   const { permitir_duplicado, ...pago } = data || {};
   const result = await conversionModel.addPayment(conversionId, pago,
     { allowDuplicate: !!permitir_duplicado, manual: true });
-  if (result.error === 'NOT_FOUND') throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (result.error === 'NOT_FOUND') throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
   if (result.error === 'OVERPAY') throw new AppError('El importe excede el pendiente', 400, 'OVERPAY');
   if (result.error === 'DUPLICATE') {
     const d = result.existing;
@@ -479,7 +479,7 @@ export async function unpayInstallment(instId, { userId = null, ip = null } = {}
 
 export async function remove(id, { reason, motivo, userId } = {}) {
   const existing = await conversionModel.findById(id);
-  if (!existing) throw new AppError('Conversion no encontrada', 404, 'CONVERSION_NOT_FOUND');
+  if (!existing) throw new AppError('Conversión no encontrada', 404, 'CONVERSION_NOT_FOUND');
 
   // Con facturas sin anular o comisiones ya pagadas no se borra (CRM-ISEIE#862): se
   // mira antes, para contestar pronto. Lo que manda es la comprobación del
@@ -511,7 +511,7 @@ export async function remove(id, { reason, motivo, userId } = {}) {
   }
 
   await devolverEstadoSiNoQuedanVentas(existing.lead_id, userId);
-  return { message: 'Conversion eliminada', reason, motivo };
+  return { message: 'Conversión eliminada', reason, motivo };
 }
 
 /*

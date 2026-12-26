@@ -165,7 +165,7 @@ export async function create(data) {
           `INSERT INTO conversion_items
             (conversion_id, product_id, descripcion, cantidad, precio_unitario, subtotal, orden)
            VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [conversion.id, it.product_id || null, it.descripcion || 'Item sin descripcion',
+          [conversion.id, it.product_id || null, it.descripcion || 'Artículo sin descripción',
            cant, precio, subt, i]
         );
       }

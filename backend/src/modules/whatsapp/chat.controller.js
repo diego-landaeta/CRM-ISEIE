@@ -92,12 +92,12 @@ export async function usuarioObjetivo(req) {
             ) AS comparten
        FROM users u WHERE u.id = $2`, [propio, pedido]);
   const u = rows[0];
-  if (!u || !u.active) throw new AppError('Esa persona no existe o esta desactivada', 404, 'NO_EXISTE');
+  if (!u || !u.active) throw new AppError('Esa persona no existe o está desactivada', 404, 'NO_EXISTE');
   if (req.user.role !== 'superadmin' && !u.comparten) {
-    throw new AppError('Esa persona no esta en tus proyectos', 403, 'FUERA_DE_TUS_PROYECTOS');
+    throw new AppError('Esa persona no está en tus proyectos', 403, 'FUERA_DE_TUS_PROYECTOS');
   }
   if (!dentroDelAlcance(await alcanceDeLider(req.user), pedido)) {
-    throw new AppError('Esa persona no esta en tu equipo', 403, 'FUERA_DE_TU_EQUIPO');
+    throw new AppError('Esa persona no está en tu equipo', 403, 'FUERA_DE_TU_EQUIPO');
   }
   // Y el candado del rol, AQUI tambien. Que la lista lo diga no basta: sin esto,
   // quien acertara el `usuarioId` de un tutor trabajaria sobre su sesion aunque
@@ -136,10 +136,10 @@ const instanciaObjetivo = async (req) => evolution.instanciaDe(await usuarioObje
  * no «no tienes permiso» a proposito: lo segundo confirma que ese chat existe.
  */
 async function miConversacion(req, id) {
-  if (!Number.isInteger(id)) throw new AppError('Conversacion no encontrada', 404, 'NOT_FOUND');
+  if (!Number.isInteger(id)) throw new AppError('Conversación no encontrada', 404, 'NOT_FOUND');
   const conv = await model.porId(id);
   if (!conv || conv.instancia !== await instanciaObjetivo(req)) {
-    throw new AppError('Conversacion no encontrada', 404, 'NOT_FOUND');
+    throw new AppError('Conversación no encontrada', 404, 'NOT_FOUND');
   }
   return conv;
 }
@@ -388,7 +388,7 @@ export async function chat(req, res, next) {
 export async function enviar(req, res, next) {
   try {
     const texto = String(req.body?.texto || '').trim();
-    if (!texto) throw new AppError('El mensaje esta vacio', 400, 'VACIO');
+    if (!texto) throw new AppError('El mensaje está vacío', 400, 'VACIO');
     if (texto.length > 4000) throw new AppError('El mensaje es demasiado largo', 400, 'MUY_LARGO');
     const conv = await miConversacion(req, parseInt(req.params.id));
     // A que mensaje se responde. Se comprueba que es de ESTA conversacion: sin
@@ -420,13 +420,13 @@ export async function abrirChat(req, res, next) {
     if (leadId) {
       const l = await model.leadPorId(parseInt(leadId));
       if (!l) throw new AppError('Prospecto no encontrado', 404, 'NOT_FOUND');
-      if (!l.telefono) throw new AppError('Ese prospecto no tiene telefono', 400, 'SIN_TELEFONO');
+      if (!l.telefono) throw new AppError('Ese prospecto no tiene teléfono', 400, 'SIN_TELEFONO');
       tel = l.telefono;
     }
-    if (!tel) throw new AppError('Hace falta un prospecto o un telefono', 400, 'FALTA_DESTINO');
+    if (!tel) throw new AppError('Hace falta un prospecto o un teléfono', 400, 'FALTA_DESTINO');
 
     const digitos = String(tel).replace(/[^0-9]/g, '');
-    if (digitos.length < 9) throw new AppError('Ese telefono no es valido', 400, 'TELEFONO_INVALIDO');
+    if (digitos.length < 9) throw new AppError('Ese teléfono no es válido', 400, 'TELEFONO_INVALIDO');
 
     const instancia = await instanciaObjetivo(req);
 
@@ -443,7 +443,7 @@ export async function abrirChat(req, res, next) {
     const { existe, jid: jidBueno } = await evolution.comprobarNumero(digitos, instancia);
     if (existe === false) {
       throw new AppError(
-        `No hay ninguna cuenta de WhatsApp con el numero ${digitos}. Revisa el prefijo del pais: si tu pais usa un 0 delante al marcar dentro, ese 0 no va.`,
+        `No hay ninguna cuenta de WhatsApp con el número ${digitos}. Revisa el prefijo del país: si tu país usa un 0 delante al marcar dentro, ese 0 no va.`,
         404, 'NO_ESTA_EN_WHATSAPP'
       );
     }
@@ -510,7 +510,7 @@ export async function ficha(req, res, next) {
 // POST /api/whatsapp/chats/:id/adjunto  (multipart: archivo, pie)
 export async function adjunto(req, res, next) {
   try {
-    if (!req.file) throw new AppError('No llego ningun archivo', 400, 'SIN_ARCHIVO');
+    if (!req.file) throw new AppError('No llegó ningún archivo', 400, 'SIN_ARCHIVO');
     const conv = await miConversacion(req, parseInt(req.params.id));
     const fila = await servicio.enviarAdjunto({
       conversacionId: conv.id,
@@ -541,7 +541,7 @@ export async function verMedia(req, res, next) {
     // se ha comprobado que es tuyo: nadie recibe nunca la direccion firmada de
     // un adjunto ajeno, aunque acierte el numero del mensaje.
     if (!firma.valida(id, req.query.c, req.query.f)) {
-      throw new AppError('Enlace caducado o invalido', 403, 'FIRMA_INVALIDA');
+      throw new AppError('Enlace caducado o no válido', 403, 'FIRMA_INVALIDA');
     }
     const m = await model.mensajeConAdjunto(id);
     if (!m) throw new AppError('Adjunto no encontrado', 404, 'NOT_FOUND');
@@ -685,7 +685,7 @@ export async function registrarLlamada(req, res, next) {
           // Lo que de verdad ha pasado: se pulso el boton. El CRM no marca ni
           // sabe si hubo conversacion, y afirmarlo en la ficha de un cliente
           // —que es donde se decide si volver a llamar— seria mentir.
-          nota: 'Pidio llamar a este numero desde el CRM',
+          nota: 'Pidió llamar a este número desde el CRM',
           userId: req.user.userId,
           fecha: fila.ts,
         });
@@ -798,7 +798,7 @@ export async function guardarRespuestaLlamada(req, res, next) {
     // que lo que falta es conectar su WhatsApp.
     if (!r.ok) {
       throw new AppError(
-        'Tu WhatsApp no esta conectado ahora mismo, asi que esto no se puede cambiar. Enlazalo y vuelve a intentarlo.',
+        'Tu WhatsApp no está conectado ahora mismo, así que esto no se puede cambiar. Enlázalo y vuelve a intentarlo.',
         409, 'WHATSAPP_DESCONECTADO',
       );
     }
@@ -893,7 +893,7 @@ export async function desconectar(req, res, next) {
     // sesion de otro desde aqui: eso es el WhatsApp personal de esa persona.
     const instancia = await instanciaObjetivo(req);
     const r = await evolution.cerrarSesion(instancia);
-    if (!r.ok) throw new AppError('No se pudo cerrar la sesion en WhatsApp', 502, 'SIN_CERRAR');
+    if (!r.ok) throw new AppError('No se pudo cerrar la sesión en WhatsApp', 502, 'SIN_CERRAR');
 
     // Y lo guardado en el CRM, solo si se pide.
     //
@@ -998,8 +998,8 @@ export async function conexion(req, res, next) {
         topeAdjuntoBytes: TOPE_WHATSAPP_BYTES,
         grupos: politica.seAceptanGrupos(),
         motivo: process.env.NODE_ENV === 'production'
-          ? 'WhatsApp no esta disponible ahora mismo. Avisa a quien lleva el CRM.'
-          : 'WhatsApp todavia no esta disponible en este entorno de pruebas. En produccion funciona con normalidad.',
+          ? 'WhatsApp no está disponible ahora mismo. Avisa a quien lleva el CRM.'
+          : 'WhatsApp todavía no está disponible en este entorno de pruebas. En producción funciona con normalidad.',
       }});
     }
     const instancia = await instanciaObjetivo(req);
@@ -1090,7 +1090,7 @@ export async function emparejar(req, res, next) {
     // lo que trae puesto. Lo fija `whatsappConsentimiento.test.js`.
     if (req.body?.enterado !== true) {
       throw new AppError(
-        'Hay que leer y aceptar el aviso antes de enlazar un numero',
+        'Hay que leer y aceptar el aviso antes de enlazar un número',
         400, 'FALTA_CONSENTIMIENTO'
       );
     }
@@ -1143,7 +1143,7 @@ export async function emparejar(req, res, next) {
     if (!r?.ok) {
       logger.warn({ error: ultimo, instancia }, 'WhatsApp: no se pudo obtener el codigo QR');
       throw new AppError(
-        'WhatsApp no ha dado el codigo. Vuelve a pulsar en unos segundos; si sigue igual, el servicio de WhatsApp del servidor esta caido.',
+        'WhatsApp no ha dado el código. Vuelve a pulsar en unos segundos; si sigue igual, el servicio de WhatsApp del servidor está caído.',
         502, 'SIN_QR'
       );
     }
@@ -1462,7 +1462,7 @@ export async function reenviar(req, res, next) {
 export async function editarMensaje(req, res, next) {
   try {
     const texto = String(req.body?.texto ?? '').trim();
-    if (!texto) throw new AppError('El mensaje no puede quedar vacio', 400, 'TEXTO_VACIO');
+    if (!texto) throw new AppError('El mensaje no puede quedar vacío', 400, 'TEXTO_VACIO');
     if (texto.length > 4096) throw new AppError('Ese texto es demasiado largo', 400, 'TEXTO_LARGO');
 
     const conversacionId = parseInt(req.body?.conversacionId, 10);

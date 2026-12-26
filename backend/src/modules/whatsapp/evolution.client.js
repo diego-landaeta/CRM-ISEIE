@@ -87,7 +87,7 @@ async function pedir(ruta, { metodo = 'GET', cuerpo = null, esperaMs = 15000 } =
   if (!configurado()) {
     // Este texto puede acabar en pantalla, asi que no nombra variables. El
     // detalle de cual falta ya se registra en el arranque y en /conexion.
-    return { ok: false, error: 'WhatsApp no esta disponible en este entorno' };
+    return { ok: false, error: 'WhatsApp no está disponible en este entorno' };
   }
   try {
     const r = await fetch(`${BASE}${ruta}`, {
@@ -440,7 +440,7 @@ export async function ajustes(nombre = INSTANCIA) {
 export async function guardarAjustes(nombre = INSTANCIA, cambios = {}) {
   const actuales = await ajustes(nombre);
   if (actuales === null) {
-    return { ok: false, error: 'No se pudieron leer los ajustes de la sesion' };
+    return { ok: false, error: 'No se pudieron leer los ajustes de la sesión' };
   }
   const r = await pedir(`/settings/set/${nombre}`, {
     metodo: 'POST',
@@ -665,7 +665,7 @@ export async function ponerEtiqueta(jid, waIdEtiqueta, accion = 'add', nombre = 
     return { ok: false, motivo: 'A un grupo no se le pueden poner etiquetas de WhatsApp.' };
   }
   const numero = destino.split('@')[0].replace(/[^0-9]/g, '');
-  if (!numero) return { ok: false, motivo: 'Sin numero al que ponersela.' };
+  if (!numero) return { ok: false, motivo: 'Sin número al que ponérsela.' };
 
   const r = await pedir(`/label/handleLabel/${nombre}`, {
     metodo: 'POST',

@@ -188,7 +188,7 @@ export async function filas(req, res, next) {
 export async function getById(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const conv = await conversionService.getById(id);
     res.json({ success: true, data: conv });
   } catch (err) { next(err); }
@@ -197,7 +197,7 @@ export async function getById(req, res, next) {
 export async function listByLead(req, res, next) {
   try {
     const leadId = parseInt(req.params.leadId);
-    if (isNaN(leadId)) throw new AppError('leadId invalido', 400, 'INVALID_ID');
+    if (isNaN(leadId)) throw new AppError('leadId no válido', 400, 'INVALID_ID');
     const conversions = await conversionService.listByLead(leadId);
     res.json({ success: true, data: conversions });
   } catch (err) { next(err); }
@@ -206,7 +206,7 @@ export async function listByLead(req, res, next) {
 export async function update(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = updateConversionSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     // Quitar la fecha de inicio de una venta con curso de Moodle, no (gemela de CRM#1036).
@@ -219,7 +219,7 @@ export async function update(req, res, next) {
 export async function addPayment(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = createPaymentSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     const result = await conversionService.addPayment(id, parsed.data, { userId: req.user.userId });
@@ -230,7 +230,7 @@ export async function addPayment(req, res, next) {
 export async function removePayment(req, res, next) {
   try {
     const paymentId = parseInt(req.params.paymentId);
-    if (isNaN(paymentId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(paymentId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     // RBAC: gestor solo puede borrar pagos de leads asignados a él.
     const alcance = await alcanceComercial(req.user);
     if (alcance) {
@@ -251,7 +251,7 @@ const DELETE_REASONS = ['duplicada', 'error_carga', 'anulacion_cliente', 'otro']
 export async function remove(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const reason = String(req.body?.reason || '').toLowerCase().trim();
     const motivo = req.body?.motivo ? String(req.body.motivo).trim() : null;
     if (!DELETE_REASONS.includes(reason)) {

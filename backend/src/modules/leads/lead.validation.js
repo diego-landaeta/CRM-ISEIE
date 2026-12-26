@@ -4,7 +4,7 @@ import { leerFiltroPais } from './pais.js';
 export const webhookLeadSchema = z.object({
   nombre: z.string().min(1, 'Nombre requerido').max(200),
   // Email opcional: Make ya filtra spam y a veces el lead llega sólo por WhatsApp/telefono
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).optional().or(z.literal('')),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).optional().or(z.literal('')),
   telefono: z.string().max(50).optional(),
   // Quien se contacta por usuario y no da numero. Convive con el telefono.
   whatsapp_usuario: z.string().max(120).optional().or(z.literal('')),
@@ -197,7 +197,7 @@ export const createLeadManualSchema = z.object({
   project_id: z.number().int().positive('project_id requerido'),
   nombre: z.string().min(1, 'Nombre requerido').max(200),
   // Email opcional ahora (un lead puede venir solo por WhatsApp con teléfono)
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).optional().nullable().or(z.literal('')),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).optional().nullable().or(z.literal('')),
   telefono: z.string().max(50).optional().nullable().or(z.literal('')),
   whatsapp_usuario: z.string().max(120).optional().nullable().or(z.literal('')),
   producto_interes_id: z.number().int().positive().optional().nullable(),
@@ -215,8 +215,8 @@ export const createLeadManualSchema = z.object({
 );
 
 export const updateLeadSchema = z.object({
-  nombre: z.string().min(1, 'Nombre no puede estar vacio').max(200).optional(),
-  email: z.string().email('Email invalido').transform((v) => v.toLowerCase().trim()).nullable().optional().or(z.literal('')),
+  nombre: z.string().min(1, 'Nombre no puede estar vacío').max(200).optional(),
+  email: z.string().email('Email no válido').transform((v) => v.toLowerCase().trim()).nullable().optional().or(z.literal('')),
   telefono: z.string().max(50).nullable().optional(),
   notas: z.string().max(2000).nullable().optional(),
   producto_interes_id: z.number().int().positive().nullable().optional(),

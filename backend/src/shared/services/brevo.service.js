@@ -584,7 +584,7 @@ export async function sendTicketNuevoEmail({ ticket, autor }) {
       </p>
       ${campo('Que pasa', ticket.description)}
       ${campo('Pasos para reproducirlo', ticket.steps)}
-      ${campo('Que deberia pasar', ticket.expected)}
+      ${campo('Qué debería pasar', ticket.expected)}
       ${campo('Que pasa en su lugar', ticket.actual)}
       ${campo('Por que importa', ticket.whyItMatters)}
       ${ticket.url ? `<p style="margin:10px 0; font-size:13px;"><strong>Donde</strong><br><code style="background:#f3f4f6; padding:3px 6px; border-radius:4px; word-break:break-all;">${e(ticket.url)}</code></p>` : ''}

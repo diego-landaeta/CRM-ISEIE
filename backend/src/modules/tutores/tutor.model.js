@@ -444,7 +444,7 @@ export async function crearColaboracionEnOtroCampus({
     if (choques.length) {
       const c = choques[0];
       throw new AppError(
-        `Ya hay una colaboracion suya en esa formacion del ${String(c.vigente_desde).slice(0, 10)}`
+        `Ya hay una colaboración suya en esa formación del ${String(c.vigente_desde).slice(0, 10)}`
         + `${c.vigente_hasta ? ' al ' + String(c.vigente_hasta).slice(0, 10) : ' en adelante'}.`
         + ' Ciérrala antes de abrir otra.',
         409, 'SOLAPE'

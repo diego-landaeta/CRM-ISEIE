@@ -30,7 +30,7 @@ const crearTicketLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `ticket-nuevo-${req.user?.userId || 'anon'}`,
-  message: { success: false, error: 'Has abierto muchos tickets seguidos. Intentalo de nuevo en un rato.', code: 'RATE_LIMITED' },
+  message: { success: false, error: 'Has abierto muchos tickets seguidos. Inténtalo de nuevo en un rato.', code: 'RATE_LIMITED' },
 });
 router.post('/', crearTicketLimiter, ctrl.crear);
 
@@ -52,7 +52,7 @@ const pedirAccesoLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => `acceso-nuevo-${req.user?.userId || 'anon'}`,
-  message: { success: false, error: 'Has pedido muchos accesos seguidos. Intentalo de nuevo en un rato.', code: 'RATE_LIMITED' },
+  message: { success: false, error: 'Has pedido muchos accesos seguidos. Inténtalo de nuevo en un rato.', code: 'RATE_LIMITED' },
 });
 router.post('/accesos', puede('accesos.pedir'), pedirAccesoLimiter, ctrl.pedirAcceso);
 router.get('/accesos', puede('accesos.view'), ctrl.listarAccesos);

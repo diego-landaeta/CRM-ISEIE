@@ -56,7 +56,7 @@ export async function listAvailability(req, res, next) {
 export async function setAvailability(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = toggleSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     const { is_available, motivo } = parsed.data;
@@ -95,7 +95,7 @@ export async function setAvailability(req, res, next) {
 export async function setYaNoTrabaja(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = departureSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
 
@@ -140,7 +140,7 @@ export async function listYaNoTrabajan(req, res, next) {
 export async function listBlocks(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     await exigirPersonaDeSusCampus(req, id);
     const { rows } = await query(
       `SELECT id, user_id, fecha_inicio, fecha_fin, motivo, created_at,
@@ -158,7 +158,7 @@ export async function listBlocks(req, res, next) {
 export async function createBlock(req, res, next) {
   try {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(id)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const parsed = blockSchema.safeParse(req.body);
     if (!parsed.success) throw new AppError(parsed.error.errors[0].message, 400, 'VALIDATION_ERROR');
     const { fecha_inicio, fecha_fin, motivo } = parsed.data;
@@ -177,7 +177,7 @@ export async function createBlock(req, res, next) {
 export async function deleteBlock(req, res, next) {
   try {
     const blockId = parseInt(req.params.blockId);
-    if (isNaN(blockId)) throw new AppError('ID invalido', 400, 'INVALID_ID');
+    if (isNaN(blockId)) throw new AppError('ID no válido', 400, 'INVALID_ID');
     const { rowCount } = await query(`DELETE FROM user_availability_blocks WHERE id = $1`, [blockId]);
     if (rowCount === 0) throw new AppError('Bloque no encontrado', 404, 'BLOCK_NOT_FOUND');
     res.json({ success: true });

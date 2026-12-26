@@ -55,7 +55,7 @@ export function validatePdfMagicBytes(req, _res, next) {
 
   const header = req.file.buffer.subarray(0, 4);
   if (!header.equals(PDF_MAGIC_BYTES)) {
-    return next(new AppError('El archivo no es un PDF valido', 400, 'INVALID_FILE_TYPE'));
+    return next(new AppError('El archivo no es un PDF válido', 400, 'INVALID_FILE_TYPE'));
   }
 
   next();

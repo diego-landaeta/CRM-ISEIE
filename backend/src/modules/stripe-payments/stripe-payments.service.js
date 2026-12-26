@@ -500,8 +500,8 @@ async function enlazarSiSePuede(projectId, payment, dbRow, { compraDirecta = fal
         ? `Link de pago cobrado: ${euros} € de ${ficha.nombre || destino.email || 'tu cliente'}`
         : `Cuota cobrada sola por Stripe: ${euros} € de ${ficha.nombre || destino.email || 'tu cliente'}`,
       message: destino.link
-        ? ('Se ha registrado solo en su venta, a tu nombre.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya esta emitida.` : ' Queda en la cola de facturacion.'))
-        : ('Se ha registrado solo en su venta y ha saldado su cuota.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya esta emitida.` : ' Queda en la cola de facturacion.')),
+        ? ('Se ha registrado solo en su venta, a tu nombre.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya está emitida.` : ' Queda en la cola de facturacion.'))
+        : ('Se ha registrado solo en su venta y ha saldado su cuota.' + (facturaStripe ? ` Su factura ${facturaStripe.codigo || ''} ya está emitida.` : ' Queda en la cola de facturacion.')),
       link_path: `/leads/${ficha.id}`,
       metadata: { lead_id: ficha.id, conversion_id: conv.id, stripe_id: payment.stripe_id, ...(destino.link ? { payment_link_id: destino.link.id } : {}) },
     }).catch(() => {});
