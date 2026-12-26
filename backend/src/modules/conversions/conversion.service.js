@@ -88,6 +88,22 @@ async function validarFechaNoAnteriorAlLead(leadId, fechaConversion) {
 }
 
 /**
+ * Con id del catálogo, el programa de la venta se llama como el catálogo (#160).
+ * El id manda sobre el texto, siempre: el texto es lo que alguien tecleó (o lo
+ * que ya había), el id es lo que se eligió de una lista. Se busca solo por el
+ * id: filtrando por campus, un producto de otro campus dejaba el texto malo.
+ */
+async function ponerNombreDelCatalogo(venta) {
+  if (!venta.producto_contratado_id) return;
+  try {
+    const { rows } = await query('SELECT nombre FROM products WHERE id = $1', [venta.producto_contratado_id]);
+    if (rows[0]?.nombre) venta.producto_contratado = rows[0].nombre;
+  } catch (err) {
+    logger.warn({ err: err.message }, 'nombre del producto por id fallo (no bloqueante)');
+  }
+}
+
+/**
  * Alta de una venta.
  *
  * `opciones.repetida` (CRM#898): quien llama ya buscó la venta repetida y
@@ -155,22 +171,10 @@ export async function create(data, userId, opciones = {}) {
     cuando el id ya viene puesto no se ejecuta: el texto se quedaba tal cual.
     Resultado, toda venta registrada desde el formulario guardaba al cliente
     como producto, y la lista de Ventas enseñaba «Pedro Sanchez» en la columna
-    de programa.
-
-    El id manda sobre el texto libre, siempre: el texto es lo que alguien
-    tecleo, el id es lo que eligio de una lista.
+    de programa. (`createSale` ya no manda al cliente; esto se queda para
+    quien llame con un id y otro texto.)
   */
-  if (data.producto_contratado_id) {
-    try {
-      const { rows } = await query(
-        `SELECT nombre FROM products WHERE id = $1 AND project_id = $2`,
-        [data.producto_contratado_id, data.project_id]
-      );
-      if (rows[0]?.nombre) data.producto_contratado = rows[0].nombre;
-    } catch (err) {
-      logger.warn({ err: err.message }, 'nombre del producto por id fallo (no bloqueante)');
-    }
-  }
+  await ponerNombreDelCatalogo(data);
 
   // EL MISMO ALUMNO YA TIENE ESTE PROGRAMA (CRM#898): 409 con la venta que
   // existe, para apuntar ahí el cobro en vez de crear otra.
@@ -381,6 +385,10 @@ export async function update(id, fields) {
   if (fields.importe_total !== undefined && fields.importe_total < Number(existing.importe_pagado)) {
     throw new AppError('importe_total no puede ser menor a importe_pagado', 400, 'INVALID_TOTAL');
   }
+
+  // «Atar» en Ventas sin formación manda solo el id: sin esto la venta quedaba
+  // atada al curso y con el texto de antes (#160).
+  await ponerNombreDelCatalogo(fields);
 
   const updated = await conversionModel.update(id, fields);
   if (!updated) throw new AppError('No se actualizo', 400, 'NO_FIELDS');
