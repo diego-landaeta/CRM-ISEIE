@@ -78,6 +78,6 @@ describe('Siguientes acciones', () => {
     const nombres = screen.getAllByText(/^(Para pasado mañana|Vencido hace tres|Para hoy|Sin recordatorio)$/)
       .map((e) => e.textContent);
     expect(nombres).toEqual(['Vencido hace tres', 'Para hoy', 'Para pasado mañana']);
-    expect(screen.getByText('vencido hace 3d')).toBeInTheDocument();
+    expect(screen.getByText('Vencido hace 3d')).toBeInTheDocument();
   });
 });

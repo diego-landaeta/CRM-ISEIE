@@ -106,9 +106,9 @@ export default function ActividadDeHoy(
                   </span>
                   <span className="min-w-0 flex-1 text-sm">
                     {e.texto}
-                    {mostrarProyecto && <span className="ml-1.5 text-[11px] text-muted-foreground">· {e.proyecto}</span>}
+                    {mostrarProyecto && <span className="ml-1.5 text-xs text-muted-foreground">· {e.proyecto}</span>}
                   </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{hora(e.fecha)}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{hora(e.fecha)}</span>
                 </button>
               </li>
             );

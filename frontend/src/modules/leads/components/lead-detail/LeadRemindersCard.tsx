@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { CalendarCheck, Check } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
+import { Check } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import type { Reminder } from '@/shared/types';
@@ -25,7 +25,7 @@ export default function LeadRemindersCard({ reminders, onOpen, onComplete }: Lea
     <div className="bg-card p-5 rounded-lg border border-border">
       <div className="flex items-center justify-between mb-4">
         <h3 className="font-semibold flex items-center gap-2">
-          <CalendarCheck size={16} weight="regular" /> Recordatorios ({reminders.length})
+          Recordatorios ({reminders.length})
         </h3>
         <button onClick={onOpen} className="text-xs font-semibold text-primary hover:underline">
           + Nuevo recordatorio
@@ -40,24 +40,24 @@ export default function LeadRemindersCard({ reminders, onOpen, onComplete }: Lea
               key={rem.id}
               className={`p-4 rounded-md border ${
                 rem.completado
-                  ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
-                  : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800'
+                  ? 'bg-success-soft border-success/30'
+                  : 'bg-warning-soft border-warning/30'
               }`}
             >
               <div className="flex items-center justify-between mb-1.5">
-                <span className={`text-[11px] font-medium ${rem.completado ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}>
+                <span className={`text-xs font-medium ${rem.completado ? 'text-success-soft-foreground' : 'text-warning-soft-foreground'}`}>
                   {rem.completado ? 'Completado' : 'Pendiente'}
                 </span>
-                <span className="text-[11px] text-muted-foreground font-semibold">
+                <span className="text-xs text-muted-foreground font-semibold">
                   {rem.fecha_recordatorio ? (soloFecha(rem.fecha_recordatorio)?.toLocaleDateString('es-ES') ?? '') : ''}
                 </span>
               </div>
-              {rem.nota && <p className="text-[13px]">{rem.nota}</p>}
-              {rem.created_by_nombre && <p className="text-[11px] text-muted-foreground mt-1">Por {rem.created_by_nombre}</p>}
+              {rem.nota && <p className="text-sm">{rem.nota}</p>}
+              {rem.created_by_nombre && <p className="text-xs text-muted-foreground mt-1">Por {rem.created_by_nombre}</p>}
               {!rem.completado && (
                 <button
                   onClick={() => handleComplete(rem.id)}
-                  className="mt-2 text-xs font-semibold text-emerald-600 hover:underline flex items-center gap-1"
+                  className="mt-2 text-xs font-semibold text-success-soft-foreground hover:underline flex items-center gap-1"
                 >
                   <Check size={12} weight="bold" /> Marcar como completado
                 </button>
@@ -74,12 +74,16 @@ interface ReminderDialogProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (fecha: string, nota: string) => Promise<void> | void;
+  /** La nota con la que se abre: la de lo que se pospone (CLICK-PATH-002). */
+  notaInicial?: string;
 }
 
-export function ReminderDialog({ open, onClose, onSubmit }: ReminderDialogProps) {
+export function ReminderDialog({ open, onClose, onSubmit, notaInicial = '' }: ReminderDialogProps) {
   const [fecha, setFecha] = useState('');
   const [nota, setNota] = useState('');
   const [loading, setLoading] = useState(false);
+  // Cada vez que se abre, con su nota: la de lo que se pospone o en blanco.
+  useEffect(() => { if (open) setNota(notaInicial); }, [open, notaInicial]);
 
   if (!open) return null;
 
@@ -103,7 +107,7 @@ export function ReminderDialog({ open, onClose, onSubmit }: ReminderDialogProps)
   return (
     <Portal>
       <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
         <div className="relative bg-card rounded-lg border border-border shadow-[0_20px_25px_-5px_rgb(0_0_0/0.1)] w-full max-w-md p-6">
           <h2 className="text-lg font-semibold mb-1">Programar recordatorio</h2>
           <p className="text-muted-foreground text-sm mb-5">Establece una fecha y nota para el recordatorio</p>

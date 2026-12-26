@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   Users, Calendar, ShieldCheck, TextT, TreeStructure,
   Megaphone, FileText, PlugsConnected, Envelope, EnvelopeOpen, Lightning,
-  ListNumbers, Key, Lock, ArrowSquareOut, Plus, WarningCircle,
+  ListNumbers, Key, Lock, ArrowSquareOut, Plus,
   Wrench, X, Palette, GlobeHemisphereWest,
   CaretDown, CaretRight, ArrowCounterClockwise, Warning,
 } from '@phosphor-icons/react';
@@ -14,6 +14,12 @@ import { useConfirm } from '@/shared/components/ui/useConfirm';
 import usePermission from '@/shared/hooks/usePermission';
 import { esCuentaDeTutor } from '@/shared/lib/cuentaDeTutor';
 import Select from '@/shared/components/ui/Select';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import Persona from '@/shared/components/ui/Persona';
+import Iniciales from '@/shared/components/ui/Iniciales';
+import { Badge } from '@/shared/components/ui/badge';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Tabla } from '@/shared/components/ui/Tabla';
 import MarcaSection from './MarcaSection';
 import PaisesPorCampus from '@/modules/settings/components/PaisesPorCampus';
 import CampusPorEmpresa, { marcarVarios } from '@/shared/components/CampusPorEmpresa';
@@ -151,31 +157,17 @@ export default function SettingsPage() {
   const isAdmin = user?.role === 'superadmin' || user?.role === 'admin';
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">Configuración</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Ajustes del sistema y gestión de usuarios
-          </p>
-        </div>
-        {!isAdmin && (
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
-            <WarningCircle size={11} weight="bold" />
-            Solo lectura — necesitas rol admin
-          </span>
-        )}
-      </header>
+    <Pantalla className="pb-0">
+      <PageHeader
+        title="Ajustes"
+        subtitle="Ajustes del sistema y gestión de usuarios"
+        actions={!isAdmin && <Badge variant="aviso">Solo lectura: necesitas rol admin</Badge>}
+      />
 
-      {/* Layout: vertical nav (lateral) + content. En mobile la nav se vuelve horizontal arriba. */}
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-4 lg:gap-6">
-        {/* Nav interna */}
-        <nav
-          aria-label="Configuración"
-          className="rounded-2xl border border-border bg-card p-2 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
-        >
-          <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible">
+      {/* Menú a la izquierda (arriba y deslizable en el móvil) y, separado por una línea, lo elegido. */}
+      <div className="lg:grid lg:min-h-[calc(100dvh-8rem)] lg:grid-cols-[232px_minmax(0,1fr)]">
+        <nav aria-label="Configuración" className="border-b border-border p-2 lg:border-b-0 lg:border-r lg:p-3">
+          <div className="flex gap-0.5 overflow-x-auto sin-barra lg:flex-col lg:overflow-visible">
             {nav.map((item) => {
               const Icon = item.icon;
               const isActive = item.id === tab;
@@ -185,11 +177,11 @@ export default function SettingsPage() {
                   <Link
                     key={item.label}
                     to={item.to}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors whitespace-nowrap"
+                    className="flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    <Icon size={16} weight="duotone" className="flex-shrink-0" />
+                    <Icon size={16} className="flex-shrink-0" aria-hidden="true" />
                     <span className="flex-1 truncate">{item.label}</span>
-                    <ArrowSquareOut size={12} weight="bold" className="opacity-60 flex-shrink-0" />
+                    <ArrowSquareOut size={12} className="opacity-50 flex-shrink-0" aria-hidden="true" />
                   </Link>
                 );
               }
@@ -199,13 +191,14 @@ export default function SettingsPage() {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id)}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] transition-colors whitespace-nowrap ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm transition-colors ${
                     isActive
-                      ? 'bg-primary/10 text-primary font-semibold'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-secondary/60'
+                      ? 'bg-muted font-semibold text-foreground'
+                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
-                  <Icon size={16} weight="duotone" className="flex-shrink-0" />
+                  <Icon size={16} className="flex-shrink-0" aria-hidden="true" />
                   <span className="flex-1 truncate text-left">{item.label}</span>
                 </button>
               );
@@ -213,8 +206,7 @@ export default function SettingsPage() {
           </div>
         </nav>
 
-        {/* Content */}
-        <div className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-4 px-4 py-4 pb-8 lg:px-6 lg:py-5">
           {tab === 'users' && (
             <UsersSection isAdmin={isAdmin} />
           )}
@@ -238,7 +230,7 @@ export default function SettingsPage() {
           )}
         </div>
       </div>
-    </div>
+    </Pantalla>
   );
 }
 
@@ -246,7 +238,7 @@ function SectionHeader({ title, subtitle, action }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
+        <h2 className="text-base font-semibold">{title}</h2>
         {subtitle && <p className="text-xs text-muted-foreground mt-0.5">{subtitle}</p>}
       </div>
       {action}
@@ -254,13 +246,6 @@ function SectionHeader({ title, subtitle, action }) {
   );
 }
 
-const ROLE_BADGE = {
-  superadmin: 'bg-violet-100 text-violet-800 dark:bg-violet-950/40 dark:text-violet-300',
-  admin: 'bg-blue-100 text-blue-800 dark:bg-blue-950/40 dark:text-blue-300',
-  gestor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300',
-  soporte: 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  colaborador: 'bg-sky-100 text-sky-800 dark:bg-sky-950/40 dark:text-sky-300',
-};
 
 function UsersSection({ isAdmin }) {
   const { projects, user: me } = useAuth();
@@ -349,7 +334,7 @@ function UsersSection({ isAdmin }) {
             onClick={() => setShowInvite(true)}
             disabled={!isAdmin}
             title={!isAdmin ? 'Necesitas rol admin' : undefined}
-            className="flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus size={14} weight="bold" />
             Invitar usuario
@@ -359,9 +344,9 @@ function UsersSection({ isAdmin }) {
       />
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">Cargando…</div>
+        <div className="border-y border-border p-10 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : users.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+        <div className="border-y border-border p-10 text-center">
           <div className="w-12 h-12 rounded-lg bg-muted flex items-center justify-center mx-auto mb-3">
             <Users size={22} weight="duotone" className="text-muted-foreground" />
           </div>
@@ -374,9 +359,9 @@ function UsersSection({ isAdmin }) {
         // Con un correo largo o la pantalla estrecha, la tabla se desplaza dentro
         // de su caja y «Editar» / «Desactivar» no se cortan (#221 de MultiCRM,
         // gemela ISEIE #202).
-        <div className="rounded-2xl border border-border bg-card overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-muted/50 border-b border-border">
+        <div className="-mx-4 overflow-x-auto border-y border-border lg:-mx-6">
+          <Tabla envolver={false} className="min-w-[560px]">
+            <thead>
               <tr>
                 <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">Usuario</th>
                 <th className="px-4 py-2.5 text-left text-xs font-medium text-muted-foreground">Rol</th>
@@ -388,27 +373,15 @@ function UsersSection({ isAdmin }) {
               {users.map((u) => (
                 <tr key={u.id} className={`border-b border-border last:border-0 ${!u.active ? 'opacity-50' : ''}`}>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold shrink-0">
-                        {String(u.nombre || '?').trim().charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="font-medium truncate">{u.nombre}</div>
-                        <div className="text-xs text-muted-foreground truncate">{u.email}</div>
-                      </div>
-                    </div>
+                    <Persona nombre={u.nombre} debajo={u.email} />
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${ROLE_BADGE[u.role] || 'bg-muted'}`}>
-                      <ShieldCheck size={10} weight="bold" /> {comoSeLlama(u)}
-                    </span>
+                    <Badge variant="secondary">{comoSeLlama(u)}</Badge>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`text-[11px] font-semibold ${u.active ? 'text-emerald-600' : 'text-muted-foreground'}`}>
-                      {u.active ? 'Activo' : 'Inactivo'}
-                    </span>
+                    <Badge variant={u.active ? 'exito' : 'secondary'}>{u.active ? 'Activo' : 'Inactivo'}</Badge>
                     {bloqueosBrevo.get(u.id) && (
-                      <span data-recorrido="brevo-marca" className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-destructive" title={textoDelBloqueo(bloqueosBrevo.get(u.id))}>
+                      <span data-recorrido="brevo-marca" className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-destructive" title={textoDelBloqueo(bloqueosBrevo.get(u.id))}>
                         <span className="w-1.5 h-1.5 rounded-full bg-destructive flex-shrink-0" />
                         Correo bloqueado en Brevo
                       </span>
@@ -433,7 +406,7 @@ function UsersSection({ isAdmin }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
 
@@ -597,7 +570,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
             <input id="edit-user-email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} type="email" maxLength={255}
               readOnly={!isSuperadmin} disabled={!isSuperadmin}
               className={`w-full h-9 px-3 rounded-md border border-border bg-background text-sm ${isSuperadmin ? '' : 'opacity-60 cursor-not-allowed'}`} />
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {isSuperadmin
                 ? 'Es con lo que entra: al cambiarlo, con el viejo ya no podrá (una sesión que ya tuviera abierta puede seguir hasta 8 horas). Se le avisa por correo en la dirección vieja. Si recibe prospectos por Make, cámbialo también allí.'
                 : 'Solo un superadmin puede cambiar el correo.'}
@@ -605,7 +578,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
             {/* «Reenviar enlace de acceso» al correo nuevo (#246). A un tutor no le
                 sale ningún correo mientras siga el freno: se dice en vez de esconderlo. */}
             {cambiaElCorreo && (user.role === 'tutor' ? (
-              <p className="text-[10px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 A los tutores no se les manda ningún correo por ahora: si lo necesita, ponle tú una contraseña abajo y pásasela.
               </p>
             ) : (
@@ -613,7 +586,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
                 <input type="checkbox" checked={reenviarEnlace} onChange={(e) => setReenviarEnlace(e.target.checked)} className="mt-0.5" />
                 <span>
                   Reenviar enlace de acceso
-                  <span className="block text-[10px] text-muted-foreground">Le llega a la dirección nueva para poner su contraseña.</span>
+                  <span className="block text-xs text-muted-foreground">Le llega a la dirección nueva para poner su contraseña.</span>
                 </span>
               </label>
             ))}
@@ -662,14 +635,14 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
                 );
               })}
             </div>
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Opcional. Suma los permisos de otro rol sin perder los de este.
             </p>
           </div>
           <div>
             <label htmlFor="edit-user-tel" className="text-xs text-muted-foreground mb-1 block">Teléfono (WhatsApp)</label>
             <input id="edit-user-tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+34 600 000 000" className="w-full h-9 px-3 rounded-md border border-border bg-background text-sm" />
-            <p className="text-[10px] text-muted-foreground mt-1">Se usa para el widget de WhatsApp y el contacto del gestor.</p>
+            <p className="text-xs text-muted-foreground mt-1">Se usa para el widget de WhatsApp y el contacto del gestor.</p>
           </div>
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">Proyectos asignados</label>
@@ -710,7 +683,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
 
         <div className="flex justify-end gap-2">
           <button onClick={onClose} className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted">Cancelar</button>
-          <button onClick={save} disabled={saving} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <button onClick={save} disabled={saving} className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             {saving ? 'Guardando…' : 'Guardar'}
           </button>
         </div>
@@ -726,7 +699,7 @@ export function EditUserModal({ user, projects, onClose, onSaved, empresas, falt
                 {savingPass ? '…' : 'Cambiar'}
               </button>
             </div>
-            <p className="text-[10px] text-muted-foreground">Mínimo 8 caracteres, con una mayúscula y un número. Se la comunicas tú al usuario. Al cambiarla, con la anterior ya no entra; una sesión que ya tuviera abierta puede seguir hasta 8 horas.</p>
+            <p className="text-xs text-muted-foreground">Mínimo 8 caracteres, con una mayúscula y un número. Se la comunicas tú al usuario. Al cambiarla, con la anterior ya no entra; una sesión que ya tuviera abierta puede seguir hasta 8 horas.</p>
           </div>
         )}
       </div>
@@ -865,7 +838,7 @@ export function InviteUserModal({ projects, onClose, onCreated, empresas, faltaM
             />
             {/* Los roles que no se pueden dar, con su porqué, a la vista sin abrir la lista. */}
             {ROLES_ALTA.some(([v]) => motivoPrincipal(v)) && (
-              <ul className="mt-1 space-y-1 text-[10px] text-muted-foreground">
+              <ul className="mt-1 space-y-1 text-xs text-muted-foreground">
                 {ROLES_ALTA.filter(([v]) => motivoPrincipal(v)).map(([v]) => (
                   <li key={v} data-testid={`rol-no-asignable-${v}`}>
                     <span className="font-medium text-foreground/80">{NOMBRE_ROL[v]}.</span> {motivoPrincipal(v)}
@@ -901,7 +874,7 @@ export function InviteUserModal({ projects, onClose, onCreated, empresas, faltaM
         </div>
         <div className="flex justify-end gap-2 pt-1">
           <button onClick={onClose} className="h-9 px-4 rounded-md border border-border text-sm font-medium hover:bg-muted">Cancelar</button>
-          <button onClick={submit} disabled={saving} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <button onClick={submit} disabled={saving} className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
             {saving ? 'Invitando…' : 'Invitar'}
           </button>
         </div>
@@ -1018,41 +991,39 @@ function AvailabilitySection() {
         subtitle="Gestores que reciben leads vía round-robin. Pausa a un gestor o programa bloques de baja."
       />
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando…</div>
+        <div className="py-8 text-center text-sm text-muted-foreground">Cargando…</div>
       ) : users.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-card p-10 text-center">
+        <div className="border-y border-border p-10 text-center">
           <Calendar size={22} weight="duotone" className="mx-auto text-muted-foreground mb-2" />
           <p className="text-sm text-muted-foreground">Sin usuarios para mostrar.</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
+        <div className="-mx-4 divide-y divide-border/60 border-y border-border lg:-mx-6">
           {users.map((u) => {
             const isOpen = expanded === u.id;
             const userBlocks = blocks[u.id] || [];
             return (
               <div key={u.id}>
-                <div className="flex items-center gap-3 px-4 py-3">
-                  <div className={`w-9 h-9 rounded-full text-white text-xs font-bold flex items-center justify-center flex-shrink-0 ${u.ya_no_trabaja_aqui ? 'bg-slate-400' : u.is_available && !u.bloque_activo ? 'bg-emerald-500' : 'bg-amber-500'}`}>
-                    {u.nombre?.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2) || '?'}
-                  </div>
+                <div className="flex flex-wrap items-center gap-3 px-4 py-3 lg:px-6">
+                  <Iniciales nombre={u.nombre} neutro />
                   <div className="flex-1 min-w-0">
                     <div className="font-medium text-sm truncate flex items-center gap-2">
                       {u.nombre}
-                      {!u.active && <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-muted text-muted-foreground">inactivo</span>}
+                      {!u.active && <Badge variant="secondary">Inactivo</Badge>}
                     </div>
                     <div className="text-xs text-muted-foreground truncate">
                       {u.ya_no_trabaja_aqui
                         ? <span className="text-slate-500 dark:text-slate-400">Ya no trabaja aquí{u.ya_no_trabaja_aqui_desde ? ` · desde ${fmtDate(u.ya_no_trabaja_aqui_desde.slice(0, 10))}` : ''}</span>
                         : u.bloque_activo
-                          ? <span className="text-amber-700 dark:text-amber-300">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
+                          ? <span className="text-warning-soft-foreground">En baja hasta {fmtDate(u.bloque_activo.fecha_fin)}{u.bloque_activo.motivo ? ` · ${u.bloque_activo.motivo}` : ''}</span>
                           : u.is_available
-                            ? <span className="text-emerald-700 dark:text-emerald-300">Disponible · recibe leads</span>
-                            : <span className="text-rose-700 dark:text-rose-300">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
+                            ? <span className="text-success-soft-foreground">Disponible · recibe leads</span>
+                            : <span className="text-destructive-soft-foreground">Pausado{u.unavailable_reason ? ` · ${u.unavailable_reason}` : ''}</span>}
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     {u.bloques_futuros > 0 && (
-                      <span className="text-[10px] text-muted-foreground tabular-nums">{u.bloques_futuros} bloque{u.bloques_futuros === 1 ? '' : 's'}</span>
+                      <span className="text-xs text-muted-foreground tabular-nums">{u.bloques_futuros} bloque{u.bloques_futuros === 1 ? '' : 's'}</span>
                     )}
                       <label className="inline-flex items-center cursor-pointer gap-2">
                       <input
@@ -1082,15 +1053,15 @@ function AvailabilitySection() {
                   <div className="bg-muted/30 px-4 py-3 space-y-3">
                     <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_1.5fr_auto] gap-2 items-end">
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">Desde</label>
+                        <label className="block text-sm font-medium mb-1">Desde</label>
                         <input type="date" value={newBlock.fecha_inicio} onChange={(e) => setNewBlock({ ...newBlock, fecha_inicio: e.target.value })} className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">Hasta</label>
+                        <label className="block text-sm font-medium mb-1">Hasta</label>
                         <input type="date" value={newBlock.fecha_fin} onChange={(e) => setNewBlock({ ...newBlock, fecha_fin: e.target.value })} className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <div>
-                        <label className="block text-[10px] uppercase tracking-wider font-bold text-muted-foreground mb-1">Motivo</label>
+                        <label className="block text-sm font-medium mb-1">Motivo</label>
                         <input type="text" value={newBlock.motivo} onChange={(e) => setNewBlock({ ...newBlock, motivo: e.target.value })} placeholder="Vacaciones, baja, formación…" className="w-full h-8 px-2 rounded-md border border-border bg-card text-xs" />
                       </div>
                       <button onClick={() => addBlock(u.id)} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">+ Añadir</button>
@@ -1098,11 +1069,11 @@ function AvailabilitySection() {
                     {userBlocks.length > 0 && (
                       <div className="space-y-1">
                         {userBlocks.map((b) => (
-                          <div key={b.id} className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs ${b.activo ? 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300' : 'bg-card border border-border'}`}>
+                          <div key={b.id} className={`flex items-center gap-2 px-3 py-2 rounded-md text-xs ${b.activo ? 'bg-warning-soft text-warning-soft-foreground' : 'bg-card border border-border'}`}>
                             <span className="font-medium tabular-nums">{fmtDate(b.fecha_inicio)} → {fmtDate(b.fecha_fin)}</span>
-                            {b.activo && <span className="text-[10px] uppercase font-bold">activo</span>}
+                            {b.activo && <span className="text-xs text-muted-foreground">Activo</span>}
                             <span className="flex-1 truncate text-muted-foreground">{b.motivo || 'Sin motivo'}</span>
-                            <button onClick={() => deleteBlock(u.id, b.id)} className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 p-1 rounded transition-colors" aria-label="Eliminar bloque">
+                            <button onClick={() => deleteBlock(u.id, b.id)} className="text-destructive hover:bg-destructive-soft p-1 rounded transition-colors" aria-label="Eliminar bloque">
                               <X size={11} weight="bold" />
                             </button>
                           </div>
@@ -1212,35 +1183,32 @@ export function IntegrationsSection({ isAdmin }) {
       />
 
       {loading ? (
-        <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">Cargando credenciales…</div>
+        <div className="py-8 text-center text-sm text-muted-foreground">Cargando credenciales…</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="-mx-4 grid grid-cols-1 border-y border-border md:grid-cols-2 lg:-mx-6 [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(odd):not(:last-child)]:border-r">
           {INTEGRATIONS.map((i) => {
             const c = credByService[i.id];
             const status = !c ? 'missing' : c.last_test_result || 'configured';
             const statusLabel = {
               missing:    { text: 'Sin configurar',   cls: 'bg-muted text-muted-foreground' },
-              configured: { text: 'Configurada',      cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300' },
-              ok:         { text: 'OK',               cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' },
-              failed:     { text: 'Test fallido',     cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300' },
-              expired:    { text: 'Token expirado',   cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300' },
+              configured: { text: 'Configurada',      cls: 'bg-info-soft text-info-soft-foreground' },
+              ok:         { text: 'OK',               cls: 'bg-success-soft text-success-soft-foreground' },
+              failed:     { text: 'Test fallido',     cls: 'bg-destructive-soft text-destructive-soft-foreground' },
+              expired:    { text: 'Token expirado',   cls: 'bg-warning-soft text-warning-soft-foreground' },
             }[status] || statusLabel?.configured;
             return (
-              <div key={i.id} className="rounded-2xl border border-border bg-card p-5">
+              <div key={i.id} className="px-4 py-4 lg:px-6">
                 <div className="flex items-start gap-3 mb-3">
-                  <div className="w-9 h-9 rounded-md bg-muted flex items-center justify-center flex-shrink-0">
-                    <PlugsConnected size={18} weight="duotone" className="text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
+                                    <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h4 className="font-semibold text-foreground">{i.name}</h4>
-                      <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded ${statusLabel.cls}`}>
+                      <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${statusLabel.cls}`}>
                         {statusLabel.text}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{i.desc}</p>
                     {c?.last_tested_at && (
-                      <p className="text-[10px] text-muted-foreground/70 mt-1.5">
+                      <p className="text-xs text-tenue mt-1.5">
                         Último test: {new Date(c.last_tested_at).toLocaleString('es-ES')}
                       </p>
                     )}
@@ -1251,7 +1219,7 @@ export function IntegrationsSection({ isAdmin }) {
                     disabled={!puedeGuardar}
                     title={puedeGuardar ? undefined : 'Guardar una clave es de soporte'}
                     onClick={() => { setEditing(i); setValue(''); }}
-                    className="flex-1 h-8 rounded-md bg-muted hover:bg-muted/70 text-xs font-medium text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5"
+                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Wrench size={12} />
                     {c ? 'Actualizar' : 'Configurar'}
@@ -1268,7 +1236,7 @@ export function IntegrationsSection({ isAdmin }) {
                       </button>
                       <button
                         onClick={() => handleRemove(c, i.name)}
-                        className="h-8 w-8 rounded-md border border-border text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors inline-flex items-center justify-center"
+                        className="h-8 w-8 rounded-md border border-border text-destructive hover:bg-destructive-soft transition-colors inline-flex items-center justify-center"
                         title="Eliminar credencial"
                       >
                         <X size={12} weight="bold" />
@@ -1329,7 +1297,7 @@ export function IntegrationsSection({ isAdmin }) {
                 />
               </div>
             )}
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+            <label className="block text-sm font-medium mb-1.5">
               {editing.label}
             </label>
             <input
@@ -1341,7 +1309,7 @@ export function IntegrationsSection({ isAdmin }) {
               autoComplete="off"
               className="w-full h-11 px-3 rounded-lg border border-border bg-background text-sm font-mono outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
             />
-            <p className="text-[11px] text-muted-foreground mt-2 flex items-start gap-1.5">
+            <p className="text-xs text-muted-foreground mt-2 flex items-start gap-1.5">
               <Lock size={11} weight="duotone" className="flex-shrink-0 mt-0.5" />
               Se cifra con AES-256-GCM antes de guardar. Sólo se puede sobrescribir, nunca leer en claro desde la UI.
             </p>
@@ -1353,7 +1321,7 @@ export function IntegrationsSection({ isAdmin }) {
               <button
                 onClick={handleSave}
                 disabled={saving || !value.trim()}
-                className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
                 {saving ? 'Guardando…' : 'Guardar y cifrar'}
               </button>
@@ -1427,7 +1395,7 @@ function AvisosSection() {
         subtitle="A quién llegan los avisos de soporte y suscripciones, y la lista blanca de pruebas. Antes solo se tocaba en el servidor."
       />
 
-      <div className="rounded-2xl border border-border bg-muted/40 p-3 text-xs">
+      <div className="-mx-4 border-y border-border px-4 py-3 text-sm lg:-mx-6 lg:px-6">
         <button type="button" onClick={() => setVerPasos(!verPasos)} aria-expanded={verPasos}
           className="font-semibold inline-flex items-center gap-1">
           {verPasos ? <CaretDown size={12} /> : <CaretRight size={12} />} Cómo funciona
@@ -1447,7 +1415,7 @@ function AvisosSection() {
       {!datos && !error && <p className="text-sm text-muted-foreground">Cargando…</p>}
 
       {datos?.grupos.map((g) => (
-        <div key={g.clave} className="rounded-2xl border border-border bg-card p-4">
+        <div key={g.clave} className="-mx-4 border-b border-border px-4 pb-3 lg:-mx-6 lg:px-6">
           <h4 className="text-sm font-semibold">{g.titulo}</h4>
           <p className="text-xs text-muted-foreground mt-0.5 mb-1">{g.ayuda}</p>
           {g.ajustes.map((a) => {
@@ -1461,7 +1429,7 @@ function AvisosSection() {
               <div key={a.clave} className="py-3 border-t border-border/60 first:border-t-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <label htmlFor={`aviso-${a.clave}`} className="text-sm font-medium flex-1 min-w-[220px]">{a.etiqueta}</label>
-                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded-full font-semibold ${a.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                     {ORIGEN[a.origen]}
                   </span>
                   {a.tipo === 'booleano' ? (
@@ -1485,8 +1453,8 @@ function AvisosSection() {
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-1">{a.descripcion}</p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">{pie}</p>
+                <p className="text-xs text-muted-foreground mt-1">{a.descripcion}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{pie}</p>
                 {a.clave === 'EMAIL_LISTA_BLANCA' && valor.trim() && (
                   <div className="mt-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 flex items-start gap-2">
                     <Warning size={16} weight="fill" className="text-warning flex-shrink-0 mt-0.5" />
@@ -1509,7 +1477,7 @@ function AvisosSection() {
               className="h-9 px-3 rounded-md border border-border text-sm hover:bg-muted">Descartar</button>
           )}
           <button type="button" onClick={guardar} disabled={guardando || cambiados.length === 0}
-            className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
+            className="h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50">
             {guardando ? 'Guardando…' : cambiados.length ? `Guardar (${cambiados.length})` : 'Guardar'}
           </button>
         </div>
@@ -1568,17 +1536,14 @@ function SecuritySection() {
         title="Seguridad"
         subtitle="Política de sesiones, cifrado y auditoría del CRM."
       />
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div className="-mx-4 grid grid-cols-1 border-y border-border md:grid-cols-2 lg:-mx-6 [&>*]:border-border/60 [&>*+*]:border-t md:[&>*:nth-child(2)]:border-t-0 md:[&>*:nth-child(odd):not(:last-child)]:border-r">
         {items.map((it) => (
-          <div key={it.label} className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-                <Lock size={14} weight="duotone" />
-              </div>
-              <div className="flex-1 min-w-0">
+          <div key={it.label} className="px-4 py-3.5 lg:px-6">
+            <div>
+              <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <h4 className="font-semibold text-sm text-foreground truncate">{it.label}</h4>
-                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 flex-shrink-0">
+                  <span className="flex-shrink-0 rounded-full bg-success-soft px-2 py-0.5 text-xs font-medium text-success-soft-foreground">
                     {it.value}
                   </span>
                 </div>
@@ -1588,9 +1553,9 @@ function SecuritySection() {
           </div>
         ))}
       </div>
-      <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/5 via-card to-card p-4">
-        <h4 className="font-semibold text-sm mb-1.5 flex items-center gap-2">
-          <ShieldCheck size={16} weight="duotone" className="text-primary" /> Recomendaciones
+      <div>
+        <h4 className="mb-1.5 text-sm font-semibold">
+          Recomendaciones
         </h4>
         <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-5">
           <li>Rota la API key de Brevo / Stripe / Meta cada 6 meses desde Configuración → APIs globales.</li>

@@ -31,8 +31,8 @@ export default function OfflineBanner() {
       aria-live="polite"
       className={`fixed top-3 left-1/2 -translate-x-1/2 z-[90] flex items-center gap-2 px-3 py-2 rounded-full text-xs font-medium shadow-lg border ${
         online
-          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300'
-          : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300'
+          ? 'bg-success-soft border-success/30 text-success-soft-foreground'
+          : 'bg-destructive-soft border-destructive/30 text-destructive-soft-foreground'
       }`}
     >
       {online ? <CheckCircle size={13} weight="fill" /> : <WifiSlash size={13} weight="bold" />}

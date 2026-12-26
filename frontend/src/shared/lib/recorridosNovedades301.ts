@@ -268,7 +268,7 @@ export const RECORRIDOS_NOVEDADES_301: Record<IdRecorridoNovedades301, Recorrido
       {
         donde: anclaje('factura-devolver-cola'),
         titulo: 'Devolver a la cola',
-        texto: 'Sale en tus facturas sin enviar que son la última de su serie. Pide el motivo, que queda en el Registro. La factura se borra y su número queda libre.',
+        texto: 'En el «⋮». Sale en tus facturas sin enviar que son la última de su serie. Pide el motivo, que queda en el Registro. La factura se borra y su número queda libre.',
       },
       {
         titulo: 'El cobro vuelve a la cola',

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Users, Trash, CreditCard, CheckCircle, X } from '@phosphor-icons/react';
+import { Trash, CreditCard, CheckCircle, X } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
@@ -126,7 +126,7 @@ export default function OtrosPagadoresCard({ leadId, emailDeLaFicha }: { leadId:
   return (
     <div className="bg-card p-5 rounded-lg border border-border" data-recorrido="ficha-pagadores">
       <h3 className="font-semibold mb-1 flex items-center gap-2">
-        <Users size={16} weight="regular" aria-hidden="true" /> Otros pagadores
+        Otros pagadores
       </h3>
       <p className="text-xs text-muted-foreground mb-3">
         Correos de quien paga por este alumno (un familiar, su empresa). Sus pagos de Stripe se asocian solos a sus ventas.
@@ -151,7 +151,7 @@ export default function OtrosPagadoresCard({ leadId, emailDeLaFicha }: { leadId:
               <div className="min-w-0 flex-1">
                 <span className="font-semibold tabular-nums">{formatCurrency(s.importe)}</span>
                 <span className="text-muted-foreground"> · {formatDate(s.fecha)}</span>
-                <span className="block text-[11px] text-muted-foreground">
+                <span className="block text-xs text-muted-foreground">
                   {s.titular || s.correo ? `A nombre de ${[s.titular, s.correo].filter(Boolean).join(' · ')}` : 'Sin nombre ni correo en la tarjeta'}
                   {s.programa ? ` · para ${s.programa}` : ''}
                 </span>
@@ -168,7 +168,7 @@ export default function OtrosPagadoresCard({ leadId, emailDeLaFicha }: { leadId:
                   </button>
                 </span>
               ) : (
-                <span className="text-[11px] text-muted-foreground">Lo apunta quien lleva la venta.</span>
+                <span className="text-xs text-muted-foreground">Lo apunta quien lleva la venta.</span>
               )}
             </div>
           ))}
@@ -213,7 +213,7 @@ export default function OtrosPagadoresCard({ leadId, emailDeLaFicha }: { leadId:
                   placeholder="Quién es (opcional)" className="h-9 w-full rounded-md border border-border bg-card px-2 text-sm" />
               </div>
               <button type="submit" disabled={guardando || !limpio || correoMalo || esElDeLaFicha}
-                className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
+                className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40">
                 {guardando ? 'Guardando…' : 'Añadir'}
               </button>
               <p id={`${id}-ayuda`} className={`basis-full text-xs ${correoMalo || esElDeLaFicha ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>

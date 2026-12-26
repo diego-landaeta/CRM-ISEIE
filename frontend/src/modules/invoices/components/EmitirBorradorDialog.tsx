@@ -8,7 +8,7 @@ import { toast } from '@/shared/hooks/useToast';
 import { paisDelCliente } from '../lib/paisDelCliente';
 import { errorNifEscrito, limpiarNif, motivoNifNoValido, nifEstrictoPara } from '@/shared/lib/nifCliente';
 
-const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(n || 0));
+const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
 // Campo (fuera del componente para no perder el foco al re-render).
 // `bloqueado`: en una factura ya emitida, lo que ya tiene no se cambia (CRM#793).
@@ -16,12 +16,12 @@ const fmt = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', c
 function F({ label, value, onChange, bloqueado = false, error = null }: { label: string; value: string; onChange: (v: string) => void; bloqueado?: boolean; error?: string | null }) {
   return (
     <div>
-      <label className="text-[11px] text-muted-foreground">{label} <span className="text-red-500">*</span></label>
+      <label className="text-xs text-muted-foreground">{label} <span className="text-destructive">*</span></label>
       <input value={value} onChange={(e) => onChange(e.target.value)} readOnly={bloqueado}
         aria-label={label} aria-invalid={error ? true : undefined}
         title={bloqueado ? 'La factura ya está emitida: este dato no se cambia. Si está mal, anúlala con su motivo.' : undefined}
-        className={`w-full h-9 px-2 rounded border bg-background text-sm ${error ? 'border-destructive' : !value.trim() ? 'border-amber-400' : 'border-border'} ${bloqueado ? 'opacity-60 cursor-not-allowed' : ''}`} />
-      {error && <p role="alert" className="mt-1 text-[11px] text-destructive">{error}</p>}
+        className={`w-full h-9 px-2 rounded border bg-background text-sm ${error ? 'border-destructive' : !value.trim() ? 'border-warning/50' : 'border-border'} ${bloqueado ? 'opacity-60 cursor-not-allowed' : ''}`} />
+      {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
     </div>
   );
 }
@@ -107,8 +107,8 @@ export default function EmitirBorradorDialog({ invoice, onClose, onEmitted }: { 
         </div>
         <div className="p-4 space-y-3 text-sm">
           {!completo && (
-            <div className="text-[11px] rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 px-3 py-2">
-              ⚠️ Para {esBorrador ? 'emitir' : 'descargar o enviar'} la factura debes rellenar estos datos (marcados en ámbar).
+            <div className="text-[11px] rounded-md border border-warning/30 bg-warning-soft text-warning-soft-foreground px-3 py-2">
+              Para {esBorrador ? 'emitir' : 'descargar o enviar'} la factura debes rellenar estos datos (marcados en ámbar).
             </div>
           )}
           <F label="Nombre" value={nombre} onChange={setNombre} bloqueado={fijo(invoice.cliente_nombre)} />
@@ -123,9 +123,9 @@ export default function EmitirBorradorDialog({ invoice, onClose, onEmitted }: { 
           </div>
         </div>
         <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           <button onClick={emitir} disabled={working || !completo}
-            className="h-9 px-3 rounded-md bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 disabled:opacity-50 inline-flex items-center gap-1.5">
+            className="h-9 px-3 rounded-md bg-warning text-white text-sm font-semibold hover:bg-warning/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <CheckCircle size={14} weight="bold" /> {working ? 'Guardando…' : (esBorrador ? 'Validar y emitir' : 'Guardar y desbloquear')}
           </button>
         </div>

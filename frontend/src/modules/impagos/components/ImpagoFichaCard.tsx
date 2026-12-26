@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Prohibit, CalendarCheck, ClockCounterClockwise } from '@phosphor-icons/react';
+import { Prohibit, ClockCounterClockwise } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { formatCurrency, formatDate } from '@/shared/lib/format';
@@ -33,7 +33,11 @@ const TONO = {
   bad: 'bg-destructive-soft text-destructive-soft-foreground',
 };
 
-export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
+/**
+ * `alCambiar`: tras guardar o quitar un acuerdo, para que la ficha vuelva a pedir su
+ * resumen (las cuotas de la cabecera y la columna, CLICK-PATH-005).
+ */
+export default function ImpagoFichaCard({ leadId, alCambiar }: { leadId: number; alCambiar?: () => void }) {
   const { can } = usePermission();
   const puedeVer = can('leads.view');
   const puedeAcordar = can('impagos.acuerdo');
@@ -73,6 +77,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       if (r.success) {
         setDatos((prev) => ({ ...fichaCompleta(r.data as Partial<FichaImpago>), hoy: prev?.hoy }));
         setAcordando(null);
+        alCambiar?.();
         toast({ title: 'Acuerdo guardado', description: `La cuota ${acordando.numero} pasa a vencer el ${formatDate(fecha)}.${activa ? ' Si era la que debía, su acceso se reactiva.' : ''}` });
       }
     } catch (e) {
@@ -85,6 +90,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
       const r = await impagosApi.quitarAcuerdo(c.id);
       if (r.success) {
         setDatos((prev) => ({ ...fichaCompleta(r.data as Partial<FichaImpago>), hoy: prev?.hoy }));
+        alCambiar?.();
         toast({ title: 'Acuerdo quitado', description: `La cuota ${c.numero} vuelve a su fecha (${formatDate(c.fecha_vencimiento)}).` });
       }
     } catch (e) {
@@ -96,7 +102,7 @@ export default function ImpagoFichaCard({ leadId }: { leadId: number }) {
     <div className="bg-card p-5 rounded-lg border border-border" data-recorrido="ficha-impago" data-testid="ficha-impago">
       <div className="flex items-start gap-2 mb-1">
         <h3 className="font-semibold flex items-center gap-2 flex-1">
-          <CalendarCheck size={18} weight="duotone" className="text-primary" /> Pagos y acceso al campus
+          Pagos y acceso al campus
         </h3>
         <VerRecorrido id="impago-ficha" compacto />
       </div>

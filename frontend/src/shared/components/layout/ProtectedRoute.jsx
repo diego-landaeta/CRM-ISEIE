@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { EsqueletoDeLaApp } from '@/shared/components/ui/EsqueletoDePantalla';
 import { soloEsTutor, soloEsColaborador, soloEsTutorRedactor } from '@/shared/lib/roles';
 
 // Dev-only bypass: si VITE_DEV_BYPASS_AUTH=true en .env.local, deja pasar sin login.
@@ -59,16 +60,7 @@ export default function ProtectedRoute({ children }) {
   const location = useLocation();
   if (BYPASS) return children;
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
-          <p className="text-sm text-muted-foreground font-medium">Verificando sesión...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <EsqueletoDeLaApp />;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
