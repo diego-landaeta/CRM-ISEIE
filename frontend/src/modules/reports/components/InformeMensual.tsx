@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarBlank, FileXls, FileZip, PaperPlaneTilt, UsersThree } from '@phosphor-icons/react';
+import { FileXls, FileZip, PaperPlaneTilt } from '@phosphor-icons/react';
 import usePermission from '@/shared/hooks/usePermission';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
@@ -15,7 +15,7 @@ import { informeMensualApi, type InformeMensual as Datos, type CifrasDelMes } fr
  * una empresa, aunque el envío automático esté apagado.
  */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(n || 0);
 const num = (n: number) => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(n || 0);
 
 function mesAnterior(): string {
@@ -34,20 +34,20 @@ type Campus = { sociedad_emisora_id?: number | null; sociedad_nombre?: string | 
 function Cifras({ c }: { c: CifrasDelMes }) {
   return (
     <>
-      <td className="px-2 py-1.5 text-right tabular-nums">{num(c.ventas)}</td>
-      <td className="px-2 py-1.5 text-right tabular-nums">{eur(c.cobrado)}</td>
-      <td className="px-2 py-1.5 text-right tabular-nums hidden sm:table-cell">{eur(c.facturado)}</td>
-      <td className="px-2 py-1.5 text-right tabular-nums hidden md:table-cell">{eur(c.vendido)}</td>
+      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{num(c.ventas)}</td>
+      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums">{eur(c.cobrado)}</td>
+      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums hidden sm:table-cell">{eur(c.facturado)}</td>
+      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-right tabular-nums hidden md:table-cell">{eur(c.vendido)}</td>
     </>
   );
 }
 
 const CABECERA = (
   <>
-    <th className="px-2 py-1.5 text-right font-medium">Ventas</th>
-    <th className="px-2 py-1.5 text-right font-medium">Cobrado</th>
-    <th className="px-2 py-1.5 text-right font-medium hidden sm:table-cell">Facturado</th>
-    <th className="px-2 py-1.5 text-right font-medium hidden md:table-cell">Vendido</th>
+    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Ventas</th>
+    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right">Cobrado</th>
+    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right hidden sm:table-cell">Facturado</th>
+    <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-right hidden md:table-cell">Vendido</th>
   </>
 );
 
@@ -104,11 +104,11 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
 
   const envio = datos?.envio;
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-3" data-recorrido="informe-mensual">
+    <section className="space-y-3 border-b border-border py-4 px-4 lg:px-6" data-recorrido="informe-mensual">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-semibold text-sm flex flex-wrap items-center gap-2">
-            <CalendarBlank size={16} /> Informe mensual para la gestoría
+            Informe mensual para la gestoría
             {/* El recorrido para probarlo (CRM-ISEIE#522). */}
             <VerComoFunciona id="informe-mensual" compacto />
           </h3>
@@ -123,14 +123,14 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             data-recorrido="informe-mes"
             value={periodo}
             onChange={(e) => setPeriodo(e.target.value)}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-input"
           />
           <select
             aria-label="Empresa"
             data-recorrido="informe-empresa"
             value={issuerId ?? ''}
             onChange={(e) => setIssuerId(e.target.value ? Number(e.target.value) : null)}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            className="h-8 rounded-[7px] bg-card px-2.5 text-sm border border-input"
           >
             <option value="">Todas mis empresas</option>
             {empresas.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
@@ -140,7 +140,7 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             onClick={() => bajar('excel')}
             disabled={!!bajando}
             data-recorrido="informe-excel"
-            className="h-8 inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 text-sm hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <FileXls size={15} /> {bajando === 'excel' ? 'Preparando…' : 'Excel'}
           </button>
@@ -152,7 +152,7 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
             disabled={!!bajando || !issuerId}
             data-recorrido="informe-zip"
             title={issuerId ? 'Los PDF de las facturas emitidas del mes, el listado y el informe' : 'Elige una empresa: el ZIP es de una'}
-            className="h-8 inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 text-sm hover:bg-muted disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 border border-border hover:bg-muted disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <FileZip size={15} /> {bajando === 'zip' ? 'Preparando…' : 'ZIP de facturas'}
           </button>}
@@ -172,34 +172,34 @@ function Panel({ issuerInicial }: { issuerInicial: number | null }) {
         <div className="h-24 bg-muted/50 rounded-md animate-pulse" />
       ) : datos && (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" data-recorrido="informe-tablas">
-          <div className="overflow-x-auto">
-            <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1 flex items-center gap-1.5"><UsersThree size={13} /> Por equipo</h4>
-            <table className="w-full text-sm">
-              <thead className="text-xs text-muted-foreground border-b border-border">
-                <tr><th className="px-2 py-1.5 text-left font-medium">Equipo</th>{CABECERA}</tr>
+          <div className="-mx-4 overflow-x-auto lg:-mx-6">
+            <h4 className="mb-1 flex items-center gap-1.5 px-4 text-xs font-medium text-muted-foreground lg:px-6">Por equipo</h4>
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Equipo</th>{CABECERA}</tr>
               </thead>
               <tbody>
                 {datos.equipos.map((e) => (
-                  <tr key={e.equipo} className="border-b border-border/60">
-                    <td className="px-2 py-1.5">{e.equipo} <span className="text-xs text-muted-foreground">({e.comerciales})</span></td>
+                  <tr key={e.equipo} className="border-border/60 transition-colors hover:bg-muted/40">
+                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{e.equipo} <span className="text-xs text-muted-foreground">({e.comerciales})</span></td>
                     <Cifras c={e} />
                   </tr>
                 ))}
-                <tr className="font-semibold"><td className="px-2 py-1.5">Total</td><Cifras c={datos.total} /></tr>
+                <tr className="font-semibold"><td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">Total</td><Cifras c={datos.total} /></tr>
               </tbody>
             </table>
             {datos.equipos.length === 0 && <p className="text-sm text-muted-foreground py-2">Sin ventas ni cobros en {datos.mes}.</p>}
           </div>
-          <div className="overflow-x-auto">
-            <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-1">Por comercial</h4>
-            <table className="w-full text-sm">
-              <thead className="text-xs text-muted-foreground border-b border-border">
-                <tr><th className="px-2 py-1.5 text-left font-medium">Comercial</th>{CABECERA}</tr>
+          <div className="-mx-4 overflow-x-auto lg:-mx-6">
+            <h4 className="mb-1 px-4 text-xs font-medium text-muted-foreground lg:px-6">Por comercial</h4>
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr><th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Comercial</th>{CABECERA}</tr>
               </thead>
               <tbody>
                 {datos.comerciales.map((c) => (
-                  <tr key={`${c.id ?? 'sin'}`} className="border-b border-border/60">
-                    <td className="px-2 py-1.5">
+                  <tr key={`${c.id ?? 'sin'}`} className="border-border/60 transition-colors hover:bg-muted/40">
+                    <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">
                       {c.nombre}
                       <div className="text-xs text-muted-foreground">{c.equipo}</div>
                     </td>

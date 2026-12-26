@@ -69,7 +69,7 @@ describe('Nueva factura (#106)', () => {
   it('los campos llevan la clase común (ni casillas propias ni bordes sueltos)', async () => {
     const { container } = await abrir();
     const propias = [...container.querySelectorAll('input:not([type=checkbox]), textarea')]
-      .filter((el) => !el.className.includes('bg-muted/50'));
+      .filter((el) => !/rounded-\[7px\] border\b.*\bbg-card\b/.test(el.className));
     expect(propias).toEqual([]);
   });
 
@@ -157,7 +157,7 @@ describe('Datos fiscales para la factura (#106)', () => {
   it('todos los campos con la clase común y su etiqueta, también las notas', async () => {
     const { container } = await abrirDialogo();
     const propias = [...container.querySelectorAll('input:not([type=checkbox]), textarea')]
-      .filter((el) => !el.className.includes('bg-muted/50'));
+      .filter((el) => !/rounded-\[7px\] border\b.*\bbg-card\b/.test(el.className));
     expect(propias).toEqual([]);
     expect(screen.getByLabelText('Notas (opcional)')).toBeTruthy();
   });

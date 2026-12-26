@@ -94,7 +94,7 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-2">{selected?.desc}</p>
+            <p className="text-xs text-muted-foreground mt-2">{selected?.desc}</p>
           </div>
           <div>
             <label className="text-xs font-semibold text-foreground mb-1.5 block">Nota adicional (opcional)</label>
@@ -109,18 +109,18 @@ export default function SoftDeleteDialog({ open, lead, onClose, onDeleted }: Pro
 
           <div className="flex items-start gap-2 p-3 rounded-md bg-warning-soft border border-warning/30">
             <Warning size={16} className="text-warning flex-shrink-0 mt-0.5" weight="duotone" />
-            <p className="text-[11px] text-warning">
+            <p className="text-xs text-warning">
               El prospecto deja de salir en las listas y en las cifras, pero se guarda y se puede recuperar.
             </p>
           </div>
         </div>
         <div className="flex justify-end gap-2 p-4 border-t border-border bg-muted/20">
           <button onClick={onClose} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
             Cancelar
           </button>
           <button onClick={handleDelete} disabled={saving}
-            className="inline-flex items-center h-9 px-4 rounded-md bg-destructive text-destructive-foreground text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50">
+            className="inline-flex items-center h-8 px-4 rounded-md bg-destructive text-destructive-foreground text-sm font-semibold hover:bg-destructive/90 disabled:opacity-50">
             {saving ? 'Eliminando...' : 'Eliminar'}
           </button>
         </div>

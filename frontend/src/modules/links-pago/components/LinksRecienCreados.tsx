@@ -42,8 +42,8 @@ export default function LinksRecienCreados({ resultado, alumno, curso, onVerVent
         <p className="text-sm font-semibold text-destructive flex items-center gap-1.5">
           <WarningCircle size={15} weight="fill" aria-hidden="true" /> La venta está registrada, pero el link no se ha podido crear
         </p>
-        <p className="mt-0.5 text-[13px] text-destructive">{resultado.error}</p>
-        <p className="mt-1 text-[12px] text-muted-foreground">Puedes crearlo desde la ficha de la venta: «Crear link de pago» o «Generar plan de pago».</p>
+        <p className="mt-0.5 text-sm text-destructive">{resultado.error}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Puedes crearlo desde la ficha de la venta: «Crear link de pago» o «Generar plan de pago».</p>
       </div>
     );
   }
@@ -69,8 +69,8 @@ export default function LinksRecienCreados({ resultado, alumno, curso, onVerVent
         {filas.map((f) => (
           <li key={f.clave} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold">{f.titulo}</p>
-              <p className="text-[11px] text-muted-foreground">{f.sub}</p>
+              <p className="text-sm font-semibold">{f.titulo}</p>
+              <p className="text-xs text-muted-foreground">{f.sub}</p>
             </div>
             <button type="button" onClick={() => copiarLink(f.url)}
               className="inline-flex items-center gap-1 h-7 px-2 rounded-md border border-border bg-card text-[11px] font-medium hover:bg-muted">
@@ -95,10 +95,10 @@ export default function LinksRecienCreados({ resultado, alumno, curso, onVerVent
         )}
       </div>
       {resultado.cobroAuto && (
-        <p className="text-[12px] font-medium text-success-soft-foreground">Cobro automático activo: cuando pague este link, Stripe cobrará las demás cuotas solas en sus fechas.</p>
+        <p className="text-xs font-medium text-success-soft-foreground">Cobro automático activo: cuando pague este link, Stripe cobrará las demás cuotas solas en sus fechas.</p>
       )}
-      {resultado.aviso && <p className="text-[12px] text-warning-soft-foreground" role="status">{resultado.aviso}</p>}
-      <p className="text-[11px] text-muted-foreground">Quedan guardados en la ficha de la venta y en la del prospecto («Links de pago»).</p>
+      {resultado.aviso && <p className="text-xs text-warning-soft-foreground" role="status">{resultado.aviso}</p>}
+      <p className="text-xs text-muted-foreground">Quedan guardados en la ficha de la venta y en la del prospecto («Links de pago»).</p>
     </div>
   );
 }

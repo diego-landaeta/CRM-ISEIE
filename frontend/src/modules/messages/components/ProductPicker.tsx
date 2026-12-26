@@ -87,7 +87,7 @@ export default function ProductPicker({ open, onSelect, onClose }: Props) {
             </div>
             <div className="flex-1 min-w-0">
               <span className="text-xs font-medium truncate block">{p.nombre}</span>
-              <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                 {p.project_nombre && <span className="text-primary/70">{p.project_nombre}</span>}
                 {p.modalidad && <span>· {p.modalidad}</span>}
                 {p.precio != null && (

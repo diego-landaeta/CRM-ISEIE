@@ -16,7 +16,7 @@ vi.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({}), useOptionalThe
 vi.mock('@/shared/api/client', () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('@/shared/hooks/useToast', () => ({ toast: vi.fn() }));
 
-const { NAV_SECTIONS, entradasDeSeccion, esSoloColaboraciones } = await import('@/shared/components/layout/Sidebar');
+const { NAV_SECTIONS, entradasDeSeccion, esSoloColaboraciones, paginasDeLaEntrada } = await import('@/shared/components/layout/Sidebar');
 const { crearCan } = await import('@/shared/hooks/usePermission');
 const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');
 
@@ -25,7 +25,10 @@ function menuDe(role, roles_extra = []) {
   const mapa = resolverPermisos({ role, roles_extra }).mapa;
   const can = crearCan(user, mapa);
   const ctx = { user, can, modules: undefined, projectType: 'educacion', soloColab: esSoloColaboraciones(user) };
-  return NAV_SECTIONS.flatMap((s) => entradasDeSeccion(s, ctx).map((i) => ({ seccion: s.label, ...i })));
+  // Con el menú corto (CRM-ISEIE#1030, gemela de CRM#1441), también las pestañas de cada entrada que ve.
+  return NAV_SECTIONS.flatMap((s) => entradasDeSeccion(s, ctx)
+    .flatMap((i) => (i.children ? paginasDeLaEntrada(i, ctx) : [i]))
+    .map((i) => ({ seccion: s.label, ...i })));
 }
 
 describe('Solicitud de admisión en el menú', () => {

@@ -111,7 +111,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('dashboard-fechas'),
         titulo: 'Las fechas',
-        texto: 'Desde y hasta. Todas las cifras de la pantalla se calculan con ellas: cambia una y se recalcula todo.',
+        texto: 'Elige el periodo, o «Elegir fechas» para poner desde y hasta. Todas las cifras de la pantalla se calculan con él.',
       },
       {
         donde: anclaje('dashboard-tarjetas'),
@@ -198,7 +198,7 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       {
         donde: anclaje('egresos-filtros'),
         titulo: 'Los filtros',
-        texto: 'Busca por concepto o nota, elige la categoría, si son manuales o automáticos, y las fechas (debajo, atajos: este mes, el pasado o el año). «Quitar filtros» lo deja como al entrar.',
+        texto: 'Busca por concepto o nota, elige la categoría, si son manuales o automáticos, y el periodo (este mes, el pasado, el año o «Elegir fechas»). «Quitar filtros» lo deja como al entrar.',
       },
       {
         donde: anclaje('egresos-lista'),
@@ -275,8 +275,8 @@ export const RECORRIDOS_FINANZAS: Record<IdRecorridoFinanzas, RecorridoFinanzas>
       },
       {
         donde: anclaje('pagar-tarjetas'),
-        titulo: 'Las tarjetas',
-        texto: 'Lo facturado por los proveedores, lo pagado, lo pendiente y cuántas facturas han vencido sin pagar.',
+        titulo: 'Las cifras',
+        texto: 'Arriba, en una franja: lo facturado por los proveedores, lo pagado, lo pendiente y cuántas facturas han vencido sin pagar (en rojo si hay alguna).',
       },
       {
         donde: anclaje('pagar-filtros'),

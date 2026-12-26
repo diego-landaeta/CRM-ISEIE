@@ -172,31 +172,71 @@ describe('el botón «Recorrido» de arriba', () => {
   });
 });
 
+describe('los recorridos en el «Más» del móvil (#1441)', () => {
+  // Arriba, en el móvil, solo quedan el título y la campana: la brújula pasa al
+  // «Más», dentro de «Ayuda y manual», en filas. Los mismos recorridos.
+  const pintar = (ruta, props = {}) => render(
+    <MemoryRouter initialEntries={[ruta]}><BotonRecorrido enFilas {...props} /><PresentadorRecorrido /></MemoryRouter>,
+  );
+
+  it('una fila por recorrido de la pantalla, que cierra el «Más» y lo abre', () => {
+    permisos.add('links_pago.crear');
+    const cerrar = vi.fn();
+    pintar('/links-pago', { alElegirDePantalla: cerrar });
+    fireEvent.click(screen.getByRole('button', { name: /^Links de pago/ }));
+    expect(cerrar).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog', { name: 'Links de pago' })).toBeInTheDocument();
+  });
+
+  it('con varios en la pantalla (la ficha de la venta), todos a la vista', () => {
+    for (const k of ['conversions.view', 'links_pago.crear', 'stripe.edit']) permisos.add(k);
+    pintar('/ventas/12');
+    const filas = screen.getAllByRole('button').map((b) => b.textContent);
+    for (const t of ['Cuotas y cobros de la venta', 'Cobrar la venta con links de pago', 'Cobro automático de las cuotas', 'Cargos de Stripe sin enlazar']) {
+      expect(filas.some((f) => f.startsWith(t)), t).toBe(true);
+    }
+  });
+
+  it('sin el permiso de la pantalla, solo el general, que se abre con el rol', async () => {
+    permisos.add('leads.view');
+    pintar('/links-pago');
+    expect(screen.queryByRole('button', { name: /^Links de pago/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Recorrido general' }));
+    expect(await screen.findByRole('dialog', { name: 'Tu CRM, como Admin' }, { timeout: 2000 })).toBeInTheDocument();
+  });
+
+  it('la cabecera del móvil ya no lleva el botón', () => {
+    const topbar = fs.readFileSync(path.join(SRC, 'shared/components/layout/Topbar.jsx'), 'utf8');
+    expect(topbar).not.toMatch(/BotonRecorrido/);
+    const sidebar = fs.readFileSync(path.join(SRC, 'shared/components/layout/Sidebar.jsx'), 'utf8');
+    expect(sidebar).toMatch(/<BotonRecorrido\s+enFilas/);
+  });
+});
+
 describe('el recorrido general, según el rol', () => {
-  // De Configuración solo le llega Status, que no pide permiso y está en el menú de
-  // todos (Sistema › Status pasó a Configuración); el general enseña lo mismo que el menú.
-  it('una gestora solo ve los bloques que tiene: ni Finanzas, y de Configuración solo Status', () => {
+  // En ISEIE «Reportes» no pide permiso (la gestora ve los suyos): del «Más» solo le sale Informes.
+  it('una gestora solo ve los bloques que tiene: ni Dinero ni Productos', () => {
     yo.current = { id: 50, role: 'gestor', nombre: 'Ana' };
     for (const k of ['leads.view', 'ventas.view', 'proceso.view']) permisos.add(k);
     const bloques = bloquesQueVe(yo.current, (k) => permisos.has(k));
     const nombres = bloques.map((b) => b.label);
     expect(nombres).toContain('Comercial');
-    expect(nombres).not.toContain('Finanzas');
-    expect(bloques.find((b) => b.label === 'Configuración')?.entradas ?? []).toEqual(['Status']);
+    expect(nombres).not.toContain('Dinero');
+    expect(bloques.find((b) => b.label === 'Más')?.entradas ?? []).toEqual(['Informes']);
     const pasos = pasosDelRecorridoGeneral({ roles: ['gestor'], bloques, nombre: 'Ana' });
     expect(pasos[0].titulo).toBe('Tu CRM, como Gestora');
-    expect(pasos.map((p) => p.titulo)).not.toContain('Finanzas');
+    expect(pasos.map((p) => p.titulo)).not.toContain('Dinero');
     expect(pasos.find((p) => p.titulo === 'Lo de cada día').texto).toMatch(/La cola del día/);
   });
 
-  it('una admin con Finanzas lo ve, con sus entradas', () => {
+  it('una admin con Dinero lo ve, con sus entradas', () => {
     for (const k of ['leads.view', 'ventas.view', 'accounting.view', 'facturas.view']) permisos.add(k);
     const bloques = bloquesQueVe(yo.current, (k) => permisos.has(k));
-    const finanzas = bloques.find((b) => b.label === 'Finanzas');
+    const finanzas = bloques.find((b) => b.label === 'Dinero');
     expect(finanzas).toBeTruthy();
-    expect(finanzas.ancla).toBe('menu-finanzas');
-    const paso = pasosDelRecorridoGeneral({ roles: ['admin'], bloques }).find((p) => p.titulo === 'Finanzas');
-    expect(paso.donde).toBe('[data-recorrido="menu-finanzas"]');
+    expect(finanzas.ancla).toBe('menu-dinero');
+    const paso = pasosDelRecorridoGeneral({ roles: ['admin'], bloques }).find((p) => p.titulo === 'Dinero');
+    expect(paso.donde).toBe('[data-recorrido="menu-dinero"]');
     expect(paso.texto).toMatch(/Tienes: /);
   });
 

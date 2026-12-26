@@ -60,9 +60,9 @@ interface Comprobacion {
 }
 
 const PINTA: Record<Estado, { texto: string; icono: typeof CheckCircle; clase: string; borde: string }> = {
-  bien:           { texto: 'Funciona',         icono: CheckCircle,   clase: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200/60 dark:border-emerald-800/40', borde: 'border-emerald-200/60 dark:border-emerald-800/30' },
-  atencion:       { texto: 'Atención',         icono: WarningCircle, clase: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border-amber-200/60 dark:border-amber-800/40',           borde: 'border-amber-200/60 dark:border-amber-800/30' },
-  caida:          { texto: 'Caída',            icono: XCircle,       clase: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border-red-200/60 dark:border-red-800/40',                       borde: 'border-red-300/70 dark:border-red-800/40' },
+  bien:           { texto: 'Funciona',         icono: CheckCircle,   clase: 'text-success-soft-foreground bg-success-soft border-success/60', borde: 'border-success/60' },
+  atencion:       { texto: 'Atención',         icono: WarningCircle, clase: 'text-warning-soft-foreground bg-warning-soft border-warning/60',           borde: 'border-warning/60' },
+  caida:          { texto: 'Caída',            icono: XCircle,       clase: 'text-destructive bg-destructive-soft border-destructive/60',                       borde: 'border-destructive/70' },
   sin_datos:      { texto: 'Sin datos',        icono: Question,      clase: 'text-muted-foreground bg-muted border-border',                                                                                borde: 'border-border' },
   sin_configurar: { texto: 'Sin configurar',   icono: Question,      clase: 'text-muted-foreground bg-muted border-border',                                                                                borde: 'border-border' },
 };
@@ -84,7 +84,7 @@ function Chapa({ estado }: { estado: Estado }) {
   const p = PINTA[estado] ?? PINTA.sin_datos;
   const Icono = p.icono;
   return (
-    <span className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border shrink-0 ${p.clase}`}>
+    <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium gap-1.5 shrink-0 ${p.clase}`}>
       <Icono size={13} weight="fill" aria-hidden="true" /> {p.texto}
     </span>
   );
@@ -116,18 +116,18 @@ function Tareas({ tareas }: { tareas: Tarea[] }) {
             return (
               <li key={t.nombre} className="flex items-start justify-between gap-3 text-xs">
                 <span className="min-w-0 flex-1">
-                  <span className={`block truncate ${mal ? 'text-red-600 dark:text-red-400 font-medium' : 'text-foreground'}`}>
+                  <span className={`block truncate ${mal ? 'text-destructive font-medium' : 'text-foreground'}`}>
                     {t.titulo}
                   </span>
                   {t.detalle && mal && (
-                    <span className="block text-red-600/80 dark:text-red-400/80 break-words">{t.detalle}</span>
+                    <span className="block text-destructive break-words">{t.detalle}</span>
                   )}
                 </span>
                 <span className="text-muted-foreground shrink-0 tabular-nums">
-                  {t.corriendo ? 'ahora mismo'
-                    : t.estado === 'esperando' ? 'aún no le toca'
-                    : t.estado === 'apagada' ? 'apagada'
-                    : hace(t.ultima) ?? 'nunca'}
+                  {t.corriendo ? 'Ahora mismo'
+                    : t.estado === 'esperando' ? 'Aún no le toca'
+                    : t.estado === 'apagada' ? 'Apagada'
+                    : hace(t.ultima) ?? 'Nunca'}
                 </span>
               </li>
             );
@@ -168,17 +168,17 @@ export default function PiezasDelSistema() {
   }, [cargar]);
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+    <section>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-1.5 pt-4 lg:px-6">
         <div className="flex items-center gap-2.5 min-w-0">
-          <h2 className="font-bold">Cómo está ahora mismo</h2>
+          <h2 className="text-sm font-semibold">Cómo está ahora mismo</h2>
           {datos && <Chapa estado={datos.global} />}
         </div>
         <button
           type="button"
           onClick={cargar}
           disabled={cargando}
-          className="flex items-center gap-1.5 h-9 px-3 rounded-lg border border-border bg-card hover:bg-muted text-sm font-medium transition-colors text-muted-foreground disabled:opacity-50"
+          className="flex items-center gap-1.5 border border-border bg-card hover:bg-muted transition-colors text-muted-foreground disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
         >
           <ArrowClockwise size={14} weight="bold" className={cargando ? 'animate-spin' : ''} aria-hidden="true" />
           Comprobar
@@ -186,15 +186,15 @@ export default function PiezasDelSistema() {
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-sm bg-card border border-border rounded-xl p-4">
-          <WarningCircle size={16} className="text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2 text-sm border-b border-border py-4 px-4 lg:px-6">
+          <WarningCircle size={16} className="text-warning shrink-0" aria-hidden="true" />
           <span className="text-foreground">{error}</span>
           <button type="button" onClick={cargar} className="underline text-muted-foreground">Reintentar</button>
         </div>
       )}
 
       {!datos && !error && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-busy="true">
+        <div className="grid grid-cols-1 gap-3 px-4 py-4 sm:grid-cols-2 lg:grid-cols-3 lg:px-6" aria-busy="true">
           <span className="sr-only">Comprobando el sistema…</span>
           {[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 rounded-xl bg-muted animate-pulse" />)}
         </div>
@@ -202,12 +202,12 @@ export default function PiezasDelSistema() {
 
       {datos && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 border-b border-border sm:grid-cols-2 lg:grid-cols-3 sm:[&>*]:border-r [&>*]:border-border/60">
             {datos.piezas.map((p) => {
               const pinta = PINTA[p.estado] ?? PINTA.sin_datos;
               const cuando = hace(p.desde);
               return (
-                <div key={p.nombre} className={`bg-card border rounded-xl p-5 space-y-2 ${pinta.borde}`}>
+                <div key={p.nombre} className="space-y-2 border-b border-border/60 px-4 py-4 lg:px-6">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-sm min-w-0">{p.titulo}</p>
                     <Chapa estado={p.estado} />
@@ -227,7 +227,7 @@ export default function PiezasDelSistema() {
                   {/* El motivo, entero y sin recortar: si algo está roto, lo que
                       hace falta es saber qué, no un «error» a secas. */}
                   {p.detalle && (
-                    <p className="text-xs text-red-600 dark:text-red-400 break-words bg-red-50 dark:bg-red-950/30 rounded-md px-2 py-1.5">
+                    <p className="text-xs text-destructive break-words bg-destructive-soft rounded-md px-2 py-1.5">
                       {p.detalle}
                     </p>
                   )}
@@ -238,7 +238,7 @@ export default function PiezasDelSistema() {
                   {p.datos?.webhook && (
                     <p className={`text-xs ${p.datos.webhook.resultado === 'aceptado'
                       ? 'text-muted-foreground'
-                      : 'text-amber-600 dark:text-amber-400'}`}>
+                      : 'text-warning-soft-foreground'}`}>
                       Último webhook {hace(p.datos.webhook.cuando)}: {p.datos.webhook.resultado}
                       {p.datos.webhook.rechazados > 0 && ` · ${p.datos.webhook.rechazados} rechazados`}
                     </p>
@@ -250,7 +250,7 @@ export default function PiezasDelSistema() {
             })}
           </div>
 
-          <p className="text-xs text-muted-foreground">
+          <p className="border-t border-border/60 px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
             Comprobado {hace(datos.comprobado) ?? 'ahora'}, y se repite solo cada minuto.
             {' '}El servidor lleva {hace(new Date(Date.now() - datos.arribaDesdeMs).toISOString())?.replace('hace ', '') ?? 'poco'} en marcha
             {' '}— tras un reinicio, las tareas tardan en tener algo que contar.

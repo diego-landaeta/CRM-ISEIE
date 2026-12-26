@@ -36,7 +36,7 @@ type Reanudar = {
 
 const CADA_MS = 5 * 60 * 1000;
 const fecha = (t: string) => new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const euros = (n: number) => n.toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' });
 
 export default function AvisoFacturacionPausada() {
   const { can } = usePermission();
