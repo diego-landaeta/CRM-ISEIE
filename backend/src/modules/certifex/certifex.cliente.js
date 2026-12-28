@@ -65,7 +65,7 @@ export function direccionPublica(yo) {
  */
 export async function certifex(metodo, ruta, cuerpo, { timeoutMs = 20_000 } = {}) {
   const c = config();
-  if (!c) throw new AppError('Certifex no esta conectado: faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
+  if (!c) throw new AppError('Certifex no está conectado: faltan CERTIFEX_API_URL y CERTIFEX_CRM_CLAVE en el servidor.', 503, 'CERTIFEX_SIN_CONFIGURAR');
   let r;
   try {
     r = await fetch(`${c.url}/api/crm/v1${ruta}`, {
