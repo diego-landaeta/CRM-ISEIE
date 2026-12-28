@@ -201,7 +201,9 @@ export default function IntegrationsPage() {
         </div>
       ) : (
         <div className="space-y-5">
-          <div id="integracion-stripe" className={anillo('stripe')}><StripeCard projectId={pid} /></div>
+          {/* Cada tarjeta lleva el campus en su `key`: al cambiarlo se monta otra, y una respuesta que
+              llega tarde del anterior ya no pisa los datos ni el formulario del elegido. */}
+          <div id="integracion-stripe" className={anillo('stripe')}><StripeCard key={`stripe-${pid}`} projectId={pid} /></div>
           {/* PayPal (#766): solo si el servidor tiene encendido PAYPAL_COBROS_ACTIVO. */}
           <div id="integracion-paypal" className={anillo('paypal')}><PaypalSiEstaEncendido key={`paypal-${pid}`} projectId={pid} /></div>
           {/* Links de pago (#407, gemela de CRM#680): la clave de escritura, aparte de la
@@ -215,9 +217,9 @@ export default function IntegrationsPage() {
               <StripeLinksCard key={pid} projectId={pid} />
             </div>
           )}
-          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard projectId={pid} /></div>
+          <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard key={`brevo-${pid}`} projectId={pid} /></div>
           <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
-            <MoodleCard projectId={pid} alCambiar={alCambiar} />
+            <MoodleCard key={`moodle-${pid}`} projectId={pid} alCambiar={alCambiar} />
           </div>
           {/* El ritmo de las llamadas a los Moodle (CRM-ISEIE#868, gemela de CRM#1244): de
               todo el CRM, no de este campus. */}
