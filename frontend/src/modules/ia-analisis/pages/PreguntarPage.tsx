@@ -1,12 +1,14 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Sparkle, PaperPlaneRight, CheckCircle, WarningCircle, Info, CaretDown } from '@phosphor-icons/react';
+import { CircleNotch, PaperPlaneRight, CheckCircle, WarningCircle, Info, CaretDown } from '@phosphor-icons/react';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { Button } from '@/shared/components/ui/button';
 import Chip from '@/shared/components/ui/Chip';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { preguntar, FalloIA, type RespuestaIA, type Desglose } from '../api/preguntar.api';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 const MAX = 500;
 const MIN = 3;
@@ -58,20 +60,20 @@ function BloqueDelDesglose({ d }: { d: Desglose }) {
         </p>
         {filas && columnas.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs">
+            <Tabla envolver={false}>
               <thead>
-                <tr className="text-left text-muted-foreground">
-                  {columnas.map((c) => <th key={c} className="px-2 py-1 font-medium">{c}</th>)}
+                <tr>
+                  {columnas.map((c) => <Th key={c}>{c}</Th>)}
                 </tr>
               </thead>
               <tbody>
                 {filas.slice(0, FILAS_VISIBLES).map((f, i) => (
-                  <tr key={i} className="border-t border-border/60">
-                    {columnas.map((c) => <td key={c} className="px-2 py-1"><Valor v={f[c]} /></td>)}
-                  </tr>
+                  <Fila key={i}>
+                    {columnas.map((c) => <Td key={c} className="max-w-[20rem] truncate" title={f[c] == null ? undefined : typeof f[c] === 'object' ? JSON.stringify(f[c]) : String(f[c])}><Valor v={f[c]} /></Td>)}
+                  </Fila>
                 ))}
               </tbody>
-            </table>
+            </Tabla>
             {filas.length > FILAS_VISIBLES && (
               <p className="mt-1 text-xs text-muted-foreground">
                 Se enseñan {FILAS_VISIBLES} de {filas.length} filas.
@@ -187,7 +189,7 @@ export default function PreguntarPage() {
           maxLength={MAX}
           rows={3}
           placeholder="Por ejemplo: ¿cuánto se cobró en julio?"
-          className="w-full rounded-[7px] border border-border bg-card px-2.5 py-2 text-sm outline-none placeholder:text-tenue focus:border-primary focus:ring-2 focus:ring-ring/40"
+          className={cn(inputClass, 'h-auto py-2 placeholder:text-tenue')}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
@@ -201,7 +203,7 @@ export default function PreguntarPage() {
             <span className="text-xs text-tenue tabular-nums">{pregunta.length}/{MAX}</span>
             <Button type="submit" disabled={!puede}>
               {estado.tipo === 'cargando'
-                ? <><Sparkle size={14} weight="fill" className="animate-pulse" aria-hidden="true" /> Consultando…</>
+                ? <><CircleNotch size={14} className="animate-spin" aria-hidden="true" /> Consultando…</>
                 : <><PaperPlaneRight size={14} weight="bold" aria-hidden="true" /> Preguntar</>}
             </Button>
           </div>

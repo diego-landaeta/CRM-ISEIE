@@ -209,7 +209,7 @@ export default function FeedbackPanelPage() {
       {/* ── Pregunta a pregunta ────────────────────────────────────── */}
       {(datos?.preguntas || []).some((p) => (p.clave !== 'motivo' && p.respondieron > 0) || (p.escritos || []).length > 0) && (
         <Seccion titulo="Lo que contestaron, pregunta a pregunta">
-          <div className="grid grid-cols-1 gap-5 pt-1 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 pt-1 lg:grid-cols-2">
             {/* El motivo ya tiene sus barras arriba: aquí solo lo que escribieron en «Otro motivo». */}
             {datos!.preguntas.filter((p) => p.clave !== 'motivo' || (p.escritos || []).length > 0).map((p) => (
               <div key={p.clave} className={p.tipo === 'texto' || p.clave === 'motivo' ? 'lg:col-span-2' : ''}>
@@ -374,7 +374,7 @@ function Cifra({ etiqueta, valor, cargando, onClick }: {
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag type={onClick ? 'button' : undefined} onClick={onClick}
-      className={`min-w-0 px-4 py-3.5 text-left lg:px-6 ${onClick ? 'hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : ''}`}>
+      className={`min-w-0 px-4 py-3 text-left lg:px-6 ${onClick ? 'hover:bg-muted/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring' : ''}`}>
       <span className="block truncate text-xs text-muted-foreground">{etiqueta}</span>
       <span className="mt-0.5 block text-xl font-semibold tabular-nums leading-[1.45] tracking-[-0.01em]">{cargando ? '…' : (valor ?? '—')}</span>
     </Tag>
@@ -445,10 +445,10 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" onClick={onCerrar}>
       <div role="dialog" aria-modal="true" aria-label={detalle.titulo}
-        className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-t-xl bg-card sm:rounded-xl" onClick={(e) => e.stopPropagation()}>
+        className="max-h-[85vh] w-full max-w-3xl overflow-hidden rounded-t-xl bg-card sm:rounded-lg" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h3 className="font-semibold">{detalle.titulo}{filas ? ` · ${detalle.total ?? filas.length}` : ''}</h3>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="rounded p-1 hover:bg-muted"><X size={16} /></button>
+          <Button type="button" onClick={onCerrar} aria-label="Cerrar" variant="ghost" size="icon" className="h-7 w-7"><X size={16} /></Button>
         </div>
         <div className="max-h-[70vh] overflow-auto">
           {/* Si la lista no las trae todas, se dice cuántas enseña (#593). */}
@@ -461,40 +461,40 @@ function ListaDeDetras({ detalle, base, textoMotivo, disparadores, onCerrar }: {
           {!filas && !error && <p className="p-4 text-sm text-muted-foreground">Cargando…</p>}
           {filas && filas.length === 0 && <p className="p-4 text-sm text-muted-foreground">Nadie.</p>}
           {filas && filas.length > 0 && (
-            <table className="w-full min-w-[640px] text-sm">
-              <thead className="sticky top-0 bg-card text-xs text-muted-foreground">
+            <Tabla envolver={false} className="min-w-[640px]">
+              <thead className="sticky top-0">
                 <tr>
-                  <th className="px-4 py-2 text-left font-semibold">Persona</th>
-                  <th className="px-2 py-2 text-left font-semibold">Campus · gestora</th>
-                  <th className="px-2 py-2 text-left font-semibold">Enviado</th>
-                  <th className="px-4 py-2 text-left font-semibold">Contestó</th>
+                  <Th>Persona</Th>
+                  <Th>Campus · gestora</Th>
+                  <Th>Enviado</Th>
+                  <Th>Contestó</Th>
                 </tr>
               </thead>
               <tbody>
                 {filas.map((f) => (
-                  <tr key={f.id} className="border-t border-border align-top">
-                    <td className="px-4 py-2">
+                  <Fila key={f.id}>
+                    <Td className="py-1.5">
                       <Link to={`/leads/${f.lead_id}`} className="font-medium hover:underline">{f.lead_nombre || 'Sin nombre'}</Link>
                       <span className="block text-xs text-muted-foreground">{f.email || 'Sin correo'}</span>
-                    </td>
-                    <td className="px-2 py-2">
+                    </Td>
+                    <Td className="py-1.5">
                       {f.proyecto || '—'}
                       <span className="block text-xs text-muted-foreground">{f.gestora || 'Sin gestora'}</span>
-                    </td>
-                    <td className="px-2 py-2">
+                    </Td>
+                    <Td className="py-1.5">
                       {fecha(f.enviado_at)}
                       <span className="block text-xs text-muted-foreground">{disparadores[f.disparador] || f.disparador}</span>
                       {f.nota_envio && f.estado !== 'enviado' && <span className="block text-xs text-muted-foreground">{f.nota_envio}</span>}
-                    </td>
-                    <td className="px-4 py-2">
+                    </Td>
+                    <Td className="max-w-[20rem] py-1.5">
                       {f.respondido_at
-                        ? <>{textoMotivo(f.motivo)}<span className="block text-xs text-muted-foreground">{fecha(f.respondido_at)}{f.comentario ? ` · «${f.comentario}»` : ''}</span></>
+                        ? <>{textoMotivo(f.motivo)}<span className="block whitespace-normal text-xs text-muted-foreground">{fecha(f.respondido_at)}{f.comentario ? ` · «${f.comentario}»` : ''}</span></>
                         : <span className="text-muted-foreground">—</span>}
-                    </td>
-                  </tr>
+                    </Td>
+                  </Fila>
                 ))}
               </tbody>
-            </table>
+            </Tabla>
           )}
         </div>
       </div>
