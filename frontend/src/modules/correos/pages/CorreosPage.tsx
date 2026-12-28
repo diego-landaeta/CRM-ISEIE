@@ -10,7 +10,7 @@ import FilaFiltros from '@/shared/components/ui/FilaFiltros';
 import Iniciales from '@/shared/components/ui/Iniciales';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Button } from '@/shared/components/ui/button';
-import RangoRapido from '@/shared/components/ui/RangoRapido';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import usePermission from '@/shared/hooks/usePermission';
 import { correosApi, type CorreoEnLista, type CorreoCompleto, type Buzon } from '../api/correos.api';
 import BuzonesDialog from '../components/BuzonesDialog';
@@ -232,7 +232,7 @@ export default function CorreosPage() {
           )}
         </div>
 
-        <RangoRapido valor={rango} alElegir={setRango} />
+        <SelectorPeriodo id="correos" valor={rango} alElegir={setRango} />
 
         {/* El buzón: uno, o todos juntos con su etiqueta. Solo si hay más de uno. */}
         {buzones.length > 1 && (

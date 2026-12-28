@@ -31,7 +31,7 @@ export function loQueFactura(base: number) {
 }
 
 const euros = (n: number) =>
-  n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 const enCastellano = (f: string) => {
   const [a, m, d] = String(f).slice(0, 10).split('-');

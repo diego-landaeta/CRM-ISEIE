@@ -148,7 +148,7 @@ export default function EmailTemplatesPage() {
                     </button>
                     <button
                       onClick={() => handleDelete(t)}
-                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-destructive hover:bg-destructive-soft"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-[7px] text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
                     >
                       <Trash size={11} /> Eliminar
                     </button>

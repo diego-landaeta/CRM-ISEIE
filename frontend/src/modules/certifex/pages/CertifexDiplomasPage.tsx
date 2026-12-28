@@ -6,7 +6,6 @@ import {
 } from '@phosphor-icons/react';
 import { toast, useToast } from '@/shared/hooks/useToast';
 import { useModalAccesible } from '@/shared/hooks/useDialogA11y';
-import Chip from '@/shared/components/ui/Chip';
 import { CifraFranja, FranjaCifras } from '@/shared/components/ui/FranjaCifras';
 import Iniciales from '@/shared/components/ui/Iniciales';
 import Persona from '@/shared/components/ui/Persona';
@@ -17,6 +16,7 @@ import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import Select from '@/shared/components/ui/Select';
 import SearchableSelect from '@/shared/components/ui/SearchableSelect';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import Portal from '@/shared/components/ui/portal';
 import { Button, buttonVariants } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
@@ -1581,7 +1581,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5 lg:px-6">
-          <label className="max-sm:min-w-0 max-sm:flex-1">
+          <label className="max-sm:basis-full">
             <span className="sr-only">Campus</span>
             <Select<string>
               value={centro}
@@ -1591,7 +1591,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
               options={[{ value: '', label: 'Todos los campus' }, ...(campus ?? []).map((c) => ({ value: c.codigo, label: c.nombre }))]}
             />
           </label>
-          <div className="max-sm:min-w-0 max-sm:flex-1">
+          <div className={cn('max-sm:basis-full', !centro && 'max-sm:hidden')}>
             <span className="sr-only">Formación</span>
             {centro ? (
               <SearchableSelect
@@ -1609,18 +1609,25 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
             )}
           </div>
           {conFechas && (
-            <>
-              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                {fechaRotulo} desde
-                <input type="date" value={desde} max={hasta || undefined} onChange={(e) => setDesde(e.target.value)}
-                  className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
-              </label>
-              <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                Hasta
-                <input type="date" value={hasta} min={desde || undefined} onChange={(e) => setHasta(e.target.value)}
-                  className="h-8 rounded-md border border-border bg-card px-2 text-sm text-foreground outline-none dark:[color-scheme:dark] focus:border-primary focus:ring-2 focus:ring-ring/40" />
-              </label>
-            </>
+            <span role="group" aria-label={`${fechaRotulo} en`} title={`Fecha: ${fechaRotulo.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
+              <SelectorPeriodo id="diplomas" valor={{ from: desde, to: hasta }}
+                alElegir={(r) => { setDesde(r.from); setHasta(r.to); }} />
+            </span>
+          )}
+          {pestana === 'enviados' && (
+            <Select<FiltroAviso | ''>
+              value={filtroAviso}
+              onChange={setFiltroAviso}
+              ariaLabel="Aviso al alumno"
+              className="w-48"
+              options={[
+                { value: '', label: 'Cualquier aviso' },
+                { value: 'pendiente', label: 'Pendiente de aviso' },
+                { value: 'enviado', label: 'Enviado' },
+                { value: 'no_salio', label: 'No salió' },
+                { value: 'fuera', label: 'Emitido fuera del CRM' },
+              ]}
+            />
           )}
           <div className="min-w-[200px] flex-1 max-sm:order-first max-sm:basis-full sm:max-w-[300px]">
             <Buscador id="diplomas-buscar" valor={buscar} alCambiar={setBuscar}
@@ -1637,14 +1644,6 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
           <div className="border-b border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
             Moodle da la formación por terminada, pero el alumno aún no ha pedido su diploma. Cuando lo pida, pasará a Pendientes.
             {!soloLectura && ' Si no lo va a pedir, pásalo tú con «Pasar a pendientes» y emítelo desde allí.'}
-          </div>
-        )}
-        {pestana === 'enviados' && (
-          <div role="group" aria-label="Aviso al alumno" className="flex items-center gap-2 overflow-x-auto border-b border-border px-4 py-2 max-lg:sin-barra sm:flex-wrap lg:px-6">
-            <span className="flex-none text-sm text-muted-foreground">Aviso al alumno:</span>
-            {([['', 'Todos'], ['pendiente', 'Pendiente de aviso'], ['enviado', 'Enviado'], ['no_salio', 'No salió'], ['fuera', 'Emitido fuera del CRM']] as [FiltroAviso | '', string][]).map(([k, r]) => (
-              <Chip key={k || 'todos'} activo={filtroAviso === k} aria-pressed={filtroAviso === k} onClick={() => setFiltroAviso(k)}>{r}</Chip>
-            ))}
           </div>
         )}
 
@@ -1861,7 +1860,7 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
                                     {REVISAR_EL_TEMARIO}
                                   </Button>
                                 ) : (
-                                  <Button size="sm" disabled={trabajando || !tieneDni(c)} title={tieneDni(c) ? undefined : TITULO_SIN_DNI}
+                                  <Button size="sm" variant="outline" className="text-primary" disabled={trabajando || !tieneDni(c)} title={tieneDni(c) ? undefined : TITULO_SIN_DNI}
                                     aria-describedby={tieneDni(c) ? undefined : `diplomas-sin-dni-${k}`}
                                     onClick={() => setDialogo({ tipo: 'aprobarEmitir', ids: [c.matriculaId] })}>
                                     Aprobar y emitir

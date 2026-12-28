@@ -22,7 +22,7 @@ const sinAcentos = (s: string) =>
   String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 const euros = (n: string | number | undefined) =>
-  n == null ? '' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  n == null ? '' : Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 export default function BuscadorCurso({
   cursos, valor, onElegir, excluir = [], placeholder = 'Escribe para buscar un curso…', autoFocus = false, id,

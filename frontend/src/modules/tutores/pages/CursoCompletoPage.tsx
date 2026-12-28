@@ -76,8 +76,8 @@ function Actividad({ a, projectId, cursoId }: { a: ActividadDelCurso; projectId:
       </span>
       {a.tarea && enElCrm ? (
         <Link to={`/mis-cursos/campus/tarea/${projectId}/${cursoId}/${a.tarea.id}`}
-          className={cn('inline-flex h-7 shrink-0 items-center rounded-[7px] px-2.5 text-sm font-medium',
-            porCorregir > 0 ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-border bg-card text-foreground hover:bg-muted')}>
+          className={cn('inline-flex h-7 shrink-0 items-center rounded-[7px] border border-border bg-card px-2.5 text-sm font-medium hover:bg-muted',
+            porCorregir > 0 ? 'text-primary' : 'text-foreground')}>
           {porCorregir > 0 ? 'Corregir' : 'Ver'}
         </Link>
       ) : (

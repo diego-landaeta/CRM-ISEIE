@@ -28,11 +28,11 @@ import {
 // color a proposito: aqui se comparan tamaños, no identidades, y pintar cada
 // barra de un color inventa una distincion que no significa nada.
 
-const VIOLETA = '#8b5cf6';           // el mismo que usan las graficas del CRM
-const VIOLETA_SUAVE = '#c4b5fd';
+const AZUL = 'hsl(var(--primary))';   // el mismo que usan las gráficas del CRM
+const AZUL_SUAVE = 'hsl(var(--primary) / 0.3)';
 
 const euros = (n: number | string) =>
-  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+  Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean }) + ' €';
 
 // Fecha corta: en una tabla de cobros lo que importa es el dia, no la hora.
 const fecha = (f: string | null | undefined) => {
@@ -269,11 +269,11 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                 <Bar dataKey="comision" radius={[4, 4, 0, 0]} maxBarSize={44}>
                   {evolucion.map((e) => (
                     // El mes que se está mirando, en color pleno; los demás, apagados.
-                    <Cell key={e.periodo} fill={e.periodo === periodo ? VIOLETA : VIOLETA_SUAVE} />
+                    <Cell key={e.periodo} fill={e.periodo === periodo ? AZUL : AZUL_SUAVE} />
                   ))}
                   <LabelList dataKey="comision" position="top" fontSize={10}
                     fill="hsl(var(--muted-foreground))"
-                    formatter={(v: number) => (v > 0 ? euros(v) : '')} />
+                    formatter={(v: number) => (v > 0 ? euros(v).replace(' €', '\u00a0€') : '')} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
@@ -299,7 +299,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
                   <Tooltip contentStyle={cajaTooltip} cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
                     formatter={(v: number) => [euros(v), 'Te corresponde']}
                     labelFormatter={(_, p) => (p?.[0]?.payload?.nombre ?? '')} />
-                  <Bar dataKey="comision" fill={VIOLETA} radius={[0, 4, 4, 0]} maxBarSize={26}>
+                  <Bar dataKey="comision" fill={AZUL} radius={[0, 4, 4, 0]} maxBarSize={26}>
                     <LabelList dataKey="comision" position="right" fontSize={10}
                       fill="hsl(var(--muted-foreground))" formatter={(v: number) => euros(v)} />
                   </Bar>

@@ -512,7 +512,7 @@ export default function TutoresPage() {
       toast({
         title: `${elegido.nombre} queda retirado`,
         description: pendienteDePagar > 0
-          ? `Se han cerrado ${cursosCerrados} cursos. OJO: le quedan ${pendienteDePagar.toLocaleString('es-ES', { minimumFractionDigits: 2 })} € pendientes de pagar.`
+          ? `Se han cerrado ${cursosCerrados} cursos. OJO: le quedan ${pendienteDePagar.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' as unknown as boolean })} € pendientes de pagar.`
           : `Se han cerrado ${cursosCerrados} cursos. No le queda nada pendiente de pagar.`,
         variant: pendienteDePagar > 0 ? 'destructive' : undefined,
       });
@@ -998,7 +998,6 @@ export default function TutoresPage() {
                         </Button>
                       )}
                       <Button variant="ghost" size="sm"
-                        className="text-destructive hover:text-destructive"
                         onClick={() => setPopupRetiro(true)}>
                         <UserMinus size={14} weight="bold" className="mr-1.5" /> Retirar
                       </Button>
