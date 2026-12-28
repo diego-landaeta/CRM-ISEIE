@@ -13,6 +13,26 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.29",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.29",
+    "intro": "Cambiar el número y la fecha de una factura a la vez ya funciona desde «Editar».",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "Número y fecha, en un solo guardado",
+            "texto": "Al pasar una factura a un número libre con otra fecha, «Editar» respondía que la fecha no podía ser, aunque sí cabía. Ahora se guardan las dos cosas juntas.",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.28",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.28",
