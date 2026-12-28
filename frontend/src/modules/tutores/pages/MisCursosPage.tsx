@@ -132,10 +132,14 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
 
   useEffect(() => {
     if (elegido == null) { setFicha(null); return; }
+    // Si falla, fuera la del curso anterior; y una respuesta que llega tarde no pisa la nueva.
+    let vigente = true;
     setCargandoFicha(true);
     tutoresApi.curso(elegido)
-      .then((r) => setFicha(r.success ? r.data : null))
-      .finally(() => setCargandoFicha(false));
+      .then((r) => { if (vigente) setFicha(r.success ? r.data : null); })
+      .catch(() => { if (vigente) setFicha(null); })
+      .finally(() => { if (vigente) setCargandoFicha(false); });
+    return () => { vigente = false; };
   }, [elegido]);
 
   // Lo del mes elegido, por curso.
