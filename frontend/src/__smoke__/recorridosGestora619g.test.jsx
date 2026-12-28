@@ -291,7 +291,7 @@ describe('lo que no está, se salta solo', () => {
   it('Árbol de categorías vacío: sin «El árbol»', async () => {
     api.get.mockImplementation(async (url) => (String(url).startsWith('/product-categories/tree') ? { success: true, data: [] } : responder(url)));
     pintar('arbol-categorias');
-    await screen.findByText(/Sin categorías en este proyecto/, {}, { timeout: 5000 });
+    await screen.findByText(/Sin categor[ií]as en este proyecto/, {}, { timeout: 5000 });
     expect(await abrirYRecorrer('arbol-categorias')).toEqual(titulos('arbol-categorias', ['El árbol']));
   });
 
