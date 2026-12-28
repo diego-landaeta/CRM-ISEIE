@@ -47,7 +47,7 @@ export function elegirProbables(filas) {
 const POR_NIVEL = { 1: 'el correo', 2: 'el nombre', 3: 'una cuota pendiente del mismo importe' };
 
 /** Las ventas candidatas de los cargos sin asociar (y sin avisar) de esos campus. */
-async function candidatas(projectIds, margen) {
+export async function candidatas(projectIds, margen) {
   const { rows } = await query(
     `WITH k AS (
        SELECT sp.id, sp.project_id, sp.amount, sp.stripe_created_at::date AS dia,

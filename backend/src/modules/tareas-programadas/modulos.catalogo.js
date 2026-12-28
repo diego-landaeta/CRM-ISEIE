@@ -15,6 +15,7 @@ import { disputasActivas, correoActivo as disputasCorreoActivo } from '../stripe
 import { cierreActivo } from '../stripe-payments/suscripciones.service.js';
 import { asociacionV2Activa } from '../stripe-payments/asociacion.config.js';
 import { compraDirectaActiva } from '../stripe-payments/compra-directa.service.js';
+import { correoSinAsociarActivo } from '../../jobs/stripeSinAsociarCorreo.js';
 import { noEscribirATutores } from '../../shared/config/frenoTutores.js';
 import { nombreDelPermiso } from '../../shared/utils/faltaPermiso.js';
 
@@ -156,6 +157,11 @@ export const MODULOS = [
     clave: 'STRIPE_ASOCIACION_V2_ACTIVA', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Asociar cobros con las reglas nuevas',
     frase: 'Un cargo de Stripe se asocia mirando el pedido de la web, las fichas duplicadas y la suscripción. Apagado, como siempre: por el correo, a la ficha más nueva convertida. Es dinero: mira antes qué cargos cambiarían.',
     encendido: () => asociacionV2Activa(),
+  },
+  {
+    clave: 'STRIPE_SIN_ASOCIAR_CORREO_ACTIVO', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Correo de cobros sin asociar',
+    frase: 'A las 9:00, 16:00 y 21:00, un correo a cada comercial con los cobros de Stripe que siguen sin venta. Los que no se sabe de quién son van a los correos de su empresa. No asocia ni factura nada.',
+    encendido: () => correoSinAsociarActivo(),
   },
   {
     clave: 'COMPRA_DIRECTA_ACTIVA', grupo: 'stripe', tipo: 'interruptor', deSerie: false, titulo: 'Compra directa en la web',
