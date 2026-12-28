@@ -64,6 +64,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   const [installments, setInstallments] = useState<Installment[]>([]);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'view' | 'create'>('view');
+  // Sin saber si hay plan no se ofrece crear otro: al guardarlo, el servidor borra
+  // las cuotas sin cobrar del que ya hubiera.
+  const [fallo, setFallo] = useState(false);
   const [numCuotas, setNumCuotas] = useState(3);
   const [concepto, setConcepto] = useState(''); // concepto de las cuotas (predefinidos + otros)
   const [fechaInicio, setFechaInicio] = useState<string>(() => hoyEnMadrid());
@@ -106,12 +109,15 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
     setLoading(true);
     try {
       const res = await conversionsApi.listInstallments(conversion.id);
-      const items = (res.success ? (res.data as Installment[]) : []) || [];
+      if (!res.success) throw new Error('sin datos');
+      const items = (res.data as Installment[]) || [];
+      setFallo(false);
       setInstallments(items);
       setMode(items.length > 0 ? 'view' : 'create');
     } catch {
       setInstallments([]);
-      setMode('create');
+      setMode('view');
+      setFallo(true);
     } finally { setLoading(false); }
   }
 
@@ -425,6 +431,17 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
           )}
           {loading ? (
             <p className="text-sm text-muted-foreground">Cargando…</p>
+          ) : fallo ? (
+            <div role="alert" className="flex flex-col items-center gap-3 rounded-md border border-border p-6 text-center">
+              <Warning size={24} className="text-muted-foreground" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold">No se han podido cargar las cuotas</p>
+                <p className="mt-1 text-sm text-muted-foreground">Puede que esta venta ya tenga su plan. Vuelve a intentarlo antes de crear otro.</p>
+              </div>
+              <button type="button" onClick={() => load()} className="h-9 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90">
+                Reintentar
+              </button>
+            </div>
           ) : mode === 'view' && installments.length > 0 ? (
             <>
               <p className="text-xs text-muted-foreground">Cuotas programadas:</p>
@@ -671,7 +688,7 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
           <button onClick={onClose} className="h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted">
             Cerrar
           </button>
-          {mode === 'create' && (
+          {mode === 'create' && !loading && (
             <button onClick={handleGenerate} disabled={generando}
               className="h-9 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-2">
               <CalendarBlank size={14} weight="bold" /> {generando ? 'Guardando…' : 'Guardar cuotas'}
