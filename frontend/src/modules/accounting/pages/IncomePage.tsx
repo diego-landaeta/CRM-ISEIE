@@ -402,6 +402,11 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
               className="h-9 px-2 rounded-md border border-border bg-card text-sm" />
           </span>
           {(viewUserId !== 'all' || filterCurso !== 'all' || filterCompartidas !== 'todas' || filterCobradoDeMas || rango.from !== esteMes.from || rango.to !== esteMes.to) && (
+            // Limpia también la dirección.
+            <button type="button" onClick={() => setFiltros.reset()} className="text-[11px] text-primary hover:underline">
+              Quitar filtros
+            </button>
+          )}
 
           {/* Atajos. Van en su propia fila y ocupando el ancho para que no
               queden escondidos al final de una fila larga de filtros. */}
