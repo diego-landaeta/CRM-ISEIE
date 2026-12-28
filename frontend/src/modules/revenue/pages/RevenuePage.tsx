@@ -5,7 +5,7 @@ import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { formatNumber, formatDate } from '@/shared/lib/format';
+import { formatDate } from '@/shared/lib/format';
 import { soloFecha } from '@/shared/lib/fechas';
 // El recorrido guiado de la pantalla (CRM-ISEIE#619, gemela de CRM#941).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
@@ -35,8 +35,14 @@ const TIPO_STYLES: Record<string, string> = {
   abono_parcial: 'bg-warning-soft text-warning-soft-foreground',
 };
 
+// Con el punto de los miles siempre (es-ES no lo pone a cuatro cifras) y los
+// céntimos, con sus dos cifras, solo cuando los hay: «8.900», «1.112,50».
 function fmt(n: number | string | null | undefined): string {
-  return formatNumber(n);
+  const v = Number(n || 0);
+  const decimales = Math.round(v * 100) % 100 === 0 ? 0 : 2;
+  return new Intl.NumberFormat('es-ES', {
+    useGrouping: 'always', minimumFractionDigits: decimales, maximumFractionDigits: decimales,
+  } as unknown as Intl.NumberFormatOptions).format(v);
 }
 
 // Las fechas de venta llegan como DATE («2026-10-12»): `new Date()` las lee
@@ -157,16 +163,16 @@ export default function RevenuePage() {
         {loading ? (
           <div className="px-4 pb-4 lg:px-6"><SkeletonTable rows={4} columns={5} className="border-0 rounded-none" /></div>
         ) : recent.length === 0 ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">No hay conversiones para este proyecto aun.</p>
+          <p className="px-4 py-10 text-center text-sm text-muted-foreground lg:px-6">Aún no hay conversiones en este proyecto.</p>
         ) : (
           <>
             <div className="hidden md:block">
               <Tabla>
                 <thead>
                   <tr>
-                    <Th>Persona</Th>
+                    <Th>Prospecto</Th>
                     <Th>Producto</Th>
-                    <Th numero>Monto</Th>
+                    <Th numero>Importe</Th>
                     <Th>Tipo</Th>
                     <Th>Fecha</Th>
                   </tr>
@@ -176,7 +182,7 @@ export default function RevenuePage() {
                     <tr key={c.id} className="border-b last:border-0 hover:bg-muted/50 transition-colors">
                       <td className="px-5 py-3"><Persona anchoClassName="max-w-52 2xl:max-w-80" nombre={c.lead_nombre || c.lead} /></td>
                       <td className="px-5 py-3 text-muted-foreground">{c.producto_contratado || '—'}</td>
-                      <td className="px-5 py-3 font-semibold">{fmt(c.importe_total)} &euro;</td>
+                      <td className="px-5 py-3 text-right font-semibold tabular-nums">{fmt(c.importe_total)} &euro;</td>
                       <td className="px-5 py-3">
                         <span className={`px-2.5 py-1 rounded-full text-[11px] font-medium ${TIPO_STYLES[c.tipo_pago] || 'bg-muted text-muted-foreground'}`}>
                           {c.tipo_pago === 'pago_completo' ? 'Completo' : c.tipo_pago === 'abono_parcial' ? 'Parcial' : c.tipo_pago || '—'}

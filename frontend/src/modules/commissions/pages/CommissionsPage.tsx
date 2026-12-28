@@ -201,7 +201,7 @@ export default function CommissionsPage() {
 
       <FranjaCifras etiqueta="Las comisiones del periodo" recorrido="comisiones-tarjetas">
         <KpiSmall label="Total a pagar"     value={fmt(totalPagar)}  hint={PERIODS[period].label} accent="pending" />
-        <KpiSmall label="Pagado en periodo" value={fmt(totalPagado)} hint={`${rows.filter(r => r.estado === 'pagado').length} comisiones`} accent="paid" />
+        <KpiSmall label="Pagado en periodo" value={fmt(totalPagado)} hint={((n) => (n === 1 ? '1 comisión' : `${n} comisiones`))(rows.filter((r) => r.estado === 'pagado').length)} accent="paid" />
         <KpiSmall label="Comisiones"        value={String(cantidad)} hint="Total del periodo" />
         <KpiSmall label="Importe medio"     value={fmt(cantidad > 0 ? Number(stats?.total || 0) / cantidad : 0)} hint="Por comisión" />
       </FranjaCifras>

@@ -1,5 +1,5 @@
 import Persona from '@/shared/components/ui/Persona';
-import { useEffect, useState, lazy, Suspense } from 'react';
+import { useEffect, useState, lazy, Suspense, useRef } from 'react';
 import { rangoDe } from '@/shared/components/ui/RangoRapido';
 import { Link, useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
@@ -133,6 +133,20 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
   const [loading, setLoading] = useState(true);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [verFiltros, setVerFiltros] = useState(false);
+  // Escape cierra «Filtros» y deja el foco en su botón; pulsar fuera, también.
+  const filtrosRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!verFiltros) return undefined;
+    const fuera = (e: MouseEvent) => { if (!filtrosRef.current?.contains(e.target as Node)) setVerFiltros(false); };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setVerFiltros(false);
+      filtrosRef.current?.querySelector<HTMLElement>('button[aria-haspopup]')?.focus();
+    };
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla); };
+  }, [verFiltros]);
   const [reloadKey, setReloadKey] = useState(0);
   // Un valor de la dirección que no se entiende se ignora (`filtrosEnUrl`).
   const [filtros, setFiltros] = useUrlFilters(FILTROS);
@@ -347,7 +361,7 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
           {/* Una sola fila: el periodo en un desplegable, «Filtros» con lo demás dentro
               y, por cada filtro puesto, su pastilla con «×». */}
           <SelectorPeriodo id="ingresos" valor={rango} alElegir={setRango} />
-          <div className="relative">
+          <div ref={filtrosRef} className="relative">
             <Chip
               activo={verFiltros}
               className="max-sm:rounded-full"
@@ -360,8 +374,6 @@ export default function IncomePage({ title = 'Ingresos', subtitlePrefix = 'Todas
             </Chip>
             {/* El panel queda montado y oculto: los filtros siguen en la página (y en sus pruebas) aunque esté cerrado. */}
             <>
-            {/* Pulsar fuera lo cierra. */}
-            {verFiltros && <div className="fixed inset-0 z-10" aria-hidden="true" onClick={() => setVerFiltros(false)} />}
             <div hidden={!verFiltros}
               role="dialog"
               aria-label="Filtros de las ventas"

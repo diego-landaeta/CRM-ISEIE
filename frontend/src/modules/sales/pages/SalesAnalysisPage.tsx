@@ -1,7 +1,7 @@
 // Ventas: resumen consolidado, por asesora y por cliente. Comparten filtros
 // (proyecto activo, rango de fechas y busqueda) para que los tres cuadren entre si.
 import { useEffect, useState } from 'react';
-import RangoRapido from '@/shared/components/ui/RangoRapido';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 import { useNavigate } from 'react-router-dom';
 import client from '@/shared/api/client';
 import { useProjectContext } from '@/contexts/ProjectContext';
@@ -20,9 +20,8 @@ import {
 import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { Button } from '@/shared/components/ui/button';
-import { RANGO_EN_GRIS, SELECT_PASTILLA } from '@/shared/lib/pastillas';
+import { SELECT_PASTILLA } from '@/shared/lib/pastillas';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
-import EntreFechas from '@/shared/components/ui/EntreFechas';
 import { NOMBRE_ROL } from '@/shared/lib/rolesAsignables';
 
 function fmt(n: unknown) {
@@ -166,16 +165,9 @@ export default function SalesAnalysisPage() {
 
       {/* Filtros comunes a las tres vistas: pastillas en una fila, sin recuadro, y el buscador a la derecha. */}
       <div data-recorrido="analisis-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
-        {/* Los mismos atajos que en Facturacion: un solo componente para que no
-            acaben comportandose distinto en cada pantalla. */}
-        <RangoRapido valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} className={RANGO_EN_GRIS} />
-        {/* Cada etiqueta con su control (#1390, como Ingresos en el #886):
-            sueltos, al partirse la fila «Reparto» se quedaba al final de una y
-            su desplegable saltaba a la siguiente. */}
-        <EntreFechas desde={rango.from} hasta={rango.to}
-          onDesde={(d) => filtrar({ desde: d })}
-          onHasta={(d) => filtrar({ hasta: d })}
-          idDesde="analisis-desde" idHasta="analisis-hasta" />
+        {/* El periodo en un desplegable, con los mismos atajos que en Facturación y
+            las dos fechas al elegir «Elegir fechas»: los filtros caben en una fila. */}
+        <SelectorPeriodo id="analisis" valor={rango} alElegir={(r) => filtrar({ desde: r.from, hasta: r.to })} />
         <span className="inline-flex items-center">
           <label className="sr-only" htmlFor="analisis-compartidas">Reparto</label>
           <select

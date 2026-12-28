@@ -390,7 +390,7 @@ export default function CategoriesTreePage() {
       <PageHeader
         title="Árbol de categorías"
         subtitle="Jerarquía de N niveles. Cada categoría tiene sus botones para crear una subcategoría, editarla o borrarla."
-        detalle={stats.total > 0 ? `${stats.total} categorías · ${stats.productos} productos asignados` : null}
+        detalle={stats.total > 0 ? `${stats.total} ${stats.total === 1 ? 'categoría' : 'categorías'} · ${stats.productos} ${stats.productos === 1 ? 'producto asignado' : 'productos asignados'}` : null}
         actions={(
           <>
           <VerRecorrido id="arbol-categorias" listo={!loading} />

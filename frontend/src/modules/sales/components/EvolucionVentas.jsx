@@ -37,7 +37,7 @@ const MEDIDAS = [
   { clave: 'vendido', etiqueta: 'Vendido', fmt: eur },
   { clave: 'ventas', etiqueta: 'Ventas', fmt: num },
   { clave: 'cobrado', etiqueta: 'Cobrado', fmt: eur },
-  { clave: 'leads', etiqueta: 'Leads', fmt: num },
+  { clave: 'leads', etiqueta: 'Prospectos', fmt: num },
   { clave: 'tasa', etiqueta: 'Tasa de cierre', fmt: pct },
 ];
 
@@ -205,7 +205,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
 
       {sinNada ? (
         <p className="text-sm text-muted-foreground text-center py-12">
-          No hay ventas ni leads en este periodo. Prueba con un rango más amplio.
+          No hay ventas ni prospectos en este periodo. Prueba con un rango más amplio.
         </p>
       ) : (
         <>

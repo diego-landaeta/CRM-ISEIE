@@ -5,7 +5,7 @@ export function precioDe(p: { precio?: number | string | null; moneda?: string |
   const n = Number(p.precio);
   if (p.precio == null || p.precio === '' || Number.isNaN(n)) return '—';
   try {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency: p.moneda || 'EUR' }).format(n);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: p.moneda || 'EUR' }).format(n);
   } catch {
     return `${n.toLocaleString('es-ES')} ${p.moneda || ''}`.trim();
   }

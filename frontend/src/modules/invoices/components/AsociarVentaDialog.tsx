@@ -8,6 +8,7 @@ import Dialogo from '@/shared/components/ui/Dialogo';
 import Field from '@/shared/components/ui/Field';
 import { inputClass } from '@/shared/lib/ui';
 import { cn } from '@/shared/lib/utils';
+import { formatDate } from '@/shared/lib/format';
 
 const fmt = (n: number | string | null) => new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR' }).format(Number(n || 0));
 
@@ -145,7 +146,7 @@ export default function AsociarVentaDialog({ invoice, onClose, onSaved }: { invo
                 <span>
                   <span className="font-medium">{v.producto_contratado || v.producto_nombre || 'Venta'}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {fmt(v.importe_total)} · {v.fecha_conversion ? String(v.fecha_conversion).slice(0, 10) : 's/f'}
+                    {fmt(v.importe_total)} · {v.fecha_conversion ? formatDate(v.fecha_conversion) : 'Sin fecha'}
                     {invoice.conversion_id === v.id ? ' · (actual)' : ''}
                   </span>
                 </span>

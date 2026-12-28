@@ -38,6 +38,6 @@ export const fmtMoneda = (importe: number | string | null | undefined, code?: st
   try {
     return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: cur }).format(n);
   } catch {
-    return `${n.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
+    return `${n.toLocaleString('es-ES', { useGrouping: 'always' as unknown as boolean, minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${cur}`;
   }
 };

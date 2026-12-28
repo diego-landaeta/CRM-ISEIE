@@ -147,7 +147,7 @@ export default function VentasPorPais({ projectId = null, from = null, to = null
           <thead>
             <tr className="text-muted-foreground border-b border-border">
               <th className="text-left font-semibold py-1.5 pr-2">País</th>
-              <th className="text-right font-semibold py-1.5 px-2">Leads</th>
+              <th className="text-right font-semibold py-1.5 px-2">Prospectos</th>
               <th className="text-right font-semibold py-1.5 px-2">Ventas</th>
               <th className="text-right font-semibold py-1.5 px-2">Cierre</th>
               <th className="text-right font-semibold py-1.5 px-2">Vendido</th>

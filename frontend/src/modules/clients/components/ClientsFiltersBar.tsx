@@ -153,7 +153,7 @@ export default function ClientsFiltersBar(props: Props) {
         </button>
 
         {open && (
-          <div className="absolute left-0 top-full mt-2 z-40 w-[min(540px,calc(100vw-2rem))] bg-card border border-border rounded-lg shadow-xl overflow-hidden">
+          <div className="absolute left-0 top-full mt-2 z-40 w-[min(540px,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-4 max-sm:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-sm:top-auto max-sm:mt-0 max-sm:w-auto bg-card border border-border rounded-lg shadow-xl overflow-hidden">
             <div className="max-h-[70vh] overflow-y-auto">
               <Section title="Búsqueda">
                 <div className="relative">

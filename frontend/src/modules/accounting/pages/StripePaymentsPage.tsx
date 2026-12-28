@@ -18,6 +18,7 @@ import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { toast } from '@/shared/hooks/useToast';
 import { CreditCard, ArrowsClockwise, ArrowSquareOut, Link as LinkIcon } from '@phosphor-icons/react';
+import { formatDate } from '@/shared/lib/format';
 import usePermission from '@/shared/hooks/usePermission';
 
 type Payment = {
@@ -561,7 +562,7 @@ function LinkDialog({ payment, projectId, onClose, onLinked }: { payment: Paymen
                         <span className={pend > 0.01 ? 'text-warning-soft-foreground font-semibold' : 'text-success-soft-foreground'}>
                           {pend > 0.01 ? `Pendiente ${fmt(pend)}` : 'Saldada'}
                         </span>
-                        {v.fecha_conversion ? ` · ${String(v.fecha_conversion).slice(0, 10)}` : ''}
+                        {v.fecha_conversion ? ` · ${formatDate(v.fecha_conversion)}` : ''}
                       </div>
                       <div className="text-xs text-primary mt-0.5">{linking === v.id ? 'Asociando…' : 'Asociar a esta venta'}</div>
                     </button>

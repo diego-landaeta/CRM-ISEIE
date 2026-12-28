@@ -31,7 +31,7 @@ import { CobroAutomaticoDetalle } from './CobroAutomaticoCuotas';
 */
 
 function dinero(n: unknown) {
-  return `${Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  return `${Number(n || 0).toLocaleString('es-ES', { useGrouping: 'always' as unknown as boolean, minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 }
 function fecha(d: string | null) {
   if (!d) return 'sin fecha';

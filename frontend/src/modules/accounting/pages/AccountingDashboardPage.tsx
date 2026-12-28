@@ -221,7 +221,7 @@ export default function AccountingDashboardPage() {
               <BarChart data={egresos.por_categoria} layout="vertical" margin={{ top: 5, right: 12, left: 0, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="2 4" stroke="hsl(var(--border))" horizontal={false} />
                 <XAxis type="number" stroke="hsl(var(--muted-foreground))" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => v >= 1000 ? `${v/1000}k` : v} />
-                <YAxis type="category" dataKey="categoria" stroke="hsl(var(--muted-foreground))" fontSize={12} width={100} tickLine={false} axisLine={false} />
+                <YAxis type="category" dataKey="categoria" tickFormatter={(c) => { const t = String(c ?? '').replace(/_/g, ' '); return t.charAt(0).toUpperCase() + t.slice(1); }} stroke="hsl(var(--muted-foreground))" fontSize={12} width={100} tickLine={false} axisLine={false} />
                 <Tooltip formatter={(v) => fmt(v)} cursor={{ fill: 'hsl(var(--muted))' }} contentStyle={{ borderRadius: 6, border: '1px solid hsl(var(--border))', fontSize: 12 }} />
                 <Bar dataKey="total" fill="hsl(var(--muted-foreground))" fillOpacity={0.45} radius={[0, 4, 4, 0]} maxBarSize={20} />
               </BarChart>
@@ -281,7 +281,7 @@ export default function AccountingDashboardPage() {
               <Tabla className="tabla-cifras">
                 <thead>
                   <tr>
-                    <Th>Lead</Th>
+                    <Th>Prospecto</Th>
                     <Th>Producto</Th>
                     <Th>Proyecto</Th>
                     <Th numero>Total</Th>

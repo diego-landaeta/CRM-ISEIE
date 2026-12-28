@@ -241,7 +241,7 @@ export default function CursosPendientesPage() {
                   {g.filas.map((c) => (
                     <tr
                       key={c.id} onClick={() => setAbierto(c.id)}
-                      className={`cursor-pointer border-t border-border/60 hover:bg-muted/40 ${c.retrasado ? 'bg-destructive/5' : ''}`}
+                      className="cursor-pointer border-t border-border/60 hover:bg-muted/40"
                     >
                       <td className="px-4 py-2.5">
                         <p className="font-medium">{c.nombre}</p>
