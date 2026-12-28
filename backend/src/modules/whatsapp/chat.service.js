@@ -151,7 +151,7 @@ async function limites(instancia) {
     model.salientesRecientes(instancia, 60 * 24),
   ]);
   if (min >= TOPE_POR_MINUTO) return `Vas muy rapido: ${min} mensajes en un minuto. Espera un poco.`;
-  if (hora >= TOPE_POR_HORA) return `Llevas ${hora} mensajes esta hora. Se para aqui para no arriesgar el numero.`;
+  if (hora >= TOPE_POR_HORA) return `Llevas ${hora} mensajes esta hora. Se para aquí para no arriesgar el número.`;
   if (dia >= TOPE_POR_DIA) return `Llevas ${dia} mensajes hoy. Se retoma mañana.`;
   return null;
 }
@@ -162,7 +162,7 @@ async function limites(instancia) {
  */
 async function permitirEnvio(conversacionId) {
   const conv = await model.porId(conversacionId);
-  if (!conv) throw new AppError('Conversacion no encontrada', 404, 'NOT_FOUND');
+  if (!conv) throw new AppError('Conversación no encontrada', 404, 'NOT_FOUND');
 
   // 1. Quien pidio que no le escribieran, no recibe nada. Ni con plantilla, ni
   //    «solo una ultima vez». Es la regla que evita los reportes.
@@ -195,7 +195,7 @@ async function permitirEnvio(conversacionId) {
   if (desconocido) {
     if (BLOQUEAR_DESCONOCIDOS) {
       throw new AppError(
-        'Ese numero no esta en el CRM y nunca ha escrito.',
+        'Ese número no está en el CRM y nunca ha escrito.',
         409, 'SIN_CONSENTIMIENTO',
       );
     }
@@ -208,7 +208,7 @@ async function permitirEnvio(conversacionId) {
   if (frenado) throw new AppError(frenado, 429, 'DEMASIADO_RAPIDO');
 
   if (!evolution.configurado()) {
-    throw new AppError('WhatsApp no esta configurado en el servidor', 503, 'SIN_EVOLUTION');
+    throw new AppError('WhatsApp no está configurado en el servidor', 503, 'SIN_EVOLUTION');
   }
 
   // 4. Pausa entre envios seguidos, para no soltarlos en rafaga.
@@ -429,6 +429,12 @@ export async function enviarAdjunto({ conversacionId, buffer, mimetype, nombreAr
  * que perder un mensaje. La barrera de wa_id evita los duplicados igualmente.
  */
 export async function recibir(cuerpo) {
+  // El servidor de WhatsApp es el mismo para produccion y para pruebas, y su
+  // aviso global manda TODO a produccion. El 23/12/2026 una cuenta vinculada en
+  // pruebas dejo aqui miles de mensajes: lo de otro entorno se descarta.
+  if (politica.esDeOtroEntorno(cuerpo?.instance || cuerpo?.instanceName)) {
+    return { ignorado: 'cuenta de otro entorno' };
+  }
   const evento = String(cuerpo?.event || cuerpo?.type || '');
 
   // Acuses de entrega y lectura: es lo que pinta el doble tic.
@@ -484,7 +490,7 @@ export async function recibir(cuerpo) {
   // «0@s.whatsapp.net» y similares: WhatsApp cuela identificadores basura que
   // aparecian en la lista como una conversacion mas.
   const digitos = destino.split('@')[0].replace(/[^0-9]/g, '');
-  if (digitos.length < 8) return { ignorado: `identificador invalido (${digitos})` };
+  if (digitos.length < 8) return { ignorado: `identificador no válido (${digitos})` };
 
   // Ruido del protocolo: acuses, claves de cifrado, reacciones, encuestas,
   // llamadas... Si se dejan pasar, crean conversaciones vacias en la lista.
@@ -600,7 +606,10 @@ export async function recibir(cuerpo) {
   //
   // Va suelta a proposito. Que WhatsApp tarde en dar una foto no puede retrasar
   // la entrada de un mensaje, y que falle no puede perderlo.
-  if (!deLaApp && !conv.avatar_url && !esGrupo) {
+  // Con el historial no se pide: son miles de mensajes seguidos y la respuesta no
+  // llega a tiempo de evitar la siguiente peticion. Eso dejo sin contestar al
+  // servidor de WhatsApp (23/12/2026). La trae su siguiente mensaje de verdad.
+  if (!deLaApp && !cuerpo?.delArchivo && !conv.avatar_url && !esGrupo && tocaPedirLaFoto(conv)) {
     evolution.fotoDe(conv.telefono, instancia)
       .then((url) => (url ? model.actualizarAvatar(instancia, conv.jid, url) : null))
       .catch(() => {});
@@ -617,7 +626,7 @@ export async function recibir(cuerpo) {
   // Se pregunta tambien si YA tiene nombre: puede ser uno malo heredado, y el
   // asunto de verdad lo corrige. Una vez cada seis horas por grupo basta —
   // preguntarlo en cada mensaje serian cientos de llamadas de mas.
-  if (!deLaApp && esGrupo && tocaMirarElGrupo(conv)) {
+  if (!deLaApp && esGrupo && !cuerpo?.delArchivo && tocaMirarElGrupo(conv)) {
     evolution.grupoDe(conv.jid, instancia)
       .then((g) => (g ? model.datosDeGrupo(instancia, conv.jid, g.asunto, g.foto) : null))
       .catch(() => {});
@@ -1016,7 +1025,7 @@ async function acuse(cuerpo) {
  */
 export async function traerHistorial({ conversacion, limite = 300 }) {
   if (!evolution.configurado()) {
-    throw new AppError('WhatsApp no esta configurado', 503, 'SIN_EVOLUTION');
+    throw new AppError('WhatsApp no está configurado', 503, 'SIN_EVOLUTION');
   }
   const crudos = await evolution.mensajesDe(conversacion.jid, conversacion.instancia, limite);
   if (!crudos.length) return { pedidos: 0, metidos: 0 };
@@ -1049,6 +1058,15 @@ export async function traerHistorial({ conversacion, limite = 300 }) {
  */
 const grupoMirado = new Map();
 const CADA_GRUPO_MS = 6 * 60 * 60 * 1000;
+/** Una peticion de foto por conversacion cada seis horas, llegue o no la foto. */
+const fotoPedida = new Map();
+function tocaPedirLaFoto(conv) {
+  const antes = fotoPedida.get(conv.id);
+  if (antes && Date.now() - antes < CADA_GRUPO_MS) return false;
+  fotoPedida.set(conv.id, Date.now());
+  return true;
+}
+
 function tocaMirarElGrupo(conv) {
   if (!conv?.nombre_push || !conv?.avatar_url) return true;
   const antes = grupoMirado.get(conv.id);
@@ -1217,7 +1235,7 @@ export async function reenviar({ mensaje, destinoId, usuarioId }) {
   try {
     archivo = await media.leer(mensaje.media_url);
   } catch {
-    throw new AppError('El archivo aun no esta descargado, intentalo en un momento', 409, 'SIN_ARCHIVO');
+    throw new AppError('El archivo aún no está descargado, inténtalo en un momento', 409, 'SIN_ARCHIVO');
   }
 
   return enviarAdjunto({
@@ -1365,7 +1383,7 @@ async function guardarTanda(cuerpo, lista) {
       // por las mismas reglas —grupos, canales, el recorte del mes, la cita, el
       // autor del grupo— o acabarian siendo dos formas distintas de guardar un
       // mensaje, y una de las dos se quedaria atras.
-      const r = await recibir({ ...cuerpo, event: 'messages.upsert', type: undefined, data: m });
+      const r = await recibir({ ...cuerpo, event: 'messages.upsert', type: undefined, data: m, delArchivo: true });
       if (r?.ignorado) fuera += 1; else guardados += 1;
     } catch (err) {
       // Un mensaje raro no puede llevarse por delante la tanda entera.
