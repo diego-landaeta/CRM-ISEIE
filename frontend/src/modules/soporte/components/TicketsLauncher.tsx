@@ -90,11 +90,11 @@ export default function TicketsLauncher({ sinBoton = false }: { sinBoton?: boole
 
       {open && (
         <>
-          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-40 animate-in fade-in duration-150 lg:hidden" />
+          <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 bg-black/20 backdrop-blur-[1px] z-40 max-lg:z-[59] animate-in fade-in duration-150 lg:hidden" />
           <aside
             role="dialog"
             aria-label="Panel de tickets"
-            className="fixed top-0 right-0 bottom-0 z-40 w-full lg:w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
+            className="fixed top-0 right-0 bottom-0 z-40 max-lg:z-[60] w-full lg:w-[480px] bg-card border-l border-border shadow-2xl flex flex-col animate-in slide-in-from-right duration-200"
           >
             <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/20 flex-shrink-0">
               <div className="flex items-center gap-2">
