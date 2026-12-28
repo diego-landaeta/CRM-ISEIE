@@ -204,7 +204,7 @@ function Podio({ filas, compacto, importe = (f) => f.cobrado }: {
       <ol className={compacto ? 'mt-1.5 space-y-1' : 'mt-3 space-y-1'} aria-label="Las primeras del mes">
         {tres.map((f) => (
           <li key={f.user_id} className="flex items-baseline gap-2 text-normal">
-            <span className="w-4 shrink-0 text-right font-bold tabular-nums text-muted-foreground">{f.puesto}</span>
+            <span className="w-4 shrink-0 text-right font-semibold tabular-nums text-muted-foreground">{f.puesto}</span>
             <span className="truncate font-medium">{corto(f.nombre)}</span>
             <span className="ml-auto shrink-0 tabular-nums">
               <strong>{euros(importe(f))}</strong>
@@ -273,7 +273,7 @@ function Podio({ filas, compacto, importe = (f) => f.cobrado }: {
             {numero(f.ventas)} {f.ventas === 1 ? 'venta' : 'ventas'}
           </span>
           <span
-            className={`mt-1 flex w-full items-start justify-center rounded-t-md pt-1 font-bold tabular-nums ${CAJON[f.puesto]} ${TONO[f.puesto]}`}
+            className={`mt-1 flex w-full items-start justify-center rounded-t-md pt-1 font-semibold tabular-nums ${CAJON[f.puesto]} ${TONO[f.puesto]}`}
           >
             {/* La copa solo para quien gana, y ADEMAS del sitio: el cajón más
                 alto ya lo dice, pero en móvil los tres se estrechan. */}

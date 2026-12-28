@@ -515,7 +515,7 @@ export default function DashboardPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm truncate">{r.lead_nombre}</span>
-                            {r.vencido && <span className="text-[11px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">VENCIDO</span>}
+                            {r.vencido && <span className="text-[11px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">Vencido</span>}
                           </div>
                           <p className="text-xs text-muted-foreground truncate">{r.nota || 'Sin nota'}</p>
                         </div>
