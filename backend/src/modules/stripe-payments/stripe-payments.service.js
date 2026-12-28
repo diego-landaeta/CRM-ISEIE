@@ -839,14 +839,14 @@ export async function manualLink(stripePaymentId, { leadId, conversionId, userId
 }
 
 /**
- * Quitar la asociación de un cargo. Si la hizo Claude y con ella se apuntó el
- * pago (`claude`), se deshace entera: el pago sale de la venta y su cuota vuelve
+ * Quitar la asociación de un cargo. Si la hizo Claude o la pasada de los
+ * cobros claros y con ella se apuntó el pago (`claude`, `auto_claro`), se deshace entera: el pago sale de la venta y su cuota vuelve
  * a pendiente. Con factura emitida, el borrado se niega y no cambia nada. En los
  * demás casos, como siempre: solo se quita el enlace.
  */
 export async function deshacerAsociacion(cargo, { userId, ip = null }) {
   let cobroBorrado = false;
-  if (cargo.link_method === 'claude' && cargo.conversion_payment_id) {
+  if (['claude', 'auto_claro'].includes(cargo.link_method) && cargo.conversion_payment_id) {
     const { removePayment } = await import('../conversions/conversion.service.js');
     await removePayment(cargo.conversion_payment_id, { userId, ip });
     cobroBorrado = true;

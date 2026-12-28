@@ -3,6 +3,7 @@ import { conPantalla } from '../shared/config/modulosPantalla.js';
 import { sendEmail } from '../shared/services/brevo.service.js';
 import * as P from '../shared/services/email-plantilla.service.js';
 import { candidatas } from '../modules/stripe-payments/aviso-comercial.js';
+import { asociarClaros, asociarClarosActivo } from '../modules/stripe-payments/asociar-claros.js';
 import { margenDeCuota } from '../modules/conversions/saldar-cuotas.js';
 import { logger } from '../shared/utils/logger.js';
 import { enMadrid } from './facturasColaboradorJob.js';
@@ -19,11 +20,13 @@ import { vigilar } from './latido.js';
  *   · con una venta probable → a quien lleva esa venta;
  *   · con varias, o ninguna  → a los correos de esa empresa, con las candidatas.
  *
- * A las 9:00, lo que lleva más de 48 horas suelto va además en un resumen a
- * dirección. No asocia nada, no crea ventas y no emite facturas: solo avisa.
+ * Dirección recibe un resumen: a las 9:00, lo que lleva más de 48 horas suelto; y en
+ * cada pasada, lo que se haya asociado solo (asociar-claros.js, con su interruptor
+ * aparte, que va antes que los correos). No crea ventas y no emite facturas.
  *
  * APAGADO DE SERIE. Los correos por empresa van en el .env, no aquí:
  *   STRIPE_SIN_ASOCIAR_CORREO_ACTIVO=true
+ *   STRIPE_ASOCIAR_CLAROS_ACTIVO=true
  *   STRIPE_SIN_ASOCIAR_CORREO_A="8:una@x.com,otra@x.com;10:otra@y.com"  (id de sociedad)
  *   STRIPE_SIN_ASOCIAR_RESUMEN_A=direccion@x.com
  */
@@ -78,7 +81,7 @@ async function sueltos() {
 /** Las fichas que podrían ser, las del mejor nivel y tres como mucho, por cobro. */
 async function posibles(projectIds) {
   const porCobro = new Map();
-  for (const f of await candidatas(projectIds, await margenDeCuota(query))) {
+  for (const f of await candidatas(projectIds, await margenDeCuota(query), { conAvisados: true })) {
     const lista = porCobro.get(f.cargo_id) || [];
     if (!lista.some((x) => x.lead_id === f.lead_id)) lista.push(f);
     porCobro.set(f.cargo_id, lista);
@@ -96,6 +99,7 @@ function bloque(c, candidatos = []) {
   const quien = [c.titular, c.correo_pagador].filter(Boolean).map(P.esc).join(' · ') || 'sin nombre ni correo';
   let que = 'No se encuentra ninguna ficha. Si sabes de quién es, dilo a administración.';
   if (c.lead_id && c.correo_comercial) que = `Parece de ${ficha(c.lead_id, c.alumno)}. Entra en su ficha y apúntalo con un clic.`;
+  else if (c.lead_id) que = `Parece de ${ficha(c.lead_id, c.alumno)}, que no tiene comercial activa. Se apunta desde su ficha con un clic.`;
   else if (candidatos.length) que = `Podría ser de: ${candidatos.map((f) => ficha(f.lead_id, f.alumno)).join(', ')}.`;
   return P.parrafo(`<strong>${P.esc(euros(c.importe))}</strong> · ${P.esc(c.dia)} · ${P.esc(c.campus)}<br>Pagó: ${quien}<br>${que}`);
 }
@@ -106,8 +110,13 @@ export async function avisarCobrosSueltos({ ahora = new Date(), env = process.en
   if (!correoSinAsociarActivo(env)) return { omitido: 'apagado' };
   const { hora } = enMadrid(ahora);
   if (!HORAS.includes(hora)) return { omitido: 'fuera de hora' };
-  const lista = await sueltos();
-  if (!lista.length) return { cobros: 0, correos: 0, sin_destino: 0 };
+  let lista = await sueltos();
+  let solos = [];
+  if (lista.length && asociarClarosActivo(env)) {
+    solos = await asociarClaros([...new Set(lista.map((c) => c.project_id))], await margenDeCuota(query));
+    if (solos.length) lista = await sueltos();
+  }
+  if (!lista.length && !solos.length) return { cobros: 0, asociados: 0, correos: 0, sin_destino: 0 };
 
   const pasada = `${ahora.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' })}-${hora}`;
   const porEmpresa = correosPorEmpresa(env.STRIPE_SIN_ASOCIAR_CORREO_A);
@@ -138,24 +147,31 @@ export async function avisarCobrosSueltos({ ahora = new Date(), env = process.en
     if (r?.sent) enviados += 1;
   }
 
-  const tarde = lista.filter((c) => ahora - new Date(c.entro) > HORAS_TARDE * 3600 * 1000);
-  if (hora === HORAS[0] && tarde.length) {
+  const tarde = hora === HORAS[0] ? lista.filter((c) => ahora - new Date(c.entro) > HORAS_TARDE * 3600 * 1000) : [];
+  if (tarde.length || solos.length) {
+    const trozos = [
+      solos.length && (solos.length === 1 ? '1 cobro asociado solo' : `${solos.length} cobros asociados solos`),
+      tarde.length && `${plural(tarde.length)} desde hace más de 48 horas`,
+    ].filter(Boolean).join(' y ');
     for (const to of correos(env.STRIPE_SIN_ASOCIAR_RESUMEN_A)) {
-      const total = euros(tarde.reduce((s, c) => s + c.importe, 0));
       const correo = P.correo({
-        titulo: `${plural(tarde.length)} desde hace más de 48 horas`, resumen: `${total} sin venta`,
-        bloques: [P.parrafo(`Suman <strong>${P.esc(total)}</strong>.`), ...tarde.map((c) => bloque(c, candidatos.get(c.id))),
+        titulo: trozos, resumen: `Quedan ${plural(lista.length)}`,
+        bloques: [
+          ...(solos.length ? [P.parrafo('<strong>Asociados solos en esta pasada</strong>, sin emitir factura:'),
+            ...solos.map((s) => P.parrafo(`${P.esc(euros(s.importe))} · ${ficha(s.lead_id, s.alumno)} (${P.esc(s.por)} e importe)`))] : []),
+          ...(tarde.length ? [P.parrafo(`<strong>Sueltos desde hace más de 48 horas</strong>: ${P.esc(euros(tarde.reduce((s, c) => s + c.importe, 0)))}.`),
+            ...tarde.map((c) => bloque(c, candidatos.get(c.id)))] : []),
           P.boton({ texto: 'Ver Pagos Stripe', url: P.enlace('accounting/pagos-stripe') })],
       });
       const r = await sendEmail({
-        to, subject: `Stripe · ${plural(tarde.length)} desde hace más de 48 horas (${total})`, ...correo,
+        to, subject: `Stripe · ${trozos}`, ...correo,
         tags: ['stripe-sin-asociar'], cuenta: 'crm', clave: `stripe-sin-asociar-resumen-${to}-${pasada}`,
       });
       if (r?.sent) enviados += 1;
     }
   }
   if (sinDestino) logger.warn({ sinDestino }, 'cobros sin asociar: hay cobros sin nadie a quien avisar (STRIPE_SIN_ASOCIAR_CORREO_A)');
-  return { cobros: lista.length, correos: enviados, sin_destino: sinDestino };
+  return { cobros: lista.length, asociados: solos.length, correos: enviados, sin_destino: sinDestino };
 }
 
 export function startStripeSinAsociarCorreo() {
