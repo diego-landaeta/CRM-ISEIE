@@ -55,7 +55,7 @@ async function duenoDeLasPersonales(req) {
 function siFaltaLaTabla(err) {
   if (err?.code === '42P01') {
     return new AppError(
-      'Las plantillas todavia no estan disponibles: falta un paso de instalacion en el servidor. Avisa a quien lleve el CRM.',
+      'Las plantillas todavía no están disponibles: falta un paso de instalación en el servidor. Avisa a quien lleve el CRM.',
       409, 'FALTA_MIGRACION',
     );
   }

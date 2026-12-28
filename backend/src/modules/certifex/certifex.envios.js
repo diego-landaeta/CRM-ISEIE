@@ -139,7 +139,7 @@ async function enviosEnBrevo(email) {
 export async function envios(req, res, next) {
   try {
     const nexp = String(req.query.exp || '').trim().toUpperCase();
-    if (!NEXP.test(nexp)) throw new AppError('Numero de expediente no valido', 400, 'VALIDATION_ERROR');
+    if (!NEXP.test(nexp)) throw new AppError('Número de expediente no válido', 400, 'VALIDATION_ERROR');
     const d = await diplomaDe(nexp);
     if (!d) throw new AppError(NO_ENCONTRADO, 404, 'NOT_FOUND');
     exigirCentro(await alcanceDe(req.user), d.centro, NO_ENCONTRADO);

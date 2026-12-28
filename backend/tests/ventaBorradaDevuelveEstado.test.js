@@ -66,7 +66,7 @@ describe('al borrar la ultima venta', () => {
 
   it('si devolverlo falla, la venta queda borrada igual y no revienta', async () => {
     leadModel.updateStatus.mockRejectedValueOnce(new Error('se cayo la base'));
-    await expect(remove(633, { reason: 'error_carga', userId: YOLANDA })).resolves.toMatchObject({ message: 'Conversion eliminada' });
+    await expect(remove(633, { reason: 'error_carga', userId: YOLANDA })).resolves.toMatchObject({ message: 'Conversión eliminada' });
   });
 });
 
