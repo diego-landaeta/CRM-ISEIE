@@ -71,7 +71,7 @@ describe('asociar solos los cobros claros', () => {
     const ana = await persona('ana'); await venta(ana, 100, [100]);
     const dos = await persona('dos'); await venta(dos, 100, [100]); await venta(dos, 100, [100]);
     const baja = await persona('baja'); const vb = await venta(baja, 100, [100]);
-    await query('UPDATE conversions SET baja_fecha = CURRENT_DATE, baja_motivo = 'impago' WHERE id = $1', [vb]);
+    await query("UPDATE conversions SET baja_fecha = CURRENT_DATE, baja_motivo = 'impago' WHERE id = $1", [vb]);
     const cargos = [
       await cargo(100, { email: 'nadie@prueba.test' }), await cargo(100, { email: dos.email }), await cargo(55, { email: ana.email }),
       await cargo(100, { email: baja.email }), await cargo(100, { email: ana.email, refunded: true }), await cargo(100, { email: ana.email, disputed: true }),
