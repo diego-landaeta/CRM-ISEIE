@@ -12,6 +12,8 @@ import {
 import FichaDelPendiente from '../components/FichaDelPendiente';
 import NuevoPendiente from '../components/NuevoPendiente';
 import ControlDeSubidas from '../components/ControlDeSubidas';
+// El recorrido guiado de la pantalla (#619, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
 /**
  * Cursos pendientes, por campus (#336): sustituye al Excel de las tutoras.
@@ -126,14 +128,17 @@ export default function CursosPendientesPage() {
       <PageHeader
         title="Cursos pendientes"
         subtitle="Las formaciones vendidas que todavía no existen en el campus: quién las crea, para cuándo y qué alumnas esperan"
-        actions={!enSubidas && (
+        actions={(
           <>
+            <VerRecorrido id="cursos-pendientes" listo={!cargando} />
+            {!enSubidas && (
             <button type="button" onClick={cargar} aria-label="Actualizar" disabled={cargando}
               className="inline-flex h-8 items-center rounded-[7px] px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
               <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
             </button>
-            {puedeCrear && (
-              <button type="button" onClick={() => setCreando(true)} aria-label="Nuevo pendiente"
+            )}
+            {!enSubidas && puedeCrear && (
+              <button type="button" data-recorrido="pendientes-nuevo" onClick={() => setCreando(true)} aria-label="Nuevo pendiente"
                 className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 <Plus size={14} /> <span className="hidden sm:inline">Nuevo pendiente</span>
               </button>
@@ -149,7 +154,7 @@ export default function CursosPendientesPage() {
       )}
 
       {/* El campus es lo primero: una pestaña por campus, con sus contadores, también los que están a 0. */}
-      <div className="flex overflow-x-auto border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Campus">
+      <div data-recorrido="pendientes-campus" className="flex overflow-x-auto border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Campus">
         <PestañaCampus
           activa={campus === 'todos'} onClick={() => setCampus('todos')}
           nombre="Todos los campus" abiertos={resumen?.total.abiertos ?? 0} retrasados={resumen?.total.retrasados ?? 0} esperando={resumen?.total.alumnas_esperando ?? 0}
@@ -163,7 +168,7 @@ export default function CursosPendientesPage() {
       </div>
 
       {veSubidas && (
-        <div className="flex border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Vista">
+        <div data-recorrido="pendientes-vista" className="flex border-b border-border bg-card px-4 lg:px-6" role="tablist" aria-label="Vista">
           {([['cursos', 'Cursos'], ['subidas', 'Control de subidas']] as const).map(([v, etiqueta]) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
               className={`-mb-px h-11 border-b-2 px-3 text-sm font-medium ${vista === v ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`}>
@@ -176,7 +181,7 @@ export default function CursosPendientesPage() {
       {enSubidas ? (
         <ControlDeSubidas projectId={campus === 'todos' ? null : campus} issuerId={null} onAbrirCurso={setAbierto} />
       ) : (<>
-      <div className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
+      <div data-recorrido="pendientes-filtros" className="fila-desliza flex flex-wrap items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
         {contadores && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm max-sm:w-full max-sm:gap-x-3 max-sm:text-xs max-sm:text-muted-foreground">
             <span><strong className="tabular-nums">{contadores.abiertos}</strong> {contadores.abiertos === 1 ? 'abierto' : 'abiertos'}</span>
@@ -214,7 +219,7 @@ export default function CursosPendientesPage() {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto border-b border-border bg-card [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
+        <div data-recorrido="pendientes-lista" className="overflow-x-auto border-b border-border bg-card [&_td:first-child]:pl-4 [&_th:first-child]:pl-4 lg:[&_td:first-child]:pl-6 lg:[&_th:first-child]:pl-6 [&_td:last-child]:pr-4 [&_th:last-child]:pr-4 lg:[&_td:last-child]:pr-6 lg:[&_th:last-child]:pr-6">
           <table className="w-full text-sm">
             <thead className="border-b border-border text-xs text-muted-foreground">
               <tr>
@@ -305,7 +310,7 @@ function PestañaCampus({ activa, onClick, nombre, abiertos, retrasados, esperan
 /** La carga de cada tutora y el tiempo medio venta → habilitada, por campus (solo supervisión). */
 function SupervisionCarga({ resumen }: { resumen: Resumen }) {
   return (
-    <div className="grid grid-cols-1 border-b border-border bg-card md:grid-cols-2">
+    <div data-recorrido="pendientes-carga" className="grid grid-cols-1 border-b border-border bg-card md:grid-cols-2">
       <div className="min-w-0 overflow-x-auto border-b border-border px-4 py-5 md:border-b-0 md:border-r lg:px-6">
         <h2 className="text-sm font-semibold">Carga por tutora</h2>
         <p className="mb-2 text-xs text-muted-foreground">Cursos abiertos; un máster pesa más que un curso.</p>

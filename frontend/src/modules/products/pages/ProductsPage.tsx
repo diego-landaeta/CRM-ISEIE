@@ -7,6 +7,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
+// El recorrido guiado de la pantalla (#619, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import usePermission from '@/shared/hooks/usePermission';
 import { etiquetaCatalogo, pasaFiltroCatalogo, CATALOGO_GENERAL } from '@/shared/lib/catalogoPorPais';
 import { nombreDelPais } from '@/shared/lib/paises';
@@ -107,8 +109,10 @@ export default function ProductsPage() {
         actions={(
           <>
           <div className="flex shrink-0 items-center gap-2">
+          <VerRecorrido id="productos" listo={!loading} />
           <button
             type="button"
+            data-recorrido="productos-nuevo"
             onClick={() => setFormOpen(true)}
             aria-label="Nuevo producto"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[7px] bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
@@ -122,7 +126,7 @@ export default function ProductsPage() {
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 border-b border-border bg-card px-4 py-2.5 lg:px-6">
-        <div className="relative flex-1 max-w-md">
+        <div data-recorrido="productos-buscar" className="relative flex-1 max-w-md">
           <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -144,7 +148,7 @@ export default function ProductsPage() {
             {paisesCatalogo.map((c) => <option key={c} value={c}>{c} · {nombreDelPais(c)}</option>)}
           </select>
         )}
-        <div className="flex items-center gap-0.5 self-start">
+        <div data-recorrido="productos-vista" className="flex items-center gap-0.5 self-start">
           <button
             onClick={() => setView('grid')}
             title="Vista de cuadrícula"
@@ -187,7 +191,7 @@ export default function ProductsPage() {
           )}
         </div>
       ) : view === 'grid' ? (
-        <div className="grid grid-cols-1 gap-3 border-b border-border bg-card px-4 py-4 sm:grid-cols-2 lg:grid-cols-3 lg:px-6 xl:grid-cols-4">
+        <div data-recorrido="productos-lista" className="grid grid-cols-1 gap-3 border-b border-border bg-card px-4 py-4 sm:grid-cols-2 lg:grid-cols-3 lg:px-6 xl:grid-cols-4">
           {filtered.map((p) => (
             <Link
               key={p.id}
@@ -228,7 +232,7 @@ export default function ProductsPage() {
         </div>
       ) : (
         // Sin caja (rediseño, gemela de CRM#1441): filas de borde a borde con una raya fina.
-        <div className="divide-y divide-border border-b border-border bg-card" role="list" aria-label="Productos">
+        <div data-recorrido="productos-lista" className="divide-y divide-border border-b border-border bg-card" role="list" aria-label="Productos">
           {filtered.map((p) => (
             <Link
               key={p.id}

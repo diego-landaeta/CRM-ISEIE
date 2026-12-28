@@ -25,7 +25,7 @@ export const crearTicketSchema = z.object({
   kind: z.enum(KIND_DEL_FORMULARIO).optional().default('bug'),
   severity: z.enum(SEVERITY).optional().default('medium'),
   // Lo unico que se exige. Un ticket sin titulo no se puede ni listar.
-  title: z.string().min(3, 'El titulo es demasiado corto').max(300),
+  title: z.string().min(3, 'El título es demasiado corto').max(300),
   description: textoLargo,
   steps: textoLargo,
   expected: textoLargo,
@@ -42,7 +42,7 @@ export const cambiarEstadoSchema = z.object({
 });
 
 export const responderSchema = z.object({
-  body: z.string().min(1, 'El mensaje esta vacio').max(20000),
+  body: z.string().min(1, 'El mensaje está vacío').max(20000),
   // Una nota interna no la ve quien abrio el ticket.
   // NO `z.coerce.boolean()`: convierte con Boolean(), asi que la cadena «false»
   // (o cualquier texto) saldria como true. Solo se aceptan los dos valores.
@@ -80,7 +80,7 @@ export const pedirAccesoSchema = z.object({
   nombre: textoCorto(200),
   correo: z.string().max(254).optional().nullable()
     .transform((v) => (v && v.trim() ? v.trim().toLowerCase() : null))
-    .refine((v) => v == null || z.string().email().safeParse(v).success, 'El correo no es valido'),
+    .refine((v) => v == null || z.string().email().safeParse(v).success, 'El correo no es válido'),
   // Un campus suyo (de la lista) o, si no lo tiene —que es justo lo que pide—,
   // escrito.
   projectId: z.coerce.number().int().positive().max(2147483647).optional().nullable(),
