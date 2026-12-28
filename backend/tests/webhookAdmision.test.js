@@ -756,6 +756,55 @@ describe('el tope del envío entero, por debajo de los 20 MB de Nginx (QA de Die
   }, 60000);
 });
 
+describe('el contrato en PDF de los másteres y diplomados (28/12/2026)', () => {
+  // Como el del formulario: un PDF en texto. El de verdad llegó a pesar 7,5 MB (10 MB en texto).
+  const pdfDe = (bytes) => Buffer.concat([PDF, Buffer.alloc(bytes - PDF.length, 0x20)]);
+  const enTexto = (b) => `data:application/pdf;base64,${b.toString('base64')}`;
+  const getLocal = async (k) => (await import('../src/shared/services/localStorage.service.js')).getLocal(k);
+
+  it('se guarda como documento, con su línea en el historial, y el envío se queda como llegó', async () => {
+    const contrato = enTexto(PDF);
+    const m = await enviada(await recibir().send({ email: correo('con-contrato'), contrato }));
+    expect(m.contrato_key).toMatch(/-contrato-[0-9a-f]+\.pdf$/);
+    expect((await getLocal(m.contrato_key)).buffer.equals(PDF)).toBe(true);
+    expect(await historial(m.id)).toContainEqual({ evento: 'documento', documento: 'contrato' });
+    expect(m.datos_admision.contrato).toBe(contrato);
+  });
+
+  it('en un curso llega vacío: la solicitud entra sin contrato y sin rechazos', async () => {
+    const r = await admitir({ email: correo('curso-sin-contrato'), contrato: '' });
+    expect(r.interno.documentos).toEqual({ guardados: [], rechazados: [] });
+    expect((await matricula(r.interno.matriculaId)).contrato_key).toBeNull();
+  });
+
+  it('con uno de 7,5 MB sigue contestando en su tiempo fijo, igual que sin contrato', async () => {
+    const medir = async (cuerpo) => { const t = Date.now(); const r = await admitir(cuerpo); return { ms: Date.now() - t, r }; };
+    const grande = enTexto(pdfDe(Math.floor(7.5 * 1024 * 1024)));
+    const { ms, r } = await medir({ email: correo('contrato-grande'), contrato: grande });
+    expect(r.interno.documentos.guardados).toEqual(['contrato']);
+    // Los 500 ms fijos cuentan desde que el documento está preparado: el margen es para eso.
+    expect(ms).toBeGreaterThanOrEqual(490);
+    expect(ms).toBeLessThan(1500);
+  }, 30000);
+
+  it('los que ya habían llegado: contar no escribe; aplicar los guarda, y repetir no hace nada', async () => {
+    const { sacarContratos } = await import('../src/modules/matriculas/admision.contratos.js');
+    const vieja = async (n, contrato) => (await matriculaModel.create({ project_id: PROYECTO.id, email: correo(n), dedupe_key: correo(n), source: 'webhook', datos_admision: { contrato } })).id;
+    const buena = await vieja('viejo-bueno', enTexto(PDF));
+    const mala = await vieja('viejo-malo', `data:application/pdf;base64,${FALSO.toString('base64')}`);
+    const vacia = await vieja('viejo-vacio', '');
+    const contado = await sacarContratos({ projectId: PROYECTO.id });
+    expect(contado).toMatchObject({ encontrados: 2, validos: [buena], fallidos: [{ id: mala }] });
+    expect((await matricula(buena)).contrato_key).toBeNull();
+    await sacarContratos({ aplicar: true, projectId: PROYECTO.id });
+    const m = await matricula(buena);
+    expect((await getLocal(m.contrato_key)).buffer.equals(PDF)).toBe(true);
+    expect(m.datos_admision.contrato).toBe(enTexto(PDF));
+    expect((await matricula(vacia)).contrato_key).toBeNull();
+    expect((await sacarContratos({ aplicar: true, projectId: PROYECTO.id })).validos).toEqual([]);
+  });
+});
+
 describe('el contrato de la lista y la ficha (Diego, 01/10)', () => {
   const ADMIN_ID = { id: null };
   const como = () => ({ Authorization: `Bearer ${jwt.sign({ userId: ADMIN_ID.id, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '5m' })}` });
@@ -788,7 +837,7 @@ describe('el contrato de la lista y la ficha (Diego, 01/10)', () => {
     expect(fila).toMatchObject({
       persona: { nombre: 'Rosa Contrato', email: correo('rosa-contrato'), telefono: '+34677000111' },
       curso: 'Curso C', proyecto: `${MARCA} Campus`, documento: '44444444A', estado: 'solicitud_admision',
-      documentos: { dni_frente: false, dni_dorso: false, foto: false, titulo: false, firma: true },
+      documentos: { dni_frente: false, dni_dorso: false, foto: false, titulo: false, firma: true, contrato: false },
       lead_id: m.lead_id, conversion_id: null,
     });
     expect(fila.recibida_at).toBeTruthy();

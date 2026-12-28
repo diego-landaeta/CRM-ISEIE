@@ -22,7 +22,7 @@ import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
  * 'matriculas') con su mapeo (`field_mapping`), que se hace en Matrículas →
  * Webhooks con el modo escucha. Lo que llega:
  *   1. Los datos de la persona, en campos propios (#198, Diego 01/10).
- *   2. Los documentos (DNI por las dos caras, foto, título, firma), como archivo,
+ *   2. Los documentos (DNI por las dos caras, foto, título, firma y contrato), como archivo,
  *      URL o imagen en texto (admision.archivos.js). La firma, transparente y
  *      recortada al trazo, como la del diploma (#349).
  *   3. Se une a la persona: su prospecto por el correo y, si no, por el móvil (si
@@ -50,9 +50,9 @@ import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 export const CAMPOS_PERSONA = ['nombre', 'email', 'telefono', 'documento_tipo', 'dni', 'fecha_nacimiento',
   'direccion', 'pais', 'estudios', 'curso_solicitado', 'titulo', 'notas'];
 /** Destino del mapeo → tipo de documento de la matrícula (matricula.controller.js). */
-export const DOCUMENTOS = { dni_frente: 'dni', dni_dorso: 'dni_dorso', foto: 'foto', titulo_doc: 'titulo', firma: 'firma' };
-const CLAVE = { dni: 'dni_doc_key', dni_dorso: 'dni_dorso_key', foto: 'foto_key', titulo: 'titulo_doc_key', firma: 'firma_key' };
-const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_url', titulo: 'titulo_doc_url', firma: 'firma_url' };
+export const DOCUMENTOS = { dni_frente: 'dni', dni_dorso: 'dni_dorso', foto: 'foto', titulo_doc: 'titulo', firma: 'firma', contrato: 'contrato' };
+const CLAVE = { dni: 'dni_doc_key', dni_dorso: 'dni_dorso_key', foto: 'foto_key', titulo: 'titulo_doc_key', firma: 'firma_key', contrato: 'contrato_key' };
+const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_url', titulo: 'titulo_doc_url', firma: 'firma_url', contrato: 'contrato_url' };
 
 const LARGO = { nombre: 200, email: 200, telefono: 50, documento_tipo: 30, dni: 40, pais: 80, curso_solicitado: 255,
   ciudad: 120, codigo_postal: 20 };
@@ -219,7 +219,7 @@ async function prepararDocumento(tipo, archivo) {
 }
 
 /** Guarda un documento ya preparado, como la subida a mano (uploadDoc), con su línea del historial. */
-async function guardarDocumento(matricula, tipo, archivo) {
+export async function guardarDocumento(matricula, tipo, archivo) {
   const { buffer, ext } = archivo;
   const key = `matriculas/${matricula.project_id}/m-${matricula.id}-${tipo}-${crypto.randomBytes(6).toString('hex')}.${ext}`;
   await saveLocal(key, buffer);

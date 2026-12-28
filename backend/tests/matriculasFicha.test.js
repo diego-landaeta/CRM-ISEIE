@@ -110,7 +110,7 @@ describe('el historial de cada matrícula', () => {
 
 // Los cinco documentos de Diego: también el DNI por detrás y la foto (migración 212).
 describe('el DNI por detrás y la foto', () => {
-  it.each([['dni_dorso', 'dni_dorso_key', 'dni_dorso_url'], ['foto', 'foto_key', 'foto_url']])('%s se puede subir', async (tipo, clave, url) => {
+  it.each([['dni_dorso', 'dni_dorso_key', 'dni_dorso_url'], ['foto', 'foto_key', 'foto_url'], ['contrato', 'contrato_key', 'contrato_url']])('%s se puede subir', async (tipo, clave, url) => {
     const { error } = await llamar(ctrl.uploadDoc, { params: { id: '5', tipo }, file: { originalname: 'x.png', buffer: Buffer.from('x') } });
     expect(error).toBeNull();
     const guardado = model.update.mock.calls[0][1];
@@ -123,6 +123,13 @@ describe('el DNI por detrás y la foto', () => {
     const { salida } = await llamar(ctrl.getById, { params: { id: '5' } });
     expect(salida.data.foto_url).toMatch(/^\/api\/matriculas\/5\/doc\/foto\?exp=\d+&sig=/);
     expect(salida.data.documentos_formato).toEqual({ dni_dorso: 'pdf', foto: 'imagen' });
+  });
+
+  it('el contrato, también: con enlace firmado y como PDF (28/12/2026)', async () => {
+    model.findById.mockResolvedValue({ ...CON_NOMBRE, contrato_key: 'matriculas/1/contrato.pdf' });
+    const { salida } = await llamar(ctrl.getById, { params: { id: '5' } });
+    expect(salida.data.contrato_url).toMatch(/^\/api\/matriculas\/5\/doc\/contrato\?exp=\d+&sig=/);
+    expect(salida.data.documentos_formato).toEqual({ contrato: 'pdf' });
   });
 });
 
