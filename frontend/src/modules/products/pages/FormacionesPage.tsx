@@ -56,7 +56,8 @@ export default function FormacionesPage() {
   const { can } = usePermission();
   const [filas, setFilas] = useState<Formacion[]>([]);
   const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [texto, setTexto] = useState('');
   const verAlumnos = can('products.alumnos');
   const [alumnos, setAlumnos] = useState<ResumenDelCampus | null>(null);
@@ -66,13 +67,13 @@ export default function FormacionesPage() {
     if (!campus.id) { setFilas([]); return undefined; }
     let vivo = true;
     setCargando(true);
-    setError(null);
+    setError(false);
     client.get('/products', { params: { projectId: campus.id } })
       .then((r) => { if (vivo) setFilas((r.data as Formacion[]) ?? []); })
-      .catch((e) => { if (vivo) { setError((e as Error).message); setFilas([]); } })
+      .catch(() => { if (vivo) { setError(true); setFilas([]); } })
       .finally(() => { if (vivo) setCargando(false); });
     return () => { vivo = false; };
-  }, [campus.id]);
+  }, [campus.id, intento]);
 
   // CRM#873: las formaciones con algún módulo con otros días de «se desbloquea» en Moodle, según
   // lo último leído (no pregunta a Moodle). Solo para quien puede llevarlas a Moodle; si falla, sin marca.
@@ -175,7 +176,12 @@ export default function FormacionesPage() {
               alGuardar={() => { alumnosApi.delCampus(campus.id!).then((r) => setAlumnos(r.data ?? null)).catch(() => {}); }} />
           )}
 
-          {error && <p className="border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6" role="alert">{error}</p>}
+          {error && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-destructive-soft px-4 py-2.5 text-sm text-destructive-soft-foreground lg:px-6" role="alert">
+              <p className="min-w-0 flex-1">No se han podido cargar las formaciones. No es que no haya: el servidor no ha respondido.</p>
+              <button type="button" onClick={() => setIntento((n) => n + 1)} className={buttonVariants({ variant: 'outline', size: 'sm' })}>Reintentar</button>
+            </div>
+          )}
           {cargando && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
           {!cargando && !error && visibles.length === 0 && (
             <EmptyState icon={BookOpen}
