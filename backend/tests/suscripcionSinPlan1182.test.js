@@ -131,6 +131,19 @@ describe('venta con suscripción de Stripe y sin plan de cuotas (CRM#1570)', () 
     expect(fila(v.cuotaVencida).vencido).toBe(true);
   });
 
+  it('Por cobrar enseña la fecha que manda: la de su cuota sin cobrar o la de la venta', async () => {
+    const d = await accounting.getDashboardStats({ projectId: P });
+    const dias = async (id) => {
+      const { vence } = d.cuentas_por_cobrar.find((x) => x.id === id);
+      return vence && (await one('SELECT ($1::date - CURRENT_DATE) AS n', [vence])).n;
+    };
+    expect(await dias(v.cuotaVencida)).toBe(-5);
+    expect(await dias(v.conPlan)).toBe(30);
+    expect(await dias(v.normal)).toBe(-30);
+    expect(await dias(v.planCobrado)).toBe(-30);
+    expect(await dias(v.sinPlan)).toBeNull();
+  });
+
   it('próximos cobros: la venta sin plan va sin fecha (no vencida); la normal, vencida', async () => {
     const r = await accounting.getReceivable({ projectId: P });
     const venta = (id) => r.items.find((x) => x.tipo === 'venta' && x.conversion_id === id);
