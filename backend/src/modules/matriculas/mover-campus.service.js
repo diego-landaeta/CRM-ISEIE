@@ -51,7 +51,7 @@ async function facturasEmitidasDeLaVenta(conversionId) {
   const { rows } = await query(
     `SELECT id, codigo, tipo, estado, numero, anulada_at, total
        FROM invoices
-      WHERE conversion_id = $1 AND tipo <> 'rectificativa' AND anulada_at IS NULL AND estado <> 'cancelada'
+      WHERE conversion_id = $1 AND tipo NOT IN ('rectificativa', 'proforma') AND anulada_at IS NULL AND estado <> 'cancelada'
       ORDER BY id ASC`,
     [conversionId]
   );
