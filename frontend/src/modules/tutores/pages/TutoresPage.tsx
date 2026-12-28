@@ -301,6 +301,15 @@ export default function TutoresPage() {
   const refVentanaFormacion = useRef<HTMLFormElement>(null);
   useModalAccesible(refVentanaDatos, { open: popupDatos && Boolean(elegido), onClose: () => setPopupDatos(false), bloqueado: procesando });
   useModalAccesible(refVentanaFormacion, { open: Boolean(editColab), onClose: () => setEditColab(null), bloqueado: procesando });
+  // Las otras cuatro, con la misma pieza.
+  const refVentanaAlta = useRef<HTMLFormElement>(null);
+  const refVentanaColab = useRef<HTMLFormElement>(null);
+  const refVentanaClave = useRef<HTMLDivElement>(null);
+  const refVentanaRetiro = useRef<HTMLDivElement>(null);
+  useModalAccesible(refVentanaAlta, { open: popupAlta, onClose: () => setPopupAlta(false), bloqueado: procesando });
+  useModalAccesible(refVentanaColab, { open: popupColab && Boolean(elegido), onClose: () => setPopupColab(false), bloqueado: procesando });
+  useModalAccesible(refVentanaClave, { open: popupClave && Boolean(elegido), onClose: () => setPopupClave(false), bloqueado: procesando });
+  useModalAccesible(refVentanaRetiro, { open: popupRetiro && Boolean(elegido), onClose: () => setPopupRetiro(false), bloqueado: procesando });
 
   function anadirCursoAlAlta() {
     const id = Number(nuevoCurso);
@@ -1100,12 +1109,13 @@ export default function TutoresPage() {
       {/* Alta de tutor */}
       {popupAlta && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setPopupAlta(false)}>
-          <form onSubmit={altaTutor} onClick={(e) => e.stopPropagation()} noValidate
+          <form ref={refVentanaAlta} onSubmit={altaTutor} onClick={(e) => e.stopPropagation()} noValidate
+            role="dialog" aria-modal="true" aria-labelledby="nuevo-tutor-titulo"
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col">
 
             <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-border">
               <div>
-                <h2 className="font-semibold text-base">Nuevo tutor</h2>
+                <h2 id="nuevo-tutor-titulo" className="font-semibold text-base">Nuevo tutor</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Sus datos, su contraseña y los cursos por los que cobra.
                 </p>
@@ -1301,12 +1311,13 @@ export default function TutoresPage() {
       {/* Añadir formación */}
       {popupColab && elegido && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setPopupColab(false)}>
-          <form onSubmit={altaColaboracion} onClick={(e) => e.stopPropagation()} noValidate
+          <form ref={refVentanaColab} onSubmit={altaColaboracion} onClick={(e) => e.stopPropagation()} noValidate
+            role="dialog" aria-modal="true" aria-labelledby="nueva-formacion-titulo"
             className="bg-card border border-border rounded-lg shadow-2xl w-full max-w-lg p-4 space-y-3">
             {/* max-w-lg: con max-w-md, las tres fechas no cabían y «Hasta» salía
                 cortada, con el calendario encima (visto en la prueba a mano). */}
             <div className="flex items-start justify-between gap-3">
-              <h2 className="font-semibold">Formación de {elegido.nombre}</h2>
+              <h2 id="nueva-formacion-titulo" className="font-semibold">Formación de {elegido.nombre}</h2>
               <button type="button" onClick={() => setPopupColab(false)} aria-label="Cerrar" className="text-muted-foreground hover:text-foreground">
                 <X size={16} weight="bold" />
               </button>
@@ -1563,10 +1574,11 @@ export default function TutoresPage() {
       {popupClave && elegido && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
           onClick={() => setPopupClave(false)}>
-          <div className="bg-card border border-border rounded-lg w-full max-w-sm p-4 space-y-3"
+          <div ref={refVentanaClave} role="dialog" aria-modal="true" aria-labelledby="clave-tutor-titulo"
+            className="bg-card border border-border rounded-lg w-full max-w-sm p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold">Nueva contraseña</h3>
+              <h3 id="clave-tutor-titulo" className="font-semibold">Nueva contraseña</h3>
               <button type="button" onClick={() => setPopupClave(false)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground">
                 <X size={16} weight="bold" />
@@ -1611,10 +1623,11 @@ export default function TutoresPage() {
       {popupRetiro && elegido && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
           onClick={() => setPopupRetiro(false)}>
-          <div className="bg-card border border-border rounded-lg w-full max-w-sm p-4 space-y-3"
+          <div ref={refVentanaRetiro} role="dialog" aria-modal="true" aria-labelledby="retirar-tutor-titulo"
+            className="bg-card border border-border rounded-lg w-full max-w-sm p-4 space-y-3"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold">Retirar a {elegido.nombre}</h3>
+              <h3 id="retirar-tutor-titulo" className="font-semibold">Retirar a {elegido.nombre}</h3>
               <button type="button" onClick={() => setPopupRetiro(false)} aria-label="Cerrar"
                 className="text-muted-foreground hover:text-foreground">
                 <X size={16} weight="bold" />
