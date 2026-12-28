@@ -6,7 +6,7 @@ import { FACTURA_DE } from '../invoices/invoices.model.js';
 import { COBRADO_DE } from '../conversions/cobrado.js';
 // La parte de cada gestora en una venta compartida: UNA sola forma (#875).
 import { esDeLaGestora, pesoDeLaGestora } from '../conversions/parteDeGestora.js';
-import { VENTA_VENCIDA, SUSCRIPCION_SIN_PLAN, VENCE_LA_VENTA } from '../conversions/venta-vencida.js';
+import { VENTA_VENCIDA, SUSCRIPCION_SIN_PLAN, VENCE_LA_VENTA, PROXIMO_VENCIMIENTO } from '../conversions/venta-vencida.js';
 
 // ============================================================
 // DASHBOARD ACCOUNTING
@@ -112,6 +112,8 @@ export async function getDashboardStats({ projectId, projectIds = null, from, to
             c.importe_total, cob.cobrado AS importe_pagado,
             (c.importe_total - cob.cobrado) * ${PESO(nB)} AS importe_pendiente,
             c.fecha_compromiso_pago,
+            -- La que vence primero: con cuotas, la más antigua sin cobrar (CRM#1570).
+            ${PROXIMO_VENCIMIENTO('c')} AS vence,
             c.fecha_conversion,
             l.nombre as lead_nombre, l.email as lead_email,
             p.nombre as proyecto_nombre,
@@ -124,7 +126,7 @@ export async function getDashboardStats({ projectId, projectIds = null, from, to
      LEFT JOIN leads l ON l.id = c.lead_id
      LEFT JOIN projects p ON p.id = c.project_id
      WHERE cob.cobrado < c.importe_total ${convProjFilter} ${DEL_EQUIPO(nB)}
-     ORDER BY c.fecha_compromiso_pago ASC NULLS LAST
+     ORDER BY vence ASC NULLS LAST
      LIMIT 50`,
     conEquipo(base)
   );

@@ -43,6 +43,13 @@ export const VENTA_VENCIDA = (a = 'c') =>
               AND NOT ${SUSCRIPCION_SIN_PLAN(a)})
    END)`;
 
+/** La fecha que vence primero en la venta `a`: su cuota sin cobrar más antigua o, sin cuotas por cobrar, la de la venta. */
+export const PROXIMO_VENCIMIENTO = (a = 'c') =>
+  `(CASE WHEN ${CUOTA_SIN_COBRAR(a)}
+        THEN (SELECT MIN(ci_m.fecha_vencimiento) FROM conversion_installments ci_m
+               WHERE ci_m.conversion_id = ${a}.id AND ci_m.fecha_cobro IS NULL)
+        ELSE ${VENCE_LA_VENTA(a)} END)`;
+
 /** La fecha en que vence la venta `a` sin cuotas: ninguna si se cobra por suscripción sin plan. */
 export const VENCE_LA_VENTA = (a = 'c') =>
   `(CASE WHEN ${SUSCRIPCION_SIN_PLAN(a)} THEN NULL ELSE ${a}.fecha_compromiso_pago END)`;

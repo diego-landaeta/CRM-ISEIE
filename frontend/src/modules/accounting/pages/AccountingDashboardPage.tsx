@@ -322,10 +322,10 @@ export default function AccountingDashboardPage() {
                       <td className="px-5 py-3 text-right tabular-nums text-green-600 dark:text-green-400">{fmt(r.importe_pagado)}</td>
                       <td className="px-5 py-3 text-right tabular-nums font-bold text-orange-600 dark:text-orange-400">{fmt(r.importe_pendiente)}</td>
                       <td className="px-5 py-3">
-                        {r.fecha_compromiso_pago ? (
+                        {r.vence ? (
                           <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : ''}>
                             {r.vencido && <WarningCircle size={12} weight="fill" className="inline mr-1" />}
-                            {formatDate(r.fecha_compromiso_pago)}
+                            {formatDate(r.vence)}
                           </span>
                         ) : (
                           <span className="text-muted-foreground">Sin fecha</span>
@@ -358,10 +358,10 @@ export default function AccountingDashboardPage() {
                   </div>
                   <div className="flex items-center justify-between text-xs">
                     <span className="tabular-nums font-bold text-orange-600 dark:text-orange-400">{fmt(r.importe_pendiente)}</span>
-                    {r.fecha_compromiso_pago && (
+                    {r.vence && (
                       <span className={r.vencido ? 'text-red-600 dark:text-red-400 font-semibold' : 'text-muted-foreground'}>
                         {r.vencido && <WarningCircle size={11} weight="fill" className="inline mr-0.5" />}
-                        Vence {formatDate(r.fecha_compromiso_pago)}
+                        Vence {formatDate(r.vence)}
                       </span>
                     )}
                   </div>
