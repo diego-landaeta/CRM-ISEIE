@@ -932,7 +932,7 @@ export default function InvoicesPage() {
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Iniciales nombre={inv.cliente_nombre} neutro className="max-sm:hidden sm:max-2xl:hidden" />
                       <div className="min-w-0">
-                        <div className="truncate font-medium sm:max-w-[13rem]" title={inv.cliente_nombre || undefined}>{inv.cliente_nombre}</div>
+                        <div className="truncate font-medium sm:max-w-[11rem] 2xl:max-w-[13rem]" title={inv.cliente_nombre || undefined}>{inv.cliente_nombre}</div>
                         <div className="text-xs text-tenue max-sm:hidden">{inv.cliente_nif}</div>
                       </div>
                     </div>
