@@ -7,7 +7,7 @@ import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
 import { consultasApi, haceCuanto, type Metricas, type MediaMediana, type FilaRanking } from '../api/consultas.api';
-import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
+import ConsultasNav, { useQuienSoy, useVista, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 
@@ -73,11 +73,11 @@ function Ranking({ titulo, filas }: { titulo: string; filas: FilaRanking[] }) {
 }
 
 export default function MetricasConsultasPage() {
-  const { esTutor, esAdmin } = useQuienSoy();
+  const { esTutor, esAdmin, puedeVer } = useQuienSoy();
   const { activeProject, activeIssuerId } = useProjectContext() as unknown as {
     activeProject: { id?: number | null; nombre?: string } | null; activeIssuerId: number | null;
   };
-  const [vista, setVista] = useState<'mias' | 'todas'>(esTutor ? 'mias' : 'todas');
+  const [vista, setVista] = useVista(esTutor);
   const [desde, setDesde] = useState('');
   const [hasta, setHasta] = useState('');
   const [tutorId, setTutorId] = useState<number | null>(null);
@@ -91,11 +91,11 @@ export default function MetricasConsultasPage() {
 
   // Los tutores del ámbito, para el filtro.
   useEffect(() => {
-    if (!deTodos) return;
+    if (!deTodos || !puedeVer) return;
     consultasApi.panelDeTutores(ambito)
       .then((r) => setTutores((r.data?.tutores || []).map((t) => ({ id: t.id, nombre: t.nombre }))))
       .catch(() => setTutores([]));
-  }, [deTodos, ambito]);
+  }, [deTodos, puedeVer, ambito]);
 
   // Otra empresa o campus arriba: el tutor elegido puede no estar ya en la lista.
   useEffect(() => { setTutorId(null); }, [ambito]);
@@ -117,7 +117,7 @@ export default function MetricasConsultasPage() {
     } finally { if (vale()) setCargando(false); }
   }, [desde, hasta, tutorId, deTodos, ambito, nueva]);
 
-  useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { if (puedeVer) cargar(); else setCargando(false); }, [cargar, puedeVer]);
 
   const c = m?.consultas;
   const a = m?.alumnos;
