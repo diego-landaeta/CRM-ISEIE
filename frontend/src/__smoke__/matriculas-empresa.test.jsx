@@ -83,7 +83,7 @@ describe('el listado sigue a la cabecera', () => {
     expect(await etiqueta('Rechazada')).toContain('bg-destructive-soft');
   });
 
-  it('las columnas de Diego: Persona · Curso · Empresa · campus · Recibida · Estado · Documentos · Venta', async () => {
+  it('las columnas: Persona · Curso (y su campus) · Gestora (y la venta) · Estado (y cuándo llegó) · Documentos', async () => {
     cabecera.value = { activeIssuerId: null, activeIssuer: null, activeProject: { id: -1 } };
     get.mockResolvedValue({ ...VACIA, data: [
       { id: 1, estado: 'solicitud_admision', lead_nombre: 'María López', lead_email: 'maria@x.es', curso: 'Máster en Psicología',
@@ -95,26 +95,19 @@ describe('el listado sigue a la cabecera', () => {
     abrir();
     await screen.findAllByText('María López');
     const cabeceras = screen.getAllByRole('columnheader').map((th) => th.textContent);
-    expect(cabeceras.slice(0, 8)).toEqual(['Persona', 'Curso', 'Empresa · campus', 'Gestora', 'Recibida (hora de Madrid)', 'Estado', 'Documentos', 'Venta']);
+    expect(cabeceras).toEqual(['Persona', 'Curso', 'Gestora', 'Estado', 'Documentos', 'Ver']);
     // La gestora de su ficha (13/11/2026), o «Sin gestora».
     expect(screen.getAllByText('Lucía').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Sin gestora').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Máster en Psicología').length).toBeGreaterThan(0);
     expect(screen.getAllByText('ISEIE Madrid').length).toBeGreaterThan(0);
-    // Documentos: los cinco de Diego, con su nombre al pasar el ratón; una marca
-    // en el que llegó y un hueco en los que faltan.
-    const recibido = screen.getAllByLabelText('DNI (delante): recibido')[0];
-    expect(recibido.querySelector('[data-marca="recibido"]')).not.toBeNull();
-    // El contrato solo lo mandan másteres y diplomados: sale en la que llegó y no como «falta» en la otra.
-    expect(screen.getAllByLabelText('Contrato: recibido').length).toBeGreaterThan(0);
-    expect(screen.queryByLabelText('Contrato: falta')).toBeNull();
-    for (const falta of ['DNI (detrás): falta', 'Foto: falta', 'Título: falta', 'Firma: falta']) {
-      const icono = screen.getAllByLabelText(falta)[0];
-      expect(icono.querySelector('[data-marca]')).toBeNull();
-      expect(icono.className).toContain('border-dashed');
-    }
-    // Venta: el enlace si la hay; si no, «Sin venta».
-    expect(screen.getAllByText('Sin venta').length).toBeGreaterThan(0);
+    // Documentos: lo que falta, con palabras (en el móvil no hay ratón que diga qué es cada icono), y
+    // «Con contrato» solo en la que lo trae: un curso no lleva y no hay nada que reclamar (CRM#1685).
+    const documentos = [...document.querySelectorAll('tbody [data-documentos]')].map((e) => e.textContent);
+    expect(documentos).toEqual(['Faltan 4 de 5', 'Falta DNI (detrás) y fotoCon contrato']);
+    expect(document.querySelector('[data-documentos]').title).toContain('DNI (detrás): falta');
+    // Venta: el enlace, solo si la hay.
+    expect(screen.getAllByRole('link', { name: 'Ver venta' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: 'Ver venta' })[0].getAttribute('href')).toBe('/ventas/44');
   });
 

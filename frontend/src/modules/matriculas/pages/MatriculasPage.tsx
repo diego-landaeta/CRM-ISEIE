@@ -6,14 +6,15 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import usePermission from '@/shared/hooks/usePermission';
 import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
-import BarraFiltros from '@/shared/components/ui/BarraFiltros';
 import MatriculasFiltros, { SIN_FILTROS, type Filtros } from '../components/MatriculasFiltros';
-import { GraduationCap, Eye, PlugsConnected, Certificate, ChatText, SealCheck, IdentificationCard, Camera, Scroll, Signature, FileText, CheckCircle } from '@phosphor-icons/react';
+import { GraduationCap, Eye, PlugsConnected, Certificate, ChatText, SealCheck } from '@phosphor-icons/react';
 import { ESTADO_LABEL, ESTADO_COLOR, enHoraDeMadrid } from '../lib/estados';
 import { toast } from '@/shared/hooks/useToast';
 import PromptDialog from '@/shared/components/ui/PromptDialog';
 import WebhooksTab from '../components/WebhooksTab';
 import MatriculaDetail from '../components/MatriculaDetail';
+import DocumentosLista from '../components/DocumentosLista';
+import { loQueFalta } from '../lib/documentos';
 import { useCertifexPanel } from '@/shared/lib/certifexPanel';
 import { ponerAmbito, TODOS_LOS_PROYECTOS } from '@/shared/lib/ambitoInforme';
 // El recorrido guiado del listado (#619, tanda G). Certificaciones y Diplomas no lo llevan: son de Certifex.
@@ -32,49 +33,29 @@ const CertifexDiplomasPage = lazy(() => import('@/modules/certifex/pages/Certife
 // Los documentos de una matrícula, con los nombres del contrato de la #198 y en
 // el orden de Diego (#199): «DNI por las dos caras, foto, título, firma». Los
 // cinco siempre; `dni_dorso` y `foto` faltan hasta que el webhook los reciba.
-const DOCUMENTOS = [
-  { clave: 'dni_frente', nombre: 'DNI (delante)', Icono: IdentificationCard },
-  { clave: 'dni_dorso', nombre: 'DNI (detrás)', Icono: IdentificationCard },
-  { clave: 'foto', nombre: 'Foto', Icono: Camera },
-  { clave: 'titulo', nombre: 'Título', Icono: Scroll },
-  { clave: 'firma', nombre: 'Firma', Icono: Signature },
-  // Solo lo mandan los másteres y diplomados: si no ha llegado, su icono no sale. Un
-  // hueco de «falta» en todos los cursos diría que hay algo que reclamar (28/12/2026).
-  { clave: 'contrato', nombre: 'Contrato', Icono: FileText, soloSiLlega: true },
-];
+/** El campus y la empresa a la que pertenece. */
+const deQuien = (m: { campus_nombre?: string | null; empresa_nombre?: string | null }) => [m.campus_nombre, m.empresa_nombre].filter(Boolean).join(' · ') || '—';
 
-/**
- * Un icono por documento (Diego: «con una marca si ha llegado o un hueco si
- * falta. Pasando el ratón, el nombre del documento»).
- */
-function Documentos({ documentos }: { documentos?: Record<string, boolean> }) {
+/** «28 dic 2026, 13:06» → «28 dic, 13:06» si es de este año: en el móvil no sobra sitio. */
+const sinEsteAno = (fecha: string) => fecha.replace(` ${new Date().getFullYear()},`, ',');
+
+function Estado({ estado }: { estado: string }) {
+  return <span className={`inline-block shrink-0 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${ESTADO_COLOR[estado]}`}>{ESTADO_LABEL[estado]}</span>;
+}
+
+function BotonVer({ onClick }: { onClick: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      {DOCUMENTOS.map(({ clave, nombre, Icono, soloSiLlega }) => {
-        const llego = !!documentos?.[clave];
-        if (soloSiLlega && !llego) return null;
-        const texto = `${nombre}: ${llego ? 'recibido' : 'falta'}`;
-        return (
-          <span key={clave} title={texto} aria-label={texto} role="img"
-            className={`relative inline-flex h-6 w-6 items-center justify-center rounded-md border ${llego
-              ? 'border-success/30 bg-success-soft text-success-soft-foreground'
-              : 'border-dashed border-border text-muted-foreground/60'}`}>
-            <Icono size={13} weight={llego ? 'fill' : 'regular'} />
-            {llego && (
-              <CheckCircle size={11} weight="fill" data-marca="recibido"
-                className="absolute -right-1.5 -top-1.5 rounded-full bg-card text-success" />
-            )}
-          </span>
-        );
-      })}
-    </span>
+    <button type="button" data-recorrido="admision-ver" onClick={onClick} aria-label="Ver la solicitud de admisión"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40">
+      <Eye size={16} />
+    </button>
   );
 }
 
-/** La venta, si la hay; si no, «Sin venta» (#199). */
+/** El enlace a la venta, si la hay. Sin venta no se dice nada: lo decían casi todas las filas. */
 function Venta({ conversionId }: { conversionId?: number | null }) {
-  if (!conversionId) return <span className="text-muted-foreground">Sin venta</span>;
-  return <Link to={`/ventas/${conversionId}`} className="text-primary underline-offset-2 hover:underline">Ver venta</Link>;
+  if (!conversionId) return null;
+  return <Link to={`/ventas/${conversionId}`} onClick={(e) => e.stopPropagation()} className="text-primary underline-offset-2 hover:underline">Ver venta</Link>;
 }
 
 export default function MatriculasPage() {
@@ -149,6 +130,7 @@ export default function MatriculasPage() {
   const quitarFiltros = () => { setFiltros(SIN_FILTROS); setSearch(''); };
   // Los campus entre los que se puede filtrar. Con un campus en la cabecera no hay nada que elegir.
   const campusDelAmbito = campusElegido ? [] : campusDelServidor;
+  const variosCampus = !campusElegido;
   const [detail, setDetail] = useState(null);
 
   // El enlace del aviso por correo (#714): /matriculas?matricula=ID abre su
@@ -341,38 +323,30 @@ export default function MatriculasPage() {
             description="Cada webhook de admisión se conecta al formulario de un campus. Elige uno arriba para ver o crear el suyo." />
         )
       ) : <>
-      <div data-recorrido="admision-cifras" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+      {/* Las cifras, en una sola línea a cualquier ancho: en cajas ocupaban media pantalla del móvil. */}
+      <dl data-recorrido="admision-cifras" className="flex justify-between gap-2 sm:justify-start sm:gap-10">
         {[
-          { label: 'Total', value: stats.total, color: '#64748b' },
+          { label: 'Total', value: stats.total },
           // Lo que acaba de llegar del formulario de admisión (#199).
-          { label: 'Solicitudes', value: stats.solicitudes, color: '#2563eb' },
-          { label: 'Pendientes', value: stats.pendientes, color: '#d97706' },
-          { label: 'Validadas', value: stats.validadas, color: '#059669' },
-          { label: 'Rechazadas', value: stats.rechazadas, color: '#dc2626' },
+          { label: 'Solicitudes', value: stats.solicitudes },
+          { label: 'Pendientes', value: stats.pendientes },
+          { label: 'Validadas', value: stats.validadas },
+          { label: 'Rechazadas', value: stats.rechazadas },
         ].map(k => (
-          <div key={k.label} className="bg-card border border-border rounded-xl p-3 border-b-2" style={{ borderBottomColor: k.color }}>
-            <p className="text-[11px] font-bold uppercase text-muted-foreground">{k.label}</p>
-            <p className="text-xl font-extrabold mt-0.5" style={{ color: k.color }}>{k.value || 0}</p>
+          <div key={k.label} className="flex min-w-0 flex-col-reverse">
+            <dt className="truncate text-[11px] text-muted-foreground">{k.label}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{k.value || 0}</dd>
           </div>
         ))}
+      </dl>
+
+      <div data-recorrido="admision-filtros">
+        <MatriculasFiltros busqueda={search} onBusqueda={setSearch} onLimpiar={quitarFiltros} onActualizar={load} actualizando={loading}
+          filtros={filtros} onCambio={setFiltros} cursos={cursos} campus={campusDelAmbito} />
       </div>
 
-      {/* Como en Prospectos: arriba el buscador, «Limpiar» y «Actualizar»; el
-          resto de filtros, en el desplegable «Filtros» con sus píldoras. */}
-      <div data-recorrido="admision-filtros" className="space-y-5">
-        <BarraFiltros
-          busqueda={search}
-          onBusqueda={setSearch}
-          placeholder="Buscar por nombre, email, DNI o ID de ficha"
-          hayFiltros={hayFiltros}
-          onLimpiar={quitarFiltros}
-          onActualizar={load}
-          actualizando={loading}
-        />
-        <MatriculasFiltros filtros={filtros} onCambio={setFiltros} cursos={cursos} campus={campusDelAmbito} />
-      </div>
-
-      <div data-recorrido="admision-lista" className="bg-card border border-border rounded-2xl overflow-hidden">
+      {/* En el móvil, de borde a borde. */}
+      <div data-recorrido="admision-lista" className="overflow-hidden border-y border-border bg-card max-sm:-mx-4 sm:rounded-2xl sm:border">
         {loading ? <SkeletonTable rows={5} columns={6} /> : data.length === 0 ? (
           // Los textos de Diego (#199): sin filtros, cómo empezar; con filtros,
           // decirlo y dejar quitarlos.
@@ -390,96 +364,79 @@ export default function MatriculasPage() {
           )
         ) : (
           <>
-            {/* Desktop table */}
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/40 text-[11px] uppercase text-muted-foreground">
+            {/* La tabla, desde la tableta. Cinco columnas de dos líneas: con las nueve de antes, a 768 px se salía por
+                la derecha y a 1280 cada dato se partía en tres (CRM#1685). La persona y el curso se reparten el sitio;
+                en la tableta, la gestora va en la línea del campus para que no se corten. */}
+            <div className="hidden md:block">
+              <table className="w-full text-xs">
+                <thead className="border-b border-border text-muted-foreground">
                   <tr>
-                    {/* Las columnas de Diego (#199): Persona · Curso · Campus · Recibida · Estado · Documentos · Venta */}
-                    <th className="text-left px-4 py-2.5 font-bold">Persona</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Curso</th>
-                    {/* La empresa y el campus de cada solicitud (13/11/2026): con «Todos» o una empresa arriba
-                        se mezclan campus de varias, y tiene que verse a quién pertenece cada una. */}
-                    <th className="text-left px-4 py-2.5 font-bold">Empresa · campus</th>
+                    <th className="w-1/3 px-3 lg:px-4 py-2.5 text-left font-medium">Persona</th>
+                    <th className="w-1/3 px-3 lg:px-4 py-2.5 text-left font-medium">Curso</th>
                     {/* La gestora de su ficha (13/11/2026: «que se puedan vincular a su gestora»). */}
-                    <th className="text-left px-4 py-2.5 font-bold">Gestora</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Recibida <span className="font-medium normal-case">(hora de Madrid)</span></th>
-                    <th className="text-center px-4 py-2.5 font-bold">Estado</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Documentos</th>
-                    <th className="text-left px-4 py-2.5 font-bold">Venta</th>
-                    <th className="px-4 py-2.5"><span className="sr-only">Ver</span></th>
+                    <th className="hidden px-4 py-2.5 text-left font-medium lg:table-cell">Gestora</th>
+                    <th className="px-3 lg:px-4 py-2.5 text-left font-medium">Estado</th>
+                    <th className="px-3 lg:px-4 py-2.5 text-left font-medium">Documentos</th>
+                    <th className="px-2 py-2.5"><span className="sr-only">Ver</span></th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="divide-y divide-border">
                   {data.map(m => (
-                    <tr key={m.id} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="px-4 py-3">
-                        <div className="font-semibold">{m.lead_nombre || '—'}</div>
-                        <div className="text-xs text-muted-foreground">{m.lead_email}</div>
+                    // Se abre pulsando en cualquier sitio de la fila; con el teclado, en el ojo.
+                    <tr key={m.id} onClick={() => setDetail(m)} className="cursor-pointer align-top hover:bg-muted/30">
+                      <td className="max-w-0 px-3 lg:px-4 py-3">
+                        <div className="truncate text-[13px] font-semibold" title={m.lead_nombre || undefined}>{m.lead_nombre || '—'}</div>
+                        <div className="truncate text-muted-foreground" title={m.lead_email || undefined}>{m.lead_email}</div>
                       </td>
-                      <td className="px-4 py-3 text-xs">{m.curso || '—'}</td>
-                      <td className="px-4 py-3 text-xs">
-                        <div className="font-semibold">{m.empresa_nombre || 'Sin empresa'}</div>
-                        <div className="text-muted-foreground">{m.campus_nombre || '—'}</div>
+                      <td className="max-w-0 px-3 lg:px-4 py-3">
+                        <div className="truncate" title={m.curso || undefined}>{m.curso || 'Sin curso'}</div>
+                        {/* El campus y su empresa (13/11/2026): con «Todos» o una empresa arriba se mezclan campus
+                            de varias, y tiene que verse a quién pertenece cada una. Con un campus elegido,
+                            no: ya lo dice la cabecera y salía igual en todas las filas. */}
+                        <div className="truncate text-muted-foreground" title={variosCampus ? deQuien(m) : undefined}>
+                          <span className="lg:hidden">{m.gestora_nombre || 'Sin gestora'}{variosCampus && ' · '}</span>{variosCampus && deQuien(m)}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-xs">
+                      <td className="hidden whitespace-nowrap px-4 py-3 lg:table-cell">
                         {m.gestora_nombre || <span className="text-muted-foreground">Sin gestora</span>}
+                        <div><Venta conversionId={m.conversion_id} /></div>
                       </td>
-                      <td className="px-4 py-3 text-xs tabular-nums whitespace-nowrap">{enHoraDeMadrid(m.recibida_at)}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${ESTADO_COLOR[m.estado]}`}>{ESTADO_LABEL[m.estado]}</span>
+                      <td className="whitespace-nowrap px-3 lg:px-4 py-3">
+                        <Estado estado={m.estado} />
+                        <div className="mt-0.5 text-muted-foreground tabular-nums" title="Recibida, en hora de Madrid">{enHoraDeMadrid(m.recibida_at)}</div>
                       </td>
-                      <td className="px-4 py-3"><Documentos documentos={m.documentos} /></td>
-                      <td className="px-4 py-3 text-xs"><Venta conversionId={m.conversion_id} /></td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          data-recorrido="admision-ver"
-                          onClick={() => setDetail(m)}
-                          aria-label="Ver la solicitud de admisión"
-                          className="p-1.5 rounded hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
-                        >
-                          <Eye size={14} />
-                        </button>
+                      <td className="px-3 lg:px-4 py-3">
+                        <DocumentosLista documentos={m.documentos} />
+                        <div className="lg:hidden"><Venta conversionId={m.conversion_id} /></div>
                       </td>
+                      <td className="px-2 py-3 text-right"><BotonVer onClick={() => setDetail(m)} /></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
 
-            {/* Mobile cards */}
-            <div className="md:hidden divide-y divide-border">
+            {/* En el móvil, cada solicitud es un botón entero: se abre pulsando donde sea. El correo y el
+                enlace a la venta, al abrirla. */}
+            <ul className="md:hidden divide-y divide-border">
               {data.map(m => (
-                <div key={m.id} className="p-3 flex items-start gap-3 hover:bg-muted/30">
-                  <div className="flex-1 min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${ESTADO_COLOR[m.estado]}`}>{ESTADO_LABEL[m.estado]}</span>
-                      <span className="text-[11px] text-muted-foreground tabular-nums">{enHoraDeMadrid(m.recibida_at)}</span>
-                    </div>
-                    <p className="text-sm font-semibold truncate">{m.lead_nombre || '—'}</p>
-                    <p className="text-[11px] text-muted-foreground truncate">{m.lead_email}</p>
-                    <p className="text-[11px] text-muted-foreground truncate">
-                      {m.curso || 'Sin curso'}{m.campus_nombre ? ` · ${m.campus_nombre}` : ''}{m.empresa_nombre ? ` · ${m.empresa_nombre}` : ''}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground truncate">{m.gestora_nombre ? `Gestora: ${m.gestora_nombre}` : 'Sin gestora'}</p>
-                    <div className="flex items-center gap-3 text-[11px] pt-0.5">
-                      <Documentos documentos={m.documentos} />
-                      <Venta conversionId={m.conversion_id} />
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                    <button
-                      data-recorrido="admision-ver"
-                      onClick={() => setDetail(m)}
-                      aria-label="Ver la solicitud de admisión"
-                      className="h-8 w-8 inline-flex items-center justify-center rounded hover:bg-muted text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                    >
-                      <Eye size={14} />
-                    </button>
-                  </div>
-                </div>
+                <li key={m.id}>
+                  <button type="button" data-recorrido="admision-ver" onClick={() => setDetail(m)}
+                    className="flex w-full flex-col gap-1 px-4 py-3 text-left text-xs active:bg-muted/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40">
+                    <span className="flex w-full items-center justify-between gap-3">
+                      <span className="truncate text-[15px] font-semibold">{m.lead_nombre || '—'}</span>
+                      <Estado estado={m.estado} />
+                    </span>
+                    <span className="w-full truncate text-[13px]">{m.curso || 'Sin curso'}</span>
+                    <span className="flex w-full items-baseline justify-between gap-3 text-muted-foreground">
+                      <span className="truncate">{[loQueFalta(m.documentos), m.documentos?.contrato && 'Con contrato', m.conversion_id && 'Con venta'].filter(Boolean).join(' · ')}</span>
+                      <span className="shrink-0 tabular-nums" title="Recibida, en hora de Madrid">{sinEsteAno(enHoraDeMadrid(m.recibida_at))}</span>
+                    </span>
+                    <span className="w-full truncate text-muted-foreground">{[m.gestora_nombre || 'Sin gestora', variosCampus && deQuien(m)].filter(Boolean).join(' · ')}</span>
+                  </button>
+                </li>
               ))}
-            </div>
+            </ul>
             {/* De 50 en 50: sin esto, con «Todos» las que pasaban de 50 no se veían nunca. */}
             {data.length < totalDeLaLista && (
               <div className="flex justify-center border-t border-border p-3">
