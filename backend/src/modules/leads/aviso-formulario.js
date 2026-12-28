@@ -103,6 +103,7 @@ export function paginaLegible(url) {
 
 const PUBLICIDAD = {
   meta_ads: 'anuncio de Meta (Facebook o Instagram)',
+  meta_whatsapp: 'anuncio de Meta, por WhatsApp',
   google_ads: 'anuncio de Google',
   tiktok_ads: 'anuncio de TikTok',
   chatgpt_ia: 'ChatGPT',
@@ -139,7 +140,7 @@ export function resumenParaElAviso(fila = {}, canal = null) {
   const cf = f.custom_fields && typeof f.custom_fields === 'object' && !Array.isArray(f.custom_fields) ? f.custom_fields : {};
   const programa = valorLegible(f.programa);
   const formulario = esFormularioWeb(cf) || canal === 'formulario';
-  const porWhatsapp = canal === 'whatsapp' || f.canal_detectado === 'whatsapp'
+  const porWhatsapp = ['whatsapp', 'meta_whatsapp'].includes(canal) || ['whatsapp', 'meta_whatsapp'].includes(f.canal_detectado)
     || String(f.utm_source || '').toLowerCase() === 'whatsapp' || !!f.whatsapp_usuario;
 
   // Su mensaje: las notas, o el campo de mensaje del formulario si no hay notas.

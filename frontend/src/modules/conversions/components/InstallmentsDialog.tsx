@@ -10,6 +10,7 @@ import { formatCurrency, formatDate } from '@/shared/lib/format';
 import EmitirFacturaCobro from '@/modules/invoices/components/EmitirFacturaCobro';
 import DocumentoAlCobrar from './DocumentoAlCobrar';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { fechasMensuales, primeraCuotaPorDefecto } from '../lib/primeraCuota';
 
 interface Installment extends CamposBloqueoCobro {
   id?: number;
@@ -97,6 +98,8 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   // rehacerlo. Daniela, 21/09.
   const [editDraft, setEditDraft] = useState<Record<number, { importe: string; fecha: string }>>({});
   const [savingInst, setSavingInst] = useState<number | null>(null);
+  const generandoRef = useRef(false);
+  const [generando, setGenerando] = useState(false);
 
   async function load() {
     if (!conversion) return;
@@ -116,6 +119,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
     if (conversion) {
       load();
       setTotalDraft(String(conversion.importe_total));
+      // Con algo ya cobrado (el pago inicial), la primera cuota del resto va al
+      // mes siguiente de la venta, con su mismo día y nunca antes de hoy (CRM#1570).
+      setFechaInicio(primeraCuotaPorDefecto(hoyEnMadrid(), Number(conversion.importe_pagado || 0) > 0, conversion.fecha_conversion));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversion?.id]);
@@ -156,15 +162,11 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
   useEffect(() => {
     if (mode !== 'create' || !conversion) return;
     const total = Number(conversion.importe_total) - Number(conversion.importe_pagado || 0);
-    const start = new Date(fechaInicio);
     const importeCuota = Math.floor((total / numCuotas) * 100) / 100;
-    const arr: Installment[] = [];
-    for (let i = 0; i < numCuotas; i++) {
-      const venc = new Date(start);
-      venc.setMonth(venc.getMonth() + i);
-      arr.push({ importe_previsto: importeCuota, fecha_vencimiento: venc.toISOString().slice(0, 10) });
-    }
-    setDraftInstallments(arr);
+    // Las fechas en UTC (CRM#1570): con `new Date` + `setMonth` local, en
+    // Latinoamérica la cuota del día 1 salía el último del mes anterior.
+    setDraftInstallments(fechasMensuales(fechaInicio, numCuotas, Number(conversion.importe_pagado || 0) > 0 ? conversion.fecha_conversion : null)
+      .map((fecha) => ({ importe_previsto: importeCuota, fecha_vencimiento: fecha })));
   }, [mode, numCuotas, fechaInicio, conversion]);
 
   async function handleGenerate() {
@@ -183,6 +185,11 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
       return;
     }
 
+    // Un doble clic mandaba el plan dos veces (CRM#1570): el segundo no entra. La
+    // ref corta al momento; el estado solo pinta el botón.
+    if (generandoRef.current) return;
+    generandoRef.current = true;
+    setGenerando(true);
     try {
       // Si la suma de cuotas + pagado no es igual al total actual de la conversión,
       // ajustamos el total para que cuadre con lo que la gestora puso. NO redondeamos.
@@ -206,6 +213,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
       await load();
     } catch (err: any) {
       toast({ title: 'Error', description: err?.data?.error || err?.message, variant: 'destructive' });
+    } finally {
+      generandoRef.current = false;
+      setGenerando(false);
     }
   }
 
@@ -581,6 +591,11 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
                   <label className="text-xs font-semibold text-muted-foreground mb-1 block">Fecha primera cuota</label>
                   <input type="date" value={fechaInicio} onChange={(e) => setFechaInicio(e.target.value)}
                     className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm" />
+                  {Number(conversion.importe_pagado || 0) > 0 && (
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Ya hay un pago: se propone el siguiente mes con el mismo día que la venta (el día en que cobra Stripe), para que el plan vaya con los cobros. Cámbiala si no es así.
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -659,9 +674,9 @@ export default function InstallmentsDialog({ conversion, onClose, onSaved }: Pro
             Cerrar
           </button>
           {mode === 'create' && (
-            <button onClick={handleGenerate}
-              className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 inline-flex items-center gap-2">
-              <CalendarBlank size={14} weight="bold" /> Guardar cuotas
+            <button onClick={handleGenerate} disabled={generando}
+              className="h-8 px-4 rounded-md bg-primary text-white text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-2">
+              <CalendarBlank size={14} weight="bold" /> {generando ? 'Guardando…' : 'Guardar cuotas'}
             </button>
           )}
         </div>
