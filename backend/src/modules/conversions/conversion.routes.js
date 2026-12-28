@@ -6,6 +6,7 @@ import * as refundsCtrl from './refunds.controller.js';
 import * as repartoCtrl from './reparto.controller.js';
 import * as bajaCtrl from './baja-alumno.controller.js';
 import * as adicionalesCtrl from './adicionales.controller.js';
+import * as moverCtrl from './mover-campus.controller.js';
 import { ventaPorId, cuotaPorId, pagoPorId, devolucionPorId, prospectoPorId, puedeCrearEn } from './conversion.acceso.js';
 
 const router = Router();
@@ -89,6 +90,12 @@ router.post('/:id/adicionales/:itemId/cobro', puede('conversions.cobros'), adici
 router.get('/:id/baja', puede('conversions.view'), bajaCtrl.get);
 router.put('/:id/baja', puede('conversions.baja_alumno'), bajaCtrl.set);
 router.delete('/:id/baja', puede('conversions.baja_alumno'), bajaCtrl.remove);
+
+// Mover a otro campus (CRM-ISEIE#845): la venta y su matrícula asociada, juntas.
+// Si la venta no tiene matrícula, 404 (SIN_MATRICULA).
+router.get('/:id/mover-campus/vista-previa', puede('matriculas.mover_campus'), moverCtrl.vistaPrevia);
+router.post('/:id/mover-campus', puede('matriculas.mover_campus'), moverCtrl.mover);
+router.get('/:id/movimientos-campus', puede('conversions.view'), moverCtrl.movimientos);
 
 // Eliminar conversión. Gestor solo si es dueña del lead. Requiere motivo.
 // Ownership + log a lead_interactions se hace dentro del controller.

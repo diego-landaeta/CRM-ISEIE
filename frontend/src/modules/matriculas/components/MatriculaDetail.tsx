@@ -7,6 +7,7 @@ import { CheckCircle, XCircle, Upload, X, Copy, FilePdf, ArrowSquareOut } from '
 import { ESTADO_LABEL, ESTADO_COLOR, enHoraDeMadrid } from '../lib/estados';
 import { invoicesApi } from '@/modules/invoices/api/invoices.api';
 import NombreGestora from '@/shared/components/ui/NombreGestora';
+import MoverCampusCard from './MoverCampusCard';
 
 /**
  * La ficha de una matrícula (#199), «en un panel lateral como la de los
@@ -485,6 +486,8 @@ export default function MatriculaDetail({ matricula, onClose, onChange, onEstado
                 </div>
               )}
             </section>
+
+            <MoverCampusCard matriculaId={m.id} onCambio={onChange} />
 
             {/* Las facturas de la venta (13/11/2026): número, fecha, importe, estado y su PDF. */}
             {verFacturas && m.conversion_id ? (

@@ -5,7 +5,7 @@
 > y de las comprobaciones a mano apuntadas en `inventario/manuales.js`. Una prueba
 > falla si el código cambia y esto no.
 
-1107 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
+1113 rutas en 78 módulos, y 35 acciones con condición dentro de una ruta.
 Ningún guardia sin clasificar.
 
 **Cómo leerlo.** «Qué la protegía» es lo que había en el código antes de #423 (congelado en `inventario/antes-423.json`): `roleGuard` dejaba pasar
@@ -300,6 +300,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | get | `GET /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.view` |
 | set | `PUT /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.baja_alumno` |
 | remove | `DELETE /api/conversions/:id/baja` | (no existía) | (ruta nueva) | `conversions.baja_alumno` |
+| vistaPrevia | `GET /api/conversions/:id/mover-campus/vista-previa` | (no existía) | (ruta nueva) | `matriculas.mover_campus` |
+| mover | `POST /api/conversions/:id/mover-campus` | (no existía) | (ruta nueva) | `matriculas.mover_campus` |
+| movimientos | `GET /api/conversions/:id/movimientos-campus` | (no existía) | (ruta nueva) | `conversions.view` |
 | remove | `DELETE /api/conversions/:id` | sesión | superadmin, admin, gestor, soporte, project_manager | `conversions.delete` |
 | addPayment · que el cobro salga ya facturado (si no, queda en la cola; no da 403) | `POST /api/conversions/:id/payments` | cuando que el cobro salga ya facturado (si no, queda en la cola; no da 403): a mano, conversion.service.js · autoInvoice (puedeEmitirFactura) | superadmin, admin y gestor/soporte/project_manager con «factura_manager» | `facturas.emitir` |
 
@@ -798,6 +801,9 @@ alcance —qué campus, qué prospectos— no cambia quién entra y va al final.
 | update | `PATCH /api/matriculas/:id` | sesión · roleGuard(admin, superadmin, gestor) +superadmin +soporte por el atajo | superadmin, admin, gestor, soporte | `matriculas.edit` |
 | remove | `DELETE /api/matriculas/:id` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `matriculas.delete` |
 | setEstado | `POST /api/matriculas/:id/estado` | sesión · roleGuard(admin, superadmin) +superadmin +soporte por el atajo | superadmin, admin, soporte | `matriculas.cambiar_estado` |
+| vistaPrevia | `GET /api/matriculas/:id/mover-campus/vista-previa` | (no existía) | (ruta nueva) | `matriculas.mover_campus` |
+| mover | `POST /api/matriculas/:id/mover-campus` | (no existía) | (ruta nueva) | `matriculas.mover_campus` |
+| movimientos | `GET /api/matriculas/:id/movimientos-campus` | (no existía) | (ruta nueva) | `matriculas.view` |
 | uploadDoc | `POST /api/matriculas/:id/doc/:tipo` | sesión · roleGuard(admin, superadmin, gestor) +superadmin +soporte por el atajo | superadmin, admin, gestor, soporte | `matriculas.edit` |
 
 ## mcp
@@ -1966,6 +1972,7 @@ lo que pide para tener sentido (editar pide ver).
 | Crear solicitudes de admisión | `matriculas.create` | Una solicitud de admisión nueva. | Admin, Gestora, Soporte, Líder de equipo | `matriculas.view` |
 | Editar solicitudes de admisión | `matriculas.edit` | Cambiar datos y subir documentos. | Admin, Gestora, Soporte, Líder de equipo | `matriculas.view` |
 | Cambiar el estado | `matriculas.cambiar_estado` | Validar, rechazar o cerrar una solicitud de admisión. | Admin, Soporte | `matriculas.view` |
+| Mover a otro campus | `matriculas.mover_campus` | Mover una matrícula y su venta a otro campus: la venta, sus cobros, la matrícula, y la factura si la tiene (con su abono). | Admin, Soporte | `matriculas.view` |
 | Borrar solicitudes de admisión | `matriculas.delete` | Quitar una solicitud de admisión. | Admin, Soporte | `matriculas.view` |
 
 ### Apostillas de La Haya
