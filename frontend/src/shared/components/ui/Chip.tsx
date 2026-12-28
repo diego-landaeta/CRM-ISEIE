@@ -23,9 +23,9 @@ interface ChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'child
   children: ReactNode;
 }
 
-const CAJA = 'inline-flex h-7 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] border text-[13px] transition-colors';
+const CAJA = 'inline-flex h-8 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] border text-sm transition-colors';
 const TONO = (activo: boolean) => (activo
-  ? 'border-primary bg-info-soft text-primary'
+  ? 'border-foreground/30 bg-muted text-foreground font-medium'
   : 'border-border bg-card text-muted-foreground hover:text-foreground');
 const FOCO = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 

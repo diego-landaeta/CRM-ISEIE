@@ -25,7 +25,7 @@ import { tienePermiso, type Permiso } from '@/shared/lib/recorridosCobros';
 
 export type IdRecorridoDePrueba =
   | 'cobros-paypal' | 'extractos-banco' | 'informe-mensual' | 'monitask'
-  | 'factura-automatica' | 'auditoria-facturacion' | 'factura-duplicada' | 'brevo-bloqueados';
+  | 'factura-automatica' | 'auditoria-facturacion' | 'factura-duplicada' | 'brevo-bloqueados' | 'zadarma';
 
 export interface PasoDePrueba extends PasoRecorrido {
   /** Sin este permiso (o ninguno de la lista), el paso no sale. */
@@ -358,6 +358,44 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
     ],
   },
 
+  // ─── Integraciones › Zadarma (CRM#137) ──────────────────────────────────────
+  zadarma: {
+    id: 'zadarma',
+    titulo: 'Zadarma: llamar desde el CRM',
+    issue: 'CRM#137',
+    permiso: 'integrations.view',
+    pantalla: ['modules/zadarma/components/ZadarmaCard.tsx'],
+    pasos: [
+      {
+        titulo: 'Llamar desde el CRM',
+        texto: 'Cada empresa tiene su cuenta de Zadarma y se conecta una sola vez: vale en todos sus campus. Son {pasos} pasos.',
+      },
+      {
+        donde: anclaje('zadarma-claves'),
+        titulo: 'La clave y el secreto',
+        texto: 'Se copian de Zadarma, en Ajustes › Integraciones y API. Pega los dos, pulsa «Guardar» y después «Probar conexión»: tiene que salir el saldo. A propósito: con un secreto mal copiado, la prueba tiene que decir que no son válidos.',
+      },
+      {
+        donde: anclaje('zadarma-avisos'),
+        titulo: 'La dirección de los avisos',
+        texto: 'Cópiala y pégala en Zadarma, en Notificaciones, con el fin de llamada entrante y saliente. Sin esto se puede llamar, pero las llamadas no se apuntan.',
+      },
+      {
+        donde: anclaje('zadarma-extensiones'),
+        titulo: 'La extensión de cada persona',
+        texto: 'Elige en la lista cuál es la de cada quien y pulsa «Guardar extensiones». Varias personas pueden tener la misma. Para llamar desde el CRM no hace falta instalar nada.',
+      },
+      {
+        titulo: 'A llamar',
+        texto: 'En la ficha del prospecto, junto al teléfono, pulsa «Zadarma»: llama ahí mismo y hablas con el micrófono del ordenador. Para otro número, «Teléfono», en el menú lateral. Al colgar, la llamada se apunta sola en su ficha y cuenta en «Llamadas por Zadarma», en Reportes.',
+      },
+      {
+        titulo: 'Y dejarlo limpio',
+        texto: `Si para probar le diste a alguien una extensión que no es suya, elige «Sin extensión» y guarda: si no, las llamadas de otra persona contarían como suyas. ${REPETIR}`,
+      },
+    ],
+  },
+
   // ─── Equipo de Desarrollo › Actividad (Monitask, #236) ──────────────────────
   monitask: {
     id: 'monitask',
@@ -389,7 +427,7 @@ export const RECORRIDOS_DE_PRUEBA: Record<IdRecorridoDePrueba, RecorridoDePrueba
       {
         donde: anclaje('monitask-filtros'),
         titulo: 'Fechas, persona y proyecto',
-        texto: 'Abre con este mes. Cambia las fechas o usa los atajos, busca a alguien por nombre o correo y filtra por proyecto o web. A propósito: pon un «Desde» posterior al «Hasta»; tiene que avisar de que «desde» va antes que «hasta».',
+        texto: 'Abre con este mes. Cambia las fechas o usa los atajos, elige la empresa si hay más de una, busca a alguien por nombre o correo y filtra por proyecto o web. A propósito: pon un «Desde» posterior al «Hasta»; tiene que avisar de que «desde» va antes que «hasta».',
       },
       {
         donde: anclaje('monitask-tabla'),

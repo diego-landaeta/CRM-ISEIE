@@ -8,6 +8,7 @@
 // Cualquier modificación de filtros se notifica al padre vía los setters; este
 // componente NO mantiene estado propio (salvo el panel abierto o cerrado).
 
+import { cn } from '@/shared/lib/utils';
 import { useEffect, useState, type ReactNode, type SelectHTMLAttributes } from 'react';
 import {
   MagnifyingGlass, X, WarningCircle, Users, Sliders, FunnelSimple, ArrowClockwise, CaretDown,
@@ -111,7 +112,7 @@ interface Props {
 
 // Los campos del panel: 32 px, como los botones, con la flecha propia a la derecha
 // (la del navegador cambia en cada sistema). Sin nada elegido, el texto va apagado.
-const CAMPO = 'h-8 w-full appearance-none rounded-[7px] border border-border bg-card pl-2.5 pr-8 text-[13px] outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60';
+const CAMPO = 'h-8 w-full appearance-none rounded-[7px] border border-border bg-card pl-2.5 pr-8 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60';
 
 function Seleccion({ value, children, ...resto }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
@@ -198,9 +199,16 @@ export default function LeadsFiltersBar(props: Props) {
   const mios = String(user?.id ?? '');
   const soloMios = !veGestoras || (!!mios && filterResponsable === mios);
   const SOLO_PC = 'max-sm:hidden';
+  // Con dos filtros puestos no caben todos en un portátil: los que no se usan se recogen en
+  // «Más filtros», que ya los tiene, y la fila sigue siendo una (QA ronda 5 de CRM#1441).
+  const puestos = [veGestoras && filterResponsable, filterEstado, filterProducto, filterOrigen].filter(Boolean).length;
+  const recogido = (puesto: boolean) => (puestos >= 2 && !puesto ? 'sm:max-2xl:hidden' : '');
 
   return (
-    <div className="flex flex-wrap items-center gap-2 max-sm:gap-1.5">
+    // El orden y el buscador no bajan nunca de línea: si con varios filtros puestos no cabe
+    // todo, el que baja es un filtro (QA ronda 2 de #1441).
+    <div className="flex items-start gap-2 max-sm:flex-wrap max-sm:items-center max-sm:gap-1.5">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 max-sm:contents">
       <Chip
         className="sm:hidden"
         activo={soloMios}
@@ -215,7 +223,7 @@ export default function LeadsFiltersBar(props: Props) {
           suyo y nada más, que es lo que trae el servidor. */}
       {veGestoras ? (
         <Chip
-          className={SOLO_PC}
+          className={cn(SOLO_PC, recogido(!!filterResponsable))}
           activo={!!filterResponsable}
           icono={<Users size={16} aria-hidden="true" />}
           onClick={abrir}
@@ -225,12 +233,13 @@ export default function LeadsFiltersBar(props: Props) {
           {filterResponsable ? `Gestor: ${recorta(nombreGestor)}` : 'Gestor'}
         </Chip>
       ) : (
-        <span className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-[13px] text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
+        <span className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-border bg-card px-2.5 text-sm text-muted-foreground max-sm:hidden" title="Ves los prospectos que llevas tú">
           <Users size={16} aria-hidden="true" />
           Gestor: yo
         </span>
       )}
       <Chip
+        className={recogido(!!filterEstado)}
         activo={!!filterEstado}
         icono={<FunnelSimple size={16} aria-hidden="true" className="sm:hidden" />}
         aria-haspopup="dialog"
@@ -241,6 +250,8 @@ export default function LeadsFiltersBar(props: Props) {
         {filterEstado ? `Estado: ${STATUS_LABELS[filterEstado] || filterEstado}` : 'Estado'}
       </Chip>
       <Chip
+        // En el móvil, con el estado puesto no caben los dos en la fila: el programa sigue en el panel.
+        className={cn(recogido(!!filterProducto), filterEstado && !filterProducto && 'max-sm:hidden')}
         activo={!!filterProducto}
         onClick={abrir}
         onQuitar={filterProducto ? () => setFilterProducto('') : undefined}
@@ -249,7 +260,7 @@ export default function LeadsFiltersBar(props: Props) {
         {filterProducto ? `Programa: ${recorta(nombrePrograma)}` : 'Programa'}
       </Chip>
       <Chip
-        className={SOLO_PC}
+        className={cn(SOLO_PC, recogido(!!filterOrigen))}
         activo={!!filterOrigen}
         onClick={abrir}
         onQuitar={filterOrigen ? () => setFilterOrigen('') : undefined}
@@ -274,7 +285,7 @@ export default function LeadsFiltersBar(props: Props) {
         <button
           type="button"
           onClick={onAssignPending}
-          className="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-[13px] font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
+          className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[7px] border border-warning/40 bg-warning-soft px-2.5 text-sm font-medium text-warning-soft-foreground hover:bg-warning-soft/70 focus:outline-none focus:ring-2 focus:ring-warning/40"
           title="Aplica round-robin a todos los prospectos sin responsable"
         >
           <WarningCircle size={14} weight="fill" />
@@ -287,19 +298,21 @@ export default function LeadsFiltersBar(props: Props) {
         </button>
       )}
 
-      <span className="flex-1 max-sm:hidden" />
+      </div>
 
       {/* Los que han entrado desde la última vez: la lista se refresca sola cada
-          30 s, pero así se ve que hay algo nuevo y se trae sin esperar. */}
+          30 s, pero así se ve que hay algo nuevo y se trae sin esperar. En el PC va
+          en la línea de «Cuándo toca» (LeadsPage), que tiene sitio. */}
       {onActualizar && nuevos > 0 && (
-        <Chip activo onClick={onActualizar} icono={<ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} aria-hidden="true" />} aria-label={`Actualizar. Han entrado ${nuevos}`}>
-          {nuevos > 9 ? '9+' : nuevos} nuevos
+        <Chip className="sm:hidden" activo onClick={onActualizar} icono={<ArrowClockwise size={14} className={actualizando ? 'animate-spin' : undefined} aria-hidden="true" />} aria-label={`Actualizar. Han entrado ${nuevos}`}>
+          {nuevos > 9 ? '9+' : nuevos} {nuevos === 1 ? 'nuevo' : 'nuevos'}
         </Chip>
       )}
       <Chip className={SOLO_PC} onClick={abrir} title="Cambiar el orden">
-        Orden: {SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}
+        <span className="max-2xl:sr-only">Orden: </span>
+        <span className="inline-block max-2xl:first-letter:uppercase">{SORT_CORTO[sortMode] || sortMode} {sortDir === 'asc' ? '↑' : '↓'}</span>
       </Chip>
-      <label className="relative flex h-8 w-[210px] flex-shrink-0 items-center gap-2 rounded-[7px] border border-border bg-card px-[9px] text-[13px] text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
+      <label className="relative flex h-8 items-center gap-2 sm:w-[176px] sm:flex-none 2xl:w-[210px] rounded-[7px] border border-border bg-card px-[9px] text-sm text-tenue focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 max-sm:order-first max-sm:mb-1 max-sm:h-[38px] max-sm:w-full max-sm:text-sm">
         <span className="sr-only">Buscar por nombre, email, teléfono o ID de ficha</span>
         <MagnifyingGlass size={16} aria-hidden="true" className="flex-shrink-0" />
         {/* Sin el autocompletado del navegador: Edge ofrecía aquí el correo guardado
@@ -329,8 +342,8 @@ export default function LeadsFiltersBar(props: Props) {
             className="fixed inset-y-0 right-0 z-50 flex w-[420px] max-w-full flex-col border-l border-border bg-card shadow-dialog"
           >
             <div className="flex h-[52px] flex-shrink-0 items-center gap-2.5 border-b border-border px-[22px]">
-              <h2 className="text-[15px] font-semibold">Filtros</h2>
-              <span className="text-[13px] text-tenue">
+              <h2 className="text-base font-semibold">Filtros</h2>
+              <span className="text-sm text-tenue">
                 {activos} {activos === 1 ? 'activo' : 'activos'}
                 {typeof total === 'number' && <> · {total} {total === 1 ? 'resultado' : 'resultados'}</>}
               </span>
@@ -517,8 +530,8 @@ function Grupo({ titulo, children, columnas = true }: { titulo: string; children
     <section className="border-b border-border/60 last:border-b-0">
       <h3 className="px-[22px] pb-1.5 pt-3.5 text-xs font-semibold text-tenue">{titulo}</h3>
       <div className={columnas
-        ? 'grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-[22px] pb-3 text-[13px]'
-        : 'space-y-1.5 px-[22px] pb-3 text-[13px]'}
+        ? 'grid grid-cols-[120px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-[22px] pb-3 text-sm'
+        : 'space-y-1.5 px-[22px] pb-3 text-sm'}
       >
         {children}
       </div>

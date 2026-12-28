@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useDashboard } from '@/shared/hooks/useDashboard';
 import ActividadDeHoy from '@/shared/components/dashboard/ActividadDeHoy';
@@ -53,7 +54,7 @@ function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="bg-zinc-900 text-white text-xs font-semibold px-3 py-2 rounded-lg">
-      {label}: <span className="text-blue-300">{payload[0].value} {suffix}</span>
+      {label}: <span className="text-info">{payload[0].value} {suffix}</span>
     </div>
   );
 }
@@ -61,9 +62,11 @@ function CustomTooltip({ active, payload, label, suffix = 'leads' }) {
 // «Cómo voy» es una tarjeta en otras pantallas; en la columna de «Hoy» se queda
 // plana, como un bloque más (16 arriba y abajo, 22 a los lados, raya fina debajo).
 const COMO_VOY_EN_COLUMNA = 'empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:border-border/60 [&>section]:px-4 [&>section]:py-4 lg:[&>section]:px-[22px]';
+// En una línea (J1), arriba de la columna de la gestora: 12 arriba y abajo.
+const COMO_VOY_EN_LINEA = 'empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:border-b [&>section]:border-border/60 [&>section]:px-4 [&>section]:py-3 lg:[&>section]:px-6';
 
 function fmtMoney(n) {
-  return new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
+  return new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(Number(n || 0));
 }
 function fmtNum(n) { return new Intl.NumberFormat('es-ES').format(Number(n || 0)); }
 function fmtPct(n) { return `${(Number(n) || 0).toFixed(2)}%`; }
@@ -79,15 +82,15 @@ function SaasMonitor({ projectId }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <CreditCard size={16} className="text-violet-600" weight="duotone" />
+        <CreditCard size={16} className="text-indigo-soft-foreground" weight="duotone" />
         <h2 className="font-semibold text-sm">Monitor SaaS — Stripe</h2>
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { icon: CurrencyEur, label: 'MRR actual', value: fmtMoney(metrics.mrr), delta: mrrDelta, color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/30' },
-          { icon: Users, label: 'Suscripciones activas', value: fmtNum(metrics.activeSubs), delta: subsDelta, color: 'text-blue-600 bg-blue-50 dark:bg-blue-950/30' },
-          { icon: TrendDown, label: 'Churn rate', value: fmtPct(metrics.churnRate), tone: metrics.churnRate > 5 ? 'red' : 'emerald', color: metrics.churnRate > 5 ? 'text-red-600 bg-red-50 dark:bg-red-950/30' : 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30' },
-          { icon: WarningCircle, label: 'Cobros fallidos', value: fmtNum(metrics.failedPayments), color: metrics.failedPayments > 0 ? 'text-amber-600 bg-amber-50 dark:bg-amber-950/30' : 'text-muted-foreground bg-muted' },
+          { icon: CurrencyEur, label: 'MRR actual', value: fmtMoney(metrics.mrr), delta: mrrDelta, color: 'text-indigo-soft-foreground bg-indigo-soft' },
+          { icon: Users, label: 'Suscripciones activas', value: fmtNum(metrics.activeSubs), delta: subsDelta, color: 'text-info-soft-foreground bg-info-soft' },
+          { icon: TrendDown, label: 'Churn rate', value: fmtPct(metrics.churnRate), tone: metrics.churnRate > 5 ? 'red' : 'emerald', color: metrics.churnRate > 5 ? 'text-destructive bg-destructive-soft' : 'text-success-soft-foreground bg-success-soft' },
+          { icon: WarningCircle, label: 'Cobros fallidos', value: fmtNum(metrics.failedPayments), color: metrics.failedPayments > 0 ? 'text-warning-soft-foreground bg-warning-soft' : 'text-muted-foreground bg-muted' },
         ].map(({ icon: Icon, label, value, delta, color }) => (
           <div key={label} className="bg-card border border-border rounded-lg p-4 space-y-2">
             <div className="flex items-center justify-between">
@@ -95,7 +98,7 @@ function SaasMonitor({ projectId }) {
                 <Icon size={16} weight="duotone" />
               </div>
               {delta && (
-                <span className={`text-[10px] font-bold flex items-center gap-0.5 ${delta.growing ? 'text-emerald-600' : 'text-red-500'}`}>
+                <span className={`text-xs font-bold flex items-center gap-0.5 ${delta.growing ? 'text-success-soft-foreground' : 'text-destructive'}`}>
                   {delta.growing ? <ArrowUpIcon size={10} /> : <ArrowDownIcon size={10} />}
                   {Math.abs(delta.pct)}%
                 </span>
@@ -108,21 +111,21 @@ function SaasMonitor({ projectId }) {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-card border border-border rounded-lg p-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-md bg-success-soft text-success-soft-foreground flex items-center justify-center flex-shrink-0">
             <ArrowUpIcon size={14} weight="bold" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Nuevas suscripciones (mes)</p>
-            <p className="text-lg font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">+{metrics.newSubs}</p>
+            <p className="text-lg font-semibold tabular-nums text-success-soft-foreground">+{metrics.newSubs}</p>
           </div>
         </div>
         <div className="bg-card border border-border rounded-lg p-4 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-md bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-md bg-destructive-soft text-destructive-soft-foreground flex items-center justify-center flex-shrink-0">
             <ArrowDownIcon size={14} weight="bold" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Cancelaciones (mes)</p>
-            <p className="text-lg font-semibold tabular-nums text-red-700 dark:text-red-400">−{metrics.cancelledSubs}</p>
+            <p className="text-lg font-semibold tabular-nums text-destructive-soft-foreground">−{metrics.cancelledSubs}</p>
           </div>
         </div>
       </div>
@@ -176,7 +179,7 @@ export default function DashboardPage() {
           <p className="text-xs text-destructive/80 mb-4">{error}</p>
           <button
             onClick={() => refetch()}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-900/40 hover:bg-red-200 dark:hover:bg-red-900/60 transition-colors px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500/50 focus:ring-offset-2"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-destructive-soft-foreground bg-destructive-soft hover:bg-destructive-soft transition-colors px-3 py-1.5 rounded-lg focus:outline-none focus:ring-2 focus:ring-destructive/50 focus:ring-offset-2"
           >
             <ArrowClockwise size={12} weight="bold" /> Reintentar
           </button>
@@ -209,7 +212,7 @@ export default function DashboardPage() {
     .map(([k, v]) => ({ key: k, name: CHANNEL_LABELS[k] || k, value: v }))
     .sort((a, b) => b.value - a.value);
 
-  const todayDate = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const todayDate = conMayuscula(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
 
   return (
     // El margen de scroll, como en Ventas (#619, #611): al subir o bajar hasta lo que
@@ -300,22 +303,25 @@ export default function DashboardPage() {
           recargar={recargaCola}
           lado={(
           <aside aria-label="Tu mes" className="min-w-0 border-border max-lg:border-t lg:border-l">
-            {/* Arriba, la persona elegida de la cola; debajo, lo de siempre. */}
-            <div className="max-lg:hidden">
+            {/* Cómo voy, arriba y a la vista, en una línea (como en el 360): «Detalle» abre el resto. */}
+            <div className={COMO_VOY_EN_LINEA}>
+              {/* Sin los totales del mes: «CifrasDeHoy» ya los enseña (pasada 1). */}
+              <ComoVoy sinTotales enLinea />
+            </div>
+            {/* Debajo, la persona elegida de la cola, fija mientras se baja por la lista. */}
+            <div className="max-lg:hidden lg:sticky lg:top-0">
               <PersonaDeHoy tarea={elegida} onContactado={() => setRecargaCola((n) => n + 1)} />
             </div>
-            <div className={COMO_VOY_EN_COLUMNA}>
-              {/* Sin los totales del mes: «CifrasDeHoy» los enseña justo debajo (pasada 1). */}
-              <ComoVoy sinTotales />
-            </div>
-            <CifrasDeHoy stats={stats} today={today} enPanel />
-            {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} enPanel />}
-            <EquipoHoy projectId={proyectoReal} />
           </aside>
           )}
         >
           {/* Con borde: el azul de la gestora es el de su fila elegida (pasada 1). */}
           <NecesitaTuAtencion sinPrimario sinGestora={stats?.sin_asignar} />
+          {/* Las cifras del mes, los tramos y el equipo, en la columna ancha: la de la
+              derecha queda para la persona. No se ha quitado ninguno. */}
+          <CifrasDeHoy stats={stats} today={today} enPanel />
+          {PROCESO_EN_PRUEBAS && <ParaHoyYManana projectId={proyectoReal} />}
+          <EquipoHoy projectId={proyectoReal} enColumnaAncha />
         </ColaDeHoy>
       )}
 
@@ -378,11 +384,11 @@ export default function DashboardPage() {
               <div className="bg-card p-5 rounded-lg border border-border">
                 <div className="mb-4">
                   <h3 className="font-semibold">Prospectos por estado</h3>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Distribución actual del pipeline</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Distribución actual del pipeline</p>
                 </div>
                 {total === 0 ? (
                   <div className="h-[220px] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground">Sin datos aun</p>
+                    <p className="text-xs text-muted-foreground">Sin datos aún</p>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={200} minHeight={180}>
@@ -404,11 +410,11 @@ export default function DashboardPage() {
               <div className="bg-card p-5 rounded-lg border border-border">
                 <div className="mb-4">
                   <h3 className="font-semibold">Prospectos por canal</h3>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">Orígenes de los prospectos recientes</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Orígenes de los prospectos recientes</p>
                 </div>
                 {channelBarData.length === 0 ? (
                   <div className="h-[220px] flex items-center justify-center">
-                    <p className="text-xs text-muted-foreground">Sin datos aun</p>
+                    <p className="text-xs text-muted-foreground">Sin datos aún</p>
                   </div>
                 ) : (
                   <ResponsiveContainer width="100%" height={200} minHeight={180}>
@@ -463,34 +469,34 @@ export default function DashboardPage() {
 
               <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
                 <button onClick={() => navigate('/leads?qf=urgent')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-orange-300 hover:bg-orange-50/30 dark:hover:bg-orange-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/30 hover:bg-warning-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Pendientes</p>
-                  <p className="text-2xl font-semibold tabular-nums text-orange-600">{today.reminders_pendientes?.length || 0}</p>
-                  <p className="text-[10px] text-muted-foreground">recordatorios hoy</p>
+                  <p className="text-2xl font-semibold tabular-nums text-warning-soft-foreground">{today.reminders_pendientes?.length || 0}</p>
+                  <p className="text-xs text-muted-foreground">Recordatorios hoy</p>
                 </button>
                 <button onClick={() => navigate('/leads')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-blue-300 hover:bg-blue-50/30 dark:hover:bg-blue-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-info/30 hover:bg-info-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Nuevos</p>
-                  <p className="text-2xl font-semibold tabular-nums text-blue-600">{today.nuevos_hoy || 0}</p>
-                  <p className="text-[10px] text-muted-foreground">hoy ({today.nuevos_semana || 0} semana)</p>
+                  <p className="text-2xl font-semibold tabular-nums text-info-soft-foreground">{today.nuevos_hoy || 0}</p>
+                  <p className="text-xs text-muted-foreground">Hoy ({today.nuevos_semana || 0} semana)</p>
                 </button>
                 <button onClick={() => navigate('/leads?qf=no-contact')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-amber-300 hover:bg-amber-50/30 dark:hover:bg-amber-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-warning/30 hover:bg-warning-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Inactivos</p>
-                  <p className="text-2xl font-semibold tabular-nums text-amber-600">{today.inactivos || 0}</p>
-                  <p className="text-[10px] text-muted-foreground">prospectos sin actividad</p>
+                  <p className="text-2xl font-semibold tabular-nums text-warning-soft-foreground">{today.inactivos || 0}</p>
+                  <p className="text-xs text-muted-foreground">Prospectos sin actividad</p>
                 </button>
                 <button onClick={() => navigate('/accounting/receivable')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-red-300 hover:bg-red-50/30 dark:hover:bg-red-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-destructive/30 hover:bg-destructive-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Cobros vencidos</p>
-                  <p className="text-2xl font-semibold tabular-nums text-red-600">{today.cobros_vencidos || 0}</p>
-                  <p className="text-[10px] text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">ventas con la fecha de pago pasada</p>
+                  <p className="text-2xl font-semibold tabular-nums text-destructive">{today.cobros_vencidos || 0}</p>
+                  <p className="text-xs text-muted-foreground" title="Cuenta ventas con saldo pendiente y fecha de pago ya pasada. «Cuentas por cobrar» (Finanzas) cuenta cuotas e importes; son dos cifras distintas.">Ventas con la fecha de pago pasada</p>
                 </button>
                 <button onClick={() => navigate('/accounting/income')}
-                  className="bg-card rounded-md p-3 border border-border text-left hover:border-emerald-300 hover:bg-emerald-50/30 dark:hover:bg-emerald-950/10 transition-colors">
+                  className="bg-card rounded-md p-3 border border-border text-left hover:border-success/30 hover:bg-success-soft transition-colors">
                   <p className="text-xs font-medium text-muted-foreground">Ingresos hoy</p>
-                  <p className="text-2xl font-semibold tabular-nums text-emerald-600">{new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
-                  <p className="text-[10px] text-muted-foreground">cobrado hoy</p>
+                  <p className="text-2xl font-semibold tabular-nums text-success-soft-foreground">{new Intl.NumberFormat('es-ES', { style: 'currency', useGrouping: 'always', currency: 'EUR', maximumFractionDigits: 0 }).format(today.ingresos_hoy || 0)}</p>
+                  <p className="text-xs text-muted-foreground">Cobrado hoy</p>
                 </button>
               </div>
 
@@ -505,11 +511,11 @@ export default function DashboardPage() {
                         onClick={() => setDrawerLeadId(r.lead_id)}
                         className="w-full text-left bg-card border border-border rounded-md p-3 hover:bg-muted/30 transition-colors flex items-center gap-3"
                       >
-                        <div className={`w-2 h-10 rounded-full ${r.vencido ? 'bg-red-500' : 'bg-orange-500'}`} />
+                        <div className={`w-2 h-10 rounded-full ${r.vencido ? 'bg-destructive' : 'bg-warning'}`} />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-sm truncate">{r.lead_nombre}</span>
-                            {r.vencido && <span className="text-[9px] font-bold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 px-1.5 py-0.5 rounded">VENCIDO</span>}
+                            {r.vencido && <span className="text-[11px] font-bold bg-destructive-soft text-destructive-soft-foreground px-1.5 py-0.5 rounded">VENCIDO</span>}
                           </div>
                           <p className="text-xs text-muted-foreground truncate">{r.nota || 'Sin nota'}</p>
                         </div>
@@ -525,7 +531,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="bg-card border border-border rounded-lg p-4 text-center">
-                  <CheckCircle size={20} className="text-emerald-500 mx-auto mb-1" weight="regular" />
+                  <CheckCircle size={20} className="text-success-soft-foreground mx-auto mb-1" weight="regular" />
                   <p className="text-sm font-semibold">Nada pendiente para hoy</p>
                   <p className="text-xs text-muted-foreground">Al día con los seguimientos</p>
                 </div>
@@ -545,12 +551,12 @@ export default function DashboardPage() {
             <div className="p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-semibold">Prospectos recientes</h3>
-                <p className="text-[11px] text-muted-foreground mt-0.5">Últimos 10 prospectos registrados</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Últimos 10 prospectos registrados</p>
               </div>
               <button
                 onClick={() => navigate('/leads')}
                 aria-label="Ver todos los prospectos"
-                className="h-9 text-xs font-semibold text-muted-foreground hover:text-foreground border border-border bg-card px-3 rounded-lg hover:bg-muted transition-all duration-200 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2"
+                className="h-8 text-xs font-semibold text-muted-foreground hover:text-foreground border border-border bg-card px-3 rounded-lg hover:bg-muted transition-all duration-200 flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2"
               >
                 <span className="hidden sm:inline">Ver todos</span> <ArrowRight size={12} weight="bold" />
               </button>
@@ -560,7 +566,7 @@ export default function DashboardPage() {
               <EmptyState
                 icon={Users}
                 title="Sin prospectos registrados"
-                description="Aun no hay prospectos para este proyecto. Apareceran aqui cuando alguien complete un formulario o llegue via webhook."
+                description="Aún no hay prospectos en este proyecto. Saldrán aquí cuando alguien rellene un formulario de la web o los crees tú."
                 action={
                   <button
                     onClick={() => navigate('/leads')}
@@ -573,7 +579,7 @@ export default function DashboardPage() {
             ) : (
               <>
                 <div className="hidden md:block">
-                  <table className="w-full text-[13px]">
+                  <table className="w-full text-sm">
                     <thead className="bg-muted/50 border-y">
                       <tr>
                         <th className="px-5 py-2.5 text-left text-xs text-muted-foreground">Nombre</th>
@@ -608,12 +614,12 @@ export default function DashboardPage() {
                       className="p-4 space-y-2 cursor-pointer active:bg-muted/50 transition-colors"
                       onClick={() => setDrawerLeadId(lead.id)}
                     >
-                      <p className="text-[13px] font-semibold">{lead.nombre}</p>
-                      <p className="text-[13px] text-muted-foreground">{lead.email}</p>
+                      <p className="text-sm font-semibold">{lead.nombre}</p>
+                      <p className="text-sm text-muted-foreground">{lead.email}</p>
                       <div className="flex items-center gap-2 flex-wrap">
                         <StatusBadge status={lead.estado} />
                         <ChannelBadge channel={lead.origen} />
-                        <span className="text-[12px] text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</span>
+                        <span className="text-xs text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</span>
                       </div>
                     </div>
                   ))}

@@ -65,7 +65,7 @@ export default function SearchableSelect({
         aria-label={ariaLabel}
         aria-expanded={open}
         className={campo
-          ? 'flex h-8 w-full items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-left text-[13px] focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20'
+          ? 'flex h-8 w-full items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-left text-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20'
           : 'h-9 w-full pl-3 pr-8 rounded-md border border-border bg-muted/40 text-sm text-left flex items-center gap-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 hover:bg-muted/60'}
       >
         <span className={`truncate flex-1 ${value ? 'text-foreground' : campo ? 'text-tenue' : 'text-muted-foreground'}`}>{selectedLabel}</span>

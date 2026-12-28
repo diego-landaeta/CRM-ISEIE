@@ -1,4 +1,4 @@
-import { useState, useEffect, Suspense, lazy } from 'react';
+import { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Toaster from './Toaster';
@@ -50,7 +50,7 @@ function PantallaConPermiso({ pathname, children }) {
           <button
             type="button"
             onClick={() => abrirPedirAcceso(falta ? { tipo: 'permiso', permiso: falta } : {})}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90"
           >
             <Key size={14} weight="bold" /> {falta ? 'Pedir este permiso' : 'Pedir acceso o permiso'}
           </button>
@@ -62,6 +62,7 @@ function PantallaConPermiso({ pathname, children }) {
 // Avisa de un mensaje entrante desde cualquier pantalla. Antes de esto el CRM
 // no avisaba de nada cuando entraba un WhatsApp.
 const AvisoDeMensaje = lazy(() => import('./AvisoDeMensaje'));
+const TelefonoZadarma = lazy(() => import('@/modules/zadarma/components/TelefonoZadarma'));
 // Los tickets de soporte (#38): en Soporte y en el Manual, como el icono del 360 (#611).
 const TicketsLauncher = lazy(() => import('@/modules/soporte/components/TicketsLauncher'));
 // «Pedir acceso o permiso» (gemela de CRM#820): desde el menú de usuario y desde «No tienes acceso».
@@ -108,7 +109,11 @@ export default function AppLayout() {
   }, []);
 
   // Cerrar drawer mobile al cambiar de ruta + al pulsar Escape.
-  useEffect(() => { setMobileOpen(false); }, [pathname]);
+  // La dirección cambia al tocar y la pantalla se pinta al terminar de cargar: si mientras
+  // tanto se vuelve a abrir el «Más», ese cambio es el de antes y no lo cierra.
+  const abiertoEn = useRef(null);
+  useEffect(() => { if (mobileOpen) abiertoEn.current = window.location.pathname; }, [mobileOpen]);
+  useEffect(() => { if (window.location.pathname !== abiertoEn.current) setMobileOpen(false); }, [pathname]);
   // El recorrido general en el móvil abre antes el menú (#681, gemela de CRM#1012).
   useEffect(() => {
     const onAbrirMenu = () => setMobileOpen(true);
@@ -134,7 +139,7 @@ export default function AppLayout() {
         las suyas avisa, y la barra de arriba del contenido se aparta. */}
     <ProveedorPestanasDelMenu>
     {/* En el móvil el fondo es blanco, como las barras de arriba y de abajo. */}
-    <div className="min-h-screen bg-lienzo max-lg:bg-card">
+    <div className="min-h-screen bg-lienzo max-lg:bg-card lg:bg-lateral">
       <OfflineBanner />
       <CommandPalette />
       <PwaInstallPrompt />
@@ -164,7 +169,11 @@ export default function AppLayout() {
           móvil; «Recorrido» y la campana van ahora en el menú lateral (gemela de CRM#1441).
           El `p-4` del móvil lo anulan a mano el chat de WhatsApp (chat.css,
           `margin: -16px`) y Mensajes (`-m-4`): si cambia, cambiarlos también. */}
-      <div className={cn('transition-[margin] duration-200', collapsed ? 'lg:ml-16' : 'lg:ml-[248px]')}>
+      {/* El contenido, en su propio panel, separado del menú y con las esquinas de arriba
+          redondeadas, como en el 360 (CRM#1441, pasada 3). El scroll sigue siendo el de la
+          ventana: los menús flotantes y los recorridos se colocan con él. */}
+      <div className={cn('transition-[margin] duration-200 lg:px-3 lg:pt-3', collapsed ? 'lg:ml-16' : 'lg:ml-[248px]')}>
+      <div className="min-h-screen bg-lienzo lg:min-h-[calc(100vh-0.75rem)] lg:rounded-t-xl lg:border lg:border-b-0 lg:border-border lg:shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <Topbar />
       <main
         id="main-content"
@@ -193,6 +202,7 @@ export default function AppLayout() {
         </Suspense>
       </main>
       </div>
+      </div>
       {/* El recorrido que se pide con «Recorrido» (#681). */}
       <PresentadorRecorrido />
       {/* «Ver recorrido» desde Novedades: abre el de ?recorrido= al llegar (3.0.0). */}
@@ -209,13 +219,19 @@ export default function AppLayout() {
       )}
       {(pathname.startsWith('/manual') || pathname === '/soporte') && !mobileOpen && (
         <Suspense fallback={null}>
-          <TicketsLauncher />
+          <TicketsLauncher sinBoton={pathname === '/soporte'} />
         </Suspense>
       )}
       <Suspense fallback={null}>
         <PedirAcceso />
       </Suspense>
       <Toaster />
+      {/* El teléfono (Zadarma). Fuera de la ruta: al cambiar de pantalla la llamada sigue. */}
+      {permissions?.['zadarma.llamar'] && (
+        <Suspense fallback={null}>
+          <TelefonoZadarma />
+        </Suspense>
+      )}
     </div>
     </ProveedorPestanasDelMenu>
     </CabeceraProvider>

@@ -29,7 +29,7 @@ export default function SeccionPlegable({
   const Flecha = abierta ? CaretDown : CaretRight;
   return (
     <section className={className} data-recorrido={recorrido}>
-      <h3 className="flex items-center gap-2 border-b border-border/60 pr-[22px] text-[13px] font-semibold">
+      <h3 className="flex items-center gap-2 border-b border-border/60 pr-[22px] text-sm font-semibold">
         <button
           type="button"
           onClick={() => setAbierta((v) => !v)}
@@ -49,7 +49,7 @@ export default function SeccionPlegable({
 /** Dato y valor en dos columnas, la etiqueta en gris: «Teléfono   +34 612…». */
 export function ListaDatos({ filas, className }: { filas: Array<[ReactNode, ReactNode] | null | false | undefined>; className?: string }) {
   return (
-    <dl className={cn('grid grid-cols-[104px_1fr] gap-y-2 text-[13px]', className)}>
+    <dl className={cn('grid grid-cols-[104px_1fr] gap-y-2 text-sm', className)}>
       {filas.filter(Boolean).map((f, i) => {
         const [etiqueta, valor] = f as [ReactNode, ReactNode];
         return (

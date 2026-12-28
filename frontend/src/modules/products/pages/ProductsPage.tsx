@@ -7,6 +7,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import client from '@/shared/api/client';
 import { toast } from '@/shared/hooks/useToast';
+// El recorrido guiado de la pantalla (#619, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import usePermission from '@/shared/hooks/usePermission';
 import { rutaPermitida } from '@/shared/components/layout/Sidebar';
 import { RUTA_FORMACIONES } from '../lib/rutasFormacion';
@@ -43,9 +45,7 @@ export default function ProductsPage() {
   const { can } = usePermission();
   const projectId = activeProject?.id;
 
-  // En lista por defecto (rediseño, gemela de CRM#1441): una fila por producto se lee
-  // de un vistazo; la cuadrícula sigue a un clic.
-  const [view, setView] = useState<'grid' | 'list'>('list');
+  const [view, setView] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
   // Filtro por web de catálogo (migración 355): '' todas, 'general' sin país, 'IE'…
   const [webFiltro, setWebFiltro] = useState('');
@@ -96,7 +96,9 @@ export default function ProductsPage() {
   }, [products, search, webFiltro]);
 
   return (
-    <div className="space-y-6">
+    /* El margen de scroll de lo que señala el recorrido (#619, tanda I): que la
+       barra fija de arriba no tape el principio de lo señalado. */
+    <div className="space-y-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
       <PageHeader
         title="Catálogo"
         subtitle={(
@@ -106,7 +108,8 @@ export default function ProductsPage() {
         )}
         actions={(
           <>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <VerRecorrido id="productos" listo={!loading} />
           {/* Gemela de CRM#1113: la formación entera (datos, módulos y tutoras) en una ficha.
               La entrada sale con su permiso (`rutaPermitida`, SIN_ENTRADA del Sidebar). */}
           {rutaPermitida(RUTA_FORMACIONES, can) && (
@@ -120,6 +123,7 @@ export default function ProductsPage() {
           )}
           <button
             type="button"
+            data-recorrido="productos-nuevo"
             onClick={() => setFormOpen(true)}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors shadow-sm"
           >
@@ -132,7 +136,7 @@ export default function ProductsPage() {
       />
 
       <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        <div className="relative flex-1 max-w-md">
+        <div data-recorrido="productos-buscar" className="relative flex-1 max-w-md">
           <MagnifyingGlass size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
@@ -154,7 +158,7 @@ export default function ProductsPage() {
             {paisesCatalogo.map((c) => <option key={c} value={c}>{c} · {nombreDelPais(c)}</option>)}
           </select>
         )}
-        <div className="flex items-center gap-1 p-0.5 rounded-md border border-border bg-card self-start">
+        <div data-recorrido="productos-vista" className="flex items-center gap-1 p-0.5 rounded-md border border-border bg-card self-start">
           <button
             onClick={() => setView('grid')}
             title="Vista de cuadrícula"
@@ -199,7 +203,7 @@ export default function ProductsPage() {
           )}
         </div>
       ) : view === 'grid' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div data-recorrido="productos-lista" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
           {filtered.map((p) => (
             <Link
               key={p.id}
@@ -217,7 +221,7 @@ export default function ProductsPage() {
                 <div className="font-semibold text-sm leading-tight truncate flex-1">{p.nombre}</div>
                 <EtiquetaPais pais={p.pais_catalogo} />
                 {p.active === false && (
-                  <span className="text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
+                  <span className="text-[10px] uppercase font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">inactivo</span>
                 )}
               </div>
               {p.sku && (
@@ -232,21 +236,19 @@ export default function ProductsPage() {
                   <span className="font-semibold text-foreground tabular-nums">{formatMoney(p.precio, p.moneda || 'EUR')}</span>
                 </span>
                 {p.modalidad && (
-                  <span className="text-xs text-muted-foreground">{p.modalidad}</span>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{p.modalidad}</span>
                 )}
               </div>
             </Link>
           ))}
         </div>
       ) : (
-        // Sin caja (rediseño, gemela de CRM#1441): filas de borde a borde con una raya fina.
-        <div className="divide-y divide-border border-y border-border" role="list" aria-label="Productos">
+        <div data-recorrido="productos-lista" className="rounded-2xl border border-border bg-card overflow-hidden divide-y divide-border">
           {filtered.map((p) => (
             <Link
               key={p.id}
               to={`/products/${p.id}`}
-              role="listitem"
-              className={`flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors ${p.active === false ? 'opacity-60' : ''}`}
+              className="flex items-center gap-3 px-4 py-3 hover:bg-muted/40 transition-colors"
             >
               <div className="w-10 h-10 rounded-md bg-muted overflow-hidden flex items-center justify-center flex-shrink-0">
                 {p.image_url
@@ -255,13 +257,10 @@ export default function ProductsPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="font-medium text-sm truncate flex items-center gap-1.5">
-                  <h3 className="truncate text-sm font-medium" title={p.nombre}>{p.nombre}</h3>
+                  <span className="truncate">{p.nombre}</span>
                   <EtiquetaPais pais={p.pais_catalogo} />
-                  {p.active === false && (
-                    <span className="flex-shrink-0 text-[11px] font-medium text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Inactivo</span>
-                  )}
                 </div>
-                <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                <div className="text-[11px] text-muted-foreground truncate">
                   {p.sku ? `${p.sku} · ` : ''}{p.modalidad || 'sin modalidad'}
                 </div>
               </div>

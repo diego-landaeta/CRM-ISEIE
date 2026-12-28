@@ -60,18 +60,18 @@ export default function DocumentoAlCobrar({ conversionId, importe, fecha }: {
 
   if (!doc) {
     return mirando
-      ? <p className="text-[11px] text-muted-foreground" data-testid="documento-al-cobrar-mirando">Mirando qué documento saldrá…</p>
+      ? <p className="text-xs text-muted-foreground" data-testid="documento-al-cobrar-mirando">Mirando qué documento saldrá…</p>
       : null;
   }
   return (
     <div role="note" data-testid="documento-al-cobrar" data-documento={doc.documento}
       className={`rounded-md border px-3 py-2 text-left ${TONO[doc.documento]}`}>
       <p className="text-sm font-semibold flex items-start gap-1.5"><Icono d={doc} /> <span>{doc.titulo}</span></p>
-      {doc.porque && <p className="mt-0.5 text-[12px] leading-snug">{doc.porque}</p>}
-      {doc.que_hacer && <p className="mt-1 text-[12px] leading-snug font-medium">{doc.que_hacer}</p>}
+      {doc.porque && <p className="mt-0.5 text-xs leading-snug">{doc.porque}</p>}
+      {doc.que_hacer && <p className="mt-1 text-xs leading-snug font-medium">{doc.que_hacer}</p>}
       {doc.hueco_antes && (
         <p data-testid="documento-al-cobrar-hueco"
-          className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-[12px] leading-snug font-medium text-warning-soft-foreground">
+          className="mt-1.5 rounded border border-warning/30 bg-warning-soft px-2 py-1 text-xs leading-snug font-medium text-warning-soft-foreground">
           {doc.hueco_antes.texto}
         </p>
       )}

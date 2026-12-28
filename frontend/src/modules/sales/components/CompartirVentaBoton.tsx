@@ -117,7 +117,7 @@ export default function CompartirVentaBoton({ leadId, comoOpcion = false }: { le
                   >
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">{v.producto_contratado || 'Sin producto'}</p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {v.fecha_conversion ? formatDateNumeric(v.fecha_conversion) : '--'}
                         {' · '}{eur(Number(v.importe_total))}
                       </p>

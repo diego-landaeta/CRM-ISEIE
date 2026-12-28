@@ -89,7 +89,7 @@ export default function DateRangeFilter({ from, to, onChange, className = '', ca
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={campo
-          ? `flex h-8 w-full items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-left text-[13px] focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 ${active ? 'text-foreground' : 'text-tenue'}`
+          ? `flex h-8 w-full items-center gap-2 rounded-[7px] border border-border bg-card px-2.5 text-left text-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20 ${active ? 'text-foreground' : 'text-tenue'}`
           : `h-9 inline-flex items-center gap-2 px-3 rounded-md border text-sm font-medium transition-colors ${
           active
             ? 'bg-primary/10 border-primary/40 text-primary'
@@ -125,7 +125,7 @@ export default function DateRangeFilter({ from, to, onChange, className = '', ca
             <button type="button" onClick={() => pick('30d')} className="h-8 rounded text-xs font-medium border border-border bg-card hover:bg-muted">Últ. 30 días</button>
           </div>
           <div className="border-t border-border pt-2">
-            <p className="text-[10px] font-medium text-muted-foreground mb-1.5">Rango personalizado</p>
+            <p className="text-xs font-medium text-muted-foreground mb-1.5">Rango personalizado</p>
             <div className="grid grid-cols-2 gap-1.5">
               <input
                 type="date"

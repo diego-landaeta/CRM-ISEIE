@@ -161,7 +161,7 @@ export default function ListaDePermisos({
                                   <button key={v} type="button" role="radio" aria-checked={eleccion === v} disabled={ocupado || Boolean(motivo)}
                                     title={motivo || undefined}
                                     onClick={() => eleccion !== v && onElegir(a.clave, v)}
-                                    className={cn('px-2.5 py-1 font-semibold disabled:opacity-40', eleccion === v ? 'bg-primary text-primary-foreground' : 'hover:bg-muted')}>
+                                    className={cn('px-2.5 py-1 font-semibold disabled:opacity-40', eleccion === v ? 'bg-muted text-foreground' : 'hover:bg-muted')}>
                                     {t}
                                   </button>
                                 );

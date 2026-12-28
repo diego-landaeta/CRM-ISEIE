@@ -10,6 +10,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useProjectContext } from '@/contexts/ProjectContext';
 import { useProducts } from '@/modules/products/hooks/useProducts';
 import client from '@/shared/api/client';
+import { cn } from '@/shared/lib/utils';
 import ComoVoy from '@/modules/reports/components/ComoVoy';
 // El resumen de arriba, traído de MultiCRM: las cuatro cifras y el bloque
 // plegable con la salud, las siguientes acciones y los accesos.
@@ -30,6 +31,7 @@ import {
   WhatsappLogo,
   ChatCircleText,
   ChartLineUp,
+  ArrowClockwise,
 } from '@phosphor-icons/react';
 
 const ConversionDialog = lazy(() => import('@/modules/conversions/components/ConversionDialog'));
@@ -56,7 +58,7 @@ import { usePorQueNo } from '@/shared/lib/faltaPermiso';
 import { etiquetaCampusPais } from '@/shared/lib/paises';
 import { getLeadPriority, getPriorityStyle } from '../lib/leadPriority';
 import { getLeadExportColumns } from '../lib/leadFormat';
-import { hoyEnMadrid, cuandoEntro, cuandoToca } from '@/shared/lib/fechas';
+import { hoyEnMadrid, conMayuscula, cuandoEntro, cuandoToca } from '@/shared/lib/fechas';
 import { formatFecha } from '../lib/leadFormat';
 import { Button } from '@/shared/components/ui/button';
 import { Badge } from '@/shared/components/ui/badge';
@@ -528,7 +530,7 @@ export default function LeadsPage() {
     // Cambiar status a convertido si no lo esta ya
     if (lead.estado !== 'convertido') {
       try {
-        await client.patch(`/leads/${lead.id}/status`, { status: 'convertido', motivo: 'Conversion registrada desde lista' });
+        await client.patch(`/leads/${lead.id}/status`, { status: 'convertido', motivo: 'Conversión registrada desde la lista' });
       } catch {}
     }
     setConvertingLead(null);
@@ -791,7 +793,7 @@ export default function LeadsPage() {
           rediseño #1441 están aquí todos, con su cuenta (antes, cuatro aquí y el
           resto dentro de «Filtros»). Las cuentas son de toda la base (#132). */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-border px-4 py-2.5 max-sm:hidden lg:px-6">
-        <span className="mr-1 text-[12.5px] text-tenue">
+        <span className="mr-1 text-xs text-tenue max-2xl:sr-only">
           Cuándo toca
         </span>
         {([
@@ -821,6 +823,13 @@ export default function LeadsPage() {
         {(quickFilter === 'sin-gestora' || quickFilter === 'sin-actividad') && (
           <Chip activo onQuitar={() => setQuickFilter('')} quitarEtiqueta="Quitar filtro rápido" aria-pressed>
             {quickFilter === 'sin-gestora' ? 'Sin gestora' : 'Sin actividad'}
+          </Chip>
+        )}
+        {/* Los que han entrado desde la última vez; en el móvil va junto a los filtros. */}
+        {newCount > 0 && (
+          <Chip className="ml-auto" onClick={() => { setNewCount(0); refetch(); }} aria-label={`Actualizar. Han entrado ${newCount}`}
+            icono={<ArrowClockwise size={14} className={loading ? 'animate-spin' : undefined} aria-hidden="true" />}>
+            {newCount > 9 ? '9+' : newCount} {newCount === 1 ? 'nuevo' : 'nuevos'}
           </Chip>
         )}
       </div>
@@ -889,7 +898,9 @@ export default function LeadsPage() {
       <div data-recorrido="prospectos-lista">
         {/* Desktop table */}
         <div className="relative hidden md:block overflow-x-auto">
-          <Tabla envolver={false}>
+          {/* Por debajo de 1536 px, menos margen entre columnas para que la fila entera,
+              con «Entró» y el «⋮», quepa a 1280 (QA ronda 8). */}
+          <Tabla envolver={false} className="[&_:is(th,td):not(:first-child)]:px-2.5 2xl:[&_:is(th,td):not(:first-child)]:px-3.5">
             <thead>
               <tr>
                 <Th className="w-11">
@@ -933,6 +944,7 @@ export default function LeadsPage() {
                 const isPorContactar = lead.estado === 'por_contactar' || lead.status === 'por_contactar';
                 const marcado = selectedIds.includes(lead.id);
                 const toca = cuandoToca(lead.next_reminder_at);
+                const faltaInteraccion = lead.estado === 'contactado' && !lead.last_interaction_at;
                 return (
                 <Fila
                   key={lead.id}
@@ -958,12 +970,12 @@ export default function LeadsPage() {
                         la primera vista a 1280 (pasada 1). */}
                     <div className="flex min-w-0 items-center gap-[9px]">
                       <Iniciales nombre={lead.nombre} tamano="xs" neutro />
-                      <span className="min-w-0 max-w-[240px] truncate font-medium" title={lead.nombre}>{lead.nombre}</span>
+                      <span className={cn('min-w-0 max-w-40 truncate font-medium 2xl:max-w-[240px]', veGestoras && faltaInteraccion && 'max-w-24')} title={lead.nombre}>{lead.nombre}</span>
                       {lead.reincidente && <LeadFlagBadge kind="reincidente" className="shrink-0" />}
                       {lead.es_propuesto && <LeadFlagBadge kind="propuesto" className="shrink-0" />}
                       {lead.has_pending_spam_report && user?.role === 'superadmin' && <LeadFlagBadge kind="spam_pending" className="shrink-0" />}
                       {!lead.reincidente && lead.lead_duplicado_de && <LeadFlagBadge kind="duplicado" className="shrink-0" />}
-                      {lead.estado === 'contactado' && !lead.last_interaction_at && <LeadFlagBadge kind="sin_interaccion" className="shrink-0" />}
+                      {faltaInteraccion && <LeadFlagBadge kind="sin_interaccion" className="shrink-0" />}
                       {lead.dias_inactivo != null &&
                        lead.dias_alerta_inactividad != null &&
                        lead.dias_inactivo > lead.dias_alerta_inactividad &&
@@ -992,7 +1004,7 @@ export default function LeadsPage() {
                   </Td>
                   <Td className="text-muted-foreground">
                     {lead.producto_interes ? (
-                      <span className="block max-w-[220px] truncate" title={lead.producto_interes}>
+                      <span className="block max-w-36 truncate 2xl:max-w-[220px]" title={lead.producto_interes}>
                         {lead.producto_interes}
                       </span>
                     ) : lead.landing_url ? (
@@ -1006,7 +1018,7 @@ export default function LeadsPage() {
                           label = `Desde: ${last.replace(/-/g, ' ').replace(/^(.)/, (c) => c.toUpperCase())}`;
                         } catch { /* mantener fallback */ }
                         return (
-                          <span className="block max-w-[220px] truncate text-tenue" title={lead.landing_url}>
+                          <span className="block max-w-36 truncate 2xl:max-w-[220px] text-tenue" title={lead.landing_url}>
                             {label}
                           </span>
                         );
@@ -1024,7 +1036,7 @@ export default function LeadsPage() {
                     {lead.created_at ? (
                       // La fecha y la hora exactas, al pasar el ratón.
                       <span title={new Date(lead.created_at).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}>
-                        {cuandoEntro(lead.created_at)}
+                        {conMayuscula(cuandoEntro(lead.created_at))}
                       </span>
                     ) : <span className="text-tenue">—</span>}
                   </Td>
@@ -1042,7 +1054,14 @@ export default function LeadsPage() {
                     {lead.last_interaction_at ? formatFecha(lead.last_interaction_at) : <span className="text-tenue">Sin contacto</span>}
                   </Td>
                   {veGestoras && (
-                    <Td className="text-muted-foreground">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</Td>
+                    // Solo las iniciales, como en el 360: el nombre entero al pasar el ratón y para
+                    // los lectores de pantalla. A 1280 la columna se salía por la derecha.
+                    <Td>
+                      <span className="inline-flex" title={lead.responsable_nombre || lead.gestor || 'Sin asignar'}>
+                        <Iniciales nombre={lead.responsable_nombre || lead.gestor || '?'} tamano="xs" neutro />
+                        <span className="sr-only">{lead.responsable_nombre || lead.gestor || 'Sin asignar'}</span>
+                      </span>
+                    </Td>
                   )}
                   <Td className="pr-5 text-right">
                     <QuickActions comoMenu lead={lead} onFichaRapida={() => setDrawerLeadId(lead.id)} onMarkContacted={handleMarkContacted} onConvert={handleConvert} onLogInteraction={handleLogInteraction} onCreateReminder={handleCreateReminder} onEnrollSequence={(l) => setEnrollLeadId(l.id)} onSoftDelete={puedeEliminar(lead) ? (l) => setDeletingLead(l) : undefined} motivoNoEliminar={puedeEliminar(lead) ? undefined : (lead.motivo_no_eliminar || porQueNo('leads.delete', 'borrar prospectos') || undefined)} onReportSpam={(user?.role === 'superadmin' || user?.role === 'admin') ? (l) => setReportingSpamLead(l) : undefined} templates={waTemplates} projectName={activeProject?.nombre} onEditTemplates={() => navigate('/whatsapp/plantillas')} />
@@ -1080,18 +1099,18 @@ export default function LeadsPage() {
             <div
               key={lead.id}
               onClick={() => setDrawerLeadId(lead.id)}
-              className="grid cursor-pointer grid-cols-[36px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-[14px] leading-[1.45] transition-colors active:bg-muted/50"
+              className="grid cursor-pointer grid-cols-[36px_minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-border/60 px-4 py-3.5 text-sm leading-[1.45] transition-colors active:bg-muted/50"
             >
-              <Iniciales nombre={lead.nombre} tamano="md" neutro className="text-[11px]" />
+              <Iniciales nombre={lead.nombre} tamano="md" neutro className="text-xs" />
               <div className="min-w-0">
                 <div className="truncate text-sm font-semibold">{lead.nombre}</div>
-                <div className="truncate text-[13px] text-muted-foreground">
+                <div className="truncate text-sm text-muted-foreground">
                   {lead.producto_interes || CHANNEL_LABELS[lead.origen] || lead.origen || 'Por definir'}
                 </div>
               </div>
               <div className="text-right">
                 <StatusBadge status={lead.estado} />
-                <div className={'mt-[3px] text-[12px] tabular-nums ' + (toca?.vencido ? 'font-medium text-destructive' : 'text-tenue')}>
+                <div className={'mt-[3px] text-xs tabular-nums ' + (toca?.vencido ? 'font-medium text-destructive' : 'text-tenue')}>
                   {toca ? toca.texto : '—'}
                 </div>
               </div>
@@ -1114,7 +1133,7 @@ export default function LeadsPage() {
             Entre los dos, las páginas de alrededor para saltar sin ir de una en
             una (en el móvil, solo las flechas). */}
         {total > 0 && (
-          <nav aria-label="Paginación" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-2.5 text-[13px] text-muted-foreground lg:px-6">
+          <nav aria-label="Paginación" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-2.5 text-sm text-muted-foreground lg:px-6">
             <span className="tabular-nums">{desde}–{hasta} de {total}</span>
             <span className="flex-1" />
             {totalPages > 1 && (
@@ -1159,7 +1178,7 @@ export default function LeadsPage() {
       {/* En el móvil, lo que en el PC va junto a «Nuevo prospecto» (#1441). */}
       {esMovil && accionesDeLaLista && (
         <div className="flex items-center gap-2 border-t border-border px-4 py-2.5">
-          <span className="flex-1 text-[13px] text-tenue">Más acciones</span>
+          <span className="flex-1 text-sm text-tenue">Más acciones</span>
           {accionesDeLaLista}
         </div>
       )}
@@ -1172,7 +1191,7 @@ export default function LeadsPage() {
           detrás de PROCESO_EN_PRUEBAS, como antes; la cola y el proceso
           comercial siguen en el menú de Prospectos. */}
       {PROCESO_EN_PRUEBAS && (
-        <div className="border-t border-border bg-background px-4 py-5 lg:px-6">
+        <div>
           <LoQueTocaHoyYManana projectId={proyectoDeLaCola} projectIds={campusCsv} onAbrir={(id) => setDrawerLeadId(id)} />
         </div>
       )}
@@ -1305,7 +1324,7 @@ export default function LeadsPage() {
                   Todos (sin filtros)
                 </button>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {expScope === 'filtros'
                   ? 'Exporta exactamente lo que ves ahora (estado, fechas, búsqueda…).'
                   : 'Exporta todos los leads del proyecto, ignorando los filtros.'}

@@ -49,7 +49,7 @@ export default function ConversationItem({ conversation: c, active, isOnline, on
       <div className="flex-1 min-w-0">
         <div className="flex items-baseline justify-between gap-2">
           <span className={`text-sm truncate ${hasUnread ? 'font-bold' : 'font-medium'}`}>{name}</span>
-          <span className={`text-[10px] flex-shrink-0 ${hasUnread ? 'text-success font-semibold' : 'text-muted-foreground'}`}>
+          <span className={`text-xs flex-shrink-0 ${hasUnread ? 'text-success font-semibold' : 'text-muted-foreground'}`}>
             {time}
           </span>
         </div>
@@ -58,7 +58,7 @@ export default function ConversationItem({ conversation: c, active, isOnline, on
             {preview || 'Sin mensajes'}
           </p>
           {hasUnread && (
-          <span className="bg-success text-success-foreground text-[10px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center flex-shrink-0">
+          <span className="bg-success text-success-foreground text-[11px] font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center flex-shrink-0">
               {c.unread_count}
             </span>
           )}

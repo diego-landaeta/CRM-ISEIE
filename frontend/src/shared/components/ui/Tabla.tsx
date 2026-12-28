@@ -25,7 +25,7 @@ interface TablaProps extends HTMLAttributes<HTMLTableElement> {
 
 export function Tabla({ className, envolver = true, children, ...resto }: TablaProps) {
   const tabla = (
-    <table className={cn('w-full border-collapse text-[13.5px]', className)} {...resto}>
+    <table className={cn('w-full border-collapse text-sm', className)} {...resto}>
       {children}
     </table>
   );

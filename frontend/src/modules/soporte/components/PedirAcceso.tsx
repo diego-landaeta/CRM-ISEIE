@@ -188,7 +188,7 @@ function Formulario({ inicial, onCerrar }: { inicial: PeticionInicial; onCerrar:
               Cancelar
             </button>
             <button type="button" onClick={enviar} disabled={enviando}
-              className="h-9 px-3 inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-60">
+              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 disabled:opacity-60">
               <PaperPlaneRight size={14} weight="bold" /> {enviando ? 'Enviando…' : 'Enviar a soporte'}
             </button>
           </footer>

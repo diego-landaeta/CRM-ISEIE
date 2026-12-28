@@ -7,9 +7,9 @@ import { useCuentaDelMenu } from '@/shared/lib/cuentasDelMenu';
 import { entradasVisiblesDelMenu, RUTA_HOY, RUTA_PROSPECTOS } from './Sidebar';
 
 // Cada hueco de la barra: icono de 20 px y su nombre debajo, a todo el alto (64 px).
-const HUECO = 'relative grid min-w-0 content-center justify-items-center gap-[3px] text-[11px] leading-tight text-muted-foreground transition-colors';
+const HUECO = 'relative grid min-w-0 content-center justify-items-center gap-[3px] text-xs leading-tight text-muted-foreground transition-colors';
 // La cuenta de un atajo: círculo azul de 18 px arriba a la derecha del icono.
-const CIRCULO = 'absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-none text-primary-foreground tabular-nums';
+const CIRCULO = 'absolute -right-2.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold leading-none text-primary-foreground tabular-nums';
 
 /** El icono del atajo con su cuenta, si la hay (más de 99 se ve «99+»). */
 function IconoConCuenta({ icon: Icon, n }) {

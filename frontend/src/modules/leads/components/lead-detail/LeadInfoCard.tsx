@@ -94,15 +94,15 @@ export default function LeadInfoCard({ lead, onUpdate, campana, detalleOrigen }:
       data-recorrido="ficha-datos"
       accion={!editMode ? (
         <button type="button" onClick={() => setEditMode(true)} aria-label="Editar"
-          className="text-[13px] font-medium text-primary hover:underline">Editar</button>
+          className="text-sm font-medium text-primary hover:underline">Editar</button>
       ) : (
         <span className="flex items-center gap-1">
           <button type="button" onClick={() => setEditMode(false)} disabled={loading}
-            className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
+            className="inline-flex h-7 items-center gap-1 rounded-[7px] px-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground">
             <X size={14} aria-hidden="true" /> Cancelar
           </button>
           <button type="button" onClick={handleSave} disabled={loading}
-            className="inline-flex h-7 items-center gap-1 rounded-[7px] bg-primary px-2.5 text-[13px] font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+            className="inline-flex h-7 items-center gap-1 rounded-[7px] bg-primary px-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
             <Check size={14} aria-hidden="true" /> {loading ? 'Guardando…' : 'Guardar'}
           </button>
         </span>

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { CaretDown, Check } from '@phosphor-icons/react';
 import { cn } from '@/shared/lib/utils';
 
@@ -31,6 +31,9 @@ export default function Select<T>({
 }: SelectProps<T>) {
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<number>(-1);
+  // En una fila que desliza (`.fila-desliza`) la lista se cortaría con la fila: va fija
+  // a la pantalla, bajo su botón, y se cierra al deslizar.
+  const [fija, setFija] = useState<CSSProperties | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const listId = useId();
@@ -62,7 +65,8 @@ export default function Select<T>({
     if (!open) return;
     const idx = options.findIndex((o) => Object.is(o.value, value));
     setHighlighted(idx >= 0 ? idx : 0);
-    listRef.current?.focus();
+    // Sin mover la página: dentro de una fila que desliza, enfocar la movía y se cerraba sola.
+    listRef.current?.focus({ preventScroll: true });
   }, [open, options, value]);
 
   useEffect(() => {
@@ -72,6 +76,23 @@ export default function Select<T>({
       el.scrollIntoView({ block: 'nearest' });
     }
   }, [open, highlighted]);
+
+  useLayoutEffect(() => {
+    const fila = open ? btnRef.current?.closest('.fila-desliza') : null;
+    if (!fila || getComputedStyle(fila).overflowX !== 'auto') { setFija(null); return undefined; }
+    const r = btnRef.current!.getBoundingClientRect();
+    const ancho = Math.min(Math.max(r.width, 200), window.innerWidth - 24);
+    const izquierda = Math.max(12, Math.min(r.left, window.innerWidth - ancho - 12));
+    const abajo = window.innerHeight - r.bottom;
+    setFija({
+      position: 'fixed', left: izquierda, right: 'auto', width: ancho,
+      ...(abajo < 260 && r.top > abajo ? { top: 'auto', bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
+    });
+    const cerrar = (e: Event) => { if (!listRef.current?.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener('scroll', cerrar, true);
+    window.addEventListener('resize', cerrar);
+    return () => { window.removeEventListener('scroll', cerrar, true); window.removeEventListener('resize', cerrar); };
+  }, [open]);
 
   function commit(idx: number) {
     const opt = options[idx];
@@ -128,10 +149,10 @@ export default function Select<T>({
 
   const triggerCls =
     size === 'sm'
-      ? 'h-7 px-2 text-[12px] gap-1.5'
-      : 'h-8 px-2.5 text-[13px] gap-2';
+      ? 'h-8 px-2.5 text-sm gap-1.5'
+      : 'h-8 px-2.5 text-sm gap-2';
   const itemCls =
-    size === 'sm' ? 'px-2 py-1 text-[12px]' : 'px-2.5 py-1.5 text-[13px]';
+    size === 'sm' ? 'px-2.5 py-1 text-sm' : 'px-2.5 py-1.5 text-sm';
 
   return (
     <div className={cn('relative', className)}>
@@ -174,6 +195,7 @@ export default function Select<T>({
           role="listbox"
           tabIndex={-1}
           onKeyDown={onListKey}
+          style={fija ?? undefined}
           className="absolute left-0 right-0 top-[calc(100%+4px)] z-[60] overflow-y-auto max-h-60 rounded-lg border border-border bg-card shadow-2xl py-1 outline-none animate-in fade-in zoom-in-95 slide-in-from-top-1 duration-150"
         >
           {options.map((opt, idx) => {

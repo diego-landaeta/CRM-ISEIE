@@ -19,12 +19,12 @@ export const BUNDLES = {
   leads: {
     label: 'Leads / Captacion',
     description: 'Pipeline + audiencias + forms + webhooks',
-    modules: ['leads', 'actividad', 'proceso', 'feedback', 'convocatorias', 'forms', 'webhook-tokens', 'audiences', 'make', 'meta-ads', 'google-analytics', 'search-console', 'widget', 'whatsapp', 'zadarma'],
+    modules: ['leads', 'actividad', 'proceso', 'feedback', 'convocatorias', 'forms', 'webhook-tokens', 'audiences', 'make', 'meta-ads', 'google-analytics', 'search-console', 'widget', 'whatsapp', 'whatsapp-app', 'zadarma'],
     requires: ['core'],
   },
   comercial: {
     label: 'Comercial / Ventas',
-    description: 'Productos + conversiones + comisiones + tutores + matriculas + dossiers',
+    description: 'Productos + conversiones + comisiones + tutores + matrículas + dossiers',
     modules: ['products', 'product-categories', 'cursos-pendientes', 'conversions', 'sales', 'commissions', 'tutores', 'consultas', 'matriculas', 'apostillas', 'dossiers', 'documents'],
     requires: ['core'],
   },

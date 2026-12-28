@@ -65,7 +65,7 @@ async function esDeMiAmbito(req, projectId) {
  */
 async function matriculaDeMiAmbito(req) {
   const m = await model.findById(parseInt(req.params.id));
-  if (!m) throw new AppError('Matricula no encontrada', 404, 'NOT_FOUND');
+  if (!m) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
   if (!(await esDeMiAmbito(req, m.project_id))) throw new AppError('No tienes acceso a esa matrícula', 403, 'FORBIDDEN');
   return m;
 }
@@ -118,7 +118,7 @@ export async function create(req, res, next) {
     if (!(await esDeMiAmbito(req, parsed.data.project_id))) throw new AppError('No tienes acceso a ese campus', 403, 'FORBIDDEN');
     if (parsed.data.conversion_id) {
       const exists = await model.findByConversion(parsed.data.conversion_id);
-      if (exists) throw new AppError('Ya existe matricula para esta conversion', 409, 'DUPLICATE');
+      if (exists) throw new AppError('Ya existe matrícula para esta conversión', 409, 'DUPLICATE');
     }
     const created = await model.create({ ...parsed.data, user_id: req.user?.userId || null });
     res.status(201).json({ success: true, data: created });
@@ -131,7 +131,7 @@ export async function update(req, res, next) {
     if (!parsed.success) throw new AppError('Datos invalidos', 400, 'VALIDATION_ERROR');
     await matriculaDeMiAmbito(req);
     const updated = await model.update(parseInt(req.params.id), parsed.data);
-    if (!updated) throw new AppError('Matricula no encontrada', 404, 'NOT_FOUND');
+    if (!updated) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
     res.json({ success: true, data: await fichaCompleta(updated.id) });
   } catch (err) { next(err); }
 }
@@ -159,7 +159,7 @@ export async function setEstado(req, res, next) {
     // quién y, si es un rechazo, el motivo (#199).
     const updated = await model.conTransaccion(async (db) => {
       const fila = await model.setEstado(parseInt(req.params.id), parsed.data.estado, req.user.userId, parsed.data.motivo_rechazo, db);
-      if (!fila) throw new AppError('Matricula no encontrada', 404, 'NOT_FOUND');
+      if (!fila) throw new AppError('Matrícula no encontrada', 404, 'NOT_FOUND');
       await model.registrarEvento({
         matriculaId: fila.id, evento: 'estado', estado: parsed.data.estado,
         motivo: parsed.data.estado === 'rechazada' ? parsed.data.motivo_rechazo : null, userId: req.user.userId, db,
@@ -217,7 +217,7 @@ function conQueDocumentos(m) {
 export async function uploadDoc(req, res, next) {
   try {
     const tipo = req.params.tipo;
-    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo invalido', 400, 'INVALID_TYPE');
+    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo no válido', 400, 'INVALID_TYPE');
     if (!req.file) throw new AppError('Archivo requerido', 400, 'FILE_REQUIRED');
     const m = await matriculaDeMiAmbito(req);
     const ext = (req.file.originalname.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -266,12 +266,12 @@ export async function uploadDoc(req, res, next) {
 export async function getDoc(req, res, next) {
   try {
     const tipo = req.params.tipo;
-    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo invalido', 400, 'INVALID_TYPE');
+    if (!TIPOS_DOC.includes(tipo)) throw new AppError('Tipo no válido', 400, 'INVALID_TYPE');
     const id = parseInt(req.params.id);
     if (!firmaValida({ id, tipo, exp: req.query.exp, sig: req.query.sig })) {
       // El mismo 403 tanto si la firma falta, como si esta mal, como si ha
       // caducado: decir cual de las tres es ayuda a quien lo esta probando.
-      throw new AppError('Enlace no valido o caducado', 403, 'FIRMA_INVALIDA');
+      throw new AppError('Enlace no válido o caducado', 403, 'FIRMA_INVALIDA');
     }
     const m = await model.findById(id);
     const keyMap = CLAVE;

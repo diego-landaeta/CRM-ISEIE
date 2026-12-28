@@ -111,7 +111,7 @@ export default function LeadDrawer({ leadId, open, onClose }: Props) {
               >
                 {t.label}
                 {t.key === 'recordatorios' && reminders.length > 0 && (
-                  <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">{reminders.length}</span>
+                  <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary">{reminders.length}</span>
                 )}
               </button>
             ))}
@@ -157,7 +157,7 @@ export default function LeadDrawer({ leadId, open, onClose }: Props) {
             {lead?.email && (
               <a
                 href={`mailto:${lead.email}`}
-                className="flex-1 h-10 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
+                className="flex-1 h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
               >
                 <EnvelopeSimple size={14} weight="bold" />
                 Email rápido
@@ -197,7 +197,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
         <StatusBadge status={lead.estado} />
         {lead.canal && <ChannelBadge channel={lead.canal} />}
         {lead.es_propuesto && (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-info-soft text-info-soft-foreground" title="Cliente existente preguntando por otro programa">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-info-soft text-info-soft-foreground" title="Cliente existente preguntando por otro programa">
             Propuesto
           </span>
         )}
@@ -211,7 +211,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
               <div key={h.id} className="text-[11px] bg-card border border-border rounded px-2 py-1.5 flex items-center gap-2">
                 <span className="font-semibold flex-1 truncate">{h.producto_contratado}</span>
                 <span className="text-muted-foreground tabular-nums">
-                  {Number(h.importe_total).toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {Number(h.importe_total).toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
                 {h.fecha_compra && <span className="text-muted-foreground">{new Date(h.fecha_compra).toLocaleDateString('es-ES')}</span>}
               </div>
@@ -236,7 +236,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
           <button
             type="button"
             onClick={() => setChangeProductOpen(true)}
-            className="text-[10px] px-1.5 py-0.5 rounded border border-border bg-card hover:bg-muted text-primary font-semibold whitespace-nowrap"
+            className="text-[11px] px-1.5 py-0.5 rounded border border-border bg-card hover:bg-muted text-primary font-semibold whitespace-nowrap"
             title="Vincular o cambiar el producto de interés"
           >
             {lead.producto_interes_id ? 'Cambiar' : 'Vincular'}
@@ -245,7 +245,7 @@ function ResumenTab({ lead, onEnroll, onSaved }) {
       } />
       <DataRow label="País" value={lead.pais || (() => {
         const c = detectCountryFromPhone(lead.telefono);
-        return c ? <span className="text-muted-foreground italic">{c.flag} {c.name} <span className="text-[10px]">(por teléfono)</span></span> : '--';
+        return c ? <span className="text-muted-foreground italic">{c.flag} {c.name} <span className="text-xs">(por teléfono)</span></span> : '--';
       })()} />
       <DataRow label="Origen" value={(lead.origen && (CHANNEL_LABELS as Record<string, string>)[lead.origen]) || lead.origen || '--'} />
       <DataRow label="Gestor" value={lead.responsable_nombre || lead.gestor || '--'} />
@@ -390,7 +390,7 @@ function InteraccionesTab({ leadId, interacciones, onRefetch }) {
             placeholder="Notas..."
             className="flex-1 h-9 px-3 rounded-md border border-border bg-card text-xs"
           />
-          <button type="submit" disabled={loading} className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
+          <button type="submit" disabled={loading} className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
             +
           </button>
         </div>
@@ -527,12 +527,12 @@ function AgendaDelProceso({ leadId }) {
                 Con palabra además del color, que un ámbar a secas no lo
                 distingue quien no ve bien el color. */}
             {p.hecho ? (
-              <span className="shrink-0 text-muted-foreground">hecho</span>
+              <span className="shrink-0 text-muted-foreground">Hecho</span>
             ) : p.estado === 'saltado' ? (
-              <span className="shrink-0 text-muted-foreground">saltado</span>
+              <span className="shrink-0 text-muted-foreground">Saltado</span>
             ) : p.vencido ? (
               <span className="shrink-0 font-semibold text-warning-soft-foreground">
-                tarde {p.dias_de_retraso} {p.dias_de_retraso === 1 ? 'día' : 'días'}
+                Tarde {p.dias_de_retraso} {p.dias_de_retraso === 1 ? 'día' : 'días'}
               </span>
             ) : (
               <span className="shrink-0 tabular-nums text-muted-foreground">
@@ -542,7 +542,7 @@ function AgendaDelProceso({ leadId }) {
           </li>
         ))}
       </ol>
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         Registrar un contacto tacha el paso que toca, uno por día como mucho.
         Para mover una fecha, entra en la pestaña «Proceso».
       </p>
@@ -694,7 +694,7 @@ function EmailsTab({ leadId, onEnroll }) {
                 <p className="text-sm font-semibold truncate">{r.sequence_nombre}</p>
                 <p className="text-xs text-muted-foreground">Paso {Math.min(r.current_step + 1, totalSteps)} de {totalSteps || '?'}</p>
               </div>
-              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${statusColor}`}>{r.status}</span>
+              <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${statusColor}`}>{r.status}</span>
             </div>
             {r.next_send_at && r.status === 'active' && (
               <p className="text-xs text-muted-foreground flex items-center gap-1">

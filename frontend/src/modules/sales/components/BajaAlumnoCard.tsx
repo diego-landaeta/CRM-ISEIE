@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserMinus, WarningCircle, ClockCounterClockwise, ShieldWarning } from '@phosphor-icons/react';
+import { WarningCircle, ClockCounterClockwise, ShieldWarning } from '@phosphor-icons/react';
 import { toast } from '@/shared/hooks/useToast';
 import usePermission from '@/shared/hooks/usePermission';
-import { formatDate } from '@/shared/lib/format';
+import { formatDate, formatCurrency } from '@/shared/lib/format';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
 import { MOTIVOS_DISPUTA, ESTADOS_DISPUTA } from '@/shared/lib/disputasStripe';
 import { bajaAlumnoApi, type BajaDeLaVenta, type MotivoBaja, type DisputaAbierta } from '../api/bajaAlumno.api';
@@ -29,7 +29,7 @@ import { bajaAlumnoApi, type BajaDeLaVenta, type MotivoBaja, type DisputaAbierta
   Sin la migración en el servidor (`disponible: false`), no se pinta.
 */
 
-const eur = (n: number) => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n || 0);
+const eur = (n: number) => formatCurrency(n || 0);
 const cuando = (t: string | null | undefined) => (t
   ? new Date(t).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
   : '');
@@ -42,7 +42,7 @@ const DECISION: Record<string, string> = {
   pending: 'Sin decidir', accept_refund: 'Aceptar el reembolso', contest: 'Disputarla', won: 'Ganada', lost: 'Perdida',
 };
 const dinero = (n: number, moneda: string) => {
-  try { return n.toLocaleString('es-ES', { style: 'currency', currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
+  try { return n.toLocaleString('es-ES', { style: 'currency', useGrouping: 'always' as unknown as boolean, currency: moneda || 'EUR' }); } catch { return `${n} ${moneda}`; }
 };
 
 /** «Apaga el cobro automático de las cuotas y cancela la suscripción en Stripe.» */
@@ -56,7 +56,7 @@ function queSeParara(a: { cobro_automatico: boolean; suscripcion_activa: boolean
 export function PanelDisputas({ disputas, idBase }: { disputas: DisputaAbierta[]; idBase: string }) {
   if (!disputas.length) return null;
   return (
-    <div className="rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-[12px] text-destructive-soft-foreground space-y-1.5"
+    <div className="rounded-md border border-destructive/40 bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground space-y-1.5"
       role="alert" aria-labelledby={`${idBase}-disputas`}>
       <p id={`${idBase}-disputas`} className="font-semibold flex items-center gap-1.5">
         <ShieldWarning size={14} weight="bold" className="shrink-0" />
@@ -166,15 +166,15 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
 
   return (
     <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-labelledby={`${idBase}-titulo`}>
-      <h3 id={`${idBase}-titulo`} className="font-semibold flex items-center gap-1.5">
-        <UserMinus size={15} weight="bold" /> Baja del alumno
+      <h3 id={`${idBase}-titulo`} className="text-sm font-semibold">
+        Baja del alumno
       </h3>
-      {producto && <p className="-mt-2 text-[12px] text-muted-foreground">{producto}</p>}
+      {producto && <p className="-mt-2 text-xs text-muted-foreground">{producto}</p>}
 
       <PanelDisputas disputas={disputas} idBase={idBase} />
 
       {baja ? (
-        <div className="rounded-md bg-warning-soft px-3 py-2 text-[12px] text-warning-soft-foreground space-y-0.5" role="status">
+        <div className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning-soft-foreground space-y-0.5" role="status">
           <p className="font-semibold">
             {baja.fecha > hoyEnMadrid() ? 'Baja programada' : 'De baja'} desde el {formatDate(baja.fecha)} · {baja.motivo_texto}
           </p>
@@ -182,18 +182,18 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
           {baja.por && <p className="opacity-80">Apuntada por {baja.por}{baja.at ? ` · ${cuando(baja.at)}` : ''}</p>}
         </div>
       ) : (
-        !edicion && <p className="text-[12px] text-muted-foreground">El alumno sigue en curso.</p>
+        !edicion && <p className="text-xs text-muted-foreground">El alumno sigue en curso.</p>
       )}
 
       {puede && !edicion && (
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={abrir} disabled={guardando}
-            className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted disabled:opacity-50">
+            className="h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">
             {baja ? 'Cambiar la baja' : 'Dar de baja al alumno'}
           </button>
           {baja && (
             <button type="button" onClick={deshacer} disabled={guardando}
-              className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted disabled:opacity-50">
+              className="h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">
               Deshacer la baja
             </button>
           )}
@@ -202,13 +202,13 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
 
       {puede && edicion && (
         <div className="space-y-2.5 rounded-md border border-border p-3">
-          <label className="block text-[12px]" htmlFor={`${idBase}-fecha`}>
+          <label className="block text-xs" htmlFor={`${idBase}-fecha`}>
             <span className="text-muted-foreground">Fecha de baja</span>
             <input id={`${idBase}-fecha`} type="date" value={edicion.fecha}
               onChange={(e) => setEdicion({ ...edicion, fecha: e.target.value })}
               className="mt-1 block h-8 w-full rounded-md border border-border bg-background px-2 text-sm" />
           </label>
-          <label className="block text-[12px]" htmlFor={`${idBase}-motivo`}>
+          <label className="block text-xs" htmlFor={`${idBase}-motivo`}>
             <span className="text-muted-foreground">Motivo</span>
             <select id={`${idBase}-motivo`} value={edicion.motivo}
               onChange={(e) => setEdicion({ ...edicion, motivo: e.target.value as MotivoBaja })}
@@ -217,7 +217,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
               {datos.motivos.map((m) => <option key={m.clave} value={m.clave}>{m.texto}</option>)}
             </select>
           </label>
-          <label className="block text-[12px]" htmlFor={`${idBase}-nota`}>
+          <label className="block text-xs" htmlFor={`${idBase}-nota`}>
             <span className="text-muted-foreground">Nota{edicion.motivo === 'otro' ? ' (obligatoria con «Otro»)' : ''}</span>
             <textarea id={`${idBase}-nota`} value={edicion.nota} rows={2} maxLength={1000}
               onChange={(e) => setEdicion({ ...edicion, nota: e.target.value })}
@@ -225,7 +225,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
           </label>
 
           {(quedanCuotas || algoCobraSolo) && (
-            <p className="flex items-start gap-1.5 rounded-md bg-destructive-soft px-2.5 py-2 text-[12px] text-destructive-soft-foreground" role="alert">
+            <p className="flex items-start gap-1.5 rounded-md bg-destructive-soft px-2.5 py-2 text-xs text-destructive-soft-foreground" role="alert">
               <WarningCircle size={14} weight="bold" className="mt-0.5 shrink-0" />
               <span>
                 {quedanCuotas && `Quedan ${avisos.cuotas_pendientes} cuota${avisos.cuotas_pendientes === 1 ? '' : 's'} por cobrar (${eur(avisos.importe_cuotas_pendientes)}). `}
@@ -239,7 +239,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
           )}
 
           {algoCobraSolo && (
-            <label className="flex items-start gap-2 rounded-md border border-border px-2.5 py-2 text-[12px]" htmlFor={`${idBase}-parar`}>
+            <label className="flex items-start gap-2 rounded-md border border-border px-2.5 py-2 text-xs" htmlFor={`${idBase}-parar`}>
               <input id={`${idBase}-parar`} type="checkbox" checked={edicion.dejarDeCobrar} className="mt-0.5"
                 onChange={(e) => setEdicion({ ...edicion, dejarDeCobrar: e.target.checked, confirmando: false })} />
               <span>
@@ -252,19 +252,19 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
           )}
 
           {edicion.confirmando && (
-            <p className="rounded-md bg-warning-soft px-2.5 py-2 text-[12px] text-warning-soft-foreground" role="alert">
+            <p className="rounded-md bg-warning-soft px-2.5 py-2 text-xs text-warning-soft-foreground" role="alert">
               ¿Seguro? Se dejará de cobrar a este alumno en Stripe ahora mismo. Pulsa «Sí, dejar de cobrar» para confirmarlo.
             </p>
           )}
-          <p className="text-[11px] text-muted-foreground">No da de baja en Moodle: eso lo hacen las tutoras o Make.</p>
+          <p className="text-xs text-muted-foreground">No da de baja en Moodle: eso lo hacen las tutoras o Make.</p>
 
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => (edicion.confirmando ? setEdicion({ ...edicion, confirmando: false }) : setEdicion(null))} disabled={guardando}
-              className="h-8 px-3 rounded-md border border-border text-[12px] font-semibold hover:bg-muted disabled:opacity-50">
+              className="h-8 px-3 rounded-md border border-border text-xs font-semibold hover:bg-muted disabled:opacity-50">
               Cancelar
             </button>
             <button type="button" onClick={guardar} disabled={guardando}
-              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-[12px] font-semibold disabled:opacity-50">
+              className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-xs font-semibold disabled:opacity-50">
               {guardando ? 'Guardando…'
                 : edicion.confirmando ? 'Sí, dejar de cobrar'
                   : edicion.dejarDeCobrar && algoCobraSolo ? (baja ? 'Guardar y dejar de cobrar' : 'Dar de baja y dejar de cobrar')
@@ -275,7 +275,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
       )}
 
       {historial.length > 0 && (
-        <details className="text-[12px]">
+        <details className="text-xs">
           <summary className="cursor-pointer text-muted-foreground flex items-center gap-1.5">
             <ClockCounterClockwise size={13} weight="bold" /> Historial de la baja ({historial.length})
           </summary>
@@ -286,7 +286,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
                 {h.fecha_baja && ` · desde el ${formatDate(h.fecha_baja)}`}
                 {h.motivo_texto && ` · ${h.motivo_texto}`}
                 {h.nota && <span className="block text-muted-foreground">{h.nota}</span>}
-                <span className="block text-[11px] text-muted-foreground">{[h.usuario, cuando(h.at)].filter(Boolean).join(' · ')}</span>
+                <span className="block text-xs text-muted-foreground">{[h.usuario, cuando(h.at)].filter(Boolean).join(' · ')}</span>
               </li>
             ))}
           </ul>

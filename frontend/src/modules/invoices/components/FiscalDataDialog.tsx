@@ -254,7 +254,7 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
                       placeholder="Cant" aria-label={`Cantidad del concepto ${idx + 1}`} className={`${inputClass} col-span-2 min-w-0`} />
                     <input autoComplete="off" type="number" step="0.01" value={it.precio_unitario} onChange={(e) => setItems(items.map((x, i) => i === idx ? { ...x, precio_unitario: Number(e.target.value) } : x))}
                       placeholder="€" aria-label={`Precio del concepto ${idx + 1}`} className={`${inputClass} col-span-3 sm:col-span-2 min-w-0`} />
-                    <button onClick={() => setItems(items.filter((_, i) => i !== idx))} className="col-span-1 text-muted-foreground hover:text-red-500 text-xs">×</button>
+                    <button onClick={() => setItems(items.filter((_, i) => i !== idx))} className="col-span-1 text-muted-foreground hover:text-destructive text-xs">×</button>
                   </div>
                 ))}
                 <button onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])}
@@ -307,16 +307,16 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
               Se emite igual. Falta {faltanParaSalir.join(' · ')}: hasta completarlo no se podrá descargar ni enviar («Completar datos» en Facturación).
             </p>
           )}
-          <button onClick={onClose} className="h-9 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
+          <button onClick={onClose} className="h-8 px-3 rounded-md border border-border bg-card text-sm">Cancelar</button>
           {!isProforma && (
             <button onClick={() => save(true)} disabled={saving || !nombre.trim()}
               title="Guarda la factura como borrador (sin número fiscal) aunque falten datos; se completa y emite desde Facturación"
-              className="h-9 px-3 rounded-md border border-amber-400 text-amber-700 dark:text-amber-400 bg-card text-sm font-semibold hover:bg-amber-50 dark:hover:bg-amber-950/30 disabled:opacity-50">
+              className="h-8 px-3 rounded-md border border-warning/50 text-warning-soft-foreground bg-card text-sm font-semibold hover:bg-warning-soft disabled:opacity-50">
               {saving ? '…' : 'Guardar borrador'}
             </button>
           )}
           <button onClick={() => save(false)} disabled={saving || !required}
-            className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
+            className="h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 inline-flex items-center gap-1.5">
             <FloppyDisk size={14} weight="bold" /> {saving ? (isProforma ? 'Generando…' : 'Emitiendo…') : (isProforma ? 'Generar presupuesto' : 'Emitir factura')}
           </button>
         </div>
@@ -328,7 +328,7 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="border border-border rounded-md p-3 space-y-2">
-      <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-wider">{title}</p>
+      <p className="text-xs font-bold text-muted-foreground">{title}</p>
       {children}
     </div>
   );

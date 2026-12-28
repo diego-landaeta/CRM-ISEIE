@@ -50,13 +50,15 @@ export function useResumenDeLaFicha(leadId: number | null | undefined): ResumenD
       const lista = Array.isArray(rv?.data) ? rv!.data : [];
       setVentas(lista);
       const ultima = lista[0];
-      const [rc, rm] = await Promise.all([
-        ultima ? conversionsApi.listInstallments(ultima.id).catch(() => null) : Promise.resolve(null),
-        lista.length ? avanceMoodleApi.delAlumno(leadId).catch(() => null) : Promise.resolve(null),
+      // Cada cosa se enseña al llegar: el campus puede tardar segundos y las cuotas no lo esperan.
+      await Promise.all([
+        (ultima ? conversionsApi.listInstallments(ultima.id).catch(() => null) : Promise.resolve(null)).then((rc) => {
+          if (vigente()) setCuotas((Array.isArray(rc?.data) ? rc!.data : []).slice().sort((x, y) => Number(x.numero) - Number(y.numero)));
+        }),
+        (lista.length ? avanceMoodleApi.delAlumno(leadId).catch(() => null) : Promise.resolve(null)).then((rm) => {
+          if (vigente()) setCampus(rm?.data || null);
+        }),
       ]);
-      if (!vigente()) return;
-      setCuotas((Array.isArray(rc?.data) ? rc!.data : []).slice().sort((a, b) => Number(a.numero) - Number(b.numero)));
-      setCampus(rm?.data || null);
     } finally {
       if (vigente()) setCargando(false);
     }

@@ -9,7 +9,7 @@ import { MARCA } from '@/shared/config/marca';
 import { ETIQUETA_VERSION } from '@/shared/config/version';
 
 const CAMPO =
-  'w-full h-11 px-4 rounded-lg border border-border bg-muted/30 text-sm caret-primary outline-none ' +
+  'w-full h-11 px-4 rounded-lg border border-border bg-muted/30 text-[14px] caret-primary outline-none ' +
   'transition-[border-color,background-color,box-shadow] duration-150 hover:border-foreground/20 ' +
   'focus:border-primary focus:bg-background focus:ring-[3px] focus:ring-primary/15 placeholder:text-muted-foreground';
 
@@ -163,12 +163,12 @@ export default function LoginPage() {
           <div className="w-full max-w-[340px] entra-acceso">
             <div className="mb-6">
               <h1 className="text-xl font-semibold tracking-tight">Inicia sesión</h1>
-              <p className="text-muted-foreground text-sm mt-1">Introduce tus credenciales para continuar.</p>
+              <p className="text-muted-foreground text-[14px] mt-1">Introduce tus credenciales para continuar.</p>
             </div>
 
             <form onSubmit={handleSubmit} aria-label="Formulario de inicio de sesión" noValidate className="space-y-4">
               <div>
-                <label htmlFor="login-email" className="text-sm font-medium text-foreground mb-1.5 block">
+                <label htmlFor="login-email" className="text-[14px] font-medium text-foreground mb-1.5 block">
                   Email
                 </label>
                 <input
@@ -185,7 +185,7 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label htmlFor="login-password" className="text-sm font-medium text-foreground mb-1.5 block">
+                <label htmlFor="login-password" className="text-[14px] font-medium text-foreground mb-1.5 block">
                   Contraseña
                 </label>
                 <div className="relative">
@@ -216,12 +216,12 @@ export default function LoginPage() {
               >
                 <div className="overflow-hidden">
                   {error ? (
-                    <div key={intento} role="alert" className="sacude-acceso flex items-start gap-2 text-sm text-destructive-soft-foreground bg-destructive-soft border border-destructive/30 rounded-lg px-4 py-2.5 font-medium">
+                    <div key={intento} role="alert" className="sacude-acceso flex items-start gap-2 text-[14px] text-destructive-soft-foreground bg-destructive-soft border border-destructive/30 rounded-lg px-4 py-2.5 font-medium">
                       <WarningCircle size={16} weight="bold" className="mt-0.5 flex-none" />
                       <span>{error}</span>
                     </div>
                   ) : (
-                    <div aria-hidden="true" className="border border-transparent px-4 py-2.5 text-sm font-medium">{ultimoError.current}</div>
+                    <div aria-hidden="true" className="border border-transparent px-4 py-2.5 text-[14px] font-medium">{ultimoError.current}</div>
                   )}
                 </div>
               </div>
@@ -229,7 +229,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 bg-primary text-primary-foreground rounded-lg font-semibold text-sm shadow-sm transition-[background-color,transform] duration-150 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="w-full h-11 bg-primary text-primary-foreground rounded-lg font-semibold text-[14px] shadow-sm transition-[background-color,transform] duration-150 hover:bg-primary/90 active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-2">

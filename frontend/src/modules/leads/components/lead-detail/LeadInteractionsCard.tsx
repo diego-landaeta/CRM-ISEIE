@@ -9,10 +9,10 @@ type InteractionTipo = Interaction['tipo'];
 
 const ICONS: Record<InteractionTipo, typeof Phone> = { llamada: Phone, email: EnvelopeSimple, whatsapp: WhatsappLogo, nota: Note };
 const COLORS: Record<InteractionTipo, string> = {
-  llamada: 'text-blue-600 bg-blue-50 dark:bg-blue-950/30',
-  email: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30',
-  whatsapp: 'text-green-600 bg-green-50 dark:bg-green-950/30',
-  nota: 'text-amber-600 bg-amber-50 dark:bg-amber-950/30',
+  llamada: 'text-info-soft-foreground bg-info-soft',
+  email: 'text-success-soft-foreground bg-success-soft',
+  whatsapp: 'text-success-soft-foreground bg-success-soft',
+  nota: 'text-warning-soft-foreground bg-warning-soft',
 };
 
 function defaultDateTimeLocal(): string {
@@ -51,11 +51,11 @@ export default function LeadInteractionsCard({ interacciones, onOpen }: { intera
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">
-                    <span className="text-[11px] font-medium text-muted-foreground">{inter.tipo}</span>
-                    <span className="text-[11px] text-muted-foreground">&bull; {inter.fecha ? new Date(inter.fecha).toLocaleString('es-ES') : ''}</span>
+                    <span className="text-xs font-medium text-muted-foreground">{inter.tipo}</span>
+                    <span className="text-xs text-muted-foreground">&bull; {inter.fecha ? new Date(inter.fecha).toLocaleString('es-ES') : ''}</span>
                   </div>
-                  <p className="text-[13px]">{inter.nota || <span className="text-muted-foreground italic">Sin nota</span>}</p>
-                  {inter.created_by_nombre && <p className="text-[11px] text-muted-foreground mt-1">Por {inter.created_by_nombre}</p>}
+                  <p className="text-sm">{inter.nota || <span className="text-muted-foreground italic">Sin nota</span>}</p>
+                  {inter.created_by_nombre && <p className="text-xs text-muted-foreground mt-1">Por {inter.created_by_nombre}</p>}
                 </div>
               </div>
             );
@@ -129,7 +129,7 @@ export function InteractionDialog({ open, onClose, onSubmit }: InteractionDialog
                 onChange={(e) => setFecha(e.target.value)}
                 className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-card"
               />
-              <p className="text-[10px] text-muted-foreground mt-1">Por defecto es ahora. Edítala si la interacción ocurrió antes.</p>
+              <p className="text-xs text-muted-foreground mt-1">Por defecto es ahora. Edítala si la interacción ocurrió antes.</p>
             </div>
             <div>
               <label className="text-xs text-muted-foreground mb-1.5 block">Nota</label>

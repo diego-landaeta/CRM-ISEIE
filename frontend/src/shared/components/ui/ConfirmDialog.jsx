@@ -5,10 +5,10 @@ import { X, WarningCircle, Question, Info, CheckCircle } from '@phosphor-icons/r
 
 const TONE_STYLES = {
   default: { icon: Question, iconBg: 'bg-primary/10 text-primary', confirmBg: 'bg-primary hover:bg-primary/90' },
-  destructive: { icon: WarningCircle, iconBg: 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400', confirmBg: 'bg-red-600 hover:bg-red-700' },
-  warning: { icon: WarningCircle, iconBg: 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400', confirmBg: 'bg-amber-600 hover:bg-amber-700' },
-  success: { icon: CheckCircle, iconBg: 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400', confirmBg: 'bg-emerald-600 hover:bg-emerald-700' },
-  info: { icon: Info, iconBg: 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400', confirmBg: 'bg-blue-600 hover:bg-blue-700' },
+  destructive: { icon: WarningCircle, iconBg: 'bg-destructive-soft text-destructive-soft-foreground', confirmBg: 'bg-destructive hover:bg-destructive/90' },
+  warning: { icon: WarningCircle, iconBg: 'bg-warning-soft text-warning-soft-foreground', confirmBg: 'bg-warning hover:bg-warning/90' },
+  success: { icon: CheckCircle, iconBg: 'bg-success-soft text-success-soft-foreground', confirmBg: 'bg-success hover:bg-success/90' },
+  info: { icon: Info, iconBg: 'bg-info-soft text-info-soft-foreground', confirmBg: 'bg-info hover:bg-info/90' },
 };
 
 // Doble clic (#1238). Con el diálogo abriéndose o cerrándose en el primer clic,
@@ -118,11 +118,11 @@ export default function ConfirmDialog({
           </div>
           <div className="flex justify-end gap-2 px-5 py-3 border-t border-border">
             <button type="button" data-autofocus onClick={cancelar} disabled={loading}
-              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-[13px] font-medium hover:bg-muted disabled:opacity-50">
+              className="inline-flex items-center h-8 px-3 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted disabled:opacity-50">
               {cancelLabel}
             </button>
             <button type="button" onClick={confirmar} disabled={loading || confirmDisabled}
-              className={`inline-flex items-center h-8 px-3 rounded-md text-white text-[13px] font-medium disabled:opacity-50 ${style.confirmBg}`}>
+              className={`inline-flex items-center h-8 px-3 rounded-md text-white text-sm font-medium disabled:opacity-50 ${style.confirmBg}`}>
               {loading ? 'Procesando…' : confirmLabel}
             </button>
           </div>

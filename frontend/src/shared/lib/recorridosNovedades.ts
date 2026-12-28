@@ -125,7 +125,7 @@ export const RECORRIDOS_NOVEDADES: Record<IdRecorridoNovedades, RecorridoNovedad
       {
         donde: anclaje('hoy-alertas'),
         titulo: 'Las dos alertas',
-        texto: 'Prospectos abiertos que no lleva nadie y prospectos sin moverse desde hace días. Pulsa una y se abre Prospectos con esa lista ya filtrada.',
+        texto: 'Salen cuando hay a quién mirar: prospectos abiertos que no lleva nadie y prospectos sin moverse desde hace días. Pulsa una y se abre Prospectos con esa lista ya filtrada.',
       },
       {
         donde: anclaje('hoy-atencion'),

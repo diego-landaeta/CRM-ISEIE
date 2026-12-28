@@ -106,7 +106,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       <div className="grid grid-cols-2 gap-2">
         <KindSelector value={form.kind} onChange={(k) => patch({ kind: k })} />
         <label className="block">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Severidad</span>
+          <span className="text-xs font-bold text-muted-foreground mb-1 block">Severidad</span>
           <Select<TicketSeverity>
             value={form.severity}
             onChange={(v) => patch({ severity: v })}
@@ -117,7 +117,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       </div>
 
       <label className="block">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Titulo *</span>
+        <span className="text-xs font-bold text-muted-foreground mb-1 block">Titulo *</span>
         <input
           autoFocus
           value={form.title}
@@ -130,7 +130,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       {form.kind === 'bug' && (
         <>
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Que sucedio?</span>
+            <span className="text-xs font-bold text-muted-foreground mb-1 block">Que sucedio?</span>
             <textarea
               value={form.description}
               onChange={(e) => patch({ description: e.target.value })}
@@ -140,7 +140,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
             />
           </label>
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Pasos para reproducir</span>
+            <span className="text-xs font-bold text-muted-foreground mb-1 block">Pasos para reproducir</span>
             <textarea
               value={form.steps}
               onChange={(e) => patch({ steps: e.target.value })}
@@ -151,7 +151,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="block">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Esperabas que...</span>
+              <span className="text-xs font-bold text-muted-foreground mb-1 block">Esperabas que...</span>
               <textarea
                 value={form.expected}
                 onChange={(e) => patch({ expected: e.target.value })}
@@ -161,7 +161,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
               />
             </label>
             <label className="block">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Pero en lugar...</span>
+              <span className="text-xs font-bold text-muted-foreground mb-1 block">Pero en lugar...</span>
               <textarea
                 value={form.actual}
                 onChange={(e) => patch({ actual: e.target.value })}
@@ -177,7 +177,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       {form.kind === 'feature' && (
         <>
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Tu idea</span>
+            <span className="text-xs font-bold text-muted-foreground mb-1 block">Tu idea</span>
             <textarea
               value={form.description}
               onChange={(e) => patch({ description: e.target.value })}
@@ -187,7 +187,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
             />
           </label>
           <label className="block">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Por que importa?</span>
+            <span className="text-xs font-bold text-muted-foreground mb-1 block">Por que importa?</span>
             <textarea
               value={form.whyItMatters}
               onChange={(e) => patch({ whyItMatters: e.target.value })}
@@ -201,7 +201,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
 
       {form.kind === 'question' && (
         <label className="block">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Tu pregunta</span>
+          <span className="text-xs font-bold text-muted-foreground mb-1 block">Tu pregunta</span>
           <textarea
             value={form.description}
             onChange={(e) => patch({ description: e.target.value })}
@@ -213,7 +213,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       )}
 
       <label className="block">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">URL de la pagina (auto)</span>
+        <span className="text-xs font-bold text-muted-foreground mb-1 block">URL de la pagina (auto)</span>
         <input
           value={form.url}
           onChange={(e) => patch({ url: e.target.value })}
@@ -222,7 +222,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       </label>
 
       <div>
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">
+        <span className="text-xs font-bold text-muted-foreground mb-1 block">
           Capturas <span className="font-normal normal-case">(opcional, max {MAX_FILES} · 1 MB c/u)</span>
         </span>
         <div
@@ -254,7 +254,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
                   type="button"
                   onClick={() => removeAttachment(i)}
                   aria-label={`Quitar ${a.name}`}
-                  className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 hover:bg-red-500 transition flex items-center justify-center"
+                  className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/60 text-white opacity-0 group-hover:opacity-100 hover:bg-destructive/90 transition flex items-center justify-center"
                 >
                   <X size={10} weight="bold" />
                 </button>
@@ -265,7 +265,7 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
       </div>
 
       <div className="pt-3 border-t border-border flex justify-end">
-        <button type="submit" className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90">
+        <button type="submit" className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90">
           <PaperPlaneRight size={14} weight="bold" /> Enviar ticket
         </button>
       </div>
@@ -275,13 +275,13 @@ export default function CreateTicketForm({ onSubmitted }: { onSubmitted?: () => 
 
 function KindSelector({ value, onChange }: { value: TicketKind; onChange: (k: TicketKind) => void }) {
   const KINDS: Array<{ k: TicketKind; label: string; Icon: any; color: string }> = [
-    { k: 'bug', label: 'Bug', Icon: Bug, color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30' },
-    { k: 'feature', label: 'Mejora', Icon: Lightning, color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30' },
-    { k: 'question', label: 'Pregunta', Icon: Question, color: 'text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/30' },
+    { k: 'bug', label: 'Bug', Icon: Bug, color: 'text-destructive bg-destructive-soft' },
+    { k: 'feature', label: 'Mejora', Icon: Lightning, color: 'text-warning-soft-foreground bg-warning-soft' },
+    { k: 'question', label: 'Pregunta', Icon: Question, color: 'text-info-soft-foreground bg-info-soft' },
   ];
   return (
     <div>
-      <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1 block">Tipo</span>
+      <span className="text-xs font-bold text-muted-foreground mb-1 block">Tipo</span>
       <div className="grid grid-cols-3 gap-1">
         {KINDS.map(({ k, label, Icon, color }) => {
           const active = value === k;

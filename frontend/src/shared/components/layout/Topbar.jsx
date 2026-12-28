@@ -35,7 +35,7 @@ export default function Topbar({ className }) {
   return (
     <header
       className={cn(
-        'sticky top-0 z-30 border-b border-border bg-lienzo/95 backdrop-blur',
+        'sticky top-0 z-30 border-b border-border bg-lienzo/95 backdrop-blur lg:rounded-t-xl',
         'supports-[backdrop-filter]:bg-lienzo/80',
         // En el móvil, blanca y opaca, como la barra de abajo (#1441).
         'max-lg:bg-card max-lg:backdrop-blur-none max-lg:supports-[backdrop-filter]:bg-card',
@@ -65,7 +65,7 @@ export default function Topbar({ className }) {
         {!ocupado && (
           <div className="min-w-0 flex-1 basis-auto">
             {titulo && (
-              <h1 className="truncate text-[15px] font-semibold leading-tight max-lg:text-[17px]">{titulo}</h1>
+              <h1 className="truncate text-base font-semibold leading-tight">{titulo}</h1>
             )}
           </div>
         )}

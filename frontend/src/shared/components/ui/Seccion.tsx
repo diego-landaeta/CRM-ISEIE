@@ -55,9 +55,9 @@ export function Seccion({ titulo, detalle, accion, sinRelleno = false, 'data-rec
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 pb-1.5 pt-4 lg:px-6">
         <div className="min-w-0 flex-[1_1_12rem]">
           <h2 id={id} className="text-sm font-semibold">{titulo}</h2>
-          {detalle && <p className="mt-0.5 text-[12.5px] text-muted-foreground">{detalle}</p>}
+          {detalle && <p className="mt-0.5 text-xs text-muted-foreground">{detalle}</p>}
         </div>
-        {accion && <div className="flex flex-wrap items-center gap-2 text-[13px]">{accion}</div>}
+        {accion && <div className="flex flex-wrap items-center gap-2 text-sm">{accion}</div>}
       </div>
       <div className={sinRelleno ? undefined : 'px-4 pb-4 lg:px-6'}>{children}</div>
     </section>

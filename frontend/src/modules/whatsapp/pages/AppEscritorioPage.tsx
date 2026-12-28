@@ -78,7 +78,7 @@ export default function AppEscritorioPage() {
       />
 
       {mia && (
-        <div className="border-b border-border py-5 flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div className="bg-card border border-border rounded-md p-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
           <div><div className="text-xs text-muted-foreground">Tu app</div><Salud e={mia} /></div>
           {mia.numero && <div><div className="text-xs text-muted-foreground">WhatsApp</div>+{mia.numero}</div>}
           {mia.equipo && <div><div className="text-xs text-muted-foreground">Ordenador</div>{mia.equipo}</div>}
@@ -95,7 +95,7 @@ export default function AppEscritorioPage() {
         </div>
       )}
 
-      <section className="border-b border-border py-5 space-y-3">
+      <section className="bg-card border border-border rounded-md p-4 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">1.</span> Descarga e instala la app</h2>
         <p className="text-sm text-muted-foreground">
           Solo para Windows. Se instala sin permisos de administrador, arranca sola con el ordenador y se queda junto al reloj.
@@ -109,7 +109,7 @@ export default function AppEscritorioPage() {
         )}
       </section>
 
-      <section className="border-b border-border py-5 space-y-3">
+      <section className="bg-card border border-border rounded-md p-4 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">2.</span> Inicia sesión en la app</h2>
         <p className="text-sm text-muted-foreground">
           Elige tu CRM y entra con <b>el mismo correo y contraseña</b> que usas aquí. La app queda unida a tu perfil.
@@ -129,7 +129,7 @@ export default function AppEscritorioPage() {
         )}
       </section>
 
-      <section className="border-b border-border py-5 space-y-3">
+      <section className="bg-card border border-border rounded-md p-4 space-y-3">
         <h2 className="font-semibold flex items-center gap-2"><span className="text-primary">3.</span> Escanea el QR con tu móvil</h2>
         <ol className="list-decimal pl-5 text-sm text-muted-foreground space-y-1">
           <li>En la app, lee el aviso, marca <b>Acepto</b> y pulsa <b>Conectar</b>: sale un código QR.</li>
@@ -142,7 +142,7 @@ export default function AppEscritorioPage() {
       </section>
 
       {supervisa && (
-        <section className="border-b border-border py-5 space-y-3">
+        <section className="bg-card border border-border rounded-md p-4 space-y-3">
           <h2 className="font-semibold">Cómo va la de cada persona</h2>
           {!equipo ? (
             <p className="text-sm text-muted-foreground">Cargando…</p>

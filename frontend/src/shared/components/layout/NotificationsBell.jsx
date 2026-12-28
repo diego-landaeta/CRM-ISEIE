@@ -6,6 +6,7 @@ import Portal from '@/shared/components/ui/portal';
 import client from '@/shared/api/client';
 import { AVISOS_LEIDOS } from '@/modules/notificaciones/api/avisos.api';
 import { cn } from '@/shared/lib/utils';
+import { conMayuscula } from '@/shared/lib/fechas';
 import { publicarCuenta } from '@/shared/lib/cuentasDelMenu';
 import Pestanas from '@/shared/components/ui/Pestanas';
 
@@ -84,7 +85,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
             notifId: n.id,
             grupo: n.grupo || `id:${n.id}`,
             kind: !sinLeer ? 'info' : (n.type === 'lead_deleted' ? 'urgent' : 'info'),
-            title: n.veces > 1 ? `${n.title} ×${n.veces}` : n.title,
+            title: n.veces > 1 ? `${n.title}\u00a0×${n.veces}` : n.title,
             body: n.message || '',
             href: n.link_path || null,
             when: n.created_at,
@@ -256,7 +257,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
       >
         <Icon size={16} weight={unread > 0 && !enLateral ? 'fill' : 'regular'} />
         {unread > 0 && (
-          <span className={cn('absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[9px] font-medium flex items-center justify-center ring-2 ring-card', enMovil && 'max-lg:-right-1 max-lg:-top-1 max-lg:h-[15px] max-lg:min-w-0 max-lg:rounded-lg max-lg:bg-primary max-lg:text-[10px] max-lg:font-bold max-lg:text-primary-foreground max-lg:ring-0', enLateral && '-right-1 -top-1 h-[15px] min-w-0 rounded-lg bg-primary text-[10px] font-bold text-primary-foreground ring-0')}>
+          <span className={cn('absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-medium flex items-center justify-center ring-2 ring-card', enMovil && 'max-lg:-right-1 max-lg:-top-1 max-lg:h-[15px] max-lg:min-w-0 max-lg:rounded-lg max-lg:bg-primary max-lg:text-[10px] max-lg:font-bold max-lg:text-primary-foreground max-lg:ring-0', enLateral && '-right-1 -top-1 h-[15px] min-w-0 rounded-lg bg-primary text-[10px] font-bold text-primary-foreground ring-0')}>
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -278,7 +279,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
                 type="button"
                 onClick={marcarTodo}
                 disabled={sinLeerMios === 0}
-                className="ml-auto text-[12.5px] text-tenue hover:text-foreground disabled:pointer-events-none disabled:opacity-60"
+                className="ml-auto text-xs text-tenue hover:text-foreground disabled:pointer-events-none disabled:opacity-60"
               >
                 Marcar todo como leído
               </button>
@@ -298,7 +299,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
               {visibles.length === 0 ? (
                 <div className="px-4 py-10 text-center">
                   <Bell size={20} className="mx-auto mb-2 text-tenue" />
-                  <p className="text-[13px] text-muted-foreground">No tienes notificaciones nuevas</p>
+                  <p className="text-sm text-muted-foreground">No tienes notificaciones nuevas</p>
                 </div>
               ) : (
                 <ul>
@@ -311,7 +312,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
                           type="button"
                           onClick={() => handleItemClick(it)}
                           className={cn(
-                            'grid w-full grid-cols-[28px_minmax(0,1fr)] gap-2.5 border-b border-border/60 px-4 py-3 text-left text-[13px] transition-colors',
+                            'grid w-full grid-cols-[28px_minmax(0,1fr)] gap-2.5 border-b border-border/60 px-4 py-3 text-left text-sm transition-colors',
                             sinLeer ? 'bg-seleccion hover:bg-info-soft' : 'hover:bg-muted/50',
                           )}
                         >
@@ -324,8 +325,10 @@ export default function NotificationsBell({ collapsed = false, className = '', e
                           </span>
                           <div className="min-w-0">
                             <p className={cn('leading-snug', sinLeer ? 'font-semibold' : 'font-medium')}>{it.title}</p>
-                            <p className="truncate text-tenue">
-                              {it.body}{it.body && it.when ? ' · ' : ''}{fmtRelative(it.when)}
+                            {/* La hora va aparte: con el texto largo se cortaba lo único que cambia. */}
+                            <p className="flex gap-3 text-tenue">
+                              <span className="min-w-0 flex-1 truncate" title={it.body || undefined}>{it.body}</span>
+                              {it.when && <span className="shrink-0 tabular-nums">{conMayuscula(fmtRelative(it.when))}</span>}
                             </p>
                           </div>
                         </button>
@@ -339,7 +342,7 @@ export default function NotificationsBell({ collapsed = false, className = '', e
             <button
               type="button"
               onClick={() => { setOpen(false); navigate('/notificaciones'); }}
-              className="block w-full px-4 py-2.5 text-left text-[13px] text-primary hover:underline"
+              className="block w-full px-4 py-2.5 text-left text-sm text-primary hover:underline"
             >
               Ver todos los avisos
             </button>

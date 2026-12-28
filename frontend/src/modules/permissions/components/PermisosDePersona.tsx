@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Info, ShieldCheck, X } from '@phosphor-icons/react';
+import { Info, X } from '@phosphor-icons/react';
 import Portal from '@/shared/components/ui/portal';
 import { toast } from '@/shared/hooks/useToast';
 import * as api from '../api/permissions.api';
@@ -114,7 +114,7 @@ export default function PermisosDePersona({ userId, onClose, enLinea = false }: 
       <section aria-labelledby={`permisos-titulo-${userId}`} className="space-y-3">
         <div>
           <h3 id={`permisos-titulo-${userId}`} className="flex items-center gap-1.5 text-normal font-semibold">
-            <ShieldCheck size={16} weight="bold" /> Permisos
+            Permisos
           </h3>
           {resumen}
         </div>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Warning, Sun, CalendarBlank, CalendarCheck } from '@phosphor-icons/react';
 import { traerResumen, traerCola, type ResumenCola, type PasoEnCola } from '@/modules/proceso/api/agenda.api';
 import { cn } from '@/shared/lib/utils';
+import Iniciales from '@/shared/components/ui/Iniciales';
 
 /**
  * «Para hoy / para mañana» (#130, parte 2).
@@ -35,7 +36,7 @@ type Tramo = {
   icono: typeof Warning;
   /** De que campo del resumen sale el numero, cuando no se llama igual. */
   campo: keyof ResumenCola;
-  /** Los atrasados se pintan en ambar: es el unico tramo que ya va tarde. */
+  /** Los atrasados van en rojo cuando los hay: es lo único que ya va tarde. */
   urge?: boolean;
 };
 
@@ -51,9 +52,9 @@ const TRAMOS: Tramo[] = [
 // `projectIds` es la lista de campus cuando hay una EMPRESA puesta: la cola
 // del proceso ya sabia recibir varios, lo que faltaba era pasarselos.
 export default function ParaHoyYManana(
-  { projectId, projectIds = null, enPanel = false, conLista = false, onAbrir }: {
+  { projectId, projectIds = null, enPanel: _enPanel = false, conLista = false, onAbrir }: {
     projectId?: number | null; projectIds?: string | null;
-    /** En la columna de la derecha (la de una gestora): los tramos de dos en dos. */
+    /** En la columna de la derecha. La franja es la misma; se acepta por compatibilidad. */
     enPanel?: boolean;
     /**
      * Debajo de los tramos, las primeras personas de lo atrasado y de hoy
@@ -98,46 +99,33 @@ export default function ParaHoyYManana(
 
   return (
     // `data-recorrido`: lo señala el recorrido de «Hoy» (#611).
-    // Rediseño (gemela de CRM#1441): un bloque sin tarjeta, como los de la columna (16 arriba, 24 a
-    // los lados; 22 dentro de la columna de la derecha), con raya fina debajo.
+    // Una fila compacta de enlaces con su número (como en el 360): un cero se calla en gris
+    // tenue y lo atrasado va en rojo. La ayuda va al pasar el ratón.
     <section data-recorrido="hoy-lo-que-toca" aria-label="Lo que toca" className="border-b border-border/60 bg-card">
-    <div className={cn('px-4 py-4', enPanel ? 'lg:px-[22px]' : 'lg:px-6')}>
-      <h2 className="text-sm font-semibold">Lo que toca</h2>
-      <p className="mb-2.5 text-xs text-tenue">
-        Del proceso comercial. Pulsa un tramo y la cola se abre con él puesto.
-      </p>
-
-      <div className={cn('grid grid-cols-2 gap-1.5', !enPanel && 'md:grid-cols-4')}>
-        {TRAMOS.map(({ clave, rotulo, icono: Icono, urge, campo }) => {
-          const n = Number(resumen[campo] ?? 0);
-          // Solo lo atrasado lleva color, y en pastilla suave: es lo único que ya va tarde.
-          const tarde = urge && n > 0;
-          return (
-            <button
-              key={clave}
-              type="button"
-              // /leads/... en ISEIE: con /prospectos/... --copiado de MultiCRM-- los
-              // cuatro contadores no llevaban a ninguna parte.
-              onClick={() => navigate(`/leads/cola?tramo=${clave}`)}
-              aria-label={`${rotulo}: ${n}. Abrir la cola en este tramo`}
-              className={cn(
-                'rounded-[7px] border px-3 py-2 text-left transition-colors',
-                tarde
-                  ? 'border-warning/30 bg-warning-soft text-warning-soft-foreground hover:bg-warning-soft/70'
-                  : 'border-border hover:bg-muted/50',
-              )}
-            >
-              <div className={cn('flex items-center gap-1.5 text-xs', tarde ? '' : 'text-muted-foreground')}>
-                <Icono size={13} />
-                <span className="truncate">{rotulo}</span>
-              </div>
-              <div className="text-xl font-semibold tabular-nums leading-tight">
-                {n}
-              </div>
-            </button>
-          );
-        })}
-      </div>
+    {/* Siempre en una fila: en el móvil, el título encima; los iconos, solo donde sobra sitio. */}
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-4 py-2.5 max-sm:justify-between lg:px-6">
+      <h2 className="mr-2 text-sm font-semibold max-sm:basis-full">Lo que toca</h2>
+      {TRAMOS.map(({ clave, rotulo, icono: Icono, urge, campo }) => {
+        const n = Number(resumen[campo] ?? 0);
+        const tarde = urge && n > 0;
+        return (
+          <button
+            key={clave}
+            type="button"
+            onClick={() => navigate(`/leads/cola?tramo=${clave}`)}
+            aria-label={`${rotulo}: ${n}. Abrir la cola en este tramo`}
+            title="Del proceso comercial. Pulsa y la cola se abre con este tramo puesto."
+            className={cn(
+              'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm transition-colors max-sm:gap-1 max-sm:px-0 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              tarde ? 'text-destructive' : n === 0 ? 'text-tenue' : 'text-secundario',
+            )}
+          >
+            <Icono size={16} aria-hidden="true" className="max-2xl:hidden" />
+            {rotulo}
+            <b className={cn('font-semibold tabular-nums', tarde ? 'text-destructive' : n === 0 ? 'text-tenue' : 'text-foreground')}>{n}</b>
+          </button>
+        );
+      })}
     </div>
     {personas.length > 0 && (
       <ul className="border-t border-border/60">
@@ -150,12 +138,17 @@ export default function ParaHoyYManana(
                 type="button"
                 // /leads/... en ISEIE, como los tramos.
                 onClick={() => (onAbrir ? onAbrir(p.lead_id) : navigate(`/leads/${p.lead_id}`))}
-                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem_auto] lg:px-6"
+                className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_1.5rem_6rem] 2xl:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_7rem_6rem] lg:px-6"
               >
                 <span className="truncate text-sm font-medium">{p.lead_nombre || 'Sin nombre'}</span>
-                <span title={que || undefined} className="truncate text-[13px] text-muted-foreground max-sm:hidden">{que || '—'}</span>
-                <span className="truncate text-[13px] text-muted-foreground max-sm:hidden">{p.gestora || 'Sin gestora'}</span>
-                <span className={cn('whitespace-nowrap text-[13px] tabular-nums', tarde ? 'text-destructive' : 'text-muted-foreground')}>
+                <span title={que || undefined} className="truncate text-sm text-muted-foreground max-sm:hidden">{que || '—'}</span>
+                {/* Quién la lleva: sus iniciales (el nombre, al pasar el ratón) para que el programa
+                    se pueda leer a 1280; en una pantalla ancha, el nombre entero. */}
+                <span title={p.gestora || 'Sin gestora'} className="text-sm text-muted-foreground max-sm:hidden">
+                  <span aria-hidden="true" className="2xl:hidden"><Iniciales nombre={p.gestora || '?'} tamano="xs" neutro /></span>
+                  <span className="block truncate max-2xl:sr-only">{p.gestora || 'Sin gestora'}</span>
+                </span>
+                <span className={cn('whitespace-nowrap text-right text-sm tabular-nums', tarde ? 'text-destructive' : 'text-muted-foreground')}>
                   {tarde ? `${p.dias_de_retraso} ${Number(p.dias_de_retraso) === 1 ? 'día' : 'días'} tarde` : 'Hoy'}
                 </span>
               </button>
