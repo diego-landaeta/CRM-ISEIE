@@ -235,9 +235,10 @@ function ConsultaPorResponder({ c, plazoHoras, respondida, enMoodle }: {
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-normal font-medium text-foreground">{c.alumno_nombre || 'Alumno'}</p>
-          <p className="truncate text-secundario text-muted-foreground">
-            {c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}
-            {desde && <> · <span className={fueraDePlazo ? 'font-medium text-destructive' : ''}>espera {haceCuanto(desde)}</span></>}
+          {/* La espera no se recorta nunca: si no cabe junto al curso (en el móvil), baja a su línea. */}
+          <p className="flex flex-wrap gap-x-2 text-secundario text-muted-foreground">
+            <span className="max-w-full truncate">{c.campus}{c.curso_nombre ? ` · ${c.curso_nombre}` : ''}</span>
+            {desde && <span className={cn('whitespace-nowrap', fueraDePlazo && 'font-medium text-destructive')}>espera {haceCuanto(desde)}</span>}
           </p>
           {c.ultimo_mensaje && (
             <p className="mt-1 line-clamp-2 text-secundario text-foreground/80">«{c.ultimo_mensaje}»</p>
