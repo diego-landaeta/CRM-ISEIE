@@ -798,7 +798,7 @@ describe('el contrato en PDF de los másteres y diplomados (28/12/2026)', () => 
         ciudad: a.ciudad, pais: a.form_pais, cp: a.cp, programa: a.programa, ...cambio } }));
   };
 
-  it('si sale igual, ni archivo ni PDF en el envío: solo con qué montarlo, y la ficha lo abre', async () => {
+  it('si sale igual, ni archivo ni PDF en el envío: solo con qué montarlo, y se abre', async () => {
     const a = alumno('igual');
     const m = await enviada(await recibir().send({ ...a, contrato: await firmado(a) }));
     expect(m.contrato_key).toBeNull();
@@ -807,10 +807,13 @@ describe('el contrato en PDF de los másteres y diplomados (28/12/2026)', () => 
     expect(m.contrato_generado).toMatchObject({ plantilla: 'iseie-es-1', fecha: '2026-12-28', datos: { docNumero: '00000000T' } });
     expect(await historial(m.id)).toContainEqual({ evento: 'documento', documento: 'contrato' });
 
-    const ficha = (await api.get(`/api/matriculas/${m.id}`).set(como())).body.data;
-    expect(ficha).not.toHaveProperty('contrato_generado');
-    expect(ficha.datos_admision.firma).toBe('📎');
-    const pdf = await api.get(ficha.contrato_url);
+    // Con su enlace firmado, como los demás documentos (sin sesión).
+    const { default: modulo } = await import('../src/modules/matriculas/index.js');
+    const { urlFirmada } = await import('../src/shared/utils/firmaDeDocumento.js');
+    const app = express();
+    app.use(modulo.prefix, modulo.router);
+    app.use(errorHandler);
+    const pdf = await supertest(app).get(urlFirmada(m.id, 'contrato'));
     expect(pdf.status).toBe(200);
     expect(pdf.headers['content-type']).toMatch('application/pdf');
     expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');

@@ -30,14 +30,16 @@ async function fichaCompleta(id, yaLeida = null) {
 }
 
 /**
- * La ficha, sin los archivos que van en texto dentro del envío (DNI, título, CV…): eran
- * hasta 20 MB cada vez que se abría, y la pantalla no los usa. En la base siguen.
+ * La ficha, sin los archivos grandes que van en texto dentro del envío (DNI, título,
+ * CV…): eran hasta 20 MB cada vez que se abría, y la pantalla no los usa. En la base
+ * siguen. La firma, que pesa poco, va tal cual llegó (Diego, 01/10).
  */
+const ARCHIVO_GRANDE = 100_000;
 function sinArchivosEnTexto(m) {
   const { contrato_generado: _interno, ...ficha } = m;
   if (ficha.datos_admision && typeof ficha.datos_admision === 'object') {
     ficha.datos_admision = Object.fromEntries(Object.entries(ficha.datos_admision)
-      .map(([k, v]) => [k, typeof v === 'string' && /^data:[^,]{1,100};base64,/i.test(v) ? '📎' : v]));
+      .map(([k, v]) => [k, typeof v === 'string' && v.length > ARCHIVO_GRANDE && /^data:[^,]{1,100};base64,/i.test(v) ? '📎' : v]));
   }
   return ficha;
 }
