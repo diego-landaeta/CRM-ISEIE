@@ -168,8 +168,8 @@ async function crearConHistorial(data, db) {
   const dedupe = data.dedupe_key || data.dni || null;
   const { rows } = await consulta(db,
     `INSERT INTO matriculas (project_id, conversion_id, lead_id, dni, titulo, notas, datos_admision, source, dedupe_key, estado, webhook_received_at,
-                             nombre, email, telefono, documento_tipo, fecha_nacimiento, direccion, pais, estudios, curso_solicitado, envio_huella)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING *`,
+                             nombre, email, telefono, documento_tipo, fecha_nacimiento, direccion, pais, estudios, curso_solicitado, envio_huella, contrato_generado)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) RETURNING *`,
     [data.project_id, data.conversion_id || null, data.lead_id || null,
      data.dni || null, data.titulo || null, data.notas || null,
      data.datos_admision ? JSON.stringify(data.datos_admision) : null,
@@ -179,7 +179,8 @@ async function crearConHistorial(data, db) {
      // Los datos de la persona en campos propios (#198, migración 213).
      data.nombre || null, data.email || null, data.telefono || null, data.documento_tipo || null,
      data.fecha_nacimiento || null, data.direccion || null, data.pais || null, data.estudios || null,
-     data.curso_solicitado || null, data.envio_huella || null]
+     data.curso_solicitado || null, data.envio_huella || null,
+     data.contrato_generado ? JSON.stringify(data.contrato_generado) : null]
   );
   // El historial empieza aquí: llegó por un formulario (el webhook de admisión o
   // los formularios del CRM, que crean la matrícula por esta misma función) o se

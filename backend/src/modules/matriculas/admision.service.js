@@ -8,6 +8,7 @@ import { applyMapping } from '../webhook-tokens/mapeo.js';
 import * as model from './matricula.model.js';
 import { obtenerArchivo, conArchivos } from './admision.archivos.js';
 import { avisarAdmision } from './admision.aviso.js';
+import { reconocerContrato } from './admision.contratos.js';
 import { telefonoParaGuardar } from '../../shared/utils/normalizePhone.js';
 
 /**
@@ -313,6 +314,10 @@ export async function recibirAdmision(token, body, archivos = [], opcionesArchiv
     .then((archivo) => (archivo ? prepararDocumento(tipo, archivo) : null))
     .then((archivo) => ({ archivo }), (error) => ({ error }))));
 
+  // El contrato, si el CRM lo sabe hacer igual, no se guarda: se monta al abrirlo.
+  const delContrato = obtenidos[pendientes.findIndex(([destino]) => destino === 'contrato')]?.archivo;
+  const contratoGenerado = delContrato?.ext === 'pdf' ? await reconocerContrato(envio, delContrato.buffer) : null;
+
   // UN ENVÍO VACÍO NO ES UNA SOLICITUD (13/11/2026). En Psiko entró una con un único
   // campo, `_cors`: una petición previa del formulario, sin nada de la persona. Se
   // guardaba como solicitud vacía y sin ficha. Sin nombre, correo, teléfono, documento
@@ -362,7 +367,9 @@ export async function recibirAdmision(token, body, archivos = [], opcionesArchiv
     ...persona,
     // El envío tal cual llegó (Diego, 01/10), también las imágenes en texto; los
     // archivos del multipart, como su marca «📎». En la lista no sale (va en la ficha).
-    datos_admision: envio,
+    // Y sin el PDF del contrato cuando se monta al abrirlo: eran 10 MB por solicitud.
+    datos_admision: contratoGenerado ? Object.fromEntries(Object.entries(envio).filter(([, v]) => v !== mapeado.contrato)) : envio,
+    contrato_generado: contratoGenerado,
     source: 'webhook',
     dedupe_key: dedupe,
     envio_huella: huella,
@@ -397,6 +404,11 @@ export async function recibirAdmision(token, body, archivos = [], opcionesArchiv
     try {
       if (obtenidos[i].error) throw obtenidos[i].error;
       if (!obtenidos[i].archivo) continue;
+      if (tipo === 'contrato' && contratoGenerado) {
+        await model.registrarEvento({ matriculaId: matricula.id, evento: 'documento', documento: tipo, reemplazo: false });
+        guardados.push(destino);
+        continue;
+      }
       await guardarDocumento(matricula, tipo, obtenidos[i].archivo);
       guardados.push(destino);
     } catch (err) {

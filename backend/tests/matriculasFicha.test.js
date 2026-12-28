@@ -131,6 +131,15 @@ describe('el DNI por detrás y la foto', () => {
     expect(salida.data.contrato_url).toMatch(/^\/api\/matriculas\/5\/doc\/contrato\?exp=\d+&sig=/);
     expect(salida.data.documentos_formato).toEqual({ contrato: 'pdf' });
   });
+
+  it('el contrato que se monta al abrirlo se ve igual, y la ficha no arrastra los archivos en texto', async () => {
+    model.findById.mockResolvedValue({ ...CON_NOMBRE, contrato_generado: { plantilla: 'iseie-es-1' },
+      datos_admision: { cv: 'data:application/pdf;base64,AAAA', ciudad: 'Valencia' } });
+    const { salida } = await llamar(ctrl.getById, { params: { id: '5' } });
+    expect(salida.data.contrato_url).toMatch(/^\/api\/matriculas\/5\/doc\/contrato\?exp=\d+&sig=/);
+    expect(salida.data.documentos_formato).toEqual({ contrato: 'pdf' });
+    expect(salida.data.datos_admision).toEqual({ cv: '📎', ciudad: 'Valencia' });
+  });
 });
 
 // Cada uno, solo las de sus campus: antes, sabiendo el número, se abría o se
