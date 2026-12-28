@@ -44,7 +44,8 @@ export default function OlvideLaClave({ correoInicial = '' }: { correoInicial?: 
       <p className="text-xs text-center pt-1">
         <button
           type="button"
-          onClick={() => setAbierto(true)}
+          // El correo que ya se ha escrito arriba (el estado inicial se leyó vacío, al pintar).
+          onClick={() => { if (!email.trim()) setEmail(correoInicial); setAbierto(true); }}
           className="text-muted-foreground hover:text-foreground hover:underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-primary/40 rounded"
         >
           ¿Has olvidado tu contraseña?
