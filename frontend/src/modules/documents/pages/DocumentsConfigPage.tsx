@@ -240,9 +240,7 @@ export default function DocumentsConfigPage() {
                     const Icon = meta.Icon;
                     return (
                       <div key={`${r.projectId}-${r.type}`} className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-primary/10 text-primary">
-                          <Icon size={16} weight="duotone" />
-                        </div>
+                        <Icon size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                         <div className="min-w-0 flex-1">
                           <div className="text-xs text-muted-foreground">{meta.label}</div>
                           <div className="text-sm font-semibold tabular-nums">
@@ -264,9 +262,7 @@ export default function DocumentsConfigPage() {
                     );
                   })}
                   <div className="flex items-center gap-3 px-4 py-2.5 lg:px-6">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-success-soft text-success">
-                      <EnvelopeSimple size={16} weight="duotone" />
-                    </div>
+                    <EnvelopeSimple size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                     <div className="min-w-0 flex-1">
                       <div className="text-xs text-muted-foreground">Email automático</div>
                       <div className="text-xs text-tenue">
@@ -355,21 +351,21 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
   const goingDown = Number.isFinite(v) && row.next != null && v < row.next;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={onCancel}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onCancel}>
       <div
         role="dialog"
         aria-modal="true"
-        className="bg-card rounded-xl border border-border shadow-2xl w-full max-w-md"
+        className="bg-card rounded-lg border border-border w-full max-w-md"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <h2 className="font-semibold text-sm">Editar próximo {meta.label.toLowerCase().slice(0, -1)}</h2>
-          <button type="button" onClick={onCancel} aria-label="Cerrar"
-            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
+          <Button type="button" onClick={onCancel} aria-label="Cerrar"
+            variant="ghost" size="icon" className="h-7 w-7">
             <X size={16} />
-          </button>
+          </Button>
         </div>
-        <div className="p-5 space-y-4">
+        <div className="p-4 space-y-4">
           <div className="text-xs text-muted-foreground">
             Proyecto: <span className="font-medium text-foreground">{row.projectName}</span>
           </div>
@@ -405,24 +401,23 @@ function EditCounterDialog({ row, value, onChange, saving, onCancel, onSave }: E
             </div>
           )}
         </div>
-        <div className="flex justify-end gap-2 px-5 py-3 border-t border-border bg-muted/20">
-          <button
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-border bg-muted/20">
+          <Button
             type="button"
             onClick={onCancel}
             disabled={saving}
-            className="inline-flex items-center justify-center h-8 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
+            variant="outline"
           >
             Cancelar
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="inline-flex items-center justify-center gap-1.5 h-8 px-4 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50"
           >
             <Check size={14} />
             {saving ? 'Guardando…' : 'Guardar'}
-          </button>
+          </Button>
         </div>
       </div>
     </div>

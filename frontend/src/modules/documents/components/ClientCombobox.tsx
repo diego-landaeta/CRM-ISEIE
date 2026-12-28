@@ -102,7 +102,7 @@ export default function ClientCombobox({ projectId, value, onChange, onSelect, p
           onChange={(e) => { onChange(e.target.value); setOpen(true); }}
           onFocus={() => setOpen(true)}
           placeholder={placeholder}
-          className={inp + ' pr-9'}
+          className={inp + ' pr-8'}
           autoComplete="off"
         />
         {value ? (
@@ -120,7 +120,7 @@ export default function ClientCombobox({ projectId, value, onChange, onSelect, p
       </div>
 
       {open && value.length >= 2 && (
-        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-card border border-border rounded-md shadow-lg max-h-64 overflow-y-auto">
+        <div className="absolute z-50 top-full left-0 right-0 mt-1 bg-card border border-border rounded-md shadow-popover max-h-64 overflow-y-auto">
           {loading && results.length === 0 && (
             <div className="px-3 py-2 text-xs text-muted-foreground">Buscando…</div>
           )}
@@ -145,7 +145,7 @@ export default function ClientCombobox({ projectId, value, onChange, onSelect, p
                 </p>
               </div>
               {(c.status === 'convertido' || c.estado === 'convertido') && (
-                <span className="text-[11px] px-1.5 py-0.5 rounded bg-success-soft text-success-soft-foreground font-semibold flex-shrink-0">
+                <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-success-soft text-success-soft-foreground flex-shrink-0">
                   Cliente
                 </span>
               )}

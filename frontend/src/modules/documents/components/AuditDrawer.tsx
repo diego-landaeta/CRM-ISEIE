@@ -4,6 +4,7 @@ import {
   type Icon,
 } from '@phosphor-icons/react';
 import { documentsApi, type AuditEntry, type CrmDocument } from '../api/documents.api';
+import { Button } from '@/shared/components/ui/button';
 
 interface AuditDrawerProps {
   doc: CrmDocument;
@@ -60,29 +61,29 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
   }, [doc.id, projectId]);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
       <aside
         role="dialog"
         aria-modal="true"
         aria-labelledby="audit-title"
-        className="w-full max-w-md bg-card border-l border-border shadow-2xl flex flex-col h-full"
+        className="w-full max-w-md bg-card border-l border-border flex flex-col h-full"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-border">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border">
           <div className="min-w-0">
             <h2 id="audit-title" className="font-semibold text-sm">Historial de auditoría</h2>
             <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{doc.number}</p>
           </div>
-          <button
+          <Button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+            variant="ghost" size="icon" className="h-7 w-7"
           >
             <X size={16} />
-          </button>
+          </Button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-4 py-4">
           {error && (
             <div className="text-xs text-destructive bg-destructive-soft border border-destructive/30 rounded-md p-3">
               {error}
@@ -106,7 +107,7 @@ export default function AuditDrawer({ doc, projectId, onClose }: AuditDrawerProp
                 const meta = ACTION_META[e.action] || { label: e.action, Icon: FilePlus, color: 'text-muted-foreground bg-muted' };
                 const Icon = meta.Icon;
                 return (
-                  <li key={e.id} className="ml-5 relative">
+                  <li key={e.id} className="ml-6 relative">
                     <span className={`absolute -left-[33px] top-0 w-7 h-7 rounded-full flex items-center justify-center ${meta.color} ring-4 ring-card`}>
                       <Icon size={13} weight="duotone" />
                     </span>

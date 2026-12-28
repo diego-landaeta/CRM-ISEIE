@@ -8,6 +8,7 @@ import { getAccessToken } from '@/shared/api/client';
 import PreviewModal from './PreviewModal';
 import { downloadDoc } from '../lib/downloadDoc';
 import NaturalDatePicker from './NaturalDatePicker';
+import { Button } from '@/shared/components/ui/button';
 
 const inp = 'w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all';
 
@@ -149,9 +150,9 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
 
   return (
     <>
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)}>
       {/* Alumno */}
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-4">Datos del alumno</h3>
         <div className="grid grid-cols-3 gap-3">
           <div className="col-span-3">
@@ -200,7 +201,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
       </div>
 
       {/* Curso */}
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-4">Datos del curso</h3>
         <div className="grid grid-cols-2 gap-3">
           <div className="col-span-2">
@@ -261,7 +262,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
       </div>
 
       {/* Módulos */}
-      <div className="bg-card border border-border rounded-lg p-5">
+      <div className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-4">Plan de estudios — Módulos</h3>
         <div className="space-y-2">
           {fields.map((f, i) => (
@@ -281,12 +282,12 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
       </div>
 
       {/* Datos fijos ISEIE (colapsable) */}
-      <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="border-b border-border bg-card">
         <button
           type="button"
           onClick={() => setFixedDataOpen(o => !o)}
           aria-expanded={fixedDataOpen}
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="w-full flex items-center justify-between px-4 py-4 text-left lg:px-6 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <div>
             <h3 className="font-semibold text-sm">Datos fijos · ISEIE</h3>
@@ -295,7 +296,7 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
           <CaretDown size={14} className={`text-muted-foreground transition-transform ${fixedDataOpen ? 'rotate-180' : ''}`} />
         </button>
         {fixedDataOpen && (
-          <div className="grid grid-cols-2 gap-3 px-4 pb-4 pt-1 border-t border-border">
+          <div className="grid max-w-5xl grid-cols-2 gap-3 px-4 pb-4 pt-1 lg:px-6">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Modalidad</label>
               <input {...register('modalidad')} className={inp}/>
@@ -316,24 +317,23 @@ export default function CertificateForm({ onGenerated }: CertificateFormProps) {
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row justify-end gap-2 sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 sm:py-0 bg-background sm:bg-transparent border-t border-border sm:border-0">
-        <button
+      <div className="sticky bottom-0 flex flex-col justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:static sm:flex-row sm:border-0 lg:px-6">
+        <Button
           type="button"
           onClick={handlePreview}
           disabled={previewing || loading}
-          className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          variant="outline"
         >
           <Eye size={16} />
           {previewing ? 'Generando…' : 'Vista previa'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
           disabled={loading || previewing}
-          className="inline-flex items-center justify-center gap-2 h-9 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Download size={16} />
           {loading ? 'Generando PDF…' : 'Generar Certificado PDF'}
-        </button>
+        </Button>
       </div>
     </form>
 

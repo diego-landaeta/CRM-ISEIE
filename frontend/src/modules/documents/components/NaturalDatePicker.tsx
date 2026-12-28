@@ -6,6 +6,7 @@
 //     formato natural es-ES.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
 
 interface NaturalDatePickerProps {
   value: string;
@@ -109,23 +110,23 @@ export default function NaturalDatePicker({
       </div>
 
       {open && (
-        <div role="dialog" className="absolute z-50 mt-1 right-0 w-72 max-w-[calc(100vw-1.5rem)] bg-card border border-border rounded-lg shadow-xl p-3">
+        <div role="dialog" className="absolute z-50 mt-1 right-0 w-72 max-w-[calc(100vw-1.5rem)] bg-card border border-border rounded-lg shadow-popover p-3">
           <div className="flex items-center justify-between mb-2">
-            <button
+            <Button
               type="button"
               onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
-              className="p-1.5 rounded hover:bg-muted transition-colors"
+              variant="ghost" size="icon" className="h-7 w-7"
               aria-label="Mes anterior"
-            ><CaretLeft size={14} /></button>
+            ><CaretLeft size={14} /></Button>
             <div className="text-sm font-semibold tabular-nums">
               {MONTHS_TITLE[cursor.getMonth()]} {cursor.getFullYear()}
             </div>
-            <button
+            <Button
               type="button"
               onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
-              className="p-1.5 rounded hover:bg-muted transition-colors"
+              variant="ghost" size="icon" className="h-7 w-7"
               aria-label="Mes siguiente"
-            ><CaretRight size={14} /></button>
+            ><CaretRight size={14} /></Button>
           </div>
 
           <div className="grid grid-cols-7 gap-0.5 mb-1">

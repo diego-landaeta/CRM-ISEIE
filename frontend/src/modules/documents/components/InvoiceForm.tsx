@@ -14,6 +14,7 @@ import PreviewModal from './PreviewModal';
 import { downloadDoc } from '../lib/downloadDoc';
 import DatePickerInput from './DatePickerInput';
 import { hoyEnMadrid } from '@/shared/lib/fechas';
+import { Button } from '@/shared/components/ui/button';
 
 const inp = 'w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all';
 
@@ -306,9 +307,9 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
 
   return (
     <>
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+    <form onSubmit={handleSubmit(onSubmit)}>
       {/* Numero de factura (peek + override) */}
-      <section className="border-b border-border pb-4 flex items-center justify-between gap-4">
+      <section className="border-b border-border px-4 py-4 lg:px-6 flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
           <label className="text-xs text-muted-foreground mb-1 block">Número de factura</label>
           <div className="flex items-center gap-2">
@@ -341,7 +342,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Tipo de factura */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-3">Tipo de factura</h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {TIPO_OPTIONS.map((t) => {
@@ -368,7 +369,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Cliente — render condicional según tipo */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <div className="flex items-end justify-between gap-3 mb-4">
           <div>
             <h3 className="font-semibold text-sm">
@@ -505,16 +506,16 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Líneas */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <div className="flex items-center justify-between mb-4">
           <h3 className="font-semibold text-sm">Conceptos</h3>
-          <button
+          <Button
             type="button"
             onClick={() => append({ descripcion: '', cantidad: 1, precio: '' })}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs text-primary font-semibold hover:bg-primary/5 transition-colors border border-primary/30 hover:border-primary/50"
+            variant="outline" className="text-primary border-primary/30 hover:border-primary/50"
           >
             <Plus size={13} /> Añadir línea
-          </button>
+          </Button>
         </div>
 
         {/* Desktop header */}
@@ -579,7 +580,7 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
         </div>
 
         {/* Footer: IVA toggle (izq) + totales compactos (der) */}
-        <div className="mt-5 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-5 gap-4 items-start">
+        <div className="mt-4 pt-4 border-t border-border grid grid-cols-1 sm:grid-cols-5 gap-4 items-start">
           <div className="sm:col-span-3 space-y-2">
             <label className="flex items-start gap-2 cursor-pointer text-xs">
               <input
@@ -625,24 +626,24 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Notas / IBAN */}
-      <section className="bg-card border border-border rounded-lg p-5">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 [&>*]:max-w-5xl">
         <h3 className="font-semibold text-sm mb-3">Notas / Datos bancarios</h3>
         <p className="text-xs text-muted-foreground mb-2">Aparecerá al pie de la factura. Se guarda como predeterminado.</p>
         <textarea
           {...register('notas')}
           rows={3}
           className={inp + ' h-auto py-2 font-mono text-xs'}
-          placeholder="IBAN: ES12 1234 5678 9012 3456 7890&#10;Beneficiario: ...&#10;Concepto: ..."
+          placeholder="IBAN: ES12 1234 5678 9012 3456 7890&#10;Beneficiario: …&#10;Concepto: …"
         />
       </section>
 
       {/* Datos del emisor (colapsable — ISEIE) */}
-      <section className="bg-card border border-border rounded-lg overflow-hidden">
+      <section className="border-b border-border bg-card">
         <button
           type="button"
           onClick={() => setEmisorOpen(o => !o)}
           aria-expanded={emisorOpen ? true : undefined}
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="w-full flex items-center justify-between px-4 py-4 text-left lg:px-6 hover:bg-muted/30 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <div>
             <h3 className="font-semibold text-sm">Datos del emisor · ISEIE</h3>
@@ -651,24 +652,24 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
           <CaretDown size={14} className={`text-muted-foreground transition-transform ${emisorOpen ? 'rotate-180' : ''}`} />
         </button>
         {emisorOpen && (
-          <div className="border-t border-border px-4 py-4 space-y-3">
+          <div className="max-w-5xl space-y-3 px-4 pb-4 lg:px-6">
             <div className="flex justify-end gap-1.5">
-              <button
+              <Button
                 type="button"
                 onClick={handleSaveDefaults}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-[11px] font-medium border border-border bg-card hover:bg-muted transition-colors focus:outline-none focus:ring-2 focus:ring-primary/40"
+                variant="outline"
                 title="Guardar como predeterminado"
               >
                 <FloppyDisk size={12} /> Guardar
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => { resetDefaults(); toast({ title: 'Defaults restaurados' }); }}
-                className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-[11px] font-medium border border-border bg-card hover:bg-muted transition-colors text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                variant="outline"
                 title="Restaurar"
               >
                 <ArrowCounterClockwise size={12} /> Reset
-              </button>
+              </Button>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -693,24 +694,23 @@ export default function InvoiceForm({ onGenerated, initialValues }: InvoiceFormP
       </section>
 
       {/* Acciones */}
-      <div className="flex flex-col sm:flex-row justify-end gap-2 sticky bottom-0 -mx-4 sm:mx-0 px-4 sm:px-0 py-3 sm:py-0 bg-background sm:bg-transparent border-t border-border sm:border-0">
-        <button
+      <div className="sticky bottom-0 flex flex-col justify-end gap-2 border-t border-border bg-background px-4 py-3 sm:static sm:flex-row sm:border-0 lg:px-6">
+        <Button
           type="button"
           onClick={handlePreview}
           disabled={previewing || loading}
-          className="inline-flex items-center justify-center gap-2 h-9 px-4 rounded-md border border-border bg-card text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          variant="outline"
         >
           <Eye size={16} />
           {previewing ? 'Generando…' : 'Vista previa'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="submit"
           disabled={loading || previewing}
-          className="inline-flex items-center justify-center gap-2 h-9 px-6 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <Download size={16} />
           {loading ? 'Generando PDF…' : 'Generar Factura'}
-        </button>
+        </Button>
       </div>
     </form>
 
