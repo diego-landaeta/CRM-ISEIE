@@ -48,6 +48,22 @@ describe('Guardar cuotas', () => {
   });
 });
 
+describe('Si el plan no se puede leer', () => {
+  const conversion = { id: 7, importe_total: 900, importe_pagado: 0, metodo_pago: 'fraccionado' };
+  it.each([['la red falla', () => Promise.reject(new Error('caído'))], ['el servidor dice que no', () => Promise.resolve({ success: false })]])(
+    '%s: lo dice y no deja crear otro encima', async (_, responde) => {
+      api.listInstallments.mockImplementationOnce(responde)
+        .mockResolvedValue({ success: true, data: [{ id: 1, numero: 1, importe_previsto: 900, fecha_vencimiento: '2027-01-15', fecha_cobro: null }] });
+      render(<InstallmentsDialog conversion={conversion} onClose={vi.fn()} onSaved={vi.fn()} />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('No se han podido cargar las cuotas');
+      expect(screen.queryByRole('button', { name: /Guardar cuotas/ })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+      expect(await screen.findByText('Cuotas programadas:')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(api.generateInstallments).not.toHaveBeenCalled();
+    });
+});
+
 describe('Cuentas por cobrar', () => {
   const vacio = { success: true, data: { items: [], gestoras: [], resumen: { total_pendiente: 0, total_vencido: 0, count: 0, count_vencidas: 0 } } };
   it('si la carga falla lo dice, sin «Nada por cobrar» ni ceros, y deja reintentar', async () => {
