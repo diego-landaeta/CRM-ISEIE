@@ -190,7 +190,7 @@ export async function exportWasapi(req, res, next) {
       email: l.email,
       telefono: l.telefono,
       status: l.status,
-      producto_nombre: l.producto_nombre, // el nombre del curso que trae findAll (producto_interes ya no existe)
+      producto_nombre: l.producto_interes, // `findAll` devuelve ahí el nombre del curso
     }));
 
     // Filtros aplicados POST-query (sobre el resultado, antes de generar CSV).

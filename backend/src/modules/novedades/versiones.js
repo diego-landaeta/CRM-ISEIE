@@ -13,6 +13,39 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.30",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.30",
+    "intro": "El contrato firmado del alumno ya se ve en su solicitud, y el fichero para Wasapi vuelve a salir con el curso.",
+    "grupos": [
+      {
+        "titulo": "Solicitud de admisión",
+        "items": [
+          {
+            "titulo": "El contrato firmado, en la ficha",
+            "texto": "En «Solicitud de admisión», al abrir una solicitud de un máster o diplomado, el contrato firmado sale junto al DNI, el título y la firma. Pulsa encima para verlo o en «Abrir aparte» para descargarlo. Se monta al abrirlo, con los datos del alumno y su firma. También están los que ya habían llegado. Los cursos no llevan contrato.",
+            "captura": "contrato.jpg",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/matriculas",
+            "boton": "Ir a Solicitud de admisión"
+          }
+        ]
+      },
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "Exportar para Wasapi, con el curso",
+            "texto": "Las columnas del curso salían vacías en todas las filas. Ahora cada prospecto sale con el suyo. Si descargaste un fichero estos días, vuelve a bajarlo. Quien no tiene curso apuntado en su ficha sigue saliendo en blanco.",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.29",
     "fecha": "2026-12-28",
     "titulo": "Versión 3.1.29",
