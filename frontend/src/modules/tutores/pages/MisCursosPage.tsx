@@ -11,6 +11,8 @@ import { Pantalla, BLOQUES_PLANOS } from '@/shared/components/ui/Seccion';
 import { FranjaCifras, CifraFranja } from '@/shared/components/ui/FranjaCifras';
 import LoQueFactura from '../components/LoQueFactura';
 import EmptyState from '@/shared/components/ui/EmptyState';
+// El recorrido guiado de la pantalla (#619, tanda I).
+import VerRecorrido from '@/shared/components/ui/VerRecorrido';
 import {
   tutoresApi, type Colaboracion, type ResumenComision, type ComisionReal, type CursoFicha,
 } from '../api/tutores.api';
@@ -213,7 +215,8 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
       {incrustada ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 lg:px-6">
           <p className="text-sm text-muted-foreground">Lo que te corresponde por lo que se ha cobrado de tus formaciones</p>
-          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
+          <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+            data-recorrido="miscursos-mes" aria-label="Mes"
             className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
         </div>
       ) : (
@@ -221,30 +224,36 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           title="Mis cursos"
           subtitle="Lo que te corresponde por lo que se ha cobrado de tus formaciones"
           actions={(
-            <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Mes"
-              className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
+            <div className="flex items-center gap-2">
+              <VerRecorrido id="mis-cursos" listo={!cargando} />
+              <input type="month" value={periodo} onChange={(e) => setPeriodo(e.target.value)}
+                data-recorrido="miscursos-mes" aria-label="Mes"
+                className="h-8 px-2 rounded-[7px] border border-border bg-card text-sm" />
+            </div>
           )}
         />
       )}
 
       {/* Las tres cifras en la franja de borde a borde (pasada 3). */}
+      <div data-recorrido="miscursos-cifras">
       <FranjaCifras etiqueta="Lo que te corresponde">
         <CifraFranja titulo="Pendiente de cobro" cifra={euros(pendiente)} tono={pendiente > 0 ? 'aviso' : 'neutro'} />
         <CifraFranja titulo="Ya pagado este mes" cifra={euros(pagado)} />
         <CifraFranja titulo="Total acumulado" cifra={euros(totalHistorico)} />
       </FranjaCifras>
+      </div>
 
       {/* La cuenta que tiene que hacer para facturar. Estaba solo en la pantalla
           de quien paga, que es justo quien no la necesita. Diego, 14/09: «el
           tutor debe ver ese cuadro de él y sus recaudos». */}
       {/* Con el mes ya pagado dice «Todo pagado» en vez de no enseñar nada,
           que parecia un fallo: le paso a Sara en septiembre (Diego, 13/10). */}
-      <div className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
+      <div data-recorrido="miscursos-facturar" className={`${BLOQUES_PLANOS} [&>*:empty]:hidden`}>
         <LoQueFactura base={pendiente} titulo="Lo que tienes que facturar" comisiones={comisiones} />
       </div>
 
       {/* Las dos gráficas lado a lado, sin cajas, separadas por una línea. */}
-      <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-2 [&>div]:px-4 [&>div]:py-5 lg:[&>div]:px-6 [&>div]:border-border max-lg:[&>div+div]:border-t lg:[&>div+div]:border-l">
+      <div data-recorrido="miscursos-graficas" className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-2 [&>div]:px-4 [&>div]:py-5 lg:[&>div]:px-6 [&>div]:border-border max-lg:[&>div+div]:border-t lg:[&>div+div]:border-l">
         <div>
           <p className="text-sm font-medium">Cómo va mes a mes</p>
           <p className="text-xs text-muted-foreground mb-3">Lo que te ha correspondido en cada mes</p>
@@ -312,7 +321,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
 
       <div className="grid grid-cols-1 border-b border-border bg-card lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         {/* Mis cursos: la lista. Pulsar uno abre su ficha al lado. */}
-        <div className="overflow-hidden border-b border-border lg:border-b-0 lg:border-r">
+        <div data-recorrido="miscursos-lista" className="overflow-hidden border-b border-border lg:border-b-0 lg:border-r">
           <div className="px-4 py-3 border-b border-border lg:px-6">
             <span className="text-sm font-semibold">
               {cargando ? 'cargando…' : `Mis cursos · ${cursos.length}`}
@@ -431,7 +440,7 @@ function MisCursosContenido({ incrustada = false }: { incrustada?: boolean }) {
           Cada cobro de sus cursos, con lo que le correspondio. Va DESPUES de
           las graficas a proposito: primero el resumen, y quien quiera
           comprobarlo tiene aqui el detalle, cobro a cobro. */}
-      <section aria-label="Historial de ventas" className="border-b border-border bg-card overflow-hidden">
+      <section data-recorrido="miscursos-historial" aria-label="Historial de ventas" className="border-b border-border bg-card overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:px-6">
           <h2 className="text-sm font-semibold">Historial de ventas</h2>
           <p className="text-xs text-muted-foreground flex-1">

@@ -14,7 +14,7 @@ export const paisesPorSubdominio = z.record(
 
 export const createProjectSchema = z.object({
   nombre: z.string().min(1).max(200),
-  slug: z.string().regex(/^[a-z0-9-]+$/, 'Slug solo minusculas, numeros y guiones').min(1).max(100),
+  slug: z.string().regex(/^[a-z0-9-]+$/, 'Slug solo minúsculas, números y guiones').min(1).max(100),
   type: z.enum(['crm', 'ia']).default('crm'),
   emoji: z.string().max(10).optional().nullable(),
   meta_account_id: z.string().max(100).optional().nullable(),
