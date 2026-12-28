@@ -11,7 +11,7 @@ import { consultasApi, haceCuanto, type Metricas, type MediaMediana, type FilaRa
 import ConsultasNav, { useQuienSoy, VistaMiasTodas, mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 // El recorrido guiado de la pantalla (#941, tanda E).
 import VerRecorrido from '@/shared/components/ui/VerRecorrido';
-import EntreFechas from '@/shared/components/ui/EntreFechas';
+import SelectorPeriodo from '@/shared/components/ui/SelectorPeriodo';
 
 /*
   Métricas de las consultas (#189, sección 7 de la especificación). La
@@ -140,10 +140,8 @@ export default function MetricasConsultasPage() {
           {esTutor && esAdmin && <div data-recorrido="consultas-metricas-vista"><VistaMiasTodas vista={vista} onChange={(v) => { setVista(v); setTutorId(null); }} textoMias="Las mías" /></div>}
 
           <div data-recorrido="consultas-metricas-filtros" className="flex flex-wrap items-center gap-2">
-            <EntreFechas desde={desde} hasta={hasta} acotar
-              onDesde={setDesde}
-              onHasta={setHasta}
-              idDesde="metricas-desde" idHasta="metricas-hasta" />
+            <SelectorPeriodo id="metricas" valor={{ from: desde, to: hasta }}
+              alElegir={(r) => { setDesde(r.from); setHasta(r.to); }} />
             {deTodos && (
               <Select<number | null> ariaLabel="Tutor" value={tutorId} onChange={setTutorId} className="w-56"
                 options={[{ value: null, label: 'Todos los tutores' }, ...tutores.map((t) => ({ value: t.id, label: t.nombre }))]} />
