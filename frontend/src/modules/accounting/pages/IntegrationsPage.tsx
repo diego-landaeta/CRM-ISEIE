@@ -1100,7 +1100,11 @@ function PaypalCard({ projectId }: { projectId: number }) {
 // comprueba que el correo de cada tutor es usuario del campus.
 function MoodleCard({ projectId, alCambiar }: { projectId: number; alCambiar: () => void }) {
   // El plugin del CRM: en /staging y en local, o si el servidor lo tiene aprobado (#517).
-  const pluginMoodle = usePluginMoodle();
+  // El estado del plugin solo lo da el servidor a quien gestiona las consultas: a quien solo mira
+  // las integraciones no se le pide (daba 403) ni se le manda a un botón que no tiene.
+  const { can } = usePermission();
+  const pluginEncendido = usePluginMoodle();
+  const pluginMoodle = pluginEncendido && can('consultas.gestionar');
   const [data, setData] = useState<Integration | null>(null);
   const [loading, setLoading] = useState(true);
   const [showHelp, setShowHelp] = useState(false);
