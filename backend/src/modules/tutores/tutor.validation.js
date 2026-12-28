@@ -16,7 +16,7 @@ export const supervisionMiCampusSchema = supervisionTutorSchema.extend({
 
 export const altaTutorSchema = z.object({
   nombre: z.string().min(2, 'El nombre es obligatorio'),
-  email: z.string().email('Correo no valido'),
+  email: z.string().email('Correo no válido'),
   projectIds: z.array(z.number().int()).min(1, 'Elige al menos un proyecto'),
   // Opcional. Si viene, se le pone esa contraseña y entra ya; si no, se le
   // manda el correo de siempre con el enlace para ponersela el.
@@ -49,7 +49,7 @@ export const perfilSchema = z.object({
   // Y es la CREDENCIAL: al cambiarlo, quien lo tuviera deja de poder entrar con
   // el viejo. Por eso viene acompañado de `reenviarEnlace`, para mandarle el
   // correo con el enlace de contraseña a la direccion nueva.
-  email: z.string().email('Correo no valido').optional().nullable(),
+  email: z.string().email('Correo no válido').optional().nullable(),
   reenviarEnlace: z.boolean().optional(),
 });
 
