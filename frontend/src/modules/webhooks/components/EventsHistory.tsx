@@ -79,7 +79,7 @@ export default function EventsHistory({ webhookId }: { webhookId: number }) {
                   </Td>
                   <Td className="text-muted-foreground">{e.source}</Td>
                   <Td><Badge variant={ESTADOS[e.status]?.tono || 'secondary'}>{ESTADOS[e.status]?.texto || e.status}</Badge></Td>
-                  <Td>
+                  <Td className="py-1.5">
                     {e.result_id ? (
                       // La ficha del prospecto tiene su dirección; la solicitud de admisión no,
                       // y se lleva a la lista (su «/:id» daba «Página no encontrada»).

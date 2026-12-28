@@ -5,6 +5,7 @@ import { Seccion } from '@/shared/components/ui/Seccion';
 import usePermission from '@/shared/hooks/usePermission';
 import { toast } from '@/shared/hooks/useToast';
 import { tareasProgramadasApi, type Modulo, type OrigenModulo } from '../api/tareasProgramadas.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Los módulos (#1276, segunda parte): cada uno con su interruptor, una frase
@@ -129,7 +130,7 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                     </div>
                     <label className="inline-flex items-center gap-2 text-xs">
                       <span title={m.origen === 'servidor' ? `${m.variable} en el .env` : undefined}
-                        className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-xs font-medium ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                        className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${m.origen === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                         {ORIGEN[m.origen]}
                       </span>
                       <span className="font-medium">{m.encendido ? 'Encendido' : 'Apagado'}</span>
@@ -137,9 +138,9 @@ export default function ModulosSeccion({ modulos, grupos, puedeCambiar, onCambio
                         disabled={!puedeEste(m) || guardando || (!!m.solo_apagar && !m.encendido)}
                         onChange={(e) => setPendiente({ m, encendido: e.target.checked })} />
                       {m.origen === 'pantalla' && puedeEste(m) && (
-                        <button type="button" onClick={() => setPendiente({ m, encendido: null })}
+                        <Button type="button" onClick={() => setPendiente({ m, encendido: null })}
                           title="Que vuelva a mandar el servidor" aria-label={`${m.titulo}: que vuelva a mandar el servidor`}
-                          className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+                          variant="ghost" size="icon" className="h-7 w-7"><ArrowCounterClockwise size={12} /></Button>
                       )}
                     </label>
                   </div>

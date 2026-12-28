@@ -14,6 +14,7 @@ import {
   type Conector, type TipoConector, type DestinoConector, type AlcanceConector, type Campus,
 } from '../api/connectors.api';
 import GuiaConector from './GuiaConector';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * El primer paso de «Nuevo conector»: cuál. Diego, 29/09: «es mejor que
@@ -167,10 +168,10 @@ export default function DialogoConector({
       titulo={(
         <span className="flex items-center gap-2">
           {esAlta && tipo && (
-            <button type="button" onClick={() => elegirTipo(null)} aria-label="Elegir otro tipo" title="Elegir otro tipo"
-              className="-ml-1 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Button type="button" onClick={() => elegirTipo(null)} aria-label="Elegir otro tipo" title="Elegir otro tipo"
+              variant="ghost" size="icon" className="h-7 w-7 -ml-1">
               <ArrowLeft size={15} />
-            </button>
+            </Button>
           )}
           {!tipo ? 'Nuevo conector' : `${esAlta ? 'Nuevo' : 'Editar'} · ${nombreDelTipo(tipo)}`}
         </span>
@@ -237,7 +238,7 @@ export default function DialogoConector({
             value={etiqueta}
             onChange={(e) => setEtiqueta(e.target.value)}
             placeholder="Tienda de Psiko Aprende"
-            className={inputClass}
+            className={cn(inputClass, 'h-9')}
           />
         </Field>
 
@@ -278,7 +279,7 @@ export default function DialogoConector({
                 autoComplete="off"
                 // Una dirección o una clave se leen carácter a carácter: un
                 // ck_ de un c k _ mal copiado no se ve en tipografía normal.
-                className={cn(inputClass, 'font-mono')}
+                className={cn(inputClass, 'h-9 font-mono')}
               />
             </Field>
           ))}

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Power, Ear, EarSlash, Trash, GraduationCap, Users, ArrowRight } from '@phosphor-icons/react';
 import type { Icon as PhosphorIcon } from '@phosphor-icons/react';
 import type { Webhook, WebhookDestination } from '../lib/types';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 
 interface DestMeta { Icon: PhosphorIcon; label: string; }
 
@@ -44,15 +44,15 @@ export default function WebhookCard({ webhook, onToggleActive, onToggleListen, o
       <div className="min-w-0 flex-1 basis-full sm:basis-auto">
         <div className="flex items-center gap-2 flex-wrap">
           <h3 className="text-sm font-medium">{webhook.nombre}</h3>
-          <span className="inline-flex h-[20px] items-center gap-1 rounded-[6px] bg-primary/10 px-1.5 text-[11px] font-medium text-primary">
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-info-soft text-info-soft-foreground">
             <DestIcon size={10} weight="bold" aria-hidden="true" /> {dest.label}
           </span>
           {webhook.awaiting_sample && (
-            <span className="inline-flex h-[20px] items-center gap-1 rounded-[6px] bg-warning-soft px-1.5 text-[11px] font-medium text-warning-soft-foreground animate-pulse">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-warning-soft text-warning-soft-foreground">
               Escuchando
             </span>
           )}
-          {!webhook.active && <span className="inline-flex h-[20px] items-center rounded-[6px] bg-muted px-1.5 text-[11px] font-medium">Inactivo</span>}
+          {!webhook.active && <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted">Inactivo</span>}
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">
           {/* Los que crearon algo; los rechazados están en el historial de su ficha. */}
@@ -95,14 +95,14 @@ export default function WebhookCard({ webhook, onToggleActive, onToggleListen, o
         Detalle <ArrowRight size={12} weight="bold" />
       </Link>
 
-      {puedeBorrar && <button
+      {puedeBorrar && <Button
         onClick={() => onDelete(webhook)}
-        className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-destructive hover:bg-destructive-soft"
+        variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:bg-destructive-soft"
         title="Eliminar webhook"
         aria-label={`Eliminar ${webhook.nombre}`}
       >
         <Trash size={14} />
-      </button>}
+      </Button>}
     </div>
   );
 }

@@ -75,7 +75,7 @@ async function tarjetaMoodle() {
   const titulo = await screen.findByText('Campus (Moodle)');
   await waitFor(() => expect(api.get).toHaveBeenCalledWith('/integrations/moodle?projectId=3'));
   // La tarjeta entera: el contenedor con borde que tiene el título.
-  return titulo.closest('.rounded-lg');
+  return titulo.closest('[data-testid="integracion-moodle"]');
 }
 
 describe('#925 · el tutorial del campus', () => {

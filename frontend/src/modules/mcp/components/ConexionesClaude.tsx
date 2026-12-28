@@ -11,6 +11,8 @@ import ParaQuien from '@/modules/connectors/components/ParaQuien';
 import DialogoConexionClaude from './DialogoConexionClaude';
 import UrlParaClaude from './UrlParaClaude';
 import EstadoCodigoUrl from './EstadoCodigoUrl';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Las conexiones de Claude, en Conexión → MCP.
@@ -117,7 +119,7 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
   const enOtroAmbito = cargando ? [] : (todasSusUrls || []).filter((u) => !visibles.has(u.id));
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
+    <div>
       <div className="pb-3 border-b border-border flex flex-wrap items-center gap-2">
         <div className="flex-1 min-w-[200px]">
           <h2 className="font-semibold text-sm">Conexiones de Claude</h2>
@@ -125,14 +127,14 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
             {ambito} · para quién es cada una, quién la creó y quién tiene su URL
           </p>
         </div>
-        <button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar"
-          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50">
+        <Button type="button" onClick={cargar} disabled={cargando} aria-label="Actualizar"
+          variant="ghost">
           <ArrowClockwise size={14} className={cargando ? 'animate-spin' : ''} />
-        </button>
-        <button type="button" onClick={() => setEditando(null)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90">
+        </Button>
+        <Button type="button" onClick={() => setEditando(null)}
+          className="hover:opacity-90">
           <Plus size={14} weight="bold" /> Nueva conexión con Claude
-        </button>
+        </Button>
       </div>
 
       {enOtroAmbito.length > 0 && (
@@ -153,43 +155,43 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
           description="Una conexión da a cada persona una URL para Claude acotada a un campus, a una empresa entera o, si eres super admin, a todo el sistema." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm [&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
-            <thead className="border-b border-border">
-              <tr className="text-xs text-muted-foreground">
-                <th className="text-left font-medium px-4 py-2.5">Conexión</th>
-                <th className="text-left font-medium px-4 py-2.5">Para quién</th>
-                <th className="text-left font-medium px-4 py-2.5">Creada por</th>
-                <th className="text-left font-medium px-4 py-2.5">Con URL</th>
-                <th className="text-left font-medium px-4 py-2.5">Último uso</th>
-                <th className="text-left font-medium px-4 py-2.5">Tu URL</th>
-                <th className="px-4 py-2.5"></th>
+          <Tabla envolver={false} className="[&_td:first-child]:pl-0 [&_th:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th:last-child]:pr-0">
+            <thead>
+              <tr>
+                <Th>Conexión</Th>
+                <Th>Para quién</Th>
+                <Th>Creada por</Th>
+                <Th>Con URL</Th>
+                <Th>Último uso</Th>
+                <Th>Tu URL</Th>
+                <Th></Th>
               </tr>
             </thead>
             <tbody>
               {conexiones.map((c) => (
-                <tr key={c.id} className={`border-b border-border last:border-0 ${c.active ? '' : 'opacity-60'}`}>
-                  <td className="px-4 py-3">
+                <Fila key={c.id} className={`${c.active ? '' : 'opacity-60'}`}>
+                  <Td className="py-1.5">
                     <p className="font-semibold">{c.label}</p>
                     {!c.active && <p className="text-xs text-muted-foreground">Apagada: sus URLs no traen nada</p>}
-                  </td>
-                  <td className="px-4 py-3"><ParaQuien c={c} /></td>
-                  <td className="px-4 py-3">
+                  </Td>
+                  <Td><ParaQuien c={c} /></Td>
+                  <Td className="py-1.5">
                     <p>{c.creado_por || '—'}</p>
                     <p className="text-xs text-muted-foreground">{fecha(c.created_at)}</p>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
+                  </Td>
+                  <Td className="text-muted-foreground" title={(c.con_url || []).join(', ') || undefined}>
                     {c.personas_con_url
                       ? <>{c.personas_con_url} · <span className="text-xs">{(c.con_url || []).slice(0, 3).join(', ')}{(c.con_url || []).length > 3 ? '…' : ''}</span></>
                       : 'Nadie'}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">{fecha(c.ultimo_uso_claude)}</td>
-                  <td className="px-4 py-3">
+                  </Td>
+                  <Td className="text-muted-foreground">{fecha(c.ultimo_uso_claude)}</Td>
+                  <Td className="py-1.5">
                     <div className="flex items-center gap-2">
                       {c.mcp_mio && <code className="text-xs text-muted-foreground">{c.mcp_mio.prefijo}…</code>}
-                      <button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
-                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[7px] px-2 text-xs font-medium text-primary hover:bg-muted disabled:opacity-50">
+                      <Button type="button" onClick={() => urlNueva(c)} disabled={!c.active}
+                        variant="ghost" size="sm" className="shrink-0 text-primary">
                         <Robot size={12} /> {c.mcp_mio ? 'URL nueva' : 'Sacar mi URL'}
-                      </button>
+                      </Button>
                     </div>
                     {/* Los dos tiempos de la URL (#192 y #194, Diego 05/10). */}
                     {c.mcp_mio && (
@@ -201,25 +203,25 @@ export default function ConexionesClaude({ onCambio, todasSusUrls, urlsSueltas =
                         {c.mcp_mio.vivo && c.active && <EstadoCodigoUrl codigo={c.mcp_mio.codigo} tokenId={c.mcp_mio.id} onCambio={recargarTodo} />}
                       </div>
                     )}
-                  </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  </Td>
+                  <Td numero>
                     {c.puede_tocar && (
                       <>
-                        <button type="button" title="Editar" aria-label={`Editar ${c.label}`} onClick={() => setEditando(c)}
-                          className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+                        <Button type="button" title="Editar" aria-label={`Editar ${c.label}`} onClick={() => setEditando(c)}
+                          variant="ghost" size="icon" className="h-7 w-7">
                           <PencilSimple size={15} />
-                        </button>
-                        <button type="button" title="Borrar" aria-label={`Borrar ${c.label}`} onClick={() => borrar(c)}
-                        className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-muted">
+                        </Button>
+                        <Button type="button" title="Borrar" aria-label={`Borrar ${c.label}`} onClick={() => borrar(c)}
+                        variant="ghost" size="icon" className="h-7 w-7 hover:text-destructive">
                           <Trash size={15} />
-                        </button>
+                        </Button>
                       </>
                     )}
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import client from '@/shared/api/client';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 
 /**
  * PANEL DE CONEXIONES (Diego, 04/12/2026: «el panel de conexiones e integraciones
@@ -258,12 +259,12 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
   const grupos = agrupar ? agrupar(campus) : [{ id: null, nombre: '', campus }];
   const conEmpresas = grupos.some((g) => g.id !== null);
   const fila = (c: Campus) => (
-    <tr key={c.id} className="border-b border-border last:border-0">
-      <th scope="row" className={`${conEmpresas ? 'pl-8' : 'pl-4'} pr-3 py-2 text-left font-medium whitespace-nowrap`}>{c.nombre}</th>
+    <Fila key={c.id}>
+      <Th scope="row" className="h-10 border-b border-border/60 text-sm font-medium text-foreground first:pl-0">{c.nombre}</Th>
       {defs.map((def) => {
         const e = estadoEnCampus(def, c, disponibles);
         return (
-          <td key={def.clave} className="px-2 py-2">
+          <Td key={def.clave}>
             {e === null ? <span className="text-muted-foreground">—</span>
               : e === 'apagado' ? <Pastilla estado="apagado" compacta />
                 : (
@@ -273,10 +274,10 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
                     <Pastilla estado={e} compacta />
                   </button>
                 )}
-          </td>
+          </Td>
         );
       })}
-    </tr>
+    </Fila>
   );
   return (
     <div className="overflow-hidden border-y border-border" data-testid="tabla-conexiones">
@@ -285,22 +286,22 @@ function TablaDeCampus({ campus, defs, disponibles, alElegir, agrupar }: {
         <p className="text-xs text-muted-foreground mt-0.5">Pulsa un estado para abrir ese campus justo en esa conexión.</p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm" aria-label="Conexiones de cada campus">
+        <Tabla envolver={false} aria-label="Conexiones de cada campus">
           <thead>
-            <tr className="text-left text-xs text-muted-foreground border-b border-border">
-              <th className="pl-4 pr-3 py-2 font-semibold">Campus</th>
-              {defs.map((d) => <th key={d.clave} className="px-2 py-2 font-semibold whitespace-nowrap">{d.nombre}</th>)}
+            <tr>
+              <Th className="first:pl-0">Campus</Th>
+              {defs.map((d) => <Th key={d.clave}>{d.nombre}</Th>)}
             </tr>
           </thead>
           {conEmpresas ? grupos.map((g) => (
             <tbody key={g.id ?? 'sin'}>
               <tr className="bg-muted/40 border-b border-border">
-                <th scope="colgroup" colSpan={defs.length + 1} className="px-4 py-1.5 text-left text-xs font-semibold text-muted-foreground">{g.nombre}</th>
+                <Th scope="colgroup" className="text-xs font-medium text-muted-foreground first:pl-0" colSpan={defs.length + 1}>{g.nombre}</Th>
               </tr>
               {g.campus.map(fila)}
             </tbody>
           )) : <tbody>{campus.map(fila)}</tbody>}
-        </table>
+        </Tabla>
       </div>
     </div>
   );

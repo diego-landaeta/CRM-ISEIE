@@ -289,7 +289,7 @@ export default function MakeWebhookDetailPage() {
                     <option value="">— elegir —</option>
                     {detectedKeys.map(k => <option key={k} value={k}>{k}</option>)}
                   </select>
-                  <button onClick={() => { const m = { ...mapping }; delete m[crmField]; setMapping(m); }} aria-label={`Quitar ${known?.label || crmField}`} className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-destructive"><X size={12} /></button>
+                  <Button onClick={() => { const m = { ...mapping }; delete m[crmField]; setMapping(m); }} aria-label={`Quitar ${known?.label || crmField}`} variant="ghost" size="icon" className="h-7 w-7 hover:text-destructive"><X size={12} /></Button>
                 </div>
               );
             })}

@@ -30,7 +30,7 @@ export default function ConsultasDisponibles({ herramientas, verMoodle }: { herr
   return (
     // Rediseño CRM#1441: un bloque de borde a borde que se despliega.
     <details className="group border-b border-border bg-card" data-testid="consultas-disponibles">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 transition-colors hover:bg-muted/40 lg:px-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 transition-colors hover:bg-muted/40 lg:px-6">
         <span className="text-sm font-semibold">Consultas disponibles</span>
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           {herramientas.length} consultas en {grupos.length} apartados

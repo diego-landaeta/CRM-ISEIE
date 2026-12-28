@@ -32,6 +32,9 @@ import {
   ArrowSquareOut, FloppyDisk, PlugsConnected, Trash, Question, GraduationCap,
   LinkSimple, MinusCircle, Copy,
 } from '@phosphor-icons/react';
+import { Button } from '@/shared/components/ui/button';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────
 type Provider = 'stripe' | 'brevo' | 'moodle' | 'paypal' | 'stripe_links';
@@ -336,19 +339,17 @@ function StripeCard({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-indigo-soft text-indigo-soft-foreground flex items-center justify-center flex-shrink-0">
-          <CreditCard size={22} weight="duotone" />
-        </div>
+    <div>
+      <div className="flex items-start gap-3">
+        <CreditCard size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1">
-          <h3 className="font-semibold text-base">Stripe</h3>
+          <h3 className="font-semibold text-sm">Stripe</h3>
           <p className="text-xs text-muted-foreground">Los cobros entran <strong>por consulta</strong>: con el access token guardado, el CRM le pregunta a Stripe cada cinco minutos. Stripe no tiene que avisar de nada.</p>
         </div>
         <StatusPill data={data} />
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="mt-4 max-w-4xl space-y-4">
         <button onClick={() => setShowHelp((v) => !v)}
           className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
           <Question size={12} weight="bold" /> {showHelp ? 'Ocultar tutorial' : 'Cómo sacar el access token de Stripe'}
@@ -434,7 +435,7 @@ function StripeCard({ projectId }: { projectId: number }) {
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={data?.has_secret ? 'Sin cambios' : 'rk_live_… (recomendado) o sk_test_…'}
-              className="w-full h-9 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono"
+              className={cn(inputClass, 'h-9 px-3 pl-3 pr-10 font-mono')}
             />
             <button type="button" onClick={() => setShowKey((v) => !v)}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
@@ -464,8 +465,8 @@ function StripeCard({ projectId }: { projectId: number }) {
           <input
             value={webhookSecret}
             onChange={(e) => setWebhookSecret(e.target.value)}
-            placeholder="whsec_..."
-            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono"
+            placeholder="whsec_…"
+            className={cn(inputClass, 'h-9 px-3 font-mono')}
           />
           <p className="text-xs text-muted-foreground mt-1.5">
             Sin este secreto <strong>el webhook se rechaza</strong>: sin él no hay forma de
@@ -498,24 +499,23 @@ function StripeCard({ projectId }: { projectId: number }) {
         <EstadoDeLaSincronizacion projectId={projectId} />
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <button onClick={save} disabled={saving}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <Button onClick={save} disabled={saving}>
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-          <button onClick={test} disabled={testing || !data?.has_secret}
+          </Button>
+          <Button onClick={test} disabled={testing || !data?.has_secret}
             title={!data?.has_secret ? 'Guarda primero el access token' : 'Probar conexión con Stripe'}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            variant="outline">
             <PlugsConnected size={14} weight="bold" /> {testing ? 'Probando…' : 'Probar conexión'}
-          </button>
+          </Button>
           {data?.has_secret && (
-            <button onClick={clear}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+            <Button onClick={clear}
+              variant="outline" className="text-destructive hover:bg-destructive-soft ml-auto">
               <Trash size={14} weight="bold" /> Eliminar
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {loading && <div className="px-5 py-3 text-xs text-muted-foreground border-t border-border">Cargando…</div>}
+      {loading && <div className="mt-3 text-xs text-muted-foreground">Cargando…</div>}
     </div>
   );
 }
@@ -612,13 +612,11 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
     ?? ((data?.config_public as unknown as { permisos?: Permisos | null } | undefined)?.permisos || null);
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
-          <LinkSimple size={22} weight="duotone" />
-        </div>
+    <div>
+      <div className="flex items-start gap-3">
+        <LinkSimple size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-base flex flex-wrap items-center gap-2">
+          <h3 className="font-semibold text-sm flex flex-wrap items-center gap-2">
             Links de pago
             {SOLO_EN_PRUEBAS && (
               <EtiquetaEnPruebas />
@@ -632,7 +630,7 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
         <StatusPill data={data} />
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="mt-4 max-w-4xl space-y-4">
         <div className="rounded-md border border-border bg-muted/30 p-3 text-xs space-y-2">
           <p className="font-semibold">Qué permisos tiene que llevar la clave restringida</p>
           <p className="text-muted-foreground">
@@ -681,7 +679,7 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
               autoComplete="off"
               disabled={!puedeEditar}
               placeholder={data?.has_secret ? 'Sin cambios' : 'rk_test_… (primero en modo test)'}
-              className="w-full h-9 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono disabled:opacity-60"
+              className={cn(inputClass, 'h-9 px-3 pl-3 pr-10 font-mono disabled:opacity-60')}
             />
             <button type="button" onClick={() => setShowKey((v) => !v)} aria-label={showKey ? 'Ocultar la clave' : 'Ver la clave'}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
@@ -704,25 +702,24 @@ function StripeLinksCard({ projectId }: { projectId: number }) {
         <TestStatus data={data} />
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <button onClick={save} disabled={saving || !puedeEditar}
-            title={!puedeEditar ? 'Hace falta «Configurar integraciones»' : undefined}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <Button onClick={save} disabled={saving || !puedeEditar}
+            title={!puedeEditar ? 'Hace falta «Configurar integraciones»' : undefined}>
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-          <button onClick={test} disabled={testing || !data?.has_secret || !puedeEditar}
+          </Button>
+          <Button onClick={test} disabled={testing || !data?.has_secret || !puedeEditar}
             title={!data?.has_secret ? 'Guarda primero la clave' : 'Probar la clave con Stripe (solo lee)'}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            variant="outline">
             <PlugsConnected size={14} weight="bold" /> {testing ? 'Probando…' : 'Probar conexión'}
-          </button>
+          </Button>
           {data?.has_secret && puedeEditar && (
-            <button onClick={clear}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+            <Button onClick={clear}
+              variant="outline" className="text-destructive hover:bg-destructive-soft ml-auto">
               <Trash size={14} weight="bold" /> Quitar
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {loading && <div className="px-5 py-3 text-xs text-muted-foreground border-t border-border">Cargando…</div>}
+      {loading && <div className="mt-3 text-xs text-muted-foreground">Cargando…</div>}
     </div>
   );
 }
@@ -809,19 +806,17 @@ function BrevoCard({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-success-soft text-success-soft-foreground flex items-center justify-center flex-shrink-0">
-          <EnvelopeSimple size={22} weight="duotone" />
-        </div>
+    <div>
+      <div className="flex items-start gap-3">
+        <EnvelopeSimple size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1">
-          <h3 className="font-semibold text-base">Brevo (Sendinblue)</h3>
+          <h3 className="font-semibold text-sm">Brevo (Sendinblue)</h3>
           <p className="text-xs text-muted-foreground">Enviar correos transaccionales: lead asignado, recordatorios, confirmación de pago.</p>
         </div>
         <StatusPill data={data} />
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="mt-4 max-w-4xl space-y-4">
         <button onClick={() => setShowHelp((v) => !v)}
           className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
           <Question size={12} weight="bold" /> {showHelp ? 'Ocultar tutorial' : 'Cómo obtener mi API key de Brevo'}
@@ -832,7 +827,7 @@ function BrevoCard({ projectId }: { projectId: number }) {
             <ol className="list-decimal list-inside space-y-1 pl-1 text-muted-foreground">
               <li>Entra a <a href="https://app.brevo.com/settings/keys/api" target="_blank" rel="noopener noreferrer" className="text-primary inline-flex items-center gap-0.5 hover:underline">app.brevo.com/settings/keys/api <ArrowSquareOut size={10} weight="bold" /></a></li>
               <li>Pulsa <strong>"Generar una nueva clave API"</strong>. Ponle un nombre que reconozcas (ej. "CRM ISEIH").</li>
-              <li>Copia la clave generada (empieza por <code className="px-1 rounded bg-card">xkeysib-...</code>) y pégala abajo. <strong>Solo se muestra una vez.</strong></li>
+              <li>Copia la clave generada (empieza por <code className="px-1 rounded bg-card">xkeysib-…</code>) y pégala abajo. <strong>Solo se muestra una vez.</strong></li>
               <li>Rellena <strong>From email</strong> con un correo verificado en tu cuenta Brevo (ej. <code className="px-1 rounded bg-card">noreply@iseih.com</code>). Para verificarlo, ve a Senders → Add domain.</li>
               <li>Rellena <strong>From name</strong> con el nombre que verán los destinatarios (ej. "ISEIH" o "CRM ISEIH").</li>
               <li>Guarda y pulsa <strong>"Probar conexión"</strong>. Si la cuenta responde, la API key es válida.</li>
@@ -852,8 +847,8 @@ function BrevoCard({ projectId }: { projectId: number }) {
               type={showKey ? 'text' : 'password'}
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder={data?.has_secret ? 'Sin cambios' : 'xkeysib-...'}
-              className="w-full h-9 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono"
+              placeholder={data?.has_secret ? 'Sin cambios' : 'xkeysib-…'}
+              className={cn(inputClass, 'h-9 px-3 pl-3 pr-10 font-mono')}
             />
             <button type="button" onClick={() => setShowKey((v) => !v)}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
@@ -867,37 +862,36 @@ function BrevoCard({ projectId }: { projectId: number }) {
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">From email *</label>
             <input type="email" value={fromEmail} onChange={(e) => setFromEmail(e.target.value)}
               placeholder="noreply@iseih.com"
-              className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
+              className={cn(inputClass, 'h-9 px-3')} />
           </div>
           <div>
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">From name</label>
             <input value={fromName} onChange={(e) => setFromName(e.target.value)}
               placeholder="ISEIH"
-              className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
+              className={cn(inputClass, 'h-9 px-3')} />
           </div>
         </div>
 
         <TestStatus data={data} />
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <button onClick={save} disabled={saving}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <Button onClick={save} disabled={saving}>
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-          <button onClick={test} disabled={testing || !data?.has_secret}
+          </Button>
+          <Button onClick={test} disabled={testing || !data?.has_secret}
             title={!data?.has_secret ? 'Guarda primero la API key' : 'Probar conexión con Brevo'}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            variant="outline">
             <PlugsConnected size={14} weight="bold" /> {testing ? 'Probando…' : 'Probar conexión'}
-          </button>
+          </Button>
           {data?.has_secret && (
-            <button onClick={clear}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+            <Button onClick={clear}
+              variant="outline" className="text-destructive hover:bg-destructive-soft ml-auto">
               <Trash size={14} weight="bold" /> Eliminar
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {loading && <div className="px-5 py-3 text-xs text-muted-foreground border-t border-border">Cargando…</div>}
+      {loading && <div className="mt-3 text-xs text-muted-foreground">Cargando…</div>}
     </div>
   );
 }
@@ -1000,19 +994,17 @@ function PaypalCard({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <CreditCard size={22} weight="duotone" />
-        </div>
+    <div>
+      <div className="flex items-start gap-3">
+        <CreditCard size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1">
-          <h3 className="font-semibold text-base flex items-center gap-2">PayPal</h3>
+          <h3 className="font-semibold text-sm flex items-center gap-2">PayPal</h3>
           <p className="text-xs text-muted-foreground">Los cobros de la cuenta PayPal Business de este campus entran solos en su venta (por el correo del cliente o la referencia «venta-N»).</p>
         </div>
         <StatusPill data={data} />
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="mt-4 max-w-4xl space-y-4">
         <button onClick={() => setShowHelp((v) => !v)}
           className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
           <Question size={12} weight="bold" /> {showHelp ? 'Ocultar tutorial' : 'Cómo sacar las credenciales de PayPal'}
@@ -1041,12 +1033,12 @@ function PaypalCard({ projectId }: { projectId: number }) {
           <div>
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">Client ID *</label>
             <input value={clientId} onChange={(e) => setClientId(e.target.value)}
-              className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono" />
+              className={cn(inputClass, 'h-9 px-3 font-mono')} />
           </div>
           <div>
             <label className="text-xs font-semibold text-muted-foreground mb-1 block">Modo</label>
             <select value={modo} onChange={(e) => setModo(e.target.value === 'sandbox' ? 'sandbox' : 'live')}
-              className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm">
+              className={cn(inputClass, 'h-9 px-3')}>
               <option value="live">Live (cobros de verdad)</option>
               <option value="sandbox">Sandbox (pruebas de PayPal)</option>
             </select>
@@ -1059,7 +1051,7 @@ function PaypalCard({ projectId }: { projectId: number }) {
           <div className="relative">
             <input type={showKey ? 'text' : 'password'} value={secret} onChange={(e) => setSecret(e.target.value)}
               placeholder={data?.has_secret ? 'Sin cambios' : 'El Secret de la aplicación REST'}
-              className="w-full h-9 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono" />
+              className={cn(inputClass, 'h-9 px-3 pl-3 pr-10 font-mono')} />
             <button type="button" onClick={() => setShowKey((v) => !v)}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
               {showKey ? <EyeSlash size={14} /> : <Eye size={14} />}
@@ -1069,30 +1061,29 @@ function PaypalCard({ projectId }: { projectId: number }) {
         <div>
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">Webhook ID (opcional)</label>
           <input value={webhookId} onChange={(e) => setWebhookId(e.target.value)} placeholder="Sin webhook: solo el sondeo"
-            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm font-mono" />
+            className={cn(inputClass, 'h-9 px-3 font-mono')} />
         </div>
 
         <TestStatus data={data} />
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <button onClick={save} disabled={saving || !clientId.trim() || (!data?.has_secret && !secret.trim())}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <Button onClick={save} disabled={saving || !clientId.trim() || (!data?.has_secret && !secret.trim())}>
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-          <button onClick={test} disabled={testing || !data?.has_secret}
+          </Button>
+          <Button onClick={test} disabled={testing || !data?.has_secret}
             title={!data?.has_secret ? 'Guarda primero las credenciales' : 'Probar conexión con PayPal'}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            variant="outline">
             <PlugsConnected size={14} weight="bold" /> {testing ? 'Probando…' : 'Probar conexión'}
-          </button>
+          </Button>
           {data?.has_secret && (
-            <button onClick={clear}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+            <Button onClick={clear}
+              variant="outline" className="text-destructive hover:bg-destructive-soft ml-auto">
               <Trash size={14} weight="bold" /> Eliminar
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {loading && <div className="px-5 py-3 text-xs text-muted-foreground border-t border-border">Cargando…</div>}
+      {loading && <div className="mt-3 text-xs text-muted-foreground">Cargando…</div>}
     </div>
   );
 }
@@ -1196,19 +1187,17 @@ function MoodleCard({ projectId }: { projectId: number }) {
   }
 
   return (
-    <div className="bg-card border border-border rounded-lg overflow-hidden">
-      <div className="px-5 py-4 border-b border-border flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-info-soft text-info-soft-foreground flex items-center justify-center flex-shrink-0">
-          <GraduationCap size={22} weight="duotone" />
-        </div>
+    <div>
+      <div className="flex items-start gap-3">
+        <GraduationCap size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="flex-1">
-          <h3 className="font-semibold text-base">Campus (Moodle)</h3>
+          <h3 className="font-semibold text-sm">Campus (Moodle)</h3>
           <p className="text-xs text-muted-foreground">Consultas de alumnos: comprobar que cada tutor es usuario del campus de este proyecto.</p>
         </div>
         <StatusPill data={data} aviso={faltas.length > 0} sinConexion={!!rechazo} />
       </div>
 
-      <div className="p-5 space-y-4">
+      <div className="mt-4 max-w-4xl space-y-4">
         {rechazo && <TokenRechazado rechazo={rechazo} conPlugin={pluginMoodle} verTutorial={() => setShowHelp(true)} />}
         {/* Lo fácil primero: con el plugin, instalar y pegar un código (#406). En producción,
             solo con PLUGIN_MOODLE_EN_PRODUCCION=1 en el servidor (`shared/lib/pluginMoodle`). */}
@@ -1252,7 +1241,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
           <label htmlFor={`moodle-url-${projectId}`} className="text-xs font-semibold text-muted-foreground mb-1 block">Dirección del campus *</label>
           <input id={`moodle-url-${projectId}`} value={url} onChange={(e) => setUrl(e.target.value)} autoComplete="off"
             placeholder="https://iseie.com/campus"
-            className="w-full h-9 px-3 rounded-md border border-border bg-card text-sm" />
+            className={cn(inputClass, 'h-9 px-3')} />
         </div>
 
         <div>
@@ -1267,7 +1256,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
               onChange={(e) => setToken(e.target.value)}
               autoComplete="off"
               placeholder={data?.has_secret ? 'Sin cambios' : 'El token del servicio web'}
-              className="w-full h-9 pl-3 pr-10 rounded-md border border-border bg-card text-sm font-mono"
+              className={cn(inputClass, 'h-9 px-3 pl-3 pr-10 font-mono')}
             />
             <button type="button" onClick={() => setShowKey((v) => !v)} aria-label={showKey ? 'Ocultar el token' : 'Ver el token'}
               className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground">
@@ -1304,24 +1293,23 @@ function MoodleCard({ projectId }: { projectId: number }) {
         )}
 
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-          <button onClick={save} disabled={saving}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+          <Button onClick={save} disabled={saving}>
             <FloppyDisk size={14} weight="bold" /> {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-          <button onClick={test} disabled={testing || !data?.has_secret}
+          </Button>
+          <Button onClick={test} disabled={testing || !data?.has_secret}
             title={!data?.has_secret ? 'Guarda primero el token' : 'Probar la conexión con el campus'}
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted disabled:opacity-50">
+            variant="outline">
             <PlugsConnected size={14} weight="bold" /> {testing ? 'Probando…' : 'Probar conexión'}
-          </button>
+          </Button>
           {data?.has_secret && (
-            <button onClick={clear}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-destructive/30 bg-card text-sm font-semibold text-destructive hover:bg-destructive-soft ml-auto">
+            <Button onClick={clear}
+              variant="outline" className="text-destructive hover:bg-destructive-soft ml-auto">
               <Trash size={14} weight="bold" /> Quitar
-            </button>
+            </Button>
           )}
         </div>
       </div>
-      {loading && <div className="px-5 py-3 text-xs text-muted-foreground border-t border-border">Cargando…</div>}
+      {loading && <div className="mt-3 text-xs text-muted-foreground">Cargando…</div>}
     </div>
   );
 }
@@ -1413,12 +1401,12 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
           </p>
         </div>
         {conectado ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-1 text-[11px] font-semibold text-success-soft-foreground">
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-success-soft text-success-soft-foreground">
             <CheckCircle size={12} weight="fill" aria-hidden />
             {estado.ultimo_aviso_at ? `Conectado · último aviso ${fmt(estado.ultimo_aviso_at)}` : 'Conectado · sin mensajes todavía'}
           </span>
         ) : (
-          <span className="rounded-full bg-muted px-2 py-1 text-[11px] font-semibold text-muted-foreground">Sin conectar</span>
+          <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">Sin conectar</span>
         )}
       </div>
       {conectado && pendiente && (
@@ -1451,11 +1439,11 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
           </ol>
           <div className="flex items-start gap-2">
             <code className="min-w-0 flex-1 break-all rounded border border-border bg-card px-2 py-1.5 text-[11px] leading-5" data-testid="codigo-de-conexion">{codigo.codigo}</code>
-            <button type="button"
+            <Button type="button"
               onClick={() => navigator.clipboard?.writeText(codigo.codigo).then(() => toast({ title: 'Código copiado' }), () => {})}
-              className="inline-flex h-8 shrink-0 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary/90">
+              className="shrink-0">
               Copiar
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
             Sirve una vez y caduca el {fmt(codigo.expira_at)}. Esta pantalla avisa sola cuando el campus se conecte.
@@ -1463,15 +1451,14 @@ function PluginDelCrm({ projectId, alConectar }: { projectId: number; alConectar
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={generar} disabled={trabajando}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+          <Button type="button" onClick={generar} disabled={trabajando}>
             <PlugsConnected size={14} weight="bold" aria-hidden /> {conectado ? 'Volver a conectar' : 'Conectar campus'}
-          </button>
+          </Button>
           {conectado && (
-            <button type="button" onClick={apagar} disabled={trabajando}
-              className="inline-flex h-8 items-center rounded-md border border-destructive/30 bg-card px-3 text-sm font-semibold text-destructive hover:bg-destructive-soft disabled:opacity-50">
+            <Button type="button" onClick={apagar} disabled={trabajando}
+              variant="outline" className="text-destructive hover:bg-destructive-soft">
               Desconectar
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -1557,33 +1544,33 @@ function TokenRechazado({ rechazo, conPlugin, verTutorial }: { rechazo: RechazoD
 // faltan funciones. No es verde: «Mi campus» o las notas saldrían vacías.
 function StatusPill({ data, aviso = false, sinConexion = false }: { data: Integration | null; aviso?: boolean; sinConexion?: boolean }) {
   if (!data?.has_secret) return (
-    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-muted text-muted-foreground">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
       Sin configurar
     </span>
   );
   // CRM#1253: lo último que sabemos es que el campus no acepta el token, pase lo que pase con la última prueba.
   if (sinConexion) return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground whitespace-nowrap">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-destructive-soft text-destructive-soft-foreground">
       <WarningCircle size={10} weight="fill" /> Sin conexión: el token no vale
     </span>
   );
   if (data.last_test_status === 'success' && aviso) return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-warning-soft text-warning-soft-foreground whitespace-nowrap">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-warning-soft text-warning-soft-foreground">
       <WarningCircle size={10} weight="fill" /> Faltan funciones
     </span>
   );
   if (data.last_test_status === 'success') return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-success-soft text-success-soft-foreground">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-success-soft text-success-soft-foreground">
       <CheckCircle size={10} weight="fill" /> Conectado
     </span>
   );
   if (data.last_test_status === 'error') return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-full bg-destructive-soft text-destructive-soft-foreground">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium gap-1 bg-destructive-soft text-destructive-soft-foreground">
       <WarningCircle size={10} weight="fill" /> Error
     </span>
   );
   return (
-    <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-info-soft text-info-soft-foreground">
+    <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-info-soft text-info-soft-foreground">
       Guardado · sin probar
     </span>
   );
@@ -1600,7 +1587,7 @@ function TestStatus({ data, aviso = false }: { data: Integration | null; aviso?:
         {ok && !aviso ? <CheckCircle size={12} weight="fill" /> : <WarningCircle size={12} weight="fill" />}
         <strong>Último test:</strong> <span>{fmt(data.last_test_at)}</span>
       </div>
-      <p className="mt-0.5 ml-5 break-words">{data.last_test_message || '(sin mensaje)'}</p>
+      <p className="mt-0.5 ml-6 break-words">{data.last_test_message || '(sin mensaje)'}</p>
     </div>
   );
 }

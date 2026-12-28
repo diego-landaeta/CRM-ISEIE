@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Plus, PlugsConnected, ArrowClockwise, Trash, PencilSimple,
-  CheckCircle, XCircle, WarningCircle, Clock, MagicWand, DownloadSimple,
+  CheckCircle, XCircle, WarningCircle, Clock, ArrowsLeftRight, DownloadSimple,
   Question, ArrowSquareOut, ShoppingBag, Robot,
 } from '@phosphor-icons/react';
 import { Link } from 'react-router-dom';
@@ -328,16 +328,14 @@ export default function ConnectorsPage() {
           {conectores.map((c) => (
             <div key={c.id} className="space-y-2.5 px-4 py-3 lg:px-6">
               <div className="flex items-start gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[7px] bg-muted">
-                  <PlugsConnected size={16} weight="duotone" className="text-muted-foreground" />
-                </div>
+                <PlugsConnected size={20} className="mt-0.5 flex-shrink-0 text-muted-foreground" aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="truncate text-sm font-semibold">{c.label}</h3>
                     {/* De quién es: todo el sistema, una empresa entera o un campus. */}
                     {(c.alcance !== 'campus' || variosCampus) && <ParaQuien c={c} />}
                     {!c.active && (
-                      <span className="inline-flex h-[22px] items-center rounded-[6px] bg-muted px-2 text-xs font-medium text-muted-foreground">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium bg-muted text-muted-foreground">
                         Apagado
                       </span>
                     )}
@@ -355,22 +353,22 @@ export default function ConnectorsPage() {
                 </div>
                 {c.puede_tocar !== false && (
                   <div className="flex items-center gap-1 shrink-0">
-                    <button type="button" title="Editar" onClick={() => setEditando(c)}
-                      className="rounded-[7px] p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+                    <Button type="button" title="Editar" onClick={() => setEditando(c)}
+                      variant="ghost" size="icon" className="h-7 w-7">
                       <PencilSimple size={15} />
-                    </button>
-                    <button type="button" title="Borrar" onClick={() => borrar(c)}
-                      className="rounded-[7px] p-1.5 text-muted-foreground hover:bg-destructive-soft hover:text-destructive">
+                    </Button>
+                    <Button type="button" title="Borrar" onClick={() => borrar(c)}
+                      variant="ghost" size="icon" className="h-7 w-7 hover:bg-destructive-soft hover:text-destructive">
                       <Trash size={15} />
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pl-11">
+              <div className="flex flex-wrap items-center justify-between gap-2 pl-8">
                 <Estado c={c} />
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button variant="outline" size="sm" onClick={() => setMapeando(c)}>
-                    <MagicWand size={12} /> Probar y mapear
+                    <ArrowsLeftRight size={12} /> Probar y mapear
                   </Button>
                   <Button size="sm" onClick={() => importar(c)} disabled={importando === c.id}>
                     <DownloadSimple size={12} /> {importando === c.id ? 'Importando…' : 'Importar'}

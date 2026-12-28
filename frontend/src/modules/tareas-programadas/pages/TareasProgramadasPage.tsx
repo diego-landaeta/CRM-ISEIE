@@ -22,7 +22,7 @@ const ORIGEN: Record<Origen, string> = { pantalla: 'del CRM', servidor: 'del ser
 function Procedencia({ o, variable }: { o: Origen; variable?: string | null }) {
   return (
     <span title={o === 'servidor' && variable ? `Fijado en el servidor: ${variable} en el .env` : undefined}
-      className={`inline-flex h-[22px] items-center whitespace-nowrap rounded-[6px] px-2 text-xs font-medium ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+      className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${o === 'pantalla' ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
       {o === 'servidor' ? 'Fijado en el servidor' : ORIGEN[o]}
     </span>
   );
@@ -125,8 +125,8 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               disabled={!puedeCambiar || guardando}
               onChange={(e) => enviar({ apagada: !e.target.checked }, e.target.checked ? 'Tarea encendida' : 'Tarea apagada')} />
             {t.apagada.origen === 'pantalla' && puedeCambiar && (
-              <button type="button" onClick={() => enviar({ apagada: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
-                className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+              <Button type="button" onClick={() => enviar({ apagada: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
+                variant="ghost" size="icon" className="h-7 w-7"><ArrowCounterClockwise size={12} /></Button>
             )}
           </label>
 
@@ -147,8 +147,8 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
               </span>
             )}
             {t.cada.origen === 'pantalla' && puedeCambiar && (
-              <button type="button" onClick={() => enviar({ cada_minutos: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
-                className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+              <Button type="button" onClick={() => enviar({ cada_minutos: null }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
+                variant="ghost" size="icon" className="h-7 w-7"><ArrowCounterClockwise size={12} /></Button>
             )}
           </div>
 
@@ -164,8 +164,8 @@ function Fila({ t, puedeCambiar, onCambio }: { t: TareaProgramada; puedeCambiar:
                 h
               </label>
               {h.origen === 'pantalla' && puedeCambiar && (
-                <button type="button" onClick={() => enviar({ horas: { [h.variable]: null } }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
-                  className="rounded-[6px] p-1 text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowCounterClockwise size={12} /></button>
+                <Button type="button" onClick={() => enviar({ horas: { [h.variable]: null } }, 'Devuelta al servidor')} title="Que vuelva a mandar el servidor"
+                  variant="ghost" size="icon" className="h-7 w-7"><ArrowCounterClockwise size={12} /></Button>
               )}
             </div>
           ))}

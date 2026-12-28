@@ -9,12 +9,14 @@ import client from '@/shared/api/client';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { toast } from '@/shared/hooks/useToast';
-import { buttonVariants } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 import PasoAPaso, { Ruta } from '@/shared/components/ui/PasoAPaso';
 import ListenModePanel from '../components/ListenModePanel';
 import PayloadMapper from '../components/PayloadMapper';
 import EventsHistory from '../components/EventsHistory';
 import type { Webhook, WebhookDestination, WebhookFieldMapping } from '../lib/types';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 
 const ConfirmDialog = lazy(() => import('@/shared/components/ui/ConfirmDialog'));
 
@@ -163,7 +165,7 @@ export default function WebhookDetailPage() {
     return (
       <Pantalla>
         <PageHeader title="Webhook no encontrado" />
-        <p className="px-4 py-5 lg:px-6"><Link to="/conexion/webhooks/prospectos" className="text-sm text-primary hover:underline">← Volver a webhooks</Link></p>
+        <p className="px-4 py-4 lg:px-6"><Link to="/conexion/webhooks/prospectos" className="text-sm text-primary hover:underline">← Volver a webhooks</Link></p>
       </Pantalla>
     );
   }
@@ -209,13 +211,13 @@ export default function WebhookDetailPage() {
               aria-label="Guardar"
               className={buttonVariants()}
             >
-              <FloppyDisk size={14} /> <span className="hidden sm:inline">{saving ? 'Guardando...' : 'Guardar'}</span>
+              <FloppyDisk size={14} /> <span className="hidden sm:inline">{saving ? 'Guardando…' : 'Guardar'}</span>
             </button>
           </div>
         }
       />
 
-      <div className="border-b border-border bg-card px-4 py-5 lg:px-6">
+      <div className="border-b border-border bg-card px-4 py-4 lg:px-6">
       <PasoAPaso
         id="webhook-prospectos"
         abiertoAlEmpezar={!webhook.submissions_count}
@@ -231,14 +233,14 @@ export default function WebhookDetailPage() {
       />
       </div>
 
-      <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 space-y-3">
         <h3 className="text-sm font-semibold">Datos básicos</h3>
         <label className="block">
           <span className="text-xs font-medium text-muted-foreground">Nombre interno</span>
           <input
             value={webhook.nombre}
             onChange={(e) => patch({ nombre: e.target.value })}
-            className="mt-1 w-full max-w-xl h-9 px-3 rounded-[7px] border border-border bg-card text-sm"
+            className={cn(inputClass, 'h-9 px-3 mt-1 max-w-xl')}
           />
         </label>
 
@@ -270,13 +272,13 @@ export default function WebhookDetailPage() {
       </section>
 
       {url && (
-        <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+        <section className="border-b border-border bg-card px-4 py-4 lg:px-6 space-y-3">
           <h3 className="text-sm font-semibold">Endpoint del webhook (JSON)</h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{url}</code>
-            <button onClick={() => copy(url)} className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Copiar URL">
+            <Button onClick={() => copy(url)} variant="ghost" size="icon" aria-label="Copiar URL">
               <Copy size={14} />
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
             Método: <strong>POST</strong> · Content-Type: <strong>application/json</strong> · Para Elementor → Form → Webhook, Make/Zapier, código custom, etc.
@@ -285,24 +287,24 @@ export default function WebhookDetailPage() {
             <summary className="cursor-pointer font-medium text-muted-foreground">Ejemplo curl</summary>
             <div className="mt-2 flex gap-2">
               <pre className="flex-1 p-2.5 bg-muted/40 rounded overflow-x-auto whitespace-pre text-[11px]">{curlExample}</pre>
-              <button onClick={() => copy(curlExample)} className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground self-start" aria-label="Copiar curl">
+              <Button onClick={() => copy(curlExample)} variant="ghost" size="icon" className="self-start" aria-label="Copiar curl">
                 <Copy size={14} />
-              </button>
+              </Button>
             </div>
           </details>
         </section>
       )}
 
       {mailhookUrl && (
-        <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+        <section className="border-b border-border bg-card px-4 py-4 lg:px-6 space-y-3">
           <h3 className="text-sm font-semibold flex items-center gap-2">
             Endpoint del mailhook (email entrante)
           </h3>
           <div className="flex gap-2">
             <code className="flex-1 p-2.5 bg-muted/40 rounded text-xs overflow-x-auto break-all">{mailhookUrl}</code>
-            <button onClick={() => copy(mailhookUrl)} className="h-8 w-8 inline-flex items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Copiar URL mailhook">
+            <Button onClick={() => copy(mailhookUrl)} variant="ghost" size="icon" aria-label="Copiar URL mailhook">
               <Copy size={14} />
-            </button>
+            </Button>
           </div>
           <p className="text-xs text-muted-foreground">
             Para cuando el formulario solo envía <strong>email</strong> (Elementor sin webhook, Contact Form 7, WPForms…).
@@ -313,7 +315,7 @@ export default function WebhookDetailPage() {
             <div className="mt-3 space-y-3 pl-2">
               <div>
                 <p className="font-medium text-foreground">A) Cloudflare Email Routing (gratis)</p>
-                <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
+                <ol className="list-decimal pl-6 mt-1 space-y-1 text-muted-foreground">
                   <li>En Cloudflare → tu dominio → Email Routing → Routes</li>
                   <li>Crea una dirección: <code className="bg-muted/40 px-1 rounded break-all">leads-{webhook.embed_id?.slice(4, 12)}@tudominio.com</code></li>
                   <li>Acción: <strong>Send to a Worker</strong>. Worker hace <code className="bg-muted/40 px-1 rounded break-all">fetch(POST a este URL con el email parseado como JSON)</code></li>
@@ -322,7 +324,7 @@ export default function WebhookDetailPage() {
               </div>
               <div>
                 <p className="font-medium text-foreground">B) Brevo Inbound Webhook</p>
-                <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
+                <ol className="list-decimal pl-6 mt-1 space-y-1 text-muted-foreground">
                   <li>Brevo Dashboard → Transactional → Settings → Inbound Parsing</li>
                   <li>Webhook URL: <code className="bg-muted/40 px-1 rounded break-all">{mailhookUrl}</code></li>
                   <li>Configura tu MX record para apuntar al subdominio que te da Brevo</li>
@@ -330,7 +332,7 @@ export default function WebhookDetailPage() {
               </div>
               <div>
                 <p className="font-medium text-foreground">C) Mailgun Routes</p>
-                <ol className="list-decimal pl-5 mt-1 space-y-1 text-muted-foreground">
+                <ol className="list-decimal pl-6 mt-1 space-y-1 text-muted-foreground">
                   <li>Mailgun → Routes → Create Route</li>
                   <li>Action: <code className="bg-muted/40 px-1 rounded break-all">forward("{mailhookUrl}")</code></li>
                   <li>Apunta tu MX al subdominio Mailgun</li>
@@ -345,7 +347,7 @@ export default function WebhookDetailPage() {
         </section>
       )}
 
-      <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+      <section className="border-b border-border bg-card px-4 py-4 lg:px-6 space-y-3">
         <ListenModePanel
           webhookId={webhook.id}
           listening={listening}
@@ -355,7 +357,7 @@ export default function WebhookDetailPage() {
       </section>
 
       {samplePayload && (
-        <section className="border-b border-border bg-card px-4 py-5 lg:px-6 space-y-3">
+        <section className="border-b border-border bg-card px-4 py-4 lg:px-6 space-y-3">
           <h3 className="text-sm font-semibold">Mapeo de campos</h3>
           <PayloadMapper
             payload={samplePayload}
@@ -374,12 +376,12 @@ export default function WebhookDetailPage() {
       </div>
 
       <section className="flex justify-end px-4 py-4 lg:px-6">
-        <button
+        <Button
           onClick={remove}
-          className="flex items-center gap-1 h-8 px-2.5 rounded-[7px] text-sm font-medium text-destructive hover:bg-destructive-soft transition-colors"
+          variant="ghost" className="text-destructive hover:bg-destructive-soft"
         >
           <Trash size={13} /> Eliminar webhook
-        </button>
+        </Button>
       </section>
 
       <Suspense fallback={null}>

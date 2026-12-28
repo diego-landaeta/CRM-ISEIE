@@ -5,6 +5,8 @@ import { toast } from '@/shared/hooks/useToast';
 import { mcpApi, type McpActividad, type McpFiltrosActividad } from '../api/mcp.api';
 import { nombreDelCliente } from '../lib/cliente';
 import EntreFechas from '@/shared/components/ui/EntreFechas';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Conexión → MCP → Actividad (#195): quién consultó qué con Claude, cuándo, con
@@ -57,9 +59,9 @@ export default function ActividadMcp() {
           <h2 className="text-sm font-semibold">Actividad</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">Cada consulta que se ha hecho al CRM desde Claude: quién, qué, cuándo, desde dónde y con qué resultado.</p>
         </div>
-        <button onClick={cargar} aria-label="Recargar" className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground">
+        <Button onClick={cargar} aria-label="Recargar" variant="ghost" size="icon">
           <ArrowClockwise size={14} weight="bold" />
-        </button>
+        </Button>
       </div>
       <div className="border-b border-border/60 px-4 py-2.5 lg:px-6">
         <div className="flex flex-wrap items-center gap-2">
@@ -92,41 +94,41 @@ export default function ActividadMcp() {
           description={cargando ? '' : 'No hay consultas con estos filtros.'} />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
+          <Tabla envolver={false}>
             <thead>
-              <tr className="text-xs text-muted-foreground">
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Cuándo</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Quién</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Conexión</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Consulta</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Qué pidió</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Resultado</th>
-                <th className="h-9 whitespace-nowrap px-3.5 first:pl-4 lg:first:pl-6 text-left">Desde</th>
+              <tr>
+                <Th>Cuándo</Th>
+                <Th>Quién</Th>
+                <Th>Conexión</Th>
+                <Th>Consulta</Th>
+                <Th>Qué pidió</Th>
+                <Th>Resultado</Th>
+                <Th>Desde</Th>
               </tr>
             </thead>
             <tbody>
               {datos.filas.map((f) => (
-                <tr key={f.id} className="align-top transition-colors hover:bg-muted/40">
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 whitespace-nowrap text-muted-foreground">{fechaHora(f.created_at)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{f.persona || <span className="text-muted-foreground">Usuario borrado</span>}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">
+                <Fila key={f.id}>
+                  <Td className="text-muted-foreground">{fechaHora(f.created_at)}</Td>
+                  <Td>{f.persona || <span className="text-muted-foreground">Usuario borrado</span>}</Td>
+                  <Td className="text-muted-foreground">
                     {f.conexion ? `Conexión: ${f.conexion}` : f.url_nombre ? `${f.url_nombre} (${f.prefijo}…)` : '—'}
-                  </td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6"><code className="text-xs">{f.herramienta}</code></td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs text-muted-foreground max-w-[280px] break-words">{queConsulto(f.parametros)}</td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs">
+                  </Td>
+                  <Td><code className="text-xs">{f.herramienta}</code></Td>
+                  <Td className="text-xs text-muted-foreground max-w-[18rem] truncate" title={queConsulto(f.parametros)}>{queConsulto(f.parametros)}</Td>
+                  <Td className="py-1.5 text-xs">
                     {f.ok
                       ? <span className="font-medium text-success">Correcta</span>
                       : <span className="text-destructive" title={f.error || ''}>{(f.error || 'Error').slice(0, 70)}</span>}
                     {f.duracion_ms != null && <span className="block text-muted-foreground">{f.duracion_ms} ms</span>}
-                  </td>
-                  <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-xs text-muted-foreground whitespace-nowrap">
+                  </Td>
+                  <Td className="py-1.5 text-xs text-muted-foreground">
                     {nombreDelCliente(f.cliente)}{f.ip && <span className="block">{f.ip}</span>}
-                  </td>
-                </tr>
+                  </Td>
+                </Fila>
               ))}
             </tbody>
-          </table>
+          </Tabla>
         </div>
       )}
 
@@ -134,13 +136,13 @@ export default function ActividadMcp() {
         <div className="flex items-center justify-between px-4 py-2.5 text-xs text-muted-foreground lg:px-6">
           <span>{datos.total} consultas</span>
           <div className="flex items-center gap-2">
-            <button disabled={datos.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) - 1 }))}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] border border-border bg-card hover:bg-muted disabled:opacity-40" aria-label="Página anterior">
-              <CaretLeft size={12} weight="bold" /></button>
+            <Button disabled={datos.pagina <= 1} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) - 1 }))}
+              variant="outline" size="icon" className="h-7 w-7" aria-label="Página anterior">
+              <CaretLeft size={12} weight="bold" /></Button>
             <span>Página {datos.pagina} de {paginas}</span>
-            <button disabled={datos.pagina >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) + 1 }))}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-[7px] border border-border bg-card hover:bg-muted disabled:opacity-40" aria-label="Página siguiente">
-              <CaretRight size={12} weight="bold" /></button>
+            <Button disabled={datos.pagina >= paginas} onClick={() => setFiltros((f) => ({ ...f, pagina: (f.pagina || 1) + 1 }))}
+              variant="outline" size="icon" className="h-7 w-7" aria-label="Página siguiente">
+              <CaretRight size={12} weight="bold" /></Button>
           </div>
         </div>
       )}

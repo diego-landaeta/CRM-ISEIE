@@ -5,6 +5,7 @@ import { Button } from '@/shared/components/ui/button';
 import { toast } from '@/shared/hooks/useToast';
 import { conectoresApi, type Conector, type VistaPrevia } from '../api/connectors.api';
 import { lista } from '@/shared/lib/lista';
+import { Fila, Tabla, Td, Th } from '@/shared/components/ui/Tabla';
 
 /**
  * Probar el conector y decirle a que campo del CRM va cada dato (#6, parte 2).
@@ -177,19 +178,19 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                   Lo que el servidor supo adivinar ya viene marcado. Revísalo.
                 </p>
               </div>
-              <button type="button" onClick={() => setVerJson((v) => !v)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted">
+              <Button type="button" onClick={() => setVerJson((v) => !v)}
+                variant="outline">
                 <Eye size={14} /> {verJson ? 'Ocultar el JSON' : 'Ver el JSON de origen'}
-              </button>
+              </Button>
             </div>
 
             <div className="overflow-x-auto border-y border-border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <Tabla envolver={false}>
+                <thead>
                   <tr>
-                    <th className="text-left font-medium px-3 py-2 w-[34%]">Campo del CRM</th>
-                    <th className="text-left font-medium px-3 py-2 w-[33%]">Viene de</th>
-                    <th className="text-left font-medium px-3 py-2">Ejemplo</th>
+                    <Th className="w-[34%]">Campo del CRM</Th>
+                    <Th className="w-[33%]">Viene de</Th>
+                    <Th>Ejemplo</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -198,20 +199,20 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                     const ejemplo = campos.find((c) => c.path === origen)?.sample;
                     const sugerido = datos?.sugeridos?.[d.key];
                     return (
-                      <tr key={d.key} className="border-t border-border align-middle">
-                        <td className="px-3 py-2">
+                      <Fila key={d.key}>
+                        <Td className="py-1.5">
                           <span className="font-medium">{d.label}</span>
                           {d.required && <span className="text-destructive ml-0.5">*</span>}
                           {d.group && (
                             <span className="block text-xs text-muted-foreground">{d.group}</span>
                           )}
-                        </td>
-                        <td className="px-3 py-2">
+                        </Td>
+                        <Td>
                           <select
                             value={origen}
                             onChange={(e) => setMapeo((p) => ({ ...p, [d.key]: e.target.value }))}
                             aria-label={`Origen de ${d.label}`}
-                            className="w-full text-xs px-2 py-1.5 rounded-md border border-border bg-background font-mono"
+                            className="h-8 w-full rounded-[7px] border border-border bg-card px-2.5 font-mono text-xs"
                           >
                             <option value="">— sin asignar —</option>
                             {campos.map((c) => (
@@ -220,15 +221,15 @@ export default function PanelMapeo({ conector, onCerrar, onCambiado }: Props) {
                               </option>
                             ))}
                           </select>
-                        </td>
-                        <td className="px-3 py-2 text-xs text-muted-foreground font-mono">
+                        </Td>
+                        <Td className="max-w-[16rem] truncate font-mono text-xs text-muted-foreground" title={origen ? comoTexto(ejemplo) : undefined}>
                           {origen ? comoTexto(ejemplo) : ''}
-                        </td>
-                      </tr>
+                        </Td>
+                      </Fila>
                     );
                   })}
                 </tbody>
-              </table>
+              </Tabla>
             </div>
           </div>
 

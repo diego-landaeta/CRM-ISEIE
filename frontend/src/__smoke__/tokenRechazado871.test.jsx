@@ -62,7 +62,7 @@ async function tarjetaMoodle() {
   render(<IntegrationsPage />);
   const titulo = await screen.findByText('Campus (Moodle)');
   await waitFor(() => expect(api.get).toHaveBeenCalledWith('/integrations/moodle?projectId=3'));
-  return titulo.closest('.rounded-lg');
+  return titulo.closest('[data-testid="integracion-moodle"]');
 }
 
 describe('#871 · «Sin conexión: el token no vale»', () => {

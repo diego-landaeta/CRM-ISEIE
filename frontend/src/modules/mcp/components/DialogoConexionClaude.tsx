@@ -4,10 +4,12 @@ import Portal from '@/shared/components/ui/portal';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { toast } from '@/shared/hooks/useToast';
 import {
   conectoresApi, opcionesDeAlcance, type AlcanceConector, type Campus, type Conector,
 } from '@/modules/connectors/api/connectors.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Alta y cambio de una conexión de Claude.
@@ -77,19 +79,19 @@ export default function DialogoConexionClaude({
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" onClick={onCerrar}>
+      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40" onClick={onCerrar}>
         <div role="dialog" aria-modal="true" aria-label={esAlta ? 'Nueva conexión con Claude' : 'Editar conexión con Claude'}
-          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-md border border-border bg-card shadow-sm"
+          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-md border border-border bg-card"
           onClick={(e) => e.stopPropagation()}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h2 className="flex items-center gap-2 font-semibold">
               {esAlta ? 'Nueva conexión con Claude' : 'Editar conexión con Claude'}
             </h2>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar"
-              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted"><X size={16} /></button>
+            <Button type="button" onClick={onCerrar} aria-label="Cerrar"
+              variant="ghost" size="icon" className="h-7 w-7"><X size={16} /></Button>
           </div>
 
-          <div className="p-5 space-y-3">
+          <div className="p-4 space-y-3">
             <Field label="Qué podrá consultar Claude" required
               hint="Un campus, una empresa entera o, si eres super admin, todo el sistema. Cada persona que saque su URL verá solo lo suyo dentro de esto.">
               <Select
@@ -101,7 +103,7 @@ export default function DialogoConexionClaude({
             </Field>
             <Field label="Nombre" required hint="Para reconocerla en la lista." htmlFor="conexion-nombre">
               <input id="conexion-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
-                maxLength={150} placeholder="Colocar nombre" className={inputClass} />
+                maxLength={150} placeholder="Colocar nombre" className={cn(inputClass, 'h-9')} />
             </Field>
             <p className="flex items-start gap-2 text-[11px] text-muted-foreground bg-muted rounded-md p-2.5">
               <Warning size={13} className="mt-0.5 shrink-0" />
@@ -113,15 +115,15 @@ export default function DialogoConexionClaude({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
-            <button type="button" onClick={onCerrar}
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
+          <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
+            <Button type="button" onClick={onCerrar}
+              variant="outline">
               Cancelar
-            </button>
-            <button type="button" onClick={guardar} disabled={guardando || !nombre.trim() || !para || !campus}
-              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+            </Button>
+            <Button type="button" onClick={guardar} disabled={guardando || !nombre.trim() || !para || !campus}
+              className="hover:opacity-90">
               {guardando ? 'Guardando…' : esAlta ? 'Crear y ver mi URL' : 'Guardar'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

@@ -10,6 +10,7 @@ import {
   webhooksSalientesApi, METODOS_WEBHOOK, opcionesDeAmbito, ambitoDesdeOpcion, opcionDesdeWebhook,
   type WebhookSaliente, type MetodoWebhook, type CampusConEmpresa, type DatosWebhook,
 } from '../api/webhooksSalientes.api';
+import { Button } from '@/shared/components/ui/button';
 
 /**
  * Alta y cambio de un webhook de transferencias.
@@ -92,30 +93,30 @@ export default function DialogoWebhook({
 
   return (
     <Portal>
-      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/60" onClick={onCerrar}>
+      <div className="fixed inset-0 z-50 grid place-items-center p-4 bg-black/40" onClick={onCerrar}>
         <div
           role="dialog" aria-modal="true" aria-label={esAlta ? 'Nuevo webhook de transferencias' : 'Editar webhook de transferencias'}
-          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-md border border-border bg-card shadow-sm"
+          className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-md border border-border bg-card"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between px-5 py-3 border-b border-border">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <h2 className="font-semibold">{esAlta ? 'Nuevo webhook de transferencias' : `Editar · ${webhook!.nombre}`}</h2>
-            <button type="button" onClick={onCerrar} aria-label="Cerrar"
-              className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted">
+            <Button type="button" onClick={onCerrar} aria-label="Cerrar"
+              variant="ghost" size="icon" className="h-7 w-7">
               <X size={16} />
-            </button>
+            </Button>
           </div>
 
-          <div className="p-5 space-y-3">
+          <div className="p-4 space-y-3">
             <Field label="Nombre" required hint="Para reconocerlo en la lista." htmlFor="wh-nombre">
               <input id="wh-nombre" value={nombre} onChange={(e) => setNombre(e.target.value)}
-                placeholder="Contabilidad · aviso de transferencias" maxLength={150} className={inputClass} />
+                placeholder="Contabilidad · aviso de transferencias" maxLength={150} className={cn(inputClass, 'h-9')} />
             </Field>
 
             <Field label="URL de destino" required htmlFor="wh-url" error={errorUrl}
               hint="Adónde se manda el aviso, por POST y en JSON. Solo https: el aviso lleva datos del cliente.">
               <input id="wh-url" value={url} onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://hook.eu1.make.com/…" autoComplete="off" className={cn(inputClass, 'font-mono')} />
+                placeholder="https://hook.eu1.make.com/…" autoComplete="off" className={cn(inputClass, 'h-9 font-mono')} />
             </Field>
 
             <Field label="Para quién" required
@@ -175,7 +176,7 @@ export default function DialogoWebhook({
                   hint="El que te da el sistema que recibe. Mínimo 16 caracteres.">
                   <input id="wh-secreto-pegado" type="password" value={secretoPegado}
                     onChange={(e) => setSecretoPegado(e.target.value)} autoComplete="off"
-                    className={cn(inputClass, 'font-mono')} />
+                    className={cn(inputClass, 'h-9 font-mono')} />
                 </Field>
               )}
             </fieldset>
@@ -189,16 +190,16 @@ export default function DialogoWebhook({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-border">
-            <button type="button" onClick={onCerrar}
-              className="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted">
+          <div className="flex items-center justify-end gap-2 px-4 py-3 border-t border-border">
+            <Button type="button" onClick={onCerrar}
+              variant="outline">
               Cancelar
-            </button>
-            <button type="button" onClick={guardar} disabled={guardando || falta}
+            </Button>
+            <Button type="button" onClick={guardar} disabled={guardando || falta}
               title={falta ? 'Faltan campos obligatorios' : undefined}
-              className="inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+              className="hover:opacity-90">
               {guardando ? 'Guardando…' : esAlta ? 'Crear' : 'Guardar'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>

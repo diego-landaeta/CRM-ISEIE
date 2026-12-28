@@ -9,6 +9,7 @@ import EmptyState from '@/shared/components/ui/EmptyState';
 import SkeletonTable from '@/shared/components/ui/SkeletonTable';
 import { toast } from '@/shared/hooks/useToast';
 import GuiaMake from '../components/GuiaMake';
+import { Button } from '@/shared/components/ui/button';
 
 interface MakeWebhook {
   id: number;
@@ -68,13 +69,12 @@ export default function MakeWebhooksPage() {
         title="Make Webhooks"
         subtitle={`Conectores desde Make.com hacia ${activeProject?.nombre || 'este proyecto'}`}
         actions={
-          <button
+          <Button
             onClick={createNew}
             disabled={creating || !activeProject?.id}
-            className="inline-flex items-center gap-2 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 justify-center h-8 px-3 rounded-[7px] text-sm font-medium"
           >
             <Plus size={14} weight="bold" /> Nuevo conector
-          </button>
+          </Button>
         }
       />
 
@@ -101,7 +101,7 @@ export default function MakeWebhooksPage() {
                   <p className="font-semibold text-sm truncate">{w.label}</p>
                   <p className="text-xs text-muted-foreground font-mono truncate">/{w.slug}</p>
                 </div>
-                <span className={`inline-flex h-[22px] items-center rounded-[6px] px-2 text-xs font-medium ${
+                <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-medium ${
                   w.mode === 'active'
                     ? 'bg-success-soft text-success-soft-foreground'
                     : 'bg-warning-soft text-warning-soft-foreground'
