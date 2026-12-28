@@ -9,11 +9,12 @@ import { proyectosDelAmbito, veTodoElCrm, campusDeLaPersona } from '../../shared
 /**
  * Los documentos de una matrícula y sus columnas. Los cinco de Diego (#199):
  * «DNI por las dos caras, foto, título, firma» (el DNI de detrás y la foto,
- * desde la migración 212).
+ * desde la migración 212) y el contrato, que mandan los másteres y diplomados
+ * (28/12/2026, migración 409).
  */
-const TIPOS_DOC = ['dni', 'dni_dorso', 'foto', 'titulo', 'firma'];
-const CLAVE = { dni: 'dni_doc_key', dni_dorso: 'dni_dorso_key', foto: 'foto_key', titulo: 'titulo_doc_key', firma: 'firma_key' };
-const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_url', titulo: 'titulo_doc_url', firma: 'firma_url' };
+const TIPOS_DOC = ['dni', 'dni_dorso', 'foto', 'titulo', 'firma', 'contrato'];
+const CLAVE = { dni: 'dni_doc_key', dni_dorso: 'dni_dorso_key', foto: 'foto_key', titulo: 'titulo_doc_key', firma: 'firma_key', contrato: 'contrato_key' };
+const URL_DOC = { dni: 'dni_doc_url', dni_dorso: 'dni_dorso_url', foto: 'foto_url', titulo: 'titulo_doc_url', firma: 'firma_url', contrato: 'contrato_url' };
 
 /**
  * La ficha tal como la pinta la pantalla: con su prospecto, sus documentos
@@ -209,7 +210,7 @@ function conQueDocumentos(m) {
     ...m,
     documentos: {
       dni_frente: !!m.dni_doc_key, dni_dorso: !!m.dni_dorso_key, foto: !!m.foto_key,
-      titulo: !!m.titulo_doc_key, firma: !!m.firma_key,
+      titulo: !!m.titulo_doc_key, firma: !!m.firma_key, contrato: !!m.contrato_key,
     },
   };
 }
