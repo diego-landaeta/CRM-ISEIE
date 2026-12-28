@@ -251,7 +251,7 @@ describe('lo que no está, se salta solo', () => {
   it('Formularios sin ninguno: se saltan la lista y sus botones', async () => {
     api.get.mockImplementation(async (url) => (String(url).startsWith('/forms') ? { success: true, data: [] } : responder(url)));
     pintar('formularios');
-    await screen.findByText('Sin forms', {}, { timeout: 5000 });
+    await screen.findByText('Sin formularios', {}, { timeout: 5000 });
     expect(await abrirYRecorrer('formularios')).toEqual(titulos('formularios', ['Los formularios', 'Encender, pegar en la web, editar']));
   });
 

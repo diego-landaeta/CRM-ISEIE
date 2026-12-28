@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CaretDown, Info } from '@phosphor-icons/react';
 import { useAuth } from '@/contexts/AuthContext';
+import { formatDate } from '@/shared/lib/format';
 import BaremoDeLaTasa, { CLASE_DEL_TONO } from './BaremoDeLaTasa';
 import {
   traerTasaDeCierre, traerDesglose,
@@ -153,10 +154,10 @@ export default function TasaDeCierre({
                   {gente.map((p) => (
                     <tr key={p.id} className="transition-colors hover:bg-muted/40">
                       <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6">{p.nombre || <span className="text-muted-foreground">Sin nombre</span>}</td>
-                      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground tabular-nums">{(p.entrada || '').slice(0, 10)}</td>
+                      <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground tabular-nums">{p.entrada ? formatDate(p.entrada.slice(0, 10)) : '—'}</td>
                       <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 text-muted-foreground">{p.gestora || '—'}</td>
                       {abierto === 'cerrados' && (
-                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 tabular-nums">{(p.fecha_venta || '').slice(0, 10) || '—'}</td>
+                        <td className="h-11 border-b border-border/60 px-3.5 first:pl-4 lg:first:pl-6 tabular-nums">{p.fecha_venta ? formatDate(p.fecha_venta.slice(0, 10)) : '—'}</td>
                       )}
                     </tr>
                   ))}

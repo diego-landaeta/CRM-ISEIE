@@ -136,7 +136,7 @@ function DetalleActividad({ ambito, datos, pulsado, onClose }: {
             <table className="w-full text-sm">
               <thead className="bg-muted/50 text-xs text-muted-foreground sticky top-0">
                 <tr>
-                  <th className="px-3 py-2 text-left font-medium">Lead</th>
+                  <th className="px-3 py-2 text-left font-medium">Prospecto</th>
                   <th className="px-3 py-2 text-left font-medium whitespace-nowrap">Hora</th>
                   {pulsado.tipo === 'toques' && <th className="px-3 py-2 text-left font-medium">Tipo</th>}
                   <th className="px-3 py-2 text-left font-medium">Nota</th>

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Check } from '@phosphor-icons/react';
-import Portal from '@/shared/components/ui/portal';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
+import { inputClass } from '@/shared/lib/ui';
+import { cn } from '@/shared/lib/utils';
 import { toast } from '@/shared/hooks/useToast';
 import type { Reminder } from '@/shared/types';
 import { soloFecha } from '@/shared/lib/fechas';
@@ -105,44 +108,22 @@ export function ReminderDialog({ open, onClose, onSubmit, notaInicial = '' }: Re
   }
 
   return (
-    <Portal>
-      <div className="fixed inset-0 !m-0 z-[70] flex items-center justify-center sm:p-4">
-        <div className="fixed inset-0 !m-0 bg-black/40" onClick={onClose} />
-        <div className="relative bg-card rounded-lg border border-border shadow-[0_20px_25px_-5px_rgb(0_0_0/0.1)] w-full max-w-md p-6">
-          <h2 className="text-lg font-semibold mb-1">Programar recordatorio</h2>
-          <p className="text-muted-foreground text-sm mb-5">Establece una fecha y nota para el recordatorio</p>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Fecha *</label>
-              <input
-                type="date"
-                value={fecha}
-                onChange={(e) => setFecha(e.target.value)}
-                className="w-full h-9 px-3 rounded-md border border-border bg-muted/50 text-sm outline-none transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-card"
-                required
-              />
-            </div>
-            <div>
-              <label className="text-xs text-muted-foreground mb-1.5 block">Nota</label>
-              <textarea
-                value={nota}
-                onChange={(e) => setNota(e.target.value)}
-                placeholder="Qué hay que recordar…"
-                rows={2}
-                className="w-full px-4 py-3 rounded-md border border-border bg-muted/50 text-sm outline-none resize-none transition-all focus:border-primary focus:ring-4 focus:ring-primary/10 focus:bg-card placeholder:text-muted-foreground"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={onClose} className="px-4 py-2 rounded-md border border-border bg-card text-sm font-semibold hover:bg-muted transition-colors">
-                Cancelar
-              </button>
-              <button type="submit" disabled={loading} className="px-4 py-2 rounded-md bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-40">
-                {loading ? 'Guardando…' : 'Programar'}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </Portal>
+    <Dialogo
+      open={open}
+      onClose={onClose}
+      bloqueado={loading}
+      as="form"
+      onSubmit={handleSubmit}
+      titulo="Programar recordatorio"
+      accion={{ texto: loading ? 'Guardando…' : 'Programar', type: 'submit', disabled: loading }}
+    >
+      <Field label="Fecha" required htmlFor="recordatorio-fecha">
+        <input id="recordatorio-fecha" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} className={inputClass} required />
+      </Field>
+      <Field label="Nota" htmlFor="recordatorio-nota">
+        <textarea id="recordatorio-nota" value={nota} onChange={(e) => setNota(e.target.value)}
+          placeholder="Qué hay que recordar…" rows={2} className={cn(inputClass, 'h-auto resize-none py-2')} />
+      </Field>
+    </Dialogo>
   );
 }
