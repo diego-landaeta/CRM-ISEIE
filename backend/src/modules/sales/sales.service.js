@@ -40,7 +40,6 @@ export async function createSale(data, requestUser, { comprobarRepetida: mirarRe
 
   let leadId;
   let leadResult = { duplicado: false, duplicado_de: null };
-  let leadNombre = data.nombre;
 
   // ¿ESTE ALUMNO YA TIENE ESTE PROGRAMA? (CRM#898). Se mira ANTES de tocar
   // nada: con cliente nuevo, el alta crea el prospecto, y un 409 después
@@ -61,7 +60,6 @@ export async function createSale(data, requestUser, { comprobarRepetida: mirarRe
       throw new AppError('El cliente no pertenece al proyecto seleccionado', 400, 'WRONG_PROJECT');
     }
     leadId = existing.rows[0].id;
-    leadNombre = existing.rows[0].nombre;
     // «Asignármela y registrar la venta» (CRM-ISEIE#951, gemela de CRM#1337):
     // el prospecto es de otra gestora (o de una que ya no está) y quien
     // registra se lo queda. Si la venta es repetida, tiene que salir 409
@@ -174,12 +172,14 @@ export async function createSale(data, requestUser, { comprobarRepetida: mirarRe
   }
 
   // 3) Crear conversion
-  // producto_contratado lo obtenemos pasando el id; conversion.service hace lookup del nombre.
+  // El nombre del programa lo pone conversion.service con el id del catálogo. Aquí
+  // NUNCA va el cliente (#160): si no hay producto (el del link se borró), la venta
+  // dice que falta, con la etiqueta que Ventas y «Posibles repetidas» ya conocen.
   const conversion = await conversionService.create(
     {
       lead_id: leadId,
       project_id: data.project_id,
-      producto_contratado: leadNombre || data.nombre || 'Cliente', // override por service si tiene lookup
+      producto_contratado: 'Pendiente de registrar',
       producto_contratado_id: data.producto_interes_id,
       importe_total: data.importe_total,
       importe_pagado: importePagado,

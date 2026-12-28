@@ -26,8 +26,8 @@ export function mensajeDeValidacion(error) {
     if (issue.type === 'array') return `Como mucho ${issue.maximum} por vez${campo}`;
     return `El valor es demasiado grande${campo}`;
   }
-  if (issue.code === 'invalid_type') return issue.received === 'undefined' ? `Falta un dato${campo}` : `Dato no valido${campo}`;
-  return `Dato no valido${campo}`;
+  if (issue.code === 'invalid_type') return issue.received === 'undefined' ? `Falta un dato${campo}` : `Dato no válido${campo}`;
+  return `Dato no válido${campo}`;
 }
 
 /**
@@ -91,7 +91,7 @@ export const actualizarSchema = z.object({
 
 export const listarEmisionesSchema = z.object({
   estado: z.enum(['pendiente', 'aprobada', 'rechazada', 'todas']).optional(),
-  centro: z.string().trim().regex(/^[A-Za-z0-9]{2,10}$/, 'Centro no valido').optional(),
+  centro: z.string().trim().regex(/^[A-Za-z0-9]{2,10}$/, 'Centro no válido').optional(),
   pagina: z.coerce.number().int().positive().optional(),
   tam: z.coerce.number().int().positive().max(200).optional(),
   curso: z.coerce.number().int().optional(),
@@ -102,7 +102,7 @@ export const listarEmisionesSchema = z.object({
 });
 
 export const cursosSchema = z.object({
-  centro: z.string().trim().regex(/^[A-Za-z0-9]{2,10}$/, 'Centro no valido'),
+  centro: z.string().trim().regex(/^[A-Za-z0-9]{2,10}$/, 'Centro no válido'),
 });
 
 /** Quien decide NO va aqui: lo pone el servidor con el usuario de la sesion. */
@@ -111,21 +111,21 @@ export const decisionesSchema = z.object({
     matriculaId: z.number().int().positive(),
     decision: z.enum(['aprobada', 'rechazada']),
     motivo: z.union([texto(500), z.null()]).optional(),
-  })).min(1, 'Elige al menos una matricula').max(200, 'Maximo 200 por vez'),
+  })).min(1, 'Elige al menos una matrícula').max(200, 'Máximo 200 por vez'),
 });
 
 export const emitirSchema = z.object({
   // 10 y no 50, lo mismo que la pantalla: cada matricula de un campus con Moodle baja su
   // expediente en serie, y 50 pasan del minuto que nginx espera (504 con la emision a medias).
-  matriculaIds: z.array(z.number().int().positive()).min(1, 'Elige al menos una matricula').max(10, 'Maximo 10 por vez: dividelo en tandas'),
+  matriculaIds: z.array(z.number().int().positive()).min(1, 'Elige al menos una matrícula').max(10, 'Máximo 10 por vez: divídelo en tandas'),
 });
 
 // --- Diplomas (#272): solicitudes desde Moodle y el panel Diplomas ---
 
-const centro = z.string().trim().regex(/^[A-Za-z0-9]{2,10}$/, 'Centro no valido');
-const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no valida (AAAA-MM-DD)');
+const centro = z.string().trim().regex(/^[A-Za-z0-9]{2,10}$/, 'Centro no válido');
+const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida (AAAA-MM-DD)');
 // Prefijo de 2 a 6 letras: el de la empresa que numera (Certifex 0035) o el CTF de los antiguos.
-const nexp = z.string().trim().toUpperCase().regex(/^[A-Z]{2,6}-\d{4}-\d{6}-[A-Z0-9]{4}$/, 'Numero de expediente no valido');
+const nexp = z.string().trim().toUpperCase().regex(/^[A-Z]{2,6}-\d{4}-\d{6}-[A-Z0-9]{4}$/, 'Número de expediente no válido');
 const ids = (max, msg) => z.array(z.number().int().positive()).min(1, 'Elige al menos una').max(max, msg);
 const motivo = z.string({ required_error: 'Indica el motivo', invalid_type_error: 'Indica el motivo' }).trim()
   .min(3, 'El motivo debe tener al menos 3 caracteres').max(500, 'El motivo no puede pasar de 500 caracteres');
@@ -182,7 +182,7 @@ export const listarDiplomasSchema = z.object({
   estado: z.enum(['vigentes', 'revocados', 'anulados', 'todos']).optional(),
   aviso: z.enum(['pendiente', 'fuera', 'enviado', 'no_salio']).optional(),
   ...filtrosPanel,
-}).refine((f) => f.curso === undefined || f.centro, { message: 'Para filtrar por formacion elige antes el campus', path: ['curso'] });
+}).refine((f) => f.curso === undefined || f.centro, { message: 'Para filtrar por formación elige antes el campus', path: ['curso'] });
 
 export const porAvisarSchema = z.object({
   centro: centro.optional(),
@@ -191,13 +191,13 @@ export const porAvisarSchema = z.object({
 
 /** Aprobar y emitir: 10 por llamada, lo mismo que emitir (ver `emitirSchema`). */
 export const aprobarEmitirSchema = z.object({
-  matriculaIds: ids(10, 'Maximo 10 por vez: dividelo en tandas'),
+  matriculaIds: ids(10, 'Máximo 10 por vez: divídelo en tandas'),
 });
 
 export const emitirDiplomasSchema = aprobarEmitirSchema;
 
 export const rechazarSchema = z.object({
-  matriculaIds: ids(200, 'Maximo 200 por vez'),
+  matriculaIds: ids(200, 'Máximo 200 por vez'),
   motivo,
 });
 
@@ -207,7 +207,7 @@ export const rechazarSchema = z.object({
  * false: cualquier otro valor es 400 y no llega a Certifex.
  */
 export const avisosSchema = z.object({
-  nexpedientes: z.array(nexp).min(1, 'Elige al menos un diploma').max(50, 'Maximo 50 por vez: dividelo en tandas'),
+  nexpedientes: z.array(nexp).min(1, 'Elige al menos un diploma').max(50, 'Máximo 50 por vez: divídelo en tandas'),
   reenviar: z.boolean({ invalid_type_error: 'reenviar tiene que ser true o false' }).optional(),
 });
 
@@ -218,11 +218,11 @@ export const avisosSchema = z.object({
  */
 export const TANDA_AVISOS_LOTE = 10;
 export const avisosLoteSchema = z.object({
-  nexpedientes: z.array(nexp).min(1, 'Elige al menos un diploma').max(TANDA_AVISOS_LOTE, `Maximo ${TANDA_AVISOS_LOTE} por vez: dividelo en tandas`),
+  nexpedientes: z.array(nexp).min(1, 'Elige al menos un diploma').max(TANDA_AVISOS_LOTE, `Máximo ${TANDA_AVISOS_LOTE} por vez: divídelo en tandas`),
 });
 
 export const avisosRechazoSchema = z.object({
-  matriculaIds: ids(50, 'Maximo 50 por vez: dividelo en tandas'),
+  matriculaIds: ids(50, 'Máximo 50 por vez: divídelo en tandas'),
 });
 
 export const revocarSchema = z.object({ nexpediente: nexp, motivo });
@@ -240,20 +240,20 @@ export const revertirSchema = z.object({ nexpediente: nexp, motivo });
  */
 const programaEditado = z.object({
   horas: z.union([
-    z.number({ invalid_type_error: 'Las horas deben ser un numero' }).int('Las horas deben ser un numero entero')
+    z.number({ invalid_type_error: 'Las horas deben ser un número' }).int('Las horas deben ser un número entero')
       .min(1, 'Las horas van de 1 a 5000').max(5000, 'Las horas van de 1 a 5000'),
     z.null(),
   ]).optional(),
   modulos: z.array(z.object({
-    titulo: z.string({ required_error: 'Cada modulo necesita un titulo' }).transform((t) => t.replace(/\s+/g, ' ').trim())
-      .pipe(z.string().min(1, 'Cada modulo necesita un titulo').max(300, 'El titulo de un modulo no pasa de 300 caracteres')),
+    titulo: z.string({ required_error: 'Cada módulo necesita un título' }).transform((t) => t.replace(/\s+/g, ' ').trim())
+      .pipe(z.string().min(1, 'Cada módulo necesita un título').max(300, 'El título de un módulo no pasa de 300 caracteres')),
     horas: z.union([
-      z.number().int('Las horas de un modulo deben ser un numero entero')
-        .min(0, 'Las horas de un modulo van de 0 a 2000').max(2000, 'Las horas de un modulo van de 0 a 2000'),
+      z.number().int('Las horas de un módulo deben ser un número entero')
+        .min(0, 'Las horas de un módulo van de 0 a 2000').max(2000, 'Las horas de un módulo van de 0 a 2000'),
       z.null(),
     ]).optional(),
-  })).max(100, 'Como mucho 100 modulos').default([]),
-}).refine((p) => p.horas != null || p.modulos.length > 0, { message: 'El programa necesita las horas o al menos un modulo' });
+  })).max(100, 'Como mucho 100 módulos').default([]),
+}).refine((p) => p.horas != null || p.modulos.length > 0, { message: 'El programa necesita las horas o al menos un módulo' });
 
 /**
  * «Editar» antes de aprobar. null en un campo = quitar esa edicion. El nombre no tiene
@@ -307,7 +307,7 @@ export const editarSchema = z.object({
   tipoDocumento: tipoDocumento.optional(),
   emailCrm: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? null : v),
-    z.union([z.string().trim().toLowerCase().email('Correo no valido').max(254), z.null()]),
+    z.union([z.string().trim().toLowerCase().email('Correo no válido').max(254), z.null()]),
   ).optional(),
   productoId: z.union([z.number().int().positive(), z.null()]).optional(),
   programa: z.union([programaEditado, z.null()]).optional(),
