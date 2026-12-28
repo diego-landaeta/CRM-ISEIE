@@ -85,7 +85,7 @@ describe('«Eliminar compra» con facturas (CRM-ISEIE#862)', () => {
   });
 
   it('sin facturas: se borra como hoy', async () => {
-    api.remove.mockResolvedValue({ success: true, data: { message: 'Conversion eliminada' } });
+    api.remove.mockResolvedValue({ success: true, data: { message: 'Conversión eliminada' } });
     await pedirBorrado();
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(77, { reason: 'duplicada', motivo: null }));
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Conversión eliminada' })));

@@ -20,7 +20,7 @@ import * as model from './token.model.js';
 export async function porteroDelWebhook(req, _res, next) {
   try {
     const tok = await model.findByToken(req.params.token);
-    if (!tok) throw new AppError('Token invalido o inactivo', 404, 'INVALID_TOKEN');
+    if (!tok) throw new AppError('Token no válido o inactivo', 404, 'INVALID_TOKEN');
     req.webhookToken = tok;
     next();
   } catch (err) { next(err); }
