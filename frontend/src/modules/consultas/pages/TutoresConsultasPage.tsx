@@ -5,6 +5,8 @@ import { useProjectContext } from '@/contexts/ProjectContext';
 import { toast } from '@/shared/hooks/useToast';
 import PageHeader from '@/shared/components/ui/PageHeader';
 import EmptyState from '@/shared/components/ui/EmptyState';
+import { Pantalla } from '@/shared/components/ui/Seccion';
+import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
 import { consultasApi, type TutorPanel, type CampusSinTutor } from '../api/consultas.api';
 import ConsultasNav, { mensajeDeError, fechaCorta, useUltimaPeticion } from '../components/ConsultasNav';
 import { NivelCargaChip } from './MiCargaPage';
@@ -48,67 +50,74 @@ export default function TutoresConsultasPage() {
   useEffect(() => { cargar(); }, [cargar]);
 
   return (
-    // El margen de scroll de lo que señala el recorrido (#941): la barra fija de
-    // arriba no le tapa el principio.
-    <div className="space-y-4 pb-8 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
+    <>
       <ConsultasNav />
-      <PageHeader title="Tutores"
-        subtitle={`La carga de trabajo que indica cada tutor y lo que cuenta el CRM. Se marca «desactualizada» a los ${plazo} días sin cambiarla.`}
-        actions={<VerRecorrido id="consultas-tutores" listo={!cargando} />} />
+      {/* Rediseño CRM#1441: de borde a borde, sin tarjetas. `Pantalla` deshace el
+          relleno del contenido y el margen de debajo de las pestañas, y pone el
+          margen de scroll de lo que señala el recorrido (#941); en el móvil, más. */}
+      <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+        <PageHeader title="Tutores"
+          subtitle={`La carga de trabajo que indica cada tutor y lo que cuenta el CRM. Se marca «desactualizada» a los ${plazo} días sin cambiarla.`}
+          actions={<VerRecorrido id="consultas-tutores" listo={!cargando} />} />
 
-      <CampusSinTutorAviso campus={sinTutor} data-recorrido="consultas-tutores-sin-tutor" />
-
-      {cargando ? (
-        <p className="text-sm text-muted-foreground">Cargando…</p>
-      ) : tutores.length === 0 ? (
-        <EmptyState icon={UsersThree} title="No hay tutores aquí" description="Cambia de empresa o de campus en el selector de arriba." />
-      ) : (
-        <div data-recorrido="consultas-tutores-tabla" className="overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-3 py-2 font-semibold">Tutor</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Nivel</th>
-                <th scope="col" className="px-3 py-2 font-semibold">En qué está</th>
-                <th scope="col" className="px-3 py-2 font-semibold">Actualizada</th>
-                <th scope="col" className="px-3 py-2 font-semibold text-right">Alumnos activos</th>
-                <th scope="col" className="px-3 py-2 font-semibold text-right">Consultas abiertas</th>
-                <th scope="col" className="px-3 py-2 font-semibold text-right">Sin mensajes</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {tutores.map((t) => (
-                <tr key={t.id} className="align-top">
-                  <td className="px-3 py-2">
-                    <span className="font-semibold">{t.nombre}</span>
-                    {t.disponible === false && (
-                      <span className="ml-1.5 inline-flex rounded px-1.5 py-0.5 text-xs font-semibold bg-muted text-muted-foreground"
-                        title={t.motivo_no_disponible || undefined}>No disponible</span>
-                    )}
-                    <span className="block text-xs text-muted-foreground">
-                      {[...(t.empresas || []), ...t.campus].join(' · ')}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2"><NivelCargaChip nivel={t.carga?.nivel} /></td>
-                  <td className="px-3 py-2 max-w-xs whitespace-pre-line">{t.carga?.texto || '—'}</td>
-                  <td className="px-3 py-2 whitespace-nowrap">
-                    {t.carga ? fechaCorta(t.carga.created_at) : 'Nunca'}
-                    {t.desactualizada && (
-                      <span className="block mt-0.5 w-fit rounded px-1.5 py-0.5 text-xs font-semibold bg-warning-soft text-warning-soft-foreground">Desactualizada</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">{t.alumnos_activos}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{t.consultas_abiertas}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{t.alumnos_sin_mensajes}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        {/* El aviso lo comparte la bandeja de Consultas (que no se toca aquí): va
+            en su franja; sin campus sin tutor, la franja no ocupa sitio. */}
+        <div className="border-b border-border px-4 py-2.5 empty:hidden lg:px-6">
+          <CampusSinTutorAviso campus={sinTutor} data-recorrido="consultas-tutores-sin-tutor" />
         </div>
-      )}
-      <p data-recorrido="consultas-tutores-fichas" className="text-xs text-muted-foreground">
-        Las fichas de los tutores, sus campus y sus empresas están en <Link to="/tutores" className="underline">Tutores</Link>.
-      </p>
-    </div>
+
+        {cargando ? (
+          <p className="px-4 py-8 text-center text-sm text-muted-foreground lg:px-6">Cargando…</p>
+        ) : tutores.length === 0 ? (
+          <EmptyState icon={UsersThree} title="No hay tutores aquí" description="Cambia de empresa o de campus en el selector de arriba." />
+        ) : (
+          <div data-recorrido="consultas-tutores-tabla" className="border-b border-border bg-card">
+            <Tabla>
+              <thead>
+                <tr>
+                  <Th>Tutor</Th>
+                  <Th>Nivel</Th>
+                  <Th>En qué está</Th>
+                  <Th>Actualizada</Th>
+                  <Th numero>Alumnos activos</Th>
+                  <Th numero>Consultas abiertas</Th>
+                  <Th numero>Sin mensajes</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {tutores.map((t) => (
+                  <Fila key={t.id} className="align-top">
+                    <Td className="py-2">
+                      <span className="font-medium">{t.nombre}</span>
+                      {t.disponible === false && (
+                        <span className="ml-1.5 inline-flex rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
+                          title={t.motivo_no_disponible || undefined}>No disponible</span>
+                      )}
+                      <span className="block text-xs text-tenue">
+                        {[...(t.empresas || []), ...t.campus].join(' · ')}
+                      </span>
+                    </Td>
+                    <Td className="py-2"><NivelCargaChip nivel={t.carga?.nivel} /></Td>
+                    <Td className="max-w-xs whitespace-pre-line py-2">{t.carga?.texto || '—'}</Td>
+                    <Td className="py-2 tabular-nums">
+                      {t.carga ? fechaCorta(t.carga.created_at) : 'Nunca'}
+                      {t.desactualizada && (
+                        <span className="mt-0.5 block w-fit rounded bg-warning-soft px-1.5 py-0.5 text-xs font-medium text-warning-soft-foreground">Desactualizada</span>
+                      )}
+                    </Td>
+                    <Td numero className="py-2">{t.alumnos_activos}</Td>
+                    <Td numero className="py-2">{t.consultas_abiertas}</Td>
+                    <Td numero className="py-2">{t.alumnos_sin_mensajes}</Td>
+                  </Fila>
+                ))}
+              </tbody>
+            </Tabla>
+          </div>
+        )}
+        <p data-recorrido="consultas-tutores-fichas" className="px-4 py-3 text-xs text-muted-foreground lg:px-6">
+          Las fichas de los tutores, sus campus y sus empresas están en <Link to="/tutores" className="underline">Tutores</Link>.
+        </p>
+      </Pantalla>
+    </>
   );
 }
