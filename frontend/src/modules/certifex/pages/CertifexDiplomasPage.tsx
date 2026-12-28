@@ -1609,7 +1609,8 @@ export default function CertifexDiplomasPage({ soloLectura = false, soloEmitir =
             )}
           </div>
           {conFechas && (
-            <span role="group" aria-label={`${fechaRotulo} en`} title={`Fecha: ${fechaRotulo.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
+            <span role="group" aria-label={`Fecha: ${fechaRotulo.toLowerCase()}`} className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted-foreground">{fechaRotulo}</span>
               <SelectorPeriodo id="diplomas" valor={{ from: desde, to: hasta }}
                 alElegir={(r) => { setDesde(r.from); setHasta(r.to); }} />
             </span>
