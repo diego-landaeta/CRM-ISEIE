@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ArrowClockwise, ArrowDown, ArrowLeft, ArrowSquareOut, ArrowUp, BookOpen, DownloadSimple, FloppyDisk, GraduationCap, Plus, Trash,
+  ArrowClockwise, ArrowDown, ArrowSquareOut, ArrowUp, BookOpen, DownloadSimple, FloppyDisk, Plus, Trash,
   UploadSimple, UserPlus, Warning,
 } from '@phosphor-icons/react';
+import EmptyState from '@/shared/components/ui/EmptyState';
+import PageHeader from '@/shared/components/ui/PageHeader';
+import Persona from '@/shared/components/ui/Persona';
+import { Button } from '@/shared/components/ui/button';
+import { Pantalla, Seccion } from '@/shared/components/ui/Seccion';
 import Field from '@/shared/components/ui/Field';
 import Select from '@/shared/components/ui/Select';
 import ConfirmDialog from '@/shared/components/ui/ConfirmDialog';
@@ -39,6 +44,11 @@ import VerRecorrido from '@/shared/components/ui/VerRecorrido';
  */
 
 const MONEDAS = ['EUR', 'USD', 'MXN', 'COP', 'CLP', 'PEN', 'ARS'];
+
+// Los avisos de la pantalla: una tira de borde a borde.
+const AVISO = 'border-b border-border px-4 py-2.5 text-sm lg:px-6';
+const BOTON_ICONO = 'inline-grid h-8 w-8 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40';
+const BOTON_BORRAR = `${BOTON_ICONO} hover:bg-destructive-soft hover:text-destructive-soft-foreground`;
 
 export default function FormacionEditorPage() {
   const { id: param } = useParams();
@@ -169,62 +179,53 @@ export default function FormacionEditorPage() {
 
   if (!campusId) {
     return (
-      <div className="p-4 sm:p-6">
-        <p className="text-sm text-muted-foreground">
-          Elige el campus en <Link to={RUTA_FORMACIONES} className="font-semibold underline">Formaciones</Link>.
-        </p>
-      </div>
+      <Pantalla>
+        <PageHeader title="Formación" alVolver={() => navigate(RUTA_FORMACIONES)} />
+        <EmptyState icon={BookOpen} title="Elige el campus"
+          description={<>Se elige en <Link to={RUTA_FORMACIONES} className="font-medium text-primary hover:underline">Formaciones</Link>.</>} />
+      </Pantalla>
     );
   }
 
   return (
     // El margen de scroll de lo que señala el recorrido: que la barra fija no lo tape.
-    <div className="mx-auto max-w-4xl space-y-4 p-4 pb-10 sm:p-6 [&_[data-recorrido]]:scroll-mt-40 max-sm:[&_[data-recorrido]]:scroll-mt-64">
-      <div className="flex items-center gap-2">
-        <Link to={RUTA_FORMACIONES} aria-label="Volver a Formaciones" className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border bg-card hover:bg-muted">
-          <ArrowLeft size={15} aria-hidden="true" />
-        </Link>
-        <h1 className="flex min-w-0 items-center gap-2 text-base font-semibold text-foreground sm:text-lg">
-          <BookOpen size={20} weight="duotone" aria-hidden="true" className="shrink-0 text-primary" />
-          <span className="truncate">{esNueva ? 'Nueva formación' : (formacion?.nombre || 'Formación')}</span>
-        </h1>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-        {/* El recorrido de la ficha (UX 28/11, CRM-ISEIE#885, gemela de CRM#1266): solo con el botón. */}
-        <VerRecorrido id="ficha-formacion" compacto />
-        {puedeEditar && (
-          <button
-            type="button" onClick={guardar} disabled={guardando || Boolean(problema) || (!esNueva && !cambiado)}
-            title={problema || undefined}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            <FloppyDisk size={14} weight="bold" aria-hidden="true" />
-            {guardando ? 'Guardando…' : (esNueva ? 'Crear formación' : 'Guardar')}
-          </button>
+    <Pantalla className="max-sm:[&_[data-recorrido]]:scroll-mt-64">
+      <PageHeader
+        title={esNueva ? 'Nueva formación' : (formacion?.nombre || 'Formación')}
+        subtitle={esNueva ? undefined : formacion?.nombre}
+        alVolver={() => navigate(RUTA_FORMACIONES)}
+        actions={(
+          <>
+            {/* El recorrido de la ficha (UX 28/11, CRM#1266): solo con el botón (CRM#1012). */}
+            <VerRecorrido id="ficha-formacion" compacto />
+            {puedeEditar && (
+              <Button onClick={guardar} disabled={guardando || Boolean(problema) || (!esNueva && !cambiado)} title={problema || undefined}>
+                <FloppyDisk size={16} aria-hidden="true" />
+                {guardando ? 'Guardando…' : (esNueva ? 'Crear formación' : 'Guardar')}
+              </Button>
+            )}
+          </>
         )}
-        </div>
-      </div>
+      />
 
-      {cargando && <p className="text-sm text-muted-foreground">Cargando…</p>}
-      {error && <p className="rounded-md bg-destructive-soft px-3 py-2 text-sm text-destructive-soft-foreground" role="alert">{error}</p>}
+      {cargando && <p className="px-4 py-4 text-sm text-muted-foreground lg:px-6">Cargando…</p>}
+      {error && <p className={`${AVISO} bg-destructive-soft text-destructive-soft-foreground`} role="alert">{error}</p>}
 
       {!cargando && !error && (
         <>
           {formacion?.de_la_web && (
-            <p className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground" role="status">
-              <Warning size={15} weight="bold" aria-hidden="true" className="mt-0.5 shrink-0" />
-              <span>
-                Esta formación viene de la web: en cada importación se vuelven a escribir el nombre, el precio y lo que diga la web.
-                Los módulos, el tipo y las fechas se quedan. Hasta que el CRM escriba en la web, cambia allí lo que deba durar.
-              </span>
+            <p className={`${AVISO} bg-warning-soft text-warning-soft-foreground`} role="status">
+              Esta formación viene de la web: en cada importación se vuelven a escribir el nombre, el precio y lo que diga la web.
+              Los módulos, el tipo y las fechas se quedan. Hasta que el CRM escriba en la web, cambia allí lo que deba durar.
             </p>
           )}
-          {problemaVisible && cambiado && <p className="text-sm text-destructive" role="alert">{problemaVisible}</p>}
+          {problemaVisible && cambiado && <p className={`${AVISO} bg-destructive-soft text-destructive-soft-foreground`} role="alert">{problemaVisible}</p>}
           {nuevoSinTitulo >= 0 && cambiado && (
-            <p className="text-sm text-muted-foreground" role="status">Escribe el título del módulo {nuevoSinTitulo + 1} para poder guardar.</p>
+            <p className={`${AVISO} text-muted-foreground`} role="status">Escribe el título del módulo {nuevoSinTitulo + 1} para poder guardar.</p>
           )}
 
-          <section data-recorrido="formacion-datos" className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <h2 className="text-sm font-semibold text-foreground">Datos</h2>
+          <Seccion titulo="Datos" data-recorrido="formacion-datos">
+            <div className="max-w-4xl space-y-3 pt-1">
             <Field label="Nombre" required htmlFor="formacion-nombre">
               <input id="formacion-nombre" value={form.nombre} disabled={!puedeEditar} onChange={(e) => cambiar({ nombre: e.target.value })}
                 placeholder="Máster en …" className={inputClass} autoComplete="off" />
@@ -251,9 +252,9 @@ export default function FormacionEditorPage() {
               </Field>
             </div>
             {descuadre && (
-              <p className="text-xs text-warning-soft-foreground">Las horas totales ({horasEscritas}) no coinciden con la suma de los módulos ({suma}).</p>
+              <p className="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground">Las horas totales ({horasEscritas}) no coinciden con la suma de los módulos ({suma}).</p>
             )}
-            <div className="grid gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Field label="Precio" htmlFor="formacion-precio">
                 <input id="formacion-precio" type="number" min={0} step="0.01" inputMode="decimal" value={form.precio} disabled={!puedeEditar}
                   onChange={(e) => cambiar({ precio: e.target.value })} className={inputClass} />
@@ -271,53 +272,57 @@ export default function FormacionEditorPage() {
                   onChange={(e) => cambiar({ fecha_fin: e.target.value })} className={inputClass} />
               </Field>
             </div>
-          </section>
-
-          <section data-recorrido="formacion-modulos" className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-foreground">Módulos</h2>
-              <span className="text-xs text-muted-foreground tabular-nums">{form.modulos.length}{suma > 0 ? ` · ${suma} h` : ''}</span>
-              {puedeEditar && (
-                <button type="button" onClick={() => {
-                  const nuevo = moduloVacio();
-                  setNuevosSinTocar((s) => new Set(s).add(nuevo.clave));
-                  cambiar({ modulos: [...form.modulos, nuevo] });
-                }}
-                  className="ml-auto inline-flex h-8 items-center gap-1 rounded-md border border-border bg-card px-2.5 text-xs font-semibold hover:bg-muted">
-                  <Plus size={13} weight="bold" aria-hidden="true" /> Añadir módulo
-                </button>
-              )}
             </div>
+          </Seccion>
+
+          <Seccion
+            data-recorrido="formacion-modulos"
+            titulo={(
+              <>
+                Módulos{' '}
+                <span className="ml-1 font-normal tabular-nums text-muted-foreground">{form.modulos.length}{suma > 0 ? ` · ${suma} h` : ''}</span>
+              </>
+            )}
+            accion={puedeEditar && (
+              <Button variant="outline" onClick={() => {
+                const nuevo = moduloVacio();
+                setNuevosSinTocar((s) => new Set(s).add(nuevo.clave));
+                cambiar({ modulos: [...form.modulos, nuevo] });
+              }}>
+                <Plus size={16} aria-hidden="true" /> Añadir módulo
+              </Button>
+            )}
+            sinRelleno
+          >
             {conAvisosDeMoodle && (
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground" data-testid="desbloqueo-comprobado">
-                <span className={distintos ? 'font-medium text-warning' : undefined}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 pb-2 text-sm text-muted-foreground lg:px-6" data-testid="desbloqueo-comprobado">
+                <span className={distintos ? 'rounded-md bg-warning-soft px-2 py-1 text-warning-soft-foreground' : undefined}>
                   {distintos === 0 ? 'Los días de «se desbloquea» coinciden con Moodle.'
                     : distintos === 1 ? 'En Moodle, un módulo tiene otros días de «se desbloquea» que aquí.'
                       : `En Moodle, ${distintos} módulos tienen otros días de «se desbloquea» que aquí.`}
                 </span>
                 {desbloqueo?.comprobado_at && <span>Comprobado {cuandoSeComprobo(desbloqueo.comprobado_at)}.</span>}
-                <button type="button" onClick={comprobarEnMoodle} disabled={comprobando}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 font-semibold text-foreground hover:bg-muted disabled:opacity-50">
-                  <ArrowClockwise size={12} aria-hidden="true" className={comprobando ? 'animate-spin motion-reduce:animate-none' : undefined} />
+                <Button variant="ghost" size="sm" onClick={comprobarEnMoodle} disabled={comprobando}>
+                  <ArrowClockwise size={16} aria-hidden="true" className={comprobando ? 'animate-spin motion-reduce:animate-none' : undefined} />
                   {comprobando ? 'Comprobando…' : 'Comprobar ahora'}
-                </button>
+                </Button>
               </div>
             )}
             {form.modulos.length === 0 && (
-              <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+              <p className="px-4 pb-4 text-sm text-muted-foreground lg:px-6">
                 Sin módulos. Son los que imprime el diploma y, en la fase siguiente, las secciones del curso de Moodle.
               </p>
             )}
-            <ol className="space-y-3">
+            <ol>
               {form.modulos.map((m, i) => {
                 // CRM#873: este módulo tiene otros días de «se desbloquea» en Moodle (los cambiaron allí a mano).
                 const distinto = conAvisosDeMoodle ? distintoDelModulo(desbloqueo, m.id, i) : null;
                 return (
-                <li key={m.clave} className="space-y-2 rounded-md border border-border p-3">
+                <li key={m.clave} className="space-y-2 border-t border-border/60 px-4 py-3 lg:px-6">
                   {/* En el móvil no caben título, horas y flechas en una línea: el título se
                       encogía hasta una cajita de 20 px. Ahora las horas y los botones bajan. */}
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="w-6 shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}.</span>
+                    <span className="w-6 shrink-0 text-sm tabular-nums text-muted-foreground">{i + 1}.</span>
                     <input value={m.titulo} disabled={!puedeEditar} onChange={(e) => { tocado(m.clave); cambiarModulo(i, { titulo: e.target.value }); }}
                       onBlur={() => tocado(m.clave)}
                       placeholder="Título del módulo" aria-label={`Título del módulo ${i + 1}`} className={`${inputClass} min-w-0 flex-1 basis-40`} autoComplete="off" />
@@ -327,25 +332,25 @@ export default function FormacionEditorPage() {
                     {puedeEditar && (
                       <div className="flex shrink-0 items-center">
                         <button type="button" onClick={() => cambiar({ modulos: moverModulo(form.modulos, i, -1) })} disabled={i === 0}
-                          aria-label={`Subir el módulo ${i + 1}`} className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40">
-                          <ArrowUp size={14} aria-hidden="true" />
+                          aria-label={`Subir el módulo ${i + 1}`} title="Subir" className={BOTON_ICONO}>
+                          <ArrowUp size={16} aria-hidden="true" />
                         </button>
                         <button type="button" onClick={() => cambiar({ modulos: moverModulo(form.modulos, i, 1) })} disabled={i === form.modulos.length - 1}
-                          aria-label={`Bajar el módulo ${i + 1}`} className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted disabled:opacity-40">
-                          <ArrowDown size={14} aria-hidden="true" />
+                          aria-label={`Bajar el módulo ${i + 1}`} title="Bajar" className={BOTON_ICONO}>
+                          <ArrowDown size={16} aria-hidden="true" />
                         </button>
                         <button type="button" onClick={() => cambiar({ modulos: form.modulos.filter((_, j) => j !== i) })}
-                          aria-label={`Quitar el módulo ${i + 1}`} className="inline-flex h-8 w-8 items-center justify-center rounded-md text-destructive hover:bg-destructive-soft">
-                          <Trash size={14} aria-hidden="true" />
+                          aria-label={`Quitar el módulo ${i + 1}`} title="Quitar" className={BOTON_BORRAR}>
+                          <Trash size={16} aria-hidden="true" />
                         </button>
                       </div>
                     )}
                   </div>
                   <textarea value={m.descripcion} disabled={!puedeEditar} onChange={(e) => cambiarModulo(i, { descripcion: e.target.value })}
-                    placeholder="Temario o descripción del módulo" aria-label={`Temario del módulo ${i + 1}`} rows={3}
-                    className={`${inputClass} !h-auto py-2`} />
+                    placeholder="Temario o descripción del módulo" aria-label={`Temario del módulo ${i + 1}`} rows={2}
+                    className={`${inputClass} !h-auto py-1.5 sm:ml-8 sm:!w-[calc(100%-2rem)]`} />
                   {conDesbloqueo && (
-                    <div data-recorrido={i === 0 ? 'formacion-desbloqueo' : undefined} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <div data-recorrido={i === 0 ? 'formacion-desbloqueo' : undefined} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground sm:pl-8">
                       <label htmlFor={`modulo-dias-${m.clave}`}>Se desbloquea a los</label>
                       <input id={`modulo-dias-${m.clave}`} type="number" min={1} max={MAX_DIAS_DESBLOQUEO} step={1} inputMode="numeric"
                         value={m.dias} disabled={!puedeEditar} onChange={(e) => cambiarModulo(i, { dias: e.target.value })}
@@ -354,28 +359,26 @@ export default function FormacionEditorPage() {
                       <span>días del inicio del curso{Number(m.dias) > 0 || diasEnMoodle[i] ? '' : ' (vacío: desde el principio)'}</span>
                       {/* El aviso de lo leído en Moodle ya dice qué pasará al llevarlo: no se repite. */}
                       {!distinto && !(Number(m.dias) > 0) && diasEnMoodle[i] ? (
-                        <span className="basis-full font-medium text-warning">
+                        <span className="basis-full text-warning-soft-foreground">
                           Ahora tiene {diasEnMoodle[i]} días en Moodle: se quitará la restricción al llevarlo a Moodle.
                         </span>
                       ) : null}
                       {distinto && (
-                        <div className="basis-full space-y-1.5 rounded-md border border-warning/40 bg-warning-soft/40 px-2.5 py-2" data-testid="modulo-desbloqueo-distinto">
-                          <p className="flex items-start gap-1 font-medium text-warning" role="status">
-                            <Warning size={14} className="mt-px shrink-0" aria-hidden="true" />
+                        <div className="basis-full space-y-2" data-testid="modulo-desbloqueo-distinto">
+                          <p className="flex items-start gap-1.5 font-medium text-warning" role="status">
+                            <Warning size={16} className="mt-px shrink-0" aria-hidden="true" />
                             {textoDelDesbloqueoDistinto(distinto)}
                           </p>
                           <div className="flex flex-wrap items-center gap-2">
-                            <button type="button" onClick={() => setPedirLlevar((n) => n + 1)} disabled={cambiado}
-                              title={cambiado ? 'Guarda antes los cambios.' : 'Se actualiza el curso en Moodle con lo de aquí'}
-                              className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 font-semibold text-foreground hover:bg-muted disabled:opacity-50">
-                              <UploadSimple size={12} aria-hidden="true" /> Llevar a Moodle
-                            </button>
+                            <Button variant="outline" size="sm" className="text-foreground" onClick={() => setPedirLlevar((n) => n + 1)} disabled={cambiado}
+                              title={cambiado ? 'Guarda antes los cambios.' : 'Se actualiza el curso en Moodle con lo de aquí'}>
+                              <UploadSimple size={16} aria-hidden="true" /> Llevar a Moodle
+                            </Button>
                             {puedeEditar && sePuedeTraer(distinto) && Boolean(m.id) && (
-                              <button type="button" onClick={() => m.id && traerDeMoodle(m.id)} disabled={cambiado || trayendo}
-                                title={cambiado ? 'Guarda antes los cambios.' : 'Se ponen aquí los días que tiene en Moodle'}
-                                className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-card px-2 font-semibold text-foreground hover:bg-muted disabled:opacity-50">
-                                <DownloadSimple size={12} aria-hidden="true" /> {trayendo ? 'Trayendo…' : 'Traer lo de Moodle'}
-                              </button>
+                              <Button variant="outline" size="sm" className="text-foreground" onClick={() => m.id && traerDeMoodle(m.id)} disabled={cambiado || trayendo}
+                                title={cambiado ? 'Guarda antes los cambios.' : 'Se ponen aquí los días que tiene en Moodle'}>
+                                <DownloadSimple size={16} aria-hidden="true" /> {trayendo ? 'Trayendo…' : 'Traer lo de Moodle'}
+                              </Button>
                             )}
                             {cambiado && <span>Guarda antes los cambios.</span>}
                           </div>
@@ -387,23 +390,20 @@ export default function FormacionEditorPage() {
                 );
               })}
             </ol>
-          </section>
+          </Seccion>
 
           {formacion && <Tutoras formacion={formacion} campusId={campusId} alCambiar={cargar} />}
 
           {formacion && campusId && <AlumnosDeFormacion productId={formacion.id} campusId={campusId} />}
 
           {formacion && (
-            <section data-recorrido="formacion-moodle" className="space-y-2 rounded-lg border border-border bg-card p-4">
-              <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <GraduationCap size={16} aria-hidden="true" /> Curso de Moodle
-              </h2>
+            <Seccion titulo="Curso de Moodle" data-recorrido="formacion-moodle">
               {formacion.cursos_moodle.length > 0 ? (
                 <ul className="text-sm text-foreground">
                   {formacion.cursos_moodle.map((c) => (
                     <li key={c.curso_moodle_id}>
                       {c.url
-                        ? <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-semibold underline">{c.curso_nombre || `Curso ${c.curso_moodle_id}`} <ArrowSquareOut size={12} aria-hidden="true" /></a>
+                        ? <a href={c.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">{c.curso_nombre || `Curso ${c.curso_moodle_id}`} <ArrowSquareOut size={14} aria-hidden="true" /></a>
                         : (c.curso_nombre || `Curso ${c.curso_moodle_id}`)}
                       {' '}<span className="text-xs text-muted-foreground">(id {c.curso_moodle_id})</span>
                     </li>
@@ -415,14 +415,14 @@ export default function FormacionEditorPage() {
               <LlevarAMoodle formacion={formacion} campusId={campusId} pendiente={cambiado}
                 alGuardar={(f) => { setFormacion(f); setForm(formDesde(f)); setCambiado(false); }}
                 alLeerDesbloqueo={setDesbloqueo} pedirLlevar={pedirLlevar} />
-              <p className="text-xs text-muted-foreground">
-                También se une a mano en <Link to="/products/cursos-moodle" className="font-semibold underline">Cursos de Moodle</Link>.
+              <p className="mt-3 text-sm text-muted-foreground">
+                También se une a mano en <Link to="/products/cursos-moodle" className="font-medium text-primary hover:underline">Cursos de Moodle</Link>.
               </p>
-            </section>
+            </Seccion>
           )}
         </>
       )}
-    </div>
+    </Pantalla>
   );
 }
 
@@ -480,19 +480,17 @@ function Tutoras({ formacion, campusId, alCambiar }: { formacion: Formacion; cam
   }
 
   return (
-    <section data-recorrido="formacion-tutoras" className="space-y-3 rounded-lg border border-border bg-card p-4">
-      <h2 className="text-sm font-semibold text-foreground">Tutoras</h2>
-      {formacion.tutoras.length === 0 && <p className="text-sm text-muted-foreground">Sin tutora.</p>}
+    <Seccion titulo="Tutoras" data-recorrido="formacion-tutoras" sinRelleno>
+      {formacion.tutoras.length === 0 && <p className="px-4 pb-3 text-sm text-muted-foreground lg:px-6">Sin tutora.</p>}
       {formacion.tutoras.length > 0 && (
-        <ul className="divide-y divide-border text-sm">
+        <ul className="divide-y divide-border/60">
           {formacion.tutoras.map((t) => (
-            <li key={t.colaboracion_id} className="flex items-center gap-2 py-1.5">
-              <span className="min-w-0 flex-1 truncate text-foreground">{t.nombre}</span>
-              {t.vigente_desde && <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">desde {t.vigente_desde}</span>}
+            <li key={t.colaboracion_id} className="flex items-center gap-2 px-4 py-2 text-sm lg:px-6">
+              <Persona nombre={t.nombre} debajo={t.vigente_desde ? `desde ${t.vigente_desde}` : undefined} className="flex-1" />
               {gestiona && (
                 <button type="button" onClick={() => setQuitando({ colaboracion_id: t.colaboracion_id, nombre: t.nombre })}
-                  aria-label={`Quitar a ${t.nombre}`} className="inline-flex h-7 w-7 items-center justify-center rounded-md text-destructive hover:bg-destructive-soft">
-                  <Trash size={13} aria-hidden="true" />
+                  aria-label={`Quitar a ${t.nombre}`} title="Quitar" className={BOTON_BORRAR}>
+                  <Trash size={16} aria-hidden="true" />
                 </button>
               )}
             </li>
@@ -500,20 +498,19 @@ function Tutoras({ formacion, campusId, alCambiar }: { formacion: Formacion; cam
         </ul>
       )}
       {gestiona && (
-        <div className="flex flex-wrap items-end gap-2">
-          <Field label="Tutora" className="min-w-48 flex-1">
+        <div className="flex flex-wrap items-end gap-2 px-4 pb-4 pt-2 lg:px-6">
+          <Field label="Tutora" className="min-w-48 flex-1 sm:max-w-sm">
             <Select<number | null> value={tutorId} onChange={setTutorId} options={opciones} placeholder="Elegir tutora" ariaLabel="Tutora" />
           </Field>
           <Field label="Desde" className="w-40">
             <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} aria-label="Desde" className={inputClass} />
           </Field>
-          <button type="button" onClick={() => anadir()} disabled={!tutorId || enviando}
-            className="inline-flex h-9 items-center gap-1 rounded-md border border-border bg-card px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50">
-            <UserPlus size={14} aria-hidden="true" /> Añadir
-          </button>
+          <Button variant="outline" onClick={() => anadir()} disabled={!tutorId || enviando}>
+            <UserPlus size={16} aria-hidden="true" /> Añadir
+          </Button>
         </div>
       )}
-      {!gestiona && <p className="text-xs text-muted-foreground">Las tutoras se asignan en Tutores (permiso «Gestionar colaboraciones»).</p>}
+      {!gestiona && <p className="px-4 pb-4 pt-1 text-sm text-muted-foreground lg:px-6">Las tutoras se asignan en Tutores (permiso «Gestionar colaboraciones»).</p>}
       <ConfirmDialog
         open={Boolean(otroCampus)} title="La tutora no está en este campus"
         message={`La formación es de ${otroCampus}. ¿La damos de alta en ese campus y le asignamos la formación?`}
@@ -524,6 +521,6 @@ function Tutoras({ formacion, campusId, alCambiar }: { formacion: Formacion; cam
         message={`¿Quitar a ${quitando?.nombre} de esta formación? Si ya tiene comisiones, la colaboración se cierra con fecha de hoy y no se borra.`}
         confirmLabel="Quitar" onConfirm={quitar} onCancel={() => setQuitando(null)} loading={enviando}
       />
-    </section>
+    </Seccion>
   );
 }

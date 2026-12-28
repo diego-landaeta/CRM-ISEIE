@@ -211,13 +211,13 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
       )}
 
       {/* Resumen del periodo */}
-      <div className="flex items-end justify-between mb-3 px-1">
+      <div className="flex items-end justify-between mb-3">
         <div>
-          <div className="text-3xl font-bold tabular-nums leading-none">{loading ? '—' : fmtNum(totalCursos)}</div>
+          <div className="text-xl font-semibold tabular-nums leading-none">{loading ? '—' : fmtNum(totalCursos)}</div>
           <div className="text-xs text-muted-foreground mt-1">
             {esFacturado
               ? (totalCursos === 1 ? 'Venta facturada' : 'Ventas facturadas')
-              : (totalCursos === 1 ? `${etiqueta.singular.toLowerCase()} vendido` : `${etiqueta.plural.toLowerCase()} vendidos`)}
+              : (totalCursos === 1 ? 'Venta con cobro' : 'Ventas con cobro')}
           </div>
         </div>
         <div className="text-right">
@@ -232,7 +232,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
           «se enseñan aparte, como "ventas sin cobro (en proformas)"; cuando se
           cobran pasan a contar como venta». */}
       {!loading && sinCobro && (
-        <p className="mb-3 px-1 text-xs text-muted-foreground">
+        <p className="mb-3 text-xs text-muted-foreground">
           + <strong className="text-foreground tabular-nums">{fmtNum(sinCobro.ventas)}</strong>{' '}
           sin cobro · <span className="tabular-nums">{fmt(sinCobro.importe)}</span> (proformas):
           cuentan como venta cuando se cobran.
@@ -261,7 +261,7 @@ export default function CursosVendidosCard({ projectId, issuerId = null, respons
                   {esFacturado ? `Facturado ${fmt(r.facturado)}` : `Cobrado ${fmt(r.cobrado || 0)}`}
                 </p>
               </div>
-              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-primary/10 text-primary text-xs font-medium tabular-nums">
+              <span className="inline-flex items-center justify-center min-w-[2rem] h-6 px-2 rounded-full bg-muted text-foreground text-xs font-medium tabular-nums">
                 {fmtNum(r.ventas)}
               </span>
             </li>
