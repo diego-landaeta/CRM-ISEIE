@@ -133,10 +133,11 @@ describe('la ficha en panel lateral, como la de los prospectos', () => {
 
   it('documentos: miniatura, visor grande y «Reemplazar»; el aviso si no abre', async () => {
     abrir();
-    // Los cinco de Diego, todos con su botón: «Reemplazar» en los que hay y «Subir» en los que faltan.
+    // Los cinco de Diego y el contrato, todos con su botón: «Reemplazar» en los que hay y «Subir» en los que faltan.
     expect(screen.getAllByText('Reemplazar').length).toBe(2);
-    expect(screen.getAllByText('Subir').length).toBe(3);
+    expect(screen.getAllByText('Subir').length).toBe(4);
     expect(screen.getByLabelText('Subir DNI (detrás)')).toBeTruthy();
+    expect(screen.getByLabelText('Subir Contrato')).toBeTruthy();
     expect(screen.getByLabelText('Subir Foto')).toBeTruthy();
     expect(screen.queryByText(/llega con el formulario/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ver DNI (delante)' }));
