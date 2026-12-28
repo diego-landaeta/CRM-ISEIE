@@ -910,14 +910,18 @@ function urlWebhookPaypal(projectId: number): string {
 }
 
 function PaypalSiEstaEncendido({ projectId }: { projectId: number }) {
+  // El servidor solo lo dice con este permiso: a quien solo mira las integraciones no se le pregunta.
+  const { can } = usePermission();
+  const puedeVer = can('cobros_externos.view');
   const [encendido, setEncendido] = useState(false);
   useEffect(() => {
+    if (!puedeVer) { setEncendido(false); return undefined; }
     let vivo = true;
     client.get<{ paypal: boolean }>('/cobros-externos/estado')
       .then((r) => { if (vivo) setEncendido(!!r.data?.paypal); })
-      .catch(() => { /* sin permiso o sin módulo: no se enseña */ });
+      .catch(() => { /* sin módulo: no se enseña */ });
     return () => { vivo = false; };
-  }, []);
+  }, [puedeVer]);
   return encendido ? <PaypalCard projectId={projectId} /> : null;
 }
 

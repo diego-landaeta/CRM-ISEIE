@@ -46,6 +46,7 @@ vi.mock('@/shared/api/client', () => ({ default: cliente, API_BASE_URL: '/api', 
 
 const { default: ConPermiso } = await import('@/shared/components/layout/ConPermiso');
 const { default: CobrosExternosPage } = await import('@/modules/accounting/pages/CobrosExternosPage');
+const { default: IntegrationsPage } = await import('@/modules/accounting/pages/IntegrationsPage');
 const { rutaPermitida, permisoQueFalta } = await import('@/shared/components/layout/Sidebar');
 const { crearCan } = await import('@/shared/hooks/usePermission');
 const { resolverPermisos } = await import('../../../backend/src/modules/permissions/resolver.js');
@@ -71,7 +72,8 @@ const pedidas = () => cliente.get.mock.calls.map(([u]) => String(u).split('?')[0
 beforeEach(() => {
   sesion.user = null;
   sesion.permissions = null;
-  cliente.get.mockClear();
+  cliente.get.mockReset();
+  cliente.get.mockImplementation(async () => ({ success: true, data: [] }));
 });
 
 describe('«PayPal y banco» pide cobros_externos.view (ISEIE#813)', () => {
@@ -132,6 +134,23 @@ describe('«PayPal y banco» pide cobros_externos.view (ISEIE#813)', () => {
     sesion.permissions = { ...mapaDe('gestor'), 'cobros_externos.view': true };
     abrir();
     expect(await screen.findByText(TITULO)).toBeInTheDocument();
+    expect(pedidas()).toContain(API);
+  });
+
+  it('Integraciones: la tarjeta de PayPal solo pregunta con el permiso', async () => {
+    // Cada tarjeta espera su objeto: sin nada guardado, null.
+    cliente.get.mockImplementation(async () => ({ success: true, data: null }));
+    sesion.user = quien('gestor');
+    sesion.permissions = { ...mapaDe('gestor'), 'integrations.view': true };
+    const { unmount } = render(<MemoryRouter><IntegrationsPage /></MemoryRouter>);
+    await esperar();
+    expect(pedidas().some((u) => u.startsWith('/integrations'))).toBe(true);
+    expect(pedidas()).not.toContain(API);
+    unmount();
+    sesion.user = quien('admin');
+    sesion.permissions = mapaDe('admin');
+    render(<MemoryRouter><IntegrationsPage /></MemoryRouter>);
+    await esperar();
     expect(pedidas()).toContain(API);
   });
 });
