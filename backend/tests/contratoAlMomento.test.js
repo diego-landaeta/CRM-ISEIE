@@ -21,6 +21,18 @@ describe('el contrato de admisión se monta al abrirlo (28/12/2026)', () => {
     expect(abierto.length).toBeLessThan(400 * 1024);
   });
 
+  it('la firma llega como archivo genérico, que es como la manda la web: se reconoce y sale en el PDF', async () => {
+    const firma = FIRMA.replace('image/png', 'application/octet-stream');
+    const hecho = await reconocerContrato({ ...ENVIO, firma }, await contrato());
+    expect(hecho).toEqual({ plantilla: 'iseie-es-1', fecha: '2026-12-05', datos: DATOS });
+    const con = await contratoAlMomento({ contrato_generado: hecho, datos_admision: { firma } });
+    const { PDFDocument, PDFName } = await import('pdf-lib');
+    const imagenes = (await PDFDocument.load(con)).context.enumerateIndirectObjects()
+      .filter(([, o]) => o.dict?.get(PDFName.of('Subtype')) === PDFName.of('Image') && o.dict.get(PDFName.of('Width')).asNumber() === 1);
+    expect(imagenes.length).toBeGreaterThan(0);
+    expect(await reconocerContrato({ ...ENVIO, firma: 'data:application/octet-stream;base64,QUFBQUFB' }, await contrato())).toBeNull();
+  });
+
   it('un dato distinto, sin firma o un PDF que no es el contrato: no se reconoce', async () => {
     expect(await reconocerContrato(ENVIO, await contrato({ docNumero: '99999999R' }))).toBeNull();
     expect(await reconocerContrato({ ...ENVIO, firma: undefined }, await contrato())).toBeNull();
