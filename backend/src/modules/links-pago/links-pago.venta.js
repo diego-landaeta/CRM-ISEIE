@@ -1,6 +1,8 @@
 import * as model from './links-pago.model.js';
 import { planDelLink, hoyEnMadrid } from './links-pago.service.js';
 import { buscarVentaRepetida, errorVentaYaExiste } from '../conversions/venta-repetida.js';
+import { findFichasParecidasConVentaOCobro, errorFichaParecida } from '../leads/lead.model.js';
+import { alcanceComercial, enElAlcance } from '../../shared/utils/roles.js';
 import { query } from '../../shared/config/db.js';
 import { logger } from '../../shared/utils/logger.js';
 
@@ -75,6 +77,28 @@ export async function ventaParaElLink({ projectId, leadId, productId, importe, m
   return { crear: true };
 }
 
+/**
+ * Ficha parecida con venta o cobro (#1021/#1430), ANTES de crear el link en
+ * Stripe — igual que arriba con la venta repetida. Lanza 409
+ * FICHA_PARECIDA_CON_VENTA si no se pide `forzarFichaParecida`. `requestUser`
+ * decide qué fichas de otra gestora se enseñan sin correo ni teléfono.
+ */
+export async function fichaParecidaDelLink({ projectId, leadId, productId, forzarFichaParecida = false, requestUser }) {
+  if (forzarFichaParecida) return;
+  const { rows } = await query('SELECT nombre, email, telefono FROM leads WHERE id = $1', [leadId]);
+  const lead = rows[0];
+  if (!lead) return;
+  const encontradas = await findFichasParecidasConVentaOCobro({
+    projectId, leadId, nombre: lead.nombre, email: lead.email, telefono: lead.telefono, productoInteresId: productId,
+  });
+  if (!encontradas.length) return;
+  const alcance = await alcanceComercial(requestUser);
+  const fichas = encontradas.map(({ responsable_id, ...f }) => (
+    enElAlcance(alcance, responsable_id) ? f : { ...f, email: null, telefono: null, de_otra_gestora: true }
+  ));
+  throw errorFichaParecida(fichas);
+}
+
 /** Las notas con las que nace la venta de un link (y por las que se reconoce). */
 export const notasDeLaVentaAlCrear = (linkId) =>
   `Venta creada por el CRM al crear el link de pago n.º ${linkId}. Pendiente de cobro hasta que se pague.`;
@@ -84,7 +108,7 @@ export const notasDeLaVentaAlCrear = (linkId) =>
  * `{ conversionId, creada: true }` o `{ error }` (el link sigue valiendo: su venta
  * se creará al pagarse). Nunca lanza.
  */
-export async function crearVentaDelLink(linkId, { userId, role = 'gestor', forzar = false }) {
+export async function crearVentaDelLink(linkId, { userId, role = 'gestor', forzar = false, forzarFichaParecida = false }) {
   const l = await model.paraCobro(linkId);
   if (!l?.lead_id) return { error: 'El link no tiene prospecto.' };
   const hoy = hoyEnMadrid();
@@ -105,6 +129,7 @@ export async function crearVentaDelLink(linkId, { userId, role = 'gestor', forza
       iva_incluido: true,
       notas: notasDeLaVentaAlCrear(l.id),
       ...(forzar ? { forzar: true } : {}),
+      ...(forzarFichaParecida ? { forzar_ficha_parecida: true } : {}),
     }, { userId: Number(userId), role });
     const conversionId = Number(venta.conversion_id);
     await model.ponerVenta(l.id, conversionId, l.lead_id);

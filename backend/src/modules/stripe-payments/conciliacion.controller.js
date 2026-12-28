@@ -76,6 +76,7 @@ const nuevaVenta = z.object({
   nombre: z.string().trim().max(200).optional().nullable(),
   email: z.string().trim().max(200).optional().nullable(),
   forzar: z.boolean().optional(),
+  forzar_ficha_parecida: z.boolean().optional(),
 });
 
 /** «Crear la venta» con el alumno y el importe del cargo. */
