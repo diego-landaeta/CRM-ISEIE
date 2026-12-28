@@ -412,7 +412,7 @@ export async function findById(id) {
 //
 // `client`: la transacción de quien la llama (anularEmitida, CRM#793), para que
 // el abono y la marca de anulada vayan juntos o no vaya ninguno.
-export async function createRectificativa(originalId, { motivo, userId, parcial = null, overrideIssuerId = null }, { client: externo = null } = {}) {
+export async function createRectificativa(originalId, { motivo, userId, parcial = null, overrideIssuerId = null, autoAnularNormal = false }, { client: externo = null } = {}) {
   const client = externo || await getClient();
   try {
     if (!externo) await client.query('BEGIN');
@@ -557,17 +557,22 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
       ]
     );
     const abono = rows[0];
-    // Una proforma abonada ENTERA queda anulada (21/12/2026): sin esto seguía
-    // «viva», se podía abonar otra vez y convertirse en factura al cobrarla.
-    // En la misma transacción que el abono: van los dos o ninguno.
+    // Una proforma abonada ENTERA queda anulada sola (21/12/2026). Una normal
+    // solo si viene de `rectificarConAutoAnulacion` (`autoAnularNormal`): una
+    // normal abonada a mano por `createRectificativa` sigue vigente hasta que
+    // alguien pulse «Anular» — no se infiere de que el abono cuadre (CRM-ISEIE#1025).
     const quedaPorAbonar = Math.round((pendiente - Math.abs(Number(abono?.total || 0))) * 100) / 100;
-    if (orig.tipo === 'proforma' && quedaPorAbonar <= 0.005) {
+    const aplicaAuto = orig.tipo === 'proforma' || (orig.tipo === 'normal' && autoAnularNormal);
+    if (aplicaAuto && quedaPorAbonar <= 0.005) {
+      const motivoAuto = autoAnularNormal
+        ? `Anulación automática: abono íntegro ${abono.codigo}`
+        : (motivo || 'Abonada entera');
       await client.query(
         `UPDATE invoices
             SET anulada_at = NOW(), anulada_por = $2, motivo_anulacion = $3,
                 anulada_abono_id = $4, updated_at = NOW()
           WHERE id = $1 AND anulada_at IS NULL`,
-        [originalId, userId || null, motivo || 'Abonada entera', abono.id]);
+        [originalId, userId || null, motivoAuto, abono.id]);
     }
     if (!externo) await client.query('COMMIT');
     return abono;
@@ -580,34 +585,20 @@ export async function createRectificativa(originalId, { motivo, userId, parcial 
 }
 
 /**
- * Como createRectificativa, pero si el abono deja el total en 0 (o casi, por
- * redondeo) marca la original como anulada en la misma transacción — misma
- * fórmula de "pendiente" y mismo UPDATE que anularEmitida (CRM-ISEIE#1025).
- * Cierra el hueco de que el botón "Abono" (a diferencia de "Anular") nunca
- * marcaba la original como anulada, aunque el abono fuera por el total.
+ * Como createRectificativa, pero en su propia transacción: el auto-marcado de
+ * anulada cuando el abono deja el total en 0 ya lo hace createRectificativa
+ * (para proforma y, con `autoAnularNormal`, normal), así que aquí solo se lee
+ * si quedó anulada para devolverla junto con el abono (CRM-ISEIE#1025).
  */
 export async function rectificarConAutoAnulacion(originalId, { motivo, userId, parcial = null, overrideIssuerId = null }) {
   const client = await getClient();
   try {
     await client.query('BEGIN');
-    const abono = await createRectificativa(originalId, { motivo, userId, parcial, overrideIssuerId }, { client });
-    const { rows: [orig] } = await client.query(`SELECT total, anulada_at FROM invoices WHERE id = $1`, [originalId]);
-    const { rows: [ab] } = await client.query(
-      `SELECT COALESCE(SUM(total), 0) AS abonado FROM invoices
-        WHERE rectifica_id = $1 AND tipo = 'rectificativa' AND estado <> 'cancelada'`, [originalId]);
-    const pendiente = Math.round((Number(orig.total || 0) + Number(ab?.abonado || 0)) * 100) / 100;
-    let factura = null;
-    if (!orig.anulada_at && pendiente <= 0.005) {
-      const { rows: [f] } = await client.query(
-        `UPDATE invoices
-            SET anulada_at = NOW(), anulada_por = $2,
-                motivo_anulacion = $3, anulada_abono_id = $4, updated_at = NOW()
-          WHERE id = $1 RETURNING *`,
-        [originalId, userId || null, `Anulación automática: abono íntegro ${abono.codigo}`, abono.id]);
-      factura = f;
-    }
+    const abono = await createRectificativa(originalId, { motivo, userId, parcial, overrideIssuerId, autoAnularNormal: true }, { client });
+    const { rows: [factura] } = await client.query(
+      `SELECT * FROM invoices WHERE id = $1 AND anulada_at IS NOT NULL`, [originalId]);
     await client.query('COMMIT');
-    return { abono, factura };
+    return { abono, factura: factura || null };
   } catch (e) {
     await client.query('ROLLBACK');
     throw e;
@@ -2796,6 +2787,9 @@ export async function listFacturasConAbonoTotalSinAnular(projectId, { personas =
         AND i.tipo = 'normal'
         AND i.anulada_at IS NULL
         AND i.estado <> 'cancelada'
+        AND i.total > 0.005
+        AND EXISTS (SELECT 1 FROM invoices r
+              WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada')
         AND (SELECT COALESCE(SUM(r.total), 0) FROM invoices r
               WHERE r.rectifica_id = i.id AND r.tipo = 'rectificativa' AND r.estado <> 'cancelada'
             ) <= -i.total + 0.005

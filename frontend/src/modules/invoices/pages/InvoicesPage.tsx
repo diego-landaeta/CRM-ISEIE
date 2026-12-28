@@ -387,7 +387,7 @@ export default function InvoicesPage() {
 
   // Marcar a mano una factura histórica con abono por el total (CRM-ISEIE#1025).
   async function marcarAnuladaPorAbono(id: number, codigo: string | null) {
-    if (!confirm(`¿Marcar ${codigo || 'esta factura'} como Anulada?\n\nYa tiene un abono por el total.`)) return;
+    if (!confirm(`¿Marcar ${codigo || 'esta factura'} como Anulada?\n\nYa tiene un abono por el total. Si esta factura no tiene cobro propio enlazado y venía cubriendo cobros de la venta, esos cobros volverán a la cola de facturación.`)) return;
     try {
       const res = await invoicesApi.marcarAnuladaPorAbono(id);
       if (res.success) {

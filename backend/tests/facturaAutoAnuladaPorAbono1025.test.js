@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import express from 'express';
 import supertest from 'supertest';
 import jwt from 'jsonwebtoken';
+import { dniValido } from './helpers/dniValido.js';
 
 /**
  * CRM-ISEIE#1025 · Un abono por el total anula la factura original.
@@ -22,6 +23,7 @@ const { default: pool } = await import('../src/shared/config/db.js');
 const { default: modulo } = await import('../src/modules/invoices/index.js');
 const { errorHandler } = await import('../src/shared/middleware/errorHandler.js');
 const { olvidarPermisos } = await import('../src/modules/permissions/permissions.service.js');
+const { listPagosSinFactura } = await import('../src/modules/invoices/invoices.model.js');
 
 const app = express();
 app.use(express.json());
@@ -176,6 +178,13 @@ describe('#1025 · lista de revisión de las históricas', () => {
     expect(idsEnLista).not.toContain(parcial);
   });
 
+  it('no sale una factura de 0€ sin ningún abono real (el total=0 cumplía la condición por accidente)', async () => {
+    const ceroEuros = await nueva({ total: 0 });
+    const r = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(ADMIN));
+    const idsEnLista = r.body.data.map((f) => f.id);
+    expect(idsEnLista).not.toContain(ceroEuros);
+  });
+
   it('marcar a mano revalida en el servidor', async () => {
     const id = await nueva({ total: 90 });
     await abonoHistorico(id, -90);
@@ -194,7 +203,7 @@ describe('#1025 · lista de revisión de las históricas', () => {
 
 describe('#1025 · alcance de /pendientes-de-anular (revisión del PR #1085)', () => {
   const idsAlcance = { users: [], projects: [], leads: [], conversions: [] };
-  let OTRO; let GESTORA_OTRO; let GESTORA1; let GESTORA2; let F1; let F2;
+  let OTRO; let GESTORA_OTRO; let LIDER1; let LIDER2; let GESTORA1; let GESTORA2; let GESTORA_SOLA; let F1; let F2;
 
   beforeAll(async () => {
     OTRO = (await one(
@@ -206,21 +215,36 @@ describe('#1025 · alcance de /pendientes-de-anular (revisión del PR #1085)', (
     idsAlcance.users.push(GESTORA_OTRO.id);
     await q('INSERT INTO user_projects (user_id, project_id) VALUES ($1, $2)', [GESTORA_OTRO.id, OTRO]);
 
-    const gestora = async (n) => {
-      const u = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', 'gestor') RETURNING id, role`,
-        [`${MARCA} ${n}`, `${n}@${MARCA.toLowerCase()}.test`]);
+    const persona = async (n, role = 'gestor') => {
+      const u = await one(`INSERT INTO users (nombre, email, password_hash, role) VALUES ($1, $2, 'x', $3) RETURNING id, role`,
+        [`${MARCA} ${n}`, `${n}@${MARCA.toLowerCase()}.test`, role]);
       idsAlcance.users.push(u.id);
       await q('INSERT INTO user_projects (user_id, project_id) VALUES ($1, $2)', [u.id, P]);
       return u;
     };
-    GESTORA1 = await gestora('gestora1');
-    GESTORA2 = await gestora('gestora2');
-    // Por catálogo, TODO rol 'gestor' tiene facturas.gestionar por defecto, así
-    // que alcanceDeFacturas() da null (sin recorte) salvo que se le quite.
-    for (const g of [GESTORA1, GESTORA2]) {
+    // Dos líderes de equipo, cada una con una sola gestora a su cargo: cada
+    // una ve lo suyo y lo de su gestora, nunca lo de la otra líder.
+    LIDER1 = await persona('lider1', 'lider_equipo');
+    GESTORA1 = await persona('gestora1');
+    await q('INSERT INTO equipo_comercial (lider_id, gestora_id) VALUES ($1, $2)', [LIDER1.id, GESTORA1.id]);
+    LIDER2 = await persona('lider2', 'lider_equipo');
+    GESTORA2 = await persona('gestora2');
+    await q('INSERT INTO equipo_comercial (lider_id, gestora_id) VALUES ($1, $2)', [LIDER2.id, GESTORA2.id]);
+    // Una líder de equipo trae TODO lo de gestora de serie (catalogo.js), incluida
+    // facturas.gestionar — el mismo atajo de tieneAccesoFacturacion que le da a
+    // cualquier gestora el campus entero sin pasar por alcanceDeLider. Para que el
+    // recorte lo decida alcanceDeLider (su equipo), se la quitamos a las dos líderes.
+    for (const lider of [LIDER1, LIDER2]) {
       await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed) VALUES ($1, 'facturas', 'gestionar', false)
-               ON CONFLICT (user_id, resource, action) DO UPDATE SET allowed = false`, [g.id]);
+               ON CONFLICT (user_id, resource, action) DO UPDATE SET allowed = false`, [lider.id]);
     }
+    // Una gestora SIN equipo: alcanceDeLider le da null (ve todo el campus,
+    // intencional — mismo comentario que listFacturasConAbonoTotalSinAnular).
+    // Se le quita facturas.gestionar (de serie en TODO 'gestor') para que el
+    // recorte lo decida alcanceDeLider, no el atajo de acceso a facturación.
+    GESTORA_SOLA = await persona('gestora-sola');
+    await q(`INSERT INTO user_permission_overrides (user_id, resource, action, allowed) VALUES ($1, 'facturas', 'gestionar', false)
+             ON CONFLICT (user_id, resource, action) DO UPDATE SET allowed = false`, [GESTORA_SOLA.id]);
     olvidarPermisos();
 
     const ventaDe = async (g) => {
@@ -248,6 +272,7 @@ describe('#1025 · alcance de /pendientes-de-anular (revisión del PR #1085)', (
   afterAll(async () => {
     await q('DELETE FROM user_permission_overrides WHERE user_id = ANY($1::int[])', [idsAlcance.users]);
     olvidarPermisos();
+    await q('DELETE FROM equipo_comercial WHERE lider_id = ANY($1::int[])', [idsAlcance.users]);
     await q('DELETE FROM conversions WHERE id = ANY($1::int[])', [idsAlcance.conversions]);
     await q('DELETE FROM leads WHERE id = ANY($1::int[])', [idsAlcance.leads]);
     await q('DELETE FROM user_projects WHERE user_id = ANY($1::int[])', [idsAlcance.users]);
@@ -260,23 +285,103 @@ describe('#1025 · alcance de /pendientes-de-anular (revisión del PR #1085)', (
     expect(r.status).toBe(403);
   });
 
-  it('una gestora solo ve en la lista las de sus propias ventas, no las de otra gestora del mismo campus', async () => {
-    const r1 = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(GESTORA1));
+  it('una líder de equipo solo ve las de su propio equipo, no las de la otra líder', async () => {
+    const r1 = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(LIDER1));
     expect(r1.status, JSON.stringify(r1.body)).toBe(200);
-    const idsG1 = r1.body.data.map((f) => f.id);
-    expect(idsG1).toContain(F1);
-    expect(idsG1).not.toContain(F2);
+    const idsL1 = r1.body.data.map((f) => f.id);
+    expect(idsL1).toContain(F1);
+    expect(idsL1).not.toContain(F2);
 
-    const r2 = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(GESTORA2));
+    const r2 = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(LIDER2));
     expect(r2.status, JSON.stringify(r2.body)).toBe(200);
-    const idsG2 = r2.body.data.map((f) => f.id);
-    expect(idsG2).toContain(F2);
-    expect(idsG2).not.toContain(F1);
+    const idsL2 = r2.body.data.map((f) => f.id);
+    expect(idsL2).toContain(F2);
+    expect(idsL2).not.toContain(F1);
+  });
 
-    const rAdmin = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(ADMIN));
-    const idsAdmin = rAdmin.body.data.map((f) => f.id);
+  it('una gestora sin equipo ve todo el campus, como admin (alcanceDeLider da null sin equipo)', async () => {
+    const r = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(GESTORA_SOLA));
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const ids = r.body.data.map((f) => f.id);
+    expect(ids).toContain(F1);
+    expect(ids).toContain(F2);
+  });
+
+  it('admin ve las de las dos líderes', async () => {
+    const r = await request.get(`/api/invoices/pendientes-de-anular?projectId=${P}`).set(como(ADMIN));
+    const idsAdmin = r.body.data.map((f) => f.id);
     expect(idsAdmin).toContain(F1);
     expect(idsAdmin).toContain(F2);
+  });
+});
+
+/*
+ * Al anular una factura por el total de la venta, sin cobro propio enlazado,
+ * deja de cubrir los cobros de esa venta — VENTA_YA_FACTURADA_LO_CUBRE exige
+ * anulada_at IS NULL — y esos cobros vuelven a listPagosSinFactura.
+ */
+describe('#1025 · los cobros de la venta vuelven a la cola al anular', () => {
+  const idsCola = { leads: [], conversions: [], issuers: [] };
+  let V; let COBRO1; let COBRO2; let FACTURA_SIN_COBRO;
+
+  beforeAll(async () => {
+    // Una empresa emisora propia, con NIF válido, solo para este bloque (el
+    // emisor por defecto de las pruebas tiene un NIF de relleno inválido —
+    // bug preexistente, no de esta prueba).
+    const emisora = await one(
+      `INSERT INTO invoice_issuers (project_id, razon_social, nif, serie) VALUES ($1, $2, 'B00000000', $3) RETURNING id`,
+      [P, `${MARCA} Emisora cola`, SERIE]);
+    idsCola.issuers.push(emisora.id);
+
+    const l = await one(`INSERT INTO leads (nombre, project_id) VALUES ($1, $2) RETURNING id`, [`${MARCA} cola`, P]);
+    idsCola.leads.push(l.id);
+    V = (await one(
+      `INSERT INTO conversions (lead_id, project_id, producto_contratado, importe_total, importe_pagado, fecha_conversion)
+       VALUES ($1, $2, 'Curso', 200, 200, (NOW() AT TIME ZONE 'Europe/Madrid')::date) RETURNING id`, [l.id, P])).id;
+    idsCola.conversions.push(V);
+    COBRO1 = (await one(`INSERT INTO conversion_payments (conversion_id, importe, fecha) VALUES ($1, 100, CURRENT_DATE) RETURNING id`, [V])).id;
+    COBRO2 = (await one(`INSERT INTO conversion_payments (conversion_id, importe, fecha) VALUES ($1, 100, CURRENT_DATE) RETURNING id`, [V])).id;
+
+    // Factura por el TOTAL de la venta (200), distinto del importe de cada
+    // cobro (100): así no queda enganchada a ninguno de los dos y queda sin
+    // payment_id — la factura «sin cobro enlazado».
+    const r = await request.post('/api/invoices').set(como(ADMIN)).send({
+      projectId: P, conversionId: V, leadId: l.id, issuerId: emisora.id,
+      clienteNombre: `${MARCA} cliente cola`, clienteNif: dniValido(),
+      clienteDireccion: 'Calle 1', clienteCiudad: 'Madrid', clienteCp: '28001', clientePais: 'España',
+      items: [{ descripcion: 'Curso', cantidad: 1, precio_unitario: 200 }], ivaPct: 0,
+      metodoPago: 'tarjeta', confirmar_duplicada: true,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    FACTURA_SIN_COBRO = r.body.data.id;
+    expect((await factura(FACTURA_SIN_COBRO)).payment_id).toBeNull();
+  }, 60000);
+
+  afterAll(async () => {
+    const quita = (sql, p) => q(sql, p).catch(() => {});
+    await quita('DELETE FROM invoices WHERE id = $1', [FACTURA_SIN_COBRO]);
+    await quita('DELETE FROM conversion_payments WHERE conversion_id = ANY($1::int[])', [idsCola.conversions]);
+    await quita('DELETE FROM conversions WHERE id = ANY($1::int[])', [idsCola.conversions]);
+    await quita('DELETE FROM leads WHERE id = ANY($1::int[])', [idsCola.leads]);
+    await quita('DELETE FROM invoice_issuers WHERE id = ANY($1::int[])', [idsCola.issuers]);
+  }, 60000);
+
+  it('antes de anular, la factura cubre la venta y los dos cobros no están en la cola', async () => {
+    const cola = await listPagosSinFactura(P);
+    const idsCobros = cola.map((c) => c.payment_id);
+    expect(idsCobros).not.toContain(COBRO1);
+    expect(idsCobros).not.toContain(COBRO2);
+  });
+
+  it('al anular por abono íntegro (sin cobro propio), los dos cobros vuelven a la cola', async () => {
+    const r = await request.post(`/api/invoices/${FACTURA_SIN_COBRO}/rectificar`).set(como(ADMIN)).send({ motivo: 'Devolución total' });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.data.anulada_automaticamente).toBe(true);
+
+    const cola = await listPagosSinFactura(P);
+    const idsCobros = cola.map((c) => c.payment_id);
+    expect(idsCobros).toContain(COBRO1);
+    expect(idsCobros).toContain(COBRO2);
   });
 });
 
