@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
-import { X, Plus, Trash } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { Plus, Trash } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 import { inputClass } from '@/shared/lib/ui';
 import { toast } from '@/shared/hooks/useToast';
+import Dialogo from '@/shared/components/ui/Dialogo';
+import Field from '@/shared/components/ui/Field';
 
 import { formatCurrency } from '@/shared/lib/format';
 /**
@@ -57,12 +59,6 @@ export default function DialogoRepartoVenta({
   const [nota, setNota] = useState(data.nota || '');
   const [guardando, setGuardando] = useState(false);
 
-  useEffect(() => {
-    function alEscape(e: KeyboardEvent) { if (e.key === 'Escape') onCerrar(); }
-    document.addEventListener('keydown', alEscape);
-    return () => document.removeEventListener('keydown', alEscape);
-  }, [onCerrar]);
-
   const suma = filas.reduce((a, f) => a + (parseFloat(f.porcentaje) || 0), 0);
   const sumaOk = Math.abs(suma - 100) < 0.01;
   const completas = filas.every((f) => f.user_id !== '' && parseFloat(f.porcentaje) > 0);
@@ -104,114 +100,83 @@ export default function DialogoRepartoVenta({
   }
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Repartir la venta"
-      className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-4">
-      <div className="absolute inset-0 bg-black/50" onClick={onCerrar} aria-hidden="true" />
-      <div className="relative z-10 flex max-h-full w-full flex-col overflow-hidden rounded-none border border-border bg-card shadow-xl sm:max-w-lg sm:rounded-lg">
-        <div className="flex items-start justify-between gap-3 border-b border-border p-4">
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold">Repartir la venta</h2>
-            <p className="mt-0.5 truncate text-xs text-muted-foreground">
-              {eur(data.importe_total)}
-              {data.producto ? ` · ${data.producto}` : ''}
-              {' — '}la venta sigue siendo una, se reparte lo que cuenta cada una
-            </p>
-          </div>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar"
-            className="rounded p-1 hover:bg-muted"><X size={18} /></button>
-        </div>
-
-        <div className="space-y-3 overflow-y-auto p-4">
-          {filas.map((f, i) => {
-            const pct = parseFloat(f.porcentaje) || 0;
-            return (
-              <div key={i} className="flex items-center gap-2">
-                <select
-                  value={f.user_id}
-                  onChange={(e) => cambiar(i, 'user_id', e.target.value)}
-                  className={`${inputClass} min-w-0 flex-1`}
-                >
-                  <option value="">Elige a quién…</option>
-                  {data.candidatas.map((cd) => (
-                    <option key={cd.id} value={cd.id}>{cd.nombre}</option>
-                  ))}
-                </select>
-                <div className="relative w-24 flex-shrink-0">
-                  <input
-                    type="number" min="0" max="100" step="0.01" value={f.porcentaje}
-                    onChange={(e) => cambiar(i, 'porcentaje', e.target.value)}
-                    className={`${inputClass} pr-6 text-right`}
-                  />
-                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
-                </div>
-                <span className="w-20 flex-shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                  {eur(data.importe_total * (pct / 100))}
-                </span>
-                <button
-                  type="button" aria-label="Quitar"
-                  disabled={filas.length <= 2}
-                  onClick={() => setFilas((prev) => prev.filter((_, j) => j !== i))}
-                  className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-30"
-                >
-                  <Trash size={15} />
-                </button>
-              </div>
-            );
-          })}
-
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <div className="flex gap-3">
-              <button
-                type="button" disabled={filas.length >= 5}
-                onClick={() => setFilas((prev) => [...prev, { user_id: '', porcentaje: '0' }])}
-                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-40"
-              >
-                <Plus size={13} weight="bold" /> Añadir a alguien
-              </button>
-              <button type="button" onClick={aPartesIguales}
-                className="text-xs font-medium text-primary hover:underline">
-                A partes iguales
-              </button>
+    <Dialogo open onClose={onCerrar} bloqueado={guardando} capa="z-[70]" ancho="lg" titulo="Repartir la venta"
+      ayuda={`${eur(data.importe_total)}${data.producto ? ` · ${data.producto}` : ''}. La venta sigue siendo una: se reparte lo que cuenta cada una.`}
+      accion={{ texto: guardando ? 'Guardando…' : 'Guardar reparto', onClick: guardar, disabled: guardando || !sumaOk || !completas || repetidas }}>
+      {filas.map((f, i) => {
+        const pct = parseFloat(f.porcentaje) || 0;
+        return (
+          <div key={i} className="flex items-center gap-2">
+            <select
+              aria-label={`Persona ${i + 1}`}
+              value={f.user_id}
+              onChange={(e) => cambiar(i, 'user_id', e.target.value)}
+              className={`${inputClass} min-w-0 flex-1`}
+            >
+              <option value="">Elige a quién…</option>
+              {data.candidatas.map((cd) => (
+                <option key={cd.id} value={cd.id}>{cd.nombre}</option>
+              ))}
+            </select>
+            <div className="relative w-24 flex-shrink-0">
+              <input
+                type="number" min="0" max="100" aria-label={`Porcentaje de la persona ${i + 1}`} step="0.01" value={f.porcentaje}
+                onChange={(e) => cambiar(i, 'porcentaje', e.target.value)}
+                className={`${inputClass} pr-6 text-right`}
+              />
+              <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">%</span>
             </div>
-            <span className={`text-xs font-semibold tabular-nums ${sumaOk ? 'text-muted-foreground' : 'text-destructive'}`}>
-              Suma {Math.round(suma * 100) / 100}%
+            <span className="w-20 flex-shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+              {eur(data.importe_total * (pct / 100))}
             </span>
+            <button
+              type="button" aria-label="Quitar"
+              disabled={filas.length <= 2}
+              onClick={() => setFilas((prev) => prev.filter((_, j) => j !== i))}
+              className="rounded p-1 text-muted-foreground hover:bg-muted disabled:opacity-30"
+            >
+              <Trash size={15} />
+            </button>
           </div>
+        );
+      })}
 
-          {!sumaOk && (
-            <p className="text-xs text-destructive">
-              Los porcentajes tienen que sumar 100%.
-            </p>
-          )}
-          {repetidas && (
-            <p className="text-xs text-destructive">Hay una persona repetida.</p>
-          )}
-
-          <div>
-            <label htmlFor="reparto-nota" className="mb-1 block text-xs font-medium text-muted-foreground">
-              Por qué se reparte (opcional)
-            </label>
-            <input
-              id="reparto-nota" type="text" value={nota} maxLength={500}
-              onChange={(e) => setNota(e.target.value)}
-              placeholder="Ana la trabajó y Dayana la cerró"
-              className={inputClass}
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 border-t border-border p-4">
-          <button type="button" onClick={onCerrar}
-            className="rounded-md border border-border px-3 py-2 text-sm font-medium hover:bg-muted">
-            Cancelar
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div className="flex gap-3">
+          <button
+            type="button" disabled={filas.length >= 5}
+            onClick={() => setFilas((prev) => [...prev, { user_id: '', porcentaje: '0' }])}
+            className="flex items-center gap-1 text-sm font-medium text-primary hover:underline disabled:opacity-40"
+          >
+            <Plus size={13} weight="bold" /> Añadir a alguien
           </button>
-          <button type="button" disabled={guardando || !sumaOk || !completas || repetidas}
-            onClick={guardar}
-            className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-            {guardando ? 'Guardando…' : 'Guardar reparto'}
+          <button type="button" onClick={aPartesIguales}
+            className="text-sm font-medium text-primary hover:underline">
+            A partes iguales
           </button>
         </div>
+        <span className={`text-sm tabular-nums ${sumaOk ? 'text-muted-foreground' : 'text-destructive'}`}>
+          Suma {Math.round(suma * 100) / 100}%
+        </span>
       </div>
-    </div>
+
+      {!sumaOk && (
+        <p className="text-xs text-destructive">
+          Los porcentajes tienen que sumar 100%.
+        </p>
+      )}
+      {repetidas && (
+        <p className="text-xs text-destructive">Hay una persona repetida.</p>
+      )}
+
+      <Field label="Por qué se reparte (opcional)" htmlFor="reparto-nota">
+        <input
+          id="reparto-nota" type="text" value={nota} maxLength={500}
+          onChange={(e) => setNota(e.target.value)}
+          placeholder="Ana la trabajó y Dayana la cerró"
+          className={inputClass}
+        />
+      </Field>
+    </Dialogo>
   );
 }

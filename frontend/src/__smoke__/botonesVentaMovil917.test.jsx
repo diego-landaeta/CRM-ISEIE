@@ -88,37 +88,41 @@ afterEach(cleanup);
 const clases = (el) => el.className.split(/\s+/);
 
 describe('Ficha del prospecto: la fila de botones de cada venta cabe en el móvil', () => {
-  it('en el móvil baja debajo del programa y salta de línea; en el PC, a la derecha sin aplastar el programa', async () => {
+  it('los botones van en su fila, debajo del programa, y saltan de línea; el «⋮» se queda con el título', async () => {
     render(<MemoryRouter><ConversionsTab lead={{ id: 3617 }} projectId={4} canManage /></MemoryRouter>);
     const botones = await screen.findAllByRole('button', { name: /Abonar/ });
     expect(botones).toHaveLength(2);
     for (const abonar of botones) {
       const fila = abonar.parentElement;
-      expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'sm:justify-end']));
-      const cabecera = fila.parentElement;
-      expect(clases(cabecera)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'sm:flex-row', 'sm:justify-between']));
-      // El bloque del programa puede encogerse; el título, solo en su línea, salta por palabras.
-      const programa = cabecera.firstElementChild;
-      expect(clases(programa)).toEqual(expect.arrayContaining(['min-w-0', 'sm:flex-1', 'sm:min-w-[12rem]']));
-      expect(programa.firstElementChild.tagName).toBe('H3');
-      expect(clases(programa.firstElementChild)).not.toContain('whitespace-nowrap');
+      expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
+      const programa = fila.parentElement.firstElementChild;
+      expect(programa).not.toBe(fila);
+      // El título puede encogerse y salta por palabras; el «⋮» va en su misma línea (#1030).
+      const titulo = programa.querySelector('h3');
+      expect(clases(titulo)).toContain('min-w-0');
+      expect(clases(titulo)).not.toContain('whitespace-nowrap');
+      expect(titulo.parentElement.querySelector('button[aria-label^="Más acciones"]')).not.toBeNull();
+      expect(fila.querySelector('button[aria-label^="Más acciones"]')).toBeNull();
     }
   });
 });
 
 describe('Finanzas › Facturas: los botones de la cabecera saltan de línea', () => {
-  it('«Nueva factura» y «Configuración» van en una fila con flex-wrap', async () => {
+  it('a la vista solo «Nueva factura», en una fila con flex-wrap; «Configuración», en su «⋮»', async () => {
     render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
-    const config = await screen.findByRole('link', { name: /Configuración/ });
-    const fila = config.parentElement;
-    expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
-    expect(fila).toContainElement(screen.getByRole('link', { name: /Nueva factura/ }));
+    const config = await screen.findByRole('menuitem', { name: /Configuración/ });
+    expect(config).toHaveAttribute('href', expect.stringMatching(/configuracion$/));
+    const menu = screen.getByRole('menu', { name: 'Más acciones' });
+    expect(menu).toContainElement(config);
+    const nueva = screen.getByRole('link', { name: /Nueva factura/ });
+    expect(menu).not.toContainElement(nueva);
+    expect(clases(nueva.parentElement)).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
   });
 
   it('las pestañas Facturas/Proformas/Abonos se desplazan solas en vez de ensanchar la página (320 px)', async () => {
     render(<MemoryRouter><InvoicesPage /></MemoryRouter>);
-    const abonos = await screen.findByRole('button', { name: /Abonos/ });
-    expect(clases(abonos.parentElement)).toEqual(expect.arrayContaining(['max-w-full', 'overflow-x-auto']));
+    const abonos = await screen.findByRole('tab', { name: /Abonos/ });
+    expect(clases(abonos.parentElement)).toEqual(expect.arrayContaining(['overflow-x-auto']));
   });
 });
 
