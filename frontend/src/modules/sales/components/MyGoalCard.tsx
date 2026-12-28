@@ -107,7 +107,7 @@ export default function MyGoalCard({ projectId, className = '', periodo: periodo
         <h3 className="text-sm font-semibold">
           Mi meta del mes
         </h3>
-        <span className="text-xs text-muted-foreground">{conMayuscula(periodo)}</span>
+        <span className="text-xs text-muted-foreground">{conMayuscula(new Date(`${periodo}-15T12:00:00`).toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))}</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3 mb-3">

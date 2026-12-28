@@ -10,6 +10,7 @@ import { CaretDown, CaretRight, MagnifyingGlass, Package, X } from '@phosphor-ic
 import EmptyState from '@/shared/components/ui/EmptyState';
 import { Pantalla } from '@/shared/components/ui/Seccion';
 import { Tabla, Th, Td, Fila } from '@/shared/components/ui/Tabla';
+import { precioDe } from '../lib/precio';
 
 // Una línea del árbol: elegida, sobre gris; el resto, solo al pasar por encima.
 const LINEA = 'flex min-h-9 w-full items-center rounded-md text-sm transition-colors lg:min-h-8';
@@ -259,7 +260,7 @@ export default function ProductsTreePage() {
                       <Td className="text-muted-foreground max-md:hidden">{p.sku || '—'}</Td>
                       <Td className="whitespace-normal text-muted-foreground max-md:hidden">{p.categoria_nombre || '—'}</Td>
                       <Td numero className="max-lg:pr-4 lg:pr-6">
-                        {p.precio != null ? `${p.precio.toLocaleString('es-ES', { minimumFractionDigits: 2 })} ${p.moneda || 'EUR'}` : '—'}
+                        {precioDe(p)}
                       </Td>
                     </Fila>
                   );

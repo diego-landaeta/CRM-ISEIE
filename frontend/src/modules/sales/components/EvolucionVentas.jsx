@@ -6,7 +6,7 @@ import {
 import { TrendUp, TrendDown, Minus } from '@phosphor-icons/react';
 import client from '@/shared/api/client';
 
-import { formatCurrencyShort } from '@/shared/lib/format';
+import { formatCurrencyShort, formatDate } from '@/shared/lib/format';
 // Cómo va el periodo, contra el periodo justo anterior del mismo tamaño, y el
 // año mes a mes debajo.
 //
@@ -170,7 +170,7 @@ export default function EvolucionVentas({ projectId = null, from = null, to = nu
           <h3 className="text-sm font-semibold">Evolución</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             {datos.granularidad === 'mes' ? 'Por meses' : 'Por días'} · comparado con{' '}
-            {datos.rangoAnterior?.from} → {datos.rangoAnterior?.to}
+            {formatDate(datos.rangoAnterior?.from)} – {formatDate(datos.rangoAnterior?.to)}
           </p>
         </div>
       </div>

@@ -23,6 +23,7 @@ import { ordenarFormaciones, totalesDelCampus, type OrdenFormaciones } from '../
 import AccesoAlumnosCampus from '../components/AccesoAlumnosCampus';
 import ModulosFueraDeOrden from '../components/ModulosFueraDeOrden';
 import { conMayuscula } from '@/shared/lib/fechas';
+import { precioDe } from '../lib/precio';
 
 /**
  * Productos › Formaciones (CRM-ISEIE#767, gemela de CRM#1113): las formaciones del catálogo de un campus,
@@ -226,7 +227,7 @@ export default function FormacionesPage() {
                       )}
                       <Td numero className="font-medium max-lg:pr-4 lg:pr-6">
                         {f.precio != null && f.precio !== ''
-                          ? `${Number(f.precio).toLocaleString('es-ES')} ${f.moneda || 'EUR'}`
+                          ? precioDe(f)
                           : <span className="font-normal text-tenue">—</span>}
                       </Td>
                     </Fila>

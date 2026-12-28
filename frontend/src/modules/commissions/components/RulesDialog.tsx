@@ -218,7 +218,7 @@ export default function RulesDialog({ onClose, onSaved }: Props) {
               className="sm:col-span-2 lg:col-span-4"
             />
           </div>
-          <p className="text-xs text-muted-foreground">Sin producto, la regla vale para TODAS las ventas del gestor en ese proyecto. Con un producto, manda sobre la genérica.</p>
+          <p className="text-xs text-muted-foreground">Sin producto, la regla vale para todas las ventas del gestor en ese proyecto. Con un producto, manda sobre la genérica.</p>
         </form>
 
         {loading ? (

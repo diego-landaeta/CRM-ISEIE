@@ -49,40 +49,35 @@ export function mesDe(from, to) {
   return 'all';
 }
 
+/**
+ * El periodo en UN desplegable, como en Ingresos y Facturas (rediseño #1030): los seis
+ * botones con las dos fechas al lado partían en dos la fila de filtros a 1280 px.
+ * Con «Elegir fechas» salen las dos casillas, partiendo del periodo que ya había.
+ */
 export default function FiltroPeriodo({ valor, onChange, desde, hasta, onFechas }) {
-  const activo = !desde && !hasta;
-  // Pasada 2: el mismo control que Por cobrar: un grupo de pastillas con lo elegido
-  // en gris marcado (no en azul lleno) y las dos fechas de 28 de alto al lado.
+  const conFechas = Boolean(desde || hasta);
+  function elegir(clave) {
+    if (clave === 'fechas') {
+      const r = rangoDe(valor);
+      onFechas(r.from, r.to);
+      return;
+    }
+    onFechas('', '');
+    onChange(clave);
+  }
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div role="group" aria-label="Periodo" className="inline-flex h-7 max-w-full overflow-x-auto rounded-md border border-border [scrollbar-width:none]">
-        {OPCIONES.map((o, i) => {
-          const puesto = activo && valor === o.k;
-          return (
-            <button
-              key={o.k}
-              type="button"
-              aria-pressed={puesto}
-              onClick={() => { onFechas('', ''); onChange(o.k); }}
-              className={`shrink-0 whitespace-nowrap px-2.5 text-sm transition-colors ${i ? 'border-l border-border ' : ''}${
-                puesto ? 'bg-muted font-medium text-foreground' : 'bg-card text-secundario hover:bg-muted'
-              }`}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-      <EntreFechas desde={desde} hasta={hasta}
-        onDesde={(d) => onFechas(d, hasta)}
-        onHasta={(d) => onFechas(desde, d)} />
-      {(desde || hasta) && (
-        <button
-          type="button" onClick={() => onFechas('', '')}
-          className="h-7 rounded-md px-2 text-sm text-primary hover:underline"
-        >
-          Quitar
-        </button>
+    <div className="flex flex-none items-center gap-2">
+      <select
+        aria-label="Periodo" value={conFechas ? 'fechas' : valor} onChange={(e) => elegir(e.target.value)}
+        className="h-8 min-w-0 rounded-md max-sm:rounded-full border border-border bg-card px-2 text-sm"
+      >
+        {OPCIONES.map((o) => <option key={o.k} value={o.k}>{o.label}</option>)}
+        <option value="fechas">Elegir fechas</option>
+      </select>
+      {conFechas && (
+        <EntreFechas desde={desde} hasta={hasta}
+          onDesde={(d) => onFechas(d, hasta)}
+          onHasta={(d) => onFechas(desde, d)} />
       )}
     </div>
   );

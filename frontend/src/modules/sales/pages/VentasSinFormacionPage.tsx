@@ -129,9 +129,9 @@ export default function VentasSinFormacionPage() {
           <div data-recorrido="sinformacion-tarjetas">
           <FranjaCifras etiqueta="Las ventas sin formación">
             <CifraFranja titulo="Sin formación" cifra={datos.total} detalle={`${eur(datos.cobrado)} cobrados`} />
-            <CifraFranja titulo="Se pueden cruzar" cifra={<span className="text-success">{datos.conSugerencia}</span>}
+            <CifraFranja titulo="Se pueden cruzar" cifra={datos.conSugerencia}
               detalle="El nombre coincide con un curso" />
-            <CifraFranja titulo="A mano" cifra={<span className="text-warning">{sinSugerencia}</span>}
+            <CifraFranja titulo="A mano" cifra={sinSugerencia}
               detalle={datos.sinTexto > 0 ? `${datos.sinTexto} sin ningún texto` : 'Sin candidato único'} />
           </FranjaCifras>
           </div>

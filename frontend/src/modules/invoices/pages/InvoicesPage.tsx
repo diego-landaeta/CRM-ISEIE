@@ -823,7 +823,7 @@ export default function InvoicesPage() {
                 <th className="px-3 py-2 text-left text-xs text-muted-foreground">Gestora</th>
                 <th className="px-3 py-2 text-right text-xs text-muted-foreground">Total</th>
                 <th className="px-3 py-2 text-left text-xs text-muted-foreground">Estado</th>
-                <th className="px-3 py-2 text-right text-xs text-muted-foreground">Acciones</th>
+                <th className="px-3 py-2"><span className="sr-only">Acciones</span></th>
               </tr>
             </thead>
             <tbody>
@@ -930,17 +930,17 @@ export default function InvoicesPage() {
                   <td className="whitespace-nowrap px-3 py-2 max-sm:col-start-1 max-sm:row-start-3 max-sm:text-xs max-sm:text-muted-foreground">{fmtDate(inv.fecha_emision)}</td>
                   <td className="px-3 py-2 max-sm:col-start-1 max-sm:row-start-1">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <Iniciales nombre={inv.cliente_nombre} neutro className="max-sm:hidden" />
+                      <Iniciales nombre={inv.cliente_nombre} neutro className="max-sm:hidden sm:max-2xl:hidden" />
                       <div className="min-w-0">
-                        <div className="font-medium">{inv.cliente_nombre}</div>
+                        <div className="truncate font-medium sm:max-w-[13rem]" title={inv.cliente_nombre || undefined}>{inv.cliente_nombre}</div>
                         <div className="text-xs text-tenue max-sm:hidden">{inv.cliente_nif}</div>
                       </div>
                     </div>
                   </td>
                   {porSociedad && (
-                    <td className="px-3 py-2 text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-4">{inv.proyecto_nombre || '—'}</td>
+                    <td className="px-3 py-2 text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-4"><span className="block truncate sm:max-w-[9rem]" title={inv.proyecto_nombre || undefined}>{inv.proyecto_nombre || '—'}</span></td>
                   )}
-                  <td className={`px-3 py-2 text-xs text-muted-foreground max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-4 max-sm:text-right ${inv.gestora_nombre ? '' : 'max-sm:hidden'}`}>{inv.gestora_nombre || '—'}</td>
+                  <td className={`px-3 py-2 text-xs text-muted-foreground max-sm:col-span-2 max-sm:col-start-2 max-sm:row-start-4 max-sm:text-right ${inv.gestora_nombre ? '' : 'max-sm:hidden'}`}><span className="block truncate sm:max-w-[9rem]" title={inv.gestora_nombre || undefined}>{inv.gestora_nombre || '—'}</span></td>
                   {/* Un abono se guarda en negativo y en la lista se enseña asi,
                       con su signo. Estuvo un tiempo sin el —la fila ya sale en
                       rojo y la columna Tipo dice «Abono»— pero entonces la

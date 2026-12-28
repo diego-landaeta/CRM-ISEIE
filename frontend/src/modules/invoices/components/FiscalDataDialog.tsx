@@ -276,7 +276,7 @@ export default function FiscalDataDialog({ projectId, leadId, conversionId, defa
                 </div>
               ))}
               <button type="button" onClick={() => setItems([...items, { descripcion: '', cantidad: 1, precio_unitario: 0 }])}
-                className="text-xs text-primary hover:underline">+ añadir concepto</button>
+                className="text-xs text-primary hover:underline">+ Añadir concepto</button>
             </div>
           </Section>
 
