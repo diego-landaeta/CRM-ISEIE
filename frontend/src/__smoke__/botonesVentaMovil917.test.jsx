@@ -88,20 +88,21 @@ afterEach(cleanup);
 const clases = (el) => el.className.split(/\s+/);
 
 describe('Ficha del prospecto: la fila de botones de cada venta cabe en el móvil', () => {
-  it('en el móvil baja debajo del programa y salta de línea; en el PC, a la derecha sin aplastar el programa', async () => {
+  it('los botones van en su fila, debajo del programa, y saltan de línea; el «⋮» se queda con el título', async () => {
     render(<MemoryRouter><ConversionsTab lead={{ id: 3617 }} projectId={4} canManage /></MemoryRouter>);
     const botones = await screen.findAllByRole('button', { name: /Abonar/ });
     expect(botones).toHaveLength(2);
     for (const abonar of botones) {
       const fila = abonar.parentElement;
-      expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'sm:justify-end']));
-      const cabecera = fila.parentElement;
-      expect(clases(cabecera)).toEqual(expect.arrayContaining(['flex', 'flex-col', 'sm:flex-row', 'sm:justify-between']));
-      // El bloque del programa puede encogerse; el título, solo en su línea, salta por palabras.
-      const programa = cabecera.firstElementChild;
-      expect(clases(programa)).toEqual(expect.arrayContaining(['min-w-0', 'sm:flex-1', 'sm:min-w-[12rem]']));
-      expect(programa.firstElementChild.tagName).toBe('H3');
-      expect(clases(programa.firstElementChild)).not.toContain('whitespace-nowrap');
+      expect(clases(fila)).toEqual(expect.arrayContaining(['flex', 'flex-wrap']));
+      const programa = fila.parentElement.firstElementChild;
+      expect(programa).not.toBe(fila);
+      // El título puede encogerse y salta por palabras; el «⋮» va en su misma línea (#1030).
+      const titulo = programa.querySelector('h3');
+      expect(clases(titulo)).toContain('min-w-0');
+      expect(clases(titulo)).not.toContain('whitespace-nowrap');
+      expect(titulo.parentElement.querySelector('button[aria-label^="Más acciones"]')).not.toBeNull();
+      expect(fila.querySelector('button[aria-label^="Más acciones"]')).toBeNull();
     }
   });
 });

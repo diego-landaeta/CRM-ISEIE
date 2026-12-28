@@ -81,11 +81,13 @@ export function PanelDisputas({ disputas, idBase }: { disputas: DisputaAbierta[]
   );
 }
 
-export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
+export default function BajaAlumnoCard({ conversionId, onCambio, producto, enDialogo = false }: {
   conversionId: number;
   onCambio?: () => void;
   /** Desde la ficha del cliente (CRM#1455): de qué compra es la baja, que un cliente puede tener varias. */
   producto?: string | null;
+  /** Dentro del diálogo de la ficha: el título y el marco los pone él. */
+  enDialogo?: boolean;
 }) {
   const { can } = usePermission();
   const puede = can('conversions.baja_alumno');
@@ -165,10 +167,8 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
   const idBase = `baja-venta-${conversionId}`;
 
   return (
-    <section className="bg-card border border-border rounded-lg p-4 space-y-3 text-sm" aria-labelledby={`${idBase}-titulo`}>
-      <h3 id={`${idBase}-titulo`} className="text-sm font-semibold">
-        Baja del alumno
-      </h3>
+    <section className={enDialogo ? 'space-y-4 text-sm' : 'bg-card border border-border rounded-lg p-4 space-y-3 text-sm'} aria-labelledby={enDialogo ? undefined : `${idBase}-titulo`}>
+      {!enDialogo && <h3 id={`${idBase}-titulo`} className="text-sm font-semibold">Baja del alumno</h3>}
       {producto && <p className="-mt-2 text-xs text-muted-foreground">{producto}</p>}
 
       <PanelDisputas disputas={disputas} idBase={idBase} />
@@ -201,7 +201,7 @@ export default function BajaAlumnoCard({ conversionId, onCambio, producto }: {
       )}
 
       {puede && edicion && (
-        <div className="space-y-2.5 rounded-md border border-border p-3">
+        <div className={enDialogo ? 'space-y-3' : 'space-y-2.5 rounded-md border border-border p-3'}>
           <label className="block text-xs" htmlFor={`${idBase}-fecha`}>
             <span className="text-muted-foreground">Fecha de baja</span>
             <input id={`${idBase}-fecha`} type="date" value={edicion.fecha}
