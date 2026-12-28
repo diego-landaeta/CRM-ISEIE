@@ -13,6 +13,194 @@ export const CRM = { nombre: 'CRM ISEIE', color: '#002776' };
 
 const LISTA = [
   {
+    "version": "3.1.31",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.31",
+    "intro": "Los contratos de admisión que lleguen desde ahora ocupan mucho menos.",
+    "grupos": [
+      {
+        "titulo": "Solicitud de admisión",
+        "items": [
+          {
+            "titulo": "El contrato se monta al abrirlo también con la firma de la web",
+            "texto": "El CRM no reconocía la firma tal como la manda el formulario y guardaba el PDF entero. Ahora guarda solo los datos y la firma. En la ficha se ve igual.",
+            "roles": ["superadmin", "admin"],
+            "ruta": "/matriculas",
+            "boton": "Ir a Solicitud de admisión"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.30",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.30",
+    "intro": "El contrato firmado del alumno ya se ve en su solicitud, y el fichero para Wasapi vuelve a salir con el curso.",
+    "grupos": [
+      {
+        "titulo": "Solicitud de admisión",
+        "items": [
+          {
+            "titulo": "El contrato firmado, en la ficha",
+            "texto": "En «Solicitud de admisión», al abrir una solicitud de un máster o diplomado, el contrato firmado sale junto al DNI, el título y la firma. Pulsa encima para verlo o en «Abrir aparte» para descargarlo. Se monta al abrirlo, con los datos del alumno y su firma. También están los que ya habían llegado. Los cursos no llevan contrato.",
+            "captura": "contrato.jpg",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/matriculas",
+            "boton": "Ir a Solicitud de admisión"
+          }
+        ]
+      },
+      {
+        "titulo": "Prospectos",
+        "items": [
+          {
+            "titulo": "Exportar para Wasapi, con el curso",
+            "texto": "Las columnas del curso salían vacías en todas las filas. Ahora cada prospecto sale con el suyo. Si descargaste un fichero estos días, vuelve a bajarlo. Quien no tiene curso apuntado en su ficha sigue saliendo en blanco.",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.29",
+    "fecha": "2026-12-28",
+    "titulo": "Versión 3.1.29",
+    "intro": "Cambiar el número y la fecha de una factura a la vez ya funciona desde «Editar».",
+    "grupos": [
+      {
+        "titulo": "Facturas",
+        "items": [
+          {
+            "titulo": "Número y fecha, en un solo guardado",
+            "texto": "Al pasar una factura a un número libre con otra fecha, «Editar» respondía que la fecha no podía ser, aunque sí cabía. Ahora se guardan las dos cosas juntas.",
+            "roles": ["superadmin", "admin", "gestor"],
+            "ruta": "/accounting/facturas",
+            "boton": "Ir a Facturas"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.28",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.28",
+    "intro": "Ya se puede llamar por teléfono desde el CRM, con el micrófono del ordenador.",
+    "grupos": [
+      {
+        "titulo": "Llamadas desde el CRM",
+        "items": [
+          {
+            "titulo": "Llama con el botón «Teléfono»",
+            "texto": "Está en el menú de la izquierda y arriba. Escribe el número con su prefijo (+34…) o abre la ficha del prospecto y pulsa «Zadarma». La primera vez, el navegador pide permiso para el micrófono: pulsa «Permitir». Llama siempre desde aquí y ten cerrada la app de Zadarma.",
+            "captura": "menu.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos",
+            "boton": "Ir a Prospectos"
+          },
+          {
+            "titulo": "Si otra persona está llamando, espera",
+            "texto": "La extensión es compartida y solo cabe una llamada a la vez. Si está ocupada, sale «Hay una llamada en proceso», con quién llama y desde cuándo. En cuanto termina, puedes llamar.",
+            "captura": "ocupada.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Tu historial de llamadas",
+            "texto": "En «Teléfono», pestaña «Historial»: a quién llamaste, cuándo, cuánto duró y si contestó. El botón verde vuelve a llamar.",
+            "captura": "historial.jpg",
+            "roles": [
+              "superadmin",
+              "admin",
+              "gestor"
+            ],
+            "ruta": "/prospectos"
+          }
+        ]
+      },
+      {
+        "titulo": "Para administración",
+        "items": [
+          {
+            "titulo": "Las llamadas de todo el equipo",
+            "texto": "En «Historial», el botón «De todos» enseña las llamadas de tus campus, con quién llamó.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/prospectos"
+          },
+          {
+            "titulo": "Aviso de saldo bajo en Zadarma",
+            "texto": "En Integraciones › Zadarma se pone un correo y un mínimo por empresa (5 € de serie). Cuando queda eso o menos, sale un correo al día.",
+            "captura": "saldo.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones",
+            "boton": "Ir a Integraciones"
+          },
+          {
+            "titulo": "Las extensiones, por empresa",
+            "texto": "En la misma tarjeta se elige la extensión de cada persona. Vale en todos los campus de la empresa y varias personas pueden compartirla.",
+            "captura": "extensiones.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones"
+          },
+          {
+            "titulo": "Monitask: el día de cada persona",
+            "texto": "Horas, tramos y capturas de cada día, en la actividad del equipo.",
+            "captura": "monitask.jpg",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/equipo/actividad",
+            "boton": "Ir a Actividad"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "version": "3.1.27",
+    "fecha": "2026-12-23",
+    "titulo": "Versión 3.1.27",
+    "intro": "Aviso por correo cuando queda poco saldo en Zadarma.",
+    "grupos": [
+      {
+        "titulo": "Llamadas",
+        "items": [
+          {
+            "titulo": "Aviso de saldo bajo",
+            "texto": "En Integraciones › Zadarma se pone un correo y un mínimo por empresa (5 € de serie). Cuando queda eso o menos, sale un aviso al día.",
+            "roles": [
+              "superadmin",
+              "admin"
+            ],
+            "ruta": "/finanzas/integraciones"
+          }
+        ]
+      }
+    ]
+  },
+  {
     "version": "3.1.26",
     "fecha": "2026-12-23",
     "titulo": "Versión 3.1.26",

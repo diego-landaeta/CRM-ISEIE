@@ -170,9 +170,9 @@ describe('la pantalla', () => {
     const { unmount } = pagina();
     expect(await screen.findByText('El servidor no ha respondido.')).toBeTruthy();
     unmount();
-    respuestas['GET /stripe-payments/disputas?'] = Object.assign(new Error('Filtro no valido'), { status: 400, data: { error: 'Filtro no valido' } });
+    respuestas['GET /stripe-payments/disputas?'] = Object.assign(new Error('Filtro no válido'), { status: 400, data: { error: 'Filtro no válido' } });
     pagina();
-    expect(await screen.findByText('Filtro no valido')).toBeTruthy();
+    expect(await screen.findByText('Filtro no válido')).toBeTruthy();
   });
 });
 
