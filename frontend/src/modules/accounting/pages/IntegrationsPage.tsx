@@ -131,6 +131,10 @@ export default function IntegrationsPage() {
     tarjeta de esa conexión y la marca. ISEIE es un solo campus: no hay que cambiar.
   */
   const [marcada, setMarcada] = useState<Seccion | null>(null);
+  // Al guardar, probar o quitar el campus en su tarjeta, el panel de arriba se vuelve a leer:
+  // si no, seguía diciendo «Con error» de un campus que ya conecta hasta recargar la página.
+  const [cambios, setCambios] = useState(0);
+  const alCambiar = useCallback(() => setCambios((n) => n + 1), []);
   const irA = (_campusId: number | null, seccion: Seccion) => setMarcada(seccion);
   useEffect(() => {
     if (!marcada || (!['monitask', 'zadarma'].includes(marcada) && !pid)) return undefined;
@@ -164,7 +168,7 @@ export default function IntegrationsPage() {
       />
 
       {/* Lo primero, el panel de conexiones (04/12): qué funciona y qué falta. */}
-      <PanelDeConexiones params={pid ? { projectId: pid } : {}} alElegir={irA} />
+      <PanelDeConexiones params={pid ? { projectId: pid } : {}} alElegir={irA} recarga={cambios} />
 
       {/* Lo técnico, plegado (04/12): primero el panel, que es lo que se usa. */}
       <details className="bg-card border border-border rounded-lg p-4 text-sm group">
@@ -215,7 +219,7 @@ export default function IntegrationsPage() {
           )}
           <div id="integracion-brevo" className={anillo('brevo')}><BrevoCard projectId={pid} /></div>
           <div id="integracion-moodle" data-testid="integracion-moodle" className={anillo('moodle', irAMoodle)}>
-            <MoodleCard projectId={pid} />
+            <MoodleCard projectId={pid} alCambiar={alCambiar} />
           </div>
           {/* El ritmo de las llamadas a los Moodle (CRM-ISEIE#868, gemela de CRM#1244): de
               todo el CRM, no de este campus. */}
@@ -1094,7 +1098,7 @@ function PaypalCard({ projectId }: { projectId: number }) {
 // Consultas de alumnos (#187): el campus del proyecto. La dirección va en
 // config_public.url y el token, cifrado, como las demás claves. Con él, el CRM
 // comprueba que el correo de cada tutor es usuario del campus.
-function MoodleCard({ projectId }: { projectId: number }) {
+function MoodleCard({ projectId, alCambiar }: { projectId: number; alCambiar: () => void }) {
   // El plugin del CRM: en /staging y en local, o si el servidor lo tiene aprobado (#517).
   const pluginMoodle = usePluginMoodle();
   const [data, setData] = useState<Integration | null>(null);
@@ -1127,6 +1131,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
     } catch {/* ignore */} finally { setLoading(false); }
   }, [projectId]);
   useEffect(() => { load(); }, [load]);
+  const alConectar = useCallback(() => { load(); alCambiar(); }, [load, alCambiar]);
 
   async function save() {
     if (!url.trim()) {
@@ -1149,6 +1154,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
         setData(res.data);
         setUrl((res.data?.config_public?.url as string) || url.trim());
         setToken('');
+        alCambiar();
         toast({ title: 'Campus guardado', description: 'El token queda cifrado. Pulsa «Probar conexión».' });
       }
     } catch (e: unknown) {
@@ -1170,6 +1176,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
         toast({ title: 'La prueba ha fallado', description: res.data?.message || (res as { error?: string }).error || 'El campus no ha contestado.', variant: 'destructive' });
       }
       await load();
+      alCambiar();
     } catch (e: unknown) {
       const err = e as { data?: { error?: string } };
       toast({ title: 'La prueba ha fallado', description: err?.data?.error || 'Error de red', variant: 'destructive' });
@@ -1182,6 +1189,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
       await client.delete(`/integrations/moodle?projectId=${projectId}`);
       toast({ title: 'Campus quitado' });
       setData(EMPTY('moodle')); setToken(''); setUrl('');
+      alCambiar();
     } catch (e: unknown) {
       const err = e as { message?: string };
       toast({ title: 'No se ha podido quitar', description: err?.message, variant: 'destructive' });
@@ -1207,7 +1215,7 @@ function MoodleCard({ projectId }: { projectId: number }) {
             solo con PLUGIN_MOODLE_EN_PRODUCCION=1 en el servidor (`shared/lib/pluginMoodle`). */}
         {pluginMoodle && (
           <>
-            <PluginDelCrm projectId={projectId} alConectar={load} />
+            <PluginDelCrm projectId={projectId} alConectar={alConectar} />
             <p className="text-xs font-semibold text-muted-foreground">O, sin el plugin, a mano:</p>
           </>
         )}
