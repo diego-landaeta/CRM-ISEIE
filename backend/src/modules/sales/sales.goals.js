@@ -239,8 +239,8 @@ export async function setGoal({ user_id, project_id = null, periodo_yyyymm, meta
   if (!periodo_yyyymm || !/^\d{4}-\d{2}$/.test(periodo_yyyymm)) {
     throw new AppError('periodo_yyyymm requerido formato YYYY-MM', 400, 'INVALID_PERIODO');
   }
-  if (meta_ventas == null || meta_ventas < 0) throw new AppError('meta_ventas invalida', 400, 'INVALID_META');
-  if (meta_facturacion == null || meta_facturacion < 0) throw new AppError('meta_facturacion invalida', 400, 'INVALID_META');
+  if (meta_ventas == null || meta_ventas < 0) throw new AppError('meta_ventas no válida', 400, 'INVALID_META');
+  if (meta_facturacion == null || meta_facturacion < 0) throw new AppError('meta_facturacion no válida', 400, 'INVALID_META');
 
   const { rows } = await query(
     `INSERT INTO sales_goals (user_id, project_id, periodo_yyyymm, meta_ventas, meta_facturacion, set_by_user_id, notas)
